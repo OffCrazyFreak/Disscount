@@ -16,6 +16,7 @@ import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRenderer;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.TestImages;
 import disscount.shared.Timestamps;
@@ -47,7 +48,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false, properties = "product-images.jobs.enabled=true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageJobs.class, ProductImageRendering.class, ProductImageJobsRenderTest.StoreConfig.class})
+@Import({ProductImageJobs.class, ProductImageRendering.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
 class ProductImageJobsRenderTest {
 
     static final String WIDELY_SOLD = "8076800195057";

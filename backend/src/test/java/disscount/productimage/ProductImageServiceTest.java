@@ -17,6 +17,7 @@ import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.errors.ServiceUnavailableException;
@@ -49,7 +50,7 @@ import static org.mockito.Mockito.when;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
-        PhotoValidator.class, ProductImageServiceTest.StoreConfig.class})
+        PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageServiceTest {
 
     static final String EAN = "8076800195057";

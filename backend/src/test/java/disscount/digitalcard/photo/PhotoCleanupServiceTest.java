@@ -7,6 +7,7 @@ import disscount.digitalcard.DigitalCardRepository;
 import disscount.digitalcard.DigitalCardService;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.FixedWindowLimiter;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.photo.TestImages;
 import disscount.shared.Timestamps;
@@ -41,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
-        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, UploadLimitConfig.class,
+        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
         CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class,
         PhotoCleanupServiceTest.StoreConfig.class})
 class PhotoCleanupServiceTest {

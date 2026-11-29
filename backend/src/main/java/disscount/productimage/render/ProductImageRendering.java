@@ -19,6 +19,7 @@ import disscount.shared.errors.NotFoundException;
 import disscount.shared.photo.PhotoStore;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.errors.ServiceUnavailableException;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.StoredPhoto;
 import disscount.shared.Timestamps;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ public class ProductImageRendering {
     private final PhotoStore originals;
     private final OpenFoodFactsClient off;
     private final ProductImageRepository images;
+    private final PhotoDecodeLimiter decodes;
 
     public void render(ProductImage image) {
         apply(image, upload(image));
@@ -96,7 +98,8 @@ public class ProductImageRendering {
         Crop crop = image.hasCrop()
                 ? new Crop(image.getCropX(), image.getCropY(), image.getCropWidth(), image.getCropHeight())
                 : null;
-        Rendered rendered = render(source(image), image.getRotation(), crop, image);
+        byte[] source = source(image);
+        Rendered rendered = decodes.run(() -> render(source, image.getRotation(), crop, image));
         if (rendered.overCeiling()) {
             log.info("Product photo {} for {} stays over its size ceiling at the lowest quality: full {}, small {} bytes",
                     image.getId(), image.getEan(), rendered.full().length, rendered.small().length);

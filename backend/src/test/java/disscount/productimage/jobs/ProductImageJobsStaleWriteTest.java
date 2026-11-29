@@ -15,6 +15,7 @@ import disscount.productimage.openfoodfacts.OffImageUnavailableException;
 import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.TestImages;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ import static org.mockito.Mockito.when;
 /** An admin may act on a photo while the job is still downloading it; the job must not write its stale copy back. */
 @DataJpaTest(showSql = false, properties = "product-images.jobs.enabled=true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageJobs.class, ProductImageRendering.class, ProductImageJobsRenderTest.StoreConfig.class})
+@Import({ProductImageJobs.class, ProductImageRendering.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
 class ProductImageJobsStaleWriteTest {
 
     static final String EAN = "8076800195057";

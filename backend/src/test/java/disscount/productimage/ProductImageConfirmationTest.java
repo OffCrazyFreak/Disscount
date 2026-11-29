@@ -9,6 +9,7 @@ import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.Timestamps;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.photo.TestImages;
 import disscount.user.ActiveUsers;
@@ -34,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageViews.class,
-        ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class, PhotoValidator.class,
+        ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class,
         ProductImageConfirmationTest.StoreConfig.class})
 class ProductImageConfirmationTest {
 

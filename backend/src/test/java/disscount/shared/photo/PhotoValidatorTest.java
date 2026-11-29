@@ -1,6 +1,7 @@
 package disscount.shared.photo;
 
 import disscount.shared.errors.BadRequestException;
+import disscount.shared.errors.ServiceUnavailableException;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -8,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 
 import static disscount.shared.photo.TestImages.*;
@@ -16,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PhotoValidatorTest {
 
-    private final PhotoValidator validator = new PhotoValidator();
+    private final PhotoValidator validator = new PhotoValidator(new PhotoDecodeLimiter());
 
     @Test
     void acceptsSimpleWebp() {
@@ -64,9 +66,20 @@ class PhotoValidatorTest {
     void neverStoresAJpegBiggerThanTheUpload() throws IOException {
         byte[] upload = noisyJpeg(600, 0.6f);
 
-        ValidatedPhoto photo = new PhotoValidator().validate(upload);
+        ValidatedPhoto photo = validator.validate(upload);
 
         assertThat(photo.bytes().length).isLessThanOrEqualTo(upload.length);
+    }
+
+    @Test
+    void refusesWithA503WhenNoDecodePermitFreesUp() {
+        PhotoValidator busy = new PhotoValidator(new PhotoDecodeLimiter(0, Duration.ZERO));
+
+        assertThatThrownBy(() -> busy.validate(jpeg(32, 32)))
+                .isInstanceOf(ServiceUnavailableException.class)
+                .hasMessage("error.cardPhoto.busy");
+        // The format is sniffed before a permit is taken, so a wrong file still gets its own answer.
+        assertThatThrownBy(() -> busy.validate(png(10, 10))).isInstanceOf(BadRequestException.class);
     }
 
     @Test

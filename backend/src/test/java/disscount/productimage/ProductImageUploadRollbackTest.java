@@ -8,6 +8,7 @@ import disscount.productimage.render.PhotoRenderFailedException;
 import disscount.productimage.render.ProductImageRenderer;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.photo.TestImages;
@@ -41,7 +42,7 @@ import static org.mockito.Mockito.mockStatic;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageWriteService.class, ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class,
-        UploadLimitConfig.class, PhotoValidator.class, ProductImageUploadRollbackTest.StoreConfig.class})
+        UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageUploadRollbackTest.StoreConfig.class})
 class ProductImageUploadRollbackTest {
 
     static final String EAN = "8076800195057";

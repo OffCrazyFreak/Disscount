@@ -3,13 +3,17 @@ package disscount.shared.photo;
 import org.springframework.stereotype.Component;
 
 import disscount.shared.errors.BadRequestException;
+import lombok.RequiredArgsConstructor;
 
 /** Decided by magic bytes, never by the client's Content-Type or file name. */
 @Component
+@RequiredArgsConstructor
 public class PhotoValidator {
 
     public static final int MAX_BYTES = 512 * 1024;
     public static final int MAX_SIDE = 2048;
+
+    private final PhotoDecodeLimiter decodes;
 
     public ValidatedPhoto validate(byte[] data) {
         return validate(data, MAX_BYTES, MAX_SIDE);
@@ -24,14 +28,12 @@ public class PhotoValidator {
             throw new BadRequestException("error.cardPhoto.tooLarge", String.valueOf(maxBytes / 1024));
         }
 
-        ValidatedPhoto photo;
-        if (isJpeg(data)) {
-            photo = JpegSanitizer.sanitize(data, maxSide);
-        } else if (isRiff(data)) {
-            photo = WebpSanitizer.sanitize(data, maxSide);
-        } else {
+        if (!isJpeg(data) && !isRiff(data)) {
             throw new BadRequestException("error.cardPhoto.unsupportedFormat");
         }
+        ValidatedPhoto photo = decodes.run(() -> isJpeg(data)
+                ? JpegSanitizer.sanitize(data, maxSide)
+                : WebpSanitizer.sanitize(data, maxSide));
         // The limit is on what we store, so a re-encode that grew the file is held to it too.
         if (photo.bytes().length > maxBytes) {
             throw new BadRequestException("error.cardPhoto.tooLarge", String.valueOf(maxBytes / 1024));
