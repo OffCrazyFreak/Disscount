@@ -55,6 +55,8 @@ interface IChangeEmailArgs extends ITokenEmailArgs {
   newEmail: string;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // Resend keeps request logs, so the key carries a hash: stable per token, useless as a link.
 function tokenIdempotencyKey(purpose: string, token: string) {
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -64,7 +66,7 @@ function tokenIdempotencyKey(purpose: string, token: string) {
 
 // Call sites depend on this, not on Resend, so a provider swap touches only ./index.
 export class EmailService {
-  private capReportedOn: string | null = null;
+  private capReportedDay: number | null = null;
 
   constructor(
     private readonly provider: IEmailProvider,
@@ -84,10 +86,10 @@ export class EmailService {
 
   // People stop getting sign-up and reset mail, so the owner must hear of it, but a flood should raise one event.
   private reportCapOncePerDay() {
-    const today = new Date().toISOString().slice(0, 10);
-    if (this.capReportedOn === today) return;
+    const today = Math.floor(Date.now() / DAY_MS);
+    if (this.capReportedDay === today) return;
 
-    this.capReportedOn = today;
+    this.capReportedDay = today;
     Sentry.captureMessage("Daily link email cap reached", "warning");
   }
 
