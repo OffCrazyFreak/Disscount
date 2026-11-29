@@ -22,7 +22,7 @@ Starting points for steps 3 to 6. A source is a page read this session, not an e
 - Product directories: Product Hunt, AlternativeTo, OpenAlternative, G2 and Capterra, to find the commercial products and direct competitors.
 - For each product: public docs, help centre, API reference, status page, changelog or release notes, pricing and plan-limit pages.
 - How the system works from the outside: engineering blog, conference talks, job ads that name the stack, public API responses, and a free tier that needs no signup, tried in the preview browser.
-- Comparison and review pages (G2, Capterra, Reddit threads, the product's own "vs" pages) for what users say it does well and badly.
+- Comparison and review pages (G2, Capterra, Reddit threads, the product's own "vs" pages) for what users say it does well and badly; a "vs" page favours its author, so use its claims only once another source confirms them.
 - How they treat users: onboarding and settings screens, notification and email copy, help centre and FAQ, support channels, app store and Trustpilot reviews sorted by most recent and most helpful.
 
 ## Practitioners
@@ -42,4 +42,4 @@ Starting points for steps 3 to 6. A source is a page read this session, not an e
 
 ## Weighing a source
 
-Who wrote it and what they know. When it was written and for which version. Whether the claim is first-hand (they ran it) or repeated. Whether independent sources confirm it. A vendor's page is authoritative for its own behaviour and biased on comparisons; a competitor's comparison page is the reverse. Listicles, AI summaries, aggregators and search-optimised pages only lead to the original; open it. Pages repeating one origin count as one voice. Label predictions and marketing wording as such.
+Who wrote it and what they know. When it was written and for which version. Whether the claim is first-hand (they ran it) or repeated. Whether independent sources confirm it. A vendor's page is authoritative for its own behaviour and biased on comparisons, its own "vs" pages included; a competitor's comparison page is biased the other way. Listicles, AI summaries, aggregators and search-optimised pages only lead to the original; open it. Pages repeating one origin count as one voice. Label predictions and marketing wording as such.

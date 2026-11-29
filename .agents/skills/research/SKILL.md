@@ -11,8 +11,8 @@ Evidence first, then a plain-terms explanation, a challenge to the ask, and a re
 
 - Fact check ("does X support Y"): Context7 and vendor docs, plus a practitioner source when the answer drives a change. Do it yourself, usually in 3 to 10 tool calls.
 - Research (the user says research, investigate, compare or how do others do it, or a decision needs outside facts): every kind of source in steps 3 to 6, with 1 or 2 researcher agents when you can launch agents.
-- Deep research (the user says deep research or landscape, or the decision is costly to undo): an audit of the whole industry. Run at least 3 researcher agents in parallel (in Claude Code the researcher agent type, which runs Sonnet), as many as the scope needs while the machine has memory to spare. Aim for about 5 to 10 open source apps and competitors combined, each named in the report; when fewer exist, say so.
-- Audit of the user's own code, files or board: at least 3 agents split by area instead of by kind of source, with the industry sweep only where an outside choice is at stake.
+- Deep research (the user says deep research or landscape, or the decision is costly to undo): an audit of the whole industry. When you can launch agents, run at least 3 researcher agents in parallel (in Claude Code the researcher agent type, which runs Sonnet), as many as the scope needs while the machine has memory to spare. Aim for about 5 to 10 open source apps and competitors combined, each named in the report; when fewer exist, say so.
+- Audit of the user's own code, files or board: when you can launch agents, at least 3 agents split by area instead of by kind of source, with the industry sweep only where an outside choice is at stake.
 - Asked to research more, again, deeper or to dig deeper: go one depth up (fact check, then research, then deep research; past deep research, add agents for the parts left thin), search where the first pass did not look, follow every open lead, and say what changed.
 - In doubt, take the deeper one. Hidden complexity upgrades it; only the user downgrades it.
 
