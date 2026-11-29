@@ -10,6 +10,12 @@ import {
   IRecipientSendGate,
   RecipientCapReachedError,
 } from "@/lib/email/recipient-send-cap";
+import {
+  DAILY_CAPPED_KINDS,
+  DAILY_LINK_EMAIL_CAP,
+  DailyLinkCapReachedError,
+  type IDailySendCount,
+} from "@/lib/email/daily-link-cap";
 import type { AppLocale } from "@/i18n/locales";
 import ActionEmail from "@/emails/components/action-email";
 import CodeEmail from "@/emails/components/code-email";
@@ -59,7 +65,17 @@ export class EmailService {
   constructor(
     private readonly provider: IEmailProvider,
     private readonly recipientGate: IRecipientSendGate,
+    private readonly dailySends: IDailySendCount,
   ) {}
+
+  // Counted before the per-recipient reservation, so a refused link spends no slot of that inbox.
+  private async assertDailyRoom(kind: EmailKind) {
+    if (!DAILY_CAPPED_KINDS.has(kind)) return;
+    if ((await this.dailySends.sentInLastDay()) < DAILY_LINK_EMAIL_CAP) return;
+
+    console.warn(`Daily link email cap reached; refused a ${kind} email`);
+    throw new DailyLinkCapReachedError();
+  }
 
   // The provider returns { error }, so surface it; a spent cap throws too, keeping callers enumeration-safe.
   private async send(message: IEmailMessage): Promise<void> {
@@ -88,6 +104,8 @@ export class EmailService {
     idempotencyKey: string,
     { to, locale, url, newEmail }: IActionEmailArgs,
   ) {
+    await this.assertDailyRoom(kind);
+
     const { subject, props } = await buildActionEmail(locale, kind, url, {
       newEmail,
     });

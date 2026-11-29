@@ -4,7 +4,7 @@ import "server-only";
 import { serverEnv } from "@/lib/server-env";
 import { EmailService } from "@/lib/email/email-service";
 import { ResendProvider } from "@/lib/email/resend-provider";
-import { recipientSendLog } from "@/lib/email/recipient-send-log";
+import { dailySendLog, recipientSendLog } from "@/lib/email/recipient-send-log";
 
 // The only place Resend is wired in; swapping providers is this line alone.
 const provider = new ResendProvider(
@@ -12,4 +12,8 @@ const provider = new ResendProvider(
   serverEnv.EMAIL_FROM,
 );
 
-export const emailService = new EmailService(provider, recipientSendLog);
+export const emailService = new EmailService(
+  provider,
+  recipientSendLog,
+  dailySendLog,
+);

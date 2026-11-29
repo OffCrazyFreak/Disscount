@@ -65,7 +65,13 @@ describe("EmailService recipient cap", () => {
       release: vi.fn().mockResolvedValue(undefined),
     };
 
-    return { provider, gate, service: new EmailService(provider, gate) };
+    const dailySends = { sentInLastDay: vi.fn().mockResolvedValue(0) };
+
+    return {
+      provider,
+      gate,
+      service: new EmailService(provider, gate, dailySends),
+    };
   }
 
   it("hands the email to the provider while the recipient has budget", async () => {

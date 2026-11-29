@@ -4,11 +4,24 @@ import { and, count, desc, eq, gt, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { emailSend } from "@/db/email-send-schema";
+import type { IDailySendCount } from "@/lib/email/daily-link-cap";
 import { hashRecipient } from "@/lib/email/recipient-hash";
 import {
   hasRecipientBudget,
   IRecipientSendGate,
 } from "@/lib/email/recipient-send-cap";
+
+// Every send reserves a row here and rows older than a day are pruned, so the table is the day's send count.
+export const dailySendLog: IDailySendCount = {
+  async sentInLastDay() {
+    const [row] = await db
+      .select({ sent: count() })
+      .from(emailSend)
+      .where(gt(emailSend.sentAt, sql`now() - interval '1 day'`));
+
+    return row.sent;
+  },
+};
 
 // Postgres-backed so the cap holds across deploys and every route bundle.
 export const recipientSendLog: IRecipientSendGate = {

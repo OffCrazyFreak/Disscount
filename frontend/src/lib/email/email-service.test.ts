@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  DAILY_LINK_EMAIL_CAP,
+  DailyLinkCapReachedError,
+} from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
 import type { IEmailMessage, IEmailProvider } from "@/lib/email/provider";
 
@@ -15,7 +19,7 @@ const args = {
   newEmail: "new@example.com",
 };
 
-function recordingService() {
+function recordingService(sentToday = 0) {
   const sent: IEmailMessage[] = [];
 
   const provider: IEmailProvider = {
@@ -31,7 +35,9 @@ function recordingService() {
     release: vi.fn().mockResolvedValue(undefined),
   };
 
-  return { sent, service: new EmailService(provider, gate) };
+  const dailySends = { sentInLastDay: vi.fn().mockResolvedValue(sentToday) };
+
+  return { sent, gate, service: new EmailService(provider, gate, dailySends) };
 }
 
 const tokenSends = [
@@ -93,5 +99,38 @@ describe("EmailService token idempotency keys", () => {
     await service.sendPasswordReset({ ...args, token: "another-token" });
 
     expect(sent[1]?.idempotencyKey).not.toBe(sent[0]?.idempotencyKey);
+  });
+});
+
+describe("EmailService daily link cap", () => {
+  it("refuses a link anyone can request once the day's cap is spent", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { sent, gate, service } = recordingService(DAILY_LINK_EMAIL_CAP);
+
+    await expect(service.sendVerificationEmail(args)).rejects.toBeInstanceOf(
+      DailyLinkCapReachedError,
+    );
+    await expect(service.sendPasswordReset(args)).rejects.toBeInstanceOf(
+      DailyLinkCapReachedError,
+    );
+
+    expect(sent).toHaveLength(0);
+    expect(gate.tryReserve).not.toHaveBeenCalled();
+  });
+
+  it("still sends security notices past the cap", async () => {
+    const { sent, service } = recordingService(DAILY_LINK_EMAIL_CAP);
+
+    await service.sendPasswordChanged({ ...args, eventId: "event-1" });
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it("sends a link while the day's cap has room", async () => {
+    const { sent, service } = recordingService(DAILY_LINK_EMAIL_CAP - 1);
+
+    await service.sendVerificationEmail(args);
+
+    expect(sent).toHaveLength(1);
   });
 });
