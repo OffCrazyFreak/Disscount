@@ -385,8 +385,8 @@ export const auth = betterAuth({
     },
   },
 
-  // The backend proxy mints its token through auth.api, which skips the router, so no browser can fetch one.
-  disabledPaths: ["/token"],
+  // Only the HTTP router reads these, so the proxy's token mint and the register route's sign-up still run in process.
+  disabledPaths: ["/token", "/sign-up/email"],
 
   plugins: [
     jwt({
