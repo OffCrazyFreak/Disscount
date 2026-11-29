@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { auth } from "@/lib/auth";
+import { parseAccountBody } from "@/lib/auth/account/parse-account-body";
 import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import {
   PASSWORD_LENGTH_INVALID,
@@ -15,18 +17,17 @@ import {
 } from "@/lib/auth/reauth/security-policy";
 import { recordSecurityEvent } from "@/lib/security-events/record-security-event";
 
+// The password is checked on its own below, so a miss answers with the policy's code.
+const bodySchema = z.object({ newPassword: z.unknown() });
+
 export async function POST(request: Request) {
   const crossSite = refuseCrossSite(request);
   if (crossSite) return crossSite;
 
-  let newPassword: unknown;
-  try {
-    ({ newPassword } = (await request.json()) as { newPassword?: unknown });
-  } catch {
-    return NextResponse.json({ error: "invalid_request" }, { status: 400 });
-  }
+  const body = await parseAccountBody(request, bodySchema);
+  if (body.response) return body.response;
 
-  const parsed = passwordSchema.safeParse(newPassword);
+  const parsed = passwordSchema.safeParse(body.data.newPassword);
   if (!parsed.success) {
     return NextResponse.json(
       { error: PASSWORD_LENGTH_INVALID, message: PASSWORD_LENGTH_MESSAGE },
