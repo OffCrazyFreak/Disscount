@@ -83,7 +83,7 @@ const signAccountErasureToken: SignJwt = async (payload) => {
 const JWKS_PATH = "/jwks";
 const SIGNING_KEYS_CACHE_MS = 5 * 60 * 1000;
 
-// A stolen signing key stops working within a quarter; signing skips an expired key even from the cached list.
+// Bounds a stolen key to 90 days; drizzle 0013 dates keys made before this, and signing skips expired cached keys.
 const SIGNING_KEY_ROTATION_SECONDS = 90 * 24 * 60 * 60;
 // /jwks keeps a retired key this long: far past the 2 minute token, and Spring refetches /jwks on an unknown kid.
 const RETIRED_KEY_GRACE_SECONDS = 24 * 60 * 60;
