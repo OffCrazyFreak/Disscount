@@ -5,7 +5,10 @@ vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   signUpEmail: vi.fn(async () => ({})),
   requestPasswordReset: vi.fn(async () => ({})),
+  limitByIp: vi.fn(async (): Promise<number | null> => null),
 }));
+
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({ limitByIp: mocks.limitByIp }));
 
 vi.mock("@/lib/auth", () => ({
   auth: {
@@ -88,6 +91,21 @@ describe("POST /api/account/register", () => {
       }),
     });
     expect(mocks.requestPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it("refuses an address past its sign-up limit before signing anyone up", async () => {
+    mocks.limitByIp.mockResolvedValueOnce(42);
+
+    const response = await register("person@example.com");
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("42");
+    expect(mocks.limitByIp).toHaveBeenCalledWith(
+      expect.any(Request),
+      "/api/account/register",
+      { windowSeconds: 900, max: 10 },
+    );
+    expect(mocks.signUpEmail).not.toHaveBeenCalled();
   });
 
   it("answers the same when better-auth fails", async () => {

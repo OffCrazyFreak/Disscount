@@ -6,6 +6,7 @@ import { parseAccountBody } from "@/lib/auth/account/parse-account-body";
 import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import { passwordSchema } from "@/lib/auth/password/password-policy";
 import { rejectUnacceptablePassword } from "@/lib/auth/password/password-rejection";
+import { limitByIp } from "@/lib/rate-limit/limit-by-ip";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import { localePath } from "@/i18n/locale-path";
 
@@ -16,10 +17,25 @@ const registerSchema = z.object({
   locale: z.enum(LOCALES).catch(DEFAULT_LOCALE),
 });
 
+// better-auth's limiter never sees this in-process sign-up; ten tries leave room for typos and a shared home address.
+const REGISTER_RATE_LIMIT = { windowSeconds: 15 * 60, max: 10 };
+
 // Always responds identically so existence never leaks: better-auth mails the owner of a registered address instead.
 export async function POST(request: Request) {
   const crossSite = refuseCrossSite(request);
   if (crossSite) return crossSite;
+
+  const retryAfter = await limitByIp(
+    request,
+    "/api/account/register",
+    REGISTER_RATE_LIMIT,
+  );
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: "too_many_requests" },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
+    );
+  }
 
   const parsed = await parseAccountBody(request, registerSchema);
   if (parsed.response) return parsed.response;
