@@ -24,7 +24,7 @@ describe("parseAccountBody", () => {
       schema,
     );
 
-    expect(parsed.data).toEqual({ email: "a@b.hr" });
+    expect(parsed).toEqual({ data: { email: "a@b.hr" } });
   });
 
   it("refuses a body over the proxy's JSON cap without parsing it", async () => {
