@@ -9,6 +9,7 @@ import {
   RegisterRequest,
 } from "@/lib/api/schemas/user/auth-user";
 import { isPasswordPolicyCode } from "@/lib/auth/password/password-policy";
+import { ACCOUNT_ROUTE_HEADERS } from "@/lib/backend-proxy/contract/client-headers";
 import { usePasswordPolicy } from "@/components/custom/auth/hooks/use-password-policy";
 
 export function useSignupForm() {
@@ -34,7 +35,10 @@ export function useSignupForm() {
       // Identical response for new and existing accounts (the owner gets the mail), so no enumeration.
       const response = await fetch("/api/account/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...ACCOUNT_ROUTE_HEADERS,
+        },
         body: JSON.stringify({
           email: data.email,
           password: data.password,

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { parseAccountBody } from "@/lib/auth/account/parse-account-body";
+import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import { passwordSchema } from "@/lib/auth/password/password-policy";
 import { rejectUnacceptablePassword } from "@/lib/auth/password/password-rejection";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
@@ -17,6 +18,9 @@ const registerSchema = z.object({
 
 // Always responds identically so existence never leaks: better-auth mails the owner of a registered address instead.
 export async function POST(request: Request) {
+  const crossSite = refuseCrossSite(request);
+  if (crossSite) return crossSite;
+
   const parsed = await parseAccountBody(request, registerSchema);
   if (parsed.response) return parsed.response;
 

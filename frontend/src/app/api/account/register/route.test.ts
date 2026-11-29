@@ -39,7 +39,10 @@ function register(email: string) {
   return POST(
     new Request("http://localhost/api/account/register", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Disscount-Client": "web",
+      },
       body: JSON.stringify({
         email,
         password: "correct horse battery",
@@ -50,6 +53,29 @@ function register(email: string) {
 }
 
 describe("POST /api/account/register", () => {
+  // A form on another site can send text/plain without a preflight, but never our header.
+  it("refuses a cross-site text/plain post before signing anyone up", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/account/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain",
+          Origin: "https://evil.example",
+          "Sec-Fetch-Site": "cross-site",
+        },
+        body: JSON.stringify({
+          email: "victim@example.com",
+          password: "correct horse battery",
+          locale: "en",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "csrf_rejected" });
+    expect(mocks.signUpEmail).not.toHaveBeenCalled();
+  });
+
   it("signs up a registered address too, so its owner is mailed by better-auth, not a reset request", async () => {
     const response = await register("Person@Example.com");
 

@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
+import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import {
   PASSWORD_LENGTH_INVALID,
   PASSWORD_LENGTH_MESSAGE,
@@ -15,6 +16,9 @@ import {
 import { recordSecurityEvent } from "@/lib/security-events/record-security-event";
 
 export async function POST(request: Request) {
+  const crossSite = refuseCrossSite(request);
+  if (crossSite) return crossSite;
+
   let newPassword: unknown;
   try {
     ({ newPassword } = (await request.json()) as { newPassword?: unknown });
