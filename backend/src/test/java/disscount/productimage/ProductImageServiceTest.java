@@ -41,6 +41,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -101,6 +102,8 @@ class ProductImageServiceTest {
         cardPhotos.enabled = true;
         publicStore.objects.clear();
         when(activeUsers.isActiveAdmin(adminId)).thenReturn(true);
+        // Every account here is old enough to confirm; ProductImageConfirmationTest covers a young one.
+        when(activeUsers.hasAccountAgeAtLeast(any(), any())).thenReturn(true);
     }
 
     @Test

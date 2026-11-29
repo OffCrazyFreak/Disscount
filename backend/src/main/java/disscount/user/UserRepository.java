@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import disscount.shared.errors.UnauthorizedException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     /** Live names only; deleteAccount nulls the name of a deleted profile, so none is left to collide with. */
     boolean existsByUsername(String username);
+
+    boolean existsByIdAndCreatedAtLessThanEqual(UUID id, LocalDateTime createdAt);
 
     /** Native for the same reason as the ledger backfill; clears what deletions before deleteAccount kept. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

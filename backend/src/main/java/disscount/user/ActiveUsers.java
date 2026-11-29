@@ -4,8 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 
+import disscount.shared.Timestamps;
 import disscount.user.erasure.ErasureLedgerRepository;
 
 /** What other features may ask about a user: whether the account is live, its row lock, and whether an address was erased. */
@@ -51,5 +53,9 @@ public class ActiveUsers {
         return users.findById(userId)
                 .map(user -> user.getAccountType() == AccountType.ADMIN)
                 .orElse(false);
+    }
+
+    public boolean hasAccountAgeAtLeast(UUID userId, Duration age) {
+        return users.existsByIdAndCreatedAtLessThanEqual(userId, Timestamps.nowUtc().minus(age));
     }
 }

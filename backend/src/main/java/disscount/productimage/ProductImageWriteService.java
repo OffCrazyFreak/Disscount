@@ -1,5 +1,6 @@
 package disscount.productimage;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -30,6 +31,9 @@ import org.springframework.web.multipart.MultipartFile;
 @Transactional(readOnly = true)
 class ProductImageWriteService {
 
+    // Owner decision on the 2026-11-29 audit, so one person with a fresh second account cannot verify their own photo.
+    static final Duration MIN_CONFIRMER_ACCOUNT_AGE = Duration.ofDays(7);
+
     private final ProductImageRepository images;
     private final ProductImageSetRepository sets;
     private final ProductImageReportRepository reports;
@@ -45,7 +49,10 @@ class ProductImageWriteService {
     private final ProductImageViews views;
     private final ActiveUsers activeUsers;
 
-    /** Confirms another user's unconfirmed photo of the product, as two people photographed what one page showed. */
+    /**
+     * Confirms another user's unconfirmed photo of the product, as two people photographed what one page showed, once
+     * the uploader's account is at least {@link #MIN_CONFIRMER_ACCOUNT_AGE} old.
+     */
     @Transactional
     public ProductImagesDto upload(UUID userId, String requestedEan, MultipartFile file) {
         String ean = ProductImageQueryService.canonicalEan(requestedEan);
@@ -92,9 +99,8 @@ class ProductImageWriteService {
             set.setReviewedAt(Timestamps.nowUtc());
             set.setReviewedById(userId);
         } else {
-            for (ProductImage other : images.findByEanAndStatusAndContributorIdNot(ean, ImageStatus.PENDING, userId)) {
-                other.setStatus(ImageStatus.VERIFIED);
-                other.setConfirmedById(userId);
+            if (activeUsers.hasAccountAgeAtLeast(userId, MIN_CONFIRMER_ACCOUNT_AGE)) {
+                confirmOthersPending(userId, ean);
             }
             set.setNeedsReview(true);
             if (!mainIsShown(set)) {
@@ -137,6 +143,13 @@ class ProductImageWriteService {
         UserLimit.PRODUCT_PHOTOS_PER_DAY.requireRoomFor(
                 images.countByContributorIdAndCreatedAtGreaterThanEqual(userId, startOfUtcDay), 1);
         UserLimit.PRODUCT_PHOTOS_PER_PRODUCT.requireRoomFor(images.countByContributorIdAndEan(userId, ean), 1);
+    }
+
+    private void confirmOthersPending(UUID userId, String ean) {
+        for (ProductImage other : images.findByEanAndStatusAndContributorIdNot(ean, ImageStatus.PENDING, userId)) {
+            other.setStatus(ImageStatus.VERIFIED);
+            other.setConfirmedById(userId);
+        }
     }
 
     private boolean mainIsShown(ProductImageSet set) {
