@@ -13,6 +13,7 @@ Evidence first, then a plain-terms explanation and a recommendation. The user's 
 - Decision ("how should we build X", "compare A and B", "how do others do it"): all three source kinds below.
 - Audit (review of what exists, or the user says audit): all three kinds, peer apps included, across everything in scope.
 - In doubt, take the heavier size. Hidden complexity upgrades it; nothing downgrades it.
+- Decision or audit, deep research included: when you can launch agents, split it by kind of source or by independent question and run at least 3 researcher agents in parallel (Sonnet in Claude Code), more when the scope has more independent parts; a fact check stays with you, and inside a researcher you cover your brief yourself.
 
 There is no source count to hit. A decision needs different kinds of source, so it does not rest on blog summaries, and more than one independent voice in each kind that fits. Stop when new sources repeat what you have and the remaining doubt would not change the recommendation. A count the user asks for applies to that request only.
 
