@@ -139,77 +139,86 @@ Commercial use is restricted unless covered by an Additional Use Grant or separa
 
 ## How to run
 
-Day to day, run Postgres in Docker and the frontend and backend natively, so both keep hot reload. The steps are below.
-
-`docker compose up -d --build` with the root `docker-compose.yml` instead builds and runs the production images of the whole stack (copy `.env.example` to `.env` first). It has no hot reload, so use it only to try a production build locally.
+Day to day, Postgres runs in Docker and the frontend and backend run natively, so both keep hot reload. The env examples already match the local database, so a fresh clone runs after copying them, with no edits.
 
 ### Prerequisites
 
-- Node.js 24 LTS+ and pnpm
-- Java 21 and Maven 3.9+
-- Docker + Docker Compose (Postgres 17, the same major as dev and production)
+- Node.js 24 LTS (what CI and the Docker image use) and pnpm. pnpm switches itself to the version pinned in `frontend/package.json`.
+- Java 21 and Maven 3.8 or newer.
+- Docker with Docker Compose, running. It hosts Postgres 17 (the same major as dev and production), and the backend tests start their own database in it.
 
-### Startup flow
+### Quick start
 
-The backend and frontend share one PostgreSQL database: the backend owns the app tables (Flyway files in `backend/src/main/resources/db/migration`, which the `local` profile applies on start), the frontend owns the better-auth tables (drizzle). Start the database, run the backend, then the frontend: on a new database Flyway must run before drizzle adds its tables, or it refuses to start. A local database whose app tables Hibernate made before Flyway has no migration history; empty it with `docker compose -f docker-compose.local-db.yml down -v` and start again.
-
-### 1. Database (PostgreSQL)
-
-Set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD` in the root `.env` (see `.env.example`), and reuse them in both env files below. Then start Postgres on `localhost:5432`, with its data in a Docker volume:
+Run the steps in this order, with the backend and the frontend each in its own terminal. The backend creates its tables on start, and the frontend's auth tables go in after them; on a new database the other order fails.
 
 ```bash
+# 1. Database on localhost:5432
 docker compose -f docker-compose.local-db.yml up -d --wait
-```
 
-Port 5432 must be free, so stop a system Postgres first (`sudo systemctl disable --now postgresql` on Ubuntu). To keep its data, dump each database with `pg_dump -Fc` before stopping it, then load it with `docker exec -i disscount-local-db-1 pg_restore -U <user> -d <database> --no-owner --no-acl < <file>.dump`.
-
-### 2. Backend (Spring Boot)
-
-```bash
+# 2. Backend on localhost:8080 (the first start downloads Maven dependencies)
 cd backend
 cp .env.example .env
-```
-
-Set in `backend/.env`:
-
-- `SPRING_DATASOURCE_URL` (e.g. `jdbc:postgresql://localhost:5432/disscount`)
-- `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` (locally the database owner is fine; servers use the logins of `db/database-roles.sql`)
-- `BETTER_AUTH_JWKS_URI` (e.g. `http://localhost:3000/api/auth/jwks`)
-- Optional, to see dev's product photos: `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me`, then `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development))
-
-Build and run with the `local` Spring profile (it supplies local better-auth defaults, the JWKS URL and issuer at `http://localhost:3000`, so the app starts without extra config):
-
-```bash
-mvn clean install
 mvn spring-boot:run -Dspring-boot.run.profiles=local
-```
 
-The backend runs on port 8080. Swagger UI: http://localhost:8080/api/swagger-ui/index.html (deployed sites serve it at `/api/swagger-ui/index.html` too, read-only).
-
-### 3. Frontend (Next.js)
-
-```bash
+# 3. Frontend on localhost:3000, in a new terminal from the repository root
 cd frontend
 cp .env.local.example .env.local
-```
-
-Set in `frontend/.env.local` (see the file for the full list):
-
-- `DATABASE_URL` (same Postgres DB, e.g. `postgresql://disscount:secret@localhost:5432/disscount`)
-- `BETTER_AUTH_SECRET` (strong random string) and `BETTER_AUTH_URL=http://localhost:3000`
-- `NEXT_PUBLIC_API_URL=http://localhost:8080` and `NEXT_PUBLIC_APP_URL=http://localhost:3000`
-- Google OAuth (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and Facebook (`FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`)
-- `RESEND_API_KEY` + `EMAIL_FROM`, and `CIJENE_API_URL` + `CIJENE_API_TOKEN`
-
-Install dependencies, create the better-auth tables, then run:
-
-```bash
 pnpm install
-pnpm drizzle-kit migrate   # creates the better-auth tables in the shared DB
+pnpm drizzle-kit migrate
 pnpm dev
 ```
 
-The frontend runs on http://localhost:3000
+Open http://localhost:3000. The first page takes about half a minute to compile, later ones a few seconds. Swagger UI is at http://localhost:8080/api/swagger-ui/index.html.
+
+The backend logs `schema "web" does not exist` from a scheduled job until step 3 has run `pnpm drizzle-kit migrate`. It stops by itself after that.
+
+### What works without real keys
+
+The placeholders in `frontend/.env.local.example` start the app, but anything that talks to an outside service fails until you put in a real key.
+
+| Feature                                                 | Needs                                                                                                        | Without it                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Product search, prices, chains and stores               | `CIJENE_API_TOKEN`, free for non-commercial use from [cijene.dev](https://cijene.dev/pricing)                | Product requests fail with an error                        |
+| Emails (verification, password reset, security notices) | `RESEND_API_KEY` and a verified `EMAIL_FROM` domain                                                          | Sign-up works, but no email goes out                       |
+| Sign-in with Google or Facebook                         | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` | Those buttons do not work; email and password sign-in does |
+| Error tracking, analytics, product photos               | Sentry DSNs, Umami id, the photo variables of `backend/.env.example`                                         | Switched off                                               |
+
+### Signing in locally without email
+
+Sign-in refuses an unverified address, and without Resend the verification email never arrives. Sign up in the app with any made-up address, then mark it verified in the local database:
+
+```bash
+docker exec disscount-local-db-1 psql -U postgres -d disscount \
+  -c "update auth.\"user\" set email_verified = true where email = 'you@example.com';"
+```
+
+Then sign in with that address and password. To fill the account with sample lists, watched products and cards, put it in `DEV_ACCOUNT_EMAIL` and `DEV_ACCOUNT_PASSWORD` in `frontend/.env.local` and run `node scripts/seed-dev-account.mjs` from `frontend/` ([docs/TESTING.md](docs/TESTING.md#dev-test-accounts-and-seed-data)).
+
+### Checks before a pull request
+
+```bash
+# from frontend/: types, formatting, i18n, lint, dead code, unit tests, production build
+pnpm check && pnpm build
+
+# from backend/: backend build and tests; needs Docker running
+mvn -B verify
+```
+
+### Changing the defaults
+
+To use other database credentials, copy `.env.example` to `.env` in the repository root and set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, then put the same values in `SPRING_DATASOURCE_*` in `backend/.env` and in `DATABASE_URL` in `frontend/.env.local`. Servers use the logins of `db/database-roles.sql`.
+
+To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
+
+### Troubleshooting
+
+- Port 5432 is taken: stop the system Postgres first (`sudo systemctl disable --now postgresql` on Ubuntu). To keep its data, dump each database with `pg_dump -Fc` before stopping it, then load it with `docker exec -i disscount-local-db-1 pg_restore -U <user> -d <database> --no-owner --no-acl < <file>.dump`.
+- The backend refuses to start on an old local database: a database whose app tables Hibernate made before Flyway existed has no migration history. Empty it with `docker compose -f docker-compose.local-db.yml down -v` and run the quick start again.
+- better-auth warns that `BETTER_AUTH_SECRET` is short: harmless locally; set it from `openssl rand -base64 32` to silence it.
+
+### The whole stack in Docker
+
+`docker compose up -d --build` with the root `docker-compose.yml` builds and runs the production images of the whole stack (copy `.env.example` to `.env` first). It has no hot reload, so use it only to try a production build locally.
 
 ### MCP servers (optional, for AI editors)
 

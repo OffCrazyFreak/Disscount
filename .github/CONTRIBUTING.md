@@ -36,12 +36,12 @@ come back here for the contribution workflow.
      errors (`pnpm exec prettier --write .`, then `pnpm exec tsc --noEmit`).
    - Backend: Java 21, existing package structure and formatting.
 3. **Verify locally before opening the PR:**
-   - Frontend: `cd frontend && pnpm install && pnpm check`.
+   - Frontend: `cd frontend && pnpm install && pnpm check && pnpm build`.
      `pnpm install` also sets up git hooks that format staged files and
      reject commit messages with AI attribution trailers, an unknown type or
      a subject over 72 characters.
-   - Backend: `cd backend && mvn clean install`, with Docker running for the
-     PostgreSQL schema test.
+   - Backend: `cd backend && mvn -B verify`, with Docker running for the
+     database tests.
 4. **Write clear commits** in imperative mood and reference related issue
    numbers.
 5. **Open a PR against `dev`** and include:
