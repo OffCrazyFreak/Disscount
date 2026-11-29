@@ -169,7 +169,7 @@
 
 ### Before building
 
-- Run the `research` skill before any nontrivial change.
+- Load the `research` skill whenever I ask for research and before any nontrivial change, even when I name how many agents.
 - Before building, research the codebase and how other apps solve it, and challenge the ask.
 - Base a decision on different kinds of source: official docs for the installed version, code of same-domain apps, and people who ran it.
 
