@@ -242,6 +242,32 @@ class MigrationPathsTest {
         }
     }
 
+    @Test
+    void anOwnerShareLinkBecomesEditAndOwnerIsRefusedAfterwards() throws Exception {
+        String database = createDatabase();
+        flyway(database).target("13").load().migrate();
+        UUID owner = UUID.randomUUID();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            statement.execute("insert into app_user (id, account_type, created_at) values ('%s', 'CONSUMER', now())".formatted(owner));
+            for (String access : List.of("OWNER", "VIEW")) {
+                statement.execute("""
+                        insert into shopping_list (id, created_at, updated_at, title, owner_id, link_access)
+                        values (gen_random_uuid(), now(), now(), '%s', '%s', '%s')
+                        """.formatted(access, owner, access));
+            }
+        }
+
+        flyway(database).load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            assertThat(strings(statement, "select title || '=' || link_access from shopping_list order by title"))
+                    .containsExactly("OWNER=EDIT", "VIEW=VIEW");
+            assertThatThrownBy(() -> statement.execute("update shopping_list set link_access = 'OWNER'"))
+                    .hasMessageContaining("ck_shopping_list_link_access");
+        }
+    }
+
     private static void insertCatalogueRow(Statement statement, String ean, int storeListings) throws SQLException {
         statement.execute("""
                 insert into app.product_image_set (ean, chain_count, needs_review, pinned, store_listings)
