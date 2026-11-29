@@ -5,7 +5,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 record UserRequest(
-        @Size(min = 2, max = 40, message = "{validation.username.size}")
+        @Size(min = UserRequest.USERNAME_MIN_LENGTH, max = UserRequest.USERNAME_MAX_LENGTH,
+                message = "{validation.username.size}")
         @Schema(nullable = true)
         String username,
 
@@ -29,4 +30,7 @@ record UserRequest(
         @Pattern(regexp = "completed|skipped:\\d{1,3}", message = "{validation.onboardingOutcome.invalid}")
         @Schema(nullable = true)
         String onboardingOutcome) {
+
+    static final int USERNAME_MIN_LENGTH = 2;
+    static final int USERNAME_MAX_LENGTH = 40;
 }
