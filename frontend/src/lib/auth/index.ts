@@ -83,6 +83,11 @@ const signAccountErasureToken: SignJwt = async (payload) => {
 const JWKS_PATH = "/jwks";
 const SIGNING_KEYS_CACHE_MS = 5 * 60 * 1000;
 
+// A stolen signing key stops working within a quarter; signing skips an expired key even from the cached list.
+const SIGNING_KEY_ROTATION_SECONDS = 90 * 24 * 60 * 60;
+// /jwks keeps a retired key this long: far past the 2 minute token, and Spring refetches /jwks on an unknown kid.
+const RETIRED_KEY_GRACE_SECONDS = 24 * 60 * 60;
+
 // The proxy signs a token on every call; the session is still read each time, only the key list is reused.
 function cachedSigningKeys() {
   let cached: { keys: Jwk[]; readAt: number } | null = null;
@@ -389,6 +394,8 @@ export const auth = betterAuth({
       disableSettingJwtHeader: true,
       jwks: {
         keyPairConfig: { alg: "ES256" },
+        rotationInterval: SIGNING_KEY_ROTATION_SECONDS,
+        gracePeriod: RETIRED_KEY_GRACE_SECONDS,
       },
       adapter: cachedSigningKeys(),
       jwt: {
