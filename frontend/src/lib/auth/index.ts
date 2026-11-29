@@ -31,6 +31,7 @@ import {
 import { assertPasswordAcceptable } from "@/lib/auth/password/breached-password";
 import { refuseBreachedSignIn } from "@/lib/auth/password/refuse-breached-sign-in";
 import { recordLastLogin } from "@/lib/auth/account/record-last-login";
+import { assertProfileFieldsAllowed } from "@/lib/auth/account/profile-fields-guard";
 import {
   eraseBackendAccount,
   type SignJwt,
@@ -250,6 +251,7 @@ export const auth = betterAuth({
     // Before the handler, because /reset-password consumes its token first, and a refusal would burn it.
     before: createAuthMiddleware(async (ctx) => {
       await guardSensitiveAction(ctx);
+      assertProfileFieldsAllowed(ctx.path, ctx.body);
 
       const field = NEW_PASSWORD_FIELDS[ctx.path];
       const password: unknown = field ? ctx.body?.[field] : undefined;
