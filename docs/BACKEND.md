@@ -2,7 +2,7 @@
 
 A reference for how the Spring Boot backend is laid out and which rules hold it together, written for someone new to Spring. It covers the package layout, the rules between packages, transactions, security, soft delete, errors and tests. Feature behaviour (cards, lists, photos) lives in each feature's own doc; this file is about the frame they share.
 
-> **Mental model in one sentence:** the backend is one Java package per feature, split into topic folders when it grows, each hiding its internals behind package-private classes, talking to other features only through a few public classes and user ids, with security checked twice (a URL rule for admin routes and a guard bean in front of every owner-scoped service method) and every error answered as the same translated problem response.
+> **Mental model in one sentence:** the backend is one Java package per feature, split into topic folders when it grows, each hiding its internals behind package-private classes, talking to other features only through a few public classes and user ids, with security checked twice (a URL rule for admin routes, and a guard bean in front of every admin and owner-scoped service method) and every error answered as the same translated problem response.
 
 The layout and its rules come from #429 (Spring backend restructure), built in steps R1 to R13. This doc describes the state after R11.
 
@@ -128,9 +128,9 @@ CSRF protection is off in both filter chains because the browser never reaches S
 
 The API docs are open on every environment so anyone can read the API. Their paths are `permitAll` for GET only, and every route they describe keeps its own rule, so reading the docs unlocks nothing. springdoc leaves the actuator out of the description, and the spec names `/` as its server, so it never shows the internal backend host. `PublicApiDocsTest` boots main's own settings and pins both.
 
-### 5.1 Admin routes: one URL rule
+### 5.1 Admin routes: a URL rule and a guard bean
 
-`SecurityConfig` sends every `/api/admin/**` request through `AdminAuthorizationManager`, which needs an ordinary session token whose subject is a live `ADMIN` profile. No admin controller checks again. `AdminGatingTest` walks every mapped admin route (401 anonymous, 403 for each non-admin account type, 2xx for an admin) and fails when a mapped route is missing from its table. Demoting or deleting the last admin is refused with 409 ([AUTH.md 7.1](AUTH.md#71-admin-access)).
+`SecurityConfig` sends every `/api/admin/**` request through `AdminAuthorizationManager`, which needs an ordinary session token whose subject is a live `ADMIN` profile. No admin controller checks again. The admin services check once more with the `adminGuard` bean (`security/AdminGuard.java`), so a method reached past the URL rule, from a future route, a job or a test, still needs a live admin: `UserService.updateAccountType`, `deleteUserAsAdmin` and `findAllActiveAsAdmin` carry `@PreAuthorize("@adminGuard.isAdmin(#adminUserId)")`, the six contact inbox methods `@PreAuthorize("@adminGuard.isAdmin(#adminId)")`, and `ProductImageAdminService` the same rule on the class, so a new method there without an `adminId` is refused instead of left open. Its false is a 403, which is what the URL rule answers anyway. The last-admin checks behind it are reached only by a caller who lost admin after passing the guard, so their tests call the service past it (`AopTestUtils.getTargetObject`). `AdminGatingTest` walks every mapped admin route (401 anonymous, 403 for each non-admin account type, 2xx for an admin) and fails when a mapped route is missing from its table. Demoting or deleting the last admin is refused with 409 ([AUTH.md 7.1](AUTH.md#71-admin-access)).
 
 ### 5.2 Owner-scoped methods: guard beans
 
@@ -148,7 +148,7 @@ public DigitalCardDto setPinned(UUID userId, UUID id, boolean pinned) { ... }
 | `WatchlistGuard`    | 1 in `WatchlistItemService`                                                      | `ownsItem`: an item of this user, deleted ones included, so a repeat delete stays 204                                                 |
 | `ShoppingListGuard` | 8 in `ShoppingListService`, `ShoppingListItemService`, `ShoppingListCopyService` | `canView`, `canWrite`, `canCheckItems`, `canEditItems`, from the caller's access level ([SHARING.md section 4](SHARING.md#4-backend)) |
 
-The other features have no by-id methods a user owns: preferences are replaced as a whole list, the profile is always "me", and contact messages and photo moderation sit behind the admin URL rule.
+The other features have no by-id methods a user owns: preferences are replaced as a whole list, the profile is always "me", and contact messages and photo moderation sit behind the admin URL rule and `adminGuard` ([5.1](#51-admin-routes-a-url-rule-and-a-guard-bean)).
 
 How a guard answers:
 
@@ -230,12 +230,12 @@ Only a new row counts: an item that merges into an existing row, a watchlist thr
 
 ## 8. Testing
 
-| Kind                           | Runs on                                    | Used for                                                                                                       |
-| ------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Unit and `@DataJpaTest` slices | H2                                         | Most service and repository tests                                                                              |
-| `FullStackTest` subclasses     | H2, one cached Spring context with MockMvc | Ownership tests per feature, `AdminGatingTest`, wire-format snapshots, account erasure end to end              |
-| `@MigratedPostgres`            | `postgres:17-alpine` migrated by Flyway    | `SchemaDriftTest`, `EnumColumnsTest`, `ReadOnlyDefaultTest`, `SoftDeletePostgresTest`, `LastAdminDeletionTest` |
-| Testcontainers, no Spring      | `postgres:17-alpine`                       | `MigrationPathsTest` (new database, production and dev baselines, the watchlist cleanup)                       |
+| Kind                           | Runs on                                    | Used for                                                                                                                                       |
+| ------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit and `@DataJpaTest` slices | H2                                         | Most service and repository tests                                                                                                              |
+| `FullStackTest` subclasses     | H2, one cached Spring context with MockMvc | Ownership tests per feature, `AdminGatingTest`, wire-format snapshots, account erasure end to end                                              |
+| `@MigratedPostgres`            | `postgres:17-alpine` migrated by Flyway    | `SchemaDriftTest`, `EnumColumnsTest`, `ReadOnlyDefaultTest`, `SoftDeletePostgresTest`, `LastAdminDeletionTest`, `ShareLinkCeilingPostgresTest` |
+| Testcontainers, no Spring      | `postgres:17-alpine`                       | `MigrationPathsTest` (new database, production and dev baselines, the watchlist cleanup)                                                       |
 
 PostgreSQL is used where H2 behaves differently: read-only transactions, native SQL on deleted rows, checks and partial indexes, and row locks. The `@MigratedPostgres` classes share one container and one Spring context. `LastAdminDeletionTest` stays off H2, because the shared H2 context keeps every other test's admins, so no admin there is ever the last one; on Postgres it demotes every admin before each test. Its race tests hold the first deletion's locks open, check that the second one waits, then commit the first and expect the second to get the 409.
 
@@ -279,6 +279,8 @@ The required keys come from environment placeholders with no default. Spring lea
 - **Name the schema in native SQL.** The tables are in `app` and better-auth's in `auth` ([INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles)). Hibernate adds `app` to entity queries through `hibernate.default_schema`, but native SQL and test helpers write `app.<table>` or `auth."user"` themselves; the runtime login's search path still finds a bare name, so a missing prefix only shows on a login without that path.
 - **The runtime login is not the owner.** Spring runs as `disscount_backend`, which may read and write `app` but cannot change a table, update or delete `admin_audit`, or read better-auth columns beyond `id`, `email` and `last_login_at` of `auth."user"` and the session columns of the retention job. A new cross-schema read needs a line in `db/database-roles.sql`; the `@MigratedPostgres` tests run as this login, so they fail first.
 - **Web-only beans need `@ConditionalOnWebApplication(type = SERVLET)`.** The one-shot `erasure-backfill` and `erasure-replay` profiles boot the whole app with `spring.main.web-application-type=none`, so MVC beans such as the `handlerExceptionResolver` the filter chain uses do not exist there. `SecurityConfig`, its two filters, `CurrentUserConfig` and `OpenApiConfig` carry the condition; method security lives apart in `MethodSecurityConfig`, so the guards stay on in every mode. `ErasureBackfillBootTest` and `ErasureReplayBootTest` boot each profile from its own file, so they fail when a new bean breaks this or the profile line goes. The backfill one shares the Postgres container, so it also erases the deleted profiles earlier classes left behind, and a later test that counts deleted profiles or ledger rows could see that.
+
+- **Photo decodes share four permits.** `PhotoValidator` and the product photo renderer run every decode through `shared/photo/PhotoDecodeLimiter`, which answers 503 `error.cardPhoto.busy` after two seconds without a permit ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md#4-what-the-server-does)). A new decode path goes through it too, and must not nest one call inside another, which would take two permits. A `@DataJpaTest` slice that imports `PhotoValidator` or `ProductImageRendering` imports `PhotoDecodeLimiter` with it.
 
 - **A `@MigratedPostgres` test must not use `@DirtiesContext`.** `@ImportTestcontainers` makes the shared container a bean of the context, so closing that context stops the container every later `@MigratedPostgres` class uses, and they fail to log in.
 - **The test `application.properties` replaces main's** instead of adding to it, so a key main needs in every test goes in both files. Both use the same springdoc paths, because `ApiContractTest` builds the contract from `/api/v3/api-docs`.
