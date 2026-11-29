@@ -14,7 +14,7 @@ import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
 // Public data is identical logged in or out, so it survives logout.
 const PUBLIC_QUERY_ROOT = "cijene";
 
-// Serwist's precache ("serwist-precache-v2-<scope>") holds only build output; every runtime cache names what was opened.
+// The precache holds only build output; every runtime cache's keys name what the person opened.
 const PRECACHE_PREFIX = "serwist-precache";
 
 function isUserSpecific(query: Query): boolean {

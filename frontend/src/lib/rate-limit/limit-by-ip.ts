@@ -37,10 +37,7 @@ async function countRequest(key: string, windowSeconds: number) {
   return { ...row, now };
 }
 
-/**
- * Counts this request against the visitor's address in better-auth's rate_limit table.
- * Answers the seconds to wait when the rule is spent, or null to go on.
- */
+/** Shares better-auth's rate_limit table, so counters survive a deploy and every route bundle sees them. */
 export async function limitByIp(
   request: Request,
   bucket: string,
