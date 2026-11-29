@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
+
+vi.mock("@sentry/nextjs", () => sentry);
+
 import {
   DAILY_LINK_EMAIL_CAP,
   DailyLinkCapReachedError,
@@ -116,6 +120,25 @@ describe("EmailService daily link cap", () => {
 
     expect(sent).toHaveLength(0);
     expect(gate.tryReserve).not.toHaveBeenCalled();
+  });
+
+  it("tells Sentry once a day however many links it refuses", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.useFakeTimers({ now: new Date("2026-11-30T10:00:00Z") });
+    const { service } = recordingService(DAILY_LINK_EMAIL_CAP);
+
+    await service.sendVerificationEmail(args).catch(() => {});
+    await service.sendPasswordReset(args).catch(() => {});
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(
+      "Daily link email cap reached",
+      "warning",
+    );
+
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+    await service.sendVerificationEmail(args).catch(() => {});
+    vi.useRealTimers();
+
+    expect(sentry.captureMessage).toHaveBeenCalledTimes(2);
   });
 
   it("still sends security notices past the cap", async () => {

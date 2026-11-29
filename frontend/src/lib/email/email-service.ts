@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { IEmailMessage, IEmailProvider } from "@/lib/email/provider";
 import {
   buildActionEmail,
@@ -62,6 +64,8 @@ function tokenIdempotencyKey(purpose: string, token: string) {
 
 // Call sites depend on this, not on Resend, so a provider swap touches only ./index.
 export class EmailService {
+  private capReportedOn: string | null = null;
+
   constructor(
     private readonly provider: IEmailProvider,
     private readonly recipientGate: IRecipientSendGate,
@@ -74,7 +78,17 @@ export class EmailService {
     if ((await this.dailySends.sentInLastDay()) < DAILY_LINK_EMAIL_CAP) return;
 
     console.warn(`Daily link email cap reached; refused a ${kind} email`);
+    this.reportCapOncePerDay();
     throw new DailyLinkCapReachedError();
+  }
+
+  // People stop getting sign-up and reset mail, so the owner must hear of it, but a flood should raise one event.
+  private reportCapOncePerDay() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (this.capReportedOn === today) return;
+
+    this.capReportedOn = today;
+    Sentry.captureMessage("Daily link email cap reached", "warning");
   }
 
   // The provider returns { error }, so surface it; a spent cap throws too, keeping callers enumeration-safe.
