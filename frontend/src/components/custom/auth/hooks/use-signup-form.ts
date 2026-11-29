@@ -15,6 +15,7 @@ import { usePasswordPolicy } from "@/components/custom/auth/hooks/use-password-p
 export function useSignupForm() {
   const locale = useLocale();
   const t = useTranslations("auth");
+  const tProxy = useTranslations("errors.proxy");
   const { messageForCode } = usePasswordPolicy();
   // Verification is required, so registration shows an inbox notice, not a session.
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
@@ -62,7 +63,10 @@ export function useSignupForm() {
 
         form.setError("root", {
           type: "server",
-          message: t("errors.checkInput"),
+          message:
+            response.status === 429
+              ? tProxy("tooManyRequests")
+              : t("errors.checkInput"),
         });
         return;
       }
