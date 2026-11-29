@@ -9,6 +9,7 @@ import disscount.user.AdminAuditLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -57,6 +58,7 @@ class ContactMessageService {
 
     // Messages hold senders' emails and words, so every admin read and change lands in the admin audit.
     // Every message in one answer, because a cap hid the oldest from the admin (#55); the inbox holds few.
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public List<ContactMessageDto> list(boolean includeDeleted, UUID adminId) {
         // Its own action, so a read that shows deleted messages is never hidden behind an earlier plain one.
@@ -70,6 +72,7 @@ class ContactMessageService {
         return messages.stream().map(ContactMessageDto::from).toList();
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public ContactMessageDto getById(UUID id, UUID adminId) {
         ContactMessage message = loadOrThrow(id);
@@ -77,21 +80,25 @@ class ContactMessageService {
         return ContactMessageDto.from(message);
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public ContactMessageDto markRead(UUID id, UUID adminId) {
         return mutate(id, adminId, AdminAction.MARK_CONTACT_MESSAGE_READ, msg -> msg.setReadAt(Timestamps.nowUtc()));
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public ContactMessageDto markUnread(UUID id, UUID adminId) {
         return mutate(id, adminId, AdminAction.MARK_CONTACT_MESSAGE_UNREAD, msg -> msg.setReadAt(null));
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public ContactMessageDto softDelete(UUID id, UUID adminId) {
         return mutate(id, adminId, AdminAction.DELETE_CONTACT_MESSAGE, msg -> msg.setDeletedAt(Timestamps.nowUtc()));
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminId)")
     @Transactional
     public ContactMessageDto restore(UUID id, UUID adminId) {
         return mutate(id, adminId, AdminAction.RESTORE_CONTACT_MESSAGE, msg -> msg.setDeletedAt(null));

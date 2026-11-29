@@ -153,7 +153,7 @@ class ProductImageServiceTest {
         assertThatThrownBy(() -> admin.crop(adminId, photo.getId(), 0, new CropDto(10, 10, 100, 80)))
                 .isInstanceOf(ServiceUnavailableException.class)
                 .hasMessage("error.productImage.unavailable");
-        assertThatThrownBy(() -> admin.original(photo.getId()))
+        assertThatThrownBy(() -> admin.original(adminId, photo.getId()))
                 .isInstanceOf(ServiceUnavailableException.class)
                 .hasMessage("error.productImage.unavailable");
         assertThat(queries.forProduct(EAN).images()).singleElement()
@@ -287,7 +287,7 @@ class ProductImageServiceTest {
                         new OffProductPhotos.Photo("front_en", "3900", "en", "117")),
                 List.of(new OffProductPhotos.Photo("raw:2", null, null, "2")))));
 
-        AdminProductDto product = admin.refreshFromOpenFoodFacts(EAN);
+        AdminProductDto product = admin.refreshFromOpenFoodFacts(adminId, EAN);
 
         assertThat(product.images()).hasSize(3);
         ProductImage hr = images.findByEanAndSourceAndExternalKey(EAN, ImageSource.OPEN_FOOD_FACTS, "front_hr").orElseThrow();
@@ -337,11 +337,11 @@ class ProductImageServiceTest {
         sets.save(ProductImageSet.builder().ean(EAN).storeListings(500).build());
         admin.reviewed(adminId, EAN);
 
-        AdminQueuePageDto page = admin.queue("todo", PageRequest.of(0, 10));
+        AdminQueuePageDto page = admin.queue(adminId, "todo", PageRequest.of(0, 10));
 
         assertThat(page.items()).extracting(i -> i.ean()).containsExactly("5449000000996", "3856021300547");
         assertThat(page.reviewedCount()).isEqualTo(1);
-        assertThatThrownBy(() -> admin.queue("nope", PageRequest.of(0, 10))).hasMessage("error.productImage.invalidFilter");
+        assertThatThrownBy(() -> admin.queue(adminId, "nope", PageRequest.of(0, 10))).hasMessage("error.productImage.invalidFilter");
     }
 
     @Test

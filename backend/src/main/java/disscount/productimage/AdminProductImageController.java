@@ -42,21 +42,22 @@ class AdminProductImageController {
 
     @Operation(summary = "Products to go through, most widely sold first (filter: todo, pending, reported)")
     @GetMapping("/queue")
-    public AdminQueuePageDto queue(@RequestParam(defaultValue = "todo") String filter,
+    public AdminQueuePageDto queue(@CurrentUser UUID adminId,
+                                   @RequestParam(defaultValue = "todo") String filter,
                                    @ParameterObject @PageableDefault(size = 50) Pageable page) {
-        return admin.queue(filter, page);
+        return admin.queue(adminId, filter, page);
     }
 
     @Operation(summary = "Every photo of a product, hidden and unconfirmed included")
     @GetMapping("/{ean}")
-    public AdminProductDto product(@PathVariable String ean) {
-        return admin.product(ean);
+    public AdminProductDto product(@CurrentUser UUID adminId, @PathVariable String ean) {
+        return admin.product(adminId, ean);
     }
 
     @Operation(summary = "Fetch all Open Food Facts photos of the product as candidates")
     @PostMapping("/{ean}/refresh")
-    public AdminProductDto refresh(@PathVariable String ean) {
-        return admin.refreshFromOpenFoodFacts(ean);
+    public AdminProductDto refresh(@CurrentUser UUID adminId, @PathVariable String ean) {
+        return admin.refreshFromOpenFoodFacts(adminId, ean);
     }
 
     @Operation(summary = "Show this photo first; automatic picks will not replace it")
@@ -91,8 +92,8 @@ class AdminProductImageController {
 
     @Operation(summary = "Photos each user uploaded and how many an admin deleted")
     @GetMapping("/contributors")
-    public List<ContributorPhotoCountDto> contributors() {
-        return admin.contributorCounts();
+    public List<ContributorPhotoCountDto> contributors(@CurrentUser UUID adminId) {
+        return admin.contributorCounts(adminId);
     }
 
     @Operation(summary = "Rotate and crop a photo from its original; a null crop keeps the whole photo")
@@ -106,8 +107,8 @@ class AdminProductImageController {
 
     @Operation(summary = "The private original of a user or admin photo, for the crop screen")
     @GetMapping("/images/{imageId}/original")
-    public ResponseEntity<InputStreamResource> original(@PathVariable UUID imageId) {
-        StoredPhoto photo = admin.original(imageId);
+    public ResponseEntity<InputStreamResource> original(@CurrentUser UUID adminId, @PathVariable UUID imageId) {
+        StoredPhoto photo = admin.original(adminId, imageId);
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(photo.contentType()))
                 .contentLength(photo.contentLength())

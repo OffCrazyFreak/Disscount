@@ -1,6 +1,7 @@
 package disscount.user;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -254,6 +255,7 @@ public class UserService {
     }
 
     /** The admin list shows every email, so reading it is recorded like an admin action (docs/ADMIN.md, section 8). */
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public List<UserDto> findAllActiveAsAdmin(UUID adminUserId) {
         adminAudit.recordRead(adminUserId, AdminAction.READ_USER_LIST, null);
@@ -278,6 +280,7 @@ public class UserService {
     }
 
     /** App data only: Next.js deletes the identity once this commits, so the Spring role never deletes a login. */
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public void deleteUserAsAdmin(UUID targetUserId, UUID adminUserId) {
         if (targetUserId.equals(adminUserId)) {
@@ -296,6 +299,7 @@ public class UserService {
         adminAudit.recordUserAction(adminUserId, targetUserId, AdminAction.DELETE_USER);
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public UserDto updateAccountType(UUID userId, AccountType accountType, UUID adminUserId) {
         List<User> admins = lockAdminsBeforeReadingRoles();

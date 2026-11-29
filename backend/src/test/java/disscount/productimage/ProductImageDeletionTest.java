@@ -184,7 +184,7 @@ class ProductImageDeletionTest {
         writes.upload(marko, EAN, jpeg(600, 300));
         admin.delete(adminId, images.findByEanOrderByCreatedAtAsc(EAN).get(0).getId());
 
-        assertThat(admin.contributorCounts()).containsExactlyInAnyOrder(
+        assertThat(admin.contributorCounts(adminId)).containsExactlyInAnyOrder(
                 new ContributorPhotoCountDto(ana, 2, 1),
                 new ContributorPhotoCountDto(marko, 1, 0));
     }

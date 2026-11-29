@@ -29,12 +29,15 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+// On the class, so every method needs an adminId and a new one without it is refused instead of left open.
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@PreAuthorize("@adminGuard.isAdmin(#adminId)")
 class ProductImageAdminService {
 
     public enum QueueFilter { TODO, PENDING, REPORTED }
@@ -50,7 +53,7 @@ class ProductImageAdminService {
     @Qualifier(PhotoStoreConfig.PRODUCT_ORIGINALS)
     private final PhotoStore originals;
 
-    public AdminQueuePageDto queue(String filter, Pageable requested) {
+    public AdminQueuePageDto queue(UUID adminId, String filter, Pageable requested) {
         Pageable request = Paging.withoutClientSort(requested);
         Page<ProductImageSet> result = switch (parseFilter(filter)) {
             case TODO -> sets.findToReview(request);
@@ -67,14 +70,14 @@ class ProductImageAdminService {
         return AdminQueuePageDto.from(PageDto.from(items), sets.countReviewed());
     }
 
-    public AdminProductDto product(String requestedEan) {
+    public AdminProductDto product(UUID adminId, String requestedEan) {
         String ean = ProductImageQueryService.canonicalEan(requestedEan);
         ProductImageSet set = sets.findById(ean).orElseGet(() -> ProductImageSet.builder().ean(ean).build());
         return views.adminView(set, images.findByEanOrderByCreatedAtAsc(ean));
     }
 
     @Transactional
-    public AdminProductDto refreshFromOpenFoodFacts(String requestedEan) {
+    public AdminProductDto refreshFromOpenFoodFacts(UUID adminId, String requestedEan) {
         String ean = ProductImageQueryService.canonicalEan(requestedEan);
         ProductImageSet set = loadOrCreate(ean);
 
@@ -89,7 +92,7 @@ class ProductImageAdminService {
             MainPicker.pick(images.findByEanOrderByCreatedAtAsc(ean)).ifPresent(best -> set.setMainImageId(best.getId()));
         }
         sets.save(set);
-        return product(ean);
+        return product(adminId, ean);
     }
 
     @Transactional
@@ -102,7 +105,7 @@ class ProductImageAdminService {
         set.setMainImageId(image.getId());
         set.setPinned(true);
         markReviewed(set, adminId);
-        return product(ean);
+        return product(adminId, ean);
     }
 
     @Transactional
@@ -121,7 +124,7 @@ class ProductImageAdminService {
             default -> throw new BadRequestException("error.productImage.invalidStatus");
         }
         sets.save(set);
-        return product(image.getEan());
+        return product(adminId, image.getEan());
     }
 
     /** Deletes the photo's files for good; the row stays so the same file or Open Food Facts photo cannot return. */
@@ -133,10 +136,10 @@ class ProductImageAdminService {
         if (image.getId().equals(set.getMainImageId())) set.setNeedsReview(true);
         releaseMain(set, image);
         sets.save(set);
-        return product(image.getEan());
+        return product(adminId, image.getEan());
     }
 
-    public List<ContributorPhotoCountDto> contributorCounts() {
+    public List<ContributorPhotoCountDto> contributorCounts(UUID adminId) {
         return images.countByContributor().stream()
                 .map(c -> new ContributorPhotoCountDto(c.getUserId(), c.getUploaded(), c.getDeleted()))
                 .toList();
@@ -155,18 +158,18 @@ class ProductImageAdminService {
             image.setStatus(ImageStatus.VERIFIED);
         }
         rendering.render(image);
-        return product(image.getEan());
+        return product(adminId, image.getEan());
     }
 
     @Transactional
     public AdminProductDto reviewed(UUID adminId, String requestedEan) {
         String ean = ProductImageQueryService.canonicalEan(requestedEan);
         markReviewed(loadOrCreate(ean), adminId);
-        return product(ean);
+        return product(adminId, ean);
     }
 
     /** The private upload behind a user or admin photo, for the crop screen; Open Food Facts serves its own. */
-    public StoredPhoto original(UUID imageId) {
+    public StoredPhoto original(UUID adminId, UUID imageId) {
         ProductImage image = images.findById(imageId)
                 .filter(i -> i.getSource() != ImageSource.OPEN_FOOD_FACTS && i.getOriginalKey() != null && !i.isDeleted())
                 .orElseThrow(ProductImageAdminService::notFound);

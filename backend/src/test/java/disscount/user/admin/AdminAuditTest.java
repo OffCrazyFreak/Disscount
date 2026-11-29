@@ -12,7 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -32,6 +35,7 @@ class AdminAuditTest extends FullStackTest {
     @Autowired AccountErasureService accountErasure;
     @Autowired UserService userService;
     @Autowired JdbcTemplate jdbc;
+    @Autowired TransactionTemplate transactions;
 
     private static MockHttpServletRequestBuilder setAccountType(User target, AccountType accountType) {
         return patch("/api/admin/users/{id}", target.getId())
@@ -115,17 +119,37 @@ class AdminAuditTest extends FullStackTest {
         assertThat(auditRowCount()).isEqualTo(rowsBefore);
     }
 
-    // Through the service, as the API only reaches these guards when another admin is the caller.
+    // Past the admin guard, as only a caller who lost admin after passing it reaches the last-admin checks.
+    @Test
+    void aCallerWhoIsNoAdminIsRefusedByTheServiceItself() {
+        User admin = newAdmin();
+        User consumer = newUser("consumer");
+
+        assertThatThrownBy(() -> userService.findAllActiveAsAdmin(consumer.getId()))
+                .isInstanceOf(AuthorizationDeniedException.class);
+        assertThatThrownBy(() -> userService.updateAccountType(consumer.getId(), AccountType.ADMIN, consumer.getId()))
+                .isInstanceOf(AuthorizationDeniedException.class);
+        assertThatThrownBy(() -> userService.deleteUserAsAdmin(admin.getId(), consumer.getId()))
+                .isInstanceOf(AuthorizationDeniedException.class);
+
+        assertThat(users.findById(consumer.getId()).orElseThrow().getAccountType()).isEqualTo(AccountType.CONSUMER);
+        assertThat(users.existsById(admin.getId())).isTrue();
+        assertThat(auditOf(consumer)).isEmpty();
+    }
+
     @Test
     void theLastAdminGuardsWriteNothing() {
         jdbc.update("UPDATE app.app_user SET account_type = 'CONSUMER' WHERE account_type = 'ADMIN'");
         User lastAdmin = newAdmin();
         User formerAdmin = newUser("former-admin");
+        UserService pastTheAdminGuard = AopTestUtils.getTargetObject(userService);
 
-        assertThatThrownBy(() -> userService.deleteUserAsAdmin(lastAdmin.getId(), formerAdmin.getId()))
+        assertThatThrownBy(() -> transactions.executeWithoutResult(
+                status -> pastTheAdminGuard.deleteUserAsAdmin(lastAdmin.getId(), formerAdmin.getId())))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("error.user.lastAdminDelete");
-        assertThatThrownBy(() -> userService.updateAccountType(lastAdmin.getId(), AccountType.CONSUMER, formerAdmin.getId()))
+        assertThatThrownBy(() -> transactions.executeWithoutResult(
+                status -> pastTheAdminGuard.updateAccountType(lastAdmin.getId(), AccountType.CONSUMER, formerAdmin.getId())))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("error.user.lastAdmin");
 
