@@ -46,11 +46,11 @@ final class JpegSanitizer {
         }
     }
 
-    private static byte[] smallestUpTo(BufferedImage image, int uploadedBytes) throws IOException {
+    static byte[] smallestUpTo(BufferedImage image, int limit) throws IOException {
         byte[] smallest = null;
         for (float quality : QUALITY_STEPS) {
             byte[] encoded = encode(image, quality);
-            if (encoded.length <= uploadedBytes) return encoded;
+            if (encoded.length <= limit) return encoded;
             if (smallest == null || encoded.length < smallest.length) smallest = encoded;
         }
         return smallest;

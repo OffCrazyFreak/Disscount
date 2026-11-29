@@ -1,10 +1,18 @@
 package disscount.shared.photo;
 
+import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import com.luciad.imageio.webp.CompressionType;
+import com.luciad.imageio.webp.WebPWriteParam;
 
 /** Builds image bytes in code so no binary fixtures live in the repo. */
 public final class TestImages {
@@ -47,7 +55,7 @@ public final class TestImages {
         return out.toByteArray();
     }
 
-    /** A lossy "VP8 " chunk with a valid frame header and no real bitstream: the validator reads headers only. */
+    /** A lossy "VP8 " chunk with a valid frame header and no real bitstream, which only the decoder refuses. */
     public static byte[] vp8(int width, int height) {
         byte[] p = new byte[10];
         p[3] = (byte) 0x9D;
@@ -105,8 +113,44 @@ public final class TestImages {
         return out.toByteArray();
     }
 
+    /** A real lossy WebP that libwebp decodes. */
     public static byte[] webp(int width, int height) {
-        return riff(vp8(width, height));
+        return encodeWebp(new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB));
+    }
+
+    /** A real lossy WebP of a fully transparent frame, so it carries a VP8X header and an ALPH chunk. */
+    public static byte[] transparentWebp(int width, int height) {
+        return encodeWebp(new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
+    }
+
+    /** The "VP8 " chunk of a real WebP, to wrap in a hand-built container. */
+    public static byte[] decodableVp8(int width, int height) {
+        byte[] webp = webp(width, height);
+        if (!new String(webp, 12, 4, StandardCharsets.US_ASCII).equals("VP8 ")) {
+            throw new IllegalStateException("Expected a simple lossy WebP");
+        }
+        return Arrays.copyOfRange(webp, 12, webp.length);
+    }
+
+    private static byte[] encodeWebp(BufferedImage image) {
+        ImageWriter writer = ImageIO.getImageWritersByMIMEType("image/webp").next();
+        try {
+            WebPWriteParam param = (WebPWriteParam) writer.getDefaultWriteParam();
+            param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionType(CompressionType.Lossy);
+            param.setCompressionQuality(0.8f);
+
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            try (MemoryCacheImageOutputStream output = new MemoryCacheImageOutputStream(out)) {
+                writer.setOutput(output);
+                writer.write(null, new IIOImage(image, null, null), param);
+            }
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            writer.dispose();
+        }
     }
 
     public static boolean contains(byte[] haystack, String needle) {

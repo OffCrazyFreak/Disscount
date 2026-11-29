@@ -1,18 +1,75 @@
 package disscount.shared.photo;
 
-import java.io.ByteArrayOutputStream;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Iterator;
+
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 import disscount.shared.errors.BadRequestException;
 
-/** Walks the RIFF container with no image library and keeps only pixel chunks, which strips EXIF, XMP and ICC. */
+/**
+ * Walks the RIFF container for the frame size before libwebp decodes anything, then stores a JPEG of the pixels, so
+ * metadata and any bitstream a structure check would pass but a decoder would choke on never reach storage.
+ */
 final class WebpSanitizer {
-
-    private static final int FLAG_ALPHA = 0x10;
 
     private WebpSanitizer() {}
 
-    static ValidatedPhoto sanitize(byte[] data, int maxSide) {
+    static ValidatedPhoto sanitize(byte[] data, int maxSide, int maxBytes) {
+        int[] size = frameSize(data);
+        PhotoValidator.requireDimensions(size[0], size[1], maxSide);
+
+        BufferedImage decoded = decode(data);
+        if (decoded.getWidth() != size[0] || decoded.getHeight() != size[1]) throw invalid();
+
+        try {
+            // A JPEG of the same pixels is nearly always larger than the WebP, so the bound is the storage cap.
+            byte[] jpeg = JpegSanitizer.smallestUpTo(onWhite(decoded), maxBytes);
+            return new ValidatedPhoto(jpeg, "image/jpeg", "jpg", size[0], size[1]);
+        } catch (IOException | RuntimeException e) {
+            throw invalid();
+        }
+    }
+
+    private static BufferedImage decode(byte[] data) {
+        Iterator<ImageReader> readers = ImageIO.getImageReadersByMIMEType("image/webp");
+        if (!readers.hasNext()) throw invalid();
+
+        ImageReader reader = readers.next();
+        try (ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
+            reader.setInput(input, true, true);
+            return reader.read(0);
+        } catch (IOException | RuntimeException e) {
+            throw invalid();
+        } finally {
+            reader.dispose();
+        }
+    }
+
+    // JPEG has no alpha, so a transparent corner turns white instead of black.
+    private static BufferedImage onWhite(BufferedImage image) {
+        BufferedImage rgb = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D canvas = rgb.createGraphics();
+        try {
+            canvas.setColor(Color.WHITE);
+            canvas.fillRect(0, 0, rgb.getWidth(), rgb.getHeight());
+            canvas.drawImage(image, 0, 0, null);
+        } finally {
+            canvas.dispose();
+        }
+        return rgb;
+    }
+
+    /** The frame's width and height from its header, refusing animations and malformed containers. */
+    private static int[] frameSize(byte[] data) {
         if (data.length < 20 || !fourCc(data, 0).equals("RIFF") || !fourCc(data, 8).equals("WEBP")) {
             throw invalid();
         }
@@ -26,7 +83,6 @@ final class WebpSanitizer {
             throw invalid();
         }
 
-        ByteArrayOutputStream body = new ByteArrayOutputStream();
         int[] canvas = null;
         int[] image = null;
         boolean alphaSeen = false;
@@ -46,13 +102,6 @@ final class WebpSanitizer {
                 case "VP8X" -> {
                     if (size != 10 || canvas != null || pos != 12) throw invalid();
                     canvas = new int[]{le24(data, start + 4) + 1, le24(data, start + 7) + 1};
-                    byte[] payload = new byte[10];
-                    System.arraycopy(data, start, payload, 0, 10);
-                    payload[0] = (byte) (payload[0] & FLAG_ALPHA);
-                    payload[1] = 0;
-                    payload[2] = 0;
-                    payload[3] = 0;
-                    writeChunk(body, id, payload);
                 }
                 case "VP8 " -> {
                     if (image != null || size < 10) throw invalid();
@@ -61,22 +110,19 @@ final class WebpSanitizer {
                         throw invalid();
                     }
                     image = new int[]{le16(data, start + 6) & 0x3FFF, le16(data, start + 8) & 0x3FFF};
-                    copyChunk(body, data, id, start, (int) size);
                 }
                 case "VP8L" -> {
                     // Lossless carries its own alpha, so a separate ALPH chunk beside it is malformed.
                     if (image != null || alphaSeen || size < 5 || (data[start] & 0xFF) != 0x2F) throw invalid();
                     long bits = le32(data, start + 1);
                     image = new int[]{(int) (bits & 0x3FFF) + 1, (int) ((bits >> 14) & 0x3FFF) + 1};
-                    copyChunk(body, data, id, start, (int) size);
                 }
                 case "ALPH" -> {
                     // Alpha for a lossy frame only: after the VP8X header, once, and before the bitstream it describes.
                     if (canvas == null || alphaSeen || image != null) throw invalid();
                     alphaSeen = true;
-                    copyChunk(body, data, id, start, (int) size);
                 }
-                default -> { /* EXIF, XMP, ICCP and unknown chunks are dropped */ }
+                default -> { /* EXIF, XMP, ICCP and unknown chunks never reach the stored JPEG */ }
             }
 
             pos = (int) (end + (size & 1));
@@ -84,36 +130,7 @@ final class WebpSanitizer {
 
         if (image == null) throw invalid();
         if (canvas != null && (canvas[0] != image[0] || canvas[1] != image[1])) throw invalid();
-        PhotoValidator.requireDimensions(image[0], image[1], maxSide);
-
-        byte[] payload = body.toByteArray();
-        ByteArrayOutputStream out = new ByteArrayOutputStream(payload.length + 12);
-        out.writeBytes("RIFF".getBytes(StandardCharsets.US_ASCII));
-        writeLe32(out, payload.length + 4);
-        out.writeBytes("WEBP".getBytes(StandardCharsets.US_ASCII));
-        out.writeBytes(payload);
-
-        return new ValidatedPhoto(out.toByteArray(), "image/webp", "webp", image[0], image[1]);
-    }
-
-    private static void copyChunk(ByteArrayOutputStream out, byte[] data, String id, int start, int size) {
-        byte[] payload = new byte[size];
-        System.arraycopy(data, start, payload, 0, size);
-        writeChunk(out, id, payload);
-    }
-
-    private static void writeChunk(ByteArrayOutputStream out, String id, byte[] payload) {
-        out.writeBytes(id.getBytes(StandardCharsets.US_ASCII));
-        writeLe32(out, payload.length);
-        out.writeBytes(payload);
-        if ((payload.length & 1) == 1) out.write(0);
-    }
-
-    private static void writeLe32(ByteArrayOutputStream out, int value) {
-        out.write(value);
-        out.write(value >>> 8);
-        out.write(value >>> 16);
-        out.write(value >>> 24);
+        return image;
     }
 
     private static String fourCc(byte[] data, int offset) {

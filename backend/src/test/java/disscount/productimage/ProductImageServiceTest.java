@@ -15,7 +15,6 @@ import disscount.productimage.jobs.OffCandidateWriter;
 import disscount.productimage.openfoodfacts.OffProductPhotos;
 import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
-import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
@@ -230,13 +229,15 @@ class ProductImageServiceTest {
     }
 
     @Test
-    void onlyJpegIsAccepted() {
+    void aWebpUploadIsKeptAsAJpegOriginal() {
         MockMultipartFile webp = new MockMultipartFile("photo", "p.webp", "image/webp", TestImages.webp(64, 48));
 
-        assertThatThrownBy(() -> writes.upload(ana, EAN, webp))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessage("error.productImage.jpegOnly");
-        assertThat(images.count()).isZero();
+        writes.upload(ana, EAN, webp);
+
+        ProductImage stored = images.findByEanOrderByCreatedAtAsc(EAN).get(0);
+        assertThat(stored.getOriginalKey()).endsWith(".jpg");
+        assertThat(stored.getOriginalWidth()).isEqualTo(64);
+        assertThat(originals.objects.get(stored.getOriginalKey())).startsWith((byte) 0xFF, (byte) 0xD8);
     }
 
     @Test

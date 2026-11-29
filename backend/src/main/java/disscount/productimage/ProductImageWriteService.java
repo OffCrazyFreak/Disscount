@@ -8,7 +8,6 @@ import disscount.config.UploadLimitConfig;
 import disscount.productimage.ProductImageDtos.ProductImagesDto;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.AfterRollback;
-import disscount.shared.errors.BadRequestException;
 import disscount.shared.FixedWindowLimiter;
 import disscount.shared.errors.NotFoundException;
 import disscount.shared.photo.PhotoBytes;
@@ -66,10 +65,6 @@ class ProductImageWriteService {
         }
 
         ValidatedPhoto photo = validator.validate(PhotoBytes.read(file));
-        // The renderer reads JPEG and PNG only; the app always sends JPEG for product photos.
-        if (!"image/jpeg".equals(photo.contentType())) {
-            throw new BadRequestException("error.productImage.jpegOnly");
-        }
         removal.requireNotDeleted(photo.bytes());
 
         ProductImageSet set = sets.findById(ean).orElseGet(() -> sets.save(ProductImageSet.builder().ean(ean).build()));

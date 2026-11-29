@@ -33,7 +33,7 @@ public class PhotoValidator {
         }
         ValidatedPhoto photo = decodes.run(() -> isJpeg(data)
                 ? JpegSanitizer.sanitize(data, maxSide)
-                : WebpSanitizer.sanitize(data, maxSide));
+                : WebpSanitizer.sanitize(data, maxSide, maxBytes));
         // The limit is on what we store, so a re-encode that grew the file is held to it too.
         if (photo.bytes().length > maxBytes) {
             throw new BadRequestException("error.cardPhoto.tooLarge", String.valueOf(maxBytes / 1024));

@@ -101,8 +101,8 @@ class DigitalCardPhotoServiceTest {
         assertThat(dto.slot()).isEqualTo("front");
         assertThat(dto.sha256()).hasSize(64);
         assertThat(fake().objects.keySet()).hasSize(2)
-                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}\\.webp"))
-                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}-thumb\\.webp"));
+                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}\\.jpg"))
+                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}-thumb\\.jpg"));
     }
 
     @Test
