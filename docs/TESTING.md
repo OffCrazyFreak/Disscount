@@ -97,7 +97,7 @@ Always keep:
 
 Mark a kept case with `// regression: <short reason or #issue>` when the reason is not obvious from its name, so the next pruning pass leaves it alone.
 
-ESLint guards two of these rules on test files: `setTimeout` waits are refused (use fake timers), and `toHaveClass` needs an `eslint-disable-next-line` comment that says why the class is behaviour (a visibility toggle, a colour with no browser contrast check yet).
+ESLint guards two of these rules on test files: a `setTimeout(resolve, ms)` sleep is refused (use fake timers, or `findBy` and `waitFor` for a condition), and so is `toHaveClass`. Switching either off needs an `eslint-disable` comment with the reason after `--`, which a local rule checks; keep it for a class that is the only signal, such as layout jsdom cannot paint.
 
 ## Backend contract
 
