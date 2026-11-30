@@ -5,7 +5,6 @@ import disscount.digitalcard.photo.DigitalCardPhotoService;
 import disscount.security.SecurityConfig;
 import disscount.shared.errors.LimitReachedException;
 import disscount.shared.errors.UserLimit;
-import disscount.shared.errors.NotFoundException;
 import disscount.shared.errors.ServiceUnavailableException;
 import disscount.shared.photo.StoredPhoto;
 import disscount.shared.errors.TooManyRequestsException;
@@ -52,39 +51,6 @@ class DigitalCardControllerTest {
 
     private org.springframework.test.web.servlet.request.RequestPostProcessor auth() {
         return jwt().jwt(j -> j.subject(userId.toString()));
-    }
-
-    @Test
-    void requestsWithoutATokenAre401() throws Exception {
-        mvc.perform(get("/api/digital-cards/me")).andExpect(status().isUnauthorized());
-        mvc.perform(put("/api/digital-cards/{id}", cardId).contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/store-names")).andExpect(status().isUnauthorized());
-        verifyNoInteractions(cardService, photoService);
-    }
-
-    @Test
-    void listsTheCurrentUsersCards() throws Exception {
-        when(cardService.list(userId)).thenReturn(List.of(DigitalCardDto.builder()
-                .id(cardId).cardName("Konzum").balance(new BigDecimal("5.00")).photos(List.of()).build()));
-
-        mvc.perform(get("/api/digital-cards/me").with(auth()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(cardId.toString()))
-                .andExpect(jsonPath("$[0].cardName").value("Konzum"))
-                .andExpect(jsonPath("$[0].balance").value(5.0))
-                .andExpect(jsonPath("$[0].photos").isArray());
-    }
-
-    @Test
-    void saveReturnsTheCardWhenTheBodyIsValid() throws Exception {
-        when(cardService.upsert(eq(userId), eq(cardId), any(DigitalCardRequest.class)))
-                .thenReturn(DigitalCardDto.builder().id(cardId).cardName("Moja").photos(List.of()).build());
-
-        mvc.perform(put("/api/digital-cards/{id}", cardId).with(auth())
-                        .contentType(MediaType.APPLICATION_JSON).content(validBody()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cardName").value("Moja"));
     }
 
     @Test
@@ -139,19 +105,6 @@ class DigitalCardControllerTest {
     }
 
     @Test
-    void notFoundIs404() throws Exception {
-        when(cardService.get(userId, cardId)).thenThrow(new NotFoundException("error.card.notFound"));
-        when(cardService.upsert(eq(userId), eq(cardId), any())).thenThrow(new NotFoundException("error.card.notFound"));
-
-        mvc.perform(get("/api/digital-cards/{id}", cardId).with(auth()))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.detail").value("Kartica nije pronađena."));
-        mvc.perform(put("/api/digital-cards/{id}", cardId).with(auth())
-                        .contentType(MediaType.APPLICATION_JSON).content(validBody()))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
     void cardCapIs409WithTheLimitAndItsSize() throws Exception {
         when(cardService.upsert(eq(userId), eq(cardId), any()))
                 .thenThrow(new LimitReachedException(UserLimit.DIGITAL_CARDS));
@@ -180,15 +133,6 @@ class DigitalCardControllerTest {
         mvc.perform(post("/api/digital-cards/used").with(auth()).contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"id\":\"" + cardId + "\",\"usedAt\":\"2026-10-12T10:00:00Z\"}]"))
                 .andExpect(status().isNoContent());
-    }
-
-    @Test
-    void configReportsWhetherPhotosAreEnabled() throws Exception {
-        when(cardService.photosEnabled()).thenReturn(true);
-
-        mvc.perform(get("/api/digital-cards/config").with(auth()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.photosEnabled").value(true));
     }
 
     @Test

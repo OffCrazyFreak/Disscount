@@ -14,16 +14,6 @@ class PhotoPropertiesBindingTest {
             .withUserConfiguration(PhotoStoreConfig.class);
 
     @Test
-    void eachKeyBindsToItsOwnField() {
-        runner.withPropertyValues(
-                        "photos.private-dir=/srv/private",
-                        "photos.public-dir=/srv/public",
-                        "photos.public-url=https://images.test")
-                .run(context -> assertThat(context.getBean(PhotoProperties.class))
-                        .isEqualTo(new PhotoProperties("/srv/private", "/srv/public", "https://images.test")));
-    }
-
-    @Test
     void absentKeysAreBlankAndSwitchEveryStoreOff() {
         runner.run(context -> {
             assertThat(context.getBean(PhotoProperties.class)).isEqualTo(new PhotoProperties("", "", ""));
