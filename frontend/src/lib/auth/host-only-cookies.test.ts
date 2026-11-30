@@ -55,6 +55,36 @@ describe("auth cookie names", () => {
     );
   });
 
+  it("expires the __Host- session cookie on sign-out", async () => {
+    const auth = authAt("https://disscount.me");
+    const { headers } = await auth.api.signUpEmail({
+      body: {
+        email: "leaver@example.com",
+        password: "correct horse battery staple",
+        name: "Test",
+      },
+      returnHeaders: true,
+    });
+    const token = cookieNamed(
+      headers.getSetCookie(),
+      "__Host-better-auth.session_token",
+    );
+
+    const signedOut = await auth.api.signOut({
+      headers: new Headers({ cookie: token!.split(";")[0] }),
+      returnHeaders: true,
+    });
+    const expired = cookieNamed(
+      signedOut.headers.getSetCookie(),
+      "__Host-better-auth.session_token",
+    );
+
+    expect(expired).toMatch(/; Max-Age=0(;|$)/);
+    expect(expired).toMatch(/; Path=\/(;|$)/);
+    expect(expired).toMatch(/; Secure(;|$)/);
+    expect(expired).not.toMatch(/; Domain=/i);
+  });
+
   it("reads the session back from the __Host- cookie", async () => {
     const auth = authAt("https://disscount.me");
     const { headers } = await auth.api.signUpEmail({
