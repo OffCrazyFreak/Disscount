@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -35,6 +36,8 @@ class OwnershipGuardsTest extends FullStackTest {
     /** The caller's own id, which the guard checks the resource against, is not a resource id. */
     private static final Set<String> CALLER_PARAMETERS = Set.of("userId", "ownerId");
 
+    private static final Pattern GUARD_CALL = Pattern.compile("@(\\w+)\\.(\\w+)\\(([^)]*)\\)");
+
     @Autowired ApplicationContext context;
 
     @Test
@@ -43,8 +46,8 @@ class OwnershipGuardsTest extends FullStackTest {
                 .flatMap(service -> byIdMethods(AopUtils.getTargetClass(service)))
                 .peek(method -> assertThat(guardExpression(method))
                         .as(method.toString())
-                        .startsWith(GUARD_BY_FEATURE.get(featureOf(method.getDeclaringClass())))
-                        .containsPattern(resourceIdReference(method)))
+                        .startsWith(GUARD_BY_FEATURE.get(featureOf(method.getDeclaringClass()))))
+                .peek(this::assertTheGuardGetsItsIdsInPlace)
                 .map(method -> method.getDeclaringClass().getSimpleName() + "." + method.getName())
                 .sorted()
                 .toList();
@@ -106,15 +109,49 @@ class OwnershipGuardsTest extends FullStackTest {
         return parameter.getType() == UUID.class && !CALLER_PARAMETERS.contains(parameter.getName());
     }
 
-    /** The first id is the resource the guard vouches for; a later one, such as an item id, is looked up inside it. */
-    private static Pattern resourceIdReference(Method method) {
-        String guardedId = Arrays.stream(method.getParameters())
+    /**
+     * The expression is one guard call, and each argument lands where the guard's own parameter expects it: the caller
+     * where it takes the caller, and the method's first resource id where it takes the resource. The first id is the
+     * resource the guard vouches for; a later one, such as an item id, is looked up inside it.
+     */
+    private void assertTheGuardGetsItsIdsInPlace(Method method) {
+        Matcher call = GUARD_CALL.matcher(guardExpression(method));
+        assertThat(call.matches()).as(method + " is a single guard call").isTrue();
+
+        List<String> arguments = Arrays.stream(call.group(3).split(",")).map(String::strip).toList();
+        Method guardMethod = guardMethod(call.group(1), call.group(2), arguments.size());
+
+        for (int i = 0; i < arguments.size(); i++) {
+            String expected = CALLER_PARAMETERS.contains(guardMethod.getParameters()[i].getName())
+                    ? "#" + callerParameter(method)
+                    : "#" + firstResourceId(method);
+
+            assertThat(arguments.get(i)).as(method + " argument " + (i + 1)).isEqualTo(expected);
+        }
+    }
+
+    private Method guardMethod(String beanName, String methodName, int argumentCount) {
+        return Arrays.stream(AopUtils.getTargetClass(context.getBean(beanName)).getMethods())
+                .filter(candidate -> candidate.getName().equals(methodName))
+                .filter(candidate -> candidate.getParameterCount() == argumentCount)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static String callerParameter(Method method) {
+        return Arrays.stream(method.getParameters())
+                .map(Parameter::getName)
+                .filter(CALLER_PARAMETERS::contains)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static String firstResourceId(Method method) {
+        return Arrays.stream(method.getParameters())
                 .filter(OwnershipGuardsTest::isResourceId)
                 .map(Parameter::getName)
                 .findFirst()
                 .orElseThrow();
-
-        return Pattern.compile("#" + guardedId + "\\b");
     }
 
     private static String guardExpression(Method method) {
