@@ -122,6 +122,25 @@ class ProductImageUploadConnectionTest {
         assertThat(images.count()).isEqualTo(UPLOADS);
     }
 
+    @Test
+    void anUploadHoldsNoConnectionWhenItReachesEitherDecode() {
+        UUID uploader = users.save(User.builder().id(UUID.randomUUID()).username("solo").build()).getId();
+        limiter.probeOnArrival(this::activeConnectionsOrFail);
+
+        writes.upload(uploader, EANS.get(0), jpeg());
+
+        // The validator's decode, then the render.
+        assertThat(limiter.probedAtArrival()).containsExactly(0, 0);
+    }
+
+    private int activeConnectionsOrFail() {
+        try {
+            return activeConnections();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private int activeConnections() throws SQLException {
         return dataSource.unwrap(HikariDataSource.class).getHikariPoolMXBean().getActiveConnections();
     }
