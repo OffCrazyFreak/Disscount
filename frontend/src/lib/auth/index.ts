@@ -40,6 +40,7 @@ import { PASSWORD_MIN_LENGTH } from "@/lib/auth/password/password-policy";
 import { CLIENT_IP_HEADER, trustedCountry } from "@/lib/client-ip/client-ip";
 import { guardSensitiveAction } from "@/lib/auth/reauth/sensitive-action-guard";
 import { reauth } from "@/lib/auth/reauth/reauth-plugin";
+import { hostOnlyAuthCookies } from "@/lib/auth/host-only-cookies";
 import {
   confirmedEmailChange,
   notifyEmailChanged,
@@ -150,6 +151,7 @@ export const auth = betterAuth({
     ipAddress: {
       ipAddressHeaders: [CLIENT_IP_HEADER],
     },
+    ...hostOnlyAuthCookies(BETTER_AUTH_URL),
   },
 
   // Stored in Postgres so counters survive a deploy and every route bundle shares them.
