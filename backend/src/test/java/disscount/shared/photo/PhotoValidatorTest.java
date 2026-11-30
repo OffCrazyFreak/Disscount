@@ -20,6 +20,12 @@ class PhotoValidatorTest {
 
     private final PhotoValidator validator = new PhotoValidator(new PhotoDecodeLimiter());
 
+    // webp-imageio registers the reader through ImageIO's service lookup; without it every WebP upload is a 400.
+    @Test
+    void aWebpReaderIsRegistered() {
+        assertThat(ImageIO.getImageReadersByMIMEType("image/webp").hasNext()).isTrue();
+    }
+
     @Test
     void decodesWebpAndStoresItAsJpeg() throws IOException {
         ValidatedPhoto photo = validator.validate(webp(640, 480));
