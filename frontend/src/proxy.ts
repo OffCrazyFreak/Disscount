@@ -49,7 +49,7 @@ function malformedProductResponse(request: NextRequest): NextResponse | null {
   });
 }
 
-export default function proxy(request: NextRequest) {
+function routeRequest(request: NextRequest): NextResponse {
   // The image routes read the locale from their own params, so they need nothing from next-intl.
   if (PREFIXED_SHARE_IMAGE_PATH.test(request.nextUrl.pathname)) {
     return NextResponse.next();
@@ -67,6 +67,10 @@ export default function proxy(request: NextRequest) {
   }
 
   return malformedProductResponse(request) ?? intlMiddleware(request);
+}
+
+export default function proxy(request: NextRequest) {
+  return routeRequest(request);
 }
 
 export const config = {
