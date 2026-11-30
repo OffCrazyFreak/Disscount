@@ -6,7 +6,7 @@ type AuthCookieOptions = Pick<
 >;
 
 // Every cookie better-auth can set with today's options or a likely next one, so none falls back to a __Secure- name.
-const AUTH_COOKIES = [
+export const AUTH_COOKIES = [
   "session_token",
   "session_data",
   "account_data",

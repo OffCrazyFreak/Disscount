@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 
-import { hostOnlyAuthCookies } from "@/lib/auth/host-only-cookies";
+import {
+  AUTH_COOKIES,
+  hostOnlyAuthCookies,
+} from "@/lib/auth/host-only-cookies";
 
 function authAt(baseURL: string) {
   return betterAuth({
@@ -38,6 +41,18 @@ function cookieNamed(cookies: string[], name: string) {
 }
 
 describe("auth cookie names", () => {
+  it.each(AUTH_COOKIES)("names %s __Host- on https", async (cookie) => {
+    const context = await authAt("https://disscount.me").$context;
+
+    expect(context.createAuthCookie(cookie).name).toBe(
+      `__Host-better-auth.${cookie}`,
+    );
+  });
+
+  it("covers the OAuth state cookie", () => {
+    expect(AUTH_COOKIES).toContain("state");
+  });
+
   it("names the session cookies __Host- on https, host-only and Secure", async () => {
     const cookies = await signUpCookies("https://disscount.me");
 
