@@ -70,6 +70,7 @@ describe("ToasterProvider", () => {
     );
   });
 
+  // regression 125bf4f85: a height class stretched the toast buttons past sonner's own size.
   it("keeps sonner's own button height instead of stretching the buttons", async () => {
     renderWithProviders(<ToasterProvider>{null}</ToasterProvider>);
 
