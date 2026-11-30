@@ -8,6 +8,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import disscount.shared.errors.BadRequestException;
+import disscount.shared.errors.ServiceUnavailableException;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStore;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
@@ -39,6 +41,7 @@ class DataUriAvatarMove {
     private final UserRepository users;
     private final AvatarWriter writer;
     private final PhotoValidator validator;
+    private final PhotoDecodeLimiter decodes;
     private final AvatarCleanupService cleanup;
     @Qualifier(PhotoStoreConfig.AVATARS)
     private final PhotoStore store;
@@ -74,6 +77,10 @@ class DataUriAvatarMove {
         try {
             // The card photo caps, as these were accepted under them and the move must not lose anyone's avatar.
             photo = validator.validate(pngAsJpeg(decode(dataUri)));
+        } catch (ServiceUnavailableException busy) {
+            // Uploads hold every decode permit; the avatar is fine, so it keeps its data URI for the next run.
+            log.info("Database avatar of user {} waits for the next run: photo decoding is busy", userId);
+            return false;
         } catch (BadRequestException unreadable) {
             // It could not be shown safely, and leaving it would make every run try it again.
             log.warn("Dropped an unreadable database avatar of user {}", userId);
@@ -104,9 +111,14 @@ class DataUriAvatarMove {
     }
 
     /** Safari once stored PNG avatars (docs/IMAGE-UPLOADS.md), which uploads now refuse; production holds one. */
-    private static byte[] pngAsJpeg(byte[] bytes) {
+    private byte[] pngAsJpeg(byte[] bytes) {
         if (!isPng(bytes)) return bytes;
 
+        // Its own permit before the validator takes one, as the limiter must never be nested.
+        return decodes.run(() -> flattenedJpeg(bytes));
+    }
+
+    private static byte[] flattenedJpeg(byte[] bytes) {
         try {
             BufferedImage png = ImageIO.read(new ByteArrayInputStream(bytes));
             if (png == null) throw new BadRequestException("error.cardPhoto.invalid");

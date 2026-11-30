@@ -26,7 +26,7 @@ public class PhotoDecodeLimiter {
         this(MAX_CONCURRENT_DECODES, MAX_WAIT);
     }
 
-    PhotoDecodeLimiter(int permits, Duration maxWait) {
+    public PhotoDecodeLimiter(int permits, Duration maxWait) {
         this.permits = new Semaphore(permits, true);
         this.maxWait = maxWait;
     }
