@@ -1,9 +1,4 @@
-// Copies the barcode scanner's zxing WebAssembly decoder into public/, so the page loads it
-// from our own origin instead of the CDN barcode-detector points at by default.
-// Runs before `next dev` and `next build` (see package.json). The folder matches
-// ZXING_WASM_PATH_PREFIX in src/constants/scanner.ts.
-//
-// Usage: node scripts/copy-zxing-wasm.mjs
+// The CSP blocks barcode-detector's default CDN, so the decoder is served from public/zxing (ZXING_WASM_PATH_PREFIX).
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
