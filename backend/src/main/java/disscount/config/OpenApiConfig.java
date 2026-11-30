@@ -49,7 +49,7 @@ class OpenApiConfig {
                         .addSecuritySchemes(SESSION_COOKIE, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.COOKIE)
-                                .name("__Secure-better-auth.session_token")
+                                .name("__Host-better-auth.session_token")
                                 .description("better-auth's session cookie, set when you sign in on this site. "
                                         + "On plain-HTTP localhost it is better-auth.session_token.")))
                 // Relative, so the spec never names the internal backend host the Next.js proxy reaches it on.
