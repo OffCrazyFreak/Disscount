@@ -63,7 +63,7 @@ class ProductImageErasureTest {
         originals.reset();
         publicStore.reset();
         when(activeUsers.isActiveAdmin(adminId)).thenReturn(true);
-        // Every account here is old enough to confirm; ProductImageConfirmationTest covers a young one.
+        // Every account here is old enough to confirm; ProductPhotoLimitTest covers a young one.
         when(activeUsers.hasAccountAgeAtLeast(any(), any())).thenReturn(true);
     }
 
