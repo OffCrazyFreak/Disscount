@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
+  limitByIp: async () => null,
+}));
 vi.mock("@/lib/store-locations/get-store-directory", () => ({
   getStoreDirectory: () => Promise.reject(new Error("database down")),
 }));

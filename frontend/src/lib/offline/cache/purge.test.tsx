@@ -35,6 +35,42 @@ vi.mock("@/lib/api/digital-cards/last-used", () => ({
 }));
 
 describe("purgeOfflineCache", () => {
+  it("deletes every service worker cache but the build's precache", async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal("caches", {
+      keys: async () => [
+        "serwist-precache-v2-https://disscount.me/",
+        "pages",
+        "pages-rsc",
+        "pages-rsc-prefetch",
+        "next-data",
+        "cross-origin",
+        "others",
+        "cijene-api",
+        "shopping-list-pages",
+        "static-image-assets",
+      ],
+      delete: async (name: string) => {
+        deleted.push(name);
+        return true;
+      },
+    });
+
+    await purgeOfflineCache(new QueryClient(), "leaving");
+
+    expect(deleted.sort()).toEqual([
+      "cijene-api",
+      "cross-origin",
+      "next-data",
+      "others",
+      "pages",
+      "pages-rsc",
+      "pages-rsc-prefetch",
+      "shopping-list-pages",
+      "static-image-assets",
+    ]);
+  });
+
   it("forgets what the departing person searched for and opened", async () => {
     productRecentSearches.add("trudnički test");
     const queryClient = new QueryClient();

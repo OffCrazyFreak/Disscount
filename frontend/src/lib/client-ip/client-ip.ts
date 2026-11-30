@@ -58,7 +58,10 @@ export function trustedClientMeta(headers: Headers | null | undefined) {
   };
 }
 
-export function withTrustedClientIp(request: Request): Request {
+export function withTrustedClientIp(
+  request: Request,
+  body: BodyInit | null = request.body,
+): Request {
   // Copied entry by entry, because in Vitest new Headers(request.headers) drops every header but content-type.
   const headers = new Headers([...request.headers]);
   const clientIp = resolveClientIp(headers);
@@ -73,7 +76,7 @@ export function withTrustedClientIp(request: Request): Request {
   const init: RequestInit & { duplex: "half" } = {
     method: request.method,
     headers,
-    body: request.body,
+    body,
     signal: request.signal,
     duplex: "half",
   };

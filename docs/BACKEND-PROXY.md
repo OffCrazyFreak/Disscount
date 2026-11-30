@@ -56,6 +56,10 @@ The last row is an owner decision made while building it: there is no account to
 
 `app/api/v3/api-docs/[[...path]]/route.ts` and `app/api/swagger-ui/[...path]/route.ts` answer GET only and call `proxyDocsToBackend`. A browser opens Swagger UI by navigating to `/api/swagger-ui/index.html`, which sends no `X-Disscount-Client` header, so these routes skip the CSRF check, mint no token and pass no cookie. `docsUrl` in `backend-path.ts` lets them reach springdoc's two prefixes only. "Try it out" in Swagger UI calls the real routes through the catch-all, with the same checks as the app. The spec (`OpenApiConfig.java`) has no bearer scheme, since the proxy drops a browser's `Authorization`. It names what the proxy reads instead, per operation: `X-Disscount-Client: web` alone for a visitor who is not signed in on a public route, and that header plus the session cookie and `X-Disscount-User` everywhere else, because a signed-in browser always sends its cookie. `PublicRoutes.java` is the one list of public routes; `SecurityConfig` authorizes from it and a springdoc customizer in `OpenApiConfig` marks the same operations. A signed-in visitor enters the two headers under Authorize, and the browser sends the cookie itself; without them the proxy answers 403 `csrf_rejected` or Spring answers 401.
 
+### Our own account and auth routes
+
+`app/api/account/*` are not proxied, but they act as the session cookie through `auth.api`, which skips better-auth's own origin check. Every state-changing one starts with `refuseCrossSite` (`lib/auth/account/refuse-cross-site.ts`), which runs the same `isCsrfSafe` and answers 403 `{ "error": "csrf_rejected" }`, and the browser sends `ACCOUNT_ROUTE_HEADERS` from `client-headers.ts` (the client header alone, since these routes take no pin). They and `app/api/auth/[...all]` read their body with `readBodyWithin` and `JSON_BODY_LIMIT`, so the 64 KB cap holds there too.
+
 ## 3. The two headers the browser sends
 
 `lib/backend-proxy/contract/client-headers.ts` builds them, and `api-base.ts` adds them to every axios request (with `Accept-Language` from `<html lang>`). The one bare `fetch` to Spring, the `keepalive` flush in `postCardsUsed` (`lib/api/digital-cards/queries.ts`), spreads the same helper, and throws `httpStatusError` on failure so the retry and Sentry rules read its status like an axios one.
@@ -108,7 +112,7 @@ All of the proxy's own answers are `application/problem+json` with `status`, `ti
 | 504    | `backend_timeout`     | Spring took longer than 30 seconds.                                                      | yes    |
 | 499    | none, empty body      | The browser went away; the Spring call is cancelled too.                                 | no     |
 
-The price data routes under `/api/cijene/` build every error with the same helper (`upstream_unavailable`, `bad_request`, `too_many_requests`, `not_found`), with no Sentry event (see `docs/PRODUCTS.md` §3).
+The price data routes under `/api/cijene/` build every error with the same helper (`upstream_unavailable`, `bad_request`, `too_many_requests`, `not_found`), with no Sentry event (see `docs/PRODUCTS.md` §3). `withCijeneRoute` answers `too_many_requests` with `Retry-After` itself once an address passes 300 calls a minute, before any upstream call ([AUTH.md 8.3](AUTH.md#83-rate-limits-and-the-visitors-address)).
 
 Sentry events carry only the tags `flow: backend-proxy`, `proxyFailure` and `pathRoot` (the first segment). Deeper segments hold list and card ids, and headers carry the session, so neither goes in.
 

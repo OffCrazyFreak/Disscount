@@ -4,14 +4,18 @@ import { z } from "zod";
 
 import { auth } from "@/lib/auth";
 import { revokeAccountSession } from "@/lib/auth/account/account-sessions";
+import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import { recordSecurityEvent } from "@/lib/security-events/record-security-event";
 
 const sessionIdSchema = z.uuid();
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   { params }: RouteContext<"/api/account/sessions/[id]">,
 ) {
+  const crossSite = refuseCrossSite(request);
+  if (crossSite) return crossSite;
+
   const parsedId = sessionIdSchema.safeParse((await params).id);
   if (!parsedId.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });

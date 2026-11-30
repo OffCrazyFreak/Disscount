@@ -141,8 +141,8 @@ describe("new password policy", () => {
   );
 });
 
-// Only the backend proxy may hold a backend token; the browser never sees one.
-describe("browser token endpoint", () => {
+// Only the backend proxy may hold a backend token, and only our register route may sign anyone up.
+describe("endpoints only server code may call", () => {
   it.each(["/api/auth/token", "/api/auth/token/"])(
     "answers 404 on %s",
     async (path) => {
@@ -153,6 +153,27 @@ describe("browser token endpoint", () => {
       expect(response.status).toBe(404);
     },
   );
+
+  // Sign-up goes through /api/account/register, which holds the CSRF check, the per-IP limit and the name rule.
+  it("answers 404 to a sign-up sent straight to the auth API", async () => {
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          email: "new@example.com",
+          name: "x",
+          password: "correct horse battery staple",
+          image: "https://evil.example/pixel.png",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
 
   it("still mints for server code that calls auth.api directly", async () => {
     await expect(
@@ -265,5 +286,26 @@ describe("signing through the jwt plugin", () => {
 
     expect(rows).toHaveLength(1);
     expect(keys.map((published) => published.kid)).toContain(header.kid);
+  });
+});
+
+// A unit test of the guard alone would pass even if index.ts stopped calling it.
+describe("update-user profile fields", () => {
+  it("refuses a name outside the username rule before any session lookup", async () => {
+    await expect(
+      auth.api.updateUser({ body: { name: "a" }, headers: new Headers() }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      body: { code: "PROFILE_FIELD_INVALID" },
+    });
+  });
+
+  it("refuses a picture on a foreign host", async () => {
+    await expect(
+      auth.api.updateUser({
+        body: { image: "https://evil.example/pixel.png" },
+        headers: new Headers(),
+      }),
+    ).rejects.toMatchObject({ body: { code: "PROFILE_FIELD_INVALID" } });
   });
 });

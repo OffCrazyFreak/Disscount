@@ -92,6 +92,13 @@
       "when": 1794420597151,
       "tag": "0012_security_event",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795995916855,
+      "tag": "0013_jwks_rotation_expiry",
+      "breakpoints": true
     }
   ]
 }

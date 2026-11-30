@@ -4,8 +4,12 @@ import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { listStoresResponseSchema } from "@/lib/cijene-api/schemas";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
+// Upstream codes are lowercase words like "konzum" or "trgovina-krk"; a dot or slash would reach another upstream path.
 const chainCodeParamSchema = z.object({
-  chainCode: z.string().trim().min(1, "Chain code is required"),
+  chainCode: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_-]{1,40}$/, "Unknown chain code format"),
 });
 
 export async function GET(

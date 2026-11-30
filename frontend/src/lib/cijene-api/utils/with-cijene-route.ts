@@ -5,6 +5,23 @@ import {
 } from "@/lib/backend-proxy/contract/proxy-problem";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
 import { createApiResponse } from "@/lib/cijene-api/utils/response-utils";
+import { limitByIp } from "@/lib/rate-limit/limit-by-ip";
+
+// Every visitor shares one upstream token with a daily quota; five calls a second per address is far above browsing.
+const CIJENE_RATE_LIMIT = { windowSeconds: 60, max: 300 };
+
+/** One budget for every /api/cijene route, including the two that read our own tables and skip withCijeneRoute. */
+export async function refuseOverCijeneLimit(
+  request: Request,
+): Promise<Response | null> {
+  const retryAfter = await limitByIp(request, "/api/cijene", CIJENE_RATE_LIMIT);
+  if (retryAfter === null) return null;
+
+  const refusal = proxyProblem("too_many_requests", request);
+  refusal.headers.set("Retry-After", String(retryAfter));
+
+  return refusal;
+}
 
 /** Everything but actionable upstream errors becomes a 502, so a broken proxy is not the caller's fault. */
 export async function withCijeneRoute<TSchema extends z.ZodType>(
@@ -13,6 +30,9 @@ export async function withCijeneRoute<TSchema extends z.ZodType>(
   schema: TSchema,
   fetcher: () => Promise<{ data: unknown }>,
 ) {
+  const refusal = await refuseOverCijeneLimit(request);
+  if (refusal) return refusal;
+
   try {
     const response = await fetcher();
     const parsed = schema.safeParse(response.data);

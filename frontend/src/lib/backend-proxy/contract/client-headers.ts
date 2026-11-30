@@ -11,3 +11,8 @@ export function backendProxyHeaders(): Record<string, string> {
     [USER_HEADER]: getCacheIdentity(),
   };
 }
+
+/** Our own account routes check the CSRF header too, but act as the session cookie, so they take no pin. */
+export const ACCOUNT_ROUTE_HEADERS: Record<string, string> = {
+  [CLIENT_HEADER]: CLIENT_HEADER_VALUE,
+};
