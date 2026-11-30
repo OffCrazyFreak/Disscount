@@ -71,7 +71,7 @@ public class DigitalCardPhotoService {
         }
 
         // Cheap ownership check before any CPU is spent on someone else's id; the writer repeats it under the lock.
-        requireCard(userId, cardId);
+        writer.requireLiveCard(userId, cardId);
         ValidatedPhoto fullPhoto = validator.validate(PhotoBytes.read(full));
         ValidatedPhoto thumbPhoto = needsThumb ? validator.validate(PhotoBytes.read(thumb)) : null;
 
