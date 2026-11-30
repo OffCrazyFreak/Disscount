@@ -1,6 +1,6 @@
 package disscount.shoppinglist;
 
-/** OWNER is produced by ShoppingListAccessService and never persisted. */
+/** OWNER is produced by ShoppingListAccessService and never persisted; a stored link level is a LinkAccess. */
 public enum ListAccess {
 
     NONE,

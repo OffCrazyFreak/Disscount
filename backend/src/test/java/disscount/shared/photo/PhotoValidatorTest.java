@@ -1,6 +1,7 @@
 package disscount.shared.photo;
 
 import disscount.shared.errors.BadRequestException;
+import disscount.shared.errors.ServiceUnavailableException;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -8,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Arrays;
 
 import static disscount.shared.photo.TestImages.*;
@@ -16,16 +18,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PhotoValidatorTest {
 
-    private final PhotoValidator validator = new PhotoValidator();
+    private final PhotoValidator validator = new PhotoValidator(new PhotoDecodeLimiter());
+
+    // webp-imageio registers the reader through ImageIO's service lookup; without it every WebP upload is a 400.
+    @Test
+    void aWebpReaderIsRegistered() {
+        assertThat(ImageIO.getImageReadersByMIMEType("image/webp").hasNext()).isTrue();
+    }
 
     @Test
-    void acceptsSimpleWebp() {
+    void decodesWebpAndStoresItAsJpeg() throws IOException {
         ValidatedPhoto photo = validator.validate(webp(640, 480));
 
-        assertThat(photo.contentType()).isEqualTo("image/webp");
-        assertThat(photo.extension()).isEqualTo("webp");
+        assertThat(photo.contentType()).isEqualTo("image/jpeg");
+        assertThat(photo.extension()).isEqualTo("jpg");
         assertThat(photo.width()).isEqualTo(640);
         assertThat(photo.height()).isEqualTo(480);
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(photo.bytes()));
+        assertThat(decoded.getWidth()).isEqualTo(640);
+        assertThat(decoded.getHeight()).isEqualTo(480);
     }
 
     @Test
@@ -44,27 +55,67 @@ class PhotoValidatorTest {
         byte[] withMetadata = riff(
                 vp8x(64, 64, 0x2C),
                 chunk("ICCP", "secret-icc".getBytes(StandardCharsets.US_ASCII)),
-                vp8(64, 64),
+                decodableVp8(64, 64),
                 chunk("EXIF", "secret-gps".getBytes(StandardCharsets.US_ASCII)),
                 chunk("XMP ", "secret-xmp".getBytes(StandardCharsets.US_ASCII)));
 
         ValidatedPhoto photo = validator.validate(withMetadata);
 
+        assertThat(photo.contentType()).isEqualTo("image/jpeg");
         assertThat(contains(photo.bytes(), "secret-")).isFalse();
         assertThat(contains(photo.bytes(), "EXIF")).isFalse();
         assertThat(contains(photo.bytes(), "ICCP")).isFalse();
-        assertThat(contains(photo.bytes(), "VP8X")).isTrue();
-        assertThat(contains(photo.bytes(), "VP8 ")).isTrue();
-        // ICC, EXIF and XMP flags are cleared; the output must still be a self-consistent RIFF.
-        assertThat(photo.bytes()[20] & 0x2C).isZero();
         assertThat(validator.validate(photo.bytes()).width()).isEqualTo(64);
+    }
+
+    @Test
+    void paintsTransparentWebpOnWhite() throws IOException {
+        byte[] transparent = transparentWebp(32, 32);
+        assertThat(contains(transparent, "ALPH")).isTrue();
+
+        ValidatedPhoto photo = validator.validate(transparent);
+
+        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(photo.bytes()));
+        assertThat(decoded.getRGB(16, 16) & 0xFFFFFF).isGreaterThan(0xF0F0F0);
+    }
+
+    @Test
+    void aDetailedWebpThatNoJpegQualityFitsIsStoredAtThreeQuartersOfItsSize() throws IOException {
+        byte[] detailed = noisyWebp(1400, 1400, 0f);
+        BufferedImage pixels = ImageIO.read(new ByteArrayInputStream(detailed));
+        assertThat(detailed.length).isLessThan(PhotoValidator.MAX_BYTES);
+        assertThat(JpegSanitizer.smallestUpTo(pixels, PhotoValidator.MAX_BYTES)).hasSizeGreaterThan(PhotoValidator.MAX_BYTES);
+
+        ValidatedPhoto photo = validator.validate(detailed);
+
+        assertThat(photo.bytes().length).isLessThanOrEqualTo(PhotoValidator.MAX_BYTES);
+        assertThat(photo.width()).isEqualTo(1050);
+        assertThat(photo.height()).isEqualTo(1050);
+        assertThat(ImageIO.read(new ByteArrayInputStream(photo.bytes())).getWidth()).isEqualTo(1050);
+    }
+
+    @Test
+    void rejectsWebpWhoseBitstreamDoesNotDecode() {
+        assertRejected(riff(vp8(64, 64)));
+        assertRejected(riff(vp8x(64, 64, 0x10), chunk("ALPH", new byte[]{1, 2, 3, 4}), vp8(64, 64)));
+    }
+
+    @Test
+    void refusesWithA503WhenNoDecodePermitFreesUp() {
+        PhotoValidator busy = new PhotoValidator(new PhotoDecodeLimiter(0, Duration.ZERO));
+
+        assertThatThrownBy(() -> busy.validate(jpeg(32, 32)))
+                .isInstanceOf(ServiceUnavailableException.class)
+                .hasMessage("error.cardPhoto.busy");
+        // The format is sniffed before a permit is taken, so a wrong file still gets its own answer.
+        assertThatThrownBy(() -> busy.validate(png(10, 10))).isInstanceOf(BadRequestException.class);
     }
 
     @Test
     void neverStoresAJpegBiggerThanTheUpload() throws IOException {
         byte[] upload = noisyJpeg(600, 0.6f);
 
-        ValidatedPhoto photo = new PhotoValidator().validate(upload);
+        ValidatedPhoto photo = validator.validate(upload);
 
         assertThat(photo.bytes().length).isLessThanOrEqualTo(upload.length);
     }
@@ -115,9 +166,13 @@ class PhotoValidatorTest {
     }
 
     @Test
-    void rejectsOversizedDimensionsInWebp() {
-        assertRejected(webp(2049, 100));
-        assertRejected(webp(100, 2049));
+    void rejectsOversizedDimensionsInWebpBeforeDecoding() {
+        assertThatThrownBy(() -> validator.validate(riff(vp8(2049, 100))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("error.cardPhoto.dimensions");
+        assertThatThrownBy(() -> validator.validate(riff(vp8(100, 2049))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("error.cardPhoto.dimensions");
     }
 
     @Test
@@ -159,16 +214,6 @@ class PhotoValidatorTest {
         wave[10] = 'V';
         wave[11] = 'E';
         assertRejected(wave);
-    }
-
-    @Test
-    void keepsAlphaOnlyWhenItSitsBetweenVp8xAndTheLossyFrame() {
-        byte[] alpha = chunk("ALPH", new byte[]{1, 2, 3, 4});
-
-        ValidatedPhoto photo = validator.validate(riff(vp8x(64, 64, 0x10), alpha, vp8(64, 64)));
-
-        assertThat(contains(photo.bytes(), "ALPH")).isTrue();
-        assertThat(validator.validate(photo.bytes()).width()).isEqualTo(64);
     }
 
     @Test

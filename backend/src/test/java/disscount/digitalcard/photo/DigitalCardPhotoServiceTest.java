@@ -9,6 +9,7 @@ import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.FixedWindowLimiter;
 import disscount.shared.errors.NotFoundException;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStore;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.errors.ServiceUnavailableException;
@@ -37,6 +38,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static disscount.digitalcard.CardServiceTestSupport.request;
@@ -57,6 +59,12 @@ class DigitalCardPhotoServiceTest {
         @Bean
         FakePhotoStore photoStore() {
             return new FakePhotoStore();
+        }
+
+        // A permit for every decode of the five concurrent uploads, so a slow machine can never turn one into a 503.
+        @Bean
+        PhotoDecodeLimiter photoDecodeLimiter() {
+            return new PhotoDecodeLimiter(10, Duration.ofSeconds(30));
         }
     }
 
@@ -100,8 +108,8 @@ class DigitalCardPhotoServiceTest {
         assertThat(dto.slot()).isEqualTo("front");
         assertThat(dto.sha256()).hasSize(64);
         assertThat(fake().objects.keySet()).hasSize(2)
-                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}\\.webp"))
-                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}-thumb\\.webp"));
+                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}\\.jpg"))
+                .anyMatch(k -> k.matches(java.util.regex.Pattern.quote(prefix) + "-[0-9a-f]{12}-thumb\\.jpg"));
     }
 
     @Test

@@ -39,12 +39,13 @@ public @interface MigratedPostgres {
 
     final class Database {
 
-        // The version dev and production run.
-        public static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
-
         private static boolean prepared;
 
         private Database() {
+        }
+
+        public static PostgreSQLContainer postgres() {
+            return SharedContainer.POSTGRES;
         }
 
         @DynamicPropertySource
@@ -52,7 +53,7 @@ public @interface MigratedPostgres {
             prepareOnce();
 
             registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-            registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+            registry.add("spring.datasource.url", () -> postgres().getJdbcUrl());
             registry.add("spring.datasource.username", () -> DatabaseRoles.BACKEND);
             registry.add("spring.datasource.password", () -> DatabaseRoles.password(DatabaseRoles.BACKEND));
             registry.add("spring.flyway.user", () -> DatabaseRoles.MIGRATOR);
@@ -66,17 +67,25 @@ public @interface MigratedPostgres {
                 return;
             }
 
-            POSTGRES.start();
-            DatabaseRoles.apply(POSTGRES, POSTGRES.getDatabaseName());
+            PostgreSQLContainer postgres = postgres();
+            postgres.start();
+            DatabaseRoles.apply(postgres, postgres.getDatabaseName());
 
             Flyway.configure()
-                    .dataSource(POSTGRES.getJdbcUrl(), DatabaseRoles.MIGRATOR, DatabaseRoles.password(DatabaseRoles.MIGRATOR))
+                    .dataSource(postgres.getJdbcUrl(), DatabaseRoles.MIGRATOR, DatabaseRoles.password(DatabaseRoles.MIGRATOR))
                     .locations("filesystem:src/main/resources/db/migration")
                     .load()
                     .migrate();
 
-            DatabaseRoles.apply(POSTGRES, POSTGRES.getDatabaseName());
+            DatabaseRoles.apply(postgres, postgres.getDatabaseName());
             prepared = true;
+        }
+
+        // Kept out of Database, so @ImportTestcontainers makes no bean of it that a context close would stop.
+        private static final class SharedContainer {
+
+            // The version dev and production run.
+            private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
         }
     }
 }

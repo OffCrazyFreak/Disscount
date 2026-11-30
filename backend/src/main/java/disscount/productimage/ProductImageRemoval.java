@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Removes a photo's files but keeps the row, whose fingerprint and Open Food Facts key stop it returning. */
 @Component
@@ -72,8 +73,12 @@ class ProductImageRemoval {
         originals.delete(key);
     }
 
-    /** The hash is of the cleaned copy, so metadata changes do not get a copy through. */
-    void requireNotDeleted(byte[] cleaned) {
+    /**
+     * The hash is of the cleaned copy, so metadata changes do not get a copy through. Its own transaction, because the
+     * upload calls it outside one, where the read would otherwise keep its connection until the upload returns.
+     */
+    @Transactional(readOnly = true)
+    public void requireNotDeleted(byte[] cleaned) {
         if (images.existsByContentSha256AndDeletedAtIsNotNull(PhotoBytes.sha256(cleaned))) {
             throw new BadRequestException("error.productImage.deleted");
         }

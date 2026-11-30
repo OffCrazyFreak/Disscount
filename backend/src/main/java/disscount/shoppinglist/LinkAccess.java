@@ -1,6 +1,9 @@
 package disscount.shoppinglist;
 
-/** A separate enum so OWNER is not expressible on the wire: Jackson rejects it before any service code runs. */
+/**
+ * A separate enum so OWNER is expressible neither on the wire nor in the column: Jackson rejects it before any service
+ * code runs, and a link can therefore never resolve above EDIT.
+ */
 enum LinkAccess {
 
     NONE,

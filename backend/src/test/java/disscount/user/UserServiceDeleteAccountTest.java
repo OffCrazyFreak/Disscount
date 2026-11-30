@@ -18,6 +18,7 @@ import disscount.preferences.favoritestore.FavoriteStoreService;
 import disscount.productimage.ProductImageErasure;
 import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStore;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.photo.TestImages;
@@ -70,7 +71,7 @@ import static org.mockito.Mockito.verify;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, UserService.class, AdminAuditLog.class, AccountErasureService.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
-        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, UploadLimitConfig.class,
+        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
         CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class, FavoriteStoreService.class,
         UserServiceDeleteAccountTest.StoreConfig.class})
 class UserServiceDeleteAccountTest {

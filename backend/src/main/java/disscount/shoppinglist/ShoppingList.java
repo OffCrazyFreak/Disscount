@@ -40,7 +40,7 @@ public class ShoppingList {
     // Nullable as lists from before sharing hold null; read through resolvedLinkAccess().
     @Enumerated(EnumType.STRING)
     @Column(name = "link_access", length = 16)
-    private ListAccess linkAccess;
+    private LinkAccess linkAccess;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
@@ -57,7 +57,7 @@ public class ShoppingList {
 
     /** Null link access means the list is not shared at all. */
     public ListAccess resolvedLinkAccess() {
-        return linkAccess != null ? linkAccess : ListAccess.NONE;
+        return linkAccess != null ? linkAccess.toListAccess() : ListAccess.NONE;
     }
 
     @PrePersist

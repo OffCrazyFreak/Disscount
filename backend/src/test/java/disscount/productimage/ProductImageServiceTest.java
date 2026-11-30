@@ -15,8 +15,8 @@ import disscount.productimage.jobs.OffCandidateWriter;
 import disscount.productimage.openfoodfacts.OffProductPhotos;
 import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
-import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.errors.ServiceUnavailableException;
@@ -41,14 +41,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageAdminService.class,
+@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
-        PhotoValidator.class, ProductImageServiceTest.StoreConfig.class})
+        PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageServiceTest {
 
     static final String EAN = "8076800195057";
@@ -101,6 +102,8 @@ class ProductImageServiceTest {
         cardPhotos.enabled = true;
         publicStore.objects.clear();
         when(activeUsers.isActiveAdmin(adminId)).thenReturn(true);
+        // Every account here is old enough to confirm; ProductImageConfirmationTest covers a young one.
+        when(activeUsers.hasAccountAgeAtLeast(any(), any())).thenReturn(true);
     }
 
     @Test
@@ -150,7 +153,7 @@ class ProductImageServiceTest {
         assertThatThrownBy(() -> admin.crop(adminId, photo.getId(), 0, new CropDto(10, 10, 100, 80)))
                 .isInstanceOf(ServiceUnavailableException.class)
                 .hasMessage("error.productImage.unavailable");
-        assertThatThrownBy(() -> admin.original(photo.getId()))
+        assertThatThrownBy(() -> admin.original(adminId, photo.getId()))
                 .isInstanceOf(ServiceUnavailableException.class)
                 .hasMessage("error.productImage.unavailable");
         assertThat(queries.forProduct(EAN).images()).singleElement()
@@ -226,13 +229,15 @@ class ProductImageServiceTest {
     }
 
     @Test
-    void onlyJpegIsAccepted() {
+    void aWebpUploadIsKeptAsAJpegOriginal() {
         MockMultipartFile webp = new MockMultipartFile("photo", "p.webp", "image/webp", TestImages.webp(64, 48));
 
-        assertThatThrownBy(() -> writes.upload(ana, EAN, webp))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessage("error.productImage.jpegOnly");
-        assertThat(images.count()).isZero();
+        writes.upload(ana, EAN, webp);
+
+        ProductImage stored = images.findByEanOrderByCreatedAtAsc(EAN).get(0);
+        assertThat(stored.getOriginalKey()).endsWith(".jpg");
+        assertThat(stored.getOriginalWidth()).isEqualTo(64);
+        assertThat(originals.objects.get(stored.getOriginalKey())).startsWith((byte) 0xFF, (byte) 0xD8);
     }
 
     @Test
@@ -282,7 +287,7 @@ class ProductImageServiceTest {
                         new OffProductPhotos.Photo("front_en", "3900", "en", "117")),
                 List.of(new OffProductPhotos.Photo("raw:2", null, null, "2")))));
 
-        AdminProductDto product = admin.refreshFromOpenFoodFacts(EAN);
+        AdminProductDto product = admin.refreshFromOpenFoodFacts(adminId, EAN);
 
         assertThat(product.images()).hasSize(3);
         ProductImage hr = images.findByEanAndSourceAndExternalKey(EAN, ImageSource.OPEN_FOOD_FACTS, "front_hr").orElseThrow();
@@ -332,11 +337,11 @@ class ProductImageServiceTest {
         sets.save(ProductImageSet.builder().ean(EAN).storeListings(500).build());
         admin.reviewed(adminId, EAN);
 
-        AdminQueuePageDto page = admin.queue("todo", PageRequest.of(0, 10));
+        AdminQueuePageDto page = admin.queue(adminId, "todo", PageRequest.of(0, 10));
 
         assertThat(page.items()).extracting(i -> i.ean()).containsExactly("5449000000996", "3856021300547");
         assertThat(page.reviewedCount()).isEqualTo(1);
-        assertThatThrownBy(() -> admin.queue("nope", PageRequest.of(0, 10))).hasMessage("error.productImage.invalidFilter");
+        assertThatThrownBy(() -> admin.queue(adminId, "nope", PageRequest.of(0, 10))).hasMessage("error.productImage.invalidFilter");
     }
 
     @Test

@@ -8,6 +8,7 @@ import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.errors.NotFoundException;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.errors.ServiceUnavailableException;
@@ -26,13 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageErasure.class, ProductImageWriteService.class, ProductImageAdminService.class,
+@Import({ProductImageErasure.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
-        UploadLimitConfig.class, PhotoValidator.class, ProductImageServiceTest.StoreConfig.class})
+        UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageErasureTest {
 
     static final String EAN = ProductImageServiceTest.EAN;
@@ -61,6 +63,8 @@ class ProductImageErasureTest {
         originals.reset();
         publicStore.reset();
         when(activeUsers.isActiveAdmin(adminId)).thenReturn(true);
+        // Every account here is old enough to confirm; ProductImageConfirmationTest covers a young one.
+        when(activeUsers.hasAccountAgeAtLeast(any(), any())).thenReturn(true);
     }
 
     @Test

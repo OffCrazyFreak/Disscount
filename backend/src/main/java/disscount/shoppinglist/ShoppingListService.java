@@ -151,7 +151,6 @@ public class ShoppingListService {
             return;
         }
 
-        ListAccess next = requested.toListAccess();
-        list.setLinkAccess(next == ListAccess.NONE ? null : next);
+        list.setLinkAccess(requested == LinkAccess.NONE ? null : requested);
     }
 }

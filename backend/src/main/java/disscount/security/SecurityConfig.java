@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -28,8 +29,10 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import java.time.Duration;
 import java.util.function.Supplier;
 
 /** The one-off erasure profiles run without a web server, which has no MVC exception resolver for the chain. */
@@ -42,6 +45,9 @@ import java.util.function.Supplier;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    // Spring Security's 30 s default would hold a request thread for half a minute while the key server hangs.
+    static final Duration JWKS_TIMEOUT = Duration.ofSeconds(2);
+
     private final UserProvisioningFilter userProvisioningFilter;
     private final ActiveUsers activeUsers;
 
@@ -52,6 +58,7 @@ public class SecurityConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder
                 .withJwkSetUri(jwkSet.jwkSetUri().toString())
                 .jwsAlgorithm(SignatureAlgorithm.ES256)
+                .restOperations(jwksClient())
                 .build();
 
         // better-auth sets aud to the same base URL as iss, so no separate setting is needed (RFC 8725, 3.9).
@@ -60,6 +67,13 @@ public class SecurityConfig {
                 new JwtAudienceValidator(issuer)));
 
         return decoder;
+    }
+
+    static RestTemplate jwksClient() {
+        SimpleClientHttpRequestFactory requests = new SimpleClientHttpRequestFactory();
+        requests.setConnectTimeout(JWKS_TIMEOUT);
+        requests.setReadTimeout(JWKS_TIMEOUT);
+        return new RestTemplate(requests);
     }
 
     /** Turns off servlet auto-registration, so each filter runs only in its chain and decodes the token once. */

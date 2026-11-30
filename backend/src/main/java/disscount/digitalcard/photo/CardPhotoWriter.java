@@ -75,6 +75,11 @@ public class CardPhotoWriter {
         }
     }
 
+    /** In its own read-only transaction, so the upload's check before decoding holds no connection through it. */
+    public void requireLiveCard(UUID userId, UUID cardId) {
+        requireActive(userId, cardId);
+    }
+
     private DigitalCard requireActive(UUID userId, UUID cardId) {
         return cardRepository.findActiveByIdAndUserId(cardId, userId)
                 .orElseThrow(() -> new NotFoundException("error.card.notFound"));

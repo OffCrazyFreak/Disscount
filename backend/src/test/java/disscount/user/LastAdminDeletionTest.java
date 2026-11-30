@@ -12,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -102,13 +104,17 @@ class LastAdminDeletionTest extends FullStackTest {
         assertThat(isLive(otherAdmin)).isFalse();
     }
 
-    // Through the API only reachable in the race below, because the caller passed the admin rule.
+    // Only reachable in the race below, because the caller passed the admin rule and the admin guard first.
     @Test
     void theLastAdminCannotBeDeleted() {
         User lastAdmin = newAdmin();
         User formerAdmin = newUser("former-admin");
+        UserService pastTheAdminGuard = AopTestUtils.getTargetObject(userService);
 
         assertThatThrownBy(() -> userService.deleteUserAsAdmin(lastAdmin.getId(), formerAdmin.getId()))
+                .isInstanceOf(AuthorizationDeniedException.class);
+        assertThatThrownBy(() -> transactions.executeWithoutResult(
+                status -> pastTheAdminGuard.deleteUserAsAdmin(lastAdmin.getId(), formerAdmin.getId())))
                 .isInstanceOf(ConflictException.class)
                 .hasMessage("error.user.lastAdminDelete");
 

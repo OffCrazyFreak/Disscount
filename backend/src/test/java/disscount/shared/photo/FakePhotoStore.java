@@ -14,6 +14,7 @@ public class FakePhotoStore implements PhotoStore {
     public volatile boolean failPuts = false;
     public final Set<String> failingKeys = ConcurrentHashMap.newKeySet();
     public final Set<String> failingPutPrefixes = ConcurrentHashMap.newKeySet();
+    public final Set<String> failingPutSuffixes = ConcurrentHashMap.newKeySet();
 
     /** Back to an empty, working store, so no test sees files or switches another test left behind. */
     public void reset() {
@@ -23,6 +24,7 @@ public class FakePhotoStore implements PhotoStore {
         failPuts = false;
         failingKeys.clear();
         failingPutPrefixes.clear();
+        failingPutSuffixes.clear();
     }
 
     @Override
@@ -32,7 +34,8 @@ public class FakePhotoStore implements PhotoStore {
 
     @Override
     public void put(String key, byte[] bytes, String contentType) {
-        if (failPuts || failingPutPrefixes.stream().anyMatch(key::startsWith)) {
+        if (failPuts || failingPutPrefixes.stream().anyMatch(key::startsWith)
+                || failingPutSuffixes.stream().anyMatch(key::endsWith)) {
             throw new IllegalStateException("disk full");
         }
         objects.put(key, bytes);

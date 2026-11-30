@@ -1,6 +1,7 @@
 package disscount.user;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,12 +14,16 @@ import disscount.user.avatar.AvatarService;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +35,9 @@ public class UserService {
 
     // The only outcome that satisfies the onboarding gate; "skipped:<step>" is progress, not completion.
     private static final String ONBOARDING_COMPLETED = "completed";
+
+    // The sign-in picture is shown as an img src, so anything but a plain https URL of sane length is dropped.
+    static final int MAX_SIGN_IN_IMAGE_LENGTH = 2048;
 
     private final UserRepository userRepository;
     private final AuthIdentityDao authIdentityDao;
@@ -73,7 +81,7 @@ public class UserService {
             LocalDateTime now = Timestamps.nowUtc();
             User.UserBuilder profile = User.builder()
                     .id(id)
-                    .image(image)
+                    .image(signInImage(image))
                     .accountType(accountType)
                     .notificationsPushEnabledAt(now)
                     .notificationsEmailEnabledAt(now)
@@ -109,13 +117,20 @@ public class UserService {
                 || lastActiveAt.isBefore(Timestamps.nowUtc().minus(ACTIVITY_STAMP_INTERVAL));
     }
 
-    /** Suffixes on a collision as nobody is present to choose on first login; the user-facing edit refuses instead. */
+    /**
+     * Suffixes on a collision as nobody is present to choose on first login; the user-facing edit refuses instead.
+     * The token's name claim is whatever the sign-in provider or the user's better-auth profile holds, so it gets the
+     * settings form's rule and falls back to the email's local part, then to no name.
+     */
     private String seedUsername(String name, String email) {
-        String base = (name != null && !name.isBlank())
-                ? name.trim()
-                : email.split("@")[0];
+        String base = Stream.of(name, email.split("@")[0])
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(UserService::isValidUsername)
+                .findFirst()
+                .orElse(null);
 
-        if (base.isBlank()) {
+        if (base == null) {
             return null;
         }
 
@@ -126,12 +141,31 @@ public class UserService {
         // Bounded: past the cap a null name beats a slow loop, and the form will ask.
         for (int suffix = 1; suffix <= 100; suffix++) {
             String candidate = base + suffix;
-            if (!userRepository.existsByUsername(candidate)) {
+            if (isValidUsername(candidate) && !userRepository.existsByUsername(candidate)) {
                 return candidate;
             }
         }
 
         return null;
+    }
+
+    private static boolean isValidUsername(String username) {
+        return username.length() >= UserRequest.USERNAME_MIN_LENGTH && username.length() <= UserRequest.USERNAME_MAX_LENGTH;
+    }
+
+    private static String signInImage(String image) {
+        if (image == null || image.length() > MAX_SIGN_IN_IMAGE_LENGTH) {
+            return null;
+        }
+
+        try {
+            URI uri = new URI(image);
+            return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null
+                    ? image
+                    : null;
+        } catch (URISyntaxException e) {
+            return null;
+        }
     }
 
     @Transactional
@@ -221,6 +255,7 @@ public class UserService {
     }
 
     /** The admin list shows every email, so reading it is recorded like an admin action (docs/ADMIN.md, section 8). */
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public List<UserDto> findAllActiveAsAdmin(UUID adminUserId) {
         adminAudit.recordRead(adminUserId, AdminAction.READ_USER_LIST, null);
@@ -245,6 +280,7 @@ public class UserService {
     }
 
     /** App data only: Next.js deletes the identity once this commits, so the Spring role never deletes a login. */
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public void deleteUserAsAdmin(UUID targetUserId, UUID adminUserId) {
         if (targetUserId.equals(adminUserId)) {
@@ -263,6 +299,7 @@ public class UserService {
         adminAudit.recordUserAction(adminUserId, targetUserId, AdminAction.DELETE_USER);
     }
 
+    @PreAuthorize("@adminGuard.isAdmin(#adminUserId)")
     @Transactional
     public UserDto updateAccountType(UUID userId, AccountType accountType, UUID adminUserId) {
         List<User> admins = lockAdminsBeforeReadingRoles();

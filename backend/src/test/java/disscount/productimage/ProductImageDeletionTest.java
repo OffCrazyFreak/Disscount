@@ -11,6 +11,7 @@ import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.errors.BadRequestException;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.errors.NotFoundException;
+import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
 import disscount.shared.photo.PhotoValidator;
 import disscount.shared.errors.ServiceUnavailableException;
@@ -35,9 +36,9 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageAdminService.class,
+@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
-        UploadLimitConfig.class, PhotoValidator.class, ProductImageServiceTest.StoreConfig.class})
+        UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageDeletionTest {
 
     static final String EAN = ProductImageServiceTest.EAN;
@@ -183,7 +184,7 @@ class ProductImageDeletionTest {
         writes.upload(marko, EAN, jpeg(600, 300));
         admin.delete(adminId, images.findByEanOrderByCreatedAtAsc(EAN).get(0).getId());
 
-        assertThat(admin.contributorCounts()).containsExactlyInAnyOrder(
+        assertThat(admin.contributorCounts(adminId)).containsExactlyInAnyOrder(
                 new ContributorPhotoCountDto(ana, 2, 1),
                 new ContributorPhotoCountDto(marko, 1, 0));
     }
