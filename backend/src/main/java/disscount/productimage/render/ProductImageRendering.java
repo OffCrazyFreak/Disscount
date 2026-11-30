@@ -3,6 +3,7 @@ package disscount.productimage.render;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
+import java.util.UUID;
 
 import disscount.productimage.ImageSource;
 import disscount.productimage.ImageStatus;
@@ -50,7 +51,7 @@ public class ProductImageRendering {
 
     /** Downloads take seconds, so it writes onto the current row and drops its copy if the photo changed meanwhile. */
     public void renderCandidate(ProductImage loaded) {
-        Copy copy = upload(loaded);
+        RenderedFiles copy = upload(loaded);
         ProductImage current = images.findById(loaded.getId())
                 .filter(i -> stillWaiting(i, loaded) && sameFraming(i, loaded))
                 .orElse(null);
@@ -66,7 +67,7 @@ public class ProductImageRendering {
 
     /** Renders a shown photo again from its source, dropping the result if an admin reframed or replaced it. */
     public void rerender(ProductImage loaded) {
-        Copy copy = upload(loaded);
+        RenderedFiles copy = upload(loaded);
         ProductImage current = images.findById(loaded.getId())
                 .filter(i -> Objects.equals(i.getFullKey(), loaded.getFullKey()) && sameFraming(i, loaded))
                 .orElse(null);
@@ -94,20 +95,24 @@ public class ProductImageRendering {
                 && Objects.equals(current.getCropHeight(), loaded.getCropHeight());
     }
 
-    private Copy upload(ProductImage image) {
+    private RenderedFiles upload(ProductImage image) {
         Crop crop = image.hasCrop()
                 ? new Crop(image.getCropX(), image.getCropY(), image.getCropWidth(), image.getCropHeight())
                 : null;
         byte[] source = source(image);
-        Rendered rendered = decodes.run(() -> render(source, image.getRotation(), crop, image));
+        Rendered rendered = decodes.run(() -> render(source, image.getRotation(), crop, image.getEan(), image.getId()));
+        return storeFiles(image.getEan(), image.getId(), rendered);
+    }
+
+    private RenderedFiles storeFiles(String ean, UUID imageId, Rendered rendered) {
         if (rendered.overCeiling()) {
             log.info("Product photo {} for {} stays over its size ceiling at the lowest quality: full {}, small {} bytes",
-                    image.getId(), image.getEan(), rendered.full().length, rendered.small().length);
+                    imageId, ean, rendered.full().length, rendered.small().length);
         }
 
-        String base = PhotoStoreConfig.PRODUCTS_FOLDER + "/" + image.getEan() + "/" + rendered.sha256().substring(0, 20);
-        Copy copy = new Copy(base + ".webp", base + "-small.webp", rendered.fullWidth(), rendered.fullHeight(),
-                rendered.sourceWidth(), rendered.sourceHeight());
+        String base = PhotoStoreConfig.PRODUCTS_FOLDER + "/" + ean + "/" + rendered.sha256().substring(0, 20);
+        RenderedFiles copy = new RenderedFiles(base + ".webp", base + "-small.webp", rendered.fullWidth(),
+                rendered.fullHeight(), rendered.sourceWidth(), rendered.sourceHeight());
         // The keys follow the content, so the same photo uploaded earlier may already own these files.
         AfterRollback.run(() -> {
             if (!images.anyRowPointsAt(copy.fullKey())) delete(copy.fullKey());
@@ -118,7 +123,7 @@ public class ProductImageRendering {
         return copy;
     }
 
-    private void apply(ProductImage image, Copy copy) {
+    private void apply(ProductImage image, RenderedFiles copy) {
         String oldFull = image.getFullKey();
         String oldThumb = image.getThumbKey();
         String oldSmall = image.getSmallKey();
@@ -141,13 +146,13 @@ public class ProductImageRendering {
     }
 
     /** The renderer only reads the bytes it is given, so an unexpected failure is this photo's, not an outage. */
-    private static Rendered render(byte[] source, int rotation, Crop crop, ProductImage image) {
+    private static Rendered render(byte[] source, int rotation, Crop crop, String ean, UUID imageId) {
         try {
             return ProductImageRenderer.render(source, rotation, crop);
         } catch (BadRequestException e) {
             throw e;
         } catch (RuntimeException e) {
-            log.warn("Product photo {} for {} could not be rendered", image.getId(), image.getEan(), e);
+            log.warn("Product photo {} for {} could not be rendered", imageId, ean, e);
             throw new PhotoRenderFailedException(e);
         }
     }
@@ -209,6 +214,6 @@ public class ProductImageRendering {
     }
 
     /** width and height are the source photo's, kept on the row as original_width and original_height. */
-    private record Copy(String fullKey, String smallKey, int fullWidth, int fullHeight, int width, int height) {
+    public record RenderedFiles(String fullKey, String smallKey, int fullWidth, int fullHeight, int width, int height) {
     }
 }
