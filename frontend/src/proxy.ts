@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
+import { AUTH_COOKIES } from "@/lib/auth/host-only-cookies";
 import {
   DEFAULT_LOCALE,
   isLocale,
@@ -24,14 +25,17 @@ const PREFIXED_SHARE_IMAGE_PATH = new RegExp(
 );
 
 // Pre-__Host- auth cookies; better-auth never reads or clears them, so they would linger for 30 days.
-const LEGACY_AUTH_COOKIE_PREFIX = "__Secure-better-auth.";
+const LEGACY_AUTH_COOKIES = AUTH_COOKIES.map(
+  (cookie) => `__Secure-better-auth.${cookie}`,
+);
 
+// Only the known names, so a pile of planted cookies cannot make every page answer with as many Set-Cookie lines.
 function expireLegacyAuthCookies(
   request: NextRequest,
   response: NextResponse,
 ): NextResponse {
-  for (const { name } of request.cookies.getAll()) {
-    if (!name.startsWith(LEGACY_AUTH_COOKIE_PREFIX)) continue;
+  for (const name of LEGACY_AUTH_COOKIES) {
+    if (!request.cookies.has(name)) continue;
 
     response.cookies.set(name, "", {
       maxAge: 0,

@@ -140,6 +140,17 @@ describe("proxy legacy auth cookies", () => {
     );
   });
 
+  it("leaves unknown __Secure-better-auth names alone", () => {
+    const planted = Array.from(
+      { length: 50 },
+      (_, index) => `__Secure-better-auth.junk${index}=x`,
+    ).join("; ");
+
+    const response = run("/statistics", planted);
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+
   it("sets no cookie when none is left over", () => {
     const response = run("/statistics", "__Host-better-auth.session_token=a");
 
