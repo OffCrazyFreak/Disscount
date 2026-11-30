@@ -52,7 +52,7 @@ class SchemaDriftTest extends FullStackTest {
             return;
         }
 
-        PostgreSQLContainer postgres = MigratedPostgres.Database.POSTGRES;
+        PostgreSQLContainer postgres = MigratedPostgres.Database.postgres();
 
         try (Connection admin = postgres.createConnection("");
                 Statement statement = admin.createStatement()) {
