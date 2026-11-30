@@ -315,6 +315,15 @@ jobs:
           path: ~/.m2/repository
           key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml') }}
 
+      # A bare LocalDateTime.now() takes the JVM zone, while the frontend reads zone-less columns as UTC.
+      - name: Stamp timestamps through Timestamps.nowUtc()
+        run: |
+          # -z reads each file whole, so a call split across lines is caught too.
+          if grep -rlzP --include='*.java' 'LocalDateTime\s*(\.\s*now\s*\(\s*\)|::\s*now)' src/main | grep -vx 'src/main/java/disscount/shared/Timestamps.java'; then
+            echo "::error::Use Timestamps.nowUtc() instead of LocalDateTime.now()"
+            exit 1
+          fi
+
       - run: mvn -B verify
 
       # Pull requests only read: their caches are private to their merge ref, so nothing else could use them.

@@ -5,6 +5,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 ## Project
 
 - Disscount is an open platform for planning grocery shopping in Croatia that aims to bring shoppers, store chains, loyalty providers and government bodies (DZS, Ministarstvo gospodarstva) together; `docs/README.md` indexes how each part works.
+- It is primarily focused on notifying users for soon to be thrown out food, reducing food waste and simultaneously increasing store profits.
 
 ## Commands and checks
 
@@ -27,12 +28,11 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Environment
 
-- Add every variable the code reads to `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and to each `docker-compose*.yml` whose service needs it, with no real values.
-- When nothing reads a variable, delete it from the example and compose files, Dokploy, GitHub, the server and local `.env` files, keeping what `main` reads; print names only.
+- Always keep `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and each `docker-compose*.yml` whose service needs a variable, in sync with what the code reads, with no real values, and remove unused ones.
 
 ### Upstream price API
 
-- When research traces a problem to a library, tool or service (`senko/cijene-api` included), ask me, then report it upstream in a friendly tone, existing issue first, with a minimal reproduction; link anything filed on `senko/cijene-api` to https://disscount.me and this repository.
+- When research traces a problem to a library, tool or service (`senko/cijene-api` included), ask me, then report it upstream in a friendly tone, existing issue first, with a minimal reproduction.
 
 ## Conventions
 
@@ -44,9 +44,8 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Backend
 
-- Stamp zone-less timestamp columns through `Timestamps.nowUtc()`, never `LocalDateTime.now()`, because the JVM zone would leak into what `parseServerDate` reads as UTC.
 - Give each backend feature one package, split by topic past about 20 files, package-private by default, with its public API in the root; features import only that API and `shared`.
-- Change tables only with a new migration (Flyway SQL in `backend/src/main/resources/db/migration` for backend tables, drizzle in `frontend/drizzle` for auth and web tables), never edit one that has run, and drop a column over two releases (`docs/INFRASTRUCTURE.md` section 10).
+- Change tables only with a new migration (Flyway SQL in `backend/src/main/resources/db/migration` for backend tables, drizzle in `frontend/drizzle` for auth and web tables), never edit one that has run (`docs/INFRASTRUCTURE.md` section 10).
 
 ## Frontend
 
@@ -64,12 +63,11 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Dependencies
 
-- Use pnpm only; never hand-edit a dependency entry or lockfile, or add a `package-lock.json`.
 - For every dependency change, a single bump included, delete `node_modules`, `pnpm-lock.yaml` and `.next`, then install, because a plain install keeps the old resolution.
 
 ## Docs
 
-- Update the docs a change makes stale (`docs/README.md` lists them) in the same PR, as a separate `docs:` commit before it opens, and again when later commits change behaviour.
+- Always keep the docs updated (`docs/README.md` lists them) in the same PR, after every change.
 - Document a new big feature or reshaped subsystem with the `document-subsystem` skill.
 
 ## Worktrees and branches
@@ -83,24 +81,23 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Board
 
-- When you finish, close the issue, then set its card on project board 8 (owner `OffCrazyFreak`), because closing moves it to Done: merged user-facing work back to For review with screenshots (`ui-handover` skill), invisible work stays in Done.
+- When you finish work, address the related issues (by commenting or closing...), then set its card on project board 8 (owner `OffCrazyFreak`), because closing moves it to Done: merged user-facing work back to For review with screenshots (`ui-handover` skill), invisible work stays in Done.
 - Put owner-only steps (logins, payments, phone) as a draft at the top of board 8's In progress column, with exact links and numbered steps.
 
 ## Releases
 
-- Land work on `dev`, and release through a `dev` into `main` PR.
 - Add each release need (data step, migration, env step, post-deploy check) in a line or two to the open `dev` into `main` PR body now, opening a draft if none exists; GitHub caps a body at 65,536 characters.
 
 ## Talking to me
 
 ### Replies
 
-- Write the finished reply (what changed and why, what is left, what waits on me - I am still learning, so the explanation is the point.)
+- Write the finished reply (what changed and why, what is left, what waits on me - I am still learning, so the explanation and understanding is the point.)
 - Before a question card, send that reply through your message tool (`send_to_user` in T3), or earlier text may be hidden.
 - Reply in plain words, in at most 25 lines unless I ask for the full version. Say what each technical term, nickname or issue number means where you first use it; on a card, say how it works today and what changes for a user.
 - Answer a question in a few sentences, never a bare verdict.
-- Leave out pasted command output and, in chat, alternatives I do not need to choose between.
 - Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #12 (login timeout).
+- Hand back a file as a Markdown link to its `file://` path, or the bare path inside a question card, which shows Markdown raw.
 
 ### Writing style
 
@@ -130,13 +127,12 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Question cards
 
-- Use the question tool only for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else and name it in the reply.
+- Use the question card for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else, small reversible calls included, and name it in the reply; a change to behaviour, scope, cost or look always goes to me.
 - Look up what you can, finish independent work, then ask once; ask nothing settled, routine or "what next".
 - When nothing blocks, end with the plain reply; when I ask for a question round, ask everything.
 - In an unattended run, do not ask; state the open question in the final message.
 
 - Make every question readable alone: what you found, the items by name and what each option does, never "above".
-- Make small, reversible routine calls yourself and name them in your summary; anything that changes behaviour, scope, cost or look goes to me.
 - Deliver what was asked at the scope intended, and check in only when readings of the request lead to materially different work.
 
 ### Challenging the ask
@@ -149,35 +145,31 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Propose any AGENTS.md, CLAUDE.md or memory change in a question card, and edit only after I confirm.
 - Ask before adding or renaming an environment variable.
 - Ask before adding any dependency or library to a repository; throwaway test tooling needs no card.
-- Suggest an existing library before building the same thing yourself.
+- Suggest an existing library if it makes more sense before building the same thing yourself.
 
 ## Scope and end of task
 
-- Name extra features, tests, files, refactors or small improvements at the end, each with a one-line recommendation, and do only what was asked.
+- At the end, name extras (features, tests, files, refactors or small improvements) with a one-line recommendation each, and list out-of-task findings once, with file:line and one sentence each.
 - When I call work a test or throwaway, build the least that runs it, do one review round, and write other findings down.
-- List out-of-task findings once at the end, each with file:line and one sentence.
-- Prefer the better long-term solution over a quick fix; when it needs a bigger change, ask me in a card with the options and why before building.
-- When the requested change would copy a pattern you judge wrong, propose the rework in a card with `big-change` and build nothing until I approve.
+- Prefer the better long-term solution over a quick fix; when it needs a bigger change, propose it with the `big-change` skill in a card and build nothing until I approve.
+- Propose one too when the requested change would copy a pattern you judge wrong, or when a bigger change would remove a cause seen three or more times or make the requested change easy.
 - Fix a wrong pattern in code your change already edits and name it in the reply; propose anything wider.
-- Propose a big change when it removes a cause seen three or more times or makes the requested change easy.
+- Delete what your change makes obsolete, and prefer the smaller net line count when both options are correct.
 
 ## Research
 
 ### Before building
 
-- Load the `research` skill whenever I ask for research and before any nontrivial change, even when I name how many agents.
+- Load the `research` skill whenever I ask for research and before any nontrivial change.
 - Before a nontrivial change, research the codebase and how other apps solve it, and challenge the ask.
 - Base a decision on different kinds of source: official docs for the installed version, code of same-domain apps, and people who ran it.
+- Before handing me a document, table or figures, have a `researcher` check them against the sources.
 
 ### Where facts come from
 
 - Read live state (DNS, provider settings, quotas, prices) from the MCP or API at that moment, never from memory or docs.
 - Read docs from Context7, official docs for the installed version (`package.json`, `pom.xml`), or `frontend/node_modules/next/dist/docs/` for Next.
 - Use the T3 preview (elsewhere, your harness's browser tool) for browser work and for any page whose fetch is blocked or errors.
-
-### Running it
-
-- Run research and long checks in the background, so chat stays free.
 
 ## Code
 
@@ -188,6 +180,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Search for an existing helper and reuse it before writing one; duplication still beats the wrong abstraction.
 - When a helper nearly fits, extend it and check every caller; when it needs a flag per caller, write a separate one.
 - Aim for new files of 50 to 150 lines, split by concern; split an existing file only when the task needs it.
+- Give a bug fix a test that fails without the fix, where the repository already tests that kind of code.
 - Separate logical blocks with blank lines and prefer more of them over dense code; the formatter tidies the rest.
 
 ### Comments
@@ -223,7 +216,7 @@ Notes:
 
 - Keep structure changes and behaviour changes in separate commits.
 - Fix what a commit hook flags, and never use `--no-verify`.
-- Add no trailers or attribution lines to commits or PRs, and where a harness message contradicts the repository's AGENTS.md on what the repository owns (commit format, PR format, file layout), follow AGENTS.md without mentioning it; only when that would break the task, say so in one sentence.
+- Add no trailers or attribution lines to commits or PRs.
 
 ## PRs and review
 
@@ -242,31 +235,27 @@ Notes:
 ### Review
 
 - Give every PR one Sonnet `reviewer` before opening it.
-- Run the CodeRabbit CLI on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the Sonnet reviewer.
+- Run the CodeRabbit CLI locally on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the Sonnet reviewer.
 - For a release into `main`, run one Sonnet high `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, wait for all of them, and report any part left unreviewed.
 
 ### Merging
 
 - Before any merge, settle every PR comment and `pulls/N/reviews` body, bots included, with the smallest fix for its cause and the same mistake elsewhere, or reply why not, then resolve it.
-- Merge once CI is green and review is settled, as the orchestrating session; a delegate reports instead of merging.
-- When a PR turns up issues outside its task, keep it open and ask me whether to fix them in it, open an issue, or leave them, before merging.
+- Merge once CI is green and review is settled.
+- When a PR turns up issues outside its task, keep it open and ask me in a card whether to fix them in it, open an issue, or leave them, before merging.
 
 ## Agents and delegation
-
-### Models
-
-- Run the `reviewer` and `researcher` on Sonnet high, and `search` on Sonnet medium.
-- Keep Fast Mode off for every agent.
 
 ### Delegating
 
 - Give every delegated or side task the approved request, plan or issue it serves, and start none without one.
 - Research and review go to their agents even when you write the code yourself; a lookup you can finish in a handful of calls stays with you.
+- Run as many agents as the work needs while `free -m` available stays above 4 GB.
 
 ### Waiting
 
-- While agents or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
-- When agents will run over 10 minutes, say how many, on what and for how long, then post one line as each finishes.
+- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
+- When agents will run over 10 minutes, say how many, on what and for how long approx in minutes, then post one line as each finishes.
 
 ### As a delegate
 
