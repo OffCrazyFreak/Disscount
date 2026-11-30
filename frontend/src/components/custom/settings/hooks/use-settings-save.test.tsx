@@ -1,6 +1,6 @@
 import { act, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 import type { ISaveJobRunners } from "@/components/custom/settings/settings-save-jobs";
@@ -23,9 +23,9 @@ const SAVED: Partial<SettingsFormValues> = {
   pinnedPlaces: [],
 };
 
+// Past the draft's 500 ms debounce, which writes the mid-save edit while the save is still running.
 async function waitForDraftWrite() {
-  // The draft's 500 ms debounce writes the mid-save edit while the save is still running.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+  await act(() => vi.advanceTimersByTimeAsync(700));
 }
 
 function slowRunners() {
@@ -84,6 +84,10 @@ function renderSave() {
 }
 
 describe("useSettingsSave", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("keeps a field edited while the save that sent the old value runs", async () => {
     const slow = slowRunners();
     const { result } = renderSave();
@@ -133,6 +137,7 @@ describe("useSettingsSave", () => {
   });
 
   it("rewrites the draft against the saved values, keeping only the later edit", async () => {
+    vi.useFakeTimers();
     const slow = slowRunners();
     const { result } = renderSave();
 
@@ -153,14 +158,13 @@ describe("useSettingsSave", () => {
       await saved;
     });
 
-    await waitFor(
-      () =>
-        expect(peekFormDraft(DRAFT_KEY)?.values).toEqual({ username: "ana3" }),
-      { timeout: 2000 },
-    );
+    await waitForDraftWrite();
+
+    expect(peekFormDraft(DRAFT_KEY)?.values).toEqual({ username: "ana3" });
   });
 
   it("drops saved stores from the draft when only another section failed", async () => {
+    vi.useFakeTimers();
     const slow = slowRunners();
     const { result } = renderSave();
 
