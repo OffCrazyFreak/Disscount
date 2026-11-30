@@ -7,8 +7,11 @@ export interface IRecipientSendCounts {
   lastDay: number;
 }
 
+export type ReserveOutcome = "reserved" | "recipient_full" | "day_full";
+
 export interface IRecipientSendGate {
-  tryReserve(recipient: string): Promise<boolean>;
+  // dailyCap also refuses once that many emails went out in the last day, decided under the same lock as the insert.
+  tryReserve(recipient: string, dailyCap?: number): Promise<ReserveOutcome>;
   release(recipient: string): Promise<void>;
 }
 

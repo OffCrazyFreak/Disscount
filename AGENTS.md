@@ -98,7 +98,7 @@
 
 ### Replies
 
-- Write the finished reply first (what changed and why, what is left, what waits on me - I am still learning, so the explanation is the point.) Then end the turn in a card for anything that needs me.
+- Write the finished reply (what changed and why, what is left, what waits on me - I am still learning, so the explanation is the point.) When a card is needed, send that explanation right before it with `send_to_user` (in another harness, its message tool or the reply itself), because text written before a card folds away in T3.
 - Reply in plain terms in at most 25 lines unless I ask for the full version, explaining jargon in one phrase.
 - Answer a question in a few sentences, never a bare verdict.
 - Leave out pasted command output and, in chat, alternatives I do not need to choose between.
@@ -132,12 +132,12 @@
 
 ### Question cards
 
-- Use the question tool for anything that needs me (a decision, a follow-up, a doubt or a manual step), never only a line in chat.
-- Without a question tool, end the reply with numbered questions, each with options and a recommended one first.
+- Use the question tool only for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else and name it in the reply.
+- Ask nothing settled, routine or "what next". Finish the work that does not depend on the answer first, then ask once; when nothing blocks, end with the plain reply. When I ask for a question round, ask everything.
 - In an unattended run, do not ask; state the open question in the final message.
 
-- Make every card readable alone, because text beside it can be hidden; post any longer version first as a finished reply.
-- When unsure, look up what you can, then ask about the rest instead of assuming; asking twice beats guessing wrong.
+- Make every question readable alone: what you found, the items by name and what each option does, never "above".
+- When unsure, look up what you can, then ask only about what is still open and blocks the work.
 - Make small, reversible routine calls yourself and name them in your summary; anything that changes behaviour, scope, cost or look goes to me.
 - Deliver what was asked at the scope intended, and check in only when readings of the request lead to materially different work.
 

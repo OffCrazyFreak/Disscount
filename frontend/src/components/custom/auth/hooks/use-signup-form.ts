@@ -9,11 +9,13 @@ import {
   RegisterRequest,
 } from "@/lib/api/schemas/user/auth-user";
 import { isPasswordPolicyCode } from "@/lib/auth/password/password-policy";
+import { ACCOUNT_ROUTE_HEADERS } from "@/lib/backend-proxy/contract/client-headers";
 import { usePasswordPolicy } from "@/components/custom/auth/hooks/use-password-policy";
 
 export function useSignupForm() {
   const locale = useLocale();
   const t = useTranslations("auth");
+  const tProxy = useTranslations("errors.proxy");
   const { messageForCode } = usePasswordPolicy();
   // Verification is required, so registration shows an inbox notice, not a session.
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
@@ -34,7 +36,10 @@ export function useSignupForm() {
       // Identical response for new and existing accounts (the owner gets the mail), so no enumeration.
       const response = await fetch("/api/account/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...ACCOUNT_ROUTE_HEADERS,
+        },
         body: JSON.stringify({
           email: data.email,
           password: data.password,
@@ -58,7 +63,10 @@ export function useSignupForm() {
 
         form.setError("root", {
           type: "server",
-          message: t("errors.checkInput"),
+          message:
+            response.status === 429
+              ? tProxy("tooManyRequests")
+              : t("errors.checkInput"),
         });
         return;
       }
