@@ -23,6 +23,28 @@ const PREFIXED_SHARE_IMAGE_PATH = new RegExp(
   `^/(?:${LOCALES.join("|")})/(?:opengraph-image|twitter-image)(?:/|$)`,
 );
 
+// Pre-__Host- auth cookies; better-auth never reads or clears them, so they would linger for 30 days.
+const LEGACY_AUTH_COOKIE_PREFIX = "__Secure-better-auth.";
+
+function expireLegacyAuthCookies(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  for (const { name } of request.cookies.getAll()) {
+    if (!name.startsWith(LEGACY_AUTH_COOKIE_PREFIX)) continue;
+
+    response.cookies.set(name, "", {
+      maxAge: 0,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+    });
+  }
+
+  return response;
+}
+
 function hasValidEscapes(segment: string): boolean {
   try {
     decodeURIComponent(segment);
@@ -70,7 +92,7 @@ function routeRequest(request: NextRequest): NextResponse {
 }
 
 export default function proxy(request: NextRequest) {
-  return routeRequest(request);
+  return expireLegacyAuthCookies(request, routeRequest(request));
 }
 
 export const config = {

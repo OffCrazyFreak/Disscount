@@ -102,3 +102,47 @@ describe("proxy saved locale", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("proxy legacy auth cookies", () => {
+  it("expires every __Secure-better-auth cookie the request carries", () => {
+    const response = run(
+      "/statistics",
+      "__Secure-better-auth.session_token=old.sig; __Secure-better-auth.state=s; __Host-better-auth.session_token=new.sig",
+    );
+    const cookies = response.headers.getSetCookie();
+
+    for (const name of ["session_token", "state"]) {
+      const cookie = cookies.find((line) =>
+        line.startsWith(`__Secure-better-auth.${name}=;`),
+      );
+
+      expect(cookie).toBeDefined();
+      expect(cookie).toMatch(/Max-Age=0/);
+      expect(cookie).toMatch(/Path=\//);
+      expect(cookie).toMatch(/Secure/);
+      expect(cookie).toMatch(/HttpOnly/);
+      expect(cookie).toMatch(/SameSite=lax/i);
+      expect(cookie).not.toMatch(/Domain=/i);
+    }
+
+    expect(cookies.some((line) => line.startsWith("__Host-"))).toBe(false);
+  });
+
+  it("expires them on a redirect too", () => {
+    const response = run(
+      "/",
+      `${LOCALE_COOKIE}=en; __Secure-better-auth.session_token=old.sig`,
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("set-cookie")).toMatch(
+      /^__Secure-better-auth\.session_token=;/,
+    );
+  });
+
+  it("sets no cookie when none is left over", () => {
+    const response = run("/statistics", "__Host-better-auth.session_token=a");
+
+    expect(response.headers.getSetCookie()).toEqual([]);
+  });
+});
