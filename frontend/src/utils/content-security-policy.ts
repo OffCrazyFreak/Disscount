@@ -1,9 +1,10 @@
 // Sentry posts through the same-origin /monitoring tunnel, and Google and Facebook sign-in are redirects.
 const SCRIPT_ORIGINS = ["https://cloud.umami.is"];
 
-// Product photos (images, images-dev) and Google avatars, the only provider picture the profile guard accepts.
+// Our photos, Open Food Facts candidates not yet rendered (and their crop originals), and Google avatars.
 const IMAGE_ORIGINS = [
   "https://*.disscount.me",
+  "https://images.openfoodfacts.org",
   "https://*.googleusercontent.com",
 ];
 
