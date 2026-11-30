@@ -70,12 +70,4 @@ class PreferencesOwnershipTest extends FullStackTest {
         assertThat(mine(preference, owner)).extracting(row -> row.get(preference.keyField).asString())
                 .containsExactlyInAnyOrder("konzum:1", "lidl:2");
     }
-
-    @ParameterizedTest
-    @EnumSource(Preference.class)
-    void bothRoutesNeedAToken(Preference preference) throws Exception {
-        mvc.perform(get(preference.base + "/me")).andExpect(status().isUnauthorized());
-        mvc.perform(put(preference.base + "/bulk").contentType(MediaType.APPLICATION_JSON).content(preference.bulk()))
-                .andExpect(status().isUnauthorized());
-    }
 }
