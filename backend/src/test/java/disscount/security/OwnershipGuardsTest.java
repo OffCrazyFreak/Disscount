@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -107,14 +106,15 @@ class OwnershipGuardsTest extends FullStackTest {
         return parameter.getType() == UUID.class && !CALLER_PARAMETERS.contains(parameter.getName());
     }
 
-    /** A guard handed another argument, or none, would vouch for a resource the method does not touch. */
+    /** The first id is the resource the guard vouches for; a later one, such as an item id, is looked up inside it. */
     private static Pattern resourceIdReference(Method method) {
-        String ids = Arrays.stream(method.getParameters())
+        String guardedId = Arrays.stream(method.getParameters())
                 .filter(OwnershipGuardsTest::isResourceId)
                 .map(Parameter::getName)
-                .collect(Collectors.joining("|"));
+                .findFirst()
+                .orElseThrow();
 
-        return Pattern.compile("#(" + ids + ")\\b");
+        return Pattern.compile("#" + guardedId + "\\b");
     }
 
     private static String guardExpression(Method method) {

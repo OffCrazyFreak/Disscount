@@ -99,6 +99,7 @@ class SecurityChainCharacterizationTest {
                 .andExpect(jsonPath("$.type").value("urn:disscount:not-found"));
     }
 
+    // No CORS is configured: the browser only ever calls the API through the Next.js server.
     @Test
     void crossOriginCallsGetNoCorsHeaders() throws Exception {
         mvc.perform(options("/api/users/me")

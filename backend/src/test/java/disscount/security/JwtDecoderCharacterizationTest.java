@@ -127,27 +127,35 @@ class JwtDecoderCharacterizationTest {
     void anUnsignedTokenIsRejected() {
         PlainJWT unsigned = new PlainJWT(claims().build());
 
-        assertThatThrownBy(() -> decoder.decode(unsigned.serialize())).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> decoder.decode(unsigned.serialize()))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Unsupported algorithm of none");
     }
 
     @Test
     void aTokenSignedWithAForeignKeyUnderOurKeyIdIsRejected() throws Exception {
         ECKey foreignKey = new ECKeyGenerator(Curve.P_256).keyID(signingKey.getKeyID()).generate();
 
-        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, foreignKey))).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, foreignKey)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Invalid signature");
     }
 
     @Test
     void aTokenWithAnUnknownKeyIdIsRejected() throws Exception {
         ECKey unknownKey = new ECKeyGenerator(Curve.P_256).keyID("rotated-away").generate();
 
-        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, unknownKey))).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, unknownKey)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("no matching key");
     }
 
     @Test
     void aTokenThatIsNotValidYetIsRejectedPastTheClockSkew() {
         JWTClaimsSet early = claims().notBeforeTime(Date.from(Instant.now().plusSeconds(600))).build();
 
-        assertThatThrownBy(() -> decoder.decode(es256(early, null))).isInstanceOf(JwtException.class);
+        assertThatThrownBy(() -> decoder.decode(es256(early, null)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Jwt used before");
     }
 }
