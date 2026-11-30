@@ -22,6 +22,10 @@ import ScanImageButton from "@/components/scanner/camera/scan-image";
 import { playBeep, prepareBeep } from "@/components/scanner/camera/scan-beep";
 import useCameraDevices from "@/components/scanner/hooks/use-camera-devices";
 import useScanConsensus from "@/components/scanner/hooks/use-scan-consensus";
+import { loadZXingFromOwnOrigin } from "@/utils/barcode/zxing-wasm";
+
+// At module load, so both the camera and the photo picker decode with it from their first scan.
+loadZXingFromOwnOrigin();
 
 interface IScannerCameraProps {
   preset: ScanPreset;

@@ -6,12 +6,14 @@ import type {
 } from "serwist";
 import {
   CacheableResponsePlugin,
+  CacheFirst,
   ExpirationPlugin,
   NetworkFirst,
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
 } from "serwist";
+import { ZXING_WASM_PATH_PREFIX } from "@/constants/scanner";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import {
   DEPLOYMENT_PARAM_PATTERN,
@@ -90,6 +92,20 @@ const runtimeCaching: RuntimeCaching[] = [
       WALLET_PATH.test(url.pathname),
     // Lie-fi at the till: give up on the network quickly and open the cards.
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
+  },
+  // The scanner's decoder, kept after first use for offline scans; the version in its path makes cache-first safe.
+  {
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      request.method === "GET" &&
+      url.pathname.startsWith(ZXING_WASM_PATH_PREFIX),
+    handler: new CacheFirst({
+      cacheName: "zxing-wasm",
+      plugins: [
+        new CacheableResponsePlugin({ statuses: [200] }),
+        new ExpirationPlugin({ maxEntries: 1 }),
+      ],
+    }),
   },
   ...ignoreDeploymentParam(defaultCache),
 ];
