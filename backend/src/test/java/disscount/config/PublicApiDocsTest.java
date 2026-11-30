@@ -15,11 +15,15 @@ import static disscount.config.OpenApiConfig.SESSION_COOKIE;
 import static disscount.config.OpenApiConfig.WEB_CLIENT;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.matchesRegex;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -70,6 +74,29 @@ class PublicApiDocsTest {
         mvc.perform(get(API_DOCS + "/swagger-config"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value(API_DOCS));
+    }
+
+    // regression: Swagger UI reads ?url= and ?configUrl= only with queryConfigEnabled, so no link loads a foreign spec.
+    @Test
+    void swaggerUiIgnoresASpecNamedInTheQuery() throws Exception {
+        String evilSpec = "https://evil.example/spec.json";
+
+        String configUrlLine = "(?s).*\"configUrl\"\\s*:\\s*\"" + API_DOCS + "/swagger-config\".*";
+
+        mvc.perform(get("/api/swagger-ui/swagger-initializer.js")
+                        .queryParam("url", evilSpec)
+                        .queryParam("configUrl", evilSpec))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesRegex(configUrlLine)))
+                .andExpect(content().string(not(containsString("evil.example"))))
+                .andExpect(content().string(not(containsString("queryConfigEnabled"))));
+
+        mvc.perform(get(API_DOCS + "/swagger-config")
+                        .queryParam("url", evilSpec)
+                        .queryParam("configUrl", evilSpec))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value(API_DOCS))
+                .andExpect(jsonPath("$.configUrl").value(API_DOCS + "/swagger-config"));
     }
 
     @Test
