@@ -179,13 +179,13 @@ The placeholders in `frontend/.env.local.example` start the app, but anything th
 | Feature                                                 | Needs                                                                                                        | Without it                                                 |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
 | Product search, prices, chains and stores               | `CIJENE_API_TOKEN`, free for non-commercial use from [cijene.dev](https://cijene.dev/pricing)                | Product requests fail with an error                        |
-| Emails (verification, password reset, security notices) | `RESEND_API_KEY` and a verified `EMAIL_FROM` domain                                                          | Sign-up works, but no email goes out                       |
+| Emails (verification, password reset, security notices) | `RESEND_API_KEY` and a verified `EMAIL_FROM` domain                                                          | Under `pnpm dev`, printed in the terminal instead          |
 | Sign-in with Google or Facebook                         | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` | Those buttons do not work; email and password sign-in does |
 | Error tracking, analytics, product photos               | Sentry DSNs, Umami id, the photo variables of `backend/.env.example`                                         | Switched off                                               |
 
 ### Signing in locally without email
 
-Sign-in refuses an unverified address, and without Resend the verification email never arrives. Sign up in the app with any made-up address, then mark it verified in the local database:
+Sign-in refuses an unverified address. Under `pnpm dev`, an email that Resend cannot send is printed in the frontend's terminal instead, with its link or code. Sign up in the app with any made-up address, then open the verification link from the terminal. The link works for an hour, and no new one goes out while it is still valid. If you lose it, mark the address verified in the local database instead:
 
 ```bash
 docker exec disscount-local-db-1 psql -U postgres -d disscount \
