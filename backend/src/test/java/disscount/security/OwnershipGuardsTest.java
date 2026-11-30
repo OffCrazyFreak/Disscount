@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,7 +44,8 @@ class OwnershipGuardsTest extends FullStackTest {
                 .flatMap(service -> byIdMethods(AopUtils.getTargetClass(service)))
                 .peek(method -> assertThat(guardExpression(method))
                         .as(method.toString())
-                        .startsWith(GUARD_BY_FEATURE.get(featureOf(method.getDeclaringClass()))))
+                        .startsWith(GUARD_BY_FEATURE.get(featureOf(method.getDeclaringClass())))
+                        .containsPattern(resourceIdReference(method)))
                 .map(method -> method.getDeclaringClass().getSimpleName() + "." + method.getName())
                 .sorted()
                 .toList();
@@ -102,6 +105,16 @@ class OwnershipGuardsTest extends FullStackTest {
 
     private static boolean isResourceId(Parameter parameter) {
         return parameter.getType() == UUID.class && !CALLER_PARAMETERS.contains(parameter.getName());
+    }
+
+    /** A guard handed another argument, or none, would vouch for a resource the method does not touch. */
+    private static Pattern resourceIdReference(Method method) {
+        String ids = Arrays.stream(method.getParameters())
+                .filter(OwnershipGuardsTest::isResourceId)
+                .map(Parameter::getName)
+                .collect(Collectors.joining("|"));
+
+        return Pattern.compile("#(" + ids + ")\\b");
     }
 
     private static String guardExpression(Method method) {
