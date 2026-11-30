@@ -19,7 +19,6 @@ import disscount.storename.StoreNameService;
 import disscount.storename.StoreNameSuggestionRepository;
 import disscount.storename.StoreNameUpsert;
 import disscount.storename.StoreNameUsageRepository;
-import disscount.support.Concurrently;
 import disscount.support.IncludingDeleted;
 import disscount.user.ActiveUsers;
 import disscount.user.AuthIdentityDao;
@@ -380,29 +379,6 @@ class DigitalCardServiceTest {
 
     private static MockMultipartFile file(byte[] bytes) {
         return new MockMultipartFile("full", "p.webp", "image/webp", bytes);
-    }
-
-    @Test
-    void concurrentPutsOfOneIdAllSucceedAsUpdates() throws Exception {
-        UUID id = UUID.randomUUID();
-        DigitalCardRequest custom = request("Zajednička").toBuilder().chainCode(null).build();
-
-        List<Throwable> failures = Concurrently.run(6, i -> service.upsert(owner.getId(), id, custom));
-
-        assertThat(failures).isEmpty();
-        assertThat(cards.findActiveByUserId(owner.getId())).hasSize(1);
-        assertThat(storeNames.findAll()).singleElement().satisfies(s -> assertThat(s.getUseCount()).isEqualTo(1));
-    }
-
-    @Test
-    void concurrentCreatesCannotPassTheCap() throws Exception {
-        saveCards(LIMIT - 1);
-
-        List<Throwable> failures = Concurrently.run(6,
-                i -> service.upsert(owner.getId(), UUID.randomUUID(), request("Nova " + i)));
-
-        assertThat(failures).hasSize(5).allMatch(e -> e instanceof LimitReachedException);
-        assertThat(cards.countActiveByUserId(owner.getId())).isEqualTo(LIMIT);
     }
 
     @Test

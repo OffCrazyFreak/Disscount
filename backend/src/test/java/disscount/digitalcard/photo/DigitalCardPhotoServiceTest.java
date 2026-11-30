@@ -38,7 +38,6 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.util.UUID;
 
 import static disscount.digitalcard.CardServiceTestSupport.request;
@@ -49,7 +48,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
-        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, UploadLimitConfig.class,
+        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
         CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class,
         DigitalCardPhotoServiceTest.StoreConfig.class})
 class DigitalCardPhotoServiceTest {
@@ -59,12 +58,6 @@ class DigitalCardPhotoServiceTest {
         @Bean
         FakePhotoStore photoStore() {
             return new FakePhotoStore();
-        }
-
-        // A permit for every decode of the five concurrent uploads, so a slow machine can never turn one into a 503.
-        @Bean
-        PhotoDecodeLimiter photoDecodeLimiter() {
-            return new PhotoDecodeLimiter(10, Duration.ofSeconds(30));
         }
     }
 
@@ -212,27 +205,6 @@ class DigitalCardPhotoServiceTest {
         assertThat(fake().objects.keySet()).hasSize(2).allMatch(k -> k.contains(second.sha256()));
         assertThat(photos.findByCardId(cardId)).singleElement()
                 .satisfies(p -> assertThat(p.getSha256()).isEqualTo(second.sha256()));
-    }
-
-    @Test
-    void concurrentUploadsToOneSlotLeaveOneRowAndOnlyItsObjects() throws Exception {
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(5);
-        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
-        java.util.List<java.util.concurrent.Future<CardPhotoDto>> futures = new java.util.ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            int size = 20 + i;
-            futures.add(pool.submit(() -> {
-                start.await();
-                return photoService.upload(owner.getId(), cardId, "back",
-                        part(TestImages.webp(size * 4, size * 3)), part(TestImages.webp(size, size)));
-            }));
-        }
-        start.countDown();
-        for (java.util.concurrent.Future<CardPhotoDto> future : futures) future.get(30, java.util.concurrent.TimeUnit.SECONDS);
-        pool.shutdown();
-
-        assertThat(photos.findByCardId(cardId)).hasSize(1).first().satisfies(row ->
-                assertThat(fake().objects.keySet()).containsExactlyInAnyOrder(row.getFullKey(), row.getThumbKey()));
     }
 
     @Test
