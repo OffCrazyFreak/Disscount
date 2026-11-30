@@ -3,9 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 // A plain function, because a vi.fn that returns a rejected promise reports it as unhandled.
 const load = vi.hoisted(() => ({
   result: (): Promise<unknown> => Promise.resolve(),
+  retryAfter: null as number | null,
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
+  limitByIp: async () => load.retryAfter,
+}));
 vi.mock("@/lib/store-hours/get-store-hours", () => ({
   getStoreHours: () => load.result(),
 }));
@@ -30,6 +34,17 @@ function request() {
 }
 
 describe("GET /api/cijene/store-hours", () => {
+  it("refuses an address past the shared price route limit without loading", async () => {
+    load.retryAfter = 7;
+    load.result = () => Promise.reject(new Error("must not load"));
+
+    const response = await GET(request());
+    load.retryAfter = null;
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("7");
+  });
+
   it("lets browsers keep a complete set for an hour", async () => {
     load.result = () => Promise.resolve({ ...HOURS, complete: true });
 

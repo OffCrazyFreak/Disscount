@@ -31,6 +31,7 @@ import {
 import { assertPasswordAcceptable } from "@/lib/auth/password/breached-password";
 import { refuseBreachedSignIn } from "@/lib/auth/password/refuse-breached-sign-in";
 import { recordLastLogin } from "@/lib/auth/account/record-last-login";
+import { assertProfileFieldsAllowed } from "@/lib/auth/account/profile-fields-guard";
 import {
   eraseBackendAccount,
   type SignJwt,
@@ -81,6 +82,11 @@ const signAccountErasureToken: SignJwt = async (payload) => {
 
 const JWKS_PATH = "/jwks";
 const SIGNING_KEYS_CACHE_MS = 5 * 60 * 1000;
+
+// Bounds a stolen key to 90 days; drizzle 0013 dates keys made before this, and signing skips expired cached keys.
+const SIGNING_KEY_ROTATION_SECONDS = 90 * 24 * 60 * 60;
+// /jwks keeps a retired key this long: far past the 2 minute token, and Spring refetches /jwks on an unknown kid.
+const RETIRED_KEY_GRACE_SECONDS = 24 * 60 * 60;
 
 // The proxy signs a token on every call; the session is still read each time, only the key list is reused.
 function cachedSigningKeys() {
@@ -250,6 +256,7 @@ export const auth = betterAuth({
     // Before the handler, because /reset-password consumes its token first, and a refusal would burn it.
     before: createAuthMiddleware(async (ctx) => {
       await guardSensitiveAction(ctx);
+      assertProfileFieldsAllowed(ctx.path, ctx.body);
 
       const field = NEW_PASSWORD_FIELDS[ctx.path];
       const password: unknown = field ? ctx.body?.[field] : undefined;
@@ -378,8 +385,8 @@ export const auth = betterAuth({
     },
   },
 
-  // The backend proxy mints its token through auth.api, which skips the router, so no browser can fetch one.
-  disabledPaths: ["/token"],
+  // Only the HTTP router reads these, so the proxy's token mint and the register route's sign-up still run in process.
+  disabledPaths: ["/token", "/sign-up/email"],
 
   plugins: [
     jwt({
@@ -387,6 +394,8 @@ export const auth = betterAuth({
       disableSettingJwtHeader: true,
       jwks: {
         keyPairConfig: { alg: "ES256" },
+        rotationInterval: SIGNING_KEY_ROTATION_SECONDS,
+        gracePeriod: RETIRED_KEY_GRACE_SECONDS,
       },
       adapter: cachedSigningKeys(),
       jwt: {

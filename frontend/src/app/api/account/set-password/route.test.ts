@@ -27,7 +27,10 @@ function setPassword(newPassword: string) {
   return POST(
     new Request("http://localhost/api/account/set-password", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Disscount-Client": "web",
+      },
       body: JSON.stringify({ newPassword }),
     }),
   );
