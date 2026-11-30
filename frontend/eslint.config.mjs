@@ -42,12 +42,18 @@ const DATE_SELECTORS = [
 ];
 
 // Weak tests regrow without a guard: a real-time sleep is slow and flaky, and a class name is look, not behaviour.
+const SLEEP_MESSAGE =
+  "Do not wait on real time in a test. Use vi.useFakeTimers with vi.advanceTimersByTimeAsync, or findBy and waitFor for a condition.";
+
 const TEST_WAIT_SELECTORS = [
   {
+    selector: "CallExpression[callee.name='setTimeout'][arguments.1.value!=0]",
+    message: SLEEP_MESSAGE,
+  },
+  {
     selector:
-      "CallExpression[callee.name='setTimeout'][arguments.0.type='Identifier'][arguments.1.value!=0]",
-    message:
-      "Do not wait on real time in a test. Use vi.useFakeTimers with vi.advanceTimersByTimeAsync, or findBy and waitFor for a condition.",
+      "CallExpression[callee.property.name='setTimeout'][arguments.1.value!=0]",
+    message: SLEEP_MESSAGE,
   },
 ];
 
@@ -71,6 +77,7 @@ const commentRulesPlugin = {
         messages: {
           missing:
             "Say why after -- when switching off a test guard, so a reviewer can judge it.",
+          bare: "Name the rule an eslint-disable switches off, so it cannot hide every other check.",
         },
       },
       create(context) {
@@ -80,6 +87,10 @@ const commentRulesPlugin = {
           Program() {
             for (const comment of context.sourceCode.getAllComments()) {
               const text = comment.value.trim();
+              if (/^eslint-disable(-next-line|-line)?\s*(--.*)?$/.test(text)) {
+                context.report({ loc: comment.loc, messageId: "bare" });
+                continue;
+              }
               if (
                 /^eslint-disable/.test(text) &&
                 GUARDS.test(text) &&
