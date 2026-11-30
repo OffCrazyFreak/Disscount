@@ -185,7 +185,12 @@ The placeholders in `frontend/.env.local.example` start the app, but anything th
 
 ### Signing in locally without email
 
-Sign-in refuses an unverified address. Under `pnpm dev`, an email that Resend cannot send is printed in the frontend's terminal instead, with its link or code. Sign up in the app with any made-up address, then open the verification link from the terminal. A sign-in attempt on an unverified address prints a fresh one.
+Sign-in refuses an unverified address. Under `pnpm dev`, an email that Resend cannot send is printed in the frontend's terminal instead, with its link or code. Sign up in the app with any made-up address, then open the verification link from the terminal. The link works for an hour, and no new one goes out while it is still valid. If you lose it, mark the address verified in the local database instead:
+
+```bash
+docker exec disscount-local-db-1 psql -U postgres -d disscount \
+  -c "update auth.\"user\" set email_verified = true where email = 'you@example.com';"
+```
 
 Then sign in with that address and password. To fill the account with sample lists, watched products and cards, put it in `DEV_ACCOUNT_EMAIL` and `DEV_ACCOUNT_PASSWORD` in `frontend/.env.local` and run `node scripts/seed-dev-account.mjs` from `frontend/` ([docs/TESTING.md](docs/TESTING.md#dev-test-accounts-and-seed-data)).
 

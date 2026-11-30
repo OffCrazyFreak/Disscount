@@ -87,7 +87,7 @@ Manual checks and agents comparing screens use throwaway accounts on a local or 
 
 Creating an account, once per database:
 
-1. `POST <base-url>/api/account/register` with `{ "email", "password", "locale" }` and the headers `Content-Type: application/json`, `X-Disscount-Client: web` and `Origin: <base-url>`, so better-auth hashes the password itself (`/api/auth/sign-up/email` answers 404 over HTTP). The name becomes the part of the address before `@`, and the route allows 10 tries per 15 minutes per address. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account.
+1. `POST <base-url>/api/account/register` with `{ "email", "password", "locale" }` and the headers `Content-Type: application/json`, `X-Disscount-Client: web` and `Origin: <base-url>`, so better-auth hashes the password itself (`/api/auth/sign-up/email` answers 404 over HTTP). The name becomes the part of the address before `@`, and the route allows 10 tries per 15 minutes per address. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account. Under a local `pnpm dev` without a Resend key, the link is printed in the terminal instead, and opening it verifies the account.
 2. In that database, `update auth."user" set email_verified = true where email = '<address>';`. Sign-in refuses an unverified address and mails it another link, so do this before the first sign-in.
 
 Filling it, from `frontend/`:
