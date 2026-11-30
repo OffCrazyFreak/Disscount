@@ -41,6 +41,31 @@ class ClientIpTest {
     }
 
     @Test
+    void takesTheCloudflareHeaderOverAForgedChainSentThroughCloudflare() {
+        String forgedChain = "203.0.113.99, 10.0.0.1, " + CLOUDFLARE_EDGE;
+
+        assertThat(ClientIp.resolve(request(forgedChain, VISITOR))).isEqualTo(VISITOR);
+    }
+
+    @Test
+    void ignoresXRealIp() {
+        MockHttpServletRequest direct = request(DIRECT_CALLER, null);
+        direct.addHeader("X-Real-IP", "203.0.113.99");
+        MockHttpServletRequest throughCloudflare = request(CLOUDFLARE_EDGE, VISITOR);
+        throughCloudflare.addHeader("X-Real-IP", "203.0.113.99");
+
+        assertThat(ClientIp.resolve(direct)).isEqualTo(DIRECT_CALLER);
+        assertThat(ClientIp.resolve(throughCloudflare)).isEqualTo(VISITOR);
+    }
+
+    // The backend proxy joins repeated headers into one line, the way Headers.get does.
+    @Test
+    void fallsBackToTheCloudflarePeerWhenTheCloudflareHeaderJoinsTwoAddresses() {
+        assertThat(ClientIp.resolve(request(CLOUDFLARE_EDGE, "203.0.113.99, " + VISITOR)))
+                .isEqualTo(CLOUDFLARE_EDGE);
+    }
+
+    @Test
     void neverResolvesAHostName() {
         assertThat(ClientIp.resolve(request(CLOUDFLARE_EDGE, "example.com"))).isEqualTo(CLOUDFLARE_EDGE);
         assertThat(ClientIp.resolve(request("example.com", VISITOR))).isEqualTo("10.0.1.5");
