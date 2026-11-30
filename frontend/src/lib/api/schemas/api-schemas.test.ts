@@ -16,7 +16,7 @@ import {
 } from "@/lib/api/schemas/user/auth-user";
 import { storedUser } from "@/test/fixtures/stored-user";
 
-// A response schema accepts whatever its column can hold, even what the form forbids; a request schema keeps the form's rules.
+// A response schema accepts what its column holds, even what the form forbids; a request keeps the form rules.
 
 // The shape ShoppingListItemDto serializes: Jackson sends every key, unset ones as null.
 const storedListItem = {
