@@ -41,12 +41,57 @@ const DATE_SELECTORS = [
   },
 ];
 
+// Weak tests regrow without a guard: a real-time sleep is slow and flaky, and a class name is look, not behaviour.
+const TEST_WAIT_SELECTORS = [
+  {
+    selector:
+      "CallExpression[callee.name='setTimeout'][arguments.0.type='Identifier'][arguments.1.value!=0]",
+    message:
+      "Do not wait on real time in a test. Use vi.useFakeTimers with vi.advanceTimersByTimeAsync, or findBy and waitFor for a condition.",
+  },
+];
+
+const TEST_CLASS_PROPERTIES = [
+  {
+    property: "toHaveClass",
+    message:
+      "Assert what the person sees or can do. If the class is the only signal (layout jsdom cannot paint), disable this line with a reason after --.",
+  },
+];
+
 const COMMENT_DIRECTIVE = /^\s*(eslint[- ]|@ts-|\/ *<(reference|amd))/;
 const COMMENT_HISTORY = /\b(used to|previously|originally)\b/i;
 const COMMENT_MAX_LINE_LENGTH = 120;
 
 const commentRulesPlugin = {
   rules: {
+    "disable-needs-reason": {
+      meta: {
+        schema: [],
+        messages: {
+          missing:
+            "Say why after -- when switching off a test guard, so a reviewer can judge it.",
+        },
+      },
+      create(context) {
+        const GUARDS = /no-restricted-(syntax|properties)/;
+
+        return {
+          Program() {
+            for (const comment of context.sourceCode.getAllComments()) {
+              const text = comment.value.trim();
+              if (
+                /^eslint-disable/.test(text) &&
+                GUARDS.test(text) &&
+                !/ -- \S/.test(text)
+              ) {
+                context.report({ loc: comment.loc, messageId: "missing" });
+              }
+            }
+          },
+        };
+      },
+    },
     "one-line-why": {
       meta: {
         schema: [],
@@ -221,6 +266,15 @@ const eslintConfig = defineConfig([
   {
     files: ["src/lib/store-hours/zagreb-clock.ts"],
     rules: { "no-restricted-syntax": ["error", ...ENV_SELECTORS] },
+  },
+  {
+    files: ["src/**/*.test.{ts,tsx}"],
+    plugins: { comments: commentRulesPlugin },
+    rules: {
+      "no-restricted-syntax": ["error", ...TEST_WAIT_SELECTORS],
+      "no-restricted-properties": ["error", ...TEST_CLASS_PROPERTIES],
+      "comments/disable-needs-reason": "error",
+    },
   },
   // Test fixtures pass literal labels; they are inputs, never shown to anyone.
   {

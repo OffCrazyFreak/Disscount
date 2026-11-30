@@ -166,6 +166,7 @@ describe("useWatchlistPriceDropCount", () => {
     await waitFor(() =>
       expect(getWatchlistPriceSnapshot("tabs")).toEqual(otherTab),
     );
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray snapshot write time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(JSON.parse(localStorage.getItem("Disscount_app")!)).toEqual({
       watchlistPriceSnapshots: { tabs: otherTab },

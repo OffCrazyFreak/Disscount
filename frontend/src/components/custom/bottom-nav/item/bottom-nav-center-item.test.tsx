@@ -28,8 +28,10 @@ describe("BottomNavCenterItem", () => {
     const ring = button.querySelector("svg[viewBox='0 0 36 36']");
     const circle = ring?.parentElement;
 
+    // eslint-disable-next-line no-restricted-properties -- regression 28eaea5f3: the ring must sit on the raised face
     expect(circle).toHaveClass("bg-primary", "-translate-y-[0.2rem]");
     // Smaller than the 2.8rem circle, so the ring stays on its face.
+    // eslint-disable-next-line no-restricted-properties -- regression 28eaea5f3: the ring must sit on the raised face
     expect(ring).toHaveClass("stroke-primary-foreground", "size-[2.4rem]");
   });
 });

@@ -65,6 +65,7 @@ describe("LocaleSuggestion", () => {
       element = element.parentElement
     ) {
       for (const outOfFlow of ["absolute", "fixed", "h-0"]) {
+        // eslint-disable-next-line no-restricted-properties -- an out-of-flow ancestor would let the offer overlap the page, and jsdom has no layout
         expect(element).not.toHaveClass(outOfFlow);
       }
     }

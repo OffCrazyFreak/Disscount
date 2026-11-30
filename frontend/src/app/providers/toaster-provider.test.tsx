@@ -38,10 +38,12 @@ describe("ToasterProvider", () => {
       });
     });
 
+    // eslint-disable-next-line no-restricted-properties -- regression eb1e37f2b: sonner's unlayered CSS beat the brand classes
     expect(await screen.findByRole("button", { name: "Reload" })).toHaveClass(
       "bg-primary!",
       "text-primary-foreground!",
     );
+    // eslint-disable-next-line no-restricted-properties -- regression eb1e37f2b: sonner's unlayered CSS beat the brand classes
     expect(screen.getByRole("button", { name: "Later" })).toHaveClass(
       "bg-primary/10!",
       "text-foreground!",

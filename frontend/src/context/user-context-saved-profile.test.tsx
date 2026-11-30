@@ -145,6 +145,7 @@ describe("UserProvider when a profile refetch fails", () => {
   it("stays signed in with the saved profile when no answer comes back", async () => {
     renderWithSavedProfile(() => HttpResponse.error());
 
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray sign-out time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByText("signed in as ana")).toBeInTheDocument();
   });
@@ -232,6 +233,7 @@ describe("UserProvider pinned store edits during a refetch", () => {
     );
 
     held[0]();
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray cache write time to land first
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(queryClient.getQueryData(USER_QUERY_KEYS.me)).toMatchObject({

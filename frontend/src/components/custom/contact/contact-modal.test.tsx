@@ -101,6 +101,7 @@ describe("ContactModal", () => {
     userState.current = { user: { ...PROFILE }, isLoading: false };
     view.rerender(<ContactModal open />);
 
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray rerender reset time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(email).toHaveAttribute("aria-invalid", "true");
   });

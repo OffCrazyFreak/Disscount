@@ -33,6 +33,7 @@ function renderTrigger(
 }
 
 // jsdom has no layout, so these pin the classes that make a cut label end in an ellipsis.
+/* eslint-disable no-restricted-properties -- regression a897091b9, 7d86011f1: jsdom has no layout, so the classes are the ellipsis */
 describe("ShoppingListTrigger truncation", () => {
   it("lets the choose prompt end in an ellipsis", () => {
     renderTrigger();
@@ -61,3 +62,4 @@ describe("ShoppingListTrigger truncation", () => {
     expect(screen.getByText("0/0")).toHaveClass("shrink-0");
   });
 });
+/* eslint-enable no-restricted-properties */

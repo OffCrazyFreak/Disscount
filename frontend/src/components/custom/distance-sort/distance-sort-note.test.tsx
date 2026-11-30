@@ -158,6 +158,7 @@ describe("DistanceSortNote", () => {
       />,
     );
 
+    // eslint-disable-next-line no-restricted-properties -- regression cfe2cb495: sr-only is what keeps the idle note out of the layout
     expect(screen.getByRole("status").parentElement).toHaveClass("sr-only");
   });
 
