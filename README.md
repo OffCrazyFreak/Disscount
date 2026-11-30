@@ -18,7 +18,7 @@ Under the hood it is a full production stack: a Next.js frontend that also acts 
 
 **Live:**
 
-- Product search across 29 Croatian retail chains (with barcode scanning)
+- Product search across 25+ Croatian retail chains (with barcode scanning)
 - Price comparison per store and price history charts ("is the discount real?")
 - Smart shopping lists with per-store basket totals
 - Shared shopping lists via a private link, with view, shop or edit access and a revocable token
@@ -35,14 +35,14 @@ Under the hood it is a full production stack: a Next.js frontend that also acts 
 
 ## Tech stack
 
-- **Frontend:** Next.js, React, TypeScript, Tailwind CSS, shadcn-style UI on Radix + lucide-react, TanStack Query (+ Virtual), React Hook Form + Zod, Axios, Motion, Recharts, Sonner, cmdk, Vaul
+- **Frontend:** Next.js, React, TypeScript, Tailwind CSS, shadcn-style UI on Radix + lucide-react, TanStack Query (+ Virtual), React Hook Form + Zod, Axios, Motion, Recharts, Sonner, cmdk, Base UI drawers
 - **Backend:** Spring Boot on Java, PostgreSQL, JPA / Hibernate, Spring Security + OAuth2 resource server, Bean Validation, Lombok, springdoc-openapi (Swagger UI), Actuator
 - **Auth:** better-auth (in Next.js) issues ES256 JWTs, validated by Spring as an OAuth2 resource server via JWKS. Drizzle owns the auth tables
 - **PWA & offline:** Serwist service worker, IndexedDB-backed React Query cache (idb-keyval), offline reads and queued writes, in-browser barcode scanning
 - **Email:** Resend + React Email
 - **Infra:** Docker Compose, Dokploy on a Hetzner VPS, Traefik, Cloudflare, Sentry, [UptimeRobot](https://stats.uptimerobot.com/ej4ROz2eMo), Umami
 
-Deeper references live in [docs/](docs/): [authentication](docs/AUTH.md), [PWA & offline](docs/PWA.md), [mobile navigation](docs/MOBILE-NAV.md), [state persistence](docs/STATE-PERSISTENCE.md), [the landing page](docs/LANDING.md), [brand assets](docs/BRAND.md), and [deployment](docs/DEPLOYMENT.md).
+Deeper references live in [docs/](docs/): [authentication](docs/AUTH.md), [PWA & offline](docs/PWA.md), [mobile navigation](docs/MOBILE-NAV.md), [state persistence](docs/STATE-PERSISTENCE.md), [list sharing](docs/SHARING.md), [search](docs/SEARCH.md), [the landing page](docs/LANDING.md), [brand assets](docs/BRAND.md), [the support flow](docs/SUPPORT.md), [products](docs/PRODUCTS.md), [product images](docs/PRODUCT-IMAGES.md), [infrastructure and deployment](docs/INFRASTRUCTURE.md), and [backups](docs/BACKUPS.md).
 
 ## Link
 
@@ -77,7 +77,7 @@ Landing page ([full-page screenshot](docs/screenshots/desktop/pages/landing.webp
 ### Features
 
 <p align="center">
-  <img width="45%" src="docs/screenshots/desktop/pages/search.webp" alt="Disscount - Product search across 29 chains"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/search.webp" alt="Disscount - Product search across 25+ chains"/>
   <img width="45%" src="docs/screenshots/desktop/pages/product-detail.webp" alt="Disscount - Product details with price history"/>
 </p>
 
@@ -139,104 +139,111 @@ Commercial use is restricted unless covered by an Additional Use Grant or separa
 
 ## How to run
 
-The quickest way to run the full stack (frontend + backend + PostgreSQL) locally is with Docker Compose:
-
-```bash
-cp example.env .env   # then fill in the values
-docker compose up -d --build
-# frontend: http://localhost:3000
-```
-
-To run the services manually instead, follow the steps below.
+Day to day, Postgres runs in Docker and the frontend and backend run natively, so both keep hot reload. The env examples already match the local database, so a fresh clone runs after copying them, with no edits.
 
 ### Prerequisites
 
-- Node.js 24 LTS+ and pnpm
-- Java 21 and Maven 3.9+
-- PostgreSQL 14+ (17 in production)
-- Docker + Docker Compose (only for the quick-run path above)
+- Node.js 24 LTS (what CI and the Docker image use) and pnpm. pnpm switches itself to the version pinned in `frontend/package.json`.
+- Java 21 and Maven 3.8 or newer.
+- Docker with Docker Compose, running. It hosts Postgres 17 (the same major as dev and production), and the backend tests start their own database in it.
 
-### Startup flow
+### Quick start
 
-The backend and frontend share one PostgreSQL database: the backend owns the app tables (Hibernate `ddl-auto`), the frontend owns the better-auth tables (drizzle). Create the database, run the backend, then the frontend.
-
-### 1. Database (PostgreSQL)
-
-Create a database and user (example), and reuse these values in both env files below:
+Run the steps in this order, with the backend and the frontend each in its own terminal. The backend creates its tables on start, and the frontend's auth tables go in after them; on a new database the other order fails.
 
 ```bash
-sudo -u postgres psql -c "CREATE USER disscount WITH PASSWORD 'secret';"
-sudo -u postgres psql -c "CREATE DATABASE disscount OWNER disscount;"
-```
+# 1. Database on localhost:5432
+docker compose -f docker-compose.local-db.yml up -d --wait
 
-### 2. Backend (Spring Boot)
-
-```bash
+# 2. Backend on localhost:8080 (the first start downloads Maven dependencies)
 cd backend
 cp .env.example .env
-```
-
-Set in `backend/.env`:
-
-- `SPRING_DATASOURCE_URL` (e.g. `jdbc:postgresql://localhost:5432/disscount`)
-- `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`
-- `BETTER_AUTH_JWKS_URI` (e.g. `http://localhost:3000/api/auth/jwks`)
-
-Build and run with the `local` Spring profile (it supplies local better-auth defaults, the JWKS URL and issuer at `http://localhost:3000`, so the app starts without extra config):
-
-```bash
-mvn clean install
 mvn spring-boot:run -Dspring-boot.run.profiles=local
-```
 
-The backend runs on port 8080. Swagger UI: http://localhost:8080/api-docs
-
-### 3. Frontend (Next.js)
-
-```bash
+# 3. Frontend on localhost:3000, in a new terminal from the repository root
 cd frontend
 cp .env.local.example .env.local
-```
-
-Set in `frontend/.env.local` (see the file for the full list):
-
-- `DATABASE_URL` (same Postgres DB, e.g. `postgresql://disscount:secret@localhost:5432/disscount`)
-- `BETTER_AUTH_SECRET` (strong random string) and `BETTER_AUTH_URL=http://localhost:3000`
-- `NEXT_PUBLIC_API_URL=http://localhost:8080` and `NEXT_PUBLIC_APP_URL=http://localhost:3000`
-- Google OAuth (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and Facebook (`FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`)
-- `RESEND_API_KEY` + `EMAIL_FROM`, and `CIJENE_API_URL` + `CIJENE_API_TOKEN`
-
-Install dependencies, create the better-auth tables, then run:
-
-```bash
 pnpm install
-pnpm drizzle-kit migrate   # creates the better-auth tables in the shared DB
+pnpm drizzle-kit migrate
 pnpm dev
 ```
 
-The frontend runs on http://localhost:3000
+Open http://localhost:3000. The first page takes about half a minute to compile, later ones a few seconds. Swagger UI is at http://localhost:8080/api/swagger-ui/index.html.
+
+The backend logs `schema "web" does not exist` from a scheduled job until step 3 has run `pnpm drizzle-kit migrate`. It stops by itself after that.
+
+### What works without real keys
+
+The placeholders in `frontend/.env.local.example` start the app, but anything that talks to an outside service fails until you put in a real key.
+
+| Feature                                                 | Needs                                                                                                        | Without it                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| Product search, prices, chains and stores               | `CIJENE_API_TOKEN`, free for non-commercial use from [cijene.dev](https://cijene.dev/pricing)                | Product requests fail with an error                        |
+| Emails (verification, password reset, security notices) | `RESEND_API_KEY` and a verified `EMAIL_FROM` domain                                                          | Under `pnpm dev`, printed in the terminal instead          |
+| Sign-in with Google or Facebook                         | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` | Those buttons do not work; email and password sign-in does |
+| Error tracking, analytics, product photos               | Sentry DSNs, Umami id, the photo variables of `backend/.env.example`                                         | Switched off                                               |
+
+### Signing in locally without email
+
+Sign-in refuses an unverified address. Under `pnpm dev`, an email that Resend cannot send is printed in the frontend's terminal instead, with its link or code. Sign up in the app with any made-up address, then open the verification link from the terminal. The link works for an hour, and no new one goes out while it is still valid. If you lose it, mark the address verified in the local database instead:
+
+```bash
+docker exec disscount-local-db-1 psql -U postgres -d disscount \
+  -c "update auth.\"user\" set email_verified = true where email = 'you@example.com';"
+```
+
+Then sign in with that address and password. To fill the account with sample lists, watched products and cards, put it in `DEV_ACCOUNT_EMAIL` and `DEV_ACCOUNT_PASSWORD` in `frontend/.env.local` and run `node scripts/seed-dev-account.mjs` from `frontend/` ([docs/TESTING.md](docs/TESTING.md#dev-test-accounts-and-seed-data)).
+
+### Checks before a pull request
+
+```bash
+# from frontend/: types, formatting, i18n, lint, dead code, unit tests, production build
+pnpm check && pnpm build
+
+# from backend/: backend build and tests; needs Docker running
+mvn -B verify
+```
+
+### Changing the defaults
+
+To use other database credentials, copy `.env.example` to `.env` in the repository root and set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, then put the same values in `SPRING_DATASOURCE_*` in `backend/.env` and in `DATABASE_URL` in `frontend/.env.local`. Servers use the logins of `db/database-roles.sql`.
+
+Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec disscount-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
+
+To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
+
+### Troubleshooting
+
+- Port 5432 is taken: stop the system Postgres first (`sudo systemctl disable --now postgresql` on Ubuntu). To keep its data, dump each database with `pg_dump -Fc` before stopping it, then load it with `docker exec -i disscount-local-db-1 pg_restore -U <user> -d <database> --no-owner --no-acl < <file>.dump`.
+- The backend refuses to start on an old local database: a database whose app tables Hibernate made before Flyway existed has no migration history. Empty it with `docker compose -f docker-compose.local-db.yml down -v` and run the quick start again.
+- better-auth warns that `BETTER_AUTH_SECRET` is short: harmless locally; set it from `openssl rand -base64 32` to silence it.
+
+### The whole stack in Docker
+
+`docker compose up -d --build` with the root `docker-compose.yml` builds and runs the production images of the whole stack (copy `.env.example` to `.env` first). It has no hot reload, so use it only to try a production build locally.
 
 ### MCP servers (optional, for AI editors)
 
-The repo ships pre-configured MCP servers so an AI editor picks them up on clone, one file per tool (same servers): `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.vscode/mcp.json` (VS Code).
+The repo ships pre-configured MCP servers so an AI editor picks them up on clone, one file per tool: `.mcp.json` (Claude Code), `.cursor/mcp.json` (Cursor), `.vscode/mcp.json` (VS Code). Cursor and VS Code carry `context7`, `chrome-devtools`, `dokploy` and `sentry`; only `.mcp.json` adds `postgres` and `resend`.
 
-| Server            | Purpose                    |
-| ----------------- | -------------------------- |
-| `playwright`      | Browser automation / E2E   |
-| `context7`        | Up-to-date library docs    |
-| `supabase`        | Supabase project access    |
-| `chrome-devtools` | Chrome DevTools debugging  |
-| `sentry`          | Error tracking (Disscount) |
+| Server            | Purpose                                           |
+| ----------------- | ------------------------------------------------- |
+| `context7`        | Up-to-date library docs                           |
+| `postgres`        | Query a PostgreSQL database                       |
+| `chrome-devtools` | Chrome DevTools debugging                         |
+| `sentry`          | Error tracking (org scope)                        |
+| `dokploy`         | Deploys, logs and schedules on the Dokploy server |
+| `resend`          | Email sending, domains and logs                   |
 
-No secrets are committed: `supabase` and `sentry` authenticate via browser OAuth on first use, and `context7` runs keyless (set `CONTEXT7_API_KEY` in your environment to raise rate limits). Never put keys in these files - use env vars or your editor's secret store.
+`sentry` is scoped to the `disscount` org rather than one project, so it reaches both `disscount-frontend` and `disscount-backend`.
 
-`playwright` needs a browser at runtime: run `npx playwright install chromium` once per machine, or point it at an existing browser via `PLAYWRIGHT_MCP_EXECUTABLE_PATH` (e.g. `/opt/helium/chrome`). Both are machine-local, so keep the browser path out of the committed config.
+No secrets are committed: `sentry` and `resend` authenticate via browser OAuth on first use, and `context7` reads `CONTEXT7_API_KEY` from your environment (it still runs keyless if that is unset, at the lower anonymous rate limit), and `dokploy` reads `DOKPLOY_API_KEY` the same way. Export those keys from your shell profile rather than writing it into a config, and a clone works anywhere with no per-machine edit. Note that the VS Code file spells the references `${env:CONTEXT7_API_KEY}` and `${env:DOKPLOY_API_KEY}`, which is that editor's own syntax, while the other two take a bare `${CONTEXT7_API_KEY}`. Never put keys in these files - use env vars or your editor's secret store.
 
 ## Deployment
 
 Disscount is self-hosted on a Hetzner VPS using [Dokploy](https://dokploy.com) (Docker Compose), with Traefik for routing and automatic Let's Encrypt TLS, and Cloudflare in front for DNS, CDN, and proxying. Production deploys automatically from the `main` branch, and a staging environment deploys from the `dev` branch, on every push. Runtime errors go to Sentry, and UptimeRobot polls `/health` with a public [status page](https://stats.uptimerobot.com/ej4ROz2eMo).
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full infrastructure reference: architecture, environment variables, DNS and SSL, security, backups and restore, monitoring, and how to add more apps to the server.
+See [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) for the full infrastructure reference: architecture, environment variables, DNS and SSL, security, backups and restore, monitoring, and how to add more apps to the server.
 
 ## How to contribute
 
