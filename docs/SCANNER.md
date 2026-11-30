@@ -101,7 +101,7 @@ Manual entry is offered only when `confirm` is on (`canType={confirm}` in `Scann
 `scan-image.tsx` adds "pick an image" under the camera, for a screenshot of a loyalty card or a photo taken earlier.
 
 1. The file is decoded with `createImageBitmap` and scaled down so its longest side is at most 2048 px.
-2. `barcode-detector/ponyfill` is imported dynamically, so its WebAssembly cost is paid only when someone uses it. It is the ponyfill rather than the browser's native `BarcodeDetector`, so the result is the same on every browser.
+2. `barcode-detector/ponyfill` is imported dynamically, so its WebAssembly cost is paid only when someone uses it. The `.wasm` file comes from our own origin (see §10). It is the ponyfill rather than the browser's native `BarcodeDetector`, so the result is the same on every browser.
 3. Every code found is filtered to the preset's formats, normalized (cards only), checked for a valid check digit and de-duplicated. Each failure has its own toast: no code, not a product barcode, unsupported format, unreadable, or the file failed to load.
 4. All surviving codes go to the same path as a camera read, so the confirm step can offer several.
 
@@ -140,6 +140,7 @@ The image never leaves the device ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) lists th
 | `frontend/src/components/scanner/camera/scan-consensus.ts`, `hooks/use-scan-consensus.ts` | Repeated-read consensus                                     |
 | `frontend/src/utils/browser/camera.ts`                                                    | Back camera scoring, camera naming, error mapping           |
 | `frontend/src/utils/barcode/`                                                             | Check digits and normalization, shared with cards           |
+| `frontend/src/utils/barcode/zxing-wasm.ts`, `frontend/scripts/copy-zxing-wasm.mjs`        | Serving the zxing `.wasm` from our own origin               |
 | `frontend/src/components/custom/pwa/scan-shortcut.tsx`                                    | The `/?scan=1` PWA shortcut                                 |
 
 `frontend/src/lib/store-locations/dgu/gml-scanner.ts` has "scanner" in its name but is an XML stream reader for the store map ([MAP.md](MAP.md)), unrelated to barcodes.
@@ -150,15 +151,21 @@ The image never leaves the device ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) lists th
 
 No environment variables or feature flags.
 
-**Content Security Policy** (`utils/content-security-policy.ts`): `script-src` carries `'wasm-unsafe-eval'` because the barcode-detector polyfill compiles its zxing WebAssembly module in the page. Removing it breaks photo scanning, and live scanning too if the library uses the same polyfill (unverified: the library's internals were not read).
+**Content Security Policy** (`utils/content-security-policy.ts`): `script-src` carries `'wasm-unsafe-eval'` because the barcode-detector ponyfill compiles its zxing WebAssembly module in the page. Removing it breaks photo scanning and live scanning on browsers without a native `BarcodeDetector`: `@yudiel/react-qr-scanner` imports the same `barcode-detector/ponyfill`, so both paths share one decoder.
 
-**Where the WebAssembly binary comes from** is unverified. Neither the app nor `next.config.ts` configures a location for it, and `connect-src` allows any `https:` origin, so a CDN fetch by the library would be allowed. Check the network tab on a first photo scan before relying on photo scanning offline.
+**The WebAssembly binary is served from our own origin.** By default barcode-detector 3.x fetches `zxing_reader.wasm` from `fastly.jsdelivr.net`, which the policy no longer allows. Instead:
+
+1. `scripts/copy-zxing-wasm.mjs` runs before `next dev` and `next build` (see `package.json`). It resolves `zxing-wasm` through barcode-detector (pnpm does not expose it to the app, and it is not our dependency), checks the file's SHA-256 against the `ZXING_WASM_SHA256` barcode-detector exports, and copies it to `public/zxing/<version>/zxing_reader.wasm`. The folder is gitignored, so no binary is committed and the file never drifts from the installed version; a mismatch fails the build. A bare `next dev` or `next build` skips this step, and photo scanning then fails with the generic load error, so start through `pnpm dev` or `pnpm build`.
+2. `utils/barcode/zxing-wasm.ts` points barcode-detector's `locateFile` at `/zxing/<ZXING_WASM_VERSION>/` through `setZXingModuleOverrides`. `scanner-camera.tsx` calls it when its module loads, so the camera and the photo picker both use it from their first scan. The overrides object is a single shared constant, because barcode-detector drops its loaded module whenever the overrides compare unequal.
+3. The service worker keeps the file in its own `zxing-wasm` cache with `CacheFirst` after the first scan (see [PWA.md](PWA.md)), so photo scanning works offline once it has run online. The version in the path makes cache-first safe: an upgrade asks for a new URL.
+
+Turbopack's import-as-URL was not an option: it resolves only packages the app depends on, and adding `zxing-wasm` as a direct dependency would let it drift from the version barcode-detector pins.
 
 | Library                    | Version in `package.json` | Locked | Used for                        |
 | -------------------------- | ------------------------- | ------ | ------------------------------- |
 | `@yudiel/react-qr-scanner` | `^2.6.0`                  | 2.6.0  | Live camera decoding            |
-| `barcode-detector`         | `^3.2.1`                  | 3.2.3  | Photo decoding (ponyfill)       |
-| `zxing-wasm`               | transitive                | 3.1.6  | The decoder inside the ponyfill |
+| `barcode-detector`         | `^3.2.1`                  | 3.2.4  | Photo decoding (ponyfill)       |
+| `zxing-wasm`               | transitive                | 3.1.7  | The decoder inside the ponyfill |
 
 ---
 
@@ -185,4 +192,4 @@ The camera, the photo path and the dialog are browser-only and have no automated
 
 ## 13. Future improvements and TODOs
 
-- [ ] Verify where zxing's `.wasm` is loaded from and whether photo scanning works offline; if it is a CDN, consider self-hosting it so the CSP and privacy story stay first party.
+None open.
