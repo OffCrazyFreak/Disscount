@@ -23,12 +23,12 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Review bots
 
-- CodeRabbit and Greptile review PRs on their own, but skip PRs over 100 files and run out of free reviews; report a skipped or limited run as not reviewed.
+- CodeRabbit and Greptile review PRs on their own; CodeRabbit skips PRs over 100 files, and both run out of free reviews, so report a skipped or limited run as not reviewed.
 
 ### Environment
 
-- Add every variable the code reads to `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and to each `docker-compose*.yml` that passes it, with no real values.
-- When nothing reads a variable, delete it from Dokploy, GitHub, the server and local `.env` files, keeping what `main` reads; print names only.
+- Add every variable the code reads to `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and to each `docker-compose*.yml` whose service needs it, with no real values.
+- When nothing reads a variable, delete it from the example and compose files, Dokploy, GitHub, the server and local `.env` files, keeping what `main` reads; print names only.
 
 ### Upstream price API
 
@@ -38,7 +38,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Copy and i18n
 
-- Add a key to `frontend/src/i18n/messages/hr/` and the same file in every other locale (new file: `node scripts/i18n-add-namespace.mjs <name>`); `pnpm i18n:check` enforces it.
+- Add a key to `frontend/src/i18n/messages/hr/` and the same file in every other locale (new file: `node scripts/i18n-add-namespace.mjs <name>` from `frontend/`); `pnpm i18n:check` enforces it.
 - Use ICU plurals and number formats; Croatian needs `one`, `few`, `other` and Slovenian adds `two`.
 - Write hr, en, it, sl and de copy friendly, ungendered and in the informal singular ("ti", never "vi"), including `alt`, `title` and accessible names; the company voice stays "mi".
 
@@ -76,14 +76,14 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 - Use one worktree and branch per PR into `dev`, created before the first edit and none for a task that edits nothing, and commit, push and open the PR yourself.
 - Before starting or resuming work, fetch `origin/dev`, merge it into an open PR's branch, and check open PRs and threads for overlap.
-- After a merge, pull `dev` in the main checkout when it is clean.
+- After a merge, pull `dev` in the main checkout when it is on `dev` and clean.
 - Never run `git checkout -B dev` in a worktree, because it moves the main checkout's branch; branch from `origin/dev` instead.
 - Before starting a dev server in the main checkout, check that port 3000 is free, because local sign-in expects `http://localhost:3000`; in a worktree start one only to test your own change.
 - Branches are `<type>/<kebab-description>`.
 
 ## Board
 
-- When you finish, update the issue and its card on project board 8 (owner `OffCrazyFreak`): move merged user-facing work to For review with before and after screenshots (`ui-handover` skill) and invisible work to Done, then close the issue.
+- When you finish, close the issue, then set its card on project board 8 (owner `OffCrazyFreak`), because closing moves it to Done: merged user-facing work back to For review with screenshots (`ui-handover` skill), invisible work stays in Done.
 - Put owner-only steps (logins, payments, phone) as a draft at the top of board 8's In progress column, with exact links and numbered steps.
 
 ## Releases
@@ -100,7 +100,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Reply in plain words, in at most 25 lines unless I ask for the full version. Say what each technical term, nickname or issue number means where you first use it; on a card, say how it works today and what changes for a user.
 - Answer a question in a few sentences, never a bare verdict.
 - Leave out pasted command output and, in chat, alternatives I do not need to choose between.
-- Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #707 (restore drill).
+- Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #12 (login timeout).
 
 ### Writing style
 
@@ -173,7 +173,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 - Read live state (DNS, provider settings, quotas, prices) from the MCP or API at that moment, never from memory or docs.
 - Read docs from Context7, official docs for the installed version (`package.json`, `pom.xml`), or `frontend/node_modules/next/dist/docs/` for Next.
-- Use the T3 preview for browser work and for any page whose fetch is blocked or errors.
+- Use the T3 preview (elsewhere, your harness's browser tool) for browser work and for any page whose fetch is blocked or errors.
 
 ### Running it
 
@@ -187,7 +187,6 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Give each unit one concern and a name that needs no comment.
 - Search for an existing helper and reuse it before writing one; duplication still beats the wrong abstraction.
 - When a helper nearly fits, extend it and check every caller; when it needs a flag per caller, write a separate one.
-
 - Aim for new files of 50 to 150 lines, split by concern; split an existing file only when the task needs it.
 
 ### Comments
@@ -249,7 +248,7 @@ Notes:
 
 - Give every PR one Sonnet `reviewer` before opening it.
 - Run the CodeRabbit CLI on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the Sonnet reviewer.
-- For a release into `main`, run one Sonnet high `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, and report any part left unreviewed.
+- For a release into `main`, run one Sonnet high `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, wait for all of them, and report any part left unreviewed.
 
 ### Merging
 
