@@ -1,4 +1,4 @@
-package disscount.schema;
+package disscount.shoppinglist;
 
 import java.util.UUID;
 
@@ -19,7 +19,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A share link grants at most EDIT, held by the column's CHECK on PostgreSQL and by the type the entity reads it as. */
-// Beside the other migrated schema tests, which run before the context cache can evict the shared Postgres context.
 @MigratedPostgres
 class ShareLinkCeilingPostgresTest extends FullStackTest {
 

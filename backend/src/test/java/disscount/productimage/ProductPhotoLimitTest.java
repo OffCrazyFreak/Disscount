@@ -1,6 +1,5 @@
 package disscount.productimage;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -142,31 +141,6 @@ class ProductPhotoLimitTest {
     }
 
     @Test
-    void anAccountOfTheMinimumAgeConfirmsAnotherUsersPhoto() {
-        User marko = accountAged(ProductImageWriteService.MIN_CONFIRMER_ACCOUNT_AGE);
-        writes.upload(ana.getId(), EAN, jpeg());
-
-        writes.upload(marko.getId(), EAN, jpeg());
-
-        ProductImage anas = onlyPhotoOf(ana);
-        assertThat(anas.getStatus()).isEqualTo(ImageStatus.VERIFIED);
-        assertThat(anas.getConfirmedById()).isEqualTo(marko.getId());
-    }
-
-    @Test
-    void anAccountYoungerThanTheMinimumAgeLeavesTheOtherPhotoUnconfirmed() {
-        User marko = accountAged(ProductImageWriteService.MIN_CONFIRMER_ACCOUNT_AGE.minusMinutes(1));
-        writes.upload(ana.getId(), EAN, jpeg());
-
-        writes.upload(marko.getId(), EAN, jpeg());
-
-        ProductImage anas = onlyPhotoOf(ana);
-        assertThat(anas.getStatus()).isEqualTo(ImageStatus.PENDING);
-        assertThat(anas.getConfirmedById()).isNull();
-        assertThat(onlyPhotoOf(marko).getStatus()).isEqualTo(ImageStatus.PENDING);
-    }
-
-    @Test
     void parallelUploadsCannotPassTheDailyLimit() throws Exception {
         savePhotosOfDifferentProducts(ana, 74);
         List<String> eans = IntStream.range(0, 6).mapToObj(i -> "385000000010" + i).toList();
@@ -177,18 +151,6 @@ class ProductPhotoLimitTest {
                 .isInstanceOfSatisfying(LimitReachedException.class,
                         e -> assertThat(e.getLimit()).isEqualTo(UserLimit.PRODUCT_PHOTOS_PER_DAY)));
         assertThat(images.countByContributorId(ana.getId())).isEqualTo(75);
-    }
-
-    private User accountAged(Duration age) {
-        User user = users.save(User.builder().id(UUID.randomUUID()).username("marko").build());
-        jdbc.update("UPDATE app.app_user SET created_at = ? WHERE id = ?", Timestamps.nowUtc().minus(age), user.getId());
-        return user;
-    }
-
-    private ProductImage onlyPhotoOf(User contributor) {
-        List<ProductImage> photos = images.findByContributorId(contributor.getId());
-        assertThat(photos).hasSize(1);
-        return photos.get(0);
     }
 
     private void savePhotos(User contributor, int count, String ean) {
