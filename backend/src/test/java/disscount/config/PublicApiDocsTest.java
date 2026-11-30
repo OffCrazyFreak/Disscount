@@ -96,7 +96,7 @@ class PublicApiDocsTest {
                 .andExpect(jsonPath("$.components.securitySchemes.accountPin.name").value("X-Disscount-User"))
                 .andExpect(jsonPath("$.components.securitySchemes.sessionCookie.in").value("cookie"))
                 .andExpect(jsonPath("$.components.securitySchemes.sessionCookie.name")
-                        .value("__Secure-better-auth.session_token"))
+                        .value("__Host-better-auth.session_token"))
                 // A global requirement would apply to every operation, so each one carries its own.
                 .andExpect(jsonPath("$.security").doesNotExist());
     }
