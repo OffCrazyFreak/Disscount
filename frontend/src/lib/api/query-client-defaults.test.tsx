@@ -226,6 +226,7 @@ describe("createQueryClientConfig", () => {
   });
 
   it("sets no gc timer during server rendering, so a finished request can be freed", () => {
+    environmentManager.setIsServer(() => true);
     vi.useFakeTimers();
     const client = new QueryClient(createQueryClientConfig());
 
