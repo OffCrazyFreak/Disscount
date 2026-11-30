@@ -21,6 +21,39 @@ describe("backendUrl", () => {
   it("refuses a root Spring does not serve", () => {
     expect(backendUrl(["actuator", "env"], "", BACKEND)).toBeNull();
   });
+
+  // Segments as Next hands them to [...path]: each one decoded once.
+  it.each([
+    ["%2e%2e", ["products", "..", "actuator"]],
+    ["a backslash", ["products", "..\\actuator"]],
+    ["a lone backslash", ["products", "\\", "actuator"]],
+    ["%2f", ["products", "../actuator"]],
+    ["a leading //", ["", "actuator"]],
+    ["a // inside the path", ["products", "", "actuator"]],
+  ])("refuses %s", (_, segments) => {
+    expect(backendUrl(segments, "", BACKEND)).toBeNull();
+  });
+
+  // Re-encoded, these stay one literal segment under the allowed root, so Spring never sees a dot segment.
+  it.each([
+    [
+      "%252e%252e",
+      ["products", "%2e%2e", "actuator"],
+      "http://backend:8080/api/products/%252e%252e/actuator",
+    ],
+    [
+      "..;",
+      ["products", "..;", "actuator"],
+      "http://backend:8080/api/products/..%3B/actuator",
+    ],
+    [
+      "%252f",
+      ["products", "..%2factuator"],
+      "http://backend:8080/api/products/..%252factuator",
+    ],
+  ])("keeps %s inside the allowed root", (_, segments, href) => {
+    expect(backendUrl(segments, "", BACKEND)?.href).toBe(href);
+  });
 });
 
 describe("docsUrl", () => {
