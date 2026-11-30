@@ -1,6 +1,6 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { MapRef } from "react-map-gl/maplibre";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useKeepSelectionInView } from "@/features/map/hooks/canvas/use-keep-selection-in-view";
 import { IListedStore } from "@/features/map/hooks/use-visible-stores";
@@ -68,11 +68,17 @@ function watchResizes() {
   return () => act(() => callbacks.forEach((callback) => callback()));
 }
 
+// Fake timers also drive requestAnimationFrame and performance.now, which the fit loop polls.
 function wait(ms: number) {
-  return act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+  return act(() => vi.advanceTimersByTimeAsync(ms));
 }
 
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -103,7 +109,8 @@ describe("useKeepSelectionInView", () => {
     renderKeepInView(mapRef, PHONE_COVER);
 
     // The pin's bottom (430) must rise above the sheet's top (812 - 525 - 12 = 275).
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledWith([0, 155]));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledWith([0, 155]);
   });
 
   it("moves the desktop card fully into view below the header", async () => {
@@ -116,7 +123,8 @@ describe("useKeepSelectionInView", () => {
 
     renderKeepInView(mapRef, { top: 79, bottom: 0, right: 0 });
 
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledWith([0, 92]));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledWith([0, 92]);
   });
 
   it("waits for the camera to stop before fitting", async () => {
@@ -124,11 +132,12 @@ describe("useKeepSelectionInView", () => {
     state.moving = true;
 
     renderKeepInView(mapRef, PHONE_COVER);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await wait(400);
     expect(map.panBy).not.toHaveBeenCalled();
 
     state.moving = false;
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledTimes(1));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the map alone once the user moves it", async () => {
@@ -139,7 +148,7 @@ describe("useKeepSelectionInView", () => {
     userMoves();
     state.moving = false;
 
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await wait(400);
     expect(map.panBy).not.toHaveBeenCalled();
   });
 
@@ -147,7 +156,8 @@ describe("useKeepSelectionInView", () => {
     const { map, mapRef, userMoves } = fakeMap();
 
     const { rerender } = renderKeepInView(mapRef, PHONE_COVER);
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledTimes(1));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledTimes(1);
 
     userMoves();
     rerender({ cover: { ...PHONE_COVER, right: 384 } });
@@ -185,7 +195,8 @@ describe("useKeepSelectionInView", () => {
     card.bottom = 980;
     resize();
 
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledWith([0, 92]));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledWith([0, 92]);
   });
 
   it("fits again when the window gets shorter", async () => {
@@ -204,6 +215,7 @@ describe("useKeepSelectionInView", () => {
       window.dispatchEvent(new Event("resize"));
     });
 
-    await waitFor(() => expect(map.panBy).toHaveBeenCalledWith([0, 62]));
+    await wait(400);
+    expect(map.panBy).toHaveBeenCalledWith([0, 62]);
   });
 });

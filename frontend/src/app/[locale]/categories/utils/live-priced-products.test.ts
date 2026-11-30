@@ -44,7 +44,7 @@ describe("livePricedProducts", () => {
     const lookUp = vi.fn(async (ean: string) => {
       running++;
       peak = Math.max(peak, running);
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await Promise.resolve();
       running--;
 
       return found(ean);
@@ -63,6 +63,7 @@ describe("livePricedProducts", () => {
     const lookUp = vi.fn(
       (ean: string) =>
         new Promise<ServerProductResult>((resolve) => {
+          // eslint-disable-next-line no-restricted-syntax -- runs on the fake timers this test advances
           setTimeout(() => resolve(found(ean)), ean === "1" ? 10 : 60_000);
         }),
     );

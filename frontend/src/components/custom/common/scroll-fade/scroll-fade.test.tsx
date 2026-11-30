@@ -52,6 +52,7 @@ beforeEach(() => {
   );
 });
 
+/* eslint-disable no-restricted-properties -- regression 50e9e2131: the opacity class is the fade's only visible state */
 describe("ScrollFade", () => {
   it("starts hidden when nothing overflows", () => {
     const { container } = render(<Harness rows={[]} />);
@@ -90,3 +91,4 @@ describe("ScrollFade", () => {
     expect(getFade(container)).toHaveClass("opacity-0");
   });
 });
+/* eslint-enable no-restricted-properties */

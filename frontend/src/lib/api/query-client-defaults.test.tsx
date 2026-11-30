@@ -7,15 +7,22 @@ import {
   QueryClient,
 } from "@tanstack/react-query";
 import { AxiosError, CanceledError } from "axios";
+import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import {
+  getAccountSessions,
+  revokeAccountSession,
+} from "@/lib/api/account-sessions/queries";
+import { postCardsUsed } from "@/lib/api/digital-cards/queries";
 import {
   createQueryClientConfig,
   isUnexpectedFailure,
   shouldRetryQuery,
 } from "@/lib/api/query-client-defaults";
 import { httpError } from "@/test/backend/http-error";
+import { server } from "@/test/msw-server";
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
@@ -89,6 +96,71 @@ describe("isUnexpectedFailure", () => {
       false,
     );
   });
+});
+
+// These call fetch directly, outside apiClient, so they must build the status error themselves.
+describe("isUnexpectedFailure on fetchers outside apiClient", () => {
+  async function failureOf(request: Promise<unknown>) {
+    return request.then(
+      () => expect.fail("the request should have failed"),
+      (error: unknown) => error,
+    );
+  }
+
+  it.each([
+    [401, false],
+    [403, false],
+    [500, true],
+    [503, true],
+  ])("a %i listing sessions is reported: %s", async (status, reported) => {
+    server.use(
+      http.get("*/api/account/sessions", () =>
+        HttpResponse.json(null, { status }),
+      ),
+    );
+
+    const error = await failureOf(getAccountSessions());
+
+    expect(isUnexpectedFailure(error)).toBe(reported);
+  });
+
+  it.each([
+    [401, false],
+    [500, true],
+  ])("a %i revoking a session is reported: %s", async (status, reported) => {
+    server.use(
+      http.delete("*/api/account/sessions/:id", () =>
+        HttpResponse.json(null, { status }),
+      ),
+    );
+
+    const error = await failureOf(revokeAccountSession("session-1"));
+
+    expect(isUnexpectedFailure(error)).toBe(reported);
+  });
+
+  it.each([
+    [401, false],
+    [403, false],
+    [500, true],
+  ])(
+    "a %i from the keepalive card use flush is reported: %s",
+    async (status, reported) => {
+      server.use(
+        http.post("*/api/digital-cards/used", () =>
+          HttpResponse.json(null, { status }),
+        ),
+      );
+
+      const error = await failureOf(
+        postCardsUsed([{ id: "card-1", usedAt: "2026-11-03T10:00:00Z" }], {
+          keepalive: true,
+        }),
+      );
+
+      expect(isUnexpectedFailure(error)).toBe(reported);
+    },
+  );
 });
 
 describe("createQueryClientConfig", () => {
@@ -226,6 +298,7 @@ describe("createQueryClientConfig", () => {
   });
 
   it("sets no gc timer during server rendering, so a finished request can be freed", () => {
+    environmentManager.setIsServer(() => true);
     vi.useFakeTimers();
     const client = new QueryClient(createQueryClientConfig());
 

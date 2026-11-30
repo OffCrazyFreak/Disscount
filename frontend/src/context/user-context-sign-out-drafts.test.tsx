@@ -19,6 +19,7 @@ import { storedUser } from "@/test/fixtures/stored-user";
 // The real purge awaits IndexedDB deletes, long enough for React to unmount the form.
 beforeEach(() => {
   vi.mocked(purgeOfflineCache).mockImplementation(
+    // eslint-disable-next-line no-restricted-syntax -- stands in for the IndexedDB latency the real purge has
     () => new Promise<void>((resolve) => setTimeout(resolve, 50)),
   );
 });

@@ -73,6 +73,34 @@ The time zone is pinned to `Europe/Zagreb` in the config. Most readers are in Cr
 
 The config sets `restoreMocks`, `unstubEnvs` and `unstubGlobals`, and Vitest 5 clears mock calls before every test by default, so tests do not need their own cleanup for spies, stubs or env vars.
 
+## Keeping and deleting tests
+
+A test earns its place by failing on a plausible bug. Grade each case, not each file, and check its history with `git log -S '<test name>'` before deleting it: T3 Code deleted 11k tests in one pass (PR #22557) and had to restore 29 that were the only guard for a bug.
+
+Delete a test or case when it:
+
+- checks something TypeScript already guarantees;
+- mirrors the implementation line for line;
+- asserts only what a mock was told to return;
+- pins class names, markup structure or copy text with no behaviour behind it;
+- tests a library (zod's own messages, React rendering);
+- is a duplicate table row that adds no new branch;
+- only proves that something renders, with no assertion on behaviour;
+- waits on real timers where fake ones would do.
+
+Always keep:
+
+- auth, session and permission guards, and the backend proxy's checks (CSRF, identity pin, header allow-list, path guard, body limits);
+- money and price math, dates and time zones;
+- the offline queue, replay and persistence;
+- parsing of cijene-api and backend payloads, and the backend contract test;
+- deterministic race fixes;
+- any test or case whose adding commit was a `fix(...)` commit.
+
+Mark a kept case with `// regression: <short reason or #issue>` when the reason is not obvious from its name, so the next pruning pass leaves it alone.
+
+ESLint guards two of these rules on test files: any `setTimeout` with a non-zero delay is refused (use fake timers, or `findBy` and `waitFor` for a condition), and so is `toHaveClass`. Switching either off needs an `eslint-disable` comment that names the rule and gives the reason after `--`, which a local rule checks; keep it for a class that is the only signal, such as layout jsdom cannot paint.
+
 ## Backend contract
 
 `src/lib/api/schemas/backend-contract.test.ts` compares every zod schema that mirrors a backend DTO or enum with `contracts/backend-api.json`. That covers fields, types, nullability and enum values. A failure means the two sides disagree; [API-CONTRACT.md](API-CONTRACT.md) has the steps to fix it.

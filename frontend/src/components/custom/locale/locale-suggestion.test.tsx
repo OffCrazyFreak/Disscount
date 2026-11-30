@@ -65,6 +65,7 @@ describe("LocaleSuggestion", () => {
       element = element.parentElement
     ) {
       for (const outOfFlow of ["absolute", "fixed", "h-0"]) {
+        // eslint-disable-next-line no-restricted-properties -- regression 03100f374: an out-of-flow class let the offer float over the page
         expect(element).not.toHaveClass(outOfFlow);
       }
     }

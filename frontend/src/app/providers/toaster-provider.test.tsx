@@ -38,10 +38,12 @@ describe("ToasterProvider", () => {
       });
     });
 
+    // eslint-disable-next-line no-restricted-properties -- regression eb1e37f2b: sonner's unlayered CSS beat the brand classes
     expect(await screen.findByRole("button", { name: "Reload" })).toHaveClass(
       "bg-primary!",
       "text-primary-foreground!",
     );
+    // eslint-disable-next-line no-restricted-properties -- regression eb1e37f2b: sonner's unlayered CSS beat the brand classes
     expect(screen.getByRole("button", { name: "Later" })).toHaveClass(
       "bg-primary/10!",
       "text-foreground!",
@@ -68,6 +70,7 @@ describe("ToasterProvider", () => {
     );
   });
 
+  // regression 125bf4f85: a height class stretched the toast buttons past sonner's own size.
   it("keeps sonner's own button height instead of stretching the buttons", async () => {
     renderWithProviders(<ToasterProvider>{null}</ToasterProvider>);
 
