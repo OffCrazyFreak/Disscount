@@ -22,7 +22,7 @@ export const recipientSendLog: IRecipientSendGate = {
     const outcome = await db.transaction(
       async (tx): Promise<ReserveOutcome> => {
         if (dailyCap !== undefined) {
-          // Taken before the address lock and only by capped mail, so two links cannot share the last slot and notices never wait.
+          // Only capped mail takes it, before the address lock: links cannot share the last slot, notices never wait.
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtext(${DAILY_CAP_LOCK}))`,
           );
