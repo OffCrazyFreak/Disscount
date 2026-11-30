@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageErasure.class, ProductImageWriteService.class, ProductImageAdminService.class,
+@Import({ProductImageErasure.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageErasureTest {

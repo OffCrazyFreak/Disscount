@@ -49,6 +49,26 @@ public class ProductImageRendering {
         apply(image, upload(image));
     }
 
+    /**
+     * A new upload, rendered from its bytes before its row exists and outside any transaction, so no connection waits
+     * on the decode. The caller attaches the files to the row it writes, or discards them when that write fails.
+     */
+    public RenderedFiles renderUpload(String ean, byte[] original) {
+        Rendered rendered = decodes.run(() -> render(original, 0, null, ean, null));
+        return storeFiles(ean, null, rendered);
+    }
+
+    public void attach(ProductImage image, RenderedFiles files) {
+        apply(image, files);
+    }
+
+    /** The keys follow the content, so a committed row of the same photo may own them and they stay. */
+    public void discardUpload(RenderedFiles files) {
+        for (String key : new String[]{files.fullKey(), files.smallKey()}) {
+            if (!images.anyRowPointsAt(key)) delete(key);
+        }
+    }
+
     /** Downloads take seconds, so it writes onto the current row and drops its copy if the photo changed meanwhile. */
     public void renderCandidate(ProductImage loaded) {
         RenderedFiles copy = upload(loaded);

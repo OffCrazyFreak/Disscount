@@ -41,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // Not transactional on purpose: the race needs each upload to commit on its own connection.
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageViews.class,
+@Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class,
         ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class,
         ProductPhotoLimitTest.StoreConfig.class})
 class ProductPhotoLimitTest {

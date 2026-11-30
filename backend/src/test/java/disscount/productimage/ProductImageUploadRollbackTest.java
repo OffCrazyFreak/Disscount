@@ -41,7 +41,7 @@ import static org.mockito.Mockito.mockStatic;
 // Erasure finds a contributor's files through their rows, so a failed upload must leave no file without one.
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageWriteService.class, ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class,
+@Import({ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageUploadRollbackTest.StoreConfig.class})
 class ProductImageUploadRollbackTest {
 

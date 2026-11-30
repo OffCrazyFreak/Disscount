@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageViews.class,
+@Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class,
         ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class,
         ProductImageConfirmationTest.StoreConfig.class})
 class ProductImageConfirmationTest {
@@ -74,7 +74,7 @@ class ProductImageConfirmationTest {
 
     @Test
     void anAccountOfTheMinimumAgeConfirmsAnotherUsersPhoto() {
-        backdateAccount(marko, ProductImageWriteService.MIN_CONFIRMER_ACCOUNT_AGE);
+        backdateAccount(marko, ProductImageUploadWriter.MIN_CONFIRMER_ACCOUNT_AGE);
         writes.upload(ana.getId(), EAN, jpeg());
 
         writes.upload(marko.getId(), EAN, jpeg());
@@ -86,7 +86,7 @@ class ProductImageConfirmationTest {
 
     @Test
     void anAccountYoungerThanTheMinimumAgeLeavesTheOtherPhotoUnconfirmed() {
-        backdateAccount(marko, ProductImageWriteService.MIN_CONFIRMER_ACCOUNT_AGE.minusMinutes(1));
+        backdateAccount(marko, ProductImageUploadWriter.MIN_CONFIRMER_ACCOUNT_AGE.minusMinutes(1));
         writes.upload(ana.getId(), EAN, jpeg());
 
         writes.upload(marko.getId(), EAN, jpeg());
