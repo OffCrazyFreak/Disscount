@@ -29,6 +29,7 @@ class ProductImageUploadWriter {
     private final ProductImageSetRepository sets;
     private final ProductImageRendering rendering;
     private final ProductImageViews views;
+    private final ProductImageRemoval removal;
     private final ActiveUsers activeUsers;
 
     /**
@@ -43,6 +44,8 @@ class ProductImageUploadWriter {
         if (!admin) {
             requireRoomForPhoto(userId, ean);
         }
+        // Again here, as an admin may have deleted the same photo while this one was decoding.
+        removal.requireNotDeleted(photo.bytes());
 
         ProductImageSet set = sets.findById(ean).orElseGet(() -> sets.save(ProductImageSet.builder().ean(ean).build()));
 
