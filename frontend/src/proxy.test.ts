@@ -119,7 +119,7 @@ describe("proxy legacy auth cookies", () => {
       expect(cookie).toBeDefined();
       expect(cookie).toMatch(/Max-Age=0/);
       expect(cookie).toMatch(/Path=\//);
-      expect(cookie).toMatch(/Secure/);
+      expect(cookie).toMatch(/;\s*Secure(;|$)/i);
       expect(cookie).toMatch(/HttpOnly/);
       expect(cookie).toMatch(/SameSite=lax/i);
       expect(cookie).not.toMatch(/Domain=/i);
