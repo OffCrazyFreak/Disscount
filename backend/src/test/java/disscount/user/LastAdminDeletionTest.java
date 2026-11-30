@@ -32,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Deleting is guarded like demoting: the last live admin cannot be deleted or erase their own account.
+ * The last live admin cannot be demoted, deleted or erase their own account.
  * PostgreSQL, because the race is decided by its row locks, and because the shared H2 database keeps
  * other tests' admins, so no H2 test can make an admin the last one.
  */
@@ -119,6 +119,21 @@ class LastAdminDeletionTest extends FullStackTest {
                 .hasMessage("error.user.lastAdminDelete");
 
         assertThat(isLive(lastAdmin)).isTrue();
+    }
+
+    // Only reachable when the caller lost admin in the meantime, such as two admins demoting each other at once.
+    @Test
+    void theLastAdminCannotBeDemoted() {
+        User lastAdmin = newAdmin();
+        User formerAdmin = newUser("former-admin");
+        UserService pastTheAdminGuard = AopTestUtils.getTargetObject(userService);
+
+        assertThatThrownBy(() -> transactions.executeWithoutResult(
+                status -> pastTheAdminGuard.updateAccountType(lastAdmin.getId(), AccountType.CONSUMER, formerAdmin.getId())))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("error.user.lastAdmin");
+
+        assertThat(users.findById(lastAdmin.getId()).orElseThrow().getAccountType()).isEqualTo(AccountType.ADMIN);
     }
 
     @Test
