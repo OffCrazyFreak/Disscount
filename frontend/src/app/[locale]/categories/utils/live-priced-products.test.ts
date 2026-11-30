@@ -44,7 +44,7 @@ describe("livePricedProducts", () => {
     const lookUp = vi.fn(async (ean: string) => {
       running++;
       peak = Math.max(peak, running);
-      await new Promise((resolve) => setTimeout(resolve, 1));
+      await Promise.resolve();
       running--;
 
       return found(ean);
