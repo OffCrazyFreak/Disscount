@@ -55,17 +55,33 @@ public class ProductImageRendering {
      */
     public RenderedFiles renderUpload(String ean, byte[] original) {
         Rendered rendered = decodes.run(() -> render(original, 0, null, ean, null));
-        return storeFiles(ean, null, rendered);
+        logOverCeiling(ean, null, rendered);
+
+        // Keys of its own, so deleting them after a failed write can never take files another upload's row points at.
+        RenderedFiles files = filesAt(contentBase(ean, rendered) + "-" + UUID.randomUUID().toString().substring(0, 8),
+                rendered);
+        try {
+            store.put(files.fullKey(), rendered.full(), WEBP);
+            store.put(files.smallKey(), rendered.small(), WEBP);
+        } catch (RuntimeException | Error e) {
+            discardUpload(files);
+            throw e;
+        }
+        return files;
     }
 
     public void attach(ProductImage image, RenderedFiles files) {
         apply(image, files);
     }
 
-    /** The keys follow the content, so a committed row of the same photo may own them and they stay. */
+    /** Each key on its own, so a failure on one still removes the other. */
     public void discardUpload(RenderedFiles files) {
         for (String key : new String[]{files.fullKey(), files.smallKey()}) {
-            if (!images.anyRowPointsAt(key)) delete(key);
+            try {
+                if (!images.anyRowPointsAt(key)) delete(key);
+            } catch (RuntimeException e) {
+                log.warn("Could not remove the file {} of a failed product photo upload: {}", key, e.getMessage());
+            }
         }
     }
 
@@ -121,18 +137,9 @@ public class ProductImageRendering {
                 : null;
         byte[] source = source(image);
         Rendered rendered = decodes.run(() -> render(source, image.getRotation(), crop, image.getEan(), image.getId()));
-        return storeFiles(image.getEan(), image.getId(), rendered);
-    }
+        logOverCeiling(image.getEan(), image.getId(), rendered);
 
-    private RenderedFiles storeFiles(String ean, UUID imageId, Rendered rendered) {
-        if (rendered.overCeiling()) {
-            log.info("Product photo {} for {} stays over its size ceiling at the lowest quality: full {}, small {} bytes",
-                    imageId, ean, rendered.full().length, rendered.small().length);
-        }
-
-        String base = PhotoStoreConfig.PRODUCTS_FOLDER + "/" + ean + "/" + rendered.sha256().substring(0, 20);
-        RenderedFiles copy = new RenderedFiles(base + ".webp", base + "-small.webp", rendered.fullWidth(),
-                rendered.fullHeight(), rendered.sourceWidth(), rendered.sourceHeight());
+        RenderedFiles copy = filesAt(contentBase(image.getEan(), rendered), rendered);
         // The keys follow the content, so the same photo uploaded earlier may already own these files.
         AfterRollback.run(() -> {
             if (!images.anyRowPointsAt(copy.fullKey())) delete(copy.fullKey());
@@ -141,6 +148,22 @@ public class ProductImageRendering {
         store.put(copy.fullKey(), rendered.full(), WEBP);
         store.put(copy.smallKey(), rendered.small(), WEBP);
         return copy;
+    }
+
+    private static String contentBase(String ean, Rendered rendered) {
+        return PhotoStoreConfig.PRODUCTS_FOLDER + "/" + ean + "/" + rendered.sha256().substring(0, 20);
+    }
+
+    private static RenderedFiles filesAt(String base, Rendered rendered) {
+        return new RenderedFiles(base + ".webp", base + "-small.webp", rendered.fullWidth(), rendered.fullHeight(),
+                rendered.sourceWidth(), rendered.sourceHeight());
+    }
+
+    private static void logOverCeiling(String ean, UUID imageId, Rendered rendered) {
+        if (rendered.overCeiling()) {
+            log.info("Product photo {} for {} stays over its size ceiling at the lowest quality: full {}, small {} bytes",
+                    imageId, ean, rendered.full().length, rendered.small().length);
+        }
     }
 
     private void apply(ProductImage image, RenderedFiles copy) {

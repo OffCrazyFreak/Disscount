@@ -69,9 +69,10 @@ class ProductImageWriteService {
             originals.put(originalKey, photo.bytes(), photo.contentType());
             files = rendering.renderUpload(ean, photo.bytes());
             return writer.save(userId, ean, photo, originalKey, files);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
             // Erasure finds files through their rows, so a file whose row never committed would never be deleted.
-            discard(originalKey, files);
+            discardOriginal(originalKey);
+            if (files != null) rendering.discardUpload(files);
             throw e;
         }
     }
@@ -96,12 +97,11 @@ class ProductImageWriteService {
         });
     }
 
-    private void discard(String originalKey, RenderedFiles files) {
+    private void discardOriginal(String originalKey) {
         try {
             if (!images.anyRowPointsAt(originalKey)) originals.delete(originalKey);
-            if (files != null) rendering.discardUpload(files);
         } catch (RuntimeException e) {
-            log.warn("Could not remove the files of a failed product photo upload: {}", e.getMessage());
+            log.warn("Could not remove the original of a failed product photo upload: {}", e.getMessage());
         }
     }
 

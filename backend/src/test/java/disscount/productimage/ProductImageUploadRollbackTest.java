@@ -7,6 +7,7 @@ import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
 import disscount.productimage.render.PhotoRenderFailedException;
 import disscount.productimage.render.ProductImageRenderer;
 import disscount.productimage.render.ProductImageRendering;
+import disscount.productimage.render.ProductImageRendering.RenderedFiles;
 import disscount.shared.photo.FakePhotoStore;
 import disscount.shared.photo.PhotoDecodeLimiter;
 import disscount.shared.photo.PhotoStoreConfig;
@@ -61,6 +62,7 @@ class ProductImageUploadRollbackTest {
     }
 
     @Autowired ProductImageWriteService writes;
+    @Autowired ProductImageRendering rendering;
     @Autowired ProductImageRepository images;
     @Autowired ProductImageSetRepository sets;
     @Autowired @Qualifier(PhotoStoreConfig.PRODUCT_ORIGINALS) FakePhotoStore originals;
@@ -76,8 +78,8 @@ class ProductImageUploadRollbackTest {
     void setUp() {
         images.deleteAll();
         sets.deleteAll();
-        originals.objects.clear();
-        publicStore.objects.clear();
+        originals.reset();
+        publicStore.reset();
     }
 
     @Test
@@ -115,6 +117,28 @@ class ProductImageUploadRollbackTest {
 
         assertThat(originals.objects).containsOnlyKeys(earlier.getOriginalKey());
         assertThat(publicStore.objects).containsOnlyKeys(earlier.getFullKey(), earlier.getSmallKey());
+    }
+
+    @Test
+    void aFailedUploadNeverDeletesTheFilesOfTheSamePhotoStillOnItsWay() {
+        // Another upload of the same photo has stored its files and not yet committed its row.
+        RenderedFiles inFlight = rendering.renderUpload(EAN, TestImages.jpeg(400, 300));
+        doThrow(new IllegalStateException("Connection lost")).when(views).publicView(anyString(), any(), anyList());
+
+        assertThatThrownBy(() -> writes.upload(marko, EAN, jpeg())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(publicStore.objects).containsOnlyKeys(inFlight.fullKey(), inFlight.smallKey());
+    }
+
+    @Test
+    void aSmallFileThatFailsToStoreLeavesNoFileBehind() {
+        publicStore.failingPutSuffixes.add("-small.webp");
+
+        assertThatThrownBy(() -> writes.upload(ana, EAN, jpeg())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(images.count()).isZero();
+        assertThat(originals.objects).isEmpty();
+        assertThat(publicStore.objects).isEmpty();
     }
 
     private static MockMultipartFile jpeg() {
