@@ -2,6 +2,7 @@ package disscount.shared.photo;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -21,6 +22,10 @@ import disscount.shared.errors.BadRequestException;
  */
 final class WebpSanitizer {
 
+    // A detailed WebP near the browser's 480 KB budget can stay above the cap as JPEG even at the lowest quality,
+    // and a 400 would make the offline queue drop it, so it gets one try at three quarters of its size.
+    static final double FALLBACK_SCALE = 0.75;
+
     private WebpSanitizer() {}
 
     static ValidatedPhoto sanitize(byte[] data, int maxSide, int maxBytes) {
@@ -32,11 +37,33 @@ final class WebpSanitizer {
 
         try {
             // A JPEG of the same pixels is nearly always larger than the WebP, so the bound is the storage cap.
-            byte[] jpeg = JpegSanitizer.smallestUpTo(onWhite(decoded), maxBytes);
-            return new ValidatedPhoto(jpeg, "image/jpeg", "jpg", size[0], size[1]);
+            BufferedImage flat = onWhite(decoded);
+            byte[] jpeg = JpegSanitizer.smallestUpTo(flat, maxBytes);
+            if (jpeg.length <= maxBytes) {
+                return new ValidatedPhoto(jpeg, "image/jpeg", "jpg", flat.getWidth(), flat.getHeight());
+            }
+
+            BufferedImage smaller = scaled(flat, FALLBACK_SCALE);
+            return new ValidatedPhoto(JpegSanitizer.smallestUpTo(smaller, maxBytes), "image/jpeg", "jpg",
+                    smaller.getWidth(), smaller.getHeight());
         } catch (IOException | RuntimeException e) {
             throw invalid();
         }
+    }
+
+    private static BufferedImage scaled(BufferedImage image, double scale) {
+        int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
+        int height = Math.max(1, (int) Math.round(image.getHeight() * scale));
+
+        BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D canvas = out.createGraphics();
+        try {
+            canvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            canvas.drawImage(image, 0, 0, width, height, null);
+        } finally {
+            canvas.dispose();
+        }
+        return out;
     }
 
     private static BufferedImage decode(byte[] data) {

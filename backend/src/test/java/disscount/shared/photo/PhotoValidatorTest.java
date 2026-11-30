@@ -74,6 +74,21 @@ class PhotoValidatorTest {
     }
 
     @Test
+    void aDetailedWebpThatNoJpegQualityFitsIsStoredAtThreeQuartersOfItsSize() throws IOException {
+        byte[] detailed = noisyWebp(1400, 1400, 0f);
+        BufferedImage pixels = ImageIO.read(new ByteArrayInputStream(detailed));
+        assertThat(detailed.length).isLessThan(PhotoValidator.MAX_BYTES);
+        assertThat(JpegSanitizer.smallestUpTo(pixels, PhotoValidator.MAX_BYTES)).hasSizeGreaterThan(PhotoValidator.MAX_BYTES);
+
+        ValidatedPhoto photo = validator.validate(detailed);
+
+        assertThat(photo.bytes().length).isLessThanOrEqualTo(PhotoValidator.MAX_BYTES);
+        assertThat(photo.width()).isEqualTo(1050);
+        assertThat(photo.height()).isEqualTo(1050);
+        assertThat(ImageIO.read(new ByteArrayInputStream(photo.bytes())).getWidth()).isEqualTo(1050);
+    }
+
+    @Test
     void rejectsWebpWhoseBitstreamDoesNotDecode() {
         assertRejected(riff(vp8(64, 64)));
         assertRejected(riff(vp8x(64, 64, 0x10), chunk("ALPH", new byte[]{1, 2, 3, 4}), vp8(64, 64)));

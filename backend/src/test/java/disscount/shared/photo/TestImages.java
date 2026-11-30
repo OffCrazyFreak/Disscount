@@ -132,13 +132,27 @@ public final class TestImages {
         return Arrays.copyOfRange(webp, 12, webp.length);
     }
 
+    /** Random pixels, the hardest case for every encoder, as a lossy WebP at the given quality. */
+    public static byte[] noisyWebp(int width, int height, float quality) {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        java.util.Random random = new java.util.Random(7);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) image.setRGB(x, y, random.nextInt(0x1000000));
+        }
+        return encodeWebp(image, quality);
+    }
+
     private static byte[] encodeWebp(BufferedImage image) {
+        return encodeWebp(image, 0.8f);
+    }
+
+    private static byte[] encodeWebp(BufferedImage image, float quality) {
         ImageWriter writer = ImageIO.getImageWritersByMIMEType("image/webp").next();
         try {
             WebPWriteParam param = (WebPWriteParam) writer.getDefaultWriteParam();
             param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
             param.setCompressionType(CompressionType.Lossy);
-            param.setCompressionQuality(0.8f);
+            param.setCompressionQuality(quality);
 
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             try (MemoryCacheImageOutputStream output = new MemoryCacheImageOutputStream(out)) {
