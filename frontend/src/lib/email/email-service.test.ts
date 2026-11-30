@@ -10,6 +10,7 @@ import {
   DailyLinkCapReachedError,
 } from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
+import type { ReserveOutcome } from "@/lib/email/recipient-send-cap";
 import type { IEmailMessage, IEmailProvider } from "@/lib/email/provider";
 
 const TOKEN = "raw-reset-token-abc123";
@@ -23,7 +24,7 @@ const args = {
   newEmail: "new@example.com",
 };
 
-function recordingService(sentToday = 0) {
+function recordingService(outcome: ReserveOutcome = "reserved") {
   const sent: IEmailMessage[] = [];
 
   const provider: IEmailProvider = {
@@ -35,13 +36,11 @@ function recordingService(sentToday = 0) {
   };
 
   const gate = {
-    tryReserve: vi.fn().mockResolvedValue(true),
+    tryReserve: vi.fn().mockResolvedValue(outcome),
     release: vi.fn().mockResolvedValue(undefined),
   };
 
-  const dailySends = { sentInLastDay: vi.fn().mockResolvedValue(sentToday) };
-
-  return { sent, gate, service: new EmailService(provider, gate, dailySends) };
+  return { sent, gate, service: new EmailService(provider, gate) };
 }
 
 const tokenSends = [
@@ -109,7 +108,7 @@ describe("EmailService token idempotency keys", () => {
 describe("EmailService daily link cap", () => {
   it("refuses a link anyone can request once the day's cap is spent", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const { sent, gate, service } = recordingService(DAILY_LINK_EMAIL_CAP);
+    const { sent, service } = recordingService("day_full");
 
     await expect(service.sendVerificationEmail(args)).rejects.toBeInstanceOf(
       DailyLinkCapReachedError,
@@ -119,13 +118,12 @@ describe("EmailService daily link cap", () => {
     );
 
     expect(sent).toHaveLength(0);
-    expect(gate.tryReserve).not.toHaveBeenCalled();
   });
 
   it("tells Sentry once a day however many links it refuses", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.useFakeTimers({ now: new Date("2026-11-30T10:00:00Z") });
-    const { service } = recordingService(DAILY_LINK_EMAIL_CAP);
+    const { service } = recordingService("day_full");
 
     await service.sendVerificationEmail(args).catch(() => {});
     await service.sendPasswordReset(args).catch(() => {});
@@ -141,19 +139,21 @@ describe("EmailService daily link cap", () => {
     expect(sentry.captureMessage).toHaveBeenCalledTimes(2);
   });
 
-  it("still sends security notices past the cap", async () => {
-    const { sent, service } = recordingService(DAILY_LINK_EMAIL_CAP);
-
-    await service.sendPasswordChanged({ ...args, eventId: "event-1" });
-
-    expect(sent).toHaveLength(1);
-  });
-
-  it("sends a link while the day's cap has room", async () => {
-    const { sent, service } = recordingService(DAILY_LINK_EMAIL_CAP - 1);
+  it("reserves a link under the day's cap, decided with the insert", async () => {
+    const { sent, gate, service } = recordingService();
 
     await service.sendVerificationEmail(args);
 
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("reserves security notices without the day's cap", async () => {
+    const { sent, gate, service } = recordingService();
+
+    await service.sendPasswordChanged({ ...args, eventId: "event-1" });
+
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, undefined);
     expect(sent).toHaveLength(1);
   });
 });

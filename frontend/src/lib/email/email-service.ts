@@ -16,7 +16,6 @@ import {
   DAILY_CAPPED_KINDS,
   DAILY_LINK_EMAIL_CAP,
   DailyLinkCapReachedError,
-  type IDailySendCount,
 } from "@/lib/email/daily-link-cap";
 import type { AppLocale } from "@/i18n/locales";
 import ActionEmail from "@/emails/components/action-email";
@@ -71,15 +70,10 @@ export class EmailService {
   constructor(
     private readonly provider: IEmailProvider,
     private readonly recipientGate: IRecipientSendGate,
-    private readonly dailySends: IDailySendCount,
   ) {}
 
-  // Counted before the per-recipient reservation, so a refused link spends no slot of that inbox.
-  private async assertDailyRoom(kind: EmailKind) {
-    if (!DAILY_CAPPED_KINDS.has(kind)) return;
-    if ((await this.dailySends.sentInLastDay()) < DAILY_LINK_EMAIL_CAP) return;
-
-    console.warn(`Daily link email cap reached; refused a ${kind} email`);
+  private refuseOverDailyCap(): never {
+    console.warn("Daily link email cap reached; refused a link email");
     this.reportCapOncePerDay();
     throw new DailyLinkCapReachedError();
   }
@@ -94,9 +88,10 @@ export class EmailService {
   }
 
   // The provider returns { error }, so surface it; a spent cap throws too, keeping callers enumeration-safe.
-  private async send(message: IEmailMessage): Promise<void> {
-    if (!(await this.recipientGate.tryReserve(message.to)))
-      throw new RecipientCapReachedError();
+  private async send(message: IEmailMessage, dailyCap?: number): Promise<void> {
+    const outcome = await this.recipientGate.tryReserve(message.to, dailyCap);
+    if (outcome === "day_full") this.refuseOverDailyCap();
+    if (outcome === "recipient_full") throw new RecipientCapReachedError();
 
     const { error } = await this.provider.send(message);
     if (error) {
@@ -120,18 +115,14 @@ export class EmailService {
     idempotencyKey: string,
     { to, locale, url, newEmail }: IActionEmailArgs,
   ) {
-    await this.assertDailyRoom(kind);
-
     const { subject, props } = await buildActionEmail(locale, kind, url, {
       newEmail,
     });
 
-    return this.send({
-      to,
-      subject,
-      react: ActionEmail(props),
-      idempotencyKey,
-    });
+    return this.send(
+      { to, subject, react: ActionEmail(props), idempotencyKey },
+      DAILY_CAPPED_KINDS.has(kind) ? DAILY_LINK_EMAIL_CAP : undefined,
+    );
   }
 
   async sendVerificationEmail(args: ITokenEmailArgs) {

@@ -12,10 +12,6 @@ export const DAILY_CAPPED_KINDS: ReadonlySet<EmailKind> = new Set([
   "completeSignUp",
 ]);
 
-export interface IDailySendCount {
-  sentInLastDay(): Promise<number>;
-}
-
 export class DailyLinkCapReachedError extends Error {
   override name = "DailyLinkCapReachedError";
 }

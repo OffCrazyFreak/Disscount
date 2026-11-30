@@ -7,6 +7,7 @@ import {
   RECIPIENT_SENDS_PER_HOUR,
   RecipientCapReachedError,
 } from "@/lib/email/recipient-send-cap";
+import { DAILY_LINK_EMAIL_CAP } from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
 import type { IEmailProvider } from "@/lib/email/provider";
 
@@ -61,17 +62,13 @@ describe("EmailService recipient cap", () => {
       send: vi.fn().mockResolvedValue({ id: null, error: providerError }),
     };
     const gate = {
-      tryReserve: vi.fn().mockResolvedValue(allowed),
+      tryReserve: vi
+        .fn()
+        .mockResolvedValue(allowed ? "reserved" : "recipient_full"),
       release: vi.fn().mockResolvedValue(undefined),
     };
 
-    const dailySends = { sentInLastDay: vi.fn().mockResolvedValue(0) };
-
-    return {
-      provider,
-      gate,
-      service: new EmailService(provider, gate, dailySends),
-    };
+    return { provider, gate, service: new EmailService(provider, gate) };
   }
 
   it("hands the email to the provider while the recipient has budget", async () => {
@@ -79,7 +76,10 @@ describe("EmailService recipient cap", () => {
 
     await service.sendVerificationEmail(email);
 
-    expect(gate.tryReserve).toHaveBeenCalledWith("victim@example.com");
+    expect(gate.tryReserve).toHaveBeenCalledWith(
+      "victim@example.com",
+      DAILY_LINK_EMAIL_CAP,
+    );
     expect(provider.send).toHaveBeenCalledOnce();
     expect(gate.release).not.toHaveBeenCalled();
   });
