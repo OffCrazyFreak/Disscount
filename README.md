@@ -208,6 +208,8 @@ mvn -B verify
 
 To use other database credentials, copy `.env.example` to `.env` in the repository root and set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, then put the same values in `SPRING_DATASOURCE_*` in `backend/.env` and in `DATABASE_URL` in `frontend/.env.local`. Servers use the logins of `db/database-roles.sql`.
 
+Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec disscount-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
+
 To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
 
 ### Troubleshooting
