@@ -28,7 +28,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Environment
 
-- Make sure to always keep in sync `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and to each `docker-compose*.yml` whose service needs it, with no real values, and remove unused.
+- Always keep `.env.example`, `backend/.env.example` or `frontend/.env.local.example` as it applies, and each `docker-compose*.yml` whose service needs a variable, in sync with what the code reads, with no real values, and remove unused ones.
 
 ### Upstream price API
 
@@ -44,7 +44,6 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Backend
 
-- Stamp zone-less timestamp columns through `Timestamps.nowUtc()`, never `LocalDateTime.now()`, because the JVM zone would leak into what `parseServerDate` reads as UTC.
 - Give each backend feature one package, split by topic past about 20 files, package-private by default, with its public API in the root; features import only that API and `shared`.
 - Change tables only with a new migration (Flyway SQL in `backend/src/main/resources/db/migration` for backend tables, drizzle in `frontend/drizzle` for auth and web tables), never edit one that has run (`docs/INFRASTRUCTURE.md` section 10).
 
@@ -64,7 +63,6 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Dependencies
 
-- Use pnpm only; never hand-edit a dependency entry or lockfile, or add a `package-lock.json`.
 - For every dependency change, a single bump included, delete `node_modules`, `pnpm-lock.yaml` and `.next`, then install, because a plain install keeps the old resolution.
 
 ## Docs
@@ -88,7 +86,6 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Releases
 
-- Land work on `dev`, and release through a `dev` into `main` PR.
 - Add each release need (data step, migration, env step, post-deploy check) in a line or two to the open `dev` into `main` PR body now, opening a draft if none exists; GitHub caps a body at 65,536 characters.
 
 ## Talking to me
@@ -100,6 +97,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Reply in plain words, in at most 25 lines unless I ask for the full version. Say what each technical term, nickname or issue number means where you first use it; on a card, say how it works today and what changes for a user.
 - Answer a question in a few sentences, never a bare verdict.
 - Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #12 (login timeout).
+- Hand back a file as a Markdown link to its `file://` path, or the bare path inside a question card, which shows Markdown raw.
 
 ### Writing style
 
@@ -129,13 +127,12 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Question cards
 
-- Use the question card for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else and name it in the reply.
+- Use the question card for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else, small reversible calls included, and name it in the reply; a change to behaviour, scope, cost or look always goes to me.
 - Look up what you can, finish independent work, then ask once; ask nothing settled, routine or "what next".
 - When nothing blocks, end with the plain reply; when I ask for a question round, ask everything.
 - In an unattended run, do not ask; state the open question in the final message.
 
 - Make every question readable alone: what you found, the items by name and what each option does, never "above".
-- Make small, reversible routine calls yourself and name them in your summary; anything that changes behaviour, scope, cost or look goes to me.
 - Deliver what was asked at the scope intended, and check in only when readings of the request lead to materially different work.
 
 ### Challenging the ask
@@ -152,13 +149,12 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Scope and end of task
 
-- Name extra features, tests, files, refactors or small improvements at the end, each with a one-line recommendation.
+- At the end, name extras (features, tests, files, refactors or small improvements) with a one-line recommendation each, and list out-of-task findings once, with file:line and one sentence each.
 - When I call work a test or throwaway, build the least that runs it, do one review round, and write other findings down.
-- List out-of-task findings once at the end, each with file:line and one sentence.
-- Prefer the better long-term solution over a quick fix; when it needs a bigger change, ask me in a card with the options and why before building.
-- When the requested change would copy a pattern you judge wrong, propose the rework in a card with `big-change` skill and build nothing until I approve.
+- Prefer the better long-term solution over a quick fix; when it needs a bigger change, propose it with the `big-change` skill in a card and build nothing until I approve.
+- Propose one too when the requested change would copy a pattern you judge wrong, or when a bigger change would remove a cause seen three or more times or make the requested change easy.
 - Fix a wrong pattern in code your change already edits and name it in the reply; propose anything wider.
-- Propose a big change when it removes a cause seen three or more times or makes the requested change easy.
+- Delete what your change makes obsolete, and prefer the smaller net line count when both options are correct.
 
 ## Research
 
@@ -167,16 +163,13 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Load the `research` skill whenever I ask for research and before any nontrivial change.
 - Before a nontrivial change, research the codebase and how other apps solve it, and challenge the ask.
 - Base a decision on different kinds of source: official docs for the installed version, code of same-domain apps, and people who ran it.
+- Before handing me a document, table or figures, have a `researcher` check them against the sources.
 
 ### Where facts come from
 
 - Read live state (DNS, provider settings, quotas, prices) from the MCP or API at that moment, never from memory or docs.
 - Read docs from Context7, official docs for the installed version (`package.json`, `pom.xml`), or `frontend/node_modules/next/dist/docs/` for Next.
 - Use the T3 preview (elsewhere, your harness's browser tool) for browser work and for any page whose fetch is blocked or errors.
-
-### Running it
-
-- Run research and long checks in the background, so chat stays free.
 
 ## Code
 
@@ -187,6 +180,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Search for an existing helper and reuse it before writing one; duplication still beats the wrong abstraction.
 - When a helper nearly fits, extend it and check every caller; when it needs a flag per caller, write a separate one.
 - Aim for new files of 50 to 150 lines, split by concern; split an existing file only when the task needs it.
+- Give a bug fix a test that fails without the fix, where the repository already tests that kind of code.
 - Separate logical blocks with blank lines and prefer more of them over dense code; the formatter tidies the rest.
 
 ### Comments
@@ -252,18 +246,15 @@ Notes:
 
 ## Agents and delegation
 
-### Models
-
-- Run the `reviewer` and `researcher` on Sonnet high, and `search` on Sonnet medium.
-
 ### Delegating
 
 - Give every delegated or side task the approved request, plan or issue it serves, and start none without one.
 - Research and review go to their agents even when you write the code yourself; a lookup you can finish in a handful of calls stays with you.
+- Run as many agents as the work needs while `free -m` available stays above 4 GB.
 
 ### Waiting
 
-- While agents or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
+- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
 - When agents will run over 10 minutes, say how many, on what and for how long approx in minutes, then post one line as each finishes.
 
 ### As a delegate
