@@ -6,14 +6,20 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -26,42 +32,59 @@ class AnonymousAccessTest extends FullStackTest {
     // springdoc's own controllers; PublicApiDocsTest checks they are open and that reading them unlocks nothing.
     private static final List<String> API_DOCS = List.of("/api/v3/api-docs", "/api/swagger-ui");
 
+    // Two under the 56 walked on 2026-11-30, so losing any controller of three or more routes fails the walk.
+    private static final int MIN_PROTECTED_ROUTES = 54;
+
     private static final List<RequestMethod> ANY_METHOD =
             List.of(RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE);
 
+    // The chain's own matchers, so the walk skips exactly the requests SecurityConfig lets through without a token.
+    private static final List<RequestMatcher> PUBLIC = Stream.concat(
+                    Arrays.stream(PublicRoutes.openMatchers()), Stream.of(PublicRoutes.sharedListMatcher()))
+            .toList();
+
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping handlerMapping;
+    @Autowired WebApplicationContext webContext;
 
     @Test
     void everyRouteOutsidePublicRoutesIs401ForAnAnonymousCaller() throws Exception {
-        Set<String> routes = protectedRoutes();
+        Map<String, MockHttpServletRequestBuilder> routes = protectedRoutes();
         List<String> open = new ArrayList<>();
 
-        for (String route : routes) {
-            String[] methodAndPattern = route.split(" ", 2);
-            int status = mvc.perform(request(HttpMethod.valueOf(methodAndPattern[0]), concrete(methodAndPattern[1]))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{}"))
-                    .andReturn().getResponse().getStatus();
+        for (Map.Entry<String, MockHttpServletRequestBuilder> route : routes.entrySet()) {
+            int status = mvc.perform(route.getValue()).andReturn().getResponse().getStatus();
 
             if (status != 401) {
-                open.add(route + " answered " + status);
+                open.add(route.getKey() + " answered " + status);
             }
         }
 
-        assertThat(routes).as("the walk found the controllers").hasSizeGreaterThan(40);
+        assertThat(routes.keySet()).as("the walk found every controller").hasSizeGreaterThanOrEqualTo(MIN_PROTECTED_ROUTES);
         assertThat(open).as("routes an anonymous caller reached").isEmpty();
     }
 
-    private Set<String> protectedRoutes() {
-        Set<String> routes = new TreeSet<>();
+    private Map<String, MockHttpServletRequestBuilder> protectedRoutes() {
+        Map<String, MockHttpServletRequestBuilder> routes = new TreeMap<>();
 
         handlerMapping.getHandlerMethods().keySet().forEach(info -> methodsOf(info).forEach(method ->
                 info.getPatternValues().stream()
                         .filter(pattern -> API_DOCS.stream().noneMatch(pattern::startsWith))
-                        .filter(pattern -> !PublicRoutes.isPublic(HttpMethod.valueOf(method.name()), pattern))
-                        .forEach(pattern -> routes.add(method + " " + pattern))));
+                        .forEach(pattern -> {
+                            MockHttpServletRequestBuilder request = request(HttpMethod.valueOf(method.name()), concrete(pattern))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{}");
+
+                            if (!isPublic(request)) {
+                                routes.put(method + " " + pattern, request);
+                            }
+                        })));
 
         return routes;
+    }
+
+    private boolean isPublic(MockHttpServletRequestBuilder request) {
+        MockHttpServletRequest built = request.buildRequest(webContext.getServletContext());
+        return PUBLIC.stream().anyMatch(matcher -> matcher.matches(built));
     }
 
     private static Stream<RequestMethod> methodsOf(RequestMappingInfo info) {
