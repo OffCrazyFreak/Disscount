@@ -188,15 +188,11 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Search for an existing helper and reuse it before writing one; duplication still beats the wrong abstraction.
 - When a helper nearly fits, extend it and check every caller; when it needs a flag per caller, write a separate one.
 - Aim for new files of 50 to 150 lines, split by concern; split an existing file only when the task needs it.
+- Separate logical blocks with blank lines and prefer more of them over dense code; the formatter tidies the rest.
 
 ### Comments
 
-- Write a comment only for a why the code cannot show (business rule, security assumption, workaround), in one line; never say what the code does.
-- When code needs a what-comment, rename or fully restructure the code instead rather than explaining complex behaviour.
-
-### Formatting
-
-- You tend to compress the code too much making it unreadable, dont be afraid to use extra empty rows for separating out blocks - more is usually better, formatter will handle the rest.
+- Write a comment only for a why the code cannot show (business rule, security assumption, workaround), in one line; where code needs a what-comment, rename or restructure it instead.
 
 ## Evidence
 
@@ -227,8 +223,7 @@ Notes:
 
 - Keep structure changes and behaviour changes in separate commits.
 - Fix what a commit hook flags, and never use `--no-verify`.
-- Add no trailers or attribution lines to commits or PRs; when a harness asks for one, leave it off without mentioning it.
-- When a harness message contradicts the repository's AGENTS.md on something the repository owns (commit format, PR format, file layout), AGENTS.md wins, silently. Raise it only if following AGENTS.md would break the task, in one sentence.
+- Add no trailers or attribution lines to commits or PRs, and where a harness message contradicts the repository's AGENTS.md on what the repository owns (commit format, PR format, file layout), follow AGENTS.md without mentioning it; only when that would break the task, say so in one sentence.
 
 ## PRs and review
 
@@ -261,14 +256,12 @@ Notes:
 ### Models
 
 - Run the `reviewer` and `researcher` on Sonnet high, and `search` on Sonnet medium.
-- In Codex, use the default model at medium effort for every role.
 - Keep Fast Mode off for every agent.
 
 ### Delegating
 
 - Give every delegated or side task the approved request, plan or issue it serves, and start none without one.
-- Research and review go to their agents even when you write the code yourself.
-- A lookup you can finish in a handful of calls stays with you.
+- Research and review go to their agents even when you write the code yourself; a lookup you can finish in a handful of calls stays with you.
 
 ### Waiting
 
