@@ -38,6 +38,7 @@ import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import static disscount.digitalcard.CardServiceTestSupport.request;
@@ -48,7 +49,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
-        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
+        StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, UploadLimitConfig.class,
         CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class,
         DigitalCardPhotoServiceTest.StoreConfig.class})
 class DigitalCardPhotoServiceTest {
@@ -58,6 +59,12 @@ class DigitalCardPhotoServiceTest {
         @Bean
         FakePhotoStore photoStore() {
             return new FakePhotoStore();
+        }
+
+        // A permit for every decode of the five concurrent uploads, so a slow machine can never turn one into a 503.
+        @Bean
+        PhotoDecodeLimiter photoDecodeLimiter() {
+            return new PhotoDecodeLimiter(10, Duration.ofSeconds(30));
         }
     }
 

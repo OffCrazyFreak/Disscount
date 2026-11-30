@@ -51,15 +51,21 @@ class PhotoDecodeLimiterTest {
         PhotoDecodeLimiter limiter = new PhotoDecodeLimiter(2, Duration.ofSeconds(5));
         AtomicInteger running = new AtomicInteger();
         AtomicInteger mostAtOnce = new AtomicInteger();
+        CountDownLatch bothPermitsTaken = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
 
         Future<?>[] decodes = new Future<?>[8];
         for (int i = 0; i < decodes.length; i++) {
             decodes[i] = pool.submit(() -> limiter.run(() -> {
                 mostAtOnce.accumulateAndGet(running.incrementAndGet(), Math::max);
-                sleep(20);
+                bothPermitsTaken.countDown();
+                await(release);
                 return running.decrementAndGet();
             }));
         }
+
+        assertThat(bothPermitsTaken.await(5, TimeUnit.SECONDS)).isTrue();
+        release.countDown();
         for (Future<?> decode : decodes) decode.get(10, TimeUnit.SECONDS);
 
         assertThat(mostAtOnce.get()).isEqualTo(2);
@@ -79,14 +85,6 @@ class PhotoDecodeLimiterTest {
     private static void await(CountDownLatch latch) {
         try {
             latch.await(5, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    private static void sleep(long millis) {
-        try {
-            Thread.sleep(millis);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
