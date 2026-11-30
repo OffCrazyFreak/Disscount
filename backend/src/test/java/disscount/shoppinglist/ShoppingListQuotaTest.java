@@ -9,19 +9,12 @@ import disscount.shoppinglist.item.ShoppingListItemRepository;
 import disscount.shoppinglist.item.ShoppingListItemRequest;
 import disscount.shoppinglist.item.ShoppingListItemService;
 import disscount.support.Concurrently;
-import disscount.user.ActiveUsers;
-import disscount.user.AuthIdentityDao;
+import disscount.support.FullStackTest;
+import disscount.support.MigratedPostgres;
 import disscount.user.User;
-import disscount.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.jdbc.JdbcTestUtils;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -30,20 +23,9 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// Not transactional on purpose: the race needs each create to commit on its own connection.
-@DataJpaTest(showSql = false)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({
-        ActiveUsers.class, AuthIdentityDao.class,
-        ShoppingListService.class,
-        ShoppingListItemService.class,
-        ShoppingListCopyService.class,
-        ShoppingListAccessService.class,
-        ShoppingListGuard.class,
-        ShoppingListMapper.class,
-        ShoppingListQuota.class,
-})
-class ShoppingListQuotaTest {
+/** PostgreSQL, because the concurrent creates and adds are decided by its row locks, which H2 only imitates. */
+@MigratedPostgres
+class ShoppingListQuotaTest extends FullStackTest {
 
     private static final int LIST_LIMIT = UserLimit.SHOPPING_LISTS.max();
     private static final int ITEM_LIMIT = UserLimit.SHOPPING_LIST_ITEMS.max();
@@ -53,16 +35,12 @@ class ShoppingListQuotaTest {
     @Autowired ShoppingListCopyService copyService;
     @Autowired ShoppingListRepository lists;
     @Autowired ShoppingListItemRepository items;
-    @Autowired UserRepository users;
-    @Autowired JdbcTemplate jdbc;
 
     User owner;
 
     @BeforeEach
     void setUp() {
-        // Row by row would skip soft-deleted rows, which @SQLRestriction hides from JPA.
-        JdbcTestUtils.deleteFromTables(jdbc, "app.shopping_list_item", "app.shopping_list", "app.app_user");
-        owner = users.save(User.builder().id(UUID.randomUUID()).username("ana").build());
+        owner = newUser("ana");
     }
 
     @Test

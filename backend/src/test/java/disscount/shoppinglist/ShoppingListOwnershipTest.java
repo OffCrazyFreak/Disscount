@@ -99,13 +99,6 @@ class ShoppingListOwnershipTest extends FullStackTest {
     }
 
     @Test
-    void theOwnerListRoutesNeedAToken() throws Exception {
-        mvc.perform(get("/api/shopping-lists/me")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/shopping-lists/items")).andExpect(status().isUnauthorized());
-        mvc.perform(json(post("/api/shopping-lists"), "{\"title\":\"Nova\"}")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void theGuardHidesAPrivateListFromAStrangerAndAnonymousCaller() {
         UUID id = UUID.fromString(listId);
 

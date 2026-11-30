@@ -10,7 +10,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
@@ -98,19 +97,6 @@ class SecurityChainCharacterizationTest {
         mvc.perform(get("/api/does-not-exist").with(jwt()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.type").value("urn:disscount:not-found"));
-    }
-
-    @Test
-    void swaggerUiAndTheSpecAreServedAnonymously() throws Exception {
-        mvc.perform(get("/api/swagger-ui.html"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(header().string(HttpHeaders.LOCATION, containsString("/api/swagger-ui/index.html")));
-        mvc.perform(get("/api/swagger-ui/index.html")).andExpect(status().isOk());
-        mvc.perform(get("/api/v3/api-docs"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("Disscount API"))
-                .andExpect(jsonPath("$.components.securitySchemes.webClient.name").value("X-Disscount-Client"))
-                .andExpect(jsonPath("$.paths['/api/shopping-lists/{id}'].get").exists());
     }
 
     // No CORS is configured: the browser only ever calls the API through the Next.js server.

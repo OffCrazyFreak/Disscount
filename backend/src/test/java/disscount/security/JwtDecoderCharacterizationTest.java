@@ -10,6 +10,7 @@ import com.nimbusds.jose.jwk.ECKey;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.gen.ECKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
@@ -72,9 +73,13 @@ class JwtDecoderCharacterizationTest {
     }
 
     private static String es256(JWTClaimsSet claims, JOSEObjectType type) throws Exception {
-        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(signingKey.getKeyID()).type(type).build();
+        return es256(claims, type, signingKey);
+    }
+
+    private static String es256(JWTClaimsSet claims, JOSEObjectType type, ECKey key) throws Exception {
+        JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(key.getKeyID()).type(type).build();
         SignedJWT jwt = new SignedJWT(header, claims);
-        jwt.sign(new ECDSASigner(signingKey));
+        jwt.sign(new ECDSASigner(key));
         return jwt.serialize();
     }
 
@@ -116,5 +121,41 @@ class JwtDecoderCharacterizationTest {
         hs256.sign(new MACSigner(new byte[32]));
 
         assertThatThrownBy(() -> decoder.decode(hs256.serialize())).isInstanceOf(JwtException.class);
+    }
+
+    @Test
+    void anUnsignedTokenIsRejected() {
+        PlainJWT unsigned = new PlainJWT(claims().build());
+
+        assertThatThrownBy(() -> decoder.decode(unsigned.serialize()))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Unsupported algorithm of none");
+    }
+
+    @Test
+    void aTokenSignedWithAForeignKeyUnderOurKeyIdIsRejected() throws Exception {
+        ECKey foreignKey = new ECKeyGenerator(Curve.P_256).keyID(signingKey.getKeyID()).generate();
+
+        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, foreignKey)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Invalid signature");
+    }
+
+    @Test
+    void aTokenWithAnUnknownKeyIdIsRejected() throws Exception {
+        ECKey unknownKey = new ECKeyGenerator(Curve.P_256).keyID("rotated-away").generate();
+
+        assertThatThrownBy(() -> decoder.decode(es256(claims().build(), null, unknownKey)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("no matching key");
+    }
+
+    @Test
+    void aTokenThatIsNotValidYetIsRejectedPastTheClockSkew() {
+        JWTClaimsSet early = claims().notBeforeTime(Date.from(Instant.now().plusSeconds(600))).build();
+
+        assertThatThrownBy(() -> decoder.decode(es256(early, null)))
+                .isInstanceOf(JwtException.class)
+                .hasMessageContaining("Jwt used before");
     }
 }

@@ -16,6 +16,7 @@ import static disscount.support.WireFormat.LOCAL_DATE_TIME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Pins the public and admin photo DTOs against product-image.ts. */
@@ -37,7 +38,9 @@ class ProductImageWireFormatTest extends FullStackTest {
 
     @Test
     void thePublicPhotoListIsTheEanAndItsPhotos() throws Exception {
-        JsonNode photos = body(mvc.perform(get("/api/products/{ean}/images", ean)).andExpect(status().isOk()));
+        JsonNode photos = body(mvc.perform(get("/api/products/{ean}/images", ean))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache")));
 
         ApiContract.assertMatches("ProductImagesDto", photos);
         assertThat(photos.get("images")).singleElement().satisfies(image -> {
@@ -49,8 +52,10 @@ class ProductImageWireFormatTest extends FullStackTest {
 
     @Test
     void thumbnailsAreAMapFromEanToUrl() throws Exception {
-        JsonNode thumbnails = body(mvc.perform(get("/api/products/images/thumbnails").param("eans", ean))
-                .andExpect(status().isOk()));
+        // Spaces and empty entries around the commas are dropped before the lookup.
+        JsonNode thumbnails = body(mvc.perform(get("/api/products/images/thumbnails").param("eans", " " + ean + ", ,"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache")));
 
         ApiContract.assertMatches("ProductThumbnailsDto", thumbnails);
         assertThat(thumbnails.get("thumbnails").get(ean).isString()).isTrue();

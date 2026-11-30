@@ -2,94 +2,56 @@ package disscount.productimage;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.IntStream;
 
-import disscount.config.UploadLimitConfig;
-import disscount.productimage.openfoodfacts.OpenFoodFactsClient;
-import disscount.productimage.render.ProductImageRendering;
 import disscount.shared.Timestamps;
 import disscount.shared.errors.LimitReachedException;
 import disscount.shared.errors.UserLimit;
-import disscount.shared.photo.FakePhotoStore;
-import disscount.shared.photo.PhotoDecodeLimiter;
-import disscount.shared.photo.PhotoValidator;
 import disscount.shared.photo.TestImages;
 import disscount.support.Concurrently;
-import disscount.user.AccountType;
-import disscount.user.ActiveUsers;
-import disscount.user.AuthIdentityDao;
+import disscount.support.FullStackTest;
+import disscount.support.MigratedPostgres;
 import disscount.user.User;
-import disscount.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.jdbc.JdbcTestUtils;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// Not transactional on purpose: the race needs each upload to commit on its own connection.
-@DataJpaTest(showSql = false)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class,
-        ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class,
-        ProductPhotoLimitTest.StoreConfig.class})
-class ProductPhotoLimitTest {
-
-    static final String EAN = "8076800195057";
-    static final String OTHER_EAN = "3856021300547";
-
-    @TestConfiguration
-    static class StoreConfig {
-        @Bean
-        FakePhotoStore productOriginalStore() {
-            return new FakePhotoStore();
-        }
-
-        @Bean
-        FakePhotoStore productImageStore() {
-            return new FakePhotoStore();
-        }
-    }
+/** PostgreSQL, because the parallel uploads are decided by its row locks, which H2 only imitates. */
+@MigratedPostgres
+class ProductPhotoLimitTest extends FullStackTest {
 
     @Autowired ProductImageWriteService writes;
     @Autowired ProductImageRepository images;
-    @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
-    @MockitoBean OpenFoodFactsClient off;
 
+    // Fresh users and products per test, as other classes leave their rows in the shared database.
     User ana;
     User admin;
+    String ean;
+    String otherEan;
 
     @BeforeEach
     void setUp() {
-        JdbcTestUtils.deleteFromTables(jdbc, "app.product_image_report", "app.product_image",
-                "app.product_image_set", "app.app_user");
-
-        // A fresh id per test, because the in-memory burst limiter outlives each test.
-        ana = users.save(User.builder().id(UUID.randomUUID()).username("ana").build());
-        admin = users.save(User.builder().id(UUID.randomUUID()).username("admin")
-                .accountType(AccountType.ADMIN).build());
+        ana = newUser("ana");
+        admin = newAdmin();
+        ean = randomEan();
+        otherEan = randomEan();
     }
 
     @Test
     void theThirdPhotoOfAProductPassesAndTheFourthIsRefused() {
-        savePhotos(ana, 2, EAN);
-        writes.upload(ana.getId(), EAN, jpeg());
+        savePhotos(ana, 2, ean);
+        writes.upload(ana.getId(), ean, jpeg());
 
-        assertRefused(() -> writes.upload(ana.getId(), EAN, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_PRODUCT);
-        writes.upload(ana.getId(), OTHER_EAN, jpeg());
-        assertThat(images.countByContributorIdAndEan(ana.getId(), EAN)).isEqualTo(3);
+        assertRefused(() -> writes.upload(ana.getId(), ean, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_PRODUCT);
+        writes.upload(ana.getId(), otherEan, jpeg());
+        assertThat(images.countByContributorIdAndEan(ana.getId(), ean)).isEqualTo(3);
     }
 
     @Test
@@ -104,38 +66,38 @@ class ProductPhotoLimitTest {
     @Test
     void theSeventyFifthPhotoOfTheDayPassesAndTheNextWaitsForTheNextUtcDay() {
         savePhotosOfDifferentProducts(ana, 74);
-        writes.upload(ana.getId(), EAN, jpeg());
+        writes.upload(ana.getId(), ean, jpeg());
 
-        assertRefused(() -> writes.upload(ana.getId(), OTHER_EAN, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_DAY);
+        assertRefused(() -> writes.upload(ana.getId(), otherEan, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_DAY);
 
         backdateToYesterday(ana);
-        writes.upload(ana.getId(), OTHER_EAN, jpeg());
+        writes.upload(ana.getId(), otherEan, jpeg());
     }
 
     @Test
     void theThreeHundredthPhotoPassesAndTheNextIsRefusedOnAnyDay() {
         savePhotosOfDifferentProducts(ana, 299);
         backdateToYesterday(ana);
-        writes.upload(ana.getId(), EAN, jpeg());
+        writes.upload(ana.getId(), ean, jpeg());
 
-        assertRefused(() -> writes.upload(ana.getId(), OTHER_EAN, jpeg()), UserLimit.PRODUCT_PHOTOS);
+        assertRefused(() -> writes.upload(ana.getId(), otherEan, jpeg()), UserLimit.PRODUCT_PHOTOS);
     }
 
     @Test
     void photosAnAdminRemovedStillCount() {
-        savePhotos(ana, 3, EAN);
+        savePhotos(ana, 3, ean);
         jdbc.update("UPDATE app.product_image SET deleted_at = ? WHERE contributor_id = ?",
                 Timestamps.nowUtc(), ana.getId());
 
-        assertRefused(() -> writes.upload(ana.getId(), EAN, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_PRODUCT);
+        assertRefused(() -> writes.upload(ana.getId(), ean, jpeg()), UserLimit.PRODUCT_PHOTOS_PER_PRODUCT);
     }
 
     @Test
     void anAdminHasNoLimit() {
         savePhotosOfDifferentProducts(admin, 300);
-        savePhotos(admin, 3, EAN);
+        savePhotos(admin, 3, ean);
 
-        writes.upload(admin.getId(), EAN, jpeg());
+        writes.upload(admin.getId(), ean, jpeg());
 
         assertThat(images.countByContributorId(admin.getId())).isEqualTo(304);
     }
@@ -173,6 +135,10 @@ class ProductPhotoLimitTest {
     private void backdateToYesterday(User contributor) {
         LocalDateTime yesterday = Timestamps.nowUtc().minusDays(1);
         jdbc.update("UPDATE app.product_image SET created_at = ? WHERE contributor_id = ?", yesterday, contributor.getId());
+    }
+
+    private static String randomEan() {
+        return "38" + ThreadLocalRandom.current().nextLong(10_000_000_000L, 100_000_000_000L);
     }
 
     private static void assertRefused(Runnable upload, UserLimit limit) {

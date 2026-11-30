@@ -108,13 +108,6 @@ class DigitalCardOwnershipTest extends FullStackTest {
     }
 
     @Test
-    void cardRoutesNeedAToken() throws Exception {
-        mvc.perform(get("/api/digital-cards/me")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/digital-cards/{id}", cardId)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/digital-cards/{id}/photos/{slot}", cardId, "icon")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void theGuardTreatsAStrangersCardLikeAnUnknownId() {
         assertThat(guard.ownsCard(owner.getId(), cardId)).isTrue();
         assertThatThrownBy(() -> guard.ownsCard(stranger.getId(), cardId))

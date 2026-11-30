@@ -7,6 +7,7 @@ import disscount.support.FullStackTest;
 import disscount.user.User;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 
@@ -53,16 +54,19 @@ class BulkListRequiredTest extends FullStackTest {
                 .andExpect(jsonPath("$.type").value("urn:disscount:validation"));
     }
 
-    @Test
-    void aFiftyFirstPinIsAFieldErrorThatStatesTheLimit() throws Exception {
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "/api/pinned-places/bulk | places | {\"placeApiId\":\"mjesto-%d\",\"placeName\":\"Mjesto %<d\"} | Možeš prikvačiti najviše 50 mjesta.",
+            "/api/pinned-stores/bulk | stores | {\"storeApiId\":\"trgovina-%d\",\"storeName\":\"Trgovina %<d\"} | Možeš prikvačiti najviše 50 trgovina."})
+    void aFiftyFirstPinIsAFieldErrorThatStatesTheLimit(String url, String field, String entry, String message) throws Exception {
         User caller = newUser("caller");
-        String places = IntStream.range(0, 51)
-                .mapToObj(index -> "{\"placeApiId\":\"mjesto-" + index + "\",\"placeName\":\"Mjesto " + index + "\"}")
-                .collect(Collectors.joining(",", "{\"places\":[", "]}"));
+        String pins = IntStream.range(0, 51)
+                .mapToObj(entry::formatted)
+                .collect(Collectors.joining(",", "{\"" + field + "\":[", "]}"));
 
-        mvc.perform(put("/api/pinned-places/bulk").with(as(caller)).contentType(MediaType.APPLICATION_JSON).content(places))
+        mvc.perform(put(url).with(as(caller)).contentType(MediaType.APPLICATION_JSON).content(pins))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.places").value("Možeš prikvačiti najviše 50 mjesta."));
+                .andExpect(jsonPath("$.fieldErrors." + field).value(message));
     }
 
     @Test
