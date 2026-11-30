@@ -3,6 +3,7 @@ package disscount.shared;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -26,17 +27,23 @@ public final class ClientIp {
     private static final Pattern IPV6 = Pattern.compile("[0-9a-fA-F:.]*:[0-9a-fA-F:.]*");
 
     public static String resolve(HttpServletRequest request) {
-        String forwardedFor = request.getHeader("X-Forwarded-For");
+        String forwardedFor = allLines(request, "X-Forwarded-For");
         String peer = forwardedFor == null ? null : lastHop(forwardedFor);
         if (!isIpLiteral(peer)) {
             return request.getRemoteAddr();
         }
 
-        String connectingIp = trimmed(request.getHeader("CF-Connecting-IP"));
+        String connectingIp = trimmed(allLines(request, "CF-Connecting-IP"));
         if (isIpLiteral(connectingIp) && isCloudflare(peer)) {
             return connectingIp;
         }
         return peer;
+    }
+
+    // A repeated header joins the way the frontend's Headers.get does, so both sides pick the same hop.
+    private static String allLines(HttpServletRequest request, String name) {
+        List<String> lines = Collections.list(request.getHeaders(name));
+        return lines.isEmpty() ? null : String.join(", ", lines);
     }
 
     private static String lastHop(String forwardedFor) {

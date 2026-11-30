@@ -66,6 +66,24 @@ class ClientIpTest {
     }
 
     @Test
+    void readsThePeerFromTheLastForwardedForLine() {
+        MockHttpServletRequest request = request(null, "203.0.113.99");
+        request.addHeader("X-Forwarded-For", CLOUDFLARE_EDGE);
+        request.addHeader("X-Forwarded-For", DIRECT_CALLER);
+
+        assertThat(ClientIp.resolve(request)).isEqualTo(DIRECT_CALLER);
+    }
+
+    @Test
+    void fallsBackToTheCloudflarePeerWhenTheCloudflareHeaderArrivesOnTwoLines() {
+        MockHttpServletRequest request = request(CLOUDFLARE_EDGE, null);
+        request.addHeader("CF-Connecting-IP", "203.0.113.99");
+        request.addHeader("CF-Connecting-IP", VISITOR);
+
+        assertThat(ClientIp.resolve(request)).isEqualTo(CLOUDFLARE_EDGE);
+    }
+
+    @Test
     void neverResolvesAHostName() {
         assertThat(ClientIp.resolve(request(CLOUDFLARE_EDGE, "example.com"))).isEqualTo(CLOUDFLARE_EDGE);
         assertThat(ClientIp.resolve(request("example.com", VISITOR))).isEqualTo("10.0.1.5");
