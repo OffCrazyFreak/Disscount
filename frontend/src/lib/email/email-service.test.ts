@@ -19,7 +19,7 @@ const TOKEN_HASH = createHash("sha256").update(TOKEN).digest("hex");
 const args = {
   to: "person@example.com",
   locale: "hr" as const,
-  url: `https://disscount.me/api/auth/reset-password/${TOKEN}`,
+  url: `https://pingai.eu/api/auth/reset-password/${TOKEN}`,
   token: TOKEN,
   newEmail: "new@example.com",
 };

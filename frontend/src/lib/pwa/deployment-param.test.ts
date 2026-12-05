@@ -6,7 +6,7 @@ import {
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
 
-const ORIGIN = "https://disscount.me";
+const ORIGIN = "https://pingai.eu";
 
 function matcherFor(pattern: RegExp) {
   const [rule] = ignoreDeploymentParam([

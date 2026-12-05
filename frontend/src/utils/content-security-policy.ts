@@ -3,7 +3,7 @@ const SCRIPT_ORIGINS = ["https://cloud.umami.is"];
 
 // Our photos, Open Food Facts candidates not yet rendered (and their crop originals), and Google avatars.
 const IMAGE_ORIGINS = [
-  "https://*.disscount.me",
+  "https://*.pingai.eu",
   "https://images.openfoodfacts.org",
   "https://*.googleusercontent.com",
 ];

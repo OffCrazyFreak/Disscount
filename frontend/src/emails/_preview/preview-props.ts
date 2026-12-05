@@ -16,15 +16,15 @@ const PREVIEW_LOCALE: AppLocale = "hr";
 const CATALOGS = { hr, en, it, sl, de } as Record<AppLocale, typeof hr>;
 
 const PREVIEW_URLS: Record<EmailKind, string> = {
-  verification: "https://disscount.me/api/auth/verify-email?token=preview",
-  passwordReset: "https://disscount.me/reset-password?token=preview",
-  setPassword: "https://disscount.me/reset-password?token=preview",
-  changeEmail: "https://disscount.me/api/auth/verify-email?token=preview",
-  breachedPassword: "https://disscount.me/reset-password?token=preview",
-  accountExists: "https://disscount.me/?modal=login",
-  completeSignUp: "https://disscount.me/reset-password?token=preview",
-  passwordChanged: "https://disscount.me/?modal=settings/sigurnost",
-  emailChanged: "https://disscount.me/?modal=contact",
+  verification: "https://pingai.eu/api/auth/verify-email?token=preview",
+  passwordReset: "https://pingai.eu/reset-password?token=preview",
+  setPassword: "https://pingai.eu/reset-password?token=preview",
+  changeEmail: "https://pingai.eu/api/auth/verify-email?token=preview",
+  breachedPassword: "https://pingai.eu/reset-password?token=preview",
+  accountExists: "https://pingai.eu/?modal=login",
+  completeSignUp: "https://pingai.eu/reset-password?token=preview",
+  passwordChanged: "https://pingai.eu/?modal=settings/sigurnost",
+  emailChanged: "https://pingai.eu/?modal=contact",
 };
 
 export function previewProps(kind: EmailKind, locale = PREVIEW_LOCALE) {

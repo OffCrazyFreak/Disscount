@@ -64,7 +64,7 @@ The last row is an owner decision made while building it: there is no account to
 
 `lib/backend-proxy/contract/client-headers.ts` builds them, and `api-base.ts` adds them to every axios request (with `Accept-Language` from `<html lang>`). The one bare `fetch` to Spring, the `keepalive` flush in `postCardsUsed` (`lib/api/digital-cards/queries.ts`), spreads the same helper, and throws `httpStatusError` on failure so the retry and Sentry rules read its status like an axios one.
 
-- **`X-Pingai-Client: web`** is the CSRF defence. The session cookie now rides along on any request to our origin, and `SameSite=Lax` lets a sibling subdomain of `disscount.me` through, because it counts as the same site. A custom header forces a CORS preflight on any other origin, and the proxy answers no CORS, so only our own pages can send it. This is the rule Duende BFF (`X-CSRF: 1`) and the IETF browser-based apps draft use. It is required on GET too, so a top-level navigation to an API URL never runs as the signed-in account.
+- **`X-Pingai-Client: web`** is the CSRF defence. The session cookie now rides along on any request to our origin, and `SameSite=Lax` lets a sibling subdomain of `pingai.eu` through, because it counts as the same site. A custom header forces a CORS preflight on any other origin, and the proxy answers no CORS, so only our own pages can send it. This is the rule Duende BFF (`X-CSRF: 1`) and the IETF browser-based apps draft use. It is required on GET too, so a top-level navigation to an API URL never runs as the signed-in account.
 - **`X-Pingai-User`** is the identity pin: the tab's cache identity (`getCacheIdentity()`, an account id or `anon`), a value that already existed for the persisted offline cache. It replaces the old token's `sub` check. A tab that still believes it is account A can never have a call run as B, even right after another tab signed in as B.
 
 When the proxy answers `session_changed`, the axios response interceptor (`lib/api/session-changed.ts`) calls `authClient.$store.notify("$sessionSignal")`, which makes better-auth refetch the session. `UserProvider` then switches the cache identity and purges the old account's offline data, after which calls carry the new pin. Nothing is retried automatically: `shouldRetryCardWrite` (`lib/offline/writes/card-retry.ts`) stops on `isSessionChanged` (`lib/api/problem-details.ts`), and the card toasts show the refusal's own title (the account changed, the data refreshes) instead of the generic failure. A queued photo refused this way stays in the outbox and is purged with the account it belonged to.
@@ -181,7 +181,7 @@ To compare with a public route, which also pays for the session read when a cook
 for i in $(seq 200); do
   curl -s -o /dev/null -w '%{time_total}\n' \
     -H 'X-Pingai-Client: web' -H 'X-Pingai-User: <your-user-id>' \
-    -H 'Cookie: <session cookie>' https://dev.disscount.me/api/users/me
+    -H 'Cookie: <session cookie>' https://dev.pingai.eu/api/users/me
 done | sort -n | awk '{a[NR]=$1} END {print "p50", a[int(NR*0.5)], "p95", a[int(NR*0.95)]}'
 ```
 

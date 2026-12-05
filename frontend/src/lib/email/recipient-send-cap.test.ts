@@ -53,7 +53,7 @@ describe("EmailService recipient cap", () => {
   const email = {
     to: "victim@example.com",
     locale: "hr" as const,
-    url: "https://disscount.me/verify",
+    url: "https://pingai.eu/verify",
     token: "token",
   };
 

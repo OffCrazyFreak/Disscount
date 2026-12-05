@@ -38,6 +38,6 @@ Never host screenshots on a branch, because GitHub can collect the commits behin
 
 User-facing work goes to For review on the board, with screenshots on the card, because the owner moves it to Done after looking.
 
-1. Capture the changed screens on dev.disscount.me.
+1. Capture the changed screens on dev.pingai.eu.
 2. Attach them with `gh issue comment --attach`; a draft becomes an issue first.
 3. As a delegate, list "attach screenshots?" under Open questions.

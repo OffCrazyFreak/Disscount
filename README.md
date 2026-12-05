@@ -1,12 +1,12 @@
 <p align="center">
-  <a href="https://disscount.me"><img src="frontend/public/brand/social/og-image.png" alt="PingAI - Pronađi najbolje cijene u Hrvatskoj" width="100%"/></a>
+  <a href="https://pingai.eu"><img src="frontend/public/brand/social/og-image.png" alt="PingAI - Pronađi najbolje cijene u Hrvatskoj" width="100%"/></a>
 </p>
 
 # PingAI
 
 **Find the cheapest groceries in Croatia.** PingAI compares product prices across every major retail chain, shows real price history so you can tell whether a discount is genuine, and turns shopping lists into per-store basket totals.
 
-[![Live](https://img.shields.io/badge/live-disscount.me-06b6d4)](https://disscount.me) [![Uptime](https://img.shields.io/badge/uptime-status%20page-2ec50d)](https://stats.uptimerobot.com/ej4ROz2eMo) [![License: BUSL 1.1](https://img.shields.io/badge/License-BUSL%201.1-cyan.svg)](https://spdx.org/licenses/BUSL-1.1.html) ![Next.js](https://img.shields.io/badge/Next.js-black) ![React](https://img.shields.io/badge/React-149eca) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
+[![Live](https://img.shields.io/badge/live-pingai.eu-06b6d4)](https://pingai.eu) [![Uptime](https://img.shields.io/badge/uptime-status%20page-2ec50d)](https://stats.uptimerobot.com/ej4ROz2eMo) [![License: BUSL 1.1](https://img.shields.io/badge/License-BUSL%201.1-cyan.svg)](https://spdx.org/licenses/BUSL-1.1.html) ![Next.js](https://img.shields.io/badge/Next.js-black) ![React](https://img.shields.io/badge/React-149eca) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
 
 ## Description
 
@@ -46,7 +46,7 @@ Deeper references live in [docs/](docs/): [authentication](docs/AUTH.md), [PWA &
 
 ## Link
 
-Deployed and available on: _[disscount.me](https://disscount.me/)_
+Deployed and available on: _[pingai.eu](https://pingai.eu/)_
 
 Live uptime and response times: _[status page](https://stats.uptimerobot.com/ej4ROz2eMo)_
 
@@ -62,7 +62,7 @@ Recommended flow (quick cuts, ~1-1.5s each, ends around 18-19s):
   2. (3-7s)   Search results, land straight on /products?q=nutella (no typing): the same product priced across chains, cursor gliding to the cheapest.
   3. (7-12s)  Open that product: the price-per-chain list plus the price-history chart drawing in. This is the hero shot, the "is the discount real?" moment.
   4. (12-16s) A shopping list detail: items with per-store basket totals, briefly highlighting the cheapest store's total.
-  5. (16-19s) Quick flash: the watchlist with a price-drop target, then the installed PWA on a phone. End on the logo / disscount.me.
+  5. (16-19s) Quick flash: the watchlist with a price-drop target, then the installed PWA on a phone. End on the logo / pingai.eu.
 
 Capture the desktop cuts at 1440x900, the phone flash on the mobile PWA. Export as an optimized looping GIF, or a muted autoplay MP4/<video> for smaller size and better quality.
 -->
@@ -210,7 +210,7 @@ To use other database credentials, copy `.env.example` to `.env` in the reposito
 
 Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec pingai-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
 
-To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
+To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.pingai.eu` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
 
 ### Troubleshooting
 

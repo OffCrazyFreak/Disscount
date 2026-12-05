@@ -19,7 +19,7 @@ async function buildGraph() {
         "@id": `${baseUrl}/#website`,
         name: "PingAI",
         // The domain as people type it; "Discount" stays out, since that is a different, common word.
-        alternateName: "disscount.me",
+        alternateName: "pingai.eu",
         url: `${baseUrl}/`,
         // One site entity for every language; the search below opens in the reader's.
         inLanguage: [...LOCALES],

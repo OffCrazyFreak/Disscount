@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Adds dev's rendered Open Food Facts photo rows to the local database, so local shows dev's
-# product photos with R2_PUBLIC_URL=https://images-dev.disscount.me. Only adds: a row the local
+# product photos with R2_PUBLIC_URL=https://images-dev.pingai.eu. Only adds: a row the local
 # database already has, by id or by (ean, source, external_key), is left alone, and a product's
 # main photo is filled in only where local has none. Rows a user uploaded, confirmed or deleted
 # never leave dev. Needs `ssh disscount` and the local db from docker-compose.local-db.yml.

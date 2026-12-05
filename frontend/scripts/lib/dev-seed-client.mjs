@@ -3,7 +3,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
 // The seed must never write to real users' data, whatever the caller passes in.
-const PRODUCTION_HOSTS = new Set(["disscount.me", "www.disscount.me"]);
+const PRODUCTION_HOSTS = new Set(["pingai.eu", "www.pingai.eu"]);
 
 export function readBaseUrl(argv, env) {
   const flagIndex = argv.indexOf("--base-url");

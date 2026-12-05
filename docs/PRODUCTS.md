@@ -27,7 +27,7 @@ A reference for how product data reaches the app: where it comes from, how the p
 
 ## 2. Where product data comes from
 
-PingAI does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://disscount.me and this repository.
+PingAI does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://pingai.eu and this repository.
 
 ```mermaid
 flowchart LR

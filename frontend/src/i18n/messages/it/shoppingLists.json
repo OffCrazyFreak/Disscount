@@ -118,7 +118,7 @@
     "updated": "🔄 Aggiornata il: {date}",
     "footerCreatedWith": "✨ *Lista creata con PingAI*",
     "footerCompare": "💰 Confronta i prezzi e risparmia!",
-    "footerTry": "🌐 Provalo gratis su disscount.me"
+    "footerTry": "🌐 Provalo gratis su pingai.eu"
   },
   "validation": {
     "titleMin": "Inserisci un nome di almeno 3 caratteri",

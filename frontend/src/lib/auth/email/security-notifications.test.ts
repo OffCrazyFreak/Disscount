@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GenericEndpointContext } from "better-auth";
 
 vi.mock("server-only", () => ({}));
-vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://disscount.me");
+vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pingai.eu");
 
 const sends = vi.hoisted(() => ({
   sendPasswordChanged: vi.fn(async () => {}),

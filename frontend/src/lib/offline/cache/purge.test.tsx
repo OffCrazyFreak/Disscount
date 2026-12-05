@@ -39,7 +39,7 @@ describe("purgeOfflineCache", () => {
     const deleted: string[] = [];
     vi.stubGlobal("caches", {
       keys: async () => [
-        "serwist-precache-v2-https://disscount.me/",
+        "serwist-precache-v2-https://pingai.eu/",
         "pages",
         "pages-rsc",
         "pages-rsc-prefetch",

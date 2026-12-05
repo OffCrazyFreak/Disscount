@@ -70,7 +70,7 @@ describe("backend proxy CSRF check", () => {
   it("refuses a write from another origin", async () => {
     const response = await call("/api/contact", {
       method: "POST",
-      headers: { Origin: "https://evil.disscount.me" },
+      headers: { Origin: "https://evil.pingai.eu" },
       body: "{}",
     });
 

@@ -5,7 +5,7 @@ vi.mock("hibp", () => ({ pwnedPassword: vi.fn() }));
 
 // Module load requires these; pg's Pool only connects on the first query, so none runs.
 vi.stubEnv("DATABASE_URL", "postgres://test:test@localhost:5432/test");
-vi.stubEnv("BETTER_AUTH_URL", "https://disscount.me");
+vi.stubEnv("BETTER_AUTH_URL", "https://pingai.eu");
 vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-that-is-at-least-32-characters");
 vi.stubEnv("NEXT_PUBLIC_GOOGLE_CLIENT_ID", "google-id");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "google-secret");

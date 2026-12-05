@@ -77,27 +77,27 @@ class IndexNowClientTest {
 
     @Test
     void sendsProductUrlsWithTheKeyFileOnTheSameHost() {
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017", "5449000000996"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017", "5449000000996"));
 
         assertThat(received).hasSize(1);
         JsonNode body = received.get(0);
-        assertThat(body.path("host").asString()).isEqualTo("disscount.me");
+        assertThat(body.path("host").asString()).isEqualTo("pingai.eu");
         assertThat(body.path("key").asString()).isEqualTo("a1b2c3d4e5");
-        assertThat(body.path("keyLocation").asString()).isEqualTo("https://disscount.me/a1b2c3d4e5.txt");
+        assertThat(body.path("keyLocation").asString()).isEqualTo("https://pingai.eu/a1b2c3d4e5.txt");
         assertThat(body.path("urlList").valueStream().map(JsonNode::asString))
-                .containsExactly("https://disscount.me/products/3850102101017", "https://disscount.me/products/5449000000996");
+                .containsExactly("https://pingai.eu/products/3850102101017", "https://pingai.eu/products/5449000000996");
     }
 
     @Test
     void splitsAtTenThousandUrlsPerPost() {
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).extracting(body -> body.path("urlList").size()).containsExactly(IndexNowClient.MAX_URLS, 1);
     }
 
     @Test
     void staysSilentUnlessBothKeyAndHostAreSet() {
-        client("", "disscount.me").submit(List.of("3850102101017"));
+        client("", "pingai.eu").submit(List.of("3850102101017"));
         client("a1b2c3d4e5", null).submit(List.of("3850102101017"));
 
         assertThat(received).isEmpty();
@@ -107,7 +107,7 @@ class IndexNowClientTest {
     void retriesOnceAfterTheWaitTheEngineAsksFor() {
         answers.add(new String[] {"429", "7"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017"));
 
         assertThat(received).hasSize(2);
         assertThat(waits).containsExactly(Duration.ofSeconds(7));
@@ -117,7 +117,7 @@ class IndexNowClientTest {
     void aDownEngineGetsTheConfiguredWaitAndOneRetry() {
         answers.add(new String[] {"503"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017"));
 
         assertThat(received).hasSize(2);
         assertThat(waits).containsExactly(Duration.ofSeconds(60));
@@ -127,7 +127,7 @@ class IndexNowClientTest {
     void aSecondRefusalStopsTheRun() {
         answers.addAll(List.of(new String[] {"429", "1"}, new String[] {"429", "1"}));
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(2);
     }
@@ -136,7 +136,7 @@ class IndexNowClientTest {
     void aRefusedKeyStopsTheRunWithoutRetrying() {
         answers.add(new String[] {"403"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(1);
         assertThat(waits).isEmpty();
@@ -146,7 +146,7 @@ class IndexNowClientTest {
     void aWaitLongerThanTheRunMayTakeStopsTheRun() {
         answers.add(new String[] {"429", "3600"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(1);
         assertThat(waits).isEmpty();
@@ -156,7 +156,7 @@ class IndexNowClientTest {
     void aRejectedUrlListStopsTheRunWithoutRetrying() {
         answers.add(new String[] {"422"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(1);
         assertThat(waits).isEmpty();
@@ -166,7 +166,7 @@ class IndexNowClientTest {
     void aRetryAfterDateFallsBackToTheConfiguredWait() {
         answers.add(new String[] {"429", "Wed, 21 Oct 2026 07:28:00 GMT"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017"));
 
         assertThat(received).hasSize(2);
         assertThat(waits).containsExactly(Duration.ofSeconds(60));
@@ -177,7 +177,7 @@ class IndexNowClientTest {
         // The most seconds a long holds in nanoseconds; added to the clock, the old sum wrapped negative and slept.
         answers.add(new String[] {"429", String.valueOf(Long.MAX_VALUE / 1_000_000_000)});
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(1);
         assertThat(waits).isEmpty();
@@ -187,7 +187,7 @@ class IndexNowClientTest {
     void noBatchStartsOnceTheRunIsOverItsLimit() {
         requestTime = Duration.ofMinutes(16);
 
-        client("a1b2c3d4e5", "disscount.me").submit(twoBatches());
+        client("a1b2c3d4e5", "pingai.eu").submit(twoBatches());
 
         assertThat(received).hasSize(1);
     }
@@ -197,7 +197,7 @@ class IndexNowClientTest {
         requestTime = Duration.ofMinutes(14).plusSeconds(30);
         answers.add(new String[] {"429", "30"});
 
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017"));
 
         assertThat(received).hasSize(1);
         assertThat(waits).isEmpty();
@@ -206,7 +206,7 @@ class IndexNowClientTest {
     @Test
     void aSlowEngineIsCutOffWhenTheRunEnds() {
         answers.add(new String[] {"slow"});
-        IndexNowClient client = new IndexNowClient(properties("a1b2c3d4e5", "disscount.me", Duration.ofSeconds(1)), json,
+        IndexNowClient client = new IndexNowClient(properties("a1b2c3d4e5", "pingai.eu", Duration.ofSeconds(1)), json,
                 waits::add, System::nanoTime);
 
         long started = System.nanoTime();
@@ -225,7 +225,7 @@ class IndexNowClientTest {
     void anUnreachableEngineNeverThrows() {
         server.stop(0);
 
-        client("a1b2c3d4e5", "disscount.me").submit(List.of("3850102101017"));
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017"));
 
         assertThat(received).isEmpty();
     }
