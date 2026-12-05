@@ -30,7 +30,7 @@ class SecurityProblemWireFormatTest extends FullStackTest {
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON)));
 
         assertThat(fieldNames(body)).isEqualTo(PROBLEM_FIELDS);
-        assertThat(body.get("type").asString()).isEqualTo("urn:disscount:" + type);
+        assertThat(body.get("type").asString()).isEqualTo("urn:pingai:" + type);
         assertThat(body.get("status").asInt()).isEqualTo(status);
         assertThat(body.get("timestamp").asString()).matches(INSTANT);
         return body;

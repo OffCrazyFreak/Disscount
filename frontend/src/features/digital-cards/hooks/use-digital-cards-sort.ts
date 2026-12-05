@@ -8,7 +8,7 @@ import {
   type CardSortMode,
 } from "@/features/digital-cards/utils/display/card-sorting";
 
-const STORAGE_KEY = "Disscount_digital_cards_sort";
+const STORAGE_KEY = "pingai_digital_cards_sort";
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void) {

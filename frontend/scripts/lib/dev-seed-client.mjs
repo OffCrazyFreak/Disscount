@@ -89,8 +89,8 @@ export async function createApi(baseUrl, cookie) {
 
   // The same CSRF header and identity pin the browser sends (src/lib/backend-proxy/contract/proxy-contract.ts).
   const proxyHeaders = {
-    "x-disscount-client": "web",
-    "x-disscount-user": session.user.id,
+    "x-pingai-client": "web",
+    "x-pingai-user": session.user.id,
   };
 
   async function call(method, path, body) {

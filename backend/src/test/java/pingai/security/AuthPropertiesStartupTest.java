@@ -33,13 +33,13 @@ class AuthPropertiesStartupTest {
 
     @Test
     void anUnsetIssuerVariableStopsStartup() {
-        runner.withPropertyValues(JWKS + "http://localhost:3000/api/auth/jwks", ISSUER + "${DISSCOUNT_TEST_UNSET_ISSUER}")
+        runner.withPropertyValues(JWKS + "http://localhost:3000/api/auth/jwks", ISSUER + "${PINGAI_TEST_UNSET_ISSUER}")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Test
     void anUnsetJwksVariableStopsStartup() {
-        runner.withPropertyValues(JWKS + "${DISSCOUNT_TEST_UNSET_JWKS}", ISSUER + "http://localhost:3000")
+        runner.withPropertyValues(JWKS + "${PINGAI_TEST_UNSET_JWKS}", ISSUER + "http://localhost:3000")
                 .run(context -> assertThat(context).hasFailed());
     }
 

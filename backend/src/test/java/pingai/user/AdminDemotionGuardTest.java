@@ -33,7 +33,7 @@ class AdminDemotionGuardTest extends FullStackTest {
         mvc.perform(setAccountType(admin, AccountType.CONSUMER).with(as(admin)))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:conflict"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:conflict"))
                 .andExpect(jsonPath("$.code").value("error.user.cannotDemoteSelf"))
                 .andExpect(jsonPath("$.detail").value("Ne možeš sebi oduzeti administratorska prava."));
 

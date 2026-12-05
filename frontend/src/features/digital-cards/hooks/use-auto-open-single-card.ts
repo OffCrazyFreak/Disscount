@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 
-const SESSION_KEY = "Disscount_single_card_opened";
+const SESSION_KEY = "pingai_single_card_opened";
 
 interface IUseAutoOpenSingleCardProps {
   ready: boolean;

@@ -15,7 +15,7 @@ import {
 } from "@/lib/offline/cache/purge-gate";
 import { shouldPersistMutation } from "@/lib/offline/writes/offline-mutation-keys";
 
-const IDB_CACHE_KEY = "disscount-react-query-cache";
+const IDB_CACHE_KEY = "pingai-react-query-cache";
 
 // Bumping discards queued writes under every key, so prefer tombstones in offline-mutations.ts.
 const CACHE_BUSTER = "3";

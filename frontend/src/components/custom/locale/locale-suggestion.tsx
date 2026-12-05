@@ -14,7 +14,7 @@ import { useSession } from "@/lib/auth/client";
 import { usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-const DISMISSED_KEY = "disscount-locale-suggestion-dismissed";
+const DISMISSED_KEY = "pingai-locale-suggestion-dismissed";
 
 /** Offers rather than redirects, so every URL keeps meaning one language for crawlers and sharers. */
 export default function LocaleSuggestion() {

@@ -188,7 +188,7 @@ The placeholders in `frontend/.env.local.example` start the app, but anything th
 Sign-in refuses an unverified address. Under `pnpm dev`, an email that Resend cannot send is printed in the frontend's terminal instead, with its link or code. Sign up in the app with any made-up address, then open the verification link from the terminal. The link works for an hour, and no new one goes out while it is still valid. If you lose it, mark the address verified in the local database instead:
 
 ```bash
-docker exec disscount-local-db-1 psql -U postgres -d disscount \
+docker exec pingai-local-db-1 psql -U postgres -d pingai \
   -c "update auth.\"user\" set email_verified = true where email = 'you@example.com';"
 ```
 
@@ -208,13 +208,13 @@ mvn -B verify
 
 To use other database credentials, copy `.env.example` to `.env` in the repository root and set `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_PASSWORD`, then put the same values in `SPRING_DATASOURCE_*` in `backend/.env` and in `DATABASE_URL` in `frontend/.env.local`. Servers use the logins of `db/database-roles.sql`.
 
-Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec disscount-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
+Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec pingai-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
 
 To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
 
 ### Troubleshooting
 
-- Port 5432 is taken: stop the system Postgres first (`sudo systemctl disable --now postgresql` on Ubuntu). To keep its data, dump each database with `pg_dump -Fc` before stopping it, then load it with `docker exec -i disscount-local-db-1 pg_restore -U <user> -d <database> --no-owner --no-acl < <file>.dump`.
+- Port 5432 is taken: stop the system Postgres first (`sudo systemctl disable --now postgresql` on Ubuntu). To keep its data, dump each database with `pg_dump -Fc` before stopping it, then load it with `docker exec -i pingai-local-db-1 pg_restore -U <user> -d <database> --no-owner --no-acl < <file>.dump`.
 - The backend refuses to start on an old local database: a database whose app tables Hibernate made before Flyway existed has no migration history. Empty it with `docker compose -f docker-compose.local-db.yml down -v` and run the quick start again.
 - better-auth warns that `BETTER_AUTH_SECRET` is short: harmless locally; set it from `openssl rand -base64 32` to silence it.
 
@@ -235,7 +235,7 @@ The repo ships pre-configured MCP servers so an AI editor picks them up on clone
 | `dokploy`         | Deploys, logs and schedules on the Dokploy server |
 | `resend`          | Email sending, domains and logs                   |
 
-`sentry` is scoped to the `disscount` org rather than one project, so it reaches both `disscount-frontend` and `disscount-backend`.
+`sentry` is scoped to the `pingai` org rather than one project, so it reaches both `pingai-frontend` and `pingai-backend`.
 
 No secrets are committed: `sentry` and `resend` authenticate via browser OAuth on first use, and `context7` reads `CONTEXT7_API_KEY` from your environment (it still runs keyless if that is unset, at the lower anonymous rate limit), and `dokploy` reads `DOKPLOY_API_KEY` the same way. Export those keys from your shell profile rather than writing it into a config, and a clone works anywhere with no per-machine edit. Note that the VS Code file spells the references `${env:CONTEXT7_API_KEY}` and `${env:DOKPLOY_API_KEY}`, which is that editor's own syntax, while the other two take a bare `${CONTEXT7_API_KEY}`. Never put keys in these files - use env vars or your editor's secret store.
 

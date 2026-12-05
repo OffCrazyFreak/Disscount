@@ -27,7 +27,7 @@ class BulkListRequiredTest extends FullStackTest {
         mvc.perform(put(url).with(as(caller)).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"));
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"));
     }
 
     @ParameterizedTest
@@ -39,7 +39,7 @@ class BulkListRequiredTest extends FullStackTest {
         mvc.perform(put(url).with(as(caller)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"" + field + "\":null}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"));
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"));
     }
 
     @ParameterizedTest
@@ -51,7 +51,7 @@ class BulkListRequiredTest extends FullStackTest {
         mvc.perform(put(url).with(as(caller)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"" + field + "\":[null]}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"));
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"));
     }
 
     @ParameterizedTest

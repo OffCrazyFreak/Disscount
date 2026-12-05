@@ -19,7 +19,7 @@ vi.mock("@/lib/offline/cache/cache-identity", () => ({
 
 const { persistOptions } = await import("@/lib/offline/cache/persister");
 
-const CACHE_KEY = "disscount-react-query-cache";
+const CACHE_KEY = "pingai-react-query-cache";
 
 function startPurge() {
   let release = () => undefined as void;

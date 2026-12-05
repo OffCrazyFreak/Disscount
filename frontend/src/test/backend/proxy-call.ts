@@ -53,8 +53,8 @@ interface ICallOptions {
 export function call(path: string, options: ICallOptions = {}) {
   const { method = "GET", pin = "anon", session, signal, body } = options;
   const headers = new Headers({
-    "X-Disscount-Client": "web",
-    "X-Disscount-User": pin,
+    "X-Pingai-Client": "web",
+    "X-Pingai-User": pin,
     "Sec-Fetch-Site": "same-origin",
     ...options.headers,
   });

@@ -41,7 +41,7 @@ class AuthorizationDeniedProblemTest {
         mvc.perform(get("/denied").header(HttpHeaders.ACCEPT_LANGUAGE, "hr"))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:forbidden"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:forbidden"))
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.title").value("Nemaš pristup"))
                 .andExpect(jsonPath("$.detail").value("Nemaš dopuštenje za ovo."))

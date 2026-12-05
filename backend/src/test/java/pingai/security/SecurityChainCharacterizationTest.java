@@ -96,7 +96,7 @@ class SecurityChainCharacterizationTest {
     void anUnknownPathIs404ForASignedInCaller() throws Exception {
         mvc.perform(get("/api/does-not-exist").with(jwt()))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.type").value("urn:disscount:not-found"));
+                .andExpect(jsonPath("$.type").value("urn:pingai:not-found"));
     }
 
     // No CORS is configured: the browser only ever calls the API through the Next.js server.

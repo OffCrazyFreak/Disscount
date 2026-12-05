@@ -59,7 +59,7 @@ The cijene API has no images at any layer, so photos come from outside it.
 - **Users.** A logged-in user uploads a JPEG prepared in the browser (long edge up to 2048 px, under 480 KB, white behind any transparency; see [§8](#8-uploads)).
 - **Admins.** Same upload, but verified and pinned as the main photo straight away.
 
-Their API allows 15 product reads a minute per IP and may ban an IP that goes over, so we cap ourselves at 10 a minute (`OpenFoodFactsClient.PRODUCT_READS_PER_MINUTE`) and never call it when a page opens. Every request identifies itself with the user agent `Disscount/1.0 (https://disscount.me)`, as their terms ask.
+Their API allows 15 product reads a minute per IP and may ban an IP that goes over, so we cap ourselves at 10 a minute (`OpenFoodFactsClient.PRODUCT_READS_PER_MINUTE`) and never call it when a page opens. Every request identifies itself with the user agent `PingAI/1.0 (https://disscount.me)`, as their terms ask.
 
 ---
 

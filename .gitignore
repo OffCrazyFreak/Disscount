@@ -61,7 +61,7 @@ frontend/package-lock.json
 
 desktop.ini
 
-docs/disscount_*
+docs/pingai_*
 # Screenshots dropped at the repo root; real ones belong under docs/
 /*.png
 /*.jpg

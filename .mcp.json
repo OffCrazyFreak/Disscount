@@ -34,7 +34,7 @@
     },
     "sentry": {
       "type": "http",
-      "url": "https://mcp.sentry.dev/mcp/disscount"
+      "url": "https://mcp.sentry.dev/mcp/pingai"
     },
     "resend": {
       "type": "http",

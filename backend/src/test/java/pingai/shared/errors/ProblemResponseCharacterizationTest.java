@@ -42,7 +42,7 @@ class ProblemResponseCharacterizationTest {
         mvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"))
                 .andExpect(jsonPath("$.title").value("Provjeri unesene podatke"))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.detail").value("Provjeri unesene podatke."))
@@ -79,7 +79,7 @@ class ProblemResponseCharacterizationTest {
         mvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:malformed-request"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:malformed-request"))
                 .andExpect(jsonPath("$.fieldErrors").doesNotExist());
     }
 
@@ -87,7 +87,7 @@ class ProblemResponseCharacterizationTest {
     void aMalformedUuidInThePathIsA400() throws Exception {
         mvc.perform(delete("/api/watchlist/not-a-uuid").with(signedIn()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("urn:disscount:bad-request"));
+                .andExpect(jsonPath("$.type").value("urn:pingai:bad-request"));
     }
 
     @Test
@@ -96,7 +96,7 @@ class ProblemResponseCharacterizationTest {
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().string(HttpHeaders.ALLOW, "POST"))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:method-not-allowed"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:method-not-allowed"))
                 .andExpect(jsonPath("$.title").value("Metoda nije dopuštena"))
                 .andExpect(jsonPath("$.detail").value("Metoda GET nije podržana za ovu adresu."));
     }
@@ -107,7 +107,7 @@ class ProblemResponseCharacterizationTest {
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(header().exists(HttpHeaders.ACCEPT))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:unsupported-media-type"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:unsupported-media-type"))
                 .andExpect(jsonPath("$.title").value("Format nije podržan"))
                 .andExpect(jsonPath("$.detail").value("Ovaj format sadržaja nije podržan."));
     }
@@ -117,7 +117,7 @@ class ProblemResponseCharacterizationTest {
         mvc.perform(get("/api/products/images/thumbnails"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:bad-request"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:bad-request"))
                 .andExpect(jsonPath("$.title").value("Neispravan zahtjev"))
                 .andExpect(jsonPath("$.detail").value("Nedostaje parametar: eans"));
     }
@@ -126,7 +126,7 @@ class ProblemResponseCharacterizationTest {
     void aListParameterFailingValidationIsKeyedByMethodAndParameter() throws Exception {
         mvc.perform(post("/api/digital-cards/used").with(signedIn()).contentType(MediaType.APPLICATION_JSON).content("[]"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"))
                 .andExpect(jsonPath("$.fieldErrors", aMapWithSize(1)))
                 .andExpect(jsonPath("$.fieldErrors['recordUsed.entries']").value("Pošalji od 1 do 50 kartica odjednom"));
     }

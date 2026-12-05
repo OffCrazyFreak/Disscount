@@ -311,7 +311,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private ProblemDetail problem(HttpStatusCode status, String type, String detail) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
-        problemDetail.setType(URI.create("urn:disscount:" + type));
+        problemDetail.setType(URI.create("urn:pingai:" + type));
         problemDetail.setTitle(message("problem.title." + type));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;

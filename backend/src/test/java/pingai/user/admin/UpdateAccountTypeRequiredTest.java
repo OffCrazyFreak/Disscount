@@ -22,7 +22,7 @@ class UpdateAccountTypeRequiredTest extends FullStackTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:validation"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:validation"))
                 .andExpect(jsonPath("$.fieldErrors.accountType").exists());
     }
 }

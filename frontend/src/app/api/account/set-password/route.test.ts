@@ -29,7 +29,7 @@ function setPassword(newPassword: string) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Disscount-Client": "web",
+        "X-Pingai-Client": "web",
       },
       body: JSON.stringify({ newPassword }),
     }),

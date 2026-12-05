@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
-const MARKER = "__disscountPhotoViewer";
+const MARKER = "__pingaiPhotoViewer";
 
 /** Our history entry makes Back close the viewer; only our flag is passed, so Next adds its own. */
 export function useBackCloses(open: boolean, close: () => void) {

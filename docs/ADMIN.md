@@ -54,7 +54,7 @@ sequenceDiagram
 ```
 
 - **The guard is cosmetic.** `DashboardGuard` redirects in the browser, after the page's JavaScript has loaded. Anyone can read the dashboard's code; the data is what is protected.
-- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so no handler or service checks for itself and a new route under that path is gated from its first line. The refusal is a 403 `application/problem+json` body (`urn:disscount:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
+- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so no handler or service checks for itself and a new route under that path is gated from its first line. The refusal is a 403 `application/problem+json` body (`urn:pingai:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
 - **The role is read from the database on every call.** The JWT carries no role, so a promotion or demotion applies on the next request.
 
 The proxy that turns the session into a backend token is in [BACKEND-PROXY.md](BACKEND-PROXY.md).

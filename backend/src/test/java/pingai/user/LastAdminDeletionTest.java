@@ -67,7 +67,7 @@ class LastAdminDeletionTest extends FullStackTest {
         mvc.perform(eraseOwnAccount(admin))
                 .andExpect(status().isConflict())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.type").value("urn:disscount:conflict"))
+                .andExpect(jsonPath("$.type").value("urn:pingai:conflict"))
                 .andExpect(jsonPath("$.code").value("error.user.lastAdminDelete"))
                 .andExpect(jsonPath("$.detail").value("Ovo je jedini administratorski račun, pa ga ne možeš obrisati."));
 

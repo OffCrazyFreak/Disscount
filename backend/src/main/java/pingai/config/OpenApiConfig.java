@@ -27,13 +27,13 @@ class OpenApiConfig {
 
     private static final String DESCRIPTION = """
             Every call goes through the web app's proxy at `/api/...`. It refuses a call without \
-            `X-Disscount-Client: web`, and it ignores any `Authorization` header: the proxy signs its own \
+            `X-Pingai-Client: web`, and it ignores any `Authorization` header: the proxy signs its own \
             short-lived token for Spring from the session cookie.
 
             A public route (the contact form, product photos, a shared list) needs only the client header \
             when you are not signed in. \
             Once you are signed in, every route also needs the session cookie, which the browser sends by itself after \
-            you sign in on this site, and `X-Disscount-User` set to your account id, which \
+            you sign in on this site, and `X-Pingai-User` set to your account id, which \
             `GET /api/auth/get-session` returns as `user.id`. Each operation lists what it accepts; an account route \
             answers 401 without them.""";
 
@@ -41,9 +41,9 @@ class OpenApiConfig {
     public OpenAPI customOpenAPI() {
         return new OpenAPI()
                 .components(new Components()
-                        .addSecuritySchemes(WEB_CLIENT, header("X-Disscount-Client",
+                        .addSecuritySchemes(WEB_CLIENT, header("X-Pingai-Client",
                                 "Always `web`. The proxy's CSRF check refuses any call without it."))
-                        .addSecuritySchemes(ACCOUNT_PIN, header("X-Disscount-User",
+                        .addSecuritySchemes(ACCOUNT_PIN, header("X-Pingai-User",
                                 "The id of the account you expect to act as. When it names another account than "
                                         + "the session, the proxy answers 401 session_changed and calls nothing."))
                         .addSecuritySchemes(SESSION_COOKIE, new SecurityScheme()

@@ -127,7 +127,7 @@ public class CatalogImportService {
 
     private InputStream open(String url) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url))
-                .header("User-Agent", "Disscount/1.0 (https://disscount.me)")
+                .header("User-Agent", "PingAI/1.0 (https://pingai.eu)")
                 .timeout(Duration.ofSeconds(60))
                 .GET()
                 .build();

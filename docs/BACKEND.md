@@ -124,7 +124,7 @@ The order is explicit because the bulk deletes clear the persistence context, an
 
 Authentication (which token, which purpose, profile provisioning) is in [AUTH.md section 7](AUTH.md#7-the-spring-side-resource-server-and-profile-provisioning). This section covers the two authorization layers.
 
-CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js proxy, which runs the CSRF checks itself (the `X-Disscount-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
+CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js proxy, which runs the CSRF checks itself (the `X-Pingai-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
 
 The API docs are open on every environment so anyone can read the API. Their paths are `permitAll` for GET only, and every route they describe keeps its own rule, so reading the docs unlocks nothing. springdoc leaves the actuator out of the description, and the spec names `/` as its server, so it never shows the internal backend host. `PublicApiDocsTest` boots main's own settings and pins both.
 
@@ -181,7 +181,7 @@ Every error is `application/problem+json` (RFC 9457), shaped in one place, `shar
 
 ```json
 {
-  "type": "urn:disscount:conflict",
+  "type": "urn:pingai:conflict",
   "title": "Spremanje nije uspjelo",
   "status": 409,
   "detail": "Ovo je jedini administratorski račun, pa ga ne možeš obrisati.",
@@ -277,7 +277,7 @@ The required keys come from environment placeholders with no default. Spring lea
 ## 10. Gotchas
 
 - **Name the schema in native SQL.** The tables are in `app` and better-auth's in `auth` ([INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles)). Hibernate adds `app` to entity queries through `hibernate.default_schema`, but native SQL and test helpers write `app.<table>` or `auth."user"` themselves; the runtime login's search path still finds a bare name, so a missing prefix only shows on a login without that path.
-- **The runtime login is not the owner.** Spring runs as `disscount_backend`, which may read and write `app` but cannot change a table, update or delete `admin_audit`, or read better-auth columns beyond `id`, `email` and `last_login_at` of `auth."user"` and the session columns of the retention job. A new cross-schema read needs a line in `db/database-roles.sql`; the `@MigratedPostgres` tests run as this login, so they fail first.
+- **The runtime login is not the owner.** Spring runs as `pingai_backend`, which may read and write `app` but cannot change a table, update or delete `admin_audit`, or read better-auth columns beyond `id`, `email` and `last_login_at` of `auth."user"` and the session columns of the retention job. A new cross-schema read needs a line in `db/database-roles.sql`; the `@MigratedPostgres` tests run as this login, so they fail first.
 - **Web-only beans need `@ConditionalOnWebApplication(type = SERVLET)`.** The one-shot `erasure-backfill` and `erasure-replay` profiles boot the whole app with `spring.main.web-application-type=none`, so MVC beans such as the `handlerExceptionResolver` the filter chain uses do not exist there. `SecurityConfig`, its two filters, `CurrentUserConfig` and `OpenApiConfig` carry the condition; method security lives apart in `MethodSecurityConfig`, so the guards stay on in every mode. `ErasureBackfillBootTest` and `ErasureReplayBootTest` boot each profile from its own file, so they fail when a new bean breaks this or the profile line goes. The backfill one shares the Postgres container, so it also erases the deleted profiles earlier classes left behind, and a later test that counts deleted profiles or ledger rows could see that.
 
 - **Photo decodes share four permits.** `PhotoValidator` and the product photo renderer run every decode through `shared/photo/PhotoDecodeLimiter`, which answers 503 `error.cardPhoto.busy` after two seconds without a permit ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md#4-what-the-server-does)). A new decode path goes through it too, and must not nest one call inside another, which would take two permits. A `@DataJpaTest` slice that imports `PhotoValidator` or `ProductImageRendering` imports `PhotoDecodeLimiter` with it.

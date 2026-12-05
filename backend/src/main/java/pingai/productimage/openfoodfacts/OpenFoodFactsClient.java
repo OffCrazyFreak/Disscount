@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 public class OpenFoodFactsClient {
 
     // Their terms ask every app to identify itself: https://openfoodfacts.github.io/openfoodfacts-server/api/
-    static final String USER_AGENT = "Disscount/1.0 (https://disscount.me)";
+    static final String USER_AGENT = "PingAI/1.0 (https://pingai.eu)";
     static final int MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 
     // Open Food Facts allows 15 product reads a minute per IP and may ban an IP that goes over.

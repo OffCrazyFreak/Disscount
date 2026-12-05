@@ -22,17 +22,17 @@
 
 \if :{?migrator}
 \else
-  \set migrator disscount_migrator
+  \set migrator pingai_migrator
 \endif
 
 \if :{?backend}
 \else
-  \set backend disscount_backend
+  \set backend pingai_backend
 \endif
 
 \if :{?web}
 \else
-  \set web disscount_web
+  \set web pingai_web
 \endif
 
 \getenv migrator_password MIGRATOR_PASSWORD

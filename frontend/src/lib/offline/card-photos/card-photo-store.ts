@@ -22,7 +22,7 @@ let store: ReturnType<typeof createStore> | undefined;
 
 // Created lazily: idb-keyval touches indexedDB at creation, which does not exist on the server.
 function photoStore() {
-  store ??= createStore("disscount-card-photos", "blobs");
+  store ??= createStore("pingai-card-photos", "blobs");
   return store;
 }
 

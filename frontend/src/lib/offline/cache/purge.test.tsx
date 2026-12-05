@@ -82,7 +82,7 @@ describe("purgeOfflineCache", () => {
 
     await purgeOfflineCache(queryClient, "leaving");
 
-    expect(localStorage.getItem("Disscount_app")).not.toContain("trudnički");
+    expect(localStorage.getItem("pingai_app")).not.toContain("trudnički");
     expect(
       queryClient
         .getQueryCache()
@@ -116,7 +116,7 @@ describe("purgeOfflineCache", () => {
     await purgeOfflineCache(new QueryClient(), "leaving");
     renderHook(() => useRecordProductSearch("kruh", true));
 
-    expect(localStorage.getItem("Disscount_app")).not.toContain("kruh");
+    expect(localStorage.getItem("pingai_app")).not.toContain("kruh");
   });
 
   it("keeps a guest's searches when they sign in", async () => {
@@ -128,7 +128,7 @@ describe("purgeOfflineCache", () => {
 
     await purgeOfflineCache(queryClient, ANONYMOUS_IDENTITY);
 
-    expect(localStorage.getItem("Disscount_app")).toContain("kruh");
+    expect(localStorage.getItem("pingai_app")).toContain("kruh");
     expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
     productRecentSearches.clear();
   });
@@ -152,13 +152,13 @@ describe("purgeOfflineCache", () => {
 
     await purgeOfflineCache(new QueryClient(), "leaving");
 
-    expect(localStorage.getItem("Disscount_app")).not.toContain("Review Shots");
+    expect(localStorage.getItem("pingai_app")).not.toContain("Review Shots");
     expect(peekFormDraft("contact")?.values).toEqual({ message: "Bok" });
   });
 
   it("deletes drafts written before drafts carried an owner", async () => {
     localStorage.setItem(
-      "Disscount_app",
+      "pingai_app",
       JSON.stringify({
         formDrafts: {
           settings: {
@@ -171,7 +171,7 @@ describe("purgeOfflineCache", () => {
 
     await purgeOfflineCache(new QueryClient(), "leaving");
 
-    expect(localStorage.getItem("Disscount_app")).not.toContain("Review Shots");
+    expect(localStorage.getItem("pingai_app")).not.toContain("Review Shots");
   });
 
   it("never renders the departing account's data, and refetches what is on screen", async () => {
