@@ -1,14 +1,14 @@
 # Postgres for local development, the same major as dev and production. The apps run natively
 # (pnpm dev, mvn spring-boot:run) against it. The root .env can override the defaults, which match
 # backend/.env.example and frontend/.env.local.example, so a fresh clone needs no edits.
-name: pingai-local
+name: disscount-local
 
 services:
   db:
     image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-pingai}
+      POSTGRES_DB: ${POSTGRES_DB:-disscount}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
     volumes:

@@ -4,6 +4,8 @@ const SCRIPT_ORIGINS = ["https://cloud.umami.is"];
 // Our photos, Open Food Facts candidates not yet rendered (and their crop originals), and Google avatars.
 const IMAGE_ORIGINS = [
   "https://*.pingai.eu",
+  // Until the move from disscount.me is finished, dev and old records may still point at the old image host.
+  "https://*.disscount.me",
   "https://images.openfoodfacts.org",
   "https://*.googleusercontent.com",
 ];

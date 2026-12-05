@@ -400,7 +400,7 @@ services:
           key="$$(cat /run/secrets/backup_healthchecks_ping_key 2>/dev/null || true)"
           [[ -n "$$key" ]] || return 0
           curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$$2" \
-            "https://hc-ping.com/$$key/pingai-predeploy-dump$$1?create=1" || true
+            "https://hc-ping.com/$$key/disscount-predeploy-dump$$1?create=1" || true
         }
 
         # First pass. A failure only alerts (owner, 2026-11-11): stopping here would take production down,

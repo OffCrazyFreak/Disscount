@@ -416,7 +416,7 @@ Backend (`backend/.env`, referenced in `application.properties`):
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `BETTER_AUTH_JWKS_URI`                                                                | Where Spring fetches Better Auth's public keys, e.g. `http://localhost:3000/api/auth/jwks` (internal Docker URL in prod). |
 | `BETTER_AUTH_ISSUER`                                                                  | Expected `iss` claim the decoder validates, and the expected `aud`.                                                       |
-| `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | The shared Postgres, as the `pingai_backend` login on servers ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#database-roles)).    |
+| `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` | The shared Postgres, as the `disscount_backend` login on servers ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#database-roles)). |
 
 ## 10. Automatic vs manual
 

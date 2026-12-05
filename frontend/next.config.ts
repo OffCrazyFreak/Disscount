@@ -159,9 +159,9 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
-  org: "pingai",
+  org: "disscount",
 
-  project: "pingai-frontend",
+  project: "disscount-frontend",
 
   applicationKey: SENTRY_APPLICATION_KEY,
 

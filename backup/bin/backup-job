@@ -18,7 +18,7 @@ ping() {
   [[ -n "${BACKUP_HEALTHCHECKS_PING_KEY:-}" ]] || return 0
   local suffix="$1"
   curl -fsS -m 10 --retry 3 -o /dev/null --data-binary "@${2:-/dev/null}" \
-    "https://hc-ping.com/$BACKUP_HEALTHCHECKS_PING_KEY/pingai-$job$suffix?create=1" || true
+    "https://hc-ping.com/$BACKUP_HEALTHCHECKS_PING_KEY/disscount-$job$suffix?create=1" || true
 }
 
 # Only these lines reach healthchecks.io; tool output, which can quote user rows, stays in the container log.

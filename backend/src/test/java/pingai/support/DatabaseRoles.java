@@ -13,9 +13,9 @@ import org.testcontainers.utility.MountableFile;
 /** Runs db/database-roles.sql in a test container the way the owner runs it on a server, and logs in as its roles. */
 public final class DatabaseRoles {
 
-    public static final String MIGRATOR = "pingai_migrator";
-    public static final String BACKEND = "pingai_backend";
-    public static final String WEB = "pingai_web";
+    public static final String MIGRATOR = "disscount_migrator";
+    public static final String BACKEND = "disscount_backend";
+    public static final String WEB = "disscount_web";
 
     private static final Path SCRIPT = Path.of("../db/database-roles.sql");
     private static final String SCRIPT_IN_CONTAINER = "/tmp/database-roles.sql";

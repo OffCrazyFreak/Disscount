@@ -35,6 +35,7 @@ describe("buildContentSecurityPolicy", () => {
         "data:",
         "blob:",
         "https://*.pingai.eu",
+        "https://*.disscount.me",
         "https://images.openfoodfacts.org",
         "https://*.googleusercontent.com",
       ],
@@ -42,6 +43,7 @@ describe("buildContentSecurityPolicy", () => {
       "connect-src": [
         "'self'",
         "https://*.pingai.eu",
+        "https://*.disscount.me",
         "https://images.openfoodfacts.org",
         "https://*.googleusercontent.com",
         "https://cloud.umami.is",

@@ -14,7 +14,7 @@ command = "npx"
 args = ["--registry", "https://registry.npmjs.org", "chrome-devtools-mcp@1.4.0", "--executablePath", "/opt/helium/chrome"]
 
 [mcp_servers.sentry]
-url = "https://mcp.sentry.dev/mcp/pingai"
+url = "https://mcp.sentry.dev/mcp/disscount"
 
 [mcp_servers.resend]
 url = "https://mcp.resend.com/mcp"
