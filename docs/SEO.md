@@ -1,6 +1,6 @@
-# Disscount: Crawling and Indexing (SEO)
+# PingAI: Crawling and Indexing (SEO)
 
-How search engines and AI crawlers find, fetch and index Disscount: real status codes, the cached server lookups that feed crawlable pages, the product page markup, the category and chain hubs, the sitemaps, robots rules, page metadata and IndexNow. Issue #530 (SEO and AI search) is the tracking issue; issue #230 (product page SEO) started the work.
+How search engines and AI crawlers find, fetch and index PingAI: real status codes, the cached server lookups that feed crawlable pages, the product page markup, the category and chain hubs, the sitemaps, robots rules, page metadata and IndexNow. Issue #530 (SEO and AI search) is the tracking issue; issue #230 (product page SEO) started the work.
 
 > **Mental model in one sentence:** every page a crawler should index renders its content, title and canonical in the first HTML without JavaScript, answers a real 404 or 500 when it has nothing true to show, and is listed exactly once in a sitemap that the backend's daily catalogue import keeps current.
 

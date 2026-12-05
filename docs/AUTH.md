@@ -1,6 +1,6 @@
 # Authentication
 
-This document describes how login, sessions, and account security work in Disscount, end to end. It is meant to be readable if you are still learning the concepts, so it explains the ideas as it goes and leans on tables and diagrams.
+This document describes how login, sessions, and account security work in PingAI, end to end. It is meant to be readable if you are still learning the concepts, so it explains the ideas as it goes and leans on tables and diagrams.
 
 The one sentence to remember: **Better Auth runs inside the Next.js app and is the identity provider; the Spring backend never logs anyone in, it only trusts a signed token.** Email is the unique key that ties a person to exactly one account, and all sign-in methods (Google, Facebook, email and password) converge on that one account.
 
@@ -408,7 +408,7 @@ Frontend (`frontend/.env.local`, mirrored in `.env.local.example`). They are val
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth app.                                                                               |
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`         | Meta app (server only, no `NEXT_PUBLIC_`).                                                      |
 | `RESEND_API_KEY`                                        | Resend API key for sending email.                                                               |
-| `EMAIL_FROM`                                            | Sender, must exactly match a verified Resend domain, e.g. `Disscount <noreply@disscount.me>`.   |
+| `EMAIL_FROM`                                            | Sender, must exactly match a verified Resend domain, e.g. `PingAI <noreply@disscount.me>`.      |
 
 Backend (`backend/.env`, referenced in `application.properties`):
 

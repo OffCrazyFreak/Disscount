@@ -1,6 +1,6 @@
-# Disscount: Infrastructure & Deployment Guide
+# PingAI: Infrastructure & Deployment Guide
 
-A complete reference for how Disscount is hosted, deployed, secured, backed up, and monitored, written to be understandable even if you're new to this. Keep it up to date as the setup changes.
+A complete reference for how PingAI is hosted, deployed, secured, backed up, and monitored, written to be understandable even if you're new to this. Keep it up to date as the setup changes.
 
 _Last verified end-to-end on 2026-06-28: prod + dev healthy, redirects and certs valid, backups in place._
 
@@ -106,7 +106,7 @@ flowchart LR
 - Server builds now take **8 to 11 minutes** of CPU plus the 4 GB swap, competing with the live containers; that is why dev moved off them first.
 - **Images are public** on GHCR (the repo is source-available anyway), so the server needs no registry login. `frontend/.dockerignore` keeps every `.env*` file out, and the Sentry auth token reaches the build only as a BuildKit secret, never as a layer.
 - Each environment is **fully isolated:** its own containers **and its own database/volume**. Dev data never touches prod data.
-- **GitHub Actions minutes:** the repository is public and every job runs on `ubuntu-latest`, so GitHub does not bill them and they do not use the account's 2,000 included minutes (on 3 November 2026 Disscount had run 4,028 minutes that month, all discounted to $0). Making the repository private, or moving a job to a larger or non-Linux runner, would start billing at that pace.
+- **GitHub Actions minutes:** the repository is public and every job runs on `ubuntu-latest`, so GitHub does not bill them and they do not use the account's 2,000 included minutes (on 3 November 2026 PingAI had run 4,028 minutes that month, all discounted to $0). Making the repository private, or moving a job to a larger or non-Linux runner, would start billing at that pace.
 - **CI gate before merge:** every push and PR runs `.github/workflows/ci.yml`: the frontend as parallel jobs (`Frontend build`, a real `pnpm build`, service worker included; `Frontend tests`; `Frontend static checks`: typecheck, lint, Fallow audit, Fallow dead code (no unused exports, types or files anywhere), translation catalogs, format; `Markdown format`), a backend `mvn -B verify`, which compiles, packages and runs the backend tests, the image smoke test and an actionlint job on the workflow files. A new push to a pull request cancels its older run, which leaves a red `Frontend checks` on the old commit only; pushes to `dev` and `main` never cancel. Draft pull requests skip the jobs at job level and run them on `ready_for_review`; the image smoke test has no draft skip. The image jobs run only after these checks pass.
   - **`Frontend checks` is a small job over the others.** It fails unless each one passed, or the path filter turned it off. A new frontend job belongs in its `needs` and in its script, or that job's failure stays invisible to the required check.
   - **Path filters on pull requests into `dev` only.** The `Detect changes` job runs [dorny/paths-filter](https://github.com/dorny/paths-filter), and each job has a job-level `if`: a docs-only PR runs `Markdown format` and `Workflow lint`, a backend PR skips the frontend jobs, and a frontend source PR skips the backend and the smoke test. Never use workflow-level `paths`: a workflow that does not start leaves a required check pending forever, while a job skipped by its `if` reports as passed. Pushes and release PRs into `main` run everything, so anything a filter missed still stops the deploy. If `Detect changes` fails, the jobs run anyway. A new file outside `frontend/`, `backend/` or `contracts/` that a job reads belongs in that job's filter.
@@ -130,7 +130,7 @@ flowchart LR
   8. If step 6 fails, no earlier prod image exists to roll back to: set the compose path back to `docker-compose.prod.yml`, turn autodeploy on, and redeploy in Dokploy. If the deploy already replaced the containers, the site stays down for the 8 to 11 minute server build.
   9. After a clean week: delete `docker-compose.prod.yml`, remove it from the compose check in the **Image smoke test** job, and update this document.
 
-> **After a deploy, open tabs offer the new version** with a "Dostupna je nova verzija Disscounta." toast and an Osvježi button, instead of needing a hard refresh. A tab that asks for a chunk the new build no longer has reloads itself once, and on images built in CI (`dev`) `deploymentId` turns a navigation from an older build into a full page load. See [`PWA.md`](PWA.md#5-offline-reads-caching-and-persistence). A hard refresh (Ctrl/Cmd+Shift+R) is still the quick way to skip the prompt.
+> **After a deploy, open tabs offer the new version** with a "Dostupna je nova verzija aplikacije PingAI." toast and an Osvježi button, instead of needing a hard refresh. A tab that asks for a chunk the new build no longer has reloads itself once, and on images built in CI (`dev`) `deploymentId` turns a navigation from an older build into a full page load. See [`PWA.md`](PWA.md#5-offline-reads-caching-and-persistence). A hard refresh (Ctrl/Cmd+Shift+R) is still the quick way to skip the prompt.
 
 ---
 

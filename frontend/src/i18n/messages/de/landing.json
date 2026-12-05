@@ -46,7 +46,7 @@
     }
   },
   "stats": {
-    "heading": "Disscount in Zahlen",
+    "heading": "PingAI in Zahlen",
     "chains": {
       "value": "25+",
       "label": "Händler"
@@ -102,7 +102,7 @@
       },
       "offline": {
         "title": "Auch ohne Internet",
-        "description": "Installiere Disscount als App: Listen und Produkte gibt es auch offline."
+        "description": "Installiere PingAI als App: Listen und Produkte gibt es auch offline."
       },
       "map": {
         "title": "Karte der Märkte",
@@ -112,7 +112,7 @@
   },
   "priceHistory": {
     "title": "Ist ein Rabatt wirklich einer?",
-    "description": "Manche „Rabatte“ setzen den Preis nur auf den alten Stand zurück. Disscount merkt sich den Preisverlauf: Du siehst genau, was ein Produkt letzte Woche oder letzten Monat gekostet hat, und ob sich das Warten lohnt.",
+    "description": "Manche „Rabatte“ setzen den Preis nur auf den alten Stand zurück. PingAI merkt sich den Preisverlauf: Du siehst genau, was ein Produkt letzte Woche oder letzten Monat gekostet hat, und ob sich das Warten lohnt.",
     "checks": {
       "chart": "Preiskurve für jedes Produkt, nach Händler",
       "realDiscount": "Du siehst sofort, ob der Rabatt echt oder aufgeblasen ist",
@@ -127,8 +127,8 @@
     "viewPrices": "Preise ansehen: {chain}"
   },
   "pwa": {
-    "screenshotPhoneAlt": "Disscount-App auf dem Handy",
-    "screenshotDesktopAlt": "Disscount-App auf dem Computer",
+    "screenshotPhoneAlt": "PingAI-App auf dem Handy",
+    "screenshotDesktopAlt": "PingAI-App auf dem Computer",
     "title": "Eine App, die auch ohne Internet funktioniert",
     "perks": {
       "offline": {
@@ -143,7 +143,7 @@
   },
   "pricing": {
     "title": "Was kostet das? Nichts.",
-    "subtitle": "Disscount ist kostenlos und bleibt es auch. Diesmal geht die Rechnung zu deinen Gunsten.",
+    "subtitle": "PingAI ist kostenlos und bleibt es auch. Diesmal geht die Rechnung zu deinen Gunsten.",
     "freeSubtitle": "Kassenbon · Gratis-Tarif",
     "premiumSubtitle": "Kassenbon · Premium-Tarif",
     "freePrice": "0,00",
@@ -165,19 +165,19 @@
   },
   "faq": {
     "title": "Häufige Fragen",
-    "subtitle": "Alles, was du vor dem ersten Einkauf mit Disscount wissen willst.",
+    "subtitle": "Alles, was du vor dem ersten Einkauf mit PingAI wissen willst.",
     "items": {
       "source": {
-        "question": "Woher hat Disscount die Preise?",
-        "answer": "Seit dem 15. Mai 2025 müssen Händler in Kroatien ihre Preise gesetzlich veröffentlichen. Disscount bezieht sie über das offene Projekt Cijene API, das täglich die offiziellen Preislisten der Händler sammelt."
+        "question": "Woher hat PingAI die Preise?",
+        "answer": "Seit dem 15. Mai 2025 müssen Händler in Kroatien ihre Preise gesetzlich veröffentlichen. PingAI bezieht sie über das offene Projekt Cijene API, das täglich die offiziellen Preislisten der Händler sammelt."
       },
       "free": {
-        "question": "Ist Disscount wirklich kostenlos?",
+        "question": "Ist PingAI wirklich kostenlos?",
         "answer": "Ja. Produktsuche, Preisvergleich, Preisverlauf und Einkaufslisten sind kostenlos und bleiben es."
       },
       "stores": {
         "question": "Welche Händler kann ich vergleichen?",
-        "answer": "Disscount deckt 25+ Händler in ganz Kroatien ab, darunter Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin und dm."
+        "answer": "PingAI deckt 25+ Händler in ganz Kroatien ab, darunter Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin und dm."
       },
       "account": {
         "question": "Brauche ich ein Konto?",
@@ -185,11 +185,11 @@
       },
       "barcode": {
         "question": "Wie scanne ich einen Barcode?",
-        "answer": "Tippe auf „Barcode scannen“, erlaube den Zugriff auf die Kamera und halte sie auf den Barcode am Produkt. Disscount öffnet sofort das Produkt mit den Preisen bei allen Händlern."
+        "answer": "Tippe auf „Barcode scannen“, erlaube den Zugriff auf die Kamera und halte sie auf den Barcode am Produkt. PingAI öffnet sofort das Produkt mit den Preisen bei allen Händlern."
       },
       "offline": {
         "question": "Funktioniert die App ohne Internet?",
-        "answer": "Ja. Installiere Disscount auf Handy oder Computer, dann funktionieren gespeicherte Listen und angesehene Produkte auch ohne Internet. Änderungen werden gespeichert, sobald du wieder online bist."
+        "answer": "Ja. Installiere PingAI auf Handy oder Computer, dann funktionieren gespeicherte Listen und angesehene Produkte auch ohne Internet. Änderungen werden gespeichert, sobald du wieder online bist."
       }
     }
   },

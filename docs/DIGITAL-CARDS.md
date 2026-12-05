@@ -1,4 +1,4 @@
-# Disscount: Digital Cards (Kartice)
+# PingAI: Digital Cards (Kartice)
 
 A reference for how the digital wallet works: how a card is created, stored, shown at the till, kept offline, and deleted. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 

@@ -52,7 +52,7 @@
   "oauthError": {
     "emailNotFound": "Dein Facebook-Konto hat keine E-Mail-Adresse geteilt. Melde dich mit deiner E-Mail-Adresse an oder nutze ein Facebook-Konto mit E-Mail-Adresse.",
     "emailMismatch": "Dieses Konto nutzt eine andere E-Mail-Adresse. Du kannst nur Konten mit derselben Adresse verknüpfen.",
-    "alreadyLinked": "Dieses Konto ist schon mit einem anderen Disscount-Konto verknüpft.",
+    "alreadyLinked": "Dieses Konto ist schon mit einem anderen PingAI-Konto verknüpft.",
     "notLinked": "Diese Anmeldung können wir nicht selbst mit deinem Konto verknüpfen. Melde dich wie gewohnt an und verknüpfe sie dann in den Sicherheitseinstellungen.",
     "restart": "Die Anmeldung ist abgelaufen oder wurde abgebrochen. Versuche es erneut.",
     "default": "Die Anmeldung hat nicht geklappt. Versuch es noch mal."
@@ -77,7 +77,7 @@
       "fullName": "Name",
       "fullNamePlaceholder": "Dein Name",
       "subject": "Betreff",
-      "subjectPlaceholder": "z. B. Frage zu Disscount",
+      "subjectPlaceholder": "z. B. Frage zu PingAI",
       "message": "Nachricht",
       "messagePlaceholder": "Schreib uns, wie wir dir helfen können",
       "charactersLeft": "{count, plural, one {# Zeichen übrig} other {# Zeichen übrig}}"
@@ -90,13 +90,13 @@
       "reset": "Zurücksetzen",
       "sent": "Nachricht gesendet. Danke, dass du dich gemeldet hast!",
       "sentWithEmail": "Nachricht gesendet. Danke, dass du dich gemeldet hast! Falls nötig, antworten wir dir an diese Adresse.",
-      "sourceAvailable": "Disscount ist source-available. <link>Projekt auf GitHub ansehen</link>."
+      "sourceAvailable": "PingAI ist source-available. <link>Projekt auf GitHub ansehen</link>."
     }
   },
   "donation": {
-    "title": "Disscount unterstützen",
-    "intro": "Disscount ist kostenlos und bleibt es auch. Wenn dir die App das Einkaufen leichter macht, freuen wir uns über jede Unterstützung.",
-    "usage": "Alles fließt in Betrieb und Weiterentwicklung von Disscount.",
+    "title": "PingAI unterstützen",
+    "intro": "PingAI ist kostenlos und bleibt es auch. Wenn dir die App das Einkaufen leichter macht, freuen wir uns über jede Unterstützung.",
+    "usage": "Alles fließt in Betrieb und Weiterentwicklung von PingAI.",
     "kofi": "Auf Ko-fi unterstützen"
   },
   "forgotPassword": {
@@ -130,16 +130,16 @@
   "install": {
     "actionDesktop": "App installieren",
     "actionMobile": "Zum Startbildschirm hinzufügen",
-    "pitchDesktop": "Installiere Disscount für schnelleren Zugriff.",
-    "pitchMobile": "Füge Disscount zum Startbildschirm hinzu für schnelleren Zugriff.",
+    "pitchDesktop": "Installiere PingAI für schnelleren Zugriff.",
+    "pitchMobile": "Füge PingAI zum Startbildschirm hinzu für schnelleren Zugriff.",
     "close": "Schließen",
     "unsupportedTitle": "Dieser Browser unterstützt keine Installation",
-    "unsupportedText": "Öffne Disscount in einem anderen Browser, z. B. Google Chrome, um die App auf deinem Gerät zu installieren.",
+    "unsupportedText": "Öffne PingAI in einem anderen Browser, z. B. Google Chrome, um die App auf deinem Gerät zu installieren.",
     "perkTitle": "Als App installieren",
-    "perkDesktop": "Kein App Store nötig: Installiere Disscount direkt aus dem Browser.",
-    "perkMobile": "Kein App Store nötig: Füge Disscount direkt aus dem Browser zum Startbildschirm hinzu.",
-    "sheetDescriptionDesktop": "Installiere Disscount in wenigen Schritten auf deinem Computer.",
-    "sheetDescriptionMobile": "Füge Disscount in wenigen Schritten zum Startbildschirm hinzu.",
+    "perkDesktop": "Kein App Store nötig: Installiere PingAI direkt aus dem Browser.",
+    "perkMobile": "Kein App Store nötig: Füge PingAI direkt aus dem Browser zum Startbildschirm hinzu.",
+    "sheetDescriptionDesktop": "Installiere PingAI in wenigen Schritten auf deinem Computer.",
+    "sheetDescriptionMobile": "Füge PingAI in wenigen Schritten zum Startbildschirm hinzu.",
     "steps": {
       "iosMenu": "Tippe neben der Adressleiste auf <ellipsis></ellipsis>, dann auf <share></share> <b>Teilen</b>. Bei älteren iPhones ist <b>Teilen</b> direkt in der Symbolleiste.",
       "iosAdd": "Scrolle im Menü nach unten und wähle <plus></plus> <b>Zum Home-Bildschirm</b>.",
@@ -154,7 +154,7 @@
     }
   },
   "appUpdate": {
-    "message": "Eine neue Version von Disscount ist da.",
+    "message": "Eine neue Version von PingAI ist da.",
     "reload": "Neu laden"
   },
   "validation": {

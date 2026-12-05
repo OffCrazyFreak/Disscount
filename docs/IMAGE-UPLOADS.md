@@ -1,4 +1,4 @@
-# Disscount: Image Uploads
+# PingAI: Image Uploads
 
 How every photo a user or admin uploads is shrunk, cleaned and checked, in the browser and again on the server.
 

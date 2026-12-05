@@ -116,7 +116,7 @@
   "shareText": {
     "created": "📅 Erstellt: {date}",
     "updated": "🔄 Aktualisiert: {date}",
-    "footerCreatedWith": "✨ *Liste erstellt mit Disscount*",
+    "footerCreatedWith": "✨ *Liste erstellt mit PingAI*",
     "footerCompare": "💰 Vergleiche Preise und spare!",
     "footerTry": "🌐 Probier es kostenlos aus: disscount.me"
   },

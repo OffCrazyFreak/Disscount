@@ -1,4 +1,4 @@
-# Disscount: Client State Persistence Guide
+# PingAI: Client State Persistence Guide
 
 A complete reference for how the app remembers what the user was doing, so a reload, a shared link, or a closed modal never loses their place. Written to be understandable even if you're new to this. Keep it up to date as inputs and forms change.
 

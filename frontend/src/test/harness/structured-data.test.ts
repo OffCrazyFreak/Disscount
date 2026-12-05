@@ -96,7 +96,7 @@ describe("structured data", () => {
 
     expect(structuredDataProblems(element.props.data)).toEqual([]);
     expect(website).toMatchObject({
-      name: "Disscount",
+      name: "PingAI",
       alternateName: "disscount.me",
     });
     expect(JSON.stringify(graph)).not.toMatch(/"Discount"/);

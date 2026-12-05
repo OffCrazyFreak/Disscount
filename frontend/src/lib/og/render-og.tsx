@@ -137,7 +137,7 @@ function OgImage({ headline, cta }: IOgCopy) {
             lineHeight: 1,
           }}
         >
-          disscount
+          PingAI
         </span>
       </div>
 

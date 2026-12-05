@@ -52,7 +52,7 @@
   "oauthError": {
     "emailNotFound": "Tvoj Facebook račun nije podijelio email adresu. Prijavi se emailom ili Facebook računom koji ima email.",
     "emailMismatch": "Taj račun koristi drugu email adresu. Povezati možeš samo račune s istom adresom.",
-    "alreadyLinked": "Taj račun je već povezan s drugim Disscount računom.",
+    "alreadyLinked": "Taj račun je već povezan s drugim PingAI računom.",
     "notLinked": "Ovu prijavu ne možemo sami povezati s tvojim računom. Prijavi se kao inače pa je poveži u postavkama sigurnosti.",
     "restart": "Prijava je istekla ili je prekinuta. Pokušaj ponovno.",
     "default": "Prijava nije uspjela. Pokušaj ponovno."
@@ -77,7 +77,7 @@
       "fullName": "Ime i prezime",
       "fullNamePlaceholder": "Tvoje ime",
       "subject": "Naslov",
-      "subjectPlaceholder": "Npr. Pitanje o Disscountu",
+      "subjectPlaceholder": "Npr. Pitanje o aplikaciji PingAI",
       "message": "Poruka",
       "messagePlaceholder": "Napiši nam kako ti možemo pomoći",
       "charactersLeft": "{count, plural, one {# znak preostao} few {# znaka preostala} other {# znakova preostalo}}"
@@ -90,13 +90,13 @@
       "reset": "Resetiraj",
       "sent": "Poruka je poslana. Hvala na javljanju!",
       "sentWithEmail": "Poruka je poslana. Hvala na javljanju! Ako treba, javit ćemo ti se na taj email.",
-      "sourceAvailable": "Disscount je source-available. <link>Pogledaj projekt na GitHubu</link>."
+      "sourceAvailable": "PingAI je source-available. <link>Pogledaj projekt na GitHubu</link>."
     }
   },
   "donation": {
-    "title": "Podrži Disscount",
-    "intro": "Disscount je besplatan i takav ostaje. Ako ti olakšava kupnju, svaka podrška puno nam znači.",
-    "usage": "Sve ide u održavanje i razvoj Disscounta.",
+    "title": "Podrži PingAI",
+    "intro": "PingAI je besplatan i takav ostaje. Ako ti olakšava kupnju, svaka podrška puno nam znači.",
+    "usage": "Sve ide u održavanje i razvoj aplikacije PingAI.",
     "kofi": "Podrži na Ko-fi"
   },
   "forgotPassword": {
@@ -130,16 +130,16 @@
   "install": {
     "actionDesktop": "Instaliraj aplikaciju",
     "actionMobile": "Dodaj na početni zaslon",
-    "pitchDesktop": "Instaliraj Disscount za brži pristup.",
-    "pitchMobile": "Dodaj Disscount na početni zaslon za brži pristup.",
+    "pitchDesktop": "Instaliraj PingAI za brži pristup.",
+    "pitchMobile": "Dodaj PingAI na početni zaslon za brži pristup.",
     "close": "Zatvori",
     "unsupportedTitle": "Ovaj preglednik ne podržava instalaciju",
-    "unsupportedText": "Otvori Disscount u drugom pregledniku, npr. Google Chromeu, da ga dodaš na uređaj.",
+    "unsupportedText": "Otvori PingAI u drugom pregledniku, npr. Google Chromeu, da ga dodaš na uređaj.",
     "perkTitle": "Instaliraj kao aplikaciju",
-    "perkDesktop": "Bez preuzimanja iz trgovine aplikacija: instaliraj Disscount izravno iz preglednika.",
-    "perkMobile": "Bez preuzimanja iz trgovine aplikacija: dodaj Disscount na početni zaslon izravno iz preglednika.",
-    "sheetDescriptionDesktop": "Instaliraj Disscount na računalo u nekoliko koraka.",
-    "sheetDescriptionMobile": "Dodaj Disscount na početni zaslon u nekoliko koraka.",
+    "perkDesktop": "Bez preuzimanja iz trgovine aplikacija: instaliraj PingAI izravno iz preglednika.",
+    "perkMobile": "Bez preuzimanja iz trgovine aplikacija: dodaj PingAI na početni zaslon izravno iz preglednika.",
+    "sheetDescriptionDesktop": "Instaliraj PingAI na računalo u nekoliko koraka.",
+    "sheetDescriptionMobile": "Dodaj PingAI na početni zaslon u nekoliko koraka.",
     "steps": {
       "iosMenu": "Dodirni <ellipsis></ellipsis> pored adresne trake, pa <share></share> <b>Podijeli</b>. Na starijim iPhoneima <b>Podijeli</b> je odmah u alatnoj traci.",
       "iosAdd": "Klizi prema dolje kroz izbornik i odaberi <plus></plus> <b>Dodaj na početni zaslon</b>.",
@@ -154,7 +154,7 @@
     }
   },
   "appUpdate": {
-    "message": "Dostupna je nova verzija Disscounta.",
+    "message": "Dostupna je nova verzija aplikacije PingAI.",
     "reload": "Osvježi"
   },
   "validation": {

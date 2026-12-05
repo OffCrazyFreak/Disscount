@@ -116,7 +116,7 @@
   "shareText": {
     "created": "📅 Stvoreno: {date}",
     "updated": "🔄 Ažurirano: {date}",
-    "footerCreatedWith": "✨ *Popis stvoren pomoću Disscounta*",
+    "footerCreatedWith": "✨ *Popis stvoren u aplikaciji PingAI*",
     "footerCompare": "💰 Usporedi cijene i uštedi!",
     "footerTry": "🌐 Isprobaj besplatno na disscount.me"
   },

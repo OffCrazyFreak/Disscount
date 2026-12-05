@@ -1,4 +1,4 @@
-# Disscount: Spring Backend Guide
+# PingAI: Spring Backend Guide
 
 A reference for how the Spring Boot backend is laid out and which rules hold it together, written for someone new to Spring. It covers the package layout, the rules between packages, transactions, security, soft delete, errors and tests. Feature behaviour (cards, lists, photos) lives in each feature's own doc; this file is about the frame they share.
 

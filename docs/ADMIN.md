@@ -1,4 +1,4 @@
-# Disscount: Admin dashboard
+# PingAI: Admin dashboard
 
 A reference for the admin dashboard (`/dashboard`) and the `/api/admin/**` endpoints behind it: who can open it, what each tab does, which tables it reads and writes, and where the security boundary really is. Written for someone still learning the codebase.
 

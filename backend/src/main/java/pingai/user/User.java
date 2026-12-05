@@ -47,7 +47,7 @@ public class User {
     @Column(name = "feedback_contact_enabled_at")
     private LocalDateTime feedbackContactEnabledAt;
 
-    // How the user first heard about Disscount; null until they answer in the profile modal.
+    // How the user first heard about PingAI; null until they answer in the profile modal.
     @Enumerated(EnumType.STRING)
     @Column(name = "acquisition_channel")
     private AcquisitionChannel acquisitionChannel;

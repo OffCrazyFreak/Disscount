@@ -46,7 +46,7 @@ export function productMetadata({
     : null;
 
   return {
-    // The layout template would prepend "Disscount - " to a product name.
+    // The layout template would prepend "PingAI - " to a product name.
     title: { absolute: title },
     description,
     // No hreflang: only the Croatian page is indexed, and Google ignores a set whose other members are noindex.
@@ -54,7 +54,7 @@ export function productMetadata({
     openGraph: {
       type: "website",
       locale: OPEN_GRAPH_LOCALES[locale],
-      siteName: "Disscount",
+      siteName: "PingAI",
       url,
       title,
       description,

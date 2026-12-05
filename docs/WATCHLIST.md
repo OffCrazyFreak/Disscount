@@ -1,4 +1,4 @@
-# Disscount: Watchlist and price alerts
+# PingAI: Watchlist and price alerts
 
 A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): how a user follows a product, how the app decides a watched product is cheap, where that shows up, and what the backend does and does not do. Written for someone still learning the codebase.
 

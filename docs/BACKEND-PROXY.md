@@ -1,4 +1,4 @@
-# Disscount: Backend Proxy
+# PingAI: Backend Proxy
 
 How the browser reaches the Spring backend: every `/api/*` call that belongs to Spring goes to one Next.js route handler, which checks the request, signs a short backend JWT on the server for the session the cookie names, and forwards the call to Spring over the Docker network. The browser never holds a backend token. Written for someone new to the code; keep it up to date as the proxy changes. The design and its history live in issue #430 (token proxy).
 

@@ -1,6 +1,6 @@
-# Contributing to Disscount
+# Contributing to PingAI
 
-Thanks for your interest in improving Disscount! Contributions of every kind are
+Thanks for your interest in improving PingAI! Contributions of every kind are
 welcome: bug reports, feature ideas, documentation fixes, and code.
 
 By participating, you agree to abide by our
@@ -70,4 +70,4 @@ come back here for the contribution workflow.
   why a suggestion does not apply.
 - Please stay responsive to review comments. Small follow-ups are normal.
 
-Thank you for helping improve Disscount. Every contribution counts!
+Thank you for helping improve PingAI. Every contribution counts!

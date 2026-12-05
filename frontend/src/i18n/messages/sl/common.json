@@ -52,7 +52,7 @@
   "oauthError": {
     "emailNotFound": "Facebook ni posredoval tvojega e-naslova. Prijavi se z e-naslovom ali z računom Facebook, ki ima e-naslov.",
     "emailMismatch": "Ta račun uporablja drug e-naslov. Povežeš lahko le račune z istim naslovom.",
-    "alreadyLinked": "Ta račun je že povezan z drugim računom Disscount.",
+    "alreadyLinked": "Ta račun je že povezan z drugim računom PingAI.",
     "notLinked": "Te prijave ne moremo samodejno povezati s tvojim računom. Prijavi se kot običajno in jo poveži v varnostnih nastavitvah.",
     "restart": "Prijava je potekla ali je bila prekinjena. Poskusi znova.",
     "default": "Prijava ni uspela. Poskusi znova."
@@ -77,7 +77,7 @@
       "fullName": "Ime in priimek",
       "fullNamePlaceholder": "Tvoje ime",
       "subject": "Zadeva",
-      "subjectPlaceholder": "Npr. Vprašanje o Disscountu",
+      "subjectPlaceholder": "Npr. Vprašanje o aplikaciji PingAI",
       "message": "Sporočilo",
       "messagePlaceholder": "Napiši nam, kako ti lahko pomagamo",
       "charactersLeft": "{count, plural, one {Še # znak} two {Še # znaka} few {Še # znaki} other {Še # znakov}}"
@@ -90,13 +90,13 @@
       "reset": "Ponastavi",
       "sent": "Sporočilo je poslano. Hvala za sporočilo!",
       "sentWithEmail": "Sporočilo je poslano. Hvala za sporočilo! Če bo treba, se ti oglasimo na ta e-naslov.",
-      "sourceAvailable": "Disscount je source-available. <link>Oglej si projekt na GitHubu</link>."
+      "sourceAvailable": "PingAI je source-available. <link>Oglej si projekt na GitHubu</link>."
     }
   },
   "donation": {
-    "title": "Podpri Disscount",
-    "intro": "Disscount je brezplačen in tak ostaja. Če ti olajša nakupovanje, nam vsaka podpora veliko pomeni.",
-    "usage": "Vse gre v vzdrževanje in razvoj Disscounta.",
+    "title": "Podpri PingAI",
+    "intro": "PingAI je brezplačen in tak ostaja. Če ti olajša nakupovanje, nam vsaka podpora veliko pomeni.",
+    "usage": "Vse gre v vzdrževanje in razvoj aplikacije PingAI.",
     "kofi": "Podpri na Ko-fi"
   },
   "forgotPassword": {
@@ -130,16 +130,16 @@
   "install": {
     "actionDesktop": "Namesti aplikacijo",
     "actionMobile": "Dodaj na začetni zaslon",
-    "pitchDesktop": "Namesti Disscount za hitrejši dostop.",
-    "pitchMobile": "Dodaj Disscount na začetni zaslon za hitrejši dostop.",
+    "pitchDesktop": "Namesti PingAI za hitrejši dostop.",
+    "pitchMobile": "Dodaj PingAI na začetni zaslon za hitrejši dostop.",
     "close": "Zapri",
     "unsupportedTitle": "Ta brskalnik ne podpira namestitve",
-    "unsupportedText": "Odpri Disscount v drugem brskalniku, npr. v Google Chromu, da ga dodaš na napravo.",
+    "unsupportedText": "Odpri PingAI v drugem brskalniku, npr. v Google Chromu, da ga dodaš na napravo.",
     "perkTitle": "Namesti kot aplikacijo",
-    "perkDesktop": "Brez prenosa iz trgovine z aplikacijami: namesti Disscount neposredno iz brskalnika.",
-    "perkMobile": "Brez prenosa iz trgovine z aplikacijami: dodaj Disscount na začetni zaslon neposredno iz brskalnika.",
-    "sheetDescriptionDesktop": "Namesti Disscount na računalnik v nekaj korakih.",
-    "sheetDescriptionMobile": "Dodaj Disscount na začetni zaslon v nekaj korakih.",
+    "perkDesktop": "Brez prenosa iz trgovine z aplikacijami: namesti PingAI neposredno iz brskalnika.",
+    "perkMobile": "Brez prenosa iz trgovine z aplikacijami: dodaj PingAI na začetni zaslon neposredno iz brskalnika.",
+    "sheetDescriptionDesktop": "Namesti PingAI na računalnik v nekaj korakih.",
+    "sheetDescriptionMobile": "Dodaj PingAI na začetni zaslon v nekaj korakih.",
     "steps": {
       "iosMenu": "Dotakni se <ellipsis></ellipsis> ob naslovni vrstici, nato <share></share> <b>Deli</b>. Na starejših iPhonih je <b>Deli</b> takoj v orodni vrstici.",
       "iosAdd": "Podrsaj navzdol po meniju in izberi <plus></plus> <b>Dodaj na začetni zaslon</b>.",
@@ -154,7 +154,7 @@
     }
   },
   "appUpdate": {
-    "message": "Na voljo je nova različica Disscounta.",
+    "message": "Na voljo je nova različica aplikacije PingAI.",
     "reload": "Osveži"
   },
   "validation": {

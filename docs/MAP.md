@@ -1,4 +1,4 @@
-# Disscount: Stores Map
+# PingAI: Stores Map
 
 How `/map` finds, places and shows every store, where the coordinates come from, and what is deliberately left for later.
 

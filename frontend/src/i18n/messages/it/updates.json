@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Novità",
-    "description": "Gli ultimi aggiornamenti e le novità su Disscount.",
+    "description": "Gli ultimi aggiornamenti e le novità su PingAI.",
     "detailFallbackDescription": "Dettagli del post."
   },
-  "author": "Il team di Disscount",
+  "author": "Il team di PingAI",
   "separator": "·",
   "searchPlaceholder": "Cerca nelle novità",
   "heading": "Novità ({count})",
@@ -14,10 +14,10 @@
   "backToList": "Torna alle novità",
   "posts": {
     "disscount-launch": {
-      "title": "Disscount parte! Grazie ai nostri beta tester",
-      "excerpt": "Invitiamo circa 200 persone della lista d'attesa a provare Disscount in anteprima.",
+      "title": "PingAI parte! Grazie ai nostri beta tester",
+      "excerpt": "Invitiamo circa 200 persone della lista d'attesa a provare PingAI in anteprima.",
       "body": {
-        "p1": "Il grande giorno è arrivato: Disscount parte ufficialmente! Per cominciare invitiamo circa 200 persone della nostra lista d'attesa a provare l'app e ad aiutarci a farla ancora migliore.",
+        "p1": "Il grande giorno è arrivato: PingAI parte ufficialmente! Per cominciare invitiamo circa 200 persone della nostra lista d'attesa a provare l'app e ad aiutarci a farla ancora migliore.",
         "p2": "Grazie per la pazienza e per averci sostenuto fin dal primo giorno. Questo è solo l'inizio e siamo felici di cominciare insieme a te."
       }
     },

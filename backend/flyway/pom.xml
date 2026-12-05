@@ -14,7 +14,7 @@
 	<groupId>pingai</groupId>
 	<artifactId>pingai-flyway</artifactId>
 	<version>1.0.0</version>
-	<name>Disscount Flyway job</name>
+	<name>PingAI Flyway job</name>
 	<licenses>
 		<license>
 			<name>Business Source License 1.1</name>

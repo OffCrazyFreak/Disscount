@@ -19,7 +19,7 @@ export async function generateMetadata(
         canonical: localizedUrl("/privacy-policy", DEFAULT_LOCALE),
       },
       title: "Pravila privatnosti",
-      description: "Kako Disscount prikuplja i koristi tvoje podatke.",
+      description: "Kako PingAI prikuplja i koristi tvoje podatke.",
     },
     parent,
   );
@@ -51,7 +51,7 @@ export default async function PrivacyPolicyPage() {
   return (
     <LegalPage
       title="Pravila privatnosti"
-      intro="Ova pravila objašnjavaju koje podatke Disscount prikuplja i kako ih koristi."
+      intro="Ova pravila objašnjavaju koje podatke PingAI prikuplja i kako ih koristi."
       lastUpdated="11. studenoga 2026."
     >
       <LegalSection heading="Koje podatke prikupljamo">

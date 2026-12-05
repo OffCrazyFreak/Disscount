@@ -1,4 +1,4 @@
-# Disscount: Products
+# PingAI: Products
 
 A reference for how product data reaches the app: where it comes from, how the product list and the product page are built, how prices, price history, the watchlist and shopping lists use it, and what works offline. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 
@@ -27,7 +27,7 @@ A reference for how product data reaches the app: where it comes from, how the p
 
 ## 2. Where product data comes from
 
-Disscount does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://disscount.me and this repository.
+PingAI does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://disscount.me and this repository.
 
 ```mermaid
 flowchart LR
@@ -132,7 +132,7 @@ Issue #230 (product page SEO) asked for real titles, server rendered data, sitem
 | Upstream unavailable | Generic `productDetail.meta.title`          | None                             | The page throws, so `error.tsx` renders with a 500. Google treats a 5xx as temporary and retries, where a 200 shell or a noindex could drop a real product from the index                                                                   |
 | Product missing      | `productDetail.notFound.title`              | `noindex, nofollow`              | The page calls `notFound()`                                                                                                                                                                                                                 |
 
-- The title is `absolute`, because the layout template would otherwise prefix "Disscount - " to a product name.
+- The title is `absolute`, because the layout template would otherwise prefix "PingAI - " to a product name.
 - Only the Croatian page is indexed. The translations repeat the Croatian product data around translated boilerplate, which Google treats as thin duplicates. For the same reason there is no hreflang set: Google ignores a set whose other members are noindex. `translatedProductRobots` keeps `follow` only on an indexable origin.
 - The canonical uses the EAN as upstream returns it (leading zeros stripped), so every spelling of a barcode lands on one URL.
 - `openGraph` and `twitter` replace the layout's whole objects in Next, so the page passes the parent's resolved images through when there is no product photo.

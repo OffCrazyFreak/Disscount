@@ -54,7 +54,7 @@ class OpenApiConfig {
                                         + "On plain-HTTP localhost it is better-auth.session_token.")))
                 // Relative, so the spec never names the internal backend host the Next.js proxy reaches it on.
                 .addServersItem(new Server().url("/").description("The web app's proxy"))
-                .info(new Info().title("Disscount API").version("1.0").description(DESCRIPTION));
+                .info(new Info().title("PingAI API").version("1.0").description(DESCRIPTION));
     }
 
     /** Per operation, because a global alternative would apply to every route and promise the header alone works. */

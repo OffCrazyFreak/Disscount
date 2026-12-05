@@ -17,7 +17,7 @@ async function buildGraph() {
       {
         "@type": "WebSite",
         "@id": `${baseUrl}/#website`,
-        name: "Disscount",
+        name: "PingAI",
         // The domain as people type it; "Discount" stays out, since that is a different, common word.
         alternateName: "disscount.me",
         url: `${baseUrl}/`,
@@ -36,7 +36,7 @@ async function buildGraph() {
       {
         "@type": "Organization",
         "@id": `${baseUrl}/#organization`,
-        name: "Disscount",
+        name: "PingAI",
         url: `${baseUrl}/`,
         logo: `${baseUrl}/brand/logo/cart/cart-rgb.svg`,
         sameAs: [
@@ -47,7 +47,7 @@ async function buildGraph() {
       {
         "@type": "SoftwareApplication",
         "@id": `${baseUrl}/#app`,
-        name: "Disscount",
+        name: "PingAI",
         applicationCategory: "ShoppingApplication",
         operatingSystem: "Web, Android, iOS",
         inLanguage: locale,

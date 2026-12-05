@@ -11,8 +11,8 @@
 	<groupId>pingai</groupId>
 	<artifactId>pingai</artifactId>
 	<version>1.0.0</version>
-	<name>Disscount</name>
-	<description>Disscount - Shopping made easy</description>
+	<name>PingAI</name>
+	<description>PingAI - Shopping made easy</description>
 	<licenses>
 		<license>
 			<name>Business Source License 1.1</name>

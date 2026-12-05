@@ -1,4 +1,4 @@
-# Disscount: Shopping Lists (Popisi za kupnju)
+# PingAI: Shopping Lists (Popisi za kupnju)
 
 A reference for how shopping lists work: how a list and its items are stored, how an added product merges into a row already there, how ticking works offline, how the list is priced, grouped by store and charted, and where it links out to the map. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 

@@ -1,6 +1,6 @@
-# Disscount: Product Images
+# PingAI: Product Images
 
-How Disscount shows product photos: where they come from, how they are stored and rendered, how they reach the page, who can change them, what breaks and how, and what has to be set up by hand. Written for someone new to the code, so the concepts are explained as they come up. Product data itself (names, prices) is in [PRODUCTS.md](PRODUCTS.md).
+How PingAI shows product photos: where they come from, how they are stored and rendered, how they reach the page, who can change them, what breaks and how, and what has to be set up by hand. Written for someone new to the code, so the concepts are explained as they come up. Product data itself (names, prices) is in [PRODUCTS.md](PRODUCTS.md).
 
 > **Mental model in one sentence:** every product (EAN) keeps a list of candidate photos from Open Food Facts and from users; one of them is the main photo, each is rendered from its untouched source into two WebP files on baked-in white (the full one in the photo's own shape, a small square) in the public photo folder on the server's disk, the browser loads those files straight from the image hostname, and the admin curates the list from the product page or from a popularity-ordered queue in the dashboard.
 

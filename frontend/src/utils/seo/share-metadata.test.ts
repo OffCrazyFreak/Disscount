@@ -23,14 +23,14 @@ describe("withSharePreview", () => {
 
     expect(metadata.title).toBe("Karta trgovina");
     expect(metadata.openGraph).toMatchObject({
-      title: "Disscount - Karta trgovina",
+      title: "PingAI - Karta trgovina",
       description: "Sve trgovine na karti.",
       url: "https://disscount.me/map",
       locale: "hr_HR",
       images: brandImage,
     });
     expect(metadata.twitter).toMatchObject({
-      title: "Disscount - Karta trgovina",
+      title: "PingAI - Karta trgovina",
       images: brandImage,
     });
   });

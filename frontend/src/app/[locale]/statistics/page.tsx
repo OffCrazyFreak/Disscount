@@ -25,7 +25,7 @@ export default async function StatisticsPage() {
         <div className="flex items-center justify-center space-x-4">
           <CartLogo className="size-20 text-primary" />
           <h1 className="text-3xl font-bold">
-            <span className="text-primary">Disscount</span> {t("page.title")}
+            <span className="text-primary">PingAI</span> {t("page.title")}
           </h1>
         </div>
 

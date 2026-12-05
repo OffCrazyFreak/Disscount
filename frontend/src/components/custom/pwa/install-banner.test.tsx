@@ -30,14 +30,12 @@ describe("InstallBanner", () => {
   it("stays hidden while the map holds it, and shows once the credits fold", async () => {
     renderWithProviders(<HeldBanner />);
 
-    expect(
-      screen.queryByText("Instaliraj Disscount za brži pristup."),
-    ).toBeNull();
+    expect(screen.queryByText("Instaliraj PingAI za brži pristup.")).toBeNull();
 
     act(() => releaseInstallBannerHold("map-credits"));
 
     expect(
-      await screen.findByText("Instaliraj Disscount za brži pristup."),
+      await screen.findByText("Instaliraj PingAI za brži pristup."),
     ).toBeInTheDocument();
   });
 });

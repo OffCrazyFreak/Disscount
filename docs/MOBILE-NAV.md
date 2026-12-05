@@ -1,4 +1,4 @@
-# Disscount: Mobile Navigation Guide
+# PingAI: Mobile Navigation Guide
 
 A complete reference for the mobile bottom navigation bar, its gestures, and the shared bottom-sheet shell it opens, written to be understandable even if you're new to this. Keep it up to date as the setup changes.
 

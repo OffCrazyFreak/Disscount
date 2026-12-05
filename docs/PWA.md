@@ -1,10 +1,10 @@
-# Disscount: Progressive Web App (PWA) Guide
+# PingAI: Progressive Web App (PWA) Guide
 
-A complete reference for how Disscount behaves as an installable, offline-capable Progressive Web App: how it installs, how it caches reads, how it queues writes made offline, and the native polish (status bar, splash screens, icons) that makes it feel like a real app. Written to be understandable even if you are new to PWAs. Keep it up to date as the setup changes.
+A complete reference for how PingAI behaves as an installable, offline-capable Progressive Web App: how it installs, how it caches reads, how it queues writes made offline, and the native polish (status bar, splash screens, icons) that makes it feel like a real app. Written to be understandable even if you are new to PWAs. Keep it up to date as the setup changes.
 
 _Last verified on branch `feat/pwa`, 2026-07-04: installable on Android/iOS, offline reads + writes working, manifest and service worker served correctly._
 
-> **Mental model in one sentence:** Disscount is a normal Next.js site plus two cooperating layers, a **Serwist service worker** that caches the app shell and public data (production only), and a **persisted React Query cache in IndexedDB** that holds your dynamic and private data offline and replays writes you make while offline.
+> **Mental model in one sentence:** PingAI is a normal Next.js site plus two cooperating layers, a **Serwist service worker** that caches the app shell and public data (production only), and a **persisted React Query cache in IndexedDB** that holds your dynamic and private data offline and replays writes you make while offline.
 
 ---
 
@@ -30,7 +30,7 @@ _Last verified on branch `feat/pwa`, 2026-07-04: installable on Android/iOS, off
 
 ## 2. The four layers of the PWA
 
-Disscount's PWA was built in stages, and it helps to keep the four layers separate in your head because they use different mechanisms and fail in different ways.
+PingAI's PWA was built in stages, and it helps to keep the four layers separate in your head because they use different mechanisms and fail in different ways.
 
 | Layer              | What it gives the user                                                                       | Mechanism                                                                                                     | Active in dev?                           |
 | ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -80,7 +80,7 @@ Everything is same-origin: the browser calls `/api/cijene/*` (Next.js route hand
 
 ### What it does
 
-Disscount ships a Web App Manifest and a registered service worker, which together let Android/desktop Chromium and iOS Safari install the app to the home screen as a standalone window, with app shortcuts, a themed splash, and the right icons.
+PingAI ships a Web App Manifest and a registered service worker, which together let Android/desktop Chromium and iOS Safari install the app to the home screen as a standalone window, with app shortcuts, a themed splash, and the right icons.
 
 ### The manifest (`src/app/manifest.ts`)
 
@@ -95,7 +95,7 @@ A Next.js dynamic manifest (a function returning `MetadataRoute.Manifest`) serve
 | `icons`            | 192 + 512 `any`, and 192 + 512 **maskable**    | maskable avoids the icon being shrunk onto Android's own white plate; see [Icon sizing](#icon-sizing)                |
 | `shortcuts`        | Skeniraj, then the qualifying `shortcutNavIds` | long-press the icon to scan a barcode or jump to Shopping lists / Loyalty cards; see [App shortcuts](#app-shortcuts) |
 | `screenshots`      | one `narrow` + one `wide` (each `label`ed)     | Chrome's richer, app-store-like install dialog                                                                       |
-| `share_target`     | GET to `/share-target`                         | registers Disscount in the system share sheet; the route handler funnels shared text/title/url into `/products?q=`   |
+| `share_target`     | GET to `/share-target`                         | registers PingAI in the system share sheet; the route handler funnels shared text/title/url into `/products?q=`      |
 | `launch_handler`   | `{ client_mode: "navigate-existing" }`         | reuse an open window instead of spawning a duplicate, **and** navigate it to the shortcut's url                      |
 
 Icons are generated from the happy-cart source (`public/brand/logo/cart/cart-rgb.svg`) by `scripts/generate-pwa-icons.mjs` (uses `sharp`), into `public/brand/icons` (plus the legacy `src/app/favicon.ico`). See `docs/BRAND.md` for the full asset map.
@@ -109,7 +109,7 @@ The two icon families run opposite ways on purpose:
 | App icons, apple-touch, favicon | green cart on **white**                   |
 | Shortcut tiles                  | white glyph on **full-bleed brand green** |
 
-**The app icon is a deliberate brand call, taken against the general guidance.** The advice for Android's adaptive background layer is to fill it with your primary colour, and the argument for it is real: a home screen is dense with saturated tiles, so a white plate reads as empty space with something small floating in it, and it fades against a light wallpaper. Disscount keeps the white plate anyway, because the happy cart is the brand and it reads as itself in green. Both were built and compared side by side before choosing. Do not "fix" this back to a green fill without asking.
+**The app icon is a deliberate brand call, taken against the general guidance.** The advice for Android's adaptive background layer is to fill it with your primary colour, and the argument for it is real: a home screen is dense with saturated tiles, so a white plate reads as empty space with something small floating in it, and it fades against a light wallpaper. PingAI keeps the white plate anyway, because the happy cart is the brand and it reads as itself in green. Both were built and compared side by side before choosing. Do not "fix" this back to a green fill without asking.
 
 The shortcut tiles do take the fill, because a shortcut has to read as its own destination rather than as the app, and because they are only ever seen against the dark long-press sheet.
 

@@ -62,7 +62,7 @@ class PublicApiDocsTest {
     void theApiDescriptionIsServedToAnyone() throws Exception {
         mvc.perform(get(API_DOCS))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("Disscount API"));
+                .andExpect(jsonPath("$.info.title").value("PingAI API"));
     }
 
     @Test

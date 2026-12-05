@@ -1,4 +1,4 @@
-# Project-scoped MCP servers for Disscount.
+# Project-scoped MCP servers for PingAI.
 
 [mcp_servers.context7]
 command = "npx"
