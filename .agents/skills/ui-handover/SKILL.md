@@ -1,6 +1,6 @@
 ---
 name: ui-handover
-description: Checks a Disscount UI change before handover, covering accessibility, every changed screen in the T3 preview, and PR and board screenshots. Use when a change alters anything rendered, before opening its PR or moving its card.
+description: Checks a PingAI UI change before handover, covering accessibility, every changed screen in the T3 preview, and PR and board screenshots. Use when a change alters anything rendered, before opening its PR or moving its card.
 ---
 
 # UI handover

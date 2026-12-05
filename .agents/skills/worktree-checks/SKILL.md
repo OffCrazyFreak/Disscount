@@ -1,6 +1,6 @@
 ---
 name: worktree-checks
-description: Sets up a Disscount git worktree to run the frontend and backend checks, the dev server, or a dependency change. Use when working in a linked worktree and a check, build, server or install is needed.
+description: Sets up a PingAI git worktree to run the frontend and backend checks, the dev server, or a dependency change. Use when working in a linked worktree and a check, build, server or install is needed.
 ---
 
 # Checks inside a worktree
