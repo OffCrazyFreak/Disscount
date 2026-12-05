@@ -72,8 +72,8 @@ Not checked:
 ## 6. Key files
 
 - `contracts/backend-api.json`: the generated contract.
-- `backend/src/test/java/disscount/contract/ApiContractTest.java`: checks and refreshes it.
-- `backend/src/test/java/disscount/support/ApiContract.java`: reads it for the wire format tests.
+- `backend/src/test/java/pingai/contract/ApiContractTest.java`: checks and refreshes it.
+- `backend/src/test/java/pingai/support/ApiContract.java`: reads it for the wire format tests.
 - `frontend/src/lib/api/schemas/backend-contract.test.ts`: the tables of mirrored schemas and enums.
 - `frontend/src/test/backend/api-contract.ts`: the comparison, with its own tests in `api-contract.test.ts`.
 - `frontend/src/test/backend/nullability-drift.ts`: the request and response nullability rules.

@@ -62,7 +62,7 @@ Step by step:
 
 ## 3. Data model
 
-Backend entities live in `backend/src/main/java/disscount/digitalcard/` and `.../storename/`. The tables are new names on purpose: the old `digital_card` table cannot merge into the new shape (see [§17](#17-gotchas--lessons-learned)).
+Backend entities live in `backend/src/main/java/pingai/digitalcard/` and `.../storename/`. The tables are new names on purpose: the old `digital_card` table cannot merge into the new shape (see [§17](#17-gotchas--lessons-learned)).
 
 ### `wallet_card` (entity `DigitalCard`)
 

@@ -236,7 +236,7 @@ Not covered by tests: durability of the disk stores across a power cut (the sync
 | `frontend/src/lib/og/product-share-image.ts`                | The card's versioned URL                                                                 |
 | `frontend/src/utils/browser/product-photo.ts`               | Upload preparation settings                                                              |
 
-`backend/...` is `backend/src/main/java/disscount/`.
+`backend/...` is `backend/src/main/java/pingai/`.
 
 ---
 

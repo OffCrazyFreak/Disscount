@@ -62,7 +62,7 @@ Step by step:
 
 ### Backend entities
 
-Entities live in `backend/src/main/java/disscount/shoppinglist/`. The tables come from the Flyway files in `backend/src/main/resources/db/migration`; Hibernate only validates them ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#103-backend-tables-and-flyway)).
+Entities live in `backend/src/main/java/pingai/shoppinglist/`. The tables come from the Flyway files in `backend/src/main/resources/db/migration`; Hibernate only validates them ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#103-backend-tables-and-flyway)).
 
 #### `shopping_list` (entity `ShoppingList`)
 
@@ -343,7 +343,7 @@ The whole `/shopping-lists` subtree is wrapped in `data-sentry-block` (`app/[loc
 
 ## 14. Key files
 
-Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shopping-lists/`, `detail/` means `features/shopping-lists/detail/` and `products/` means `features/products/`; the pages and the layout stay in `app/[locale]/(user)/shopping-lists/`. Backend paths are under `backend/src/main/java/disscount/`.
+Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shopping-lists/`, `detail/` means `features/shopping-lists/detail/` and `products/` means `features/products/`; the pages and the layout stay in `app/[locale]/(user)/shopping-lists/`. Backend paths are under `backend/src/main/java/pingai/`.
 
 | Path                                                                  | Role                                                                              |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

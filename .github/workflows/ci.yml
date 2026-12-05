@@ -319,7 +319,7 @@ jobs:
       - name: Stamp timestamps through Timestamps.nowUtc()
         run: |
           # -z reads each file whole, so a call split across lines is caught too.
-          if grep -rlzP --include='*.java' 'LocalDateTime\s*(\.\s*now\s*\(\s*\)|::\s*now)' src/main | grep -vx 'src/main/java/disscount/shared/Timestamps.java'; then
+          if grep -rlzP --include='*.java' 'LocalDateTime\s*(\.\s*now\s*\(\s*\)|::\s*now)' src/main | grep -vx 'src/main/java/pingai/shared/Timestamps.java'; then
             echo "::error::Use Timestamps.nowUtc() instead of LocalDateTime.now()"
             exit 1
           fi

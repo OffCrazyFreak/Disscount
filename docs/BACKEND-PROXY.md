@@ -137,18 +137,18 @@ The browser's query cache (`lib/api/query-client-defaults.ts`) reports every 5xx
 
 ## 7. Key files
 
-| Path (under `frontend/src/` unless noted)              | Role                                                                                                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/backend-proxy/request/backend-path.ts`            | `BACKEND_ROOTS` and the URL builder (the SSRF guard).                                                                                             |
-| `lib/backend-proxy/request/request-body.ts`            | `bodyLimit` per route and `readBodyWithin`, which counts streamed bytes.                                                                          |
-| `app/api/v3/api-docs/`, `app/api/swagger-ui/`          | The open, GET-only API docs routes.                                                                                                               |
-| `lib/backend-proxy/request/request-guards.ts`          | `isCsrfSafe`, `identityPin`, `decideIdentity`. Pure, so the jsdom test harness reuses them.                                                       |
-| `lib/backend-proxy/contract/proxy-contract.ts`         | The two header names and `session_changed`, shared by browser and server.                                                                         |
-| `lib/api/session-changed.ts`                           | Refetches the session on any 401, at most once per 30 seconds unless it is `session_changed`.                                                     |
-| `context/user-context.tsx`                             | `handleUserLogin` moves the pin before the profile load.                                                                                          |
-| `lib/auth/index.ts`                                    | jwt plugin: `disableSettingJwtHeader: true`, token life `BACKEND_TOKEN_TTL_MINUTES`, `disabledPaths: ["/token"]`, signing keys cached in process. |
-| `test/backend/backend-identity.ts`                     | `actingAs(request)` for jsdom tests: decides the account as the proxy would, from the pin and `serverSession`.                                    |
-| `backend/src/main/java/disscount/shared/ClientIp.java` | Trusts the forwarded IP headers the proxy passes verbatim.                                                                                        |
+| Path (under `frontend/src/` unless noted)           | Role                                                                                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/backend-proxy/request/backend-path.ts`         | `BACKEND_ROOTS` and the URL builder (the SSRF guard).                                                                                             |
+| `lib/backend-proxy/request/request-body.ts`         | `bodyLimit` per route and `readBodyWithin`, which counts streamed bytes.                                                                          |
+| `app/api/v3/api-docs/`, `app/api/swagger-ui/`       | The open, GET-only API docs routes.                                                                                                               |
+| `lib/backend-proxy/request/request-guards.ts`       | `isCsrfSafe`, `identityPin`, `decideIdentity`. Pure, so the jsdom test harness reuses them.                                                       |
+| `lib/backend-proxy/contract/proxy-contract.ts`      | The two header names and `session_changed`, shared by browser and server.                                                                         |
+| `lib/api/session-changed.ts`                        | Refetches the session on any 401, at most once per 30 seconds unless it is `session_changed`.                                                     |
+| `context/user-context.tsx`                          | `handleUserLogin` moves the pin before the profile load.                                                                                          |
+| `lib/auth/index.ts`                                 | jwt plugin: `disableSettingJwtHeader: true`, token life `BACKEND_TOKEN_TTL_MINUTES`, `disabledPaths: ["/token"]`, signing keys cached in process. |
+| `test/backend/backend-identity.ts`                  | `actingAs(request)` for jsdom tests: decides the account as the proxy would, from the pin and `serverSession`.                                    |
+| `backend/src/main/java/pingai/shared/ClientIp.java` | Trusts the forwarded IP headers the proxy passes verbatim.                                                                                        |
 
 ---
 

@@ -242,7 +242,7 @@ All copy is in the next-intl catalogs, in all five languages ([I18N.md](I18N.md)
 | `frontend/src/constants/price-history.ts`                                                                     | Periods, the archive start date, disabled periods                     |
 | `backend/.../productimage/catalog/`                                                                           | The daily catalogue import behind the sitemap's EAN list              |
 
-`backend/...` is `backend/src/main/java/disscount/`.
+`backend/...` is `backend/src/main/java/pingai/`.
 
 ---
 

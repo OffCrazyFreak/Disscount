@@ -12,7 +12,7 @@ The layout and its rules come from #429 (Spring backend restructure), built in s
 
 | Thing        | Value                                                                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Source       | `backend/src/main/java/disscount/`                                                                                                                           |
+| Source       | `backend/src/main/java/pingai/`                                                                                                                              |
 | Framework    | Spring Boot 4.1 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                    |
 | Database     | PostgreSQL 17 in every environment, H2 in most tests                                                                                                         |
 | Schema       | The `app` schema; Flyway SQL files in `src/main/resources/db/migration`, run by the one-shot `flyway` job as the migrator; Hibernate only validates          |
