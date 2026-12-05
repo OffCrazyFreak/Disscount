@@ -34,7 +34,7 @@ export default function HeroSection() {
           <HeroCart />
 
           <p className="text-5xl sm:text-7xl text-primary font-saira-stencil-semibold text-pretty">
-            PingAI
+            pingai
           </p>
 
           <h1 className="text-2xl sm:text-3xl font-bold text-pretty max-w-2xl mx-auto">

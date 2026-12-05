@@ -42,7 +42,7 @@ export default function EmailLayout({
 
           <Container className="mx-auto my-8 max-w-xl rounded-lg border border-solid border-gray-200 bg-white p-8">
             <Text className="m-0 mb-6 text-2xl font-bold text-brand">
-              PingAI
+              pingai
             </Text>
 
             {children}

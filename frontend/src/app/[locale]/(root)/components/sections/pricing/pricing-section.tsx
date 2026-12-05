@@ -24,7 +24,7 @@ export default function PricingSection() {
         className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto items-start"
       >
         <PricingReceipt
-          name="PingAI"
+          name="pingai"
           subtitle={t("pricing.freeSubtitle")}
           rows={freePlanRowIds.map((id) => t(`pricing.freeRows.${id}`))}
           price={t("pricing.freePrice")}
@@ -32,7 +32,7 @@ export default function PricingSection() {
         />
 
         <PricingReceipt
-          name="PingAI premium"
+          name="pingai premium"
           subtitle={t("pricing.premiumSubtitle")}
           rows={proPlanRowIds.map((id) => t(`pricing.premiumRows.${id}`))}
           price={t("pricing.unknownPrice")}
