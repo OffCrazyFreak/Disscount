@@ -116,7 +116,7 @@ Big thanks to _[Cijene API](https://github.com/senko/cijene-api/)_ for providing
 
 If PingAI saves you money, you can support its hosting and further development on Ko-fi. PingAI stays free whether or not you choose to contribute.
 
-[![Podrži PingAI na Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/disscount)
+[![Podrži PingAI na Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/pingai)
 
 ## License [![BUSL 1.1][busl-shield]][busl]
 

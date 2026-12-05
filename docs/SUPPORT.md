@@ -8,7 +8,7 @@ Ko-fi is the only live payment destination today. GitHub Sponsors and public rec
 
 | Thing                 | Current value                                      |
 | --------------------- | -------------------------------------------------- |
-| Live payment platform | [Ko-fi](https://ko-fi.com/disscount)               |
+| Live payment platform | [Ko-fi](https://ko-fi.com/pingai)                  |
 | Modal URL             | `?modal=donate`                                    |
 | Public access         | Everyone, including signed-out visitors            |
 | Sidebar location      | `Pomoć i podrška`, after `Kontakt`                 |
@@ -79,7 +79,7 @@ Buy Me a Coffee is not linked because it charges a 5% platform fee per transacti
 
 ## 7. GitHub repository funding
 
-The repository already has `.github/FUNDING.yml` with `ko_fi: disscount`. GitHub reads that file from the default branch to provide a Sponsor button and funding destination on the repository.
+The repository already has `.github/FUNDING.yml` with `ko_fi: pingai`. GitHub reads that file from the default branch to provide a Sponsor button and funding destination on the repository.
 
 The commented `github: OffCrazyFreak` line stays disabled until the GitHub Sponsors profile is approved and public. Before enabling it, confirm that the project meets GitHub's current eligibility requirements, complete the profile and payout setup, then verify the repository setting under Settings, General, Features, Sponsorships. GitHub lists Croatia as a supported payout region. Personal-account sponsorships have no GitHub fee, while organization sponsorships can incur a fee. [GitHub Sponsors overview](https://docs.github.com/en/sponsors/getting-started-with-github-sponsors/about-github-sponsors), [Sponsor button setup](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository)
 
@@ -98,7 +98,7 @@ The modal's support icon is decorative and hidden from the accessibility tree. T
 - [ ] Close the modal with the close control, Escape, the overlay, and browser Back. Ko-fi is the only button, so there is no separate dismiss action to test.
 - [ ] Confirm closing keeps unrelated query parameters and the URL hash.
 - [ ] Use the keyboard to open and close the modal, then confirm focus returns to the original sidebar or footer control.
-- [ ] Confirm the Ko-fi control opens `https://ko-fi.com/disscount` in a separate tab.
+- [ ] Confirm the Ko-fi control opens `https://ko-fi.com/pingai` in a separate tab.
 - [ ] Confirm the footer icon announces itself as `Podrži PingAI`.
 - [ ] In GitHub, confirm the repository's Sponsor control leads to Ko-fi after the default branch is updated.
 

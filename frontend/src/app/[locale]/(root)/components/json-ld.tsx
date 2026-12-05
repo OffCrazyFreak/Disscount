@@ -40,8 +40,8 @@ async function buildGraph() {
         url: `${baseUrl}/`,
         logo: `${baseUrl}/brand/logo/cart/cart-rgb.svg`,
         sameAs: [
-          "https://x.com/disscountme",
-          "https://www.linkedin.com/company/disscountme",
+          "https://x.com/pingAIapp",
+          "https://www.linkedin.com/company/pingai-eu",
         ],
       },
       {
