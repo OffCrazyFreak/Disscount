@@ -43,7 +43,7 @@ interface IOutboxEntry {
 let store: ReturnType<typeof createStore> | undefined;
 
 function outboxStore() {
-  store ??= createStore("disscount-card-photo-outbox", "uploads");
+  store ??= createStore("pingai-card-photo-outbox", "uploads");
   return store;
 }
 

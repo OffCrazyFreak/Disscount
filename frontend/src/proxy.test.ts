@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import proxy from "@/proxy";
 import { LOCALE_COOKIE, LOCALES } from "@/i18n/locales";
 
-const ORIGIN = "https://disscount.me";
+const ORIGIN = "https://pingai.eu";
 
 function run(path: string, cookie?: string) {
   const headers = cookie ? { cookie } : undefined;

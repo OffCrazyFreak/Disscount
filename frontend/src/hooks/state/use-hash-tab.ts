@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 // replaceState fires no hashchange, so a tab switch announces itself.
-const HASH_TAB_CHANGE_EVENT = "disscount:hash-tab-change";
+const HASH_TAB_CHANGE_EVENT = "pingai:hash-tab-change";
 
 function readHash(): string {
   try {

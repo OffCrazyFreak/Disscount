@@ -1,4 +1,4 @@
-const REQUESTED_FLAG = "disscount-persist-storage-requested";
+const REQUESTED_FLAG = "pingai-persist-storage-requested";
 
 /** Asked once, after the first saved card, because a prompt before the user has anything to lose is noise. */
 export function requestPersistentStorage() {

@@ -13,7 +13,7 @@ const resend = new ResendProvider(
   serverEnv.EMAIL_FROM,
 );
 
-// Only `next dev` runs as development; dev.disscount.me and production run a production build.
+// Only `next dev` runs as development; dev.pingai.eu and production run a production build.
 const provider =
   process.env.NODE_ENV === "development"
     ? new TerminalFallbackProvider(resend)

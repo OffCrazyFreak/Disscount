@@ -1,1 +1,1 @@
-export const X_HANDLE = "@disscountme";
+export const X_HANDLE = "@pingAIapp";

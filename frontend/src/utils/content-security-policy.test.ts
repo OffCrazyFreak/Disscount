@@ -34,6 +34,7 @@ describe("buildContentSecurityPolicy", () => {
         "'self'",
         "data:",
         "blob:",
+        "https://*.pingai.eu",
         "https://*.disscount.me",
         "https://images.openfoodfacts.org",
         "https://*.googleusercontent.com",
@@ -41,6 +42,7 @@ describe("buildContentSecurityPolicy", () => {
       "font-src": ["'self'", "data:"],
       "connect-src": [
         "'self'",
+        "https://*.pingai.eu",
         "https://*.disscount.me",
         "https://images.openfoodfacts.org",
         "https://*.googleusercontent.com",

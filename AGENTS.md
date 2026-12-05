@@ -4,7 +4,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Project
 
-- Disscount is an open platform for planning grocery shopping in Croatia that aims to bring shoppers, store chains, loyalty providers and government bodies (DZS, Ministarstvo gospodarstva) together; `docs/README.md` indexes how each part works.
+- PingAI (formerly Disscount) is an open platform for planning grocery shopping in Croatia that aims to bring shoppers, store chains, loyalty providers and government bodies (DZS, Ministarstvo gospodarstva) together; `docs/README.md` indexes how each part works.
 - It is primarily focused on notifying users for soon to be thrown out food, reducing food waste and simultaneously increasing store profits.
 
 ## Commands and checks

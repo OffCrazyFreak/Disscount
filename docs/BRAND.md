@@ -1,12 +1,12 @@
-# Disscount: Brand & Logo Assets Guide
+# PingAI: Brand & Logo Assets Guide
 
-A complete reference for the Disscount brand image system: the happy-cart logo, its colour and format matrix, the favicon and PWA icons, the iOS splash screens, and the social-media kit. Written to be understandable even if you're new to this. Keep it up to date as the brand changes.
+A complete reference for the PingAI brand image system: the happy-cart logo, its colour and format matrix, the favicon and PWA icons, the iOS splash screens, and the social-media kit. Written to be understandable even if you're new to this. Keep it up to date as the brand changes.
 
 _Last verified end-to-end on 2026-07-21: all generators run clean, every raster carries an sRGB profile, app + docs point at the new paths._
 
 > **Mental model in one sentence:** every brand image in the app is **generated from three hand-drawn source files** by four small Node scripts, so the mark, its green, and its shape stay pixel-identical everywhere, and changing the cart once and re-running the scripts propagates the change to the favicon, the PWA icons, the splash screens, and the downloadable logo pack all at once.
 
-> **Usage & licensing:** this repository is **public**, so these files are visible to anyone, but the Disscount name and the happy-cart logo are **brand marks, not part of the code licence**. Do not reuse them to represent another product or to imply affiliation with or endorsement by Disscount. Referencing the project (for example linking to it, or writing about it) is fine.
+> **Usage & licensing:** this repository is **public**, so these files are visible to anyone, but the PingAI name and the happy-cart logo are **brand marks, not part of the code licence**. Do not reuse them to represent another product or to imply affiliation with or endorsement by PingAI. Referencing the project (for example linking to it, or writing about it) is fine.
 
 ---
 
@@ -78,7 +78,7 @@ Only three files are edited by hand. Everything else is output.
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `brand/logo/cart/cart-rgb.svg`          | The static cart, as stroked vector paths (the geometry)                                                           | `cart-source.mjs` -> icons, splash, JSON-LD logo                     |
 | `brand/logo/cart/cart-rgb-animated.svg` | The same cart with CSS-animated classes (`cart-body`, `cart-eyes`, `cart-wheel`); the animation timing lives here | `cart-frames.mjs` (paths extracted by regex) -> all animated exports |
-| `brand/logo/wordmark/wordmark-rgb.png`  | The "disscount" wordmark set in Saira Stencil, rasterized once (1938 x 331)                                       | `generate-logos.mjs`, `generate-ios-splash.mjs`                      |
+| `brand/logo/wordmark/wordmark-rgb.png`  | The old "disscount" wordmark in Saira Stencil (1938 x 331), kept until the new brand design replaces it           | `generate-logos.mjs`, `generate-ios-splash.mjs`                      |
 
 The brand green `#2ec50d` lives in one constant so the scripts don't have to parse the SVG: `GREEN` in `scripts/lib/brand.mjs`, alongside `GREEN_RGB` for the pixel-level helpers. If you ever change the green, change it in the SVG sources **and** that module, then regenerate.
 
@@ -192,7 +192,7 @@ The theme colour is set in `layout.tsx` `viewport.themeColor` as a light/dark pa
 
 **iOS splash screens** (`public/splash/`, 18 of them) are the branded image iOS shows while an installed app launches, instead of a white flash. iOS ignores the manifest for this and matches a `<link rel="apple-touch-startup-image">` per device by media query. The root layout's `appleWebApp.startupImage` (built in `constants/pwa/ios-startup-images.ts`) and the generator both read the **same** device list, `src/constants/ios-splash-screens.json`, so the tags and the files never drift. Each image is the cart plus the wordmark on white.
 
-**Android / Chrome splash** cannot take a custom image. Chrome composes it at runtime from the manifest's `background_color` (`#ffffff`, set to match the iOS screens) + the 512 icon + the app `name`, so it shows the cart + "Disscount" text on white. Parity with the iOS design stops there by platform design.
+**Android / Chrome splash** cannot take a custom image. Chrome composes it at runtime from the manifest's `background_color` (`#ffffff`, set to match the iOS screens) + the 512 icon + the app `name`, so it shows the cart + "PingAI" text on white. Parity with the iOS design stops there by platform design.
 
 ```mermaid
 flowchart LR

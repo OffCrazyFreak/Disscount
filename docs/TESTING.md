@@ -117,16 +117,16 @@ Manual checks and agents comparing screens use throwaway accounts on a local or 
 
 Creating an account, once per database:
 
-1. `POST <base-url>/api/account/register` with `{ "email", "password", "locale" }` and the headers `Content-Type: application/json`, `X-Disscount-Client: web` and `Origin: <base-url>`, so better-auth hashes the password itself (`/api/auth/sign-up/email` answers 404 over HTTP). The name becomes the part of the address before `@`, and the route allows 10 tries per 15 minutes per address. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account. Under a local `pnpm dev` without a Resend key, the link is printed in the terminal instead, and opening it verifies the account.
+1. `POST <base-url>/api/account/register` with `{ "email", "password", "locale" }` and the headers `Content-Type: application/json`, `X-Pingai-Client: web` and `Origin: <base-url>`, so better-auth hashes the password itself (`/api/auth/sign-up/email` answers 404 over HTTP). The name becomes the part of the address before `@`, and the route allows 10 tries per 15 minutes per address. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account. Under a local `pnpm dev` without a Resend key, the link is printed in the terminal instead, and opening it verifies the account.
 2. In that database, `update auth."user" set email_verified = true where email = '<address>';`. Sign-in refuses an unverified address and mails it another link, so do this before the first sign-in.
 
 Filling it, from `frontend/`:
 
 ```bash
-node scripts/seed-dev-account.mjs --base-url https://dev.disscount.me
+node scripts/seed-dev-account.mjs --base-url https://dev.pingai.eu
 ```
 
-Without `--base-url` the script targets `NEXT_PUBLIC_APP_URL`, and it refuses `disscount.me` and `www.disscount.me` (a trailing dot included). It signs in and creates everything through the app's own endpoints, so ids and business rules match what a real user produces: profile (username, generated avatar, onboarding done), pinned chains and places, favourite stores, 11 watched products, 4 shopping lists (one shared by link at shop level, some items ticked with the shop price), 3 loyalty cards with fake numbers (one pinned, with recent use dates and generated front and back photos when the server has card photos enabled), 2 contact messages and sessions from three devices. EANs and store codes are real cijene-api values, kept in `scripts/lib/dev-seed-data.mjs`. With the second pair set, that account gets a list of its own and ticks one item on the shared list.
+Without `--base-url` the script targets `NEXT_PUBLIC_APP_URL`, and it refuses `pingai.eu` and `www.pingai.eu` (a trailing dot included). It signs in and creates everything through the app's own endpoints, so ids and business rules match what a real user produces: profile (username, generated avatar, onboarding done), pinned chains and places, favourite stores, 11 watched products, 4 shopping lists (one shared by link at shop level, some items ticked with the shop price), 3 loyalty cards with fake numbers (one pinned, with recent use dates and generated front and back photos when the server has card photos enabled), 2 contact messages and sessions from three devices. EANs and store codes are real cijene-api values, kept in `scripts/lib/dev-seed-data.mjs`. With the second pair set, that account gets a list of its own and ticks one item on the shared list.
 
 A rerun only adds what is missing and prints what it added, so it is safe to run after a database reset or a fixture change. Two limits: contact messages go out only on a first seed (empty account), because the API cannot list them back, and the script signs its own session out so reruns leave no extra sessions.
 

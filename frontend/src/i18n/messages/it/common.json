@@ -52,7 +52,7 @@
   "oauthError": {
     "emailNotFound": "Il tuo account Facebook non ha condiviso l'indirizzo email. Accedi con l'email o con un account Facebook che ne ha uno.",
     "emailMismatch": "Quell'account usa un altro indirizzo email. Puoi collegare solo account con lo stesso indirizzo.",
-    "alreadyLinked": "Questo account è già collegato a un altro account Disscount.",
+    "alreadyLinked": "Questo account è già collegato a un altro account PingAI.",
     "notLinked": "Non possiamo collegare automaticamente questo accesso al tuo account. Accedi come al solito e poi collegalo nelle impostazioni di sicurezza.",
     "restart": "L'accesso è scaduto o è stato interrotto. Riprova.",
     "default": "Accesso non riuscito. Riprova."
@@ -77,7 +77,7 @@
       "fullName": "Nome e cognome",
       "fullNamePlaceholder": "Il tuo nome",
       "subject": "Oggetto",
-      "subjectPlaceholder": "Es. Una domanda su Disscount",
+      "subjectPlaceholder": "Es. Una domanda su PingAI",
       "message": "Messaggio",
       "messagePlaceholder": "Scrivici come possiamo aiutarti",
       "charactersLeft": "{count, plural, one {# carattere rimasto} other {# caratteri rimasti}}"
@@ -90,13 +90,13 @@
       "reset": "Reimposta",
       "sent": "Messaggio inviato. Grazie per averci scritto!",
       "sentWithEmail": "Messaggio inviato. Grazie per averci scritto! Se serve, ti rispondiamo a quell'indirizzo.",
-      "sourceAvailable": "Disscount è source-available. <link>Guarda il progetto su GitHub</link>."
+      "sourceAvailable": "PingAI è source-available. <link>Guarda il progetto su GitHub</link>."
     }
   },
   "donation": {
-    "title": "Sostieni Disscount",
-    "intro": "Disscount è gratuito e resterà così. Se ti semplifica la spesa, ogni sostegno conta molto per noi.",
-    "usage": "Tutto va nella manutenzione e nello sviluppo di Disscount.",
+    "title": "Sostieni PingAI",
+    "intro": "PingAI è gratuito e resterà così. Se ti semplifica la spesa, ogni sostegno conta molto per noi.",
+    "usage": "Tutto va nella manutenzione e nello sviluppo di PingAI.",
     "kofi": "Sostieni su Ko-fi"
   },
   "forgotPassword": {
@@ -130,16 +130,16 @@
   "install": {
     "actionDesktop": "Installa l'app",
     "actionMobile": "Aggiungi alla schermata Home",
-    "pitchDesktop": "Installa Disscount per aprirlo più in fretta.",
-    "pitchMobile": "Aggiungi Disscount alla schermata Home per aprirlo più in fretta.",
+    "pitchDesktop": "Installa PingAI per aprirlo più in fretta.",
+    "pitchMobile": "Aggiungi PingAI alla schermata Home per aprirlo più in fretta.",
     "close": "Chiudi",
     "unsupportedTitle": "Questo browser non supporta l'installazione",
-    "unsupportedText": "Apri Disscount in un altro browser, ad esempio Google Chrome, per aggiungerlo al dispositivo.",
+    "unsupportedText": "Apri PingAI in un altro browser, ad esempio Google Chrome, per aggiungerlo al dispositivo.",
     "perkTitle": "Installa come app",
-    "perkDesktop": "Niente download da uno store: installa Disscount direttamente dal browser.",
-    "perkMobile": "Niente download da uno store: aggiungi Disscount alla schermata Home direttamente dal browser.",
-    "sheetDescriptionDesktop": "Installa Disscount sul computer in pochi passaggi.",
-    "sheetDescriptionMobile": "Aggiungi Disscount alla schermata Home in pochi passaggi.",
+    "perkDesktop": "Niente download da uno store: installa PingAI direttamente dal browser.",
+    "perkMobile": "Niente download da uno store: aggiungi PingAI alla schermata Home direttamente dal browser.",
+    "sheetDescriptionDesktop": "Installa PingAI sul computer in pochi passaggi.",
+    "sheetDescriptionMobile": "Aggiungi PingAI alla schermata Home in pochi passaggi.",
     "steps": {
       "iosMenu": "Tocca <ellipsis></ellipsis> accanto alla barra degli indirizzi, poi <share></share> <b>Condividi</b>. Sugli iPhone meno recenti <b>Condividi</b> è direttamente nella barra degli strumenti.",
       "iosAdd": "Scorri il menu verso il basso e scegli <plus></plus> <b>Aggiungi alla schermata Home</b>.",
@@ -154,7 +154,7 @@
     }
   },
   "appUpdate": {
-    "message": "È pronta una nuova versione di Disscount.",
+    "message": "È pronta una nuova versione di PingAI.",
     "reload": "Ricarica"
   },
   "validation": {

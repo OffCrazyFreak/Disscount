@@ -1,4 +1,4 @@
-# Disscount: Watchlist and price alerts
+# PingAI: Watchlist and price alerts
 
 A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): how a user follows a product, how the app decides a watched product is cheap, where that shows up, and what the backend does and does not do. Written for someone still learning the codebase.
 
@@ -48,7 +48,7 @@ Product data itself (the proxy, caching, the product page) is covered in [PRODUC
 
 ## 3. Storage and API
 
-The backend stores the rule and never a price. Entity `WatchlistItem` (`backend/src/main/java/disscount/watchlist/WatchlistItem.java`), table `watchlist_item`:
+The backend stores the rule and never a price. Entity `WatchlistItem` (`backend/src/main/java/pingai/watchlist/WatchlistItem.java`), table `watchlist_item`:
 
 | Column                     | Meaning                                                              |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ There are two signals, and they answer different questions.
 
 **Price drops since the last visit: the Praćenje badge.** `useWatchlistPriceDropCount` (`lib/watchlist/use-watchlist-price-drop-count.ts`) counts watched products whose best in-scope price is lower than when the user last opened `/watchlist` on this device. It does not look at the rules at all.
 
-- The baseline is a per-user snapshot in localStorage (`watchlistPriceSnapshots` under the shared `Disscount_app` key, helpers in `utils/browser/storage/watchlist.ts`), prices stored in whole cents so float noise never reads as a drop.
+- The baseline is a per-user snapshot in localStorage (`watchlistPriceSnapshots` under the shared `pingai_app` key, helpers in `utils/browser/storage/watchlist.ts`), prices stored in whole cents so float noise never reads as a drop.
 - Visiting `/watchlist` with the tab visible resets every baseline to today's price, so the badge clears. A change of pinned stores also resets it, since the prices are no longer comparable.
 - A product seen for the first time gets a baseline without counting; a product whose price failed to load keeps its old one; an unwatched product is dropped.
 - The snapshot is merged against a fresh localStorage read and listens to `storage` events, so two tabs do not overwrite each other's visit.

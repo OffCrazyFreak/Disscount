@@ -1,4 +1,4 @@
-# Disscount: Spring Backend Guide
+# PingAI: Spring Backend Guide
 
 A reference for how the Spring Boot backend is laid out and which rules hold it together, written for someone new to Spring. It covers the package layout, the rules between packages, transactions, security, soft delete, errors and tests. Feature behaviour (cards, lists, photos) lives in each feature's own doc; this file is about the frame they share.
 
@@ -12,7 +12,7 @@ The layout and its rules come from #429 (Spring backend restructure), built in s
 
 | Thing        | Value                                                                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Source       | `backend/src/main/java/disscount/`                                                                                                                           |
+| Source       | `backend/src/main/java/pingai/`                                                                                                                              |
 | Framework    | Spring Boot 4.1 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                    |
 | Database     | PostgreSQL 17 in every environment, H2 in most tests                                                                                                         |
 | Schema       | The `app` schema; Flyway SQL files in `src/main/resources/db/migration`, run by the one-shot `flyway` job as the migrator; Hibernate only validates          |
@@ -124,7 +124,7 @@ The order is explicit because the bulk deletes clear the persistence context, an
 
 Authentication (which token, which purpose, profile provisioning) is in [AUTH.md section 7](AUTH.md#7-the-spring-side-resource-server-and-profile-provisioning). This section covers the two authorization layers.
 
-CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js proxy, which runs the CSRF checks itself (the `X-Disscount-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
+CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js proxy, which runs the CSRF checks itself (the `X-Pingai-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
 
 The API docs are open on every environment so anyone can read the API. Their paths are `permitAll` for GET only, and every route they describe keeps its own rule, so reading the docs unlocks nothing. springdoc leaves the actuator out of the description, and the spec names `/` as its server, so it never shows the internal backend host. `PublicApiDocsTest` boots main's own settings and pins both.
 
@@ -181,7 +181,7 @@ Every error is `application/problem+json` (RFC 9457), shaped in one place, `shar
 
 ```json
 {
-  "type": "urn:disscount:conflict",
+  "type": "urn:pingai:conflict",
   "title": "Spremanje nije uspjelo",
   "status": 409,
   "detail": "Ovo je jedini administratorski račun, pa ga ne možeš obrisati.",

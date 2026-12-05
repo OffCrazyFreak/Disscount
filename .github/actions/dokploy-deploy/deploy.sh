@@ -48,13 +48,13 @@ move_tag() {
 
   images="frontend migrator backend"
   for image in $images; do
-    docker buildx imagetools inspect "ghcr.io/offcrazyfreak/disscount-$image:$commit_tag" >/dev/null || return 1
+    docker buildx imagetools inspect "ghcr.io/offcrazyfreak/pingai-$image:$commit_tag" >/dev/null || return 1
   done
 
   # Commits from before the backup or flyway image have none, so a Rollback to one leaves that tag where it is.
   # An older backend then runs after the newer flyway job, which finds nothing to apply.
   for image in backup flyway; do
-    if inspect_error="$(docker buildx imagetools inspect "ghcr.io/offcrazyfreak/disscount-$image:$commit_tag" 2>&1 >/dev/null)"; then
+    if inspect_error="$(docker buildx imagetools inspect "ghcr.io/offcrazyfreak/pingai-$image:$commit_tag" 2>&1 >/dev/null)"; then
       images="$images $image"
     elif grep -qi "not found" <<<"$inspect_error"; then
       echo "::warning::No $image image for $release; the $image tag stays on its current commit."
@@ -66,8 +66,8 @@ move_tag() {
 
   for image in $images; do
     docker buildx imagetools create \
-      --tag "ghcr.io/offcrazyfreak/disscount-$image:$ENVIRONMENT_TAG" \
-      "ghcr.io/offcrazyfreak/disscount-$image:$commit_tag" || {
+      --tag "ghcr.io/offcrazyfreak/pingai-$image:$ENVIRONMENT_TAG" \
+      "ghcr.io/offcrazyfreak/pingai-$image:$commit_tag" || {
       echo "::error::Moving $ENVIRONMENT_TAG failed at $image, so the tags may mix commits; re-run this job if this commit is still the branch tip, otherwise run Rollback (or, before Rollback is on main, push a revert) before any Redeploy."
       return 1
     }

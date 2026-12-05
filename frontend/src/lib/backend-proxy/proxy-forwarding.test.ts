@@ -56,7 +56,7 @@ describe("backend proxy request headers", () => {
       headers: {
         Authorization: "Bearer stolen",
         "X-Forwarded-Host": "evil.example",
-        "X-Disscount-Debug": "1",
+        "X-Pingai-Debug": "1",
       },
       session: "user-a",
       pin: "user-a",
@@ -66,8 +66,8 @@ describe("backend proxy request headers", () => {
     expect(headers.get("authorization")).not.toContain("stolen");
     expect(headers.has("cookie")).toBe(false);
     expect(headers.has("x-forwarded-host")).toBe(false);
-    expect(headers.has("x-disscount-debug")).toBe(false);
-    expect(headers.has("x-disscount-user")).toBe(false);
+    expect(headers.has("x-pingai-debug")).toBe(false);
+    expect(headers.has("x-pingai-user")).toBe(false);
   });
 });
 

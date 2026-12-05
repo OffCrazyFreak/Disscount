@@ -1,6 +1,6 @@
 ---
 name: document-subsystem
-description: Write a detailed reference doc under docs for one part of the Disscount app, in the style of docs/INFRASTRUCTURE.md. Explore the code first, then document what it is, how it works, automatic vs manual, key files, config/env, gotchas, and future TODOs. Use when the user asks to document, write docs for, or create a reference for a feature or subsystem.
+description: Write a detailed reference doc under docs for one part of the PingAI app, in the style of docs/INFRASTRUCTURE.md. Explore the code first, then document what it is, how it works, automatic vs manual, key files, config/env, gotchas, and future TODOs. Use when the user asks to document, write docs for, or create a reference for a feature or subsystem.
 ---
 
 # Document a subsystem

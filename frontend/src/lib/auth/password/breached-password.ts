@@ -28,7 +28,7 @@ export async function checkBreached(
     const count = await pwnedPassword(password.normalize("NFKC"), {
       addPadding: true,
       timeoutMs,
-      userAgent: "Disscount (https://disscount.me)",
+      userAgent: "PingAI (https://pingai.eu)",
     });
 
     return count > 0 ? "breached" : "ok";

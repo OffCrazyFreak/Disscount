@@ -3,14 +3,15 @@ import { isIndexableOrigin } from "./indexing";
 
 describe("isIndexableOrigin", () => {
   it("allows the production origin, with or without a trailing slash", () => {
-    expect(isIndexableOrigin("https://disscount.me")).toBe(true);
-    expect(isIndexableOrigin("https://disscount.me/")).toBe(true);
+    expect(isIndexableOrigin("https://pingai.eu")).toBe(true);
+    expect(isIndexableOrigin("https://pingai.eu/")).toBe(true);
   });
 
   it("blocks dev, other subdomains and localhost", () => {
-    expect(isIndexableOrigin("https://dev.disscount.me")).toBe(false);
-    expect(isIndexableOrigin("https://www.disscount.me")).toBe(false);
-    expect(isIndexableOrigin("http://disscount.me")).toBe(false);
+    expect(isIndexableOrigin("https://dev.pingai.eu")).toBe(false);
+    expect(isIndexableOrigin("https://www.pingai.eu")).toBe(false);
+    expect(isIndexableOrigin("https://disscount.me")).toBe(false);
+    expect(isIndexableOrigin("http://pingai.eu")).toBe(false);
     expect(isIndexableOrigin("http://localhost:3000")).toBe(false);
   });
 

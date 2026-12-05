@@ -1,4 +1,4 @@
-# Disscount: Shopping Lists (Popisi za kupnju)
+# PingAI: Shopping Lists (Popisi za kupnju)
 
 A reference for how shopping lists work: how a list and its items are stored, how an added product merges into a row already there, how ticking works offline, how the list is priced, grouped by store and charted, and where it links out to the map. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 
@@ -14,7 +14,7 @@ Sharing a list (link access levels, the one route that serves owners and link vi
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Routes           | `/shopping-lists` (login required), `/shopping-lists/<id>` (owner, or anyone holding the link when it is shared)                                                                                                               |
 | Modals           | `?modal=shopping-list/new`, `shopping-list/edit&id=`, `shopping-list/copy&id=`, `shopping-list/share&id=`, `shopping-list-actions&id=`, `add-to-list&ean=` (optionally `&list=`), `add-plain-item` (optionally `&item=`)       |
-| Backend packages | `disscount.shoppinglist` (lists, access, copy, items, merging)                                                                                                                                                                 |
+| Backend packages | `pingai.shoppinglist` (lists, access, copy, items, merging)                                                                                                                                                                    |
 | Tables           | `shopping_list`, `shopping_list_item` (both soft delete with `deleted_at`)                                                                                                                                                     |
 | Limits           | 50 lists per person and 50 items per list ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits)), title 3 to 100 characters (the backend checks the 100), item amount 1 to 999, item text fields 255 characters (the column width) |
 | Who adds items   | only the owner, on the server and in the UI                                                                                                                                                                                    |
@@ -62,7 +62,7 @@ Step by step:
 
 ### Backend entities
 
-Entities live in `backend/src/main/java/disscount/shoppinglist/`. The tables come from the Flyway files in `backend/src/main/resources/db/migration`; Hibernate only validates them ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#103-backend-tables-and-flyway)).
+Entities live in `backend/src/main/java/pingai/shoppinglist/`. The tables come from the Flyway files in `backend/src/main/resources/db/migration`; Hibernate only validates them ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#103-backend-tables-and-flyway)).
 
 #### `shopping_list` (entity `ShoppingList`)
 
@@ -343,7 +343,7 @@ The whole `/shopping-lists` subtree is wrapped in `data-sentry-block` (`app/[loc
 
 ## 14. Key files
 
-Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shopping-lists/`, `detail/` means `features/shopping-lists/detail/` and `products/` means `features/products/`; the pages and the layout stay in `app/[locale]/(user)/shopping-lists/`. Backend paths are under `backend/src/main/java/disscount/`.
+Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shopping-lists/`, `detail/` means `features/shopping-lists/detail/` and `products/` means `features/products/`; the pages and the layout stay in `app/[locale]/(user)/shopping-lists/`. Backend paths are under `backend/src/main/java/pingai/`.
 
 | Path                                                                  | Role                                                                              |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

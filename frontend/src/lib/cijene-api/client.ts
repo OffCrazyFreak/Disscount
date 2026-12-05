@@ -37,7 +37,7 @@ function createCijeneClient({
     timeout: timeoutMs,
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "Disscount-App/1.0",
+      "User-Agent": "PingAI-App/1.0",
     },
   });
 

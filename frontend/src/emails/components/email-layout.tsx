@@ -42,7 +42,7 @@ export default function EmailLayout({
 
           <Container className="mx-auto my-8 max-w-xl rounded-lg border border-solid border-gray-200 bg-white p-8">
             <Text className="m-0 mb-6 text-2xl font-bold text-brand">
-              disscount
+              pingai
             </Text>
 
             {children}
@@ -52,7 +52,7 @@ export default function EmailLayout({
             <Text className="m-0 text-xs text-gray-500">{footer}</Text>
 
             <Text className="m-0 mt-2 text-xs text-gray-400">
-              {`© ${new Date().getUTCFullYear()} Disscount`}
+              {`© ${new Date().getUTCFullYear()} PingAI`}
             </Text>
           </Container>
         </Body>

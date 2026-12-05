@@ -1,4 +1,4 @@
-const LAST_RELOAD_KEY = "disscount:chunk-reload-at";
+const LAST_RELOAD_KEY = "pingai:chunk-reload-at";
 
 // Long enough for a failing chunk to show the error; short enough for a later deploy to recover.
 const RELOAD_COOLDOWN_MS = 60_000;

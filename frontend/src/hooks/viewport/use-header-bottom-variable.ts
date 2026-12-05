@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 
 /** Fired on window each time `--header-bottom` takes a new value. */
-export const HEADER_BOTTOM_CHANGE_EVENT = "disscount:header-bottom-change";
+export const HEADER_BOTTOM_CHANGE_EVENT = "pingai:header-bottom-change";
 
 /** So sticky bars and scroll offsets sit right under the fixed header at every width and state. */
 export function useHeaderBottomVariable(ref: RefObject<HTMLElement | null>) {

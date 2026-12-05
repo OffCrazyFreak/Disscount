@@ -1,10 +1,10 @@
 {
   "meta": {
     "title": "Novice",
-    "description": "Najnovejše objave in novice o Disscountu.",
+    "description": "Najnovejše objave in novice o aplikaciji PingAI.",
     "detailFallbackDescription": "Podrobnosti objave."
   },
-  "author": "Ekipa Disscount",
+  "author": "Ekipa PingAI",
   "separator": "·",
   "searchPlaceholder": "Išči novice",
   "heading": "Novice ({count})",
@@ -14,10 +14,10 @@
   "backToList": "Nazaj na novice",
   "posts": {
     "disscount-launch": {
-      "title": "Disscount je zaživel! Hvala za pomoč pri beta testiranju",
-      "excerpt": "Prvih dvesto oseb s čakalnega seznama vabimo, da kot prve preizkusijo Disscount.",
+      "title": "PingAI je zaživel! Hvala za pomoč pri beta testiranju",
+      "excerpt": "Prvih dvesto oseb s čakalnega seznama vabimo, da kot prve preizkusijo PingAI.",
       "body": {
-        "p1": "Veliki dan je tu: Disscount je uradno zaživel! Najprej vabimo prvih dvesto oseb z našega čakalnega seznama, da kot prve preizkusijo aplikacijo in nam pomagajo, da bo še boljša.",
+        "p1": "Veliki dan je tu: PingAI je uradno zaživel! Najprej vabimo prvih dvesto oseb z našega čakalnega seznama, da kot prve preizkusijo aplikacijo in nam pomagajo, da bo še boljša.",
         "p2": "Hvala za potrpežljivost in zvestobo. Tvoje zaupanje in podpora od prvega dne nam pomenita zelo veliko. To je šele začetek, najboljše pa šele prihaja. Veseli smo, da tokrat začenjamo skupaj s tabo."
       }
     },

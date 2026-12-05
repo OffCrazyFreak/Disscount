@@ -7,8 +7,8 @@ import {
 
 describe("scrubString", () => {
   it("filters the reset token in a page URL and keeps the other params", () => {
-    expect(scrubString("https://disscount.me/reset-password?token=abc")).toBe(
-      "https://disscount.me/reset-password?token=[Filtered]",
+    expect(scrubString("https://pingai.eu/reset-password?token=abc")).toBe(
+      "https://pingai.eu/reset-password?token=[Filtered]",
     );
     expect(scrubString("/?modal=reset-password&token=abc&x=1")).toBe(
       "/?modal=reset-password&token=[Filtered]&x=1",
@@ -67,7 +67,7 @@ describe("scrubSensitiveData", () => {
     const event = {
       transaction: "/reset-password?token=abc",
       request: {
-        url: "https://disscount.me/?modal=reset-password&token=abc",
+        url: "https://pingai.eu/?modal=reset-password&token=abc",
         query_string: "modal=reset-password&token=abc",
         data: { token: "abc", newPassword: "hunter22", email: "a@b.c" },
       },
@@ -80,7 +80,7 @@ describe("scrubSensitiveData", () => {
     expect(scrubSensitiveData(event)).toEqual({
       transaction: "/reset-password?token=[Filtered]",
       request: {
-        url: "https://disscount.me/?modal=reset-password&token=[Filtered]",
+        url: "https://pingai.eu/?modal=reset-password&token=[Filtered]",
         query_string: "modal=reset-password&token=[Filtered]",
         data: {
           token: "[Filtered]",

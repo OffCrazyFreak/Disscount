@@ -17,7 +17,7 @@ x-frontend-build: &frontend-build
 services:
   db:
     image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
-    container_name: disscount-db
+    container_name: pingai-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
@@ -40,7 +40,7 @@ services:
     build:
       context: ./backend
       target: flyway
-    container_name: disscount-flyway
+    container_name: pingai-flyway
     restart: "no"
     # The migrator login, which owns every table (db/database-roles.sql); blank falls back to the database owner.
     environment:
@@ -57,7 +57,7 @@ services:
     build:
       <<: *frontend-build
       target: build
-    container_name: disscount-migrate
+    container_name: pingai-migrate
     restart: "no"
     command: ["pnpm", "exec", "drizzle-kit", "migrate"]
     # The migrator login, not DATABASE_URL's Next.js login; blank falls back to the database owner. The URL here holds no
@@ -78,7 +78,7 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: disscount-backend
+    container_name: pingai-backend
     restart: unless-stopped
     environment:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
@@ -117,7 +117,7 @@ services:
     build:
       <<: *frontend-build
       target: runner
-    container_name: disscount-frontend
+    container_name: pingai-frontend
     restart: unless-stopped
     ports:
       - "3000:3000"

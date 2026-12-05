@@ -1,4 +1,4 @@
-# Disscount: Admin dashboard
+# PingAI: Admin dashboard
 
 A reference for the admin dashboard (`/dashboard`) and the `/api/admin/**` endpoints behind it: who can open it, what each tab does, which tables it reads and writes, and where the security boundary really is. Written for someone still learning the codebase.
 
@@ -54,7 +54,7 @@ sequenceDiagram
 ```
 
 - **The guard is cosmetic.** `DashboardGuard` redirects in the browser, after the page's JavaScript has loaded. Anyone can read the dashboard's code; the data is what is protected.
-- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so no handler or service checks for itself and a new route under that path is gated from its first line. The refusal is a 403 `application/problem+json` body (`urn:disscount:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
+- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so no handler or service checks for itself and a new route under that path is gated from its first line. The refusal is a 403 `application/problem+json` body (`urn:pingai:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
 - **The role is read from the database on every call.** The JWT carries no role, so a promotion or demotion applies on the next request.
 
 The proxy that turns the session into a backend token is in [BACKEND-PROXY.md](BACKEND-PROXY.md).
@@ -169,15 +169,15 @@ Swagger lists them all at `/api/swagger-ui/index.html`.
 
 ## 10. Key files
 
-| Path                                                                      | Role                                                                           |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `frontend/src/lib/api/schemas/user/auth-user.ts`                          | `canAccessDashboard`, `isAdmin`                                                |
-| `backend/src/main/java/disscount/user/UserService.java`                   | `findAllActiveAsAdmin`, `updateAccountType` and its guard, `deleteUserAsAdmin` |
-| `backend/src/main/java/disscount/user/admin/AdminAuditEntry.java`         | One `admin_audit` row; `AdminAction` lists the actions                         |
-| `backend/src/main/java/disscount/user/AdminAuditLog.java`                 | Writes the rows in the action's transaction, deduplicates reads                |
-| `backend/src/main/java/disscount/user/admin/AuditRetentionJob.java`       | The hourly purge of both audit tables through their definer functions          |
-| `backend/src/main/java/disscount/security/AdminAuthorizationManager.java` | The `/api/admin/**` rule: an ordinary session token of a live `ADMIN`          |
-| `backend/src/main/java/disscount/user/AuthIdentityDao.java`               | Reads better-auth rows from Spring                                             |
+| Path                                                                   | Role                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `frontend/src/lib/api/schemas/user/auth-user.ts`                       | `canAccessDashboard`, `isAdmin`                                                |
+| `backend/src/main/java/pingai/user/UserService.java`                   | `findAllActiveAsAdmin`, `updateAccountType` and its guard, `deleteUserAsAdmin` |
+| `backend/src/main/java/pingai/user/admin/AdminAuditEntry.java`         | One `admin_audit` row; `AdminAction` lists the actions                         |
+| `backend/src/main/java/pingai/user/AdminAuditLog.java`                 | Writes the rows in the action's transaction, deduplicates reads                |
+| `backend/src/main/java/pingai/user/admin/AuditRetentionJob.java`       | The hourly purge of both audit tables through their definer functions          |
+| `backend/src/main/java/pingai/security/AdminAuthorizationManager.java` | The `/api/admin/**` rule: an ordinary session token of a live `ADMIN`          |
+| `backend/src/main/java/pingai/user/AuthIdentityDao.java`               | Reads better-auth rows from Spring                                             |
 
 ---
 

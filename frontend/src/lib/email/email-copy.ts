@@ -14,7 +14,7 @@ import {
 import { localePath } from "@/i18n/locale-path";
 import { clientEnv } from "@/lib/env";
 
-const APP_URL = clientEnv.NEXT_PUBLIC_APP_URL ?? "https://disscount.me";
+const APP_URL = clientEnv.NEXT_PUBLIC_APP_URL ?? "https://pingai.eu";
 
 export type EmailKind =
   | "verification"

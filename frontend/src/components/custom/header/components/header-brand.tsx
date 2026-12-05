@@ -11,7 +11,7 @@ export default function HeaderBrand() {
       <Link href="/" className="flex items-center space-x-2">
         <CartLogo className="hidden sm:block size-10 sm:size-12 text-primary" />
         <span className="font-saira-stencil-semibold text-2xl sm:text-3xl text-primary">
-          disscount
+          pingai
         </span>
       </Link>
     </div>

@@ -71,7 +71,7 @@ export default function InstallCard({ permanent = false }: IInstallCardProps) {
         <div className="flex items-center gap-3">
           <Image
             src="/brand/icons/icon-192.png"
-            alt="Disscount"
+            alt="PingAI"
             width={permanent ? 48 : 40}
             height={permanent ? 48 : 40}
             className={cn(

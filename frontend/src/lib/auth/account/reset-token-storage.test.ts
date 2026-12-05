@@ -39,7 +39,7 @@ function createStorage(): Storage {
 describe("moveResetTokenOutOfUrl", () => {
   it("moves the token into session storage and keeps the modal param", () => {
     const { location, replaceState } = stubBrowser(
-      "https://disscount.me/en?modal=reset-password&token=abc",
+      "https://pingai.eu/en?modal=reset-password&token=abc",
     );
 
     expect(moveResetTokenOutOfUrl()).toBe(false);
@@ -59,7 +59,7 @@ describe("moveResetTokenOutOfUrl", () => {
       throw new DOMException("blocked", "SecurityError");
     };
     const { location, replaceState } = stubBrowser(
-      "https://disscount.me/?modal=reset-password&token=abc",
+      "https://pingai.eu/?modal=reset-password&token=abc",
       blocked,
     );
 
@@ -70,7 +70,7 @@ describe("moveResetTokenOutOfUrl", () => {
   });
 
   it("ignores a token on any other page", () => {
-    const { replaceState } = stubBrowser("https://disscount.me/?token=abc");
+    const { replaceState } = stubBrowser("https://pingai.eu/?token=abc");
 
     expect(moveResetTokenOutOfUrl()).toBe(false);
 
