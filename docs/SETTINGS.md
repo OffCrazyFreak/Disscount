@@ -1,4 +1,4 @@
-# Disscount: Settings and account (Postavke)
+# PingAI: Settings and account (Postavke)
 
 A reference for the settings modal ("Postavke"): its four tabs, how one form saves to three backends, what each tab stores, and the account actions on Sigurnost (sessions, deleting the account). Written for someone still learning the codebase.
 

@@ -1,16 +1,16 @@
 <p align="center">
-  <a href="https://disscount.me"><img src="frontend/public/brand/social/og-image.png" alt="Disscount - Pronađi najbolje cijene u Hrvatskoj" width="100%"/></a>
+  <a href="https://pingai.eu"><img src="frontend/public/brand/social/og-image.png" alt="PingAI - Pronađi najbolje cijene u Hrvatskoj" width="100%"/></a>
 </p>
 
-# Disscount
+# PingAI
 
-**Find the cheapest groceries in Croatia.** Disscount compares product prices across every major retail chain, shows real price history so you can tell whether a discount is genuine, and turns shopping lists into per-store basket totals.
+**Find the cheapest groceries in Croatia.** PingAI compares product prices across every major retail chain, shows real price history so you can tell whether a discount is genuine, and turns shopping lists into per-store basket totals.
 
-[![Live](https://img.shields.io/badge/live-disscount.me-06b6d4)](https://disscount.me) [![Uptime](https://img.shields.io/badge/uptime-status%20page-2ec50d)](https://stats.uptimerobot.com/ej4ROz2eMo) [![License: BUSL 1.1](https://img.shields.io/badge/License-BUSL%201.1-cyan.svg)](https://spdx.org/licenses/BUSL-1.1.html) ![Next.js](https://img.shields.io/badge/Next.js-black) ![React](https://img.shields.io/badge/React-149eca) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
+[![Live](https://img.shields.io/badge/live-pingai.eu-06b6d4)](https://pingai.eu) [![Uptime](https://img.shields.io/badge/uptime-status%20page-2ec50d)](https://stats.uptimerobot.com/ej4ROz2eMo) [![License: BUSL 1.1](https://img.shields.io/badge/License-BUSL%201.1-cyan.svg)](https://spdx.org/licenses/BUSL-1.1.html) ![Next.js](https://img.shields.io/badge/Next.js-black) ![React](https://img.shields.io/badge/React-149eca) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1)
 
 ## Description
 
-Since May 15th 2025, Croatian retail chains are legally required to publish their product prices publicly. Disscount turns that raw open data (via the [Cijene API](https://github.com/senko/cijene-api/)) into clear comparisons, real price history and better shopping decisions. It runs in any browser and installs as an offline-capable PWA, so your lists and recently viewed prices keep working even with no signal in the store.
+Since May 15th 2025, Croatian retail chains are legally required to publish their product prices publicly. PingAI turns that raw open data (via the [Cijene API](https://github.com/senko/cijene-api/)) into clear comparisons, real price history and better shopping decisions. It runs in any browser and installs as an offline-capable PWA, so your lists and recently viewed prices keep working even with no signal in the store.
 
 Under the hood it is a full production stack: a Next.js frontend that also acts as the identity provider (better-auth), a Spring Boot API that owns user data, and a shared PostgreSQL database, self-hosted on a Hetzner VPS via Dokploy behind Cloudflare. The codebase is source-available under BUSL-1.1 and documented (see [docs/](docs/)), and contributions are welcome.
 
@@ -46,7 +46,7 @@ Deeper references live in [docs/](docs/): [authentication](docs/AUTH.md), [PWA &
 
 ## Link
 
-Deployed and available on: _[disscount.me](https://disscount.me/)_
+Deployed and available on: _[pingai.eu](https://pingai.eu/)_
 
 Live uptime and response times: _[status page](https://stats.uptimerobot.com/ej4ROz2eMo)_
 
@@ -62,7 +62,7 @@ Recommended flow (quick cuts, ~1-1.5s each, ends around 18-19s):
   2. (3-7s)   Search results, land straight on /products?q=nutella (no typing): the same product priced across chains, cursor gliding to the cheapest.
   3. (7-12s)  Open that product: the price-per-chain list plus the price-history chart drawing in. This is the hero shot, the "is the discount real?" moment.
   4. (12-16s) A shopping list detail: items with per-store basket totals, briefly highlighting the cheapest store's total.
-  5. (16-19s) Quick flash: the watchlist with a price-drop target, then the installed PWA on a phone. End on the logo / disscount.me.
+  5. (16-19s) Quick flash: the watchlist with a price-drop target, then the installed PWA on a phone. End on the logo / pingai.eu.
 
 Capture the desktop cuts at 1440x900, the phone flash on the mobile PWA. Export as an optimized looping GIF, or a muted autoplay MP4/<video> for smaller size and better quality.
 -->
@@ -70,40 +70,40 @@ Capture the desktop cuts at 1440x900, the phone flash on the mobile PWA. Export 
 Landing page ([full-page screenshot](docs/screenshots/desktop/pages/landing.webp)):
 
 <p align="center">
-  <img width="62%" src="docs/screenshots/desktop/pages/landing-hero.webp" alt="Disscount - Landing page"/>
-  <img width="20%" src="docs/screenshots/mobile/pages/landing.webp" alt="Disscount - Landing page on mobile"/>
+  <img width="62%" src="docs/screenshots/desktop/pages/landing-hero.webp" alt="PingAI - Landing page"/>
+  <img width="20%" src="docs/screenshots/mobile/pages/landing.webp" alt="PingAI - Landing page on mobile"/>
 </p>
 
 ### Features
 
 <p align="center">
-  <img width="45%" src="docs/screenshots/desktop/pages/search.webp" alt="Disscount - Product search across 25+ chains"/>
-  <img width="45%" src="docs/screenshots/desktop/pages/product-detail.webp" alt="Disscount - Product details with price history"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/search.webp" alt="PingAI - Product search across 25+ chains"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/product-detail.webp" alt="PingAI - Product details with price history"/>
 </p>
 
 <p align="center">
-  <img width="45%" src="docs/screenshots/desktop/pages/watchlist.webp" alt="Disscount - Product watchlist with price-drop targets"/>
-  <img width="45%" src="docs/screenshots/desktop/pages/shopping-lists.webp" alt="Disscount - Shopping lists"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/watchlist.webp" alt="PingAI - Product watchlist with price-drop targets"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/shopping-lists.webp" alt="PingAI - Shopping lists"/>
 </p>
 
 <p align="center">
-  <img width="45%" src="docs/screenshots/desktop/pages/shopping-list-detail-items.webp" alt="Disscount - Shopping list items with quantities and per-item savings"/>
-  <img width="45%" src="docs/screenshots/desktop/pages/shopping-list-detail-stores.webp" alt="Disscount - Shopping list basket totals per store chain"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/shopping-list-detail-items.webp" alt="PingAI - Shopping list items with quantities and per-item savings"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/shopping-list-detail-stores.webp" alt="PingAI - Shopping list basket totals per store chain"/>
 </p>
 
 <p align="center">
-  <img width="45%" src="docs/screenshots/desktop/pages/digital-cards.webp" alt="Disscount - Digital loyalty cards"/>
-  <img width="45%" src="docs/screenshots/desktop/settings/preference.webp" alt="Disscount - Preferences (nearby stores and locations)"/>
+  <img width="45%" src="docs/screenshots/desktop/pages/digital-cards.webp" alt="PingAI - Digital loyalty cards"/>
+  <img width="45%" src="docs/screenshots/desktop/settings/preference.webp" alt="PingAI - Preferences (nearby stores and locations)"/>
 </p>
 
 ### On your phone
 
 <p align="center">
-  <img width="19%" src="docs/screenshots/mobile/pages/search.webp" alt="Disscount - Product search on mobile"/>
-  <img width="19%" src="docs/screenshots/mobile/pages/product-detail.webp" alt="Disscount - Price history on mobile"/>
-  <img width="19%" src="docs/screenshots/mobile/pages/shopping-list-detail.webp" alt="Disscount - Shopping list on mobile"/>
-  <img width="19%" src="docs/screenshots/mobile/pages/watchlist.webp" alt="Disscount - Watchlist on mobile"/>
-  <img width="19%" src="docs/screenshots/mobile/pages/digital-cards.webp" alt="Disscount - Digital cards on mobile"/>
+  <img width="19%" src="docs/screenshots/mobile/pages/search.webp" alt="PingAI - Product search on mobile"/>
+  <img width="19%" src="docs/screenshots/mobile/pages/product-detail.webp" alt="PingAI - Price history on mobile"/>
+  <img width="19%" src="docs/screenshots/mobile/pages/shopping-list-detail.webp" alt="PingAI - Shopping list on mobile"/>
+  <img width="19%" src="docs/screenshots/mobile/pages/watchlist.webp" alt="PingAI - Watchlist on mobile"/>
+  <img width="19%" src="docs/screenshots/mobile/pages/digital-cards.webp" alt="PingAI - Digital cards on mobile"/>
 </p>
 
 ## Attribution
@@ -114,9 +114,9 @@ Big thanks to _[Cijene API](https://github.com/senko/cijene-api/)_ for providing
 
 ## Support
 
-If Disscount saves you money, you can support its hosting and further development on Ko-fi. Disscount stays free whether or not you choose to contribute.
+If PingAI saves you money, you can support its hosting and further development on Ko-fi. PingAI stays free whether or not you choose to contribute.
 
-[![Podrži Disscount na Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/disscount)
+[![Podrži PingAI na Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/pingai)
 
 ## License [![BUSL 1.1][busl-shield]][busl]
 
@@ -210,7 +210,7 @@ To use other database credentials, copy `.env.example` to `.env` in the reposito
 
 Postgres reads `POSTGRES_*` only when it first creates the `pgdata` volume, so set them before the first `docker compose ... up`. To change the password of a database that already exists, keep its data and run `docker exec disscount-local-db-1 psql -U <user> -d <database> -c "alter user <user> password '<new password>';"`, then update the two env files.
 
-To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.disscount.me` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
+To see dev's product photos, set `PHOTO_DIR` and `PUBLIC_PHOTO_DIR` (local folders) and `R2_PUBLIC_URL=https://images-dev.pingai.eu` in `backend/.env`, then run `scripts/copy-dev-photo-rows.sh` ([docs/PRODUCT-IMAGES.md](docs/PRODUCT-IMAGES.md#local-development)).
 
 ### Troubleshooting
 
@@ -241,7 +241,7 @@ No secrets are committed: `sentry` and `resend` authenticate via browser OAuth o
 
 ## Deployment
 
-Disscount is self-hosted on a Hetzner VPS using [Dokploy](https://dokploy.com) (Docker Compose), with Traefik for routing and automatic Let's Encrypt TLS, and Cloudflare in front for DNS, CDN, and proxying. Production deploys automatically from the `main` branch, and a staging environment deploys from the `dev` branch, on every push. Runtime errors go to Sentry, and UptimeRobot polls `/health` with a public [status page](https://stats.uptimerobot.com/ej4ROz2eMo).
+PingAI is self-hosted on a Hetzner VPS using [Dokploy](https://dokploy.com) (Docker Compose), with Traefik for routing and automatic Let's Encrypt TLS, and Cloudflare in front for DNS, CDN, and proxying. Production deploys automatically from the `main` branch, and a staging environment deploys from the `dev` branch, on every push. Runtime errors go to Sentry, and UptimeRobot polls `/health` with a public [status page](https://stats.uptimerobot.com/ej4ROz2eMo).
 
 See [docs/INFRASTRUCTURE.md](docs/INFRASTRUCTURE.md) for the full infrastructure reference: architecture, environment variables, DNS and SSL, security, backups and restore, monitoring, and how to add more apps to the server.
 
@@ -251,4 +251,4 @@ Contributions are welcome, whether it's a bug report, feature idea, documentatio
 
 Please also review our **[Code of Conduct](.github/CODE_OF_CONDUCT.md)**. To report a security vulnerability, follow the **[Security Policy](.github/SECURITY.md)** rather than opening a public issue.
 
-Thank you for helping improve Disscount - every contribution helps!
+Thank you for helping improve PingAI - every contribution helps!

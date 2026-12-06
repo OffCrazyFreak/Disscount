@@ -2,7 +2,7 @@
 
 # Ko-fi can charge 0% on one-time tips when Contributor mode is disabled.
 # Payment processor fees still apply.
-ko_fi: disscount
+ko_fi: pingai
 
 # Uncomment after the GitHub Sponsors profile is approved and publicly available.
 # Personal-account sponsors have no GitHub fee. Organization sponsors can incur fees.

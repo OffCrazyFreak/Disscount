@@ -27,7 +27,7 @@
       "description": "Kako naj te kličemo? Ime mora biti samo tvoje."
     },
     "acquisition": {
-      "label": "Od kod poznaš Disscount?",
+      "label": "Od kod poznaš PingAI?",
       "placeholder": "Izberi vir",
       "description": "Tako vemo, kje nas ljudje najdejo."
     },
@@ -58,7 +58,7 @@
     },
     "newsletter": {
       "label": "Novice in posodobitve",
-      "description": "Občasne novice o Disscountu na tvoj e-naslov, brez spama."
+      "description": "Občasne novice o aplikaciji PingAI na tvoj e-naslov, brez spama."
     },
     "feedback": {
       "label": "Stik za povratne informacije",
@@ -129,7 +129,7 @@
       }
     },
     "welcome": {
-      "intro": "Skozi nekaj kratkih korakov bomo Disscount prilagodili tebi. Vse lahko pozneje urediš v nastavitvah.",
+      "intro": "Skozi nekaj kratkih korakov bomo PingAI prilagodili tebi. Vse lahko pozneje urediš v nastavitvah.",
       "profile": {
         "title": "Prilagodi profil",
         "text": "Nastavi svoje ime in avatar, da bo aplikacija tvoja."
@@ -144,7 +144,7 @@
       }
     },
     "done": {
-      "title": "Disscount je pripravljen zate.",
+      "title": "PingAI je pripravljen zate.",
       "text": "Ko izbereš Končaj, shranimo tvoje izbire. Vse lahko pozneje spremeniš v nastavitvah."
     }
   },

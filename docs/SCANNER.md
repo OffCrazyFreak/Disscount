@@ -1,4 +1,4 @@
-# Disscount: Barcode scanner
+# PingAI: Barcode scanner
 
 A reference for the camera barcode scanner: who opens it, how a frame becomes a product or a card number, the camera picking rules, the photo fallback, and the traps. Written for someone still learning the codebase.
 

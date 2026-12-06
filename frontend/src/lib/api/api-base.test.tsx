@@ -38,8 +38,8 @@ describe("apiClient through the backend proxy", () => {
 
     await apiClient.get("/api/probe");
 
-    expect(seen[0].get("X-Disscount-Client")).toBe("web");
-    expect(seen[0].get("X-Disscount-User")).toBe("user-a");
+    expect(seen[0].get("X-Pingai-Client")).toBe("web");
+    expect(seen[0].get("X-Pingai-User")).toBe("user-a");
     expect(seen[0].get("Accept-Language")).toBe("sl");
     expect(seen[0].get("Authorization")).toBeNull();
   });
@@ -51,7 +51,7 @@ describe("apiClient through the backend proxy", () => {
     setCacheIdentity("user-b");
     await apiClient.get("/api/probe");
 
-    expect(seen.map((headers) => headers.get("X-Disscount-User"))).toEqual([
+    expect(seen.map((headers) => headers.get("X-Pingai-User"))).toEqual([
       "anon",
       "user-b",
     ]);

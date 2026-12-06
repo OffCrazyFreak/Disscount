@@ -45,7 +45,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(appUrl()),
     title: {
       default: t("title"),
-      template: "Disscount - %s",
+      template: "PingAI - %s",
     },
     description: t("description"),
     alternates: {
@@ -54,7 +54,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: OPEN_GRAPH_LOCALES[locale],
-      siteName: "Disscount",
+      siteName: "PingAI",
       title: t("title"),
       // Social previews truncate near 125 chars, so this is shorter than the meta one.
       description: t("socialDescription"),
@@ -69,7 +69,7 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",
-      title: "Disscount",
+      title: "PingAI",
       startupImage: iosStartupImages,
     },
     icons: {

@@ -82,7 +82,7 @@ export default async function renderProductOg(photoUrl: string) {
             lineHeight: 1,
           }}
         >
-          disscount
+          pingai
         </span>
       </div>
 

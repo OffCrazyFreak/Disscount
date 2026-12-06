@@ -42,7 +42,7 @@ function cookieNamed(cookies: string[], name: string) {
 
 describe("auth cookie names", () => {
   it.each(AUTH_COOKIES)("names %s __Host- on https", async (cookie) => {
-    const context = await authAt("https://disscount.me").$context;
+    const context = await authAt("https://pingai.eu").$context;
 
     expect(context.createAuthCookie(cookie).name).toBe(
       `__Host-better-auth.${cookie}`,
@@ -54,7 +54,7 @@ describe("auth cookie names", () => {
   });
 
   it("names the session cookies __Host- on https, host-only and Secure", async () => {
-    const cookies = await signUpCookies("https://disscount.me");
+    const cookies = await signUpCookies("https://pingai.eu");
 
     for (const name of ["session_token", "dont_remember"]) {
       const cookie = cookieNamed(cookies, `__Host-better-auth.${name}`);
@@ -71,7 +71,7 @@ describe("auth cookie names", () => {
   });
 
   it("expires the __Host- session cookie on sign-out", async () => {
-    const auth = authAt("https://disscount.me");
+    const auth = authAt("https://pingai.eu");
     const { headers } = await auth.api.signUpEmail({
       body: {
         email: "leaver@example.com",
@@ -101,7 +101,7 @@ describe("auth cookie names", () => {
   });
 
   it("reads the session back from the __Host- cookie", async () => {
-    const auth = authAt("https://disscount.me");
+    const auth = authAt("https://pingai.eu");
     const { headers } = await auth.api.signUpEmail({
       body: {
         email: "reader@example.com",

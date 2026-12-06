@@ -33,7 +33,7 @@ describe("backend proxy path guard", () => {
   ])("refuses %s without calling Spring", async (_, segments) => {
     const response = await proxyToBackend(
       new Request(`${APP}/api/x`, {
-        headers: { "X-Disscount-Client": "web" },
+        headers: { "X-Pingai-Client": "web" },
       }),
       segments,
     );
@@ -48,7 +48,7 @@ describe("backend proxy CSRF check", () => {
     async (method) => {
       const response = await call("/api/users/me", {
         method,
-        headers: { "X-Disscount-Client": "" },
+        headers: { "X-Pingai-Client": "" },
       });
 
       expect(response.status).toBe(403);
@@ -70,7 +70,7 @@ describe("backend proxy CSRF check", () => {
   it("refuses a write from another origin", async () => {
     const response = await call("/api/contact", {
       method: "POST",
-      headers: { Origin: "https://evil.disscount.me" },
+      headers: { Origin: "https://evil.pingai.eu" },
       body: "{}",
     });
 
@@ -122,7 +122,7 @@ describe("backend proxy identity pin", () => {
   it("refuses a call with no pin once the cookie names an account", async () => {
     const response = await call("/api/users/me", {
       session: "user-a",
-      headers: { "X-Disscount-User": "" },
+      headers: { "X-Pingai-User": "" },
     });
 
     expect(response.status).toBe(401);

@@ -43,9 +43,9 @@ describe("clientEnv", () => {
 
 describe("appUrl", () => {
   it("returns the configured origin", () => {
-    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://disscount.me/some/path");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pingai.eu/some/path");
 
-    expect(appUrl()).toBe("https://disscount.me");
+    expect(appUrl()).toBe("https://pingai.eu");
   });
 
   it("fails closed in production when unset", () => {

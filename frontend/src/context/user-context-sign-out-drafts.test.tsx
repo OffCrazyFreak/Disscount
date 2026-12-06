@@ -67,7 +67,7 @@ describe("UserProvider sign-out", () => {
 
     expect(screen.queryByLabelText("username")).not.toBeInTheDocument();
     await waitFor(() => expect(getCacheIdentity()).toBe("anon"));
-    expect(localStorage.getItem("Disscount_app") ?? "").not.toContain(
+    expect(localStorage.getItem("pingai_app") ?? "").not.toContain(
       "Review Shots",
     );
   });

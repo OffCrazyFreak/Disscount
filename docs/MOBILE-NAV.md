@@ -1,4 +1,4 @@
-# Disscount: Mobile Navigation Guide
+# PingAI: Mobile Navigation Guide
 
 A complete reference for the mobile bottom navigation bar, its gestures, and the shared bottom-sheet shell it opens, written to be understandable even if you're new to this. Keep it up to date as the setup changes.
 
@@ -723,7 +723,7 @@ The mobile FAB's jobs moved into the bar: the per-page create action became a lo
 | `devIndicators: false`                    | `next.config.ts`                            | Next's dev indicator landed bottom-left, over the left teaser cell                                                              |
 | `NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS` | `.env.local`, `.env.local.example`          | Default `false`. Its floating button landed bottom-right, over Kartice                                                          |
 | `longPressEnabled` on the Kartice entry   | `bottom-nav-items.ts`                       | Gates the Kartice gesture (now `true`); the flag stays for any future teaser                                                    |
-| `Disscount_app` in `localStorage`         | `utils/browser/storage/*`                   | Unrelated to the bar now; its `bottomNavVariant` key was removed with the variants                                              |
+| `pingai_app` in `localStorage`            | `utils/browser/storage/*`                   | Unrelated to the bar now; its `bottomNavVariant` key was removed with the variants                                              |
 
 Both dev-overlay switches are read at compile time, so they need a **dev-server restart**, not just a reload.
 

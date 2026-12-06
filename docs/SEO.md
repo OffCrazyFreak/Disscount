@@ -1,6 +1,6 @@
-# Disscount: Crawling and Indexing (SEO)
+# PingAI: Crawling and Indexing (SEO)
 
-How search engines and AI crawlers find, fetch and index Disscount: real status codes, the cached server lookups that feed crawlable pages, the product page markup, the category and chain hubs, the sitemaps, robots rules, page metadata and IndexNow. Issue #530 (SEO and AI search) is the tracking issue; issue #230 (product page SEO) started the work.
+How search engines and AI crawlers find, fetch and index PingAI: real status codes, the cached server lookups that feed crawlable pages, the product page markup, the category and chain hubs, the sitemaps, robots rules, page metadata and IndexNow. Issue #530 (SEO and AI search) is the tracking issue; issue #230 (product page SEO) started the work.
 
 > **Mental model in one sentence:** every page a crawler should index renders its content, title and canonical in the first HTML without JavaScript, answers a real 404 or 500 when it has nothing true to show, and is listed exactly once in a sitemap that the backend's daily catalogue import keeps current.
 
@@ -16,7 +16,7 @@ How search engines and AI crawlers find, fetch and index Disscount: real status 
 | Category rules       | `backend/src/main/resources/catalog/taxonomy.yaml`                                                                |
 | IndexNow key file    | `/<INDEXNOW_KEY>.txt`, rewritten to `frontend/src/app/indexnow-key/[key]/route.ts`                                |
 | Crawler check script | `frontend/scripts/seo-check.sh <base-url>`                                                                        |
-| Indexable origin     | only `https://disscount.me`; every other origin (dev, local) is `noindex` everywhere                              |
+| Indexable origin     | only `https://pingai.eu`; every other origin (dev, local) is `noindex` everywhere                                 |
 | Product page details | [PRODUCTS.md §5 and §6](PRODUCTS.md#5-the-product-page)                                                           |
 
 **Daily workflow:** nothing to do. The catalogue import runs by itself, the sitemaps and hubs follow it, and IndexNow tells Bing about new and gone products. Search Console and Bing Webmaster Tools are checked by hand (see [§13](#13-what-is-automatic-vs-manual)).
@@ -192,7 +192,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 `app/robots.ts` allows everything except the protected routes (watchlist, digital cards, spending, dashboard), `/reset-password`, `/offline` and `/api/`, each repeated for every locale prefix. Shopping lists are left crawlable on purpose: a disallowed URL is never fetched, so its `X-Robots-Tag: noindex, nofollow` header from `next.config.ts` would never be seen.
 
-On any origin other than `https://disscount.me` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed.
+On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed.
 
 | Route                                                | Croatian                            | Other languages     | In sitemap          |
 | ---------------------------------------------------- | ----------------------------------- | ------------------- | ------------------- |
@@ -218,7 +218,7 @@ On any origin other than `https://disscount.me` (`isIndexableOrigin`), `next.con
 - **One robots tag.** The layout sets `robots` only on a non-production origin. Next adds its own `noindex` to 404 and error pages, so a layout robots tag there would make a second one. `not-found.tsx` sets `robots: null`.
 - **No canonical where there is no page.** `not-found.tsx` and `offline/page.tsx` set `alternates: null`, because the layout's self canonical would point at the missing URL, at `/_not-found`, or at whatever URL the service worker served the offline page for. The product outage branch sets `canonical: null` for the same reason.
 - **Own share preview per page.** A child page's title never reaches the layout's `openGraph`, and a page-level `openGraph` drops the parent's image. `withSharePreview` (`utils/seo/share-metadata.ts`) builds `og:title`, `og:url`, `og:description` and the Twitter card from the page's own title, description and canonical and passes the layout's image through. Every static page and hub uses it; product pages use `productMetadata` with their own 1200x630 photo card. Before this, every page without its own `openGraph` shared the home page's title.
-- **`WebSite` JSON-LD** on the home page has `alternateName: "disscount.me"`, the domain as people type it. "Discount" is left out on purpose: it is a different, common word.
+- **`WebSite` JSON-LD** on the home page has `alternateName: "pingai.eu"`, the domain as people type it. "Discount" is left out on purpose: it is a different, common word.
 - The `keywords` meta is gone; Google ignores it.
 - All JSON-LD goes through `JsonLdScript` (`components/custom/common/shell/json-ld-script.tsx`), which escapes `<` so a product name cannot close the script tag.
 
@@ -250,16 +250,16 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 13. What is automatic vs manual
 
-| Task                                                       | Automatic? | Who and where                                                |
-| ---------------------------------------------------------- | ---------- | ------------------------------------------------------------ |
-| Catalogue import, categories, listing window               | Auto       | backend job, daily                                           |
-| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                             |
-| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set       |
-| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://disscount.me/sitemap-index.xml` |
-| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                                  |
-| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://disscount.me`                  |
-| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                               |
-| Making another category indexable                          | Manual     | review its rules, set `indexable: true` in `taxonomy.yaml`   |
+| Task                                                       | Automatic? | Who and where                                              |
+| ---------------------------------------------------------- | ---------- | ---------------------------------------------------------- |
+| Catalogue import, categories, listing window               | Auto       | backend job, daily                                         |
+| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                           |
+| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set     |
+| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml`  |
+| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                                |
+| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                   |
+| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                             |
+| Making another category indexable                          | Manual     | review its rules, set `indexable: true` in `taxonomy.yaml` |
 
 ---
 
@@ -279,7 +279,7 @@ pnpm start -p 3311
 scripts/seo-check.sh http://localhost:3311
 ```
 
-On a non-production origin every page carries `noindex`, so the "indexable" checks fail locally by design; the status code, canonical and 404 checks still mean what they say. Against production run `scripts/seo-check.sh https://disscount.me`. It exits non-zero when a check fails.
+On a non-production origin every page carries `noindex`, so the "indexable" checks fail locally by design; the status code, canonical and 404 checks still mean what they say. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
 
 ---
 
@@ -288,8 +288,8 @@ On a non-production origin every page carries `noindex`, so the "indexable" chec
 | Variable              | Where                             | What                                                                                                     |
 | --------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `INDEXNOW_KEY`        | backend and frontend (same value) | the IndexNow key; the backend sends it, the frontend serves it as `/<key>.txt`; blank turns IndexNow off |
-| `INDEXNOW_HOST`       | backend                           | the bare site name, for example `disscount.me`; blank turns IndexNow off                                 |
-| `NEXT_PUBLIC_APP_URL` | frontend build arg                | the origin; only `https://disscount.me` is indexable                                                     |
+| `INDEXNOW_HOST`       | backend                           | the bare site name, for example `pingai.eu`; blank turns IndexNow off                                    |
+| `NEXT_PUBLIC_APP_URL` | frontend build arg                | the origin; only `https://pingai.eu` is indexable                                                        |
 
 Both IndexNow variables are passed through the Compose files and listed in `.env.example`, `backend/.env.example` and `frontend/.env.local.example`. Local and test runs leave them blank, so they never ping a search engine.
 

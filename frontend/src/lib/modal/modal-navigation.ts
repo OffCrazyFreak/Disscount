@@ -9,7 +9,7 @@ export interface IOpenModalOptions {
 // Never pass history.state through, or Next treats it as its own navigation and skips the sync.
 
 function hasModalMarker(): boolean {
-  return !!window.history.state?.__disscountModal;
+  return !!window.history.state?.__pingaiModal;
 }
 
 export function openModalUrl(
@@ -24,11 +24,11 @@ export function openModalUrl(
 
   if (options?.replace) {
     // Keep the marker if this entry was pushed by us (tab/mode swaps).
-    const state = hasModalMarker() ? { __disscountModal: true } : {};
+    const state = hasModalMarker() ? { __pingaiModal: true } : {};
     window.history.replaceState(state, "", url);
   } else {
     // The marker lets closeModalUrl use history.back(), so back and X match.
-    window.history.pushState({ __disscountModal: true }, "", url);
+    window.history.pushState({ __pingaiModal: true }, "", url);
   }
 }
 

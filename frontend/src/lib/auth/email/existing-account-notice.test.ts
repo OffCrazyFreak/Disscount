@@ -32,7 +32,7 @@ vi.mock("@/db", () => ({
   },
 }));
 
-vi.stubEnv("BETTER_AUTH_URL", "https://disscount.me");
+vi.stubEnv("BETTER_AUTH_URL", "https://pingai.eu");
 
 const { notifyExistingAccount } =
   await import("@/lib/auth/email/existing-account-notice");
@@ -53,7 +53,7 @@ function owner(emailVerified: boolean) {
 describe("notifyExistingAccount", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://disscount.me");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pingai.eu");
   });
 
   it("sends nothing within an hour of the last notice", async () => {
@@ -74,7 +74,7 @@ describe("notifyExistingAccount", () => {
       expect.objectContaining({
         to: "person@example.com",
         locale: "en",
-        url: "https://disscount.me/en?modal=login",
+        url: "https://pingai.eu/en?modal=login",
       }),
     );
     expect(mocks.inserted).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe("notifyExistingAccount", () => {
       expect.objectContaining({
         to: "person@example.com",
         token,
-        url: `https://disscount.me/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent("https://disscount.me/en/reset-password")}`,
+        url: `https://pingai.eu/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent("https://pingai.eu/en/reset-password")}`,
       }),
     );
   });

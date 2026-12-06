@@ -19,7 +19,7 @@ export default function DashboardContent() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">
-        <span className="text-primary">Disscount</span> {t("content.title")}
+        <span className="text-primary">PingAI</span> {t("content.title")}
       </h1>
 
       {userIsAdmin ? (

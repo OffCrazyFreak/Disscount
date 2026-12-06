@@ -156,7 +156,7 @@ describe("useWatchlistPriceDropCount", () => {
 
     const otherTab = saved({ [EAN]: 129 }, "konzum");
     localStorage.setItem(
-      "Disscount_app",
+      "pingai_app",
       JSON.stringify({ watchlistPriceSnapshots: { tabs: otherTab } }),
     );
     window.dispatchEvent(
@@ -168,7 +168,7 @@ describe("useWatchlistPriceDropCount", () => {
     );
     // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray snapshot write time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(JSON.parse(localStorage.getItem("Disscount_app")!)).toEqual({
+    expect(JSON.parse(localStorage.getItem("pingai_app")!)).toEqual({
       watchlistPriceSnapshots: { tabs: otherTab },
     });
   });
