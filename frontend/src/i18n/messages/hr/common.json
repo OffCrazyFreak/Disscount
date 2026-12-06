@@ -25,7 +25,9 @@
     "indicator": "Izvan mreže: prikazujemo spremljene podatke.",
     "indicatorSavedAt": "Izvan mreže: podaci spremljeni {day, select, today {danas} yesterday {jučer} other {{savedAt, date, medium}}} u {savedAt, time, short}.",
     "indicatorPending": "Izvan mreže: {count, plural, one {# promjena čeka} few {# promjene čekaju} other {# promjena čeka}} spremanje.",
-    "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega."
+    "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega.",
+    "changeQueued": "Čeka slanje",
+    "changeRefused": "Nije spremljeno"
   },
   "lastSynced": {
     "refreshed": "Osvježeno {time}"

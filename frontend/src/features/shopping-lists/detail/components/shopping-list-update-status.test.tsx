@@ -1,11 +1,21 @@
 import { screen } from "@testing-library/react";
-import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ShoppingListUpdateStatus from "@/features/shopping-lists/detail/components/shopping-list-update-status";
 import type { ShoppingListDto } from "@/lib/api/types";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
+import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
 import { renderWithProviders } from "@/test/render";
+
+const queue = vi.hoisted(() => ({
+  changes: [] as IQueuedChange[],
+  lastSent: undefined as number | undefined,
+}));
+
+vi.mock("@/lib/offline/list-queue/queue-state", () => ({
+  getQueuedChanges: () => queue.changes,
+  lastSentToLane: () => queue.lastSent,
+  resetQueueStateForTests: () => undefined,
+}));
 
 const FIRST_FETCH = 1_000_000;
 const NEXT_FETCH = FIRST_FETCH + 5_000;
@@ -30,45 +40,41 @@ function statusElement(list: ShoppingListDto, fetchedAt: number) {
   return <ShoppingListUpdateStatus shoppingList={list} fetchedAt={fetchedAt} />;
 }
 
-interface IRenderOptions {
-  queryClient?: QueryClient;
-  locale?: "en";
+function renderStatus(list: ShoppingListDto, locale?: "en") {
+  return renderWithProviders(statusElement(list, FIRST_FETCH), { locale });
 }
 
-function renderStatus(
-  list: ShoppingListDto,
-  { queryClient = new QueryClient(), locale }: IRenderOptions = {},
-) {
-  return renderWithProviders(statusElement(list, FIRST_FETCH), {
-    queryClient,
-    locale,
-  });
+// A change this device sent at `sentAt`.
+function sentWrite(sentAt: number) {
+  queue.lastSent = sentAt;
 }
 
-// A list write in the cache, as the mutation hooks leave behind.
-function addWrite(
-  queryClient: QueryClient,
-  status: "pending" | "success",
-  submittedAt: number,
-) {
-  return queryClient.getMutationCache().build(
-    queryClient,
-    { mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemUpdate },
+// A change still waiting in the queue; settling it sends it at `sentAt`.
+function pendingWrite(queuedAt: number) {
+  queue.changes = [
     {
-      context: undefined,
-      data: undefined,
-      error: null,
-      failureCount: 0,
-      failureReason: null,
-      isPaused: false,
-      status,
-      variables: undefined,
-      submittedAt,
+      id: "change-1",
+      identity: "user",
+      lane: `list:${makeList().id}`,
+      order: "1",
+      queuedAt,
+      status: "pending",
+      change: { kind: "listDelete", listId: makeList().id },
     },
-  );
+  ];
+
+  return (sentAt: number) => {
+    queue.changes = [];
+    queue.lastSent = sentAt;
+  };
 }
 
 describe("ShoppingListUpdateStatus", () => {
+  beforeEach(() => {
+    queue.changes = [];
+    queue.lastSent = undefined;
+  });
+
   it("announces a change someone else made to a shared list", () => {
     const { rerender } = renderStatus(makeList());
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
@@ -81,7 +87,7 @@ describe("ShoppingListUpdateStatus", () => {
   });
 
   it("speaks the page language", () => {
-    const { rerender } = renderStatus(makeList(), { locale: "en" });
+    const { rerender } = renderStatus(makeList(), "en");
 
     rerender(statusElement(changedList, NEXT_FETCH));
 
@@ -91,32 +97,29 @@ describe("ShoppingListUpdateStatus", () => {
   });
 
   it("stays quiet when the change came from your own write", () => {
-    const queryClient = new QueryClient();
-    const { rerender } = renderStatus(makeList(), { queryClient });
+    const { rerender } = renderStatus(makeList());
 
-    addWrite(queryClient, "success", FIRST_FETCH + 1_000);
+    sentWrite(FIRST_FETCH + 1_000);
     rerender(statusElement(changedList, NEXT_FETCH));
 
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("stays quiet when your write was still in flight as the last version landed", () => {
-    const queryClient = new QueryClient();
-    const write = addWrite(queryClient, "pending", FIRST_FETCH - 1_000);
-    const { rerender } = renderStatus(makeList(), { queryClient });
+    const settle = pendingWrite(FIRST_FETCH - 1_000);
+    const { rerender } = renderStatus(makeList());
 
-    write.state.status = "success";
+    settle(FIRST_FETCH + 2_000);
     rerender(statusElement(changedList, NEXT_FETCH));
 
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("announces again once a refetch lands after your write settled", () => {
-    const queryClient = new QueryClient();
-    const write = addWrite(queryClient, "pending", FIRST_FETCH - 1_000);
-    const { rerender } = renderStatus(makeList(), { queryClient });
+    const settle = pendingWrite(FIRST_FETCH - 1_000);
+    const { rerender } = renderStatus(makeList());
 
-    write.state.status = "success";
+    settle(FIRST_FETCH + 2_000);
     rerender(statusElement(makeList(), NEXT_FETCH));
     rerender(statusElement(changedList, NEXT_FETCH + 5_000));
 
@@ -126,9 +129,8 @@ describe("ShoppingListUpdateStatus", () => {
   });
 
   it("still announces when your only write was submitted before the last fetch", () => {
-    const queryClient = new QueryClient();
-    addWrite(queryClient, "success", FIRST_FETCH - 1_000);
-    const { rerender } = renderStatus(makeList(), { queryClient });
+    sentWrite(FIRST_FETCH - 1_000);
+    const { rerender } = renderStatus(makeList());
 
     rerender(statusElement(changedList, NEXT_FETCH));
 
@@ -138,9 +140,8 @@ describe("ShoppingListUpdateStatus", () => {
   });
 
   it("stays quiet when a cached list opened later refetches your own write", () => {
-    const queryClient = new QueryClient();
-    addWrite(queryClient, "success", FIRST_FETCH + 60_000);
-    const { rerender } = renderStatus(makeList(), { queryClient });
+    sentWrite(FIRST_FETCH + 60_000);
+    const { rerender } = renderStatus(makeList());
 
     rerender(statusElement(changedList, FIRST_FETCH + 90_000));
 

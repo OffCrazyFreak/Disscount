@@ -25,7 +25,9 @@
     "indicator": "Brez povezave: prikazujemo shranjene podatke.",
     "indicatorSavedAt": "Brez povezave: podatki shranjeni {day, select, today {danes} yesterday {včeraj} other {{savedAt, date, medium}}} ob {savedAt, time, short}.",
     "indicatorPending": "Brez povezave: {count, plural, one {# sprememba čaka} two {# spremembi čakata} few {# spremembe čakajo} other {# sprememb čaka}} na shranjevanje.",
-    "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje."
+    "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
+    "changeQueued": "Čaka na pošiljanje",
+    "changeRefused": "Ni shranjeno"
   },
   "lastSynced": {
     "refreshed": "Posodobljeno {time}"

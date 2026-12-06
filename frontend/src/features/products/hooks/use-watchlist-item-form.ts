@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { watchlistService, WatchType } from "@/lib/api";
 import { useModalError } from "@/hooks/state/use-modal-error";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
-import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraftField } from "@/utils/browser/local-storage";
 import {
@@ -33,8 +32,7 @@ export function useWatchlistItemForm(
   const draftKey = `watchlist.${ean}`;
   const openingWatchType = initialWatchType ?? WatchType.percentage;
 
-  const addMutation = watchlistService.useAddToWatchlist();
-  const removeMutation = watchlistService.useRemoveFromWatchlist();
+  const changes = watchlistService.useWatchlistChanges();
   const { data: existingItems = [], isLoading: isCheckingWatchlist } =
     watchlistService.useGetWatchlistItemsByProductApiId(ean);
 
@@ -103,7 +101,7 @@ export function useWatchlistItemForm(
     );
 
     try {
-      await addMutation.mutateAsync({
+      await changes.saveWatch({
         productApiId: ean,
         watchType: data.watchType,
         thresholdValue: value,
@@ -119,9 +117,7 @@ export function useWatchlistItemForm(
           : t("watchlistModal.toast.added"),
       );
     } catch (error) {
-      // The limit dialog explains it; the draft stays for when there is room again.
-      if (isLimitReached(error)) return;
-
+      // Only storing on the device can fail here; a refusal from the server shows later as a red chip.
       stashModalError(draftKey, error);
       openModalUrl({
         name: "watchlist",
@@ -139,7 +135,7 @@ export function useWatchlistItemForm(
     closeModalUrl();
 
     try {
-      await removeMutation.mutateAsync(target.id);
+      await changes.removeWatch(target.id);
       removeFormDraftField(draftKey, thresholdField(target.watchType));
       toast.success(
         target.watchType === WatchType.percentage
@@ -185,7 +181,5 @@ export function useWatchlistItemForm(
     resetForm,
     onSubmit,
     onRemove,
-    isSaving: addMutation.isPending,
-    isRemoving: removeMutation.isPending,
   };
 }

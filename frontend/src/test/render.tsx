@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, renderHook } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+import { NextIntlClientProvider, createTranslator } from "next-intl";
 
 import { TIME_ZONE } from "@/i18n/formatting";
 import type { AppLocale } from "@/i18n/locales";
@@ -10,6 +10,7 @@ import en from "@/i18n/messages/en";
 import hr from "@/i18n/messages/hr";
 import it from "@/i18n/messages/it";
 import sl from "@/i18n/messages/sl";
+import { bindListQueue } from "@/lib/offline/list-queue/queue-sender";
 
 const CATALOGS: Record<AppLocale, typeof hr> = { hr, en, it, sl, de };
 
@@ -34,6 +35,13 @@ function providers({
 }: IProviderOptions) {
   // <html lang> is what the API client sends as Accept-Language.
   document.documentElement.lang = locale;
+  // The app binds the list queue in its query provider; tests render without it.
+  const t = createTranslator({
+    locale,
+    messages: CATALOGS[locale],
+    namespace: "ui",
+  });
+  bindListQueue(queryClient, (key) => t(key));
 
   return function Providers({ children }: { children: ReactNode }) {
     return (

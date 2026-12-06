@@ -10,6 +10,7 @@ import { shareOrCopy } from "@/utils/browser/share";
 import { useListShareText } from "@/features/shopping-lists/hooks/use-list-share-text";
 import { shareListUrl } from "@/features/shopping-lists/utils/shopping-list-links";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
+import { useListHasPendingChanges } from "@/lib/offline/list-queue/use-queued-changes";
 
 /** Saves on change because there is nothing to confirm: the URL exists either way. */
 export function useShareListModal(id: string) {
@@ -19,34 +20,33 @@ export function useShareListModal(id: string) {
   const listShareText = useListShareText();
 
   const listQuery = shoppingListService.useGetShoppingListById(id);
-  const updateMutation = shoppingListService.useUpdateShoppingList();
+  const changes = shoppingListService.useListChanges();
 
   // A failed refetch keeps the cached list; only a 404 means it is gone, as on the list page.
   const shoppingList = isDeadListLink(listQuery.error)
     ? null
     : (listQuery.data ?? null);
 
-  // No local mirror: useUpdateShoppingList writes optimistically in onMutate, so the cache is already correct here.
+  // No local mirror: the queued change is written to the cache at once, so it is already correct here.
   const linkAccess: LinkAccess = shoppingList?.linkAccess ?? "NONE";
 
   // Not built during render, because appUrl() can throw and would take the whole modal down.
   const canShareLink = linkAccess !== "NONE";
 
-  // isSaving, because a paused offline mutation keeps isPending true and the controls stuck disabled.
-  const isSaving = updateMutation.isPending && isOnline;
+  // Offline the change waits in the queue, so the controls stay usable instead of stuck disabled.
+  const isSaving = useListHasPendingChanges(id) && isOnline;
 
   function setLinkAccess(next: LinkAccess) {
     if (!shoppingList || next === linkAccess || isSaving) return;
 
     // PUT carries the whole request, so the current title rides along or the server would reject it as blank.
-    updateMutation.mutate(
-      { id, data: { title: shoppingList.title, linkAccess: next } },
-      {
+    changes
+      .updateList(id, { title: shoppingList.title, linkAccess: next })
+      .then(
         // The toast has its own live region, so the modal does not announce success twice.
-        onSuccess: () => toast.success(t("shareModal.settingsUpdatedToast")),
-        onError: () => toast.error(t("shareModal.settingsFailedToast")),
-      },
-    );
+        () => toast.success(t("shareModal.settingsUpdatedToast")),
+        () => toast.error(t("shareModal.settingsFailedToast")),
+      );
   }
 
   // No pending state, because shareOrCopy documents why a flag cleared on completion strands the button spinning.

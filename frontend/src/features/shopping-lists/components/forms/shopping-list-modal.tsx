@@ -39,7 +39,7 @@ export default function ShoppingListModal({
     flushDraft,
   } = useShoppingListForm({ open, isEdit, id, shoppingList });
 
-  const { onSubmit, isLoading } = useShoppingListModal({
+  const { onSubmit } = useShoppingListModal({
     shoppingList,
     draftKey,
   });
@@ -60,7 +60,6 @@ export default function ShoppingListModal({
       formId="shopping-list-form"
       submitLabel={isEdit ? t("listModal.save") : t("listModal.create")}
       submitIcon={Save}
-      submitLoading={isLoading}
       // An untouched rename has nothing to save; isValid alone is stale after the prefill.
       submitDisabled={notFound || loadError || (isEdit && !isDirty)}
       submitIncomplete={!isValid}

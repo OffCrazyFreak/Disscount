@@ -37,8 +37,11 @@ export default function ShoppingListItems({
     shoppingList.myAccess,
   );
 
-  const { handleUpdateItem, handleDeleteItem, deletingItemId } =
-    useShoppingListItemMutations(shoppingList.id, averagePrices, storePrices);
+  const { handleUpdateItem, handleDeleteItem } = useShoppingListItemMutations(
+    shoppingList.id,
+    averagePrices,
+    storePrices,
+  );
 
   const lostFocusItemIdRef = useRef<string | null>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -50,7 +53,6 @@ export default function ShoppingListItems({
     priceStates,
     onUpdate: handleUpdateItem,
     onDelete: handleDeleteItem,
-    deletingItemId,
     canCheck,
     canEditItems,
     lostFocusItemIdRef,

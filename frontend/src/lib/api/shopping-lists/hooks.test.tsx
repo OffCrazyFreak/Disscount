@@ -1,12 +1,16 @@
 import { act } from "@testing-library/react";
-import { QueryClient, useMutation } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useGetShoppingListById } from "@/lib/api/shopping-lists/hooks";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import type { ShoppingListDto } from "@/lib/api/types";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
+import {
+  addToQueueState,
+  refreshQueuedChanges,
+  removeFromQueueState,
+} from "@/lib/offline/list-queue/queue-state";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -116,26 +120,26 @@ describe("useGetShoppingListById polling", () => {
     expect(served.requests).toBe(requestsAfterTwoMinutes + 2);
   });
 
-  it("skips ticks while a shopping list write is pending", async () => {
+  it("skips ticks while a change to the list waits to be sent", async () => {
     const served = serveList(makeList());
-    let finishWrite = () => {};
-    const { result } = renderHookWithProviders(() => ({
-      list: useGetShoppingListById(LIST_ID),
-      write: useMutation({
-        mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemUpdate,
-        mutationFn: () =>
-          new Promise<void>((resolve) => {
-            finishWrite = resolve;
-          }),
-      }),
-    }));
-    await flushUntil(() => result.current.list.isSuccess);
+    await renderLoadedList();
+    await act(() => refreshQueuedChanges());
 
-    act(() => result.current.write.mutate());
+    act(() =>
+      addToQueueState({
+        id: "change-1",
+        identity: "anon",
+        lane: `list:${LIST_ID}`,
+        order: "1",
+        queuedAt: Date.now(),
+        status: "pending",
+        change: { kind: "listDelete", listId: LIST_ID },
+      }),
+    );
     await advance(15_000);
     expect(served.requests).toBe(1);
 
-    await act(async () => finishWrite());
+    act(() => removeFromQueueState("change-1"));
     await advance(5_000);
     expect(served.requests).toBe(2);
   });

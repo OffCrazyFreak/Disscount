@@ -43,3 +43,20 @@ export type ShoppingListItemRequest = z.infer<
   typeof shoppingListItemRequestSchema
 >;
 export type ShoppingListItemDto = z.infer<typeof shoppingListItemDtoSchema>;
+
+// Partial on purpose: a left out key keeps the stored value, while an explicit null clears it on the server.
+export const shoppingListItemPatchRequestSchema = shoppingListItemFieldsSchema
+  .extend({
+    name: z.string().min(1, "shoppingLists.validation.nameRequired"),
+    amount: z
+      .number()
+      .int()
+      .min(1, "shoppingLists.validation.amountMin")
+      .max(MAX_SHOPPING_LIST_ITEM_AMOUNT, "shoppingLists.validation.amountMax"),
+    isChecked: z.boolean(),
+  })
+  .partial();
+
+export type ShoppingListItemPatchRequest = z.infer<
+  typeof shoppingListItemPatchRequestSchema
+>;

@@ -442,7 +442,7 @@ describe("ShoppingListItems default store", () => {
 
     const writes: unknown[] = [];
     server.use(
-      http.put("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
+      http.patch("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
         const body = await request.json();
         writes.push(body);
 
@@ -526,7 +526,7 @@ describe("ShoppingListItems plain item writes", () => {
 
     const writes: Array<Record<string, unknown>> = [];
     server.use(
-      http.put("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
+      http.patch("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>;
         writes.push(body);
 
@@ -594,7 +594,7 @@ describe("ShoppingListItems plain item writes", () => {
     // The server keeps the last write, so a refetch between the two reads what the first one saved.
     let saved: Record<string, unknown> = plain;
     server.use(
-      http.put("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
+      http.patch("*/api/shopping-lists/list-1/items/a", async ({ request }) => {
         const body = (await request.json()) as Record<string, unknown>;
         arrived.push(body);
         if (arrived.length === 1) await priceHeld;
@@ -622,10 +622,8 @@ describe("ShoppingListItems plain item writes", () => {
     releasePrice();
 
     await waitFor(() =>
-      expect(arrived).toEqual([
-        expect.objectContaining({ storePrice: 2, isChecked: false }),
-        expect.objectContaining({ storePrice: 2, isChecked: true }),
-      ]),
+      // Each sends only what changed, so the tick cannot carry an older price back.
+      expect(arrived).toEqual([{ storePrice: 2 }, { isChecked: true }]),
     );
   });
 
@@ -638,9 +636,8 @@ describe("ShoppingListItems plain item writes", () => {
     await user.click(screen.getByRole("checkbox"));
 
     await waitFor(() =>
-      expect(writes).toEqual([
-        expect.objectContaining({ isChecked: false, storePrice: 3 }),
-      ]),
+      // The price is left out, so the server keeps it.
+      expect(writes).toEqual([{ isChecked: false }]),
     );
   });
 

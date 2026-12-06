@@ -46,9 +46,7 @@ export default function AddToShoppingListForm({
     averagePrice,
     cheapestStore,
     handleRemoveFromList,
-    isRemoving,
     onSubmit,
-    isSubmitting,
     restored,
     clearDraft,
     resetForm,
@@ -68,7 +66,6 @@ export default function AddToShoppingListForm({
       submitLabel={t("addToList.submit")}
       // The product is already on the chosen list, so submitting edits that entry rather than adding a second one.
       submitIcon={duplicateItem ? ListPen : ListPlus}
-      submitLoading={isSubmitting}
       submitDisabled={!product}
       submitIncomplete={!isValid}
       cancelLabel={t("addToList.cancel")}
@@ -94,7 +91,6 @@ export default function AddToShoppingListForm({
                   <RemoveIconButton
                     label={t("addToList.removeFromList")}
                     onClick={handleRemoveFromList}
-                    loading={isRemoving}
                   />
                 ) : undefined
               }

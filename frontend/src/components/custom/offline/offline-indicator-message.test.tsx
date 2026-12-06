@@ -5,11 +5,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import OfflineIndicator from "@/components/custom/offline/offline-indicator";
 import { renderWithProviders } from "@/test/render";
 
-const pending = vi.hoisted(() => ({ count: 0 }));
+const pending = vi.hoisted(() => ({ count: 0, queued: 0 }));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@tanstack/react-query")>()),
   useIsMutating: () => pending.count,
+}));
+
+vi.mock("@/lib/offline/list-queue/use-queued-changes", () => ({
+  usePendingChangeCount: () => pending.queued,
 }));
 
 function clientWithSavedLists(savedAt: number) {
@@ -24,6 +28,7 @@ describe("OfflineIndicator", () => {
   afterEach(() => {
     vi.useRealTimers();
     pending.count = 0;
+    pending.queued = 0;
     act(() => onlineManager.setOnline(true));
   });
 
@@ -65,6 +70,18 @@ describe("OfflineIndicator", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Izvan mreže: 2 promjene čekaju spremanje.",
+    );
+  });
+
+  it("counts list changes waiting in the queue with the card writes", () => {
+    pending.count = 1;
+    pending.queued = 2;
+    onlineManager.setOnline(false);
+
+    renderWithProviders(<OfflineIndicator />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Izvan mreže: 3 promjene čekaju spremanje.",
     );
   });
 

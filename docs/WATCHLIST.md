@@ -138,8 +138,9 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 ## 8. Offline and caching
 
 - The `watchlist` query root is persisted to IndexedDB (`lib/offline/cache/cached-query-keys.ts`), so the list renders offline from the last fetch. Product prices come from the persisted `cijene` cache ([PRODUCTS.md](PRODUCTS.md#11-caching-and-offline)).
-- Adding and removing (`watchlistAdd`, `watchlistRemove` in `lib/offline/writes/offline-mutation-keys.ts`) are on the offline mutation allowlist: they pause while offline and replay on reconnect ([PWA.md](PWA.md)).
-- Both mutations invalidate the whole `["watchlist"]` root on success, which refreshes `me` and every by-product query.
+- Adding, changing and removing a watch go through the durable list queue (`useWatchlistChanges` in `lib/api/watchlist/hooks.ts`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), from the product modal and the watchlist page alike. The watch shows at once, with a grey "Čeka slanje" chip on the watched product until it is sent, and a red "Nije spremljeno" chip if the server refuses it.
+- A new watch gets its id on the device and is sent as `PUT /api/watchlist/{id}`. Saving the same product and type again reuses the id already on screen. When the server answers another id, because that product and type were already watched, the queue takes that id over at once, in the waiting changes and in the cache, so a removal queued after it reaches the right row.
+- The watchlist query functions layer waiting changes on every answer, and a sent change invalidates the whole `["watchlist"]` root, which refreshes `me` and every by-product query.
 
 ---
 
@@ -150,7 +151,7 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 | Checking rules against prices            | Automatic, in the browser | Whenever the watched products load: any page with the bell or the badge           |
 | Telling the user while the app is closed | Not built                 | No push, email or server job; see [Section 14](#14-future-improvements-and-todos) |
 | Resetting the price-drop badge           | Automatic                 | On a visible visit to `/watchlist`, or a change of pinned stores                  |
-| Replaying offline adds and removes       | Automatic                 | Paused mutations                                                                  |
+| Sending offline adds and removes         | Automatic                 | The durable list queue, at start, on reconnect and on return to the app           |
 | Purging soft-deleted rows                | Not built                 | Soft-deleted rules stay in the table                                              |
 | Changing threshold ranges                | Manual code change        | `watchlist-thresholds.ts`; the backend only caps a percentage at 100              |
 

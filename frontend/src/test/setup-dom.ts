@@ -6,6 +6,7 @@ import type {} from "vi-axe/extend-expect";
 import { afterEach, expect } from "vitest";
 
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+
 import { serverSession } from "@/test/backend/backend-identity";
 
 // The matcher's message may be undefined, which Vitest's type does not allow.
@@ -21,7 +22,7 @@ expect.extend({
 configure({ asyncUtilTimeout: 10_000 });
 
 // Testing Library only unmounts by itself when afterEach is global, and the suite imports it from vitest.
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   document.cookie.split("; ").forEach((cookie) => {
     document.cookie = `${cookie.split("=")[0]}=; max-age=0; path=/`;
@@ -31,6 +32,14 @@ afterEach(() => {
   // The in-memory cache identity is the proxy pin, and outlives the localStorage cleared above.
   setCacheIdentity(null);
   serverSession.userId = null;
+  // Imported late so a test's idb-keyval mock still reaches the store; one test's queue must not reach the next.
+  const [{ resetQueueStoreForTests }, { resetQueueStateForTests }] =
+    await Promise.all([
+      import("@/lib/offline/list-queue/queue-store"),
+      import("@/lib/offline/list-queue/queue-state"),
+    ]);
+  resetQueueStoreForTests();
+  resetQueueStateForTests();
 });
 
 // jsdom logs "not implemented" per canvas call; null is its answer anyway, and means "cannot measure text".

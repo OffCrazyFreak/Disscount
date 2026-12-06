@@ -24,7 +24,7 @@ export function useSelectedShoppingList(
   const t = useTranslations("products");
   const { data: shoppingLists = [], isLoading: isLoadingLists } =
     shoppingListService.useGetCurrentUserShoppingLists({ enabled });
-  const removeItemMutation = shoppingListService.useDeleteShoppingListItem();
+  const changes = shoppingListService.useListChanges();
 
   // Shared with product rows, or their icon would contradict the list the modal preselects.
   const sortedShoppingLists = sortShoppingListsByRecency(shoppingLists);
@@ -84,10 +84,7 @@ export function useSelectedShoppingList(
     if (!duplicateItem || !selectedListId) return;
 
     try {
-      await removeItemMutation.mutateAsync({
-        listId: selectedListId,
-        itemId: duplicateItem.id,
-      });
+      await changes.deleteItem(selectedListId, duplicateItem.id);
       toast.success(t("addToList.toast.removed"));
     } catch {
       toast.error(t("addToList.toast.removeFailed"));
@@ -105,6 +102,5 @@ export function useSelectedShoppingList(
     selectList,
     resetSelection,
     removeFromList,
-    isRemoving: removeItemMutation.isPending,
   };
 }

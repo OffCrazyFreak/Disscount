@@ -30,29 +30,20 @@ vi.mock("idb-keyval", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
-const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
-const ITEM_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
+const CARD_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
 const SNAPSHOT_KEY = "pingai-react-query-cache:user-a";
 
-async function saveQueuedTick() {
+async function saveQueuedPin() {
   onlineManager.setOnline(false);
 
   const before = new QueryClient();
-  registerOfflineMutationDefaults(
-    before,
-    (key) => key,
-    (key) => key,
-  );
+  registerOfflineMutationDefaults(before, (key) => key);
 
-  const tick = before.getMutationCache().build(before, {
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemUpdate,
+  const pin = before.getMutationCache().build(before, {
+    mutationKey: OFFLINE_MUTATION_KEYS.digitalCardPin,
   });
-  void tick.execute({
-    listId: LIST_ID,
-    itemId: ITEM_ID,
-    data: { name: "Mlijeko", amount: 1, isChecked: true },
-  });
-  await waitFor(() => expect(tick.state.isPaused).toBe(true));
+  void pin.execute({ id: CARD_ID, pinned: true });
+  await waitFor(() => expect(pin.state.isPaused).toBe(true));
 
   disk.set(
     SNAPSHOT_KEY,
@@ -94,15 +85,15 @@ function setBrowserOnline(online: boolean) {
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(online);
 }
 
-let sentTicks = 0;
+let sentPins = 0;
 
 beforeEach(() => {
   disk.clear();
-  sentTicks = 0;
+  sentPins = 0;
   setCacheIdentity("user-a");
   server.use(
-    http.put(`*/api/shopping-lists/${LIST_ID}/items/${ITEM_ID}`, () => {
-      sentTicks += 1;
+    http.put(`*/api/digital-cards/${CARD_ID}/pin`, () => {
+      sentPins += 1;
       return navigator.onLine ? HttpResponse.json({}) : HttpResponse.error();
     }),
   );
@@ -116,7 +107,7 @@ afterEach(() => {
 describe("a start with the browser offline", () => {
   it("keeps a restored write queued and sends it once the browser is online", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    await saveQueuedTick();
+    await saveQueuedPin();
     setBrowserOnline(false);
 
     const client = startApp();
@@ -126,9 +117,9 @@ describe("a start with the browser offline", () => {
     // Past the snapshot's save throttle, so a dropped write would be gone from the disk too.
     await act(() => vi.advanceTimersByTimeAsync(1500));
 
-    const [tick] = client().getMutationCache().getAll();
-    expect(tick.state.isPaused).toBe(true);
-    expect(sentTicks).toBe(0);
+    const [pin] = client().getMutationCache().getAll();
+    expect(pin.state.isPaused).toBe(true);
+    expect(sentPins).toBe(0);
     expect(queuedWritesOnDisk()).toBe(1);
 
     setBrowserOnline(true);
@@ -136,8 +127,8 @@ describe("a start with the browser offline", () => {
       window.dispatchEvent(new Event("online"));
     });
 
-    await waitFor(() => expect(sentTicks).toBe(1));
-    expect(tick.state.isPaused).toBe(false);
+    await waitFor(() => expect(sentPins).toBe(1));
+    expect(pin.state.isPaused).toBe(false);
   });
 });
 
