@@ -127,6 +127,7 @@ describe("UserProvider sign-out while offline", () => {
       </UserProvider>,
     );
 
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray server sign-out time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(getPendingSignOut()).toMatchObject({ isServerEnded: false });
     expect(screen.getByText("signed out")).toBeInTheDocument();

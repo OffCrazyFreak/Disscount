@@ -42,7 +42,7 @@ describe("AppUpdatePrompt", () => {
     );
 
     expect(
-      await screen.findByText("Dostupna je nova verzija Disscounta."),
+      await screen.findByText("Dostupna je nova verzija aplikacije PingAI."),
     ).toBeInTheDocument();
     // Only the reload is offered; the toast stays until reloaded or swiped away.
     expect(
@@ -66,7 +66,7 @@ describe("AppUpdatePrompt", () => {
     // Sonner removes a dismissed toast on a 200 ms timer, which would fire against a torn-down jsdom under load.
     await waitFor(() =>
       expect(
-        screen.queryByText("Dostupna je nova verzija Disscounta."),
+        screen.queryByText("Dostupna je nova verzija aplikacije PingAI."),
       ).not.toBeInTheDocument(),
     );
   });
@@ -87,7 +87,7 @@ describe("AppUpdatePrompt", () => {
     await Promise.resolve();
 
     expect(
-      screen.queryByText("Dostupna je nova verzija Disscounta."),
+      screen.queryByText("Dostupna je nova verzija aplikacije PingAI."),
     ).not.toBeInTheDocument();
   });
 
@@ -102,7 +102,7 @@ describe("AppUpdatePrompt", () => {
     await Promise.resolve();
 
     expect(
-      screen.queryByText("Dostupna je nova verzija Disscounta."),
+      screen.queryByText("Dostupna je nova verzija aplikacije PingAI."),
     ).not.toBeInTheDocument();
   });
 });

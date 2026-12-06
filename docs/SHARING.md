@@ -56,6 +56,7 @@ work, where per-person revocation makes unbounded additions safe to grant.
 `OWNER` is never stored. It is what `ShoppingListAccessService.resolve` returns when the
 caller owns the list, and the request DTO is bound to a separate `LinkAccess` enum that
 cannot express it, so it is rejected at deserialization rather than by a service guard.
+The entity reads and writes `link_access` as `LinkAccess` too, so a stored link resolves to `EDIT` at most, and since `V14` the column's check refuses `OWNER` (it turned any `OWNER` row into `EDIT` first; `ShareLinkCeilingPostgresTest` and `MigrationPathsTest` pin both).
 
 **Anonymous callers are capped at `VIEW`** however generous the link is. That is the rule
 that keeps every write attributable to an account. Every write from an anonymous caller on a list they can see answers 401 (`error.shoppingList.signInToChange`), owner-only ones included, so the page can ask them to sign in.

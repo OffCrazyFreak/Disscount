@@ -1,5 +1,5 @@
 /** Per identity because shared lists hold others' data; in localStorage as the key is picked at boot. */
-const IDENTITY_STORAGE_KEY = "disscount-cache-identity";
+const IDENTITY_STORAGE_KEY = "pingai-cache-identity";
 export const ANONYMOUS_IDENTITY = "anon";
 
 let currentIdentity: string | null = null;

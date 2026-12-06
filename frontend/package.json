@@ -1,12 +1,12 @@
 {
-  "name": "disscount",
+  "name": "pingai",
   "version": "1.0.0",
   "private": true,
   "license": "BUSL-1.1",
   "packageManager": "pnpm@11.9.0",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build && serwist build serwist.config.mjs",
+    "dev": "node scripts/copy-zxing-wasm.mjs && next dev",
+    "build": "node scripts/copy-zxing-wasm.mjs && next build && serwist build serwist.config.mjs",
     "start": "next start",
     "lint": "eslint src --max-warnings 0",
     "i18n:check": "node scripts/check-i18n.mjs",

@@ -109,6 +109,7 @@ describe("StoreListItem", () => {
     );
   });
 
+  /* eslint-disable no-restricted-properties -- regression 35000770a: jsdom has no layout, so truncate is the cut */
   it("cuts long lines short while closed and shows them whole once open", () => {
     const { rerender } = renderWithProviders(
       <StoreListItem row={row} isSelected={false} onSelect={vi.fn()} />,
@@ -126,6 +127,8 @@ describe("StoreListItem", () => {
     expect(address()).not.toHaveClass("truncate");
     expect(screen.getAllByText("Ilica 1, 10000 Zagreb")).toHaveLength(1);
   });
+
+  /* eslint-enable no-restricted-properties */
 
   it("marks a store with no pin outside the line an ellipsis can cut", () => {
     const unplaced = toListedStore({ ...store, lat: null, lon: null }, null);

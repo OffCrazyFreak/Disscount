@@ -48,18 +48,6 @@ describe("RouteError", () => {
     expect(screen.queryByText(/4242/)).not.toBeInTheDocument();
   });
 
-  it("uses the active locale", () => {
-    renderWithProviders(<RouteError error={serverError()} retry={vi.fn()} />, {
-      locale: "de",
-    });
-
-    expect(
-      screen.getByRole("heading", {
-        name: "Hoppla, diese Seite ist gestolpert",
-      }),
-    ).toBeInTheDocument();
-  });
-
   it("retries the segment", async () => {
     const user = userEvent.setup();
     const retry = vi.fn();

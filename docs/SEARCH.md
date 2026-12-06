@@ -1,4 +1,4 @@
-# Disscount: Search, Matching & Sorting
+# PingAI: Search, Matching & Sorting
 
 How every "type something and see it filter" surface in the app works, why they all now go through one matcher, and what is deliberately not built yet.
 

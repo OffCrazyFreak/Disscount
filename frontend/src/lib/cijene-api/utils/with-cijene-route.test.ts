@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+const mocks = vi.hoisted(() => ({
+  limitByIp: vi.fn(async (): Promise<number | null> => null),
+}));
+
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({ limitByIp: mocks.limitByIp }));
+
 import { CijeneApiError } from "@/lib/cijene-api/errors";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
@@ -15,6 +21,23 @@ function requestIn(acceptLanguage: string) {
 describe("withCijeneRoute", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("refuses an address past its limit without spending the upstream quota", async () => {
+    mocks.limitByIp.mockResolvedValueOnce(12);
+    const fetcher = vi.fn(() => Promise.resolve({ data: { ean: "1" } }));
+
+    const response = await withCijeneRoute(
+      requestIn("en"),
+      "product",
+      schema,
+      fetcher,
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("12");
+    expect(await response.json()).toMatchObject({ code: "too_many_requests" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("answers an upstream failure with a translated problem", async () => {

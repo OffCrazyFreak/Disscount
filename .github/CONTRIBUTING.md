@@ -1,6 +1,6 @@
-# Contributing to Disscount
+# Contributing to PingAI
 
-Thanks for your interest in improving Disscount! Contributions of every kind are
+Thanks for your interest in improving PingAI! Contributions of every kind are
 welcome: bug reports, feature ideas, documentation fixes, and code.
 
 By participating, you agree to abide by our
@@ -36,12 +36,12 @@ come back here for the contribution workflow.
      errors (`pnpm exec prettier --write .`, then `pnpm exec tsc --noEmit`).
    - Backend: Java 21, existing package structure and formatting.
 3. **Verify locally before opening the PR:**
-   - Frontend: `cd frontend && pnpm install && pnpm check`.
+   - Frontend: `cd frontend && pnpm install && pnpm check && pnpm build`.
      `pnpm install` also sets up git hooks that format staged files and
      reject commit messages with AI attribution trailers, an unknown type or
      a subject over 72 characters.
-   - Backend: `cd backend && mvn clean install`, with Docker running for the
-     PostgreSQL schema test.
+   - Backend: `cd backend && mvn -B verify`, with Docker running for the
+     database tests.
 4. **Write clear commits** in imperative mood and reference related issue
    numbers.
 5. **Open a PR against `dev`** and include:
@@ -70,4 +70,4 @@ come back here for the contribution workflow.
   why a suggestion does not apply.
 - Please stay responsive to review comments. Small follow-ups are normal.
 
-Thank you for helping improve Disscount. Every contribution counts!
+Thank you for helping improve PingAI. Every contribution counts!

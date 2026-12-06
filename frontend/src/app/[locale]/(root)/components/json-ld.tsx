@@ -17,9 +17,9 @@ async function buildGraph() {
       {
         "@type": "WebSite",
         "@id": `${baseUrl}/#website`,
-        name: "Disscount",
+        name: "PingAI",
         // The domain as people type it; "Discount" stays out, since that is a different, common word.
-        alternateName: "disscount.me",
+        alternateName: "pingai.eu",
         url: `${baseUrl}/`,
         // One site entity for every language; the search below opens in the reader's.
         inLanguage: [...LOCALES],
@@ -36,18 +36,18 @@ async function buildGraph() {
       {
         "@type": "Organization",
         "@id": `${baseUrl}/#organization`,
-        name: "Disscount",
+        name: "PingAI",
         url: `${baseUrl}/`,
         logo: `${baseUrl}/brand/logo/cart/cart-rgb.svg`,
         sameAs: [
-          "https://x.com/disscountme",
-          "https://www.linkedin.com/company/disscountme",
+          "https://x.com/pingAIapp",
+          "https://www.linkedin.com/company/pingai-eu",
         ],
       },
       {
         "@type": "SoftwareApplication",
         "@id": `${baseUrl}/#app`,
-        name: "Disscount",
+        name: "PingAI",
         applicationCategory: "ShoppingApplication",
         operatingSystem: "Web, Android, iOS",
         inLanguage: locale,

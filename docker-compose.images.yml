@@ -47,7 +47,7 @@ services:
     <<: *hardened
     pids_limit: 128
     mem_limit: 256m
-    image: ghcr.io/offcrazyfreak/disscount-flyway:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-flyway:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: "no"
     # The migrator login, which owns every table (db/database-roles.sql); blank falls back to the database owner.
@@ -68,7 +68,7 @@ services:
     <<: *hardened
     pids_limit: 128
     mem_limit: 256m
-    image: ghcr.io/offcrazyfreak/disscount-migrator:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-migrator:${IMAGE_TAG:?IMAGE_TAG must be set}
     # The tag moves, so a cached copy would silently redeploy the previous build.
     pull_policy: always
     restart: "no"
@@ -98,7 +98,7 @@ services:
     # library unpacks here and loads, so this one tmpfs allows exec.
     tmpfs:
       - /tmp:exec,size=128m
-    image: ghcr.io/offcrazyfreak/disscount-backend:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-backend:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -216,7 +216,7 @@ services:
       - /tmp:size=16m
       - /app/.next/cache:uid=1001,gid=999,size=64m
       - /app/.next/server/route-cache:uid=1001,gid=999,size=16m
-    image: ghcr.io/offcrazyfreak/disscount-frontend:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-frontend:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -277,7 +277,7 @@ services:
     mem_limit: 512m
     # Compose copies environment-sourced secrets into the container after creating it, which a read-only image refuses.
     read_only: false
-    image: ghcr.io/offcrazyfreak/disscount-backup:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-backup:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: unless-stopped
     profiles: [backup]
@@ -329,7 +329,7 @@ services:
     mem_limit: 256m
     # Writable for the same reason as backup: its secrets come from the environment.
     read_only: false
-    image: ghcr.io/offcrazyfreak/disscount-backup:${IMAGE_TAG:?IMAGE_TAG must be set}
+    image: ghcr.io/offcrazyfreak/pingai-backup:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: "no"
     environment:

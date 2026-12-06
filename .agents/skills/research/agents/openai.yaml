@@ -1,7 +1,7 @@
 interface:
   display_name: "Research"
-  short_description: "Official docs, peer apps and practitioners before a decision"
-  default_prompt: "Use $research: name the size, read Context7 and the official docs for the installed versions, compare apps that solve the same problem and what practitioners say, then recommend an approach and ask the open questions before implementation."
+  short_description: "Docs, open source apps, competitors and users, then a challenge"
+  default_prompt: "Use $research to research this decision, challenge the ask, and recommend an approach before any code."
 
 dependencies:
   tools:

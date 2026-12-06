@@ -52,7 +52,7 @@
   "oauthError": {
     "emailNotFound": "Your Facebook account didn't share an email address. Sign in with email, or with a Facebook account that has one.",
     "emailMismatch": "That account uses a different email address. You can only link accounts with the same address.",
-    "alreadyLinked": "That account is already linked to another Disscount account.",
+    "alreadyLinked": "That account is already linked to another PingAI account.",
     "notLinked": "We can't link this sign-in to your account on our own. Sign in as usual, then link it in your security settings.",
     "restart": "The sign-in expired or was interrupted. Try again.",
     "default": "Couldn't sign you in. Try again."
@@ -77,7 +77,7 @@
       "fullName": "Full name",
       "fullNamePlaceholder": "Your name",
       "subject": "Subject",
-      "subjectPlaceholder": "E.g. A question about Disscount",
+      "subjectPlaceholder": "E.g. A question about PingAI",
       "message": "Message",
       "messagePlaceholder": "Tell us how we can help",
       "charactersLeft": "{count, plural, one {# character left} other {# characters left}}"
@@ -90,13 +90,13 @@
       "reset": "Reset",
       "sent": "Message sent. Thanks for getting in touch!",
       "sentWithEmail": "Message sent. Thanks for getting in touch! If needed, we'll reply to that email.",
-      "sourceAvailable": "Disscount is source-available. <link>See the project on GitHub</link>."
+      "sourceAvailable": "PingAI is source-available. <link>See the project on GitHub</link>."
     }
   },
   "donation": {
-    "title": "Support Disscount",
-    "intro": "Disscount is free and will stay that way. If it makes your shopping easier, any support means a lot to us.",
-    "usage": "Everything goes into running and building Disscount.",
+    "title": "Support PingAI",
+    "intro": "PingAI is free and will stay that way. If it makes your shopping easier, any support means a lot to us.",
+    "usage": "Everything goes into running and building PingAI.",
     "kofi": "Support on Ko-fi"
   },
   "forgotPassword": {
@@ -130,16 +130,16 @@
   "install": {
     "actionDesktop": "Install app",
     "actionMobile": "Add to Home Screen",
-    "pitchDesktop": "Install Disscount for quicker access.",
-    "pitchMobile": "Add Disscount to your Home Screen for quicker access.",
+    "pitchDesktop": "Install PingAI for quicker access.",
+    "pitchMobile": "Add PingAI to your Home Screen for quicker access.",
     "close": "Close",
     "unsupportedTitle": "This browser can't install apps",
-    "unsupportedText": "Open Disscount in another browser, such as Google Chrome, to add it to your device.",
+    "unsupportedText": "Open PingAI in another browser, such as Google Chrome, to add it to your device.",
     "perkTitle": "Install as an app",
-    "perkDesktop": "No app store download needed: install Disscount straight from your browser.",
-    "perkMobile": "No app store download needed: add Disscount to your Home Screen straight from your browser.",
-    "sheetDescriptionDesktop": "Install Disscount on your computer in a few steps.",
-    "sheetDescriptionMobile": "Add Disscount to your Home Screen in a few steps.",
+    "perkDesktop": "No app store download needed: install PingAI straight from your browser.",
+    "perkMobile": "No app store download needed: add PingAI to your Home Screen straight from your browser.",
+    "sheetDescriptionDesktop": "Install PingAI on your computer in a few steps.",
+    "sheetDescriptionMobile": "Add PingAI to your Home Screen in a few steps.",
     "steps": {
       "iosMenu": "Tap <ellipsis></ellipsis> next to the address bar, then <share></share> <b>Share</b>. On older iPhones, <b>Share</b> is right there in the toolbar.",
       "iosAdd": "Scroll down the menu and choose <plus></plus> <b>Add to Home Screen</b>.",
@@ -154,7 +154,7 @@
     }
   },
   "appUpdate": {
-    "message": "A new version of Disscount is ready.",
+    "message": "A new version of PingAI is ready.",
     "reload": "Reload"
   },
   "validation": {

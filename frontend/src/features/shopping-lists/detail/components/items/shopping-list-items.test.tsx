@@ -465,6 +465,7 @@ describe("ShoppingListItems default store", () => {
     const writes = renderCachedList([item("a")]);
 
     expect(screen.getByRole("combobox")).toHaveTextContent("Konzum");
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray store write time to land first
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(writes).toEqual([]);
   });
@@ -614,6 +615,7 @@ describe("ShoppingListItems plain item writes", () => {
     await user.click(screen.getByRole("checkbox"));
 
     await waitFor(() => expect(arrived).toHaveLength(1));
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray second request time to land first
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(arrived).toHaveLength(1);
 

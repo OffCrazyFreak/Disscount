@@ -1,4 +1,4 @@
-# Disscount: Client State Persistence Guide
+# PingAI: Client State Persistence Guide
 
 A complete reference for how the app remembers what the user was doing, so a reload, a shared link, or a closed modal never loses their place. Written to be understandable even if you're new to this. Keep it up to date as inputs and forms change.
 
@@ -13,7 +13,7 @@ _Last audited end-to-end on 2026-07-22: every user-facing input and form account
 | Thing              | Value                                                                                        |
 | ------------------ | -------------------------------------------------------------------------------------------- |
 | URL state          | search query `?q=`, product filters (repeated params), open modal `?modal=`                  |
-| localStorage key   | a single JSON object under `Disscount_app`                                                   |
+| localStorage key   | a single JSON object under `pingai_app`                                                      |
 | localStorage holds | modal-form drafts (24h TTL) + device preferences (view mode, chart periods, camera, banners) |
 | Draft engine       | `useFormDraft` (auto-save changed values on a 500ms debounce, restore on reopen)             |
 | Offline data store | persisted React Query cache in IndexedDB (see [PWA.md](PWA.md))                              |
@@ -32,7 +32,7 @@ flowchart TD
     User(("User input"))
 
     User --> URL["URL / query string<br/>?q=, filters, ?modal="]
-    User --> LS["localStorage<br/>Disscount_app"]
+    User --> LS["localStorage<br/>pingai_app"]
     User --> RQ["React Query cache"]
 
     subgraph Shareable & navigable
@@ -51,11 +51,11 @@ flowchart TD
     IDB -->|reload / offline| Restore3["cached data"]
 ```
 
-| Layer            | Backed by                       | Holds                                                    | Survives                              | Scope       |
-| ---------------- | ------------------------------- | -------------------------------------------------------- | ------------------------------------- | ----------- |
-| **URL**          | query string + route            | search query, active filters, which modal is open        | reload, share, back/forward, bookmark | the link    |
-| **localStorage** | one `Disscount_app` JSON object | per-device preferences + unsaved modal-form drafts (24h) | reload, browser restart               | the device  |
-| **IndexedDB**    | persisted React Query cache     | offline data cache (lists, watchlist, viewed products)   | reload, offline; wiped on logout      | the session |
+| Layer            | Backed by                    | Holds                                                    | Survives                              | Scope       |
+| ---------------- | ---------------------------- | -------------------------------------------------------- | ------------------------------------- | ----------- |
+| **URL**          | query string + route         | search query, active filters, which modal is open        | reload, share, back/forward, bookmark | the link    |
+| **localStorage** | one `pingai_app` JSON object | per-device preferences + unsaved modal-form drafts (24h) | reload, browser restart               | the device  |
+| **IndexedDB**    | persisted React Query cache  | offline data cache (lists, watchlist, viewed products)   | reload, offline; wiped on logout      | the session |
 
 ---
 
@@ -75,9 +75,9 @@ Shareable and back/forward-safe. Everything here can be pasted into a new tab an
 
 ---
 
-## 4. Layer 2: localStorage (`Disscount_app`)
+## 4. Layer 2: localStorage (`pingai_app`)
 
-All localStorage lives under a **single key**, `Disscount_app`, a JSON object that the core wrapper merges field-by-field so an unrelated write never wipes other settings (`utils/browser/storage/core.ts`). Two kinds of thing live here: form drafts and device preferences.
+All localStorage lives under a **single key**, `pingai_app`, a JSON object that the core wrapper merges field-by-field so an unrelated write never wipes other settings (`utils/browser/storage/core.ts`). Two kinds of thing live here: form drafts and device preferences.
 
 ### 4a. Form drafts (`useFormDraft`, 24h TTL)
 
@@ -140,13 +140,13 @@ Written by the small domain helpers in `utils/browser/storage/*`, each of which 
 
 The shape of the whole object is declared in `typings/local-storage.ts` as `IAppData`.
 
-Two digital-card preferences deliberately sit **outside** that object, under their own keys, because they are read by one component each and carry no shared shape: `Disscount_digital_cards_sort` (the chosen sort of `/digital-cards`) and `disscount:card-brightness-hint-dismissed` (the dismissed brightness hint in the card view). A third, `disscount-persist-storage-requested`, is a one-time flag so the browser's persistent-storage request is made once. None of them holds a card number.
+Two digital-card preferences deliberately sit **outside** that object, under their own keys, because they are read by one component each and carry no shared shape: `pingai_digital_cards_sort` (the chosen sort of `/digital-cards`) and `pingai:card-brightness-hint-dismissed` (the dismissed brightness hint in the card view). A third, `pingai-persist-storage-requested`, is a one-time flag so the browser's persistent-storage request is made once. None of them holds a card number.
 
 ---
 
 ## 5. Layer 3: IndexedDB offline cache
 
-The persisted React Query cache (shopping lists, watchlist, viewed products, the profile query `["users", "me"]` with pinned stores and places, and selected public price data) lives in IndexedDB and is what makes authed screens work offline. Bulk product-list price queries are deliberately excluded because every search and filter combination can carry prices for up to the full candidate set; canonical single-product price queries remain persisted for product-detail offline reads. Digital cards add three small IndexedDB stores of their own, all scoped by account identity: `disscount-card-photos` (downloaded photo bytes), `disscount-card-photo-outbox` (photos and removals chosen with a card, waiting until the card is saved), and `disscount-card-used` (the last-used queue of card ids and times), all three cleared by the logout purge. Card query keys carry a version segment (`v2`), and older shapes are not persisted. Photo bytes stay out of the persisted query blob on purpose; see [DIGITAL-CARDS.md](DIGITAL-CARDS.md#6-offline). It is a **data cache**, not "resume where you left off" form state, and its stored snapshot is keyed per signed-in account and purged on any change of identity, before retained public in-memory queries are persisted again. At start the app deletes every snapshot key except the current account's and the signed-out one, which removes the unscoped key from before per-account snapshots and any account's copy a failed purge left behind. A snapshot that cannot be read is reported to Sentry and replaced by a clean cache with a toast. Unsent changes in the snapshot stay queued through a reload with no network, because React Query is told it is offline at start when `navigator.onLine` is `false`, and the page no longer reloads itself when the network returns. It is fully documented in [PWA.md](PWA.md#5-offline-reads-caching-and-persistence); this guide only cross-references it so the full persistence picture is in one place.
+The persisted React Query cache (shopping lists, watchlist, viewed products, the profile query `["users", "me"]` with pinned stores and places, and selected public price data) lives in IndexedDB and is what makes authed screens work offline. Bulk product-list price queries are deliberately excluded because every search and filter combination can carry prices for up to the full candidate set; canonical single-product price queries remain persisted for product-detail offline reads. Digital cards add three small IndexedDB stores of their own, all scoped by account identity: `pingai-card-photos` (downloaded photo bytes), `pingai-card-photo-outbox` (photos and removals chosen with a card, waiting until the card is saved), and `pingai-card-used` (the last-used queue of card ids and times), all three cleared by the logout purge. Card query keys carry a version segment (`v2`), and older shapes are not persisted. Photo bytes stay out of the persisted query blob on purpose; see [DIGITAL-CARDS.md](DIGITAL-CARDS.md#6-offline). It is a **data cache**, not "resume where you left off" form state, and its stored snapshot is keyed per signed-in account and purged on any change of identity, before retained public in-memory queries are persisted again. At start the app deletes every snapshot key except the current account's and the signed-out one, which removes the unscoped key from before per-account snapshots and any account's copy a failed purge left behind. A snapshot that cannot be read is reported to Sentry and replaced by a clean cache with a toast. Unsent changes in the snapshot stay queued through a reload with no network, because React Query is told it is offline at start when `navigator.onLine` is `false`, and the page no longer reloads itself when the network returns. It is fully documented in [PWA.md](PWA.md#5-offline-reads-caching-and-persistence); this guide only cross-references it so the full persistence picture is in one place.
 
 Only successful entries are persisted, so a query that fails drops out of the next snapshot with its data. The profile query (`lib/api/users/profile-query.ts`) guards its offline copy against that: when a refetch gets no answer, a 5xx, a 408 or 429, or a `session_changed` answer and the query holds a profile of the account the cache identity names, it returns that profile instead of failing. Any other 4xx or a parse failure still fails it, see [AUTH.md](AUTH.md#72-the-profile-in-the-browser).
 
@@ -214,7 +214,7 @@ Not everything should be remembered. These are intentionally **not** persisted, 
 | File                                                                     | Role                                                                   |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | `frontend/src/hooks/state/use-form-draft.ts`                             | modal-form draft save/restore engine (24h TTL, diff-vs-defaults)       |
-| `frontend/src/utils/browser/storage/core.ts`                             | single-key `Disscount_app` localStorage read/merge/write               |
+| `frontend/src/utils/browser/storage/core.ts`                             | single-key `pingai_app` localStorage read/merge/write                  |
 | `frontend/src/features/products/detail/hooks/use-product-preferences.ts` | reads and merges one product's panel preferences, hydration safe       |
 | `frontend/src/utils/browser/storage/storage-subscription.ts`             | same-tab and cross-tab change notifications for `useSyncExternalStore` |
 | `frontend/src/lib/cijene-api/keys.ts`, `frontend/src/lib/api/*/keys.ts`  | query key factories; their values are the persisted cache's addresses  |
@@ -227,7 +227,7 @@ Not everything should be remembered. These are intentionally **not** persisted, 
 There are no environment variables or feature flags specific to this subsystem. The one tunable constant worth knowing is the draft lifetime:
 
 - `DRAFT_TTL_MS` in `utils/browser/storage/drafts.ts` (currently 24 hours). Drafts older than this are dropped on read.
-- The localStorage key name `Disscount_app` in `utils/browser/storage/core.ts`.
+- The localStorage key name `pingai_app` in `utils/browser/storage/core.ts`.
 
 Libraries (versions read from `frontend/package.json`):
 
@@ -247,7 +247,7 @@ The URL and localStorage layers use only browser-native APIs; there is no extra 
 ## 11. Gotchas & lessons learned
 
 - **The product page's chart preferences stay hydration safe.** The price history chart sits on its own tab, which the server never renders because it cannot see the URL hash, so the chart mounts on the client with the saved period and chains already in place. `useProductPreferences` still reads `productsPreferences` through `useSyncExternalStore` with a server snapshot of "nothing saved" (one week, pinned stores or all chains), so moving the chart back into the server HTML cannot cause a hydration mismatch. Writes happen in the chart handlers, never in an effect, because an effect running during hydration would overwrite the saved state with the server default.
-- **Always go through the storage helpers, never `localStorage.setItem` directly.** Everything shares the one `Disscount_app` object, and `setAppStorage` merges your partial into the rest. A raw `setItem` would overwrite the whole object and wipe unrelated preferences and drafts.
+- **Always go through the storage helpers, never `localStorage.setItem` directly.** Everything shares the one `pingai_app` object, and `setAppStorage` merges your partial into the rest. A raw `setItem` would overwrite the whole object and wipe unrelated preferences and drafts.
 
 - **Drafts diff against `defaultValues`, not RHF `dirtyFields`.** The React Hook Form dirty proxy can read empty inside a stable callback, which made persistence unreliable. `useFormDraft` compares current values to the form defaults instead, so what gets saved is genuinely what changed.
 

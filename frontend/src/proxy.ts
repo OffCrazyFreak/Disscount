@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
+import { AUTH_COOKIES } from "@/lib/auth/host-only-cookies";
 import {
   DEFAULT_LOCALE,
   isLocale,
@@ -22,6 +23,31 @@ const PRODUCT_PATH = new RegExp(
 const PREFIXED_SHARE_IMAGE_PATH = new RegExp(
   `^/(?:${LOCALES.join("|")})/(?:opengraph-image|twitter-image)(?:/|$)`,
 );
+
+// Pre-__Host- auth cookies; better-auth never reads or clears them, so they would linger for 30 days.
+const LEGACY_AUTH_COOKIES = AUTH_COOKIES.map(
+  (cookie) => `__Secure-better-auth.${cookie}`,
+);
+
+// Only the known names, so a pile of planted cookies cannot make every page answer with as many Set-Cookie lines.
+function expireLegacyAuthCookies(
+  request: NextRequest,
+  response: NextResponse,
+): NextResponse {
+  for (const name of LEGACY_AUTH_COOKIES) {
+    if (!request.cookies.has(name)) continue;
+
+    response.cookies.set(name, "", {
+      maxAge: 0,
+      path: "/",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+    });
+  }
+
+  return response;
+}
 
 function hasValidEscapes(segment: string): boolean {
   try {
@@ -49,7 +75,7 @@ function malformedProductResponse(request: NextRequest): NextResponse | null {
   });
 }
 
-export default function proxy(request: NextRequest) {
+function routeRequest(request: NextRequest): NextResponse {
   // The image routes read the locale from their own params, so they need nothing from next-intl.
   if (PREFIXED_SHARE_IMAGE_PATH.test(request.nextUrl.pathname)) {
     return NextResponse.next();
@@ -67,6 +93,10 @@ export default function proxy(request: NextRequest) {
   }
 
   return malformedProductResponse(request) ?? intlMiddleware(request);
+}
+
+export default function proxy(request: NextRequest) {
+  return expireLegacyAuthCookies(request, routeRequest(request));
 }
 
 export const config = {

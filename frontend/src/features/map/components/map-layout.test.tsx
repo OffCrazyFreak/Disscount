@@ -214,6 +214,7 @@ describe("MapLayout on desktop", () => {
 
     // The pin comes into view, and the card shows after the user reached a map control.
     popover.closest<HTMLElement>(".maplibregl-popup")!.style.visibility = "";
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray focus move time to land first
     await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
     expect(zoom).toHaveFocus();

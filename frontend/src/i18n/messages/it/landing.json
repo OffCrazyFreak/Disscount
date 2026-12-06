@@ -46,7 +46,7 @@
     }
   },
   "stats": {
-    "heading": "Disscount in numeri",
+    "heading": "PingAI in numeri",
     "chains": {
       "value": "25+",
       "label": "catene di supermercati"
@@ -112,7 +112,7 @@
   },
   "priceHistory": {
     "title": "Uno sconto è davvero uno sconto?",
-    "description": "Certi «sconti» riportano solo il prezzo a quello di prima. Disscount ricorda lo storico prezzi: vedi quanto costava un prodotto la settimana o il mese scorso e se conviene aspettare.",
+    "description": "Certi «sconti» riportano solo il prezzo a quello di prima. PingAI ricorda lo storico prezzi: vedi quanto costava un prodotto la settimana o il mese scorso e se conviene aspettare.",
     "checks": {
       "chart": "Grafico dei prezzi per ogni prodotto, negozio per negozio",
       "realDiscount": "Capisci subito se lo sconto è vero o gonfiato",
@@ -127,8 +127,8 @@
     "viewPrices": "Vedi i prezzi: {chain}"
   },
   "pwa": {
-    "screenshotPhoneAlt": "L'app Disscount su un telefono",
-    "screenshotDesktopAlt": "L'app Disscount su un computer",
+    "screenshotPhoneAlt": "L'app PingAI su un telefono",
+    "screenshotDesktopAlt": "L'app PingAI su un computer",
     "title": "Un'app che funziona anche senza internet",
     "perks": {
       "offline": {
@@ -143,7 +143,7 @@
   },
   "pricing": {
     "title": "Quanto costa? Niente.",
-    "subtitle": "Disscount è gratis e lo resterà. Stavolta lo scontrino gioca a tuo favore.",
+    "subtitle": "PingAI è gratis e lo resterà. Stavolta lo scontrino gioca a tuo favore.",
     "freeSubtitle": "Scontrino · piano gratuito",
     "premiumSubtitle": "Scontrino · piano premium",
     "freePrice": "0,00",
@@ -165,19 +165,19 @@
   },
   "faq": {
     "title": "Domande frequenti",
-    "subtitle": "Tutto quello che vuoi sapere prima della prima spesa con Disscount.",
+    "subtitle": "Tutto quello che vuoi sapere prima della prima spesa con PingAI.",
     "items": {
       "source": {
-        "question": "Da dove prende i prezzi Disscount?",
-        "answer": "Dal 15 maggio 2025 le catene di supermercati in Croazia sono obbligate per legge a pubblicare i prezzi. Disscount li prende dal progetto aperto Cijene API, che ogni giorno raccoglie i listini ufficiali dei negozi."
+        "question": "Da dove prende i prezzi PingAI?",
+        "answer": "Dal 15 maggio 2025 le catene di supermercati in Croazia sono obbligate per legge a pubblicare i prezzi. PingAI li prende dal progetto aperto Cijene API, che ogni giorno raccoglie i listini ufficiali dei negozi."
       },
       "free": {
-        "question": "Disscount è davvero gratis?",
+        "question": "PingAI è davvero gratis?",
         "answer": "Sì. Ricerca dei prodotti, confronto prezzi, storico prezzi e liste della spesa sono gratis e lo restano."
       },
       "stores": {
         "question": "Quali negozi posso confrontare?",
-        "answer": "Disscount copre oltre 25 catene in tutta la Croazia, tra cui Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin e dm."
+        "answer": "PingAI copre oltre 25 catene in tutta la Croazia, tra cui Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin e dm."
       },
       "account": {
         "question": "Devo creare un account?",
@@ -185,11 +185,11 @@
       },
       "barcode": {
         "question": "Come scansiono il codice a barre di un prodotto?",
-        "answer": "Tocca «Scansiona codice a barre», consenti l'accesso alla fotocamera e inquadra il codice sul prodotto. Disscount apre subito quel prodotto con i prezzi in tutti i negozi."
+        "answer": "Tocca «Scansiona codice a barre», consenti l'accesso alla fotocamera e inquadra il codice sul prodotto. PingAI apre subito quel prodotto con i prezzi in tutti i negozi."
       },
       "offline": {
         "question": "L'app funziona senza internet?",
-        "answer": "Sì. Installa Disscount sul telefono o sul computer e le liste salvate e i prodotti già visti funzionano anche senza internet. Le modifiche si salvano appena torni in rete."
+        "answer": "Sì. Installa PingAI sul telefono o sul computer e le liste salvate e i prodotti già visti funzionano anche senza internet. Le modifiche si salvano appena torni in rete."
       }
     }
   },

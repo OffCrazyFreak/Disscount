@@ -1,10 +1,12 @@
 # Testing
 
-The frontend uses Vitest with Testing Library, jsdom and MSW. The backend has its own JUnit suite on H2 with Flyway off (Hibernate creates the tables there), plus tests on real `postgres:17-alpine`, so `mvn -B verify` needs Docker. A test class marked `@MigratedPostgres` runs on one shared Postgres container that Flyway migrated as the migrator login, with Hibernate only validating and the app connected as the `disscount_backend` login of `db/database-roles.sql`, the way dev and production run (`BackendLoginTest` checks the login and that it cannot rewrite `admin_audit`): `SchemaDriftTest` compares the migrated tables with what Hibernate would create from the entities (nullability, enum checks, keys, indexes, an index on every foreign key), `EnumColumnsTest` inserts every value of every enum column, `ReadOnlyDefaultTest` checks that a service write method without `@Transactional` cannot write (H2 ignores a read-only connection, PostgreSQL refuses the statement), `SoftDeletePostgresTest` runs every native query that reads soft-deleted rows, and the `erasure-backfill` step twice, through the full app, and `LastAdminDeletionTest` checks the last-admin delete guard, including two concurrent deletions, on real row locks. `DatabaseRolesTest` runs `db/database-roles.sql` over the Flyway and drizzle migrations on its own container and checks what each login may and may not do, that a second run changes nothing, and that the script refuses tables still in `public`. `MigrationPathsTest` runs Flyway on its own container: a new database, production's baseline at 1 and dev's at 2 all end with the same tables, a database with tables but no baseline is refused, and the watchlist cleanup keeps the newest of each duplicate. Anything that needs a partial index, a CHECK or Postgres-only SQL belongs on `@MigratedPostgres`. Tests ignore `backend/.env` (`springdotenv.enabled=false` in the test properties, and in `PublicApiDocsTest`, which skips them), because the `spring-dotenv` library would otherwise load a developer's local database URL over the H2 one and fail most of the suite. The rest of this file covers the frontend.
+The frontend uses Vitest with Testing Library, jsdom and MSW. The backend has its own JUnit suite on H2 with Flyway off (Hibernate creates the tables there), plus tests on real `postgres:17-alpine`, so `mvn -B verify` needs Docker. A test class marked `@MigratedPostgres` runs on one shared Postgres container that Flyway migrated as the migrator login, with Hibernate only validating and the app connected as the `disscount_backend` login of `db/database-roles.sql`, the way dev and production run (`BackendLoginTest` checks the login and that it cannot rewrite `admin_audit`): `SchemaDriftTest` compares the migrated tables with what Hibernate would create from the entities (nullability, enum checks, keys, indexes, an index on every foreign key), `EnumColumnsTest` inserts every value of every enum column, `ReadOnlyDefaultTest` checks that a service write method without `@Transactional` cannot write (H2 ignores a read-only connection, PostgreSQL refuses the statement), `SoftDeletePostgresTest` runs every native query that reads soft-deleted rows, and the `erasure-backfill` step twice, through the full app, and `LastAdminDeletionTest` checks the last-admin demote and delete guards, including two concurrent deletions, on real row locks. `DatabaseRolesTest` runs `db/database-roles.sql` over the Flyway and drizzle migrations on its own container and checks what each login may and may not do, that a second run changes nothing, and that the script refuses tables still in `public`. `MigrationPathsTest` runs Flyway on its own container: a new database, production's baseline at 1 and dev's at 2 all end with the same tables, a database with tables but no baseline is refused, and the watchlist cleanup keeps the newest of each duplicate. Anything that needs a partial index, a CHECK, Postgres-only SQL or a race between transactions belongs on `@MigratedPostgres`, because H2's locks only imitate PostgreSQL's row locks: the cap races of cards, card photos, lists, list items, the watchlist and product photos run there. Tests ignore `backend/.env` (`springdotenv.enabled=false` in the test properties, and in `PublicApiDocsTest`, which skips them), because the `spring-dotenv` library would otherwise load a developer's local database URL over the H2 one and fail most of the suite. The rest of this file covers the frontend.
 
 ## What the backend suite covers
 
-`mvn -B verify` covers digital cards, store names, account deletion, security chains, JWT decoding, JSON dates, problem responses, per-feature ownership and the ownership guards (`OwnershipGuardsTest` fails when an owner-scoped by-id service method has no `@PreAuthorize` guard, [BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)), admin gating and the admin demotion and deletion guards, the fields the frontend reads, the read-only transaction default of services and the backend dependency rules (`DependencyRulesTest` reads the main sources: `user` and `shared` name no other feature, and other features use only `ActiveUsers` and `AccountErased` from `user`). Pricing, merging and jobs are mostly untested, so a change there needs its own check and a line in the PR saying so.
+`mvn -B verify` covers digital cards, store names, account deletion, security chains, JWT decoding, JSON dates, problem responses, per-feature ownership and the ownership guards (`OwnershipGuardsTest` fails when an owner-scoped by-id service method has no `@PreAuthorize` guard, [BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)), admin gating and the admin demotion and deletion guards, the fields the frontend reads, the read-only transaction default of services and the backend dependency rules (`DependencyRulesTest` reads the main sources: `user` and `shared` name no other feature, and other features use only `ActiveUsers` and `AccountErased` from `user`). `AnonymousAccessTest` walks every mapped route and fails when one outside `PublicRoutes` answers an anonymous caller with anything but 401, so a new controller method is covered the day it lands. The backend has no pricing (prices come from cijene-api through the Next.js server). The list item merge and the work each scheduled job calls (product photo imports, the card purge, photo and avatar cleanup, avatar moves, retention) have their own tests; the `@Scheduled` wrappers that only call that work do not.
+
+A backend test earns its place when it can fail for a reason a user or the database would notice. Delete one that only checks a mock returns what it was stubbed with, that repeats another test of the same rule through a less real path, or that pins framework behaviour such as Spring binding a settings record, and keep the startup failures a missing setting causes. Before deleting, run `git log -S <method name>` on it: a test that came in with a `fix(...)` commit stays unless another test still guards that bug, because it is often the only one. Prefer a `FullStackTest` over a slice full of `@MockitoBean`s, and assert what a caller can observe (a status, a stored row, a refused write) over how the code is wired.
 
 Soft-deleted rows are hidden from JPA ([AUTH.md 7.3](AUTH.md#73-soft-delete-and-the-erasure-ledger)), which changes two habits in backend tests. Read a deleted row with `support/IncludingDeleted.find(entityManager, Entity.class, id)`, never `findById`. Clean tables with `JdbcTestUtils.deleteFromTables`, because `deleteAll()` and JPQL deletes skip soft-deleted rows and leave foreign keys behind. In a transactional test, `findById` can still return a just-deleted instance from the persistence context, so flush and clear before reading as a new request would.
 
@@ -71,6 +73,34 @@ The time zone is pinned to `Europe/Zagreb` in the config. Most readers are in Cr
 
 The config sets `restoreMocks`, `unstubEnvs` and `unstubGlobals`, and Vitest 5 clears mock calls before every test by default, so tests do not need their own cleanup for spies, stubs or env vars.
 
+## Keeping and deleting tests
+
+A test earns its place by failing on a plausible bug. Grade each case, not each file, and check its history with `git log -S '<test name>'` before deleting it: T3 Code deleted 11k tests in one pass (PR #22557) and had to restore 29 that were the only guard for a bug.
+
+Delete a test or case when it:
+
+- checks something TypeScript already guarantees;
+- mirrors the implementation line for line;
+- asserts only what a mock was told to return;
+- pins class names, markup structure or copy text with no behaviour behind it;
+- tests a library (zod's own messages, React rendering);
+- is a duplicate table row that adds no new branch;
+- only proves that something renders, with no assertion on behaviour;
+- waits on real timers where fake ones would do.
+
+Always keep:
+
+- auth, session and permission guards, and the backend proxy's checks (CSRF, identity pin, header allow-list, path guard, body limits);
+- money and price math, dates and time zones;
+- the offline queue, replay and persistence;
+- parsing of cijene-api and backend payloads, and the backend contract test;
+- deterministic race fixes;
+- any test or case whose adding commit was a `fix(...)` commit.
+
+Mark a kept case with `// regression: <short reason or #issue>` when the reason is not obvious from its name, so the next pruning pass leaves it alone.
+
+ESLint guards two of these rules on test files: any `setTimeout` with a non-zero delay is refused (use fake timers, or `findBy` and `waitFor` for a condition), and so is `toHaveClass`. Switching either off needs an `eslint-disable` comment that names the rule and gives the reason after `--`, which a local rule checks; keep it for a class that is the only signal, such as layout jsdom cannot paint.
+
 ## Backend contract
 
 `src/lib/api/schemas/backend-contract.test.ts` compares every zod schema that mirrors a backend DTO or enum with `contracts/backend-api.json`. That covers fields, types, nullability and enum values. A failure means the two sides disagree; [API-CONTRACT.md](API-CONTRACT.md) has the steps to fix it.
@@ -87,16 +117,16 @@ Manual checks and agents comparing screens use throwaway accounts on a local or 
 
 Creating an account, once per database:
 
-1. `POST <base-url>/api/auth/sign-up/email` with `{ "email", "password", "name" }` and an `Origin: <base-url>` header, so better-auth hashes the password itself. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account.
+1. `POST <base-url>/api/account/register` with `{ "email", "password", "locale" }` and the headers `Content-Type: application/json`, `X-Pingai-Client: web` and `Origin: <base-url>`, so better-auth hashes the password itself (`/api/auth/sign-up/email` answers 404 over HTTP). The name becomes the part of the address before `@`, and the route allows 10 tries per 15 minutes per address. Sign-up still mails a verification link, which bounces for a made-up address; that is one send per account. Under a local `pnpm dev` without a Resend key, the link is printed in the terminal instead, and opening it verifies the account.
 2. In that database, `update auth."user" set email_verified = true where email = '<address>';`. Sign-in refuses an unverified address and mails it another link, so do this before the first sign-in.
 
 Filling it, from `frontend/`:
 
 ```bash
-node scripts/seed-dev-account.mjs --base-url https://dev.disscount.me
+node scripts/seed-dev-account.mjs --base-url https://dev.pingai.eu
 ```
 
-Without `--base-url` the script targets `NEXT_PUBLIC_APP_URL`, and it refuses `disscount.me` and `www.disscount.me` (a trailing dot included). It signs in and creates everything through the app's own endpoints, so ids and business rules match what a real user produces: profile (username, generated avatar, onboarding done), pinned chains and places, favourite stores, 11 watched products, 4 shopping lists (one shared by link at shop level, some items ticked with the shop price), 3 loyalty cards with fake numbers (one pinned, with recent use dates and generated front and back photos when the server has card photos enabled), 2 contact messages and sessions from three devices. EANs and store codes are real cijene-api values, kept in `scripts/lib/dev-seed-data.mjs`. With the second pair set, that account gets a list of its own and ticks one item on the shared list.
+Without `--base-url` the script targets `NEXT_PUBLIC_APP_URL`, and it refuses `pingai.eu` and `www.pingai.eu` (a trailing dot included). It signs in and creates everything through the app's own endpoints, so ids and business rules match what a real user produces: profile (username, generated avatar, onboarding done), pinned chains and places, favourite stores, 11 watched products, 4 shopping lists (one shared by link at shop level, some items ticked with the shop price), 3 loyalty cards with fake numbers (one pinned, with recent use dates and generated front and back photos when the server has card photos enabled), 2 contact messages and sessions from three devices. EANs and store codes are real cijene-api values, kept in `scripts/lib/dev-seed-data.mjs`. With the second pair set, that account gets a list of its own and ticks one item on the shared list.
 
 A rerun only adds what is missing and prints what it added, so it is safe to run after a database reset or a fixture change. Two limits: contact messages go out only on a first seed (empty account), because the API cannot list them back, and the script signs its own session out so reruns leave no extra sessions.
 

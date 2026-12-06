@@ -206,6 +206,7 @@ describe("UserProvider erased account", () => {
 
     await waitFor(() => expect(authCalls).toEqual(expected));
     // Lets a stray extra call land before the final check.
+    // eslint-disable-next-line no-restricted-syntax -- negative check: gives a stray auth call time to land first
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(authCalls).toEqual(expected);
   }

@@ -25,7 +25,7 @@ describe("watchlist price snapshot storage", () => {
 
     const otherTab = { scope: "", prices: { "385": 79 } };
     localStorage.setItem(
-      "Disscount_app",
+      "pingai_app",
       JSON.stringify({ watchlistPriceSnapshots: { tabs: otherTab } }),
     );
     window.dispatchEvent(

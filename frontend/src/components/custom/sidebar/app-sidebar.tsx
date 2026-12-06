@@ -53,7 +53,7 @@ export default function AppSidebar() {
             <CartLogo className="size-10 sm:size-12 text-primary" />
 
             <span className="font-saira-stencil-semibold text-2xl sm:text-3xl text-primary">
-              disscount
+              pingai
             </span>
           </Link>
 

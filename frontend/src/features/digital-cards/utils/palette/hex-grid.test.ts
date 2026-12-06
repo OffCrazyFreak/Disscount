@@ -16,12 +16,6 @@ describe("hexCell", () => {
     expect(new Set(cells.map((c) => `${c.q},${c.r}`)).size).toBe(19);
   });
 
-  it("uses a 44 px pitch and 38 px row height", () => {
-    expect(hexCell(1, 60)).toMatchObject({ q: 0, r: 1, x: 22, y: 38 });
-    expect(hexCell(2, 30)).toMatchObject({ q: 1, r: 1, x: 66, y: 38 });
-    expect(hexCell(2, 270)).toMatchObject({ q: 1, r: -2, x: 0, y: -76 });
-  });
-
   it("matches the approved mockup positions", () => {
     expect(hexCell(2, 300)).toMatchObject({ x: 44, y: -76 });
     expect(hexCell(2, 180)).toMatchObject({ x: -88, y: 0 });

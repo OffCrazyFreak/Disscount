@@ -28,13 +28,13 @@ describe("productMetadata", () => {
   });
 
   it("keeps translations out of the index but lets crawlers follow links", () => {
-    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://disscount.me");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pingai.eu");
 
     const metadata = productMetadata({ ...base, locale: "de" });
 
     expect(metadata.robots).toEqual({ index: false, follow: true });
     expect(metadata.alternates?.canonical).toBe(
-      "https://disscount.me/de/products/5449000000996",
+      "https://pingai.eu/de/products/5449000000996",
     );
   });
 
@@ -57,9 +57,7 @@ describe("productMetadata", () => {
   });
 
   it("keeps the layout's brand image without a photo", () => {
-    const brand = [
-      { url: new URL("https://disscount.me/opengraph-image/brand") },
-    ];
+    const brand = [{ url: new URL("https://pingai.eu/opengraph-image/brand") }];
     const metadata = productMetadata({
       ...base,
       locale: "hr",

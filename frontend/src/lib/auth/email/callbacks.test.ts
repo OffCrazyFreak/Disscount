@@ -60,7 +60,7 @@ const {
 const args = [
   "user-1",
   "person@example.com",
-  "https://disscount.me/link",
+  "https://pingai.eu/link",
   "token-1",
   "hr",
 ] as const;
@@ -139,7 +139,7 @@ describe("dispatchVerificationEmail", () => {
 
 describe("verification link landing", () => {
   const signInLink =
-    "https://disscount.me/api/auth/verify-email?token=jwt.part.sig&callbackURL=%2F";
+    "https://pingai.eu/api/auth/verify-email?token=jwt.part.sig&callbackURL=%2F";
 
   it("lands a link sent on sign-in on the email-verified modal", async () => {
     mocks.claimVerificationEmail.mockResolvedValueOnce(async () => {});
@@ -163,7 +163,7 @@ describe("verification link landing", () => {
   it("keeps a callback the caller chose, such as the change-email modal", async () => {
     mocks.claimVerificationEmail.mockResolvedValueOnce(async () => {});
     const changeLink =
-      "https://disscount.me/api/auth/verify-email?token=t&callbackURL=%2F%3Fmodal%3Demail-changed";
+      "https://pingai.eu/api/auth/verify-email?token=t&callbackURL=%2F%3Fmodal%3Demail-changed";
 
     await dispatchVerificationEmail(
       "user-1",

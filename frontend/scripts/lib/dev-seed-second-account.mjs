@@ -60,7 +60,7 @@ export async function seedSecondAccount(
   const { cookie } = await signIn(
     baseUrl,
     credentials,
-    "disscount-seed-dev-account",
+    "pingai-seed-dev-account",
   );
   try {
     const api = await createApi(baseUrl, cookie);

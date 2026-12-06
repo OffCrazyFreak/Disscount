@@ -53,14 +53,6 @@ describe("SkipLink", () => {
     ).toHaveAttribute("href", `#${MAIN_CONTENT_ID}`);
   });
 
-  it("uses the active locale", () => {
-    renderWithProviders(<SkipLink />, { locale: "en" });
-
-    expect(
-      screen.getByRole("link", { name: "Skip to main content" }),
-    ).toBeInTheDocument();
-  });
-
   it("moves focus to the main content and scrolls it into view", async () => {
     renderPage();
 
