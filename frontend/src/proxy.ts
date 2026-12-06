@@ -77,9 +77,8 @@ function malformedProductResponse(request: NextRequest): NextResponse | null {
 
 /** The service worker stores `/` with a plain fetch, and a redirect would file another language under it. */
 function isPageLoad(request: NextRequest): boolean {
-  const mode = request.headers.get("sec-fetch-mode");
-
-  return mode === null || mode === "navigate";
+  // Browsers without the header get the same redirect from SavedLocaleRedirect, so only a sure page load redirects here.
+  return request.headers.get("sec-fetch-mode") === "navigate";
 }
 
 function routeRequest(request: NextRequest): NextResponse {

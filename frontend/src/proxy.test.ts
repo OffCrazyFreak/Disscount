@@ -80,7 +80,7 @@ describe("proxy product ids", () => {
 
 describe("proxy saved locale", () => {
   it("redirects the bare root to the saved language", () => {
-    const response = run("/", `${LOCALE_COOKIE}=en`);
+    const response = run("/", `${LOCALE_COOKIE}=en`, "navigate");
 
     expect(response.status).toBe(307);
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
@@ -93,22 +93,19 @@ describe("proxy saved locale", () => {
     ["an unknown language", `${LOCALE_COOKIE}=xx`],
     ["no cookie", undefined],
   ])("keeps the bare root in place for %s", (_, cookie) => {
-    const response = run("/", cookie);
+    const response = run("/", cookie, "navigate");
 
     expect(response.headers.get("location")).toBeNull();
   });
 
-  it("redirects a browser navigation to the bare root", () => {
-    const response = run("/", `${LOCALE_COOKIE}=en`, "navigate");
+  it.each(["cors", undefined])(
+    "serves the bare root in Croatian to a fetch in %s mode, like the service worker's precache",
+    (mode) => {
+      const response = run("/", `${LOCALE_COOKIE}=en`, mode);
 
-    expect(response.status).toBe(307);
-  });
-
-  it("serves the bare root in Croatian to the service worker's precache fetch", () => {
-    const response = run("/", `${LOCALE_COOKIE}=en`, "cors");
-
-    expect(response.headers.get("location")).toBeNull();
-  });
+      expect(response.headers.get("location")).toBeNull();
+    },
+  );
 
   it("leaves every other path in its own language", () => {
     const response = run("/statistics", `${LOCALE_COOKIE}=en`);
@@ -146,6 +143,7 @@ describe("proxy legacy auth cookies", () => {
     const response = run(
       "/",
       `${LOCALE_COOKIE}=en; __Secure-better-auth.session_token=old.sig`,
+      "navigate",
     );
 
     expect(response.status).toBe(307);

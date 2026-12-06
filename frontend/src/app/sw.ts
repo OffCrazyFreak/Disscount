@@ -49,14 +49,6 @@ function storedPageUrlFor(url: URL): string | undefined {
   return page && `${prefix}${page.path}`;
 }
 
-function isPageDataRequest(request: Request): boolean {
-  return (
-    request.headers.get("RSC") === "1" &&
-    request.headers.get("Next-Router-Prefetch") === null &&
-    request.headers.get("Next-Router-Segment-Prefetch") === null
-  );
-}
-
 const runtimeCaching: RuntimeCaching[] = [
   // Public price/product data: serve fast from cache, refresh in the background.
   {
@@ -90,23 +82,13 @@ const runtimeCaching: RuntimeCaching[] = [
       storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
-  // Precache keys carry no ?_rsc=, so offline a link to a stored page gets that page, and Next loads it in full.
+  // Page data for those addresses stays out of Cache Storage, list ids included; offline Next then loads the address in full.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
-      isPageDataRequest(request) &&
+      request.headers.get("RSC") === "1" &&
       storedPageUrlFor(url) !== undefined,
-    handler: new NetworkOnly({
-      networkTimeoutSeconds: 3,
-      plugins: [
-        {
-          handlerDidError: async ({ request }) => {
-            const storedUrl = storedPageUrlFor(new URL(request.url));
-            return storedUrl ? serwist.matchPrecache(storedUrl) : undefined;
-          },
-        },
-      ],
-    }),
+    handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
   // The scanner's decoder, kept after first use for offline scans; the version in its path makes cache-first safe.
   {
