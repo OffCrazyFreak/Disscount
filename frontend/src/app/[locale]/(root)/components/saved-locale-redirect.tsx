@@ -16,7 +16,10 @@ export default function SavedLocaleRedirect() {
     const saved = readLocaleCookie();
 
     if (locale === DEFAULT_LOCALE && saved && saved !== DEFAULT_LOCALE) {
-      router.replace("/", { locale: saved });
+      // The query and hash carry URL actions such as an open modal, which the server redirect kept too.
+      router.replace(`/${window.location.search}${window.location.hash}`, {
+        locale: saved,
+      });
     }
   }, [locale, router]);
 
