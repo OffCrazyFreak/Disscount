@@ -82,7 +82,7 @@ const runtimeCaching: RuntimeCaching[] = [
       storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
-  // Page data for those addresses stays out of Cache Storage, list ids included; offline Next then loads the address in full.
+  // Page data for those addresses stays out of Cache Storage (list ids); offline Next then loads the address in full.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
