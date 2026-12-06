@@ -318,6 +318,8 @@ flowchart LR
 
 A refused change shows one toast per run (`listWriteFailed`), or the limit dialog for a 409 limit. A change older than seven days is marked `failed` without sending. A watch `PUT` can answer another id when the product and type are already watched; the sender takes that id over at once in the queue and the cache (`watch-id-takeover.ts`), before it deletes the sent entry, because the server does not remember the id it was sent.
 
+A send that gets no answer within 20 seconds is aborted and sent again later. If the aborted request still reaches the server after a later change to the same item, the older value wins until the next change; this needs a request stuck in the network for longer than the retry, and is an accepted limit.
+
 Sending happens while the app is open: when the cache is restored at start, on every `online` event, when the page becomes visible again (`visibilitychange`) and after each new change. A weak shop signal can drop requests while the browser still reports online, and then no `online` event follows, so a send that lost the network tries once more 30 seconds later. iOS has no background sync, so nothing is promised for a closed app.
 
 **One tab sends at a time.** The send runs inside a Web Lock (`navigator.locks`, named per account). Every change is idempotent, but two tabs replaying the same queue could interleave and land an older amount after a newer one, and the lock costs nothing. Phase 0 did not test two tabs; this is a decision from reading the code, not a measured failure. A tab's chips and counts follow changes made in another tab only after it reads the queue again (on return to the tab or the next send).

@@ -35,7 +35,11 @@ export type SendOutcome =
   | { kind: "refused"; error: unknown };
 
 async function send(change: ListChange): Promise<string | undefined> {
-  const signal = AbortSignal.timeout(SEND_TIMEOUT_MS);
+  // Safari before 16 has no AbortSignal.timeout; there a hung request waits as before.
+  const signal =
+    typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(SEND_TIMEOUT_MS)
+      : undefined;
 
   switch (change.kind) {
     case "listPut":
