@@ -14,7 +14,6 @@ import type {
 import { buildShoppingListItemRequest } from "@/features/products/utils/shopping-list-item-request";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
-import { isLimitReached } from "@/lib/limits/limit-reached";
 
 interface IUseAddToListSubmitProps {
   ean: string;
@@ -102,9 +101,7 @@ export function useAddToListSubmit({
         },
       );
     } catch (error) {
-      // The limit dialog explains it; the draft stays for when there is room again.
-      if (isLimitReached(error)) return;
-
+      // Only storing on the device can fail here; a refusal from the server shows later as a red chip.
       stashModalError(draftKey, error);
       openModalUrl({ name: "add-to-list", ean, listId: preferredListId });
     }

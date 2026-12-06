@@ -12,6 +12,18 @@ import {
 } from "@/lib/offline/list-queue/queue-store";
 import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 
+// Remembered for the session, so a removal queued while the takeover ran still reaches the kept row.
+const keptIds = new Map<string, string>();
+
+/** The id the server kept for a watch this device made, or the change as it is. */
+export function withKeptWatchId(change: ListChange): ListChange {
+  if (change.kind !== "watchPut" && change.kind !== "watchDelete") {
+    return change;
+  }
+  const kept = keptIds.get(change.watchId);
+  return kept ? { ...change, watchId: kept } : change;
+}
+
 export function renameWatch(
   change: ListChange,
   fromId: string,
@@ -43,6 +55,7 @@ export async function takeOverWatchId(
   fromId: string,
   toId: string,
 ) {
+  keptIds.set(fromId, toId);
   const waiting = (await readQueuedChanges(identity)).filter(
     (entry) => renameWatch(entry.change, fromId, toId) !== entry.change,
   );

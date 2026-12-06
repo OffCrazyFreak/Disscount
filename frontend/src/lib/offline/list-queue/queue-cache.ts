@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
@@ -14,7 +15,7 @@ import {
   applyToWatchlist,
 } from "@/lib/offline/list-queue/apply-change";
 import {
-  isDelete,
+  isCreate,
   type IQueuedChange,
 } from "@/lib/offline/list-queue/queued-change";
 import {
@@ -22,10 +23,10 @@ import {
   queueReady,
 } from "@/lib/offline/list-queue/queue-state";
 
-// A refused change stays layered, so its row keeps the red chip; a refused delete does not, as its row still exists.
+// A refused create stays layered to carry its red chip; a refused edit or delete would hide what the server has.
 function layered() {
   return getQueuedChanges().filter(
-    (entry) => entry.status === "pending" || !isDelete(entry.change),
+    (entry) => entry.status === "pending" || isCreate(entry.change),
   );
 }
 
@@ -100,6 +101,7 @@ function applyToWatchlistCaches(
 export async function applyChangeToCache(
   queryClient: QueryClient,
   entry: IQueuedChange,
+  identity: string,
 ) {
   const roots =
     "listId" in entry.change
@@ -109,6 +111,8 @@ export async function applyChangeToCache(
   await Promise.all(
     roots.map((queryKey) => queryClient.cancelQueries({ queryKey })),
   );
+  // A sign-out while waiting purged this account's cache; its change must not reach the next one's.
+  if (getCacheIdentity() !== identity) return;
 
   applyToListCaches(queryClient, entry);
   applyToWatchlistCaches(queryClient, entry);

@@ -68,6 +68,15 @@ export function subjectOf(change: ListChange): string {
   }
 }
 
+/** A watch PUT counts, as it cannot tell a new watch from a new threshold; a refused threshold stays shown. */
+export function isCreate(change: ListChange) {
+  return (
+    (change.kind === "listPut" && change.isNew === true) ||
+    change.kind === "itemPut" ||
+    change.kind === "watchPut"
+  );
+}
+
 export function isDelete(change: ListChange) {
   return (
     change.kind === "listDelete" ||

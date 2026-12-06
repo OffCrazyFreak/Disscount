@@ -11,6 +11,7 @@ import {
 import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
 import {
   addToQueueState,
+  getQueuedChanges,
   queueReady,
   removeFromQueueState,
 } from "@/lib/offline/list-queue/queue-state";
@@ -19,8 +20,18 @@ import { writeQueuedChange } from "@/lib/offline/list-queue/queue-store";
 let lastMillis = 0;
 let sameMillis = 0;
 
-// Never earlier than the last change, so a clock set back cannot send a newer change first.
+function millisOf(order: string) {
+  return Number(order.split(":")[0]);
+}
+
+// Never earlier than the last change, restored ones included, so a clock set back cannot send a newer change first.
 function nextOrder(clock: number) {
+  const restored = getQueuedChanges().at(-1);
+  if (restored && millisOf(restored.order) > lastMillis) {
+    lastMillis = millisOf(restored.order);
+    sameMillis = Number(restored.order.split(":")[1]);
+  }
+
   const now = Math.max(clock, lastMillis);
   sameMillis = now === lastMillis ? sameMillis + 1 : 0;
   lastMillis = now;
@@ -32,11 +43,14 @@ export async function queueChange(
   queryClient: QueryClient,
   change: ListChange,
 ): Promise<IQueuedChange> {
-  await queueReady();
-
   // Captured before any await: the change belongs to the account that made it.
   const identity = getCacheIdentity();
   const generation = currentPurgeGeneration();
+  await queueReady();
+  if (getCacheIdentity() !== identity) {
+    throw new Error("The account changed before the change was stored");
+  }
+
   const now = Date.now();
   const entry: IQueuedChange = {
     id: crypto.randomUUID(),
@@ -49,9 +63,16 @@ export async function queueChange(
   };
 
   addToQueueState(entry);
-  await applyChangeToCache(queryClient, entry);
+  await applyChangeToCache(queryClient, entry, identity);
 
-  if (!(await writeQueuedChange(entry, generation))) {
+  const stored = await writeQueuedChange(entry, generation).catch(
+    (error: unknown) => {
+      removeFromQueueState(entry.id);
+      void queryClient.invalidateQueries();
+      throw error;
+    },
+  );
+  if (!stored) {
     removeFromQueueState(entry.id);
     return entry;
   }

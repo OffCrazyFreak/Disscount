@@ -26,6 +26,7 @@ import { sendChange } from "@/lib/offline/list-queue/send-change";
 import {
   renameWatch,
   takeOverWatchId,
+  withKeptWatchId,
 } from "@/lib/offline/list-queue/watch-id-takeover";
 import {
   listWriteFailed,
@@ -101,7 +102,7 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
       return { done: false };
     }
 
-    const outcome = await sendChange(entry.change);
+    const outcome = await sendChange(withKeptWatchId(entry.change));
     switch (outcome.kind) {
       case "sent":
         // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
@@ -186,12 +187,17 @@ function invalidateSent(run: IRun) {
   }
 }
 
-async function drainOnce() {
+async function drainOnce(identity: string) {
   if (!bound || !onlineManager.isOnline()) return;
+  // The lock is per account; a switch while waiting sends the new account's queue under its own lock.
+  if (getCacheIdentity() !== identity) {
+    drainRequested = true;
+    return;
+  }
 
   const run: IRun = {
     ...bound,
-    identity: getCacheIdentity(),
+    identity,
     halted: false,
     lostNetwork: false,
     sentLanes: new Set(),
@@ -199,12 +205,18 @@ async function drainOnce() {
   };
   const changes = await readQueuedChanges(run.identity);
 
-  await Promise.all(lanesOf(changes).map((lane) => sendLane(lane, run)));
+  // Settled, not all: a lane that throws must not release the lock while the others still send.
+  const lanes = await Promise.allSettled(
+    lanesOf(changes).map((lane) => sendLane(lane, run)),
+  );
   await refreshQueuedChanges();
 
   if (run.refusals.length > 0) reportRefusals(run);
   invalidateSent(run);
   if (run.lostNetwork) retryLaterOnFlakySignal();
+
+  const failed = lanes.find((lane) => lane.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 // Weak shop signal can drop requests while the browser still says online, so no `online` event would follow.
@@ -221,9 +233,14 @@ function retryLaterOnFlakySignal() {
 }
 
 /** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
-function withQueueLock(identity: string, run: () => Promise<void>) {
+function withQueueLock(
+  identity: string,
+  run: (identity: string) => Promise<void>,
+) {
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks ? locks.request(`pingai-list-queue:${identity}`, run) : run();
+  return locks
+    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
+    : run(identity);
 }
 
 async function drainUntilSettled() {

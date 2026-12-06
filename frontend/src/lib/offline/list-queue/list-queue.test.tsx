@@ -31,9 +31,14 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
+const browser = vi.hoisted(() => ({ refusesStorage: false }));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
-  set: async (key: string, value: unknown) => void disk.set(key, value),
+  set: async (key: string, value: unknown) => {
+    if (browser.refusesStorage)
+      throw new DOMException("denied", "SecurityError");
+    disk.set(key, value);
+  },
   del: async (key: string) => void disk.delete(key),
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
   entries: async () => [...disk.entries()],
@@ -155,6 +160,7 @@ beforeEach(async () => {
   // The store falls back to memory without IndexedDB, so the tests pretend it exists and read the mocked map.
   vi.stubGlobal("indexedDB", {});
   disk.clear();
+  browser.refusesStorage = false;
   sent = [];
   resetQueueStateForTests();
   vi.mocked(toast.error).mockClear();
@@ -511,5 +517,18 @@ describe("the list queue", () => {
       { title: "Prvi" },
       { title: "Drugi" },
     ]);
+  });
+
+  it("keeps working in memory when the browser refuses its storage", async () => {
+    record();
+    browser.refusesStorage = true;
+    onlineManager.setOnline(false);
+
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT"]);
+    expect(disk.size).toBe(0);
   });
 });

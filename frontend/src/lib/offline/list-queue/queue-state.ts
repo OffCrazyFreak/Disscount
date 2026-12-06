@@ -8,7 +8,7 @@ import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
 /** The current account's queue in memory, so screens and query functions read it without awaiting disk. */
 let snapshot: readonly IQueuedChange[] = [];
 let snapshotIdentity: string | null = null;
-let loading: Promise<void> | null = null;
+let loading: { identity: string; done: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 const lastSentAt = new Map<string, number>();
 
@@ -49,12 +49,17 @@ export async function refreshQueuedChanges(): Promise<void> {
 
 /** Query functions await this, so the first fetch after a start already layers the queue on top. */
 export function queueReady(): Promise<void> {
-  if (snapshotIdentity === getCacheIdentity()) return Promise.resolve();
+  const identity = getCacheIdentity();
+  if (snapshotIdentity === identity) return Promise.resolve();
 
-  loading ??= refreshQueuedChanges().finally(() => {
-    loading = null;
-  });
-  return loading;
+  // Per account, so a sign-in during the previous account's load still waits for its own queue.
+  if (loading?.identity !== identity) {
+    const done = refreshQueuedChanges().finally(() => {
+      if (loading?.done === done) loading = null;
+    });
+    loading = { identity, done };
+  }
+  return loading.done;
 }
 
 /** Call after the entry is on disk: before the first load it reads the whole queue instead. */
