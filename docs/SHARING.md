@@ -115,8 +115,7 @@ device**. Making it safe required the offline cache to gain per-identity scoping
 had never had: one browser-wide IndexedDB blob served every account, and the only
 mechanism was a destructive purge. See `docs/PWA.md` §5b for `cache-identity.ts`.
 
-The `/shopping-lists/` service worker rule is `NetworkFirst`, not `NetworkOnly`, so an offline reload
-boots the app instead of the `/offline` fallback. That is only acceptable because the purge deletes every service worker cache except Serwist's precache (build output only) and the scanner's decoder file on a change of identity (`lib/offline/cache/purge.ts`), so the `shopping-list-pages` copy of a shared list goes with the rest.
+An offline reload of a list address boots the stored list page, one precached copy for every list that reads the id from the address and the list from IndexedDB, instead of the `/offline` fallback ([PWA.md §5a](PWA.md#5a-serwist-service-worker-srcappswts-production-only)). No list page is kept per address in Cache Storage. Older builds kept one for a day in `shopping-list-pages`; the purge deletes every service worker cache except Serwist's precache (build output only) and the scanner's decoder file on a change of identity (`lib/offline/cache/purge.ts`), so such a copy of a shared list goes with the rest.
 
 ## 7. Privacy decisions
 

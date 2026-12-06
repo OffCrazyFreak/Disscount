@@ -38,7 +38,9 @@
     "exploreProducts": "Cerca prodotti",
     "loadFailedTitle": "Impossibile caricare la lista",
     "loadFailedDescription": "Controlla la connessione e riprova.",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "notSavedOffline": "Questa lista non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
+    "openSavedLists": "Apri le liste salvate"
   },
   "info": {
     "created": "Creata:",

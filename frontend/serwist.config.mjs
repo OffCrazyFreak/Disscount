@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { serwist } from "@serwist/next/config";
 import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales.ts";
-import { PRECACHED_PAGE_PATHS } from "./src/lib/pwa/precached-pages.ts";
+import { precachedPageUrls } from "./src/lib/pwa/precached-pages.ts";
 
 const LOCALE_PREFIXES = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
 
@@ -17,15 +17,9 @@ export default await serwist(
     // One copy serves everyone on the device, so only pages known to hold no account data go in.
     precachePrerendered: false,
     // A fresh revision per build keeps each page in step with the chunks it loads.
-    additionalPrecacheEntries: [
-      "",
-      ...LOCALE_PREFIXES.map((l) => `/${l}`),
-    ].flatMap((prefix) =>
-      PRECACHED_PAGE_PATHS.map((path) => ({
-        url: `${prefix}${path}`,
-        revision: randomUUID(),
-      })),
-    ),
+    additionalPrecacheEntries: ["", ...LOCALE_PREFIXES.map((l) => `/${l}`)]
+      .flatMap((prefix) => precachedPageUrls(prefix))
+      .map((url) => ({ url, revision: randomUUID() })),
   },
   // Only these fields are read; loading next.config.ts again would rerun Sentry's wrapper.
   { distDir: ".next", basePath: "", assetPrefix: "" },

@@ -2,6 +2,7 @@
 
 import { usePathname } from "@/i18n/navigation";
 import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useIsRestoring } from "@tanstack/react-query";
 import { Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -17,13 +18,11 @@ import WatchlistList from "@/features/watchlist/components/watchlist-list";
 import WatchlistSuggestions from "@/features/watchlist/components/watchlist-suggestions";
 import { useWatchlistData } from "@/features/watchlist/hooks/use-watchlist-data";
 
-interface IWatchlistClientProps {
-  query: string;
-}
-
-export default function WatchlistClient({ query }: IWatchlistClientProps) {
+export default function WatchlistClient() {
   const t = useTranslations("watchlist");
   const pathname = usePathname();
+  // Read on the client and searched shallowly, because offline a server render per keystroke would lose what was typed.
+  const query = useSearchParams().get("q") ?? "";
 
   const {
     canShowAccountData,
@@ -71,6 +70,7 @@ export default function WatchlistClient({ query }: IWatchlistClientProps) {
           searchRoute={pathname}
           submitButtonLocation="none"
           autoSearch={true}
+          shallow
           disabled={!listLoading && !hasWatchedProducts}
         />
       </Suspense>

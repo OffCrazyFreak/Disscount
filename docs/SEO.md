@@ -111,7 +111,7 @@ The full page flow is in [PRODUCTS.md §5](PRODUCTS.md#5-the-product-page) and i
 - **Offers.** The `Product` JSON-LD has one `AggregateOffer` (lowest and highest chain price, EUR) with one `Offer` per chain inside it, each with its lowest price and the chain as `seller`. Google documents `AggregateOffer` for sites that compare prices; the nested offers are valid schema.org that Bing lists in its product guidance. No `availability`, `priceValidUntil` or ratings, because the page states none of them.
 - **Freshness.** `dateModified` is the newest `price_date` of any chain, and the page shows the same day as "Cijene objavljene …" under the chain table (`prices-published-on.tsx`). It is the day the chains published the prices; the separate "refreshed" label shows when we last fetched them.
 - **Similar products.** Up to 8 links to other products in the same category, server rendered (`similar-products.tsx`). They come from page 1 of the category listing on the backend, names and brands only, so they spend no upstream quota.
-- **Price API outage.** The page throws and `error.tsx` answers 500 (see [§2](#2-how-a-crawler-sees-the-site)).
+- **Price API outage.** The page throws and the error view answers 500 (see [§2](#2-how-a-crawler-sees-the-site)). `products/[id]/error.tsx` shows the generic error card, unless this browser saved the product in its offline cache, in which case it shows that saved copy and still reports the error. Crawlers have no saved data, so they always get the error card with the 500.
 
 ---
 

@@ -1,14 +1,19 @@
-import { IsRestoringProvider } from "@tanstack/react-query";
+import { IsRestoringProvider, onlineManager } from "@tanstack/react-query";
 import { screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ShoppingListDetailClient from "@/features/shopping-lists/detail/components/shopping-list-detail-client";
+import SavedShoppingListClient from "@/features/shopping-lists/detail/components/saved-shopping-list-client";
 import type { ShoppingListDto } from "@/lib/api/types";
 import { renderWithProviders } from "@/test/render";
 import { UNSET_ITEM_FIELDS } from "@/test/backend/unset-item-fields";
 import { httpError } from "@/test/backend/http-error";
 
 const account = vi.hoisted(() => ({ canShowAccountData: false }));
+
+const address = vi.hoisted(() => ({ pathname: "/shopping-lists" }));
+
+const requested = vi.hoisted(() => ({ listId: "" }));
 
 const data = vi.hoisted(() => ({
   error: null as Error | null,
@@ -19,18 +24,26 @@ const data = vi.hoisted(() => ({
 vi.mock(
   "@/features/shopping-lists/detail/hooks/use-shopping-list-data",
   () => ({
-    useShoppingListData: () => ({
-      ...data,
-      isLoading: false,
-      refetch: vi.fn(),
-      listUpdatedAt: 0,
-      cheapestStores: {},
-      averagePrices: {},
-      storePrices: {},
-      isPricesLoading: false,
-    }),
+    useShoppingListData: (listId: string) => {
+      requested.listId = listId;
+      return {
+        ...data,
+        isLoading: false,
+        refetch: vi.fn(),
+        listUpdatedAt: 0,
+        cheapestStores: {},
+        averagePrices: {},
+        storePrices: {},
+        isPricesLoading: false,
+      };
+    },
   }),
 );
+
+vi.mock("@/i18n/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/i18n/navigation")>()),
+  usePathname: () => address.pathname,
+}));
 
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({ isAuthenticated: false, ...account }),
@@ -208,5 +221,38 @@ describe("ShoppingListDetailClient", () => {
       expect.stringMatching(/^Trgovine/),
       expect.stringMatching(/^Povijest/),
     ]);
+  });
+});
+
+describe("ShoppingListDetailClient offline", () => {
+  afterEach(() => onlineManager.setOnline(true));
+
+  it("says a list this device never opened is not saved, and links to the saved lists", () => {
+    data.shoppingList = undefined;
+    data.error = null;
+    onlineManager.setOnline(false);
+    renderWithProviders(<ShoppingListDetailClient listId={LIST.id} />);
+
+    expect(
+      screen.getByText(/Ovaj popis još nije spremljen/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Otvori spremljene popise" }),
+    ).toHaveAttribute("href", "/shopping-lists");
+    expect(screen.queryByText("unavailable")).not.toBeInTheDocument();
+  });
+
+  it("shows a saved list from the stored page, reading its id from the address", () => {
+    data.shoppingList = LIST;
+    data.error = null;
+    address.pathname = `/shopping-lists/${LIST.id}`;
+    onlineManager.setOnline(false);
+    renderWithProviders(<SavedShoppingListClient />);
+
+    address.pathname = "/shopping-lists";
+    expect(requested.listId).toBe(LIST.id);
+    expect(
+      screen.getByRole("heading", { name: "Tjedna kupnja" }),
+    ).toBeInTheDocument();
   });
 });

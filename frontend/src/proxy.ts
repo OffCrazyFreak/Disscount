@@ -75,6 +75,12 @@ function malformedProductResponse(request: NextRequest): NextResponse | null {
   });
 }
 
+/** The service worker stores `/` with a plain fetch, and a redirect would file another language under it. */
+function isPageLoad(request: NextRequest): boolean {
+  // Browsers without the header get this redirect from SavedLocaleRedirect, so only a sure page load gets it here.
+  return request.headers.get("sec-fetch-mode") === "navigate";
+}
+
 function routeRequest(request: NextRequest): NextResponse {
   // The image routes read the locale from their own params, so they need nothing from next-intl.
   if (PREFIXED_SHARE_IMAGE_PATH.test(request.nextUrl.pathname)) {
@@ -82,7 +88,7 @@ function routeRequest(request: NextRequest): NextResponse {
   }
 
   // Only the bare root follows a saved choice; crawlers carry no cookie, and every other URL keeps its own language.
-  if (request.nextUrl.pathname === "/") {
+  if (request.nextUrl.pathname === "/" && isPageLoad(request)) {
     const saved = request.cookies.get(LOCALE_COOKIE)?.value;
 
     if (isLocale(saved) && saved !== DEFAULT_LOCALE) {
