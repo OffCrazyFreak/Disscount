@@ -10,6 +10,7 @@ import {
   setCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
+import { deleteQueueForIdentity } from "@/lib/offline/list-queue/queue-store";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
 
 export function useLogout(
@@ -28,6 +29,10 @@ export function useLogout(
     Sentry.setUser(null);
     forgetAccount();
     await purgeOfflineCache(queryClient, leavingIdentity);
+    // A sign-out the person chose: the dialog before it already offered to send these first.
+    await deleteQueueForIdentity(leavingIdentity).catch((error: unknown) =>
+      console.error("Failed to drop the unsent list changes", error),
+    );
     // Cleared with the data, or the device reads as unverified offline and shows empty pages.
     setCacheIdentity(null);
     cacheIdentityRef.current = null;

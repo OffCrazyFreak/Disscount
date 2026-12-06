@@ -4,12 +4,11 @@ import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { QueuedChangeStatus } from "@/lib/offline/list-queue/queued-change";
+import { openSyncSheet } from "@/lib/offline/sync/sync-ui-store";
 import { cn } from "@/lib/utils";
 
 interface IQueuedChangeChipProps {
   status: QueuedChangeStatus | undefined;
-  /** Opens the list of unsent changes; without it the refused chip is plain text. */
-  onRefusedClick?: () => void;
   className?: string;
 }
 
@@ -18,7 +17,6 @@ const CHIP_CLASS =
 
 export default function QueuedChangeChip({
   status,
-  onRefusedClick,
   className,
 }: IQueuedChangeChipProps) {
   const t = useTranslations("common");
@@ -42,15 +40,23 @@ export default function QueuedChangeChip({
     className,
   );
 
-  return onRefusedClick ? (
+  // Opens the sheet that lists the refused change with "Odbaci promjenu".
+  return (
     <button
       type="button"
-      onClick={onRefusedClick}
-      className={cn(refusedClass, "hover:bg-destructive/20 cursor-pointer")}
+      onClick={(event) => {
+        // Rows are links or toggles; the chip must not open or tick them too.
+        event.preventDefault();
+        event.stopPropagation();
+        openSyncSheet();
+      }}
+      // Above a row's stretched link, which would otherwise take the tap.
+      className={cn(
+        refusedClass,
+        "relative z-20 cursor-pointer hover:bg-destructive/20",
+      )}
     >
       {t("offline.changeRefused")}
     </button>
-  ) : (
-    <span className={refusedClass}>{t("offline.changeRefused")}</span>
   );
 }

@@ -10,6 +10,7 @@ import UserAvatar from "@/components/custom/common/display/user-avatar";
 import { useUser } from "@/context/user-context";
 import UserMenuHeader from "@/components/custom/user-menu/components/user-menu-header";
 import UserMenuItems from "@/components/custom/user-menu/components/user-menu-items";
+import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
 
 interface IUserMenuProps {
   /** Must be a single element, since `asChild` clones it to attach props and a ref. */
@@ -20,6 +21,7 @@ interface IUserMenuProps {
 export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
   const t = useTranslations("shell");
   const { accountUser: user, logout } = useUser();
+  const requestSignOut = useGuardedSignOut(logout);
 
   const avatarUser = {
     name: user?.username || "",
@@ -49,7 +51,7 @@ export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
 
         <DropdownMenuSeparator />
 
-        <UserMenuItems onLogout={logout} />
+        <UserMenuItems onLogout={requestSignOut} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

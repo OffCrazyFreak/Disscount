@@ -6,7 +6,6 @@ import { forgetSubmittedProductSearch } from "@/components/custom/search/use-rec
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { deleteForIdentity } from "@/lib/offline/card-photos/card-photo-store";
 import { deleteOutboxForIdentity } from "@/lib/offline/card-photos/card-photo-outbox";
-import { deleteQueueForIdentity } from "@/lib/offline/list-queue/queue-store";
 import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
 import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
@@ -108,8 +107,6 @@ async function runPurge(queryClient: QueryClient, identity: string) {
     removePersistedCacheFor(identity),
     deleteForIdentity(identity),
     deleteOutboxForIdentity(identity),
-    // Until phase 5 of issue #80 asks first, sign-out drops unsent list changes as it drops photos.
-    deleteQueueForIdentity(identity),
     deleteUsedQueueForIdentity(identity),
     purgeServiceWorkerCaches(),
     // The baseline lists every watched EAN, the same leak the buckets above guard against.

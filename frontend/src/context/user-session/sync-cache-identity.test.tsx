@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { deleteQueueExceptFor } from "@/lib/offline/list-queue/queue-store";
 import { peekFormDraft, setFormDraft } from "@/utils/browser/storage/drafts";
 
 // IndexedDB buckets have their own tests; this one covers the localStorage drafts.
@@ -15,6 +16,12 @@ vi.mock("@/lib/offline/card-photos/card-photo-store", () => ({
 }));
 vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
   deleteOutboxForIdentity: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/offline/list-queue/queue-store")
+  >()),
+  deleteQueueExceptFor: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/api/digital-cards/last-used", () => ({
   deleteUsedQueueForIdentity: vi.fn(async () => {}),
@@ -32,6 +39,17 @@ async function switchTo(
 }
 
 describe("syncCacheIdentity", () => {
+  it("keeps unsent list changes when a session ends, and drops other accounts' on a sign-in", () => {
+    const queryClient = new QueryClient();
+    const ref = { current: "account-a" as string | null };
+
+    syncCacheIdentity(queryClient, ref, null, null);
+    expect(deleteQueueExceptFor).not.toHaveBeenCalled();
+
+    syncCacheIdentity(queryClient, ref, "account-b", null);
+    expect(deleteQueueExceptFor).toHaveBeenCalledWith("account-b");
+  });
+
   it("hands a draft typed signed out to the first account that signs in, and no further", async () => {
     const queryClient = new QueryClient();
     const ref = { current: null as string | null };

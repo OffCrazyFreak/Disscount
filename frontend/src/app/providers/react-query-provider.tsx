@@ -28,6 +28,11 @@ import {
 import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
 import { clientEnv } from "@/lib/env";
+import {
+  ANONYMOUS_IDENTITY,
+  getCacheIdentity,
+  subscribeToCacheIdentity,
+} from "@/lib/offline/cache/cache-identity";
 
 // Photos go after paused card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
@@ -91,11 +96,19 @@ export default function ReactQueryProviderWrapper({
       void refreshQueuedChanges().then(sendQueuedChanges);
     }
 
+    // A session that ended kept its changes; signing back in as that account sends them.
+    function sendAfterSignIn() {
+      if (getCacheIdentity() === ANONYMOUS_IDENTITY) return;
+      void refreshQueuedChanges().then(sendQueuedChanges);
+    }
+
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
+    const stopIdentity = subscribeToCacheIdentity(sendAfterSignIn);
     return () => {
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);
+      stopIdentity();
     };
   }, [queryClient, tCards]);
 

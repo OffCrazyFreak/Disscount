@@ -48,13 +48,7 @@ function byOrder(a: IQueuedChange, b: IQueuedChange) {
 export async function readQueuedChanges(
   identity = getCacheIdentity(),
 ): Promise<IQueuedChange[]> {
-  const all = await durably(
-    async () =>
-      (await entries<string, IQueuedChange>(queueStore())).map(
-        ([, value]) => value,
-      ),
-    () => [...memoryOnly.values()],
-  );
+  const all = await readAllQueuedChanges();
 
   return all.filter((entry) => entry.identity === identity).sort(byOrder);
 }
@@ -96,6 +90,30 @@ export async function updateQueuedChange(
 
 export async function deleteQueueForIdentity(identity: string) {
   const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
+  for (const id of ids) memoryOnly.delete(id);
+  await durably(
+    () => delMany(ids, queueStore()),
+    () => undefined,
+  );
+}
+
+async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
+  return durably(
+    async () =>
+      (await entries<string, IQueuedChange>(queueStore())).map(
+        ([, value]) => value,
+      ),
+    () => [...memoryOnly.values()],
+  );
+}
+
+/** Another account signing in on this device drops what earlier accounts left unsent. */
+export async function deleteQueueExceptFor(identity: string) {
+  const ids = (await readAllQueuedChanges())
+    .filter((entry) => entry.identity !== identity)
+    .map((entry) => entry.id);
+  if (ids.length === 0) return;
+
   for (const id of ids) memoryOnly.delete(id);
   await durably(
     () => delMany(ids, queueStore()),

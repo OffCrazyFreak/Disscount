@@ -15,7 +15,7 @@ import {
 
 const NONE: readonly IQueuedChange[] = [];
 
-function useQueuedChanges() {
+export function useQueuedChanges() {
   return useSyncExternalStore(subscribeToQueue, getQueuedChanges, () => NONE);
 }
 
