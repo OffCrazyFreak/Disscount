@@ -35,16 +35,21 @@ export async function getShoppingListById(
 export async function updateShoppingList(
   id: string,
   data: ShoppingListRequest,
+  signal?: AbortSignal,
 ): Promise<ShoppingListDto> {
   const response = await apiClient.put<unknown>(
     `/api/shopping-lists/${id}`,
     data,
+    { signal },
   );
   return shoppingListDtoSchema.parse(response.data);
 }
 
-export async function deleteShoppingList(id: string): Promise<void> {
-  await apiClient.delete(`/api/shopping-lists/${id}`);
+export async function deleteShoppingList(
+  id: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.delete(`/api/shopping-lists/${id}`, { signal });
 }
 
 export async function addItemToShoppingList(
@@ -63,10 +68,12 @@ export async function updateShoppingListItem(
   listId: string,
   itemId: string,
   data: ShoppingListItemRequest,
+  signal?: AbortSignal,
 ): Promise<ShoppingListItemDto> {
   const response = await apiClient.put<unknown>(
     `/api/shopping-lists/${listId}/items/${itemId}`,
     data,
+    { signal },
   );
   return shoppingListItemDtoSchema.parse(response.data);
 }
@@ -76,10 +83,12 @@ export async function patchShoppingListItem(
   listId: string,
   itemId: string,
   data: ShoppingListItemPatchRequest,
+  signal?: AbortSignal,
 ): Promise<ShoppingListItemDto> {
   const response = await apiClient.patch<unknown>(
     `/api/shopping-lists/${listId}/items/${itemId}`,
     data,
+    { signal },
   );
   return shoppingListItemDtoSchema.parse(response.data);
 }
@@ -87,8 +96,11 @@ export async function patchShoppingListItem(
 export async function deleteShoppingListItem(
   listId: string,
   itemId: string,
+  signal?: AbortSignal,
 ): Promise<void> {
-  await apiClient.delete(`/api/shopping-lists/${listId}/items/${itemId}`);
+  await apiClient.delete(`/api/shopping-lists/${listId}/items/${itemId}`, {
+    signal,
+  });
 }
 
 /** One request, one transaction: the copy and its items commit together or not at all. */

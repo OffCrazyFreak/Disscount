@@ -22,6 +22,7 @@ import {
   resetQueueStateForTests,
 } from "@/lib/offline/list-queue/queue-state";
 import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
+import { SEND_TIMEOUT_MS } from "@/lib/offline/list-queue/send-change";
 import {
   withQueuedList,
   withQueuedLists,
@@ -355,6 +356,26 @@ describe("the list queue", () => {
       { status: "pending" },
       { status: "pending" },
     ]);
+  });
+
+  it("gives up on a request that never answers and keeps the change waiting", async () => {
+    const timeout = new AbortController();
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(timeout.signal);
+    server.use(http.all("*/api/*", () => new Promise<Response>(() => {})));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    onlineManager.setOnline(true);
+    const run = sendQueuedChanges();
+    await vi.waitFor(() => expect(timeoutSpy).toHaveBeenCalled());
+    timeout.abort(new DOMException("timed out", "TimeoutError"));
+    await run;
+
+    expect(timeoutSpy).toHaveBeenCalledWith(SEND_TIMEOUT_MS);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
+    timeoutSpy.mockRestore();
   });
 
   it("keeps the queue through a reload and layers it on the next fetch", async () => {

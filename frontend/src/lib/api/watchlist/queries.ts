@@ -9,8 +9,11 @@ import {
 export async function putWatchlistItem(
   id: string,
   data: WatchlistItemRequest,
+  signal?: AbortSignal,
 ): Promise<WatchlistItemDto> {
-  const response = await apiClient.put<unknown>(`/api/watchlist/${id}`, data);
+  const response = await apiClient.put<unknown>(`/api/watchlist/${id}`, data, {
+    signal,
+  });
   return watchlistItemDtoSchema.parse(response.data);
 }
 
@@ -28,6 +31,9 @@ export async function getWatchlistItemsByProductApiId(
   return response.data.map((item) => watchlistItemDtoSchema.parse(item));
 }
 
-export async function removeFromWatchlist(id: string): Promise<void> {
-  await apiClient.delete(`/api/watchlist/${id}`);
+export async function removeFromWatchlist(
+  id: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.delete(`/api/watchlist/${id}`, { signal });
 }

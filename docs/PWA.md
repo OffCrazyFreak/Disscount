@@ -308,14 +308,14 @@ flowchart LR
 - `apply-change.ts` and `queue-cache.ts` apply a change to the cached lists, items and watches. The same functions run three times: when the change is made, on every fetch of `["shoppingLists", ...]`, `["shoppingListItems", "me"]` and `["watchlist", ...]` (the query functions layer the queue on the server's answer, so a refetch never hides a change still waiting), and once at start, because the snapshot can be up to a second older than the queue. Applying a change twice gives the same result. A list made on this device answers 404 until its create is sent, so its detail query builds the list from the queue instead.
 - `queue-sender.ts` sends. Each list is one lane and the watchlist is another; a lane sends one change at a time in the order they were made, and lanes run side by side. The outcome of each send (`send-change.ts`):
 
-| Answer                        | What happens                                                                              |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| 2xx                           | Entry deleted                                                                             |
-| 404 on a delete               | Counted as done: the row, or its list, is already gone                                    |
-| No answer (offline)           | Every lane stops; the queue waits for the next reconnect                                  |
-| 401                           | Every lane stops and keeps its changes                                                    |
-| 400, 403, 404, 409, 413, 422  | Entry kept as `failed` ("Nije spremljeno"); the lane goes on with the next change         |
-| Anything else (5xx, 408, 429) | Retried after 1, 2, 4 and 8 seconds; after five tries the lane waits for the next trigger |
+| Answer                                         | What happens                                                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 2xx                                            | Entry deleted                                                                             |
+| 404 on a delete                                | Counted as done: the row, or its list, is already gone                                    |
+| No answer (offline, or none within 20 seconds) | Every lane stops; the queue waits for the next reconnect                                  |
+| 401                                            | Every lane stops and keeps its changes                                                    |
+| 400, 403, 404, 409, 413, 422                   | Entry kept as `failed` ("Nije spremljeno"); the lane goes on with the next change         |
+| Anything else (5xx, 408, 429)                  | Retried after 1, 2, 4 and 8 seconds; after five tries the lane waits for the next trigger |
 
 A refused change shows one toast per run (`listWriteFailed`), or the limit dialog for a 409 limit. A change older than seven days is marked `failed` without sending. A watch `PUT` can answer another id when the product and type are already watched; the sender takes that id over at once in the queue and the cache (`watch-id-takeover.ts`), before it deletes the sent entry, because the server does not remember the id it was sent.
 

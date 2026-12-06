@@ -21,6 +21,9 @@ import {
 /** Resending cannot help: a refused body, lost access, a deleted list, a full quota. */
 const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);
 
+// A request that never answers would hold its list's lane; aborted, it counts as offline and is sent again later.
+export const SEND_TIMEOUT_MS = 20_000;
+
 export type SendOutcome =
   /** `watchId` is the row the server kept when the product was already watched under another id. */
   | { kind: "sent"; watchId?: string }
@@ -32,26 +35,38 @@ export type SendOutcome =
   | { kind: "refused"; error: unknown };
 
 async function send(change: ListChange): Promise<string | undefined> {
+  const signal = AbortSignal.timeout(SEND_TIMEOUT_MS);
+
   switch (change.kind) {
     case "listPut":
-      await updateShoppingList(change.listId, change.data);
+      await updateShoppingList(change.listId, change.data, signal);
       return;
     case "listDelete":
-      await deleteShoppingList(change.listId);
+      await deleteShoppingList(change.listId, signal);
       return;
     case "itemPut":
-      await updateShoppingListItem(change.listId, change.itemId, change.data);
+      await updateShoppingListItem(
+        change.listId,
+        change.itemId,
+        change.data,
+        signal,
+      );
       return;
     case "itemPatch":
-      await patchShoppingListItem(change.listId, change.itemId, change.data);
+      await patchShoppingListItem(
+        change.listId,
+        change.itemId,
+        change.data,
+        signal,
+      );
       return;
     case "itemDelete":
-      await deleteShoppingListItem(change.listId, change.itemId);
+      await deleteShoppingListItem(change.listId, change.itemId, signal);
       return;
     case "watchPut":
-      return (await putWatchlistItem(change.watchId, change.data)).id;
+      return (await putWatchlistItem(change.watchId, change.data, signal)).id;
     case "watchDelete":
-      await removeFromWatchlist(change.watchId);
+      await removeFromWatchlist(change.watchId, signal);
       return;
   }
 }
