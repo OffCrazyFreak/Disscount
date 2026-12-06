@@ -5,6 +5,12 @@ import { log } from "./log.js";
 import { runOnce } from "./run.js";
 import { createR2Store } from "./storage/r2.js";
 
+async function ping(pingKey: string | undefined, outcome: "success" | "fail") {
+  if (pingKey) {
+    await pingHealthcheck(pingKey, outcome);
+  }
+}
+
 async function main() {
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
@@ -25,10 +31,10 @@ async function main() {
     });
 
     log.info("run finished", { outcome });
-    await pingHealthcheck(pingKey, "success");
+    await ping(pingKey, "success");
   } catch (error) {
     log.error("run failed", { error: String(error) });
-    await pingHealthcheck(pingKey, "fail");
+    await ping(pingKey, "fail");
     process.exitCode = 1;
   }
 }

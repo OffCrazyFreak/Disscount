@@ -1,24 +1,20 @@
 import { log } from "./log.js";
 
+const SUFFIX = { success: "", fail: "/fail" } as const;
+
 // healthchecks.io, the same project and ping key as the backup sidecar; the check is made on first ping.
 export async function pingHealthcheck(
-  pingKey: string | undefined,
-  outcome: "success" | "fail",
+  pingKey: string,
+  outcome: keyof typeof SUFFIX,
 ) {
-  if (!pingKey) {
-    return;
-  }
-
-  const suffix = outcome === "fail" ? "/fail" : "";
-
-  try {
-    await fetch(
-      `https://hc-ping.com/${pingKey}/pingai-prices-worker${suffix}?create=1`,
-      {
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
-  } catch (error) {
+  const url = `https://hc-ping.com/${pingKey}/pingai-prices-worker${SUFFIX[outcome]}?create=1`;
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(10_000),
+  }).catch((error: unknown) => {
     log.warn("healthcheck ping failed", { error: String(error) });
+  });
+
+  if (response && !response.ok) {
+    log.warn("healthcheck ping refused", { status: response.status });
   }
 }

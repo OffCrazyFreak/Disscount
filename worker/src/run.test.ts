@@ -1,4 +1,11 @@
-import { copyFile, mkdtemp, readdir, rm } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  rm,
+  utimes,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -118,5 +125,44 @@ describe("runOnce", () => {
     );
     expect(store.objects.has(ledgerKey(version))).toBe(true);
     expect(store.objects.has(ledgerKey(yesterday))).toBe(false);
+  });
+});
+
+describe("runOnce safeguards", () => {
+  it("records nothing when the archive was republished during the download", async () => {
+    const store = createMemoryStore();
+    const lists = [
+      [version],
+      [{ ...version, updated: "2026-12-06T15:07:00+01:00" }],
+    ];
+    const republishing = {
+      ...deps(store),
+      fetchArchiveList: async () => lists.shift() ?? [],
+    };
+
+    await expect(runOnce(republishing)).rejects.toThrow("republished");
+    expect(store.objects.has(ledgerKey(version))).toBe(false);
+  });
+
+  it("removes folders a crashed run left behind and keeps recent ones", async () => {
+    const abandoned = join(workDir, "2026-12-05-old");
+    const recent = join(workDir, "2026-12-06-busy");
+
+    await mkdir(abandoned);
+    await mkdir(recent);
+    await utimes(
+      abandoned,
+      new Date("2026-12-06T01:00:00Z"),
+      new Date("2026-12-06T01:00:00Z"),
+    );
+    await utimes(
+      recent,
+      new Date("2026-12-06T10:00:00Z"),
+      new Date("2026-12-06T10:00:00Z"),
+    );
+
+    await runOnce(deps(createMemoryStore(), []));
+
+    expect(await readdir(workDir)).toEqual(["2026-12-06-busy"]);
   });
 });
