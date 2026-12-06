@@ -117,24 +117,27 @@ Request and response schemas are separate objects on purpose. The request schema
 
 Errors are RFC 9457 `ProblemDetail` bodies whose messages are `error.shoppingList.*`, `error.shoppingListItem.notFound` and `validation.*` codes, resolved in the request's language from the five `messages*.properties` files (see [I18N.md](I18N.md)). Swagger UI at `/api/swagger-ui/index.html` lists every route.
 
-| Method and path                                  | Chain          | What it does                                                                                         |
-| ------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /api/shopping-lists`                       | authenticated  | Create a list. Body `{title, linkAccess?}`; the caller is the owner                                  |
-| `GET /api/shopping-lists/me`                     | authenticated  | The caller's active lists with their items, newest `updatedAt` first (one query, items fetch joined) |
-| `GET /api/shopping-lists/items`                  | authenticated  | Every item on the caller's active lists, flattened. Feeds the watchlist suggestions                  |
-| `GET /api/shopping-lists/{id}`                   | optional token | One list, for the owner or a link visitor                                                            |
-| `PUT /api/shopping-lists/{id}`                   | optional token | Rename (`EDIT` or owner) and change `linkAccess` (owner only); signed in, or 401                     |
-| `DELETE /api/shopping-lists/{id}`                | optional token | Soft delete. Owner only; signed in, or 401                                                           |
-| `POST /api/shopping-lists/{id}/copy`             | optional token | Copy into a new list the caller owns, in one transaction ([§12](#12-copying-deleting-and-sharing))   |
-| `POST /api/shopping-lists/{id}/items`            | optional token | Add an item, merging into a matching row. Owner only                                                 |
-| `PUT /api/shopping-lists/{id}/items/{itemId}`    | optional token | Update an item. `SHOP` may change the in-shop fields, `EDIT` everything                              |
-| `DELETE /api/shopping-lists/{id}/items/{itemId}` | optional token | Soft delete an item. `EDIT` or owner                                                                 |
+| Method and path                                  | Chain          | What it does                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/shopping-lists`                       | authenticated  | Create a list. Body `{title, linkAccess?}`; the caller is the owner                                                                                                                                                                                          |
+| `GET /api/shopping-lists/me`                     | authenticated  | The caller's active lists with their items, newest `updatedAt` first (one query, items fetch joined)                                                                                                                                                         |
+| `GET /api/shopping-lists/items`                  | authenticated  | Every item on the caller's active lists, flattened. Feeds the watchlist suggestions                                                                                                                                                                          |
+| `GET /api/shopping-lists/{id}`                   | optional token | One list, for the owner or a link visitor                                                                                                                                                                                                                    |
+| `PUT /api/shopping-lists/{id}`                   | optional token | Create the list under this id when it is new (any signed-in caller becomes its owner), otherwise rename (`EDIT` or owner) and change `linkAccess` (owner only); signed in, or 401. A deleted id answers 404, so a replay never revives a list                |
+| `DELETE /api/shopping-lists/{id}`                | optional token | Soft delete. Owner only; signed in, or 401. A repeat delete by the owner answers 204; an unknown id or a list the caller cannot see 404, and a link visitor 403                                                                                              |
+| `POST /api/shopping-lists/{id}/copy`             | optional token | Copy into a new list the caller owns, in one transaction ([§12](#12-copying-deleting-and-sharing))                                                                                                                                                           |
+| `POST /api/shopping-lists/{id}/items`            | optional token | Add an item, merging into a matching row. Owner only                                                                                                                                                                                                         |
+| `PUT /api/shopping-lists/{id}/items/{itemId}`    | optional token | Update an item. `SHOP` may change the in-shop fields, `EDIT` everything. An unknown id creates the item, owner only, with the amount as sent and no merge ([§5](#5-adding-items-and-merging-duplicates)); a deleted id, or one on another list, answers 404  |
+| `PATCH /api/shopping-lists/{id}/items/{itemId}`  | optional token | Change only the fields sent, so a tick sends `{isChecked}` alone. An explicit null clears `brand`, `quantity`, `unit`, `chainCode` and the prices; a null `name`, `amount`, `isChecked` or `ean` is ignored. Same levels as `PUT`; an unknown id answers 404 |
+| `DELETE /api/shopping-lists/{id}/items/{itemId}` | optional token | Soft delete an item. `EDIT` or owner. A repeat delete on the same list answers 204; an unknown id, or one on another list, 404                                                                                                                               |
 
 "Optional token" is the `@Order(1)` chain in `SecurityConfig` (`optionalAuthShoppingListChain`), which matches these routes (plus `HEAD` on the single list read, for link unfurlers) by method plus a UUID shaped id. Every write on it still needs a signed-in caller: `ShoppingListGuard` checks visibility first, so a hidden or unknown list answers 404 to anyone; on a list the anonymous caller can see, `requireWriteUser` answers 401 with `error.shoppingList.signInToChange`. The access rules per level, why an unknown or hidden list answers 404 rather than 403, and why anonymous callers are capped at `VIEW` are all in [SHARING.md §4](SHARING.md#4-backend). The short version for this doc: `ShoppingListGuard` checks every by-id method before it runs, then the method loads the list through `ShoppingListService.findVisible` and asks `ShoppingListAccessService.resolve` what the caller may do.
 
 ---
 
 ## 5. Adding items and merging duplicates
+
+Every write above is safe to repeat, which the offline queue relies on (issue #80, Audit offline functionality and test it end to end): a device gives each new list and item its id, and the `PUT` sent twice leaves one row. `POST` stays for installed apps that have not updated yet, and the server gives those rows a random id.
 
 Adding a product that is already on the list does not create a second row. `ShoppingListItemService.addItemToShoppingList` asks `ShoppingListItemMatcher.findMergeTarget` for a row to merge into, among the list's active items:
 
@@ -153,6 +156,8 @@ On a merge:
 - `is_checked` is left as it was: adding more of something already bought does not untick it.
 
 Without a match, a new row is created with the request's values. Either way the list's `updatedAt` is bumped (`touchList`), which moves it to the top of the lists index.
+
+**A create by `PUT` never merges** (owner decision of 2026-10-13): two devices that add the same product offline give two rows, and each device sends the final amount it shows, so a replay cannot double it.
 
 **The frontend mirrors the rule** in `products/utils/item-merge.ts` (`mergesIntoExisting`), only so the add to list modal's toast can say whether the add bumped an amount or made a new row. The server stays the authority; the two must be changed together.
 

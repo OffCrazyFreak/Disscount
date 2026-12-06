@@ -8,17 +8,17 @@ A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): 
 
 ## 1. Quick reference
 
-| Thing                 | Value                                                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                             |
-| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                      |
-| Backend table         | `watchlist_item`, soft deleted                                                                                   |
-| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))      |
-| Backend endpoints     | `POST /api/watchlist`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}` |
-| Where alerts are made | In the browser, every time the watched products' prices load                                                     |
-| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                        |
-| Server-side alerts    | None. The notification table was removed in #487; the server inbox is parked in #222                             |
-| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                             |
+| Thing                 | Value                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                                                        |
+| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                                                 |
+| Backend table         | `watchlist_item`, soft deleted                                                                                                              |
+| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))                                 |
+| Backend endpoints     | `POST /api/watchlist`, `PUT /api/watchlist/{id}`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}` |
+| Where alerts are made | In the browser, every time the watched products' prices load                                                                                |
+| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                                                   |
+| Server-side alerts    | None. The notification table was removed in #487; the server inbox is parked in #222                                                        |
+| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                                                        |
 
 ---
 
@@ -60,12 +60,13 @@ The backend stores the rule and never a price. Entity `WatchlistItem` (`backend/
 | `created_at`, `updated_at` | Stamped with `Timestamps.nowUtc()` in `@PrePersist` and `@PreUpdate` |
 | `deleted_at`               | Soft delete marker                                                   |
 
-| Method and path                             | What it does                                                                                                                                                                                                  |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/watchlist`                       | Upsert: if the caller already has a live rule of that type for that EAN, only its threshold changes; otherwise a new row                                                                                      |
-| `GET /api/watchlist/me`                     | The caller's live rules                                                                                                                                                                                       |
-| `GET /api/watchlist/product/{productApiId}` | The caller's live rules for one EAN (up to two, one per type)                                                                                                                                                 |
-| `DELETE /api/watchlist/{id}`                | Soft delete. A repeat delete answers 204: a native lookup bypasses `@SQLRestriction` and finds the already deleted row, whose `deleted_at` stays unchanged; another user's id answers 404 like an unknown one |
+| Method and path                             | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/watchlist`                       | Upsert: if the caller already has a live rule of that type for that EAN, only its threshold changes; otherwise a new row                                                                                                                                                                                                                                                                                                                                                      |
+| `PUT /api/watchlist/{id}`                   | Create or update under an id the device chose, so a replay lands once (issue #80, Audit offline functionality and test it end to end). The same rule holds: when the caller already watches that EAN with that type under another id, that row's threshold changes and the answer carries its id, which the device takes over. A deleted id or another user's id answers 404, so a replay never revives a removed rule. `POST` stays for installed apps that have not updated |
+| `GET /api/watchlist/me`                     | The caller's live rules                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `GET /api/watchlist/product/{productApiId}` | The caller's live rules for one EAN (up to two, one per type)                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `DELETE /api/watchlist/{id}`                | Soft delete. A repeat delete answers 204: a native lookup bypasses `@SQLRestriction` and finds the already deleted row, whose `deleted_at` stays unchanged; another user's id answers 404 like an unknown one                                                                                                                                                                                                                                                                 |
 
 All four need a signed-in session; the browser reaches them through the backend proxy ([BACKEND-PROXY.md](BACKEND-PROXY.md)). Every query in `WatchlistItemRepository` is scoped by `user.id`, and `WatchlistGuard` checks the item's owner before the delete runs ([BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)); `WatchlistItemOwnershipTest` pins both. The frontend parses every response through `watchlistItemDtoSchema` (`lib/api/schemas/lists/watchlist.ts`), so a changed field fails loudly at the service boundary.
 
