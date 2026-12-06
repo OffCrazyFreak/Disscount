@@ -8,6 +8,7 @@ import pingai.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -33,6 +34,7 @@ class DigitalCardOwnershipTest extends FullStackTest {
             """;
 
     @Autowired DigitalCardGuard guard;
+    @Autowired DigitalCardRepository cardRepository;
     @Autowired DigitalCardPhotoService photoService;
 
     private User owner;
@@ -49,6 +51,19 @@ class DigitalCardOwnershipTest extends FullStackTest {
         mvc.perform(multipart(HttpMethod.PUT, "/api/digital-cards/{id}/photos/{slot}", cardId, "icon")
                 .file(new MockMultipartFile("full", "icon.webp", "image/webp", TestImages.webp(32, 32)))
                 .with(as(owner))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aNewCardWithATakenIdFailsInsteadOfOverwritingIt() {
+        assertThatThrownBy(() -> cardRepository.saveAndFlush(DigitalCard.builder()
+                .id(cardId).userId(stranger.getId()).cardName("Tuđa").cardType("loyalty").storeName("Konzum")
+                .codeValue("1").codeType("qr_code").cardColor("#000000").build()))
+                .isInstanceOf(DataAccessException.class);
+
+        assertThat(cardRepository.findById(cardId)).hasValueSatisfying(card -> {
+            assertThat(card.getUserId()).isEqualTo(owner.getId());
+            assertThat(card.getCardName()).isEqualTo("Moja kartica");
+        });
     }
 
     @Test
