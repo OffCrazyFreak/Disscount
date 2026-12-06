@@ -960,7 +960,7 @@
         "name" : {
           "maxLength" : 255,
           "minLength" : 0,
-          "pattern" : "(?s).*\\S.*",
+          "pattern" : "[\\s\\S]*\\S[\\s\\S]*",
           "type" : [ "string", "null" ]
         },
         "quantity" : {

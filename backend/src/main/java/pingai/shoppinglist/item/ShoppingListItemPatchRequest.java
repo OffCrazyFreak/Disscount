@@ -15,7 +15,7 @@ import lombok.Setter;
 
 /**
  * Every field may be left out, and a left out field keeps its stored value. The Optional fields also take an explicit
- * null, which clears them (an untick clears the captured prices); the others ignore a null, as their columns need a
+ * null, which clears them (the device sends one for the captured prices on an untick); the others ignore a null, as their columns need a
  * value and a missing EAN must never unlink a product.
  */
 // A class, not a record: Jackson calls a setter only for a key that is present, so an absent Optional stays null,
@@ -33,7 +33,7 @@ public class ShoppingListItemPatchRequest {
     private Optional<@Size(max = 255, message = "{validation.brand.tooLong}") String> brand;
 
     @Schema(nullable = true)
-    @Pattern(regexp = "(?s).*\\S.*", message = "{validation.productName.required}")
+    @Pattern(regexp = "[\\s\\S]*\\S[\\s\\S]*", message = "{validation.productName.required}")
     @Size(max = 255, message = "{validation.productName.tooLong}")
     private String name;
 

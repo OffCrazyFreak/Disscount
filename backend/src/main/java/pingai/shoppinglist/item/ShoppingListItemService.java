@@ -118,6 +118,9 @@ public class ShoppingListItemService {
         if (existing.isPresent()) {
             return update(list, existing.get(), userId, access, item -> applyItemUpdate(item, request, access));
         }
+        if (shoppingListItemRepository.existsIncludingDeletedById(itemId)) {
+            throw new NotFoundException(NOT_FOUND);
+        }
 
         quota.requireRoomForItem(list);
         ShoppingListItem item = shoppingListItemRepository.save(newItem(itemId, list, userId, request));

@@ -6,6 +6,7 @@ import pingai.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
@@ -13,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -48,6 +50,21 @@ class ShoppingListIdempotentWritesTest extends FullStackTest {
         ShoppingList saved = repository.saveAndFlush(ShoppingList.builder().id(id).ownerId(owner.getId()).title("x").build());
 
         assertThat(saved.getId()).isEqualTo(id);
+    }
+
+    @Test
+    void aNewRowWithATakenIdFailsInsteadOfOverwritingIt() {
+        UUID id = UUID.randomUUID();
+        repository.saveAndFlush(ShoppingList.builder().id(id).ownerId(owner.getId()).title("Prva").build());
+
+        assertThatThrownBy(() -> repository.saveAndFlush(
+                ShoppingList.builder().id(id).ownerId(stranger.getId()).title("Druga").build()))
+                .isInstanceOf(DataAccessException.class);
+
+        assertThat(repository.findById(id)).hasValueSatisfying(list -> {
+            assertThat(list.getOwnerId()).isEqualTo(owner.getId());
+            assertThat(list.getTitle()).isEqualTo("Prva");
+        });
     }
 
     @Test
