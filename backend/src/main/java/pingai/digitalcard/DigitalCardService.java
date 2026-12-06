@@ -126,11 +126,17 @@ public class DigitalCardService {
         return toDto(requireActive(userId, id));
     }
 
-    @PreAuthorize("@digitalCardGuard.ownsCard(#userId, #id)")
+    @PreAuthorize("@digitalCardGuard.ownsCardIncludingDeleted(#userId, #id)")
     @Transactional
     public void delete(UUID userId, UUID id) {
         userLock.acquire(userId);
-        DigitalCard card = requireActive(userId, id);
+        DigitalCard card = cardRepository.findActiveByIdAndUserId(id, userId).orElse(null);
+        if (card == null) {
+            if (cardRepository.existsIncludingDeletedByIdAndUserId(id, userId)) {
+                return;
+            }
+            throw new NotFoundException(NOT_FOUND);
+        }
 
         // Photos are personal data, so they go now rather than with the 30 day purge.
         cleanup.enqueuePrefix(PhotoKeys.cardPrefix(userId, id));

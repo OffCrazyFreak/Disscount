@@ -49,6 +49,10 @@ public interface DigitalCardRepository extends JpaRepository<DigitalCard, UUID> 
     @Query(value = "SELECT COUNT(*) > 0 FROM app.wallet_card WHERE id = :id AND deleted_at IS NOT NULL", nativeQuery = true)
     boolean isDeleted(UUID id);
 
+    /** A repeat delete of the caller's own card finds it here and answers 204. */
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.wallet_card WHERE id = :id AND user_id = :userId", nativeQuery = true)
+    boolean existsIncludingDeletedByIdAndUserId(UUID id, UUID userId);
+
     @Query(value = "SELECT * FROM app.wallet_card WHERE deleted_at < :cutoff", nativeQuery = true)
     List<DigitalCard> findDeletedBefore(LocalDateTime cutoff);
 

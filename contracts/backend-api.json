@@ -925,6 +925,62 @@
       },
       "type" : "object"
     },
+    "ShoppingListItemPatchRequest" : {
+      "properties" : {
+        "amount" : {
+          "format" : "int32",
+          "maximum" : 999,
+          "minimum" : 1,
+          "type" : [ "integer", "null" ]
+        },
+        "avgPrice" : {
+          "maximum" : 999999.9999,
+          "minimum" : 0,
+          "type" : [ "number", "null" ]
+        },
+        "brand" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "type" : [ "string", "null" ]
+        },
+        "chainCode" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "pattern" : "^[a-z0-9_-]+$",
+          "type" : [ "string", "null" ]
+        },
+        "ean" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "type" : [ "string", "null" ]
+        },
+        "isChecked" : {
+          "type" : [ "boolean", "null" ]
+        },
+        "name" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "pattern" : "[\\s\\S]*\\S[\\s\\S]*",
+          "type" : [ "string", "null" ]
+        },
+        "quantity" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "type" : [ "string", "null" ]
+        },
+        "storePrice" : {
+          "maximum" : 999999.9999,
+          "minimum" : 0,
+          "type" : [ "number", "null" ]
+        },
+        "unit" : {
+          "maxLength" : 255,
+          "minLength" : 0,
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "ShoppingListItemRequest" : {
       "properties" : {
         "amount" : {
