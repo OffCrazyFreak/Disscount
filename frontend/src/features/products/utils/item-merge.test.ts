@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ShoppingListItemDto } from "@/lib/api/schemas/lists/shopping-list-item";
-import { mergesIntoExisting } from "@/features/products/utils/item-merge";
+import { mergesIntoExisting } from "@/lib/api/shopping-lists/item-merge";
 import { UNSET_ITEM_FIELDS } from "@/test/backend/unset-item-fields";
 
 function item(ean: string | null, name: string): ShoppingListItemDto {

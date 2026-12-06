@@ -28,7 +28,7 @@ import { MAX_SHOPPING_LIST_ITEM_NAME_LENGTH } from "@/constants/shopping-list";
 import {
   mergesIntoExisting,
   nameKey,
-} from "@/features/products/utils/item-merge";
+} from "@/lib/api/shopping-lists/item-merge";
 
 const EMPTY_FORM_VALUES: AddToListFormData = {
   shoppingListId: "",

@@ -13,7 +13,7 @@ import type {
 } from "@/features/products/typings/add-to-list";
 import { buildShoppingListItemRequest } from "@/features/products/utils/shopping-list-item-request";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
-import { mergesIntoExisting } from "@/features/products/utils/item-merge";
+import { mergesIntoExisting } from "@/lib/api/shopping-lists/item-merge";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 
