@@ -41,9 +41,45 @@ public class WatchlistItemService {
             return WatchlistItemDto.from(saved);
         }
 
+        return create(userId, UUID.randomUUID(), productApiId, request);
+    }
+
+    /**
+     * Keeps the one live watch per product and type: when another id already holds it, that row answers and the
+     * device swaps its id. A deleted id answers 404, so a replay never revives a removed watch.
+     */
+    @PreAuthorize("@watchlistGuard.mayWriteItem(#userId, #id)")
+    @Transactional
+    public WatchlistItemDto saveWatchlistItem(UUID userId, UUID id, WatchlistItemRequest request) {
+        activeUsers.lockActive(userId);
+        if (watchlistItemRepository.isDeleted(id)) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+
+        String productApiId = CanonicalBarcode.of(request.productApiId());
+        Optional<WatchlistItem> sameWatch = watchlistItemRepository
+                .findByProductApiIdAndWatchType(productApiId, request.watchType(), userId);
+        Optional<WatchlistItem> sameId = watchlistItemRepository.findById(id);
+        if (sameId.isPresent() && !sameId.get().getUserId().equals(userId)) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+
+        WatchlistItem item = sameWatch.or(() -> sameId).orElse(null);
+        if (item == null) {
+            return create(userId, id, productApiId, request);
+        }
+
+        item.setProductApiId(productApiId);
+        item.setWatchType(request.watchType());
+        item.setThresholdValue(request.thresholdValue());
+        return WatchlistItemDto.from(watchlistItemRepository.save(item));
+    }
+
+    private WatchlistItemDto create(UUID userId, UUID id, String productApiId, WatchlistItemRequest request) {
         UserLimit.WATCHLIST_ITEMS.requireRoomFor(watchlistItemRepository.countActiveByUserId(userId), 1);
 
         WatchlistItem watchlistItem = WatchlistItem.builder()
+                .id(id)
                 .userId(userId)
                 .productApiId(productApiId)
                 .watchType(request.watchType())

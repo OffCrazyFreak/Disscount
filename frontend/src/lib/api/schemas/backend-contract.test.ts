@@ -108,6 +108,7 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
   "SetMainRequest",
+  "ShoppingListItemPatchRequest",
   "UpdateAccountTypeRequest",
 ];
 

@@ -68,6 +68,7 @@ public final class PublicRoutes {
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/items"),
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/copy"),
             new Route(HttpMethod.PUT, "/api/shopping-lists/{id}/items/{itemId}"),
+            new Route(HttpMethod.PATCH, "/api/shopping-lists/{id}/items/{itemId}"),
             new Route(HttpMethod.DELETE, "/api/shopping-lists/{id}/items/{itemId}"));
 
     private PublicRoutes() {

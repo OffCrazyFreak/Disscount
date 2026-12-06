@@ -142,11 +142,11 @@ The API docs are open on every environment so anyone can read the API. Their pat
 public DigitalCardDto setPinned(UUID userId, UUID id, boolean pinned) { ... }
 ```
 
-| Guard               | Methods                                                                          | Checks                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `DigitalCardGuard`  | 9 in `DigitalCardService` and `DigitalCardPhotoService`                          | `ownsCard`: a live card of this user. `mayWriteCard` (the create-or-replace PUT): no live card of someone else under this id          |
-| `WatchlistGuard`    | 1 in `WatchlistItemService`                                                      | `ownsItem`: an item of this user, deleted ones included, so a repeat delete stays 204                                                 |
-| `ShoppingListGuard` | 8 in `ShoppingListService`, `ShoppingListItemService`, `ShoppingListCopyService` | `canView`, `canWrite`, `canCheckItems`, `canEditItems`, from the caller's access level ([SHARING.md section 4](SHARING.md#4-backend)) |
+| Guard               | Methods                                                                          | Checks                                                                                                                                                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DigitalCardGuard`  | 9 in `DigitalCardService` and `DigitalCardPhotoService`                          | `ownsCard`: a live card of this user. `ownsCardIncludingDeleted` (delete): deleted ones included, so a repeat delete stays 204. `mayWriteCard` (the create-or-replace PUT): no live card of someone else under this id                        |
+| `WatchlistGuard`    | 2 in `WatchlistItemService`                                                      | `ownsItem`: an item of this user, deleted ones included, so a repeat delete stays 204. `mayWriteItem` (the create-or-update PUT): no live item of someone else under this id                                                                  |
+| `ShoppingListGuard` | 9 in `ShoppingListService`, `ShoppingListItemService`, `ShoppingListCopyService` | `canView`, `canWrite`, `canCheckItems`, `canEditItems`, from the caller's access level; `canPut` lets a signed-in caller create an unknown id, `canDelete` passes the owner's own deleted list ([SHARING.md section 4](SHARING.md#4-backend)) |
 
 The other features have no by-id methods a user owns: preferences are replaced as a whole list, the profile is always "me", and contact messages and photo moderation sit behind the admin URL rule and `adminGuard` ([5.1](#51-admin-routes-a-url-rule-and-a-guard-bean)).
 
@@ -167,7 +167,7 @@ How a guard answers:
 
 ## 6. Soft delete, the ledger and `IncludingDeleted`
 
-Six entities (`User`, `ShoppingList`, `ShoppingListItem`, `WatchlistItem`, `DigitalCard`, `ContactMessage`) carry `@SQLRestriction("deleted_at is null")`, so Hibernate adds the condition to every JPA lookup, JPQL query, collection and bulk statement. Native SQL is the only way to see a deleted row, and the five flows that need one use explicit native queries named `...IncludingDeleted...` or `isDeleted`. The details and the table of flows are in [AUTH.md 7.3](AUTH.md#73-soft-delete-and-the-erasure-ledger).
+Six entities (`User`, `ShoppingList`, `ShoppingListItem`, `WatchlistItem`, `DigitalCard`, `ContactMessage`) carry `@SQLRestriction("deleted_at is null")`, so Hibernate adds the condition to every JPA lookup, JPQL query, collection and bulk statement. Native SQL is the only way to see a deleted row, and the flows that need one use explicit native queries named `...IncludingDeleted...` or `isDeleted`. The details and the table of flows are in [AUTH.md 7.3](AUTH.md#73-soft-delete-and-the-erasure-ledger).
 
 **The erasure ledger.** `erasure_ledger` gets a row for every erased account and answers the account lifecycle reads a hidden profile no longer can: the 410 on sign-in after an erasure, the first-admin count (`countIncludingDeleted` plus ledger rows), the admin delete of an already erased account, and the erasure replay after a backup restore ([BACKUPS.md](BACKUPS.md)). The one-shot `erasure-backfill` profile adds tombstones for profiles deleted before the ledger existed.
 

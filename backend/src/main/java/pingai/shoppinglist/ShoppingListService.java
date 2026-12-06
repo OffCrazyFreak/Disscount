@@ -34,8 +34,33 @@ public class ShoppingListService {
     @Transactional
     public ShoppingListDto createShoppingList(UUID ownerId, ShoppingListRequest request) {
         quota.requireRoomForList(ownerId, 0);
+        return create(UUID.randomUUID(), ownerId, request);
+    }
 
+    /** Creates the id when it is new, so a replayed offline create lands once; a deleted id answers 404. */
+    @PreAuthorize("@shoppingListGuard.canPut(#listId, #userId)")
+    @Transactional
+    public ShoppingListDto saveShoppingList(UUID listId, UUID userId, ShoppingListRequest request) {
+        if (shoppingListRepository.existsById(listId)) {
+            return updateShoppingList(listId, userId, request);
+        }
+
+        // Before the existence check, so a replay racing this one waits and then updates the row it made.
+        activeUsers.lockActive(userId);
+        if (shoppingListRepository.existsById(listId)) {
+            return updateShoppingList(listId, userId, request);
+        }
+        if (shoppingListRepository.existsIncludingDeletedById(listId)) {
+            throw new NotFoundException("error.shoppingList.notFound");
+        }
+
+        quota.requireRoomForList(userId, 0);
+        return create(listId, userId, request);
+    }
+
+    private ShoppingListDto create(UUID listId, UUID ownerId, ShoppingListRequest request) {
         ShoppingList shoppingList = ShoppingList.builder()
+                .id(listId)
                 .ownerId(ownerId)
                 .title(request.title())
                 .build();
@@ -68,10 +93,8 @@ public class ShoppingListService {
         return shoppingListMapper.toDto(list, accessService.resolve(list, userId));
     }
 
-    /** Renaming and resharing are separate rights; folding them lets EDIT reshare. */
-    @PreAuthorize("@shoppingListGuard.canWrite(#listId, #userId)")
-    @Transactional
-    public ShoppingListDto updateShoppingList(UUID listId, UUID userId, ShoppingListRequest request) {
+    /** Renaming and resharing are separate rights; folding them lets EDIT reshare. Callers ran a guard. */
+    private ShoppingListDto updateShoppingList(UUID listId, UUID userId, ShoppingListRequest request) {
         // Locked before the list loads, so the access below reads what a racing share change or erasure left.
         lockOwner(listId, userId);
         ShoppingList list = findVisible(listId, userId);
@@ -92,9 +115,13 @@ public class ShoppingListService {
         return shoppingListMapper.toDto(shoppingListRepository.save(list), access);
     }
 
-    @PreAuthorize("@shoppingListGuard.canWrite(#listId, #userId)")
+    @PreAuthorize("@shoppingListGuard.canDelete(#listId, #userId)")
     @Transactional
     public void deleteShoppingList(UUID listId, UUID userId) {
+        if (shoppingListRepository.isDeletedByOwner(listId, userId)) {
+            return;
+        }
+
         ShoppingList list = findVisible(listId, userId);
 
         if (!accessService.resolve(list, userId).isOwner()) {

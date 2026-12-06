@@ -20,12 +20,15 @@ import pingai.shoppinglist.ShoppingListService;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** Each method resolves access; findVisible answers not-found, so item endpoints cannot probe for list ids. */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ShoppingListItemService {
+
+    private static final String NOT_FOUND = "error.shoppingListItem.notFound";
 
     private final ShoppingListItemRepository shoppingListItemRepository;
     private final ShoppingListRepository shoppingListRepository;
@@ -75,21 +78,7 @@ public class ShoppingListItemService {
         } else {
             // A merge adds no row, so only a new item counts against the cap.
             quota.requireRoomForItem(shoppingList);
-
-            item = ShoppingListItem.builder()
-                    .shoppingList(shoppingList)
-                    .ean(ean)
-                    .brand(request.brand())
-                    .name(name)
-                    .quantity(request.quantity())
-                    .unit(request.unit())
-                    .amount(request.amountOrOne())
-                    .isChecked(request.checkedOrFalse())
-                    .chainCode(request.chainCode())
-                    .avgPrice(request.avgPrice())
-                    .storePrice(request.storePrice())
-                    .updatedByUserId(userId)
-                    .build();
+            item = newItem(UUID.randomUUID(), shoppingList, userId, request);
         }
 
         item = shoppingListItemRepository.save(item);
@@ -98,25 +87,59 @@ public class ShoppingListItemService {
         return shoppingListMapper.toItemDto(item, ListAccess.OWNER);
     }
 
-    /** SHOP is enough: ticking off and choosing a store is the in-the-shop level. */
+    /**
+     * SHOP is enough to update: ticking off and choosing a store is the in-the-shop level. An unknown id is created
+     * by the owner only, with the amount as sent and no merge by name, so a replay lands once (owner, 2026-10-13).
+     */
     @PreAuthorize("@shoppingListGuard.canCheckItems(#listId, #userId)")
     @Transactional
-    public ShoppingListItemDto updateShoppingListItem(
+    public ShoppingListItemDto saveShoppingListItem(
             UUID listId, UUID itemId, UUID userId, ShoppingListItemRequest request) {
         ShoppingList list = shoppingListService.findVisible(listId, userId);
         guard.requireWriteUser(userId);
         ListAccess access = requireAccess(list, userId, ListAccess::canCheck);
 
-        ShoppingListItem item = findItem(list, itemId);
+        Optional<ShoppingListItem> existing = shoppingListItemRepository.findActiveByIdAndShoppingList(itemId, list);
+        if (existing.isPresent()) {
+            return update(list, existing.get(), userId, access, item -> applyItemUpdate(item, request, access));
+        }
 
-        applyItemUpdate(item, request, access);
-        item.setUpdatedAt(Timestamps.nowUtc());
-        item.setUpdatedByUserId(userId);
+        // Deleted or on another list: a replay must neither revive nor move it.
+        if (shoppingListItemRepository.existsIncludingDeletedById(itemId)) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+        if (!access.isOwner()) {
+            throw new ForbiddenException("error.shoppingList.ownerOnlyAddItems");
+        }
 
-        item = shoppingListItemRepository.save(item);
+        // Before the second look, so a replay racing this one waits and then updates the row it made.
+        quota.lockOwner(list);
+        existing = shoppingListItemRepository.findActiveByIdAndShoppingList(itemId, list);
+        if (existing.isPresent()) {
+            return update(list, existing.get(), userId, access, item -> applyItemUpdate(item, request, access));
+        }
+        if (shoppingListItemRepository.existsIncludingDeletedById(itemId)) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+
+        quota.requireRoomForItem(list);
+        ShoppingListItem item = shoppingListItemRepository.save(newItem(itemId, list, userId, request));
         touchList(list);
 
         return shoppingListMapper.toItemDto(item, access);
+    }
+
+    /** Only the fields sent change, so a tick from one device cannot undo another device's rename. */
+    @PreAuthorize("@shoppingListGuard.canCheckItems(#listId, #userId)")
+    @Transactional
+    public ShoppingListItemDto patchShoppingListItem(
+            UUID listId, UUID itemId, UUID userId, ShoppingListItemPatchRequest patch) {
+        ShoppingList list = shoppingListService.findVisible(listId, userId);
+        guard.requireWriteUser(userId);
+        ListAccess access = requireAccess(list, userId, ListAccess::canCheck);
+
+        return update(list, findItem(list, itemId), userId, access,
+                item -> ShoppingListItemPatcher.apply(item, patch, access.canEditItems()));
     }
 
     @PreAuthorize("@shoppingListGuard.canEditItems(#listId, #userId)")
@@ -126,16 +149,53 @@ public class ShoppingListItemService {
         guard.requireWriteUser(userId);
         requireAccess(list, userId, ListAccess::canEditItems);
 
-        ShoppingListItem item = findItem(list, itemId);
+        Optional<ShoppingListItem> live = shoppingListItemRepository.findActiveByIdAndShoppingList(itemId, list);
+        if (live.isEmpty()) {
+            if (shoppingListItemRepository.isDeletedFromList(itemId, listId)) {
+                return;
+            }
+            throw new NotFoundException(NOT_FOUND);
+        }
 
+        ShoppingListItem item = live.get();
         item.setDeletedAt(Timestamps.nowUtc());
         shoppingListItemRepository.save(item);
         touchList(list);
     }
 
+    private ShoppingListItemDto update(
+            ShoppingList list, ShoppingListItem item, UUID userId, ListAccess access, Consumer<ShoppingListItem> change) {
+        change.accept(item);
+        item.setUpdatedAt(Timestamps.nowUtc());
+        item.setUpdatedByUserId(userId);
+
+        item = shoppingListItemRepository.save(item);
+        touchList(list);
+
+        return shoppingListMapper.toItemDto(item, access);
+    }
+
+    private static ShoppingListItem newItem(UUID id, ShoppingList list, UUID userId, ShoppingListItemRequest request) {
+        return ShoppingListItem.builder()
+                .id(id)
+                .shoppingList(list)
+                .ean(CanonicalBarcode.of(ShoppingListItemMatcher.blankToNull(request.ean())))
+                .brand(request.brand())
+                .name(request.name().strip())
+                .quantity(request.quantity())
+                .unit(request.unit())
+                .amount(request.amountOrOne())
+                .isChecked(request.checkedOrFalse())
+                .chainCode(request.chainCode())
+                .avgPrice(request.avgPrice())
+                .storePrice(request.storePrice())
+                .updatedByUserId(userId)
+                .build();
+    }
+
     private ShoppingListItem findItem(ShoppingList list, UUID itemId) {
         return shoppingListItemRepository.findActiveByIdAndShoppingList(itemId, list)
-                .orElseThrow(() -> new NotFoundException("error.shoppingListItem.notFound"));
+                .orElseThrow(() -> new NotFoundException(NOT_FOUND));
     }
 
     private ListAccess requireAccess(

@@ -32,6 +32,11 @@ public interface WatchlistItemRepository extends JpaRepository<WatchlistItem, UU
     @Query(value = "SELECT COUNT(*) > 0 FROM app.watchlist_item WHERE id = :id AND user_id = :userId", nativeQuery = true)
     boolean existsIncludingDeletedByIdAndUserId(@Param("id") UUID id, @Param("userId") UUID userId);
 
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.watchlist_item WHERE id = :id AND deleted_at IS NOT NULL", nativeQuery = true)
+    boolean isDeleted(@Param("id") UUID id);
+
+    boolean existsByIdAndUserIdNot(UUID id, UUID userId);
+
     @Query("SELECT w FROM WatchlistItem w WHERE w.productApiId = :productApiId AND w.userId = :userId")
     List<WatchlistItem> findByProductApiId(@Param("productApiId") String productApiId, @Param("userId") UUID userId);
 

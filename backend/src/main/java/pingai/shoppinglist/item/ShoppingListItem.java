@@ -3,7 +3,9 @@ package pingai.shoppinglist.item;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLRestriction;
+import org.springframework.data.domain.Persistable;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -13,7 +15,9 @@ import pingai.shoppinglist.ShoppingList;
 
 import java.math.BigDecimal;
 
+/** Dynamic updates, so two field-level PATCHes racing on one item each write only their own columns. */
 @Entity
+@DynamicUpdate
 @SQLRestriction("deleted_at is null")
 @Table(name = "shopping_list_item")
 @Getter
@@ -21,11 +25,17 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ShoppingListItem {
+public class ShoppingListItem implements Persistable<UUID> {
 
+    // Kept as the device sent it, so an offline create and its replays land on one row; old apps get a random one.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
+
+    // Insert-only while new, so a create racing another on the same id fails rather than merging over that row.
+    @Transient
+    @Builder.Default
+    private boolean isNew = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shopping_list_id", nullable = false)
@@ -76,6 +86,12 @@ public class ShoppingListItem {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    @PostLoad
+    @PostPersist
+    protected void markStored() {
+        isNew = false;
+    }
 
     @PrePersist
     protected void onCreate() {
