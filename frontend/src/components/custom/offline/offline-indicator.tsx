@@ -5,13 +5,17 @@ import { useTranslations } from "next-intl";
 import { useIsMutating } from "@tanstack/react-query";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { isOfflineMutationKey } from "@/lib/offline/writes/offline-mutation-keys";
+import { usePendingChangeCount } from "@/lib/offline/list-queue/use-queued-changes";
 
 export default function OfflineIndicator() {
   const t = useTranslations("common");
   const isOnline = useOnlineStatus();
-  const pendingWrites = useIsMutating({
-    predicate: (mutation) => isOfflineMutationKey(mutation.options.mutationKey),
-  });
+  // Card writes still wait as paused mutations; list and watchlist changes wait in their own queue.
+  const pendingWrites =
+    useIsMutating({
+      predicate: (mutation) =>
+        isOfflineMutationKey(mutation.options.mutationKey),
+    }) + usePendingChangeCount();
 
   if (isOnline) return null;
 
