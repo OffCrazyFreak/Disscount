@@ -51,9 +51,9 @@ move_tag() {
     docker buildx imagetools inspect "ghcr.io/offcrazyfreak/pingai-$image:$commit_tag" >/dev/null || return 1
   done
 
-  # Commits from before the backup or flyway image have none, so a Rollback to one leaves that tag where it is.
+  # Commits from before the backup, flyway or worker image have none, so a Rollback to one leaves that tag where it is.
   # An older backend then runs after the newer flyway job, which finds nothing to apply.
-  for image in backup flyway; do
+  for image in backup flyway worker; do
     if inspect_error="$(docker buildx imagetools inspect "ghcr.io/offcrazyfreak/pingai-$image:$commit_tag" 2>&1 >/dev/null)"; then
       images="$images $image"
     elif grep -qi "not found" <<<"$inspect_error"; then
