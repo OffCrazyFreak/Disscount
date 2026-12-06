@@ -4,8 +4,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
-// Info-ZIP's unzip streams each entry to disk, so a 300 MB archive with 1.7 GB of CSV never sits in memory.
-// -o overwrites leftovers of an interrupted run; the entries are plain chain folders with three CSV files.
+// Info-ZIP streams each entry to disk, so 1.7 GB of CSV never sits in memory.
 export async function extractArchive(zipPath: string, targetDir: string) {
   await run("unzip", ["-q", "-o", zipPath, "-d", targetDir], {
     maxBuffer: 1024 * 1024,

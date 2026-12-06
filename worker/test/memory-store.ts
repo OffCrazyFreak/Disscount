@@ -10,9 +10,6 @@ export function createMemoryStore(): IObjectStore & {
     async putJson(key, value) {
       objects.set(key, JSON.parse(JSON.stringify(value)));
     },
-    async getJson(key) {
-      return (objects.get(key) ?? null) as never;
-    },
     async listKeys(prefix) {
       return [...objects.keys()].filter((key) => key.startsWith(prefix));
     },

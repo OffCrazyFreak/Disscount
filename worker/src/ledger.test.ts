@@ -42,9 +42,9 @@ describe("pendingVersions", () => {
 });
 
 describe("ledgerKey", () => {
-  it("groups by date and keeps colons out of the key", () => {
+  it("groups by date and names the version by its UTC instant without colons", () => {
     expect(ledgerKey(version("2026-12-05", "2026-12-05T15:07:10+01:00"))).toBe(
-      "ledger/v1/2026-12-05/2026-12-05T150710+0100.json",
+      "ledger/v1/2026-12-05/2026-12-05T140710.000Z.json",
     );
   });
 });

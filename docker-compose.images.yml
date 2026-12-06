@@ -431,17 +431,19 @@ services:
         exit 0
 
   # Price worker: imports cijene.dev's daily archives into the prices bucket on its own schedule (docs/PRICE-WORKER.md).
-  # Blank PRICES_R2_* turns it off: each scheduled run logs that and exits, so dev runs it without a bucket.
+  # Behind a profile, so a deploy never pulls its image before the owner made the GHCR package public and set PRICES_R2_*.
   worker:
     <<: *hardened
     pids_limit: 128
     # 547 MiB peak with cache in a local run over two real archives on 2026-12-06 (DuckDB capped at 512 MB).
     mem_limit: 1g
+    memswap_limit: 1g
     tmpfs:
       - /tmp:size=16m
     image: ghcr.io/offcrazyfreak/pingai-worker:${IMAGE_TAG:?IMAGE_TAG must be set}
     pull_policy: always
     restart: unless-stopped
+    profiles: [prices]
     environment:
       PRICES_R2_ENDPOINT: ${PRICES_R2_ENDPOINT:-}
       PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
@@ -450,15 +452,11 @@ services:
       # deploy, and an environment that never set these must keep deploying with the worker off.
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
       BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
-      WORKER_SENTRY_DSN: ${WORKER_SENTRY_DSN:-}
-      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
     # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run.
     volumes:
       - prices-work:/work
     # Only the internet: the worker reads no database yet.
     networks: [internal]
-    # Lets a running import finish when a deploy replaces the container.
-    stop_grace_period: 5m
 
 networks:
   internal:

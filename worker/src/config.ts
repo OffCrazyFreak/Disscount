@@ -10,12 +10,9 @@ const storageSchema = z.object({
 export type StorageConfig = z.infer<typeof storageSchema>;
 
 export interface IConfig {
-  // Null turns the worker off: it logs that and exits, so dev and the image smoke test run without a bucket.
+  // Null turns the worker off, so dev and the image smoke test run without a bucket.
   storage: StorageConfig | null;
   workDir: string;
-  sentryDsn: string | undefined;
-  sentryEnvironment: string | undefined;
-  healthchecksPingKey: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
@@ -31,8 +28,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
   return {
     storage: anySet ? storageSchema.parse(raw) : null,
     workDir: env.WORKER_WORK_DIR || "/work",
-    sentryDsn: env.WORKER_SENTRY_DSN || undefined,
-    sentryEnvironment: env.SENTRY_ENVIRONMENT || undefined,
-    healthchecksPingKey: env.BACKUP_HEALTHCHECKS_PING_KEY || undefined,
   };
 }

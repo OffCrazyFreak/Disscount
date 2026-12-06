@@ -93,4 +93,30 @@ describe("runOnce", () => {
     expect(store.objects.has(ledgerKey(lateYesterday))).toBe(true);
     expect(store.objects.has(ledgerKey(older))).toBe(false);
   });
+
+  it("still imports today's version when yesterday's fails, then reports the failure", async () => {
+    const store = createMemoryStore();
+    const yesterday = {
+      ...version,
+      date: "2026-12-05",
+      updated: "2026-12-05T20:07:00+01:00",
+    };
+    const failing = {
+      ...deps(store, [yesterday, version]),
+      downloadArchive: async (archive: ArchiveVersion, path: string) => {
+        if (archive.date === yesterday.date) {
+          throw new Error("broken archive");
+        }
+
+        await copyFile(FIXTURE, path);
+        return { path, etag: null };
+      },
+    };
+
+    await expect(runOnce(failing)).rejects.toThrow(
+      "1 archive version(s) failed",
+    );
+    expect(store.objects.has(ledgerKey(version))).toBe(true);
+    expect(store.objects.has(ledgerKey(yesterday))).toBe(false);
+  });
 });

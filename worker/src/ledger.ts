@@ -1,8 +1,6 @@
 import type { IChainFiles } from "./archive/inspect.js";
 import type { ArchiveVersion } from "./archive/list.js";
 
-// One ledger entry per imported archive version: which chain files arrived and how many rows each had.
-// Versioned prefix, so a later format can live next to this one.
 const LEDGER_PREFIX = "ledger/v1";
 
 export interface ILedgerEntry {
@@ -14,9 +12,9 @@ export interface ILedgerEntry {
   chains: IChainFiles[];
 }
 
-// The updated time sorts and is unique per version of a day; colons are awkward in object keys.
+// As a UTC instant, so a change in how upstream writes its offset does not make an imported version look new.
 function versionId(updated: string): string {
-  return updated.replaceAll(":", "");
+  return new Date(updated).toISOString().replaceAll(":", "");
 }
 
 export function ledgerKey(version: Pick<ArchiveVersion, "date" | "updated">) {

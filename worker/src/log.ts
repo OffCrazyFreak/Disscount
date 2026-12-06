@@ -19,11 +19,16 @@ function write(
   }
 }
 
-export const log = {
-  info: (message: string, fields: Fields = {}) =>
-    write("info", message, fields),
-  warn: (message: string, fields: Fields = {}) =>
-    write("warn", message, fields),
-  error: (message: string, fields: Fields = {}) =>
-    write("error", message, fields),
-};
+function info(message: string, fields: Fields = {}) {
+  write("info", message, fields);
+}
+
+function warn(message: string, fields: Fields = {}) {
+  write("warn", message, fields);
+}
+
+function error(message: string, fields: Fields = {}) {
+  write("error", message, fields);
+}
+
+export const log = { info, warn, error };

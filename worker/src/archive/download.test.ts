@@ -65,4 +65,19 @@ describe("downloadArchive", () => {
     expect(result.etag).toBe('"v1"');
     expect(requests).toEqual([undefined, "bytes=4000-"]);
   });
+
+  it("gives up at once when the archive no longer matches the list", async () => {
+    const path = join(dir, "a.zip");
+    const republished = {
+      date: "2026-12-06",
+      url,
+      size: body.length + 1,
+      updated: "2026-12-06T11:07:00+01:00",
+    };
+
+    await expect(downloadArchive(republished, path)).rejects.toThrow(
+      "the list says",
+    );
+    expect(requests).toEqual([undefined, "bytes=4000-"]);
+  });
 });

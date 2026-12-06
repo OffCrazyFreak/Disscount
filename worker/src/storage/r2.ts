@@ -1,20 +1,16 @@
 import {
-  GetObjectCommand,
   ListObjectsV2Command,
-  NoSuchKey,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 
 import type { StorageConfig } from "../config.js";
 
-// R2 has no spending cap, so the worker refuses to write past this; at the measured rates the price data
-// stays inside R2's free 10 GB for years (price platform plan, Storage).
+// R2 has no spending cap, so the worker stops below its free 10 GB.
 export const STORAGE_LIMIT_BYTES = 8 * 1024 ** 3;
 
 export interface IObjectStore {
   putJson(key: string, value: unknown): Promise<void>;
-  getJson<T>(key: string): Promise<T | null>;
   listKeys(prefix: string): Promise<string[]>;
   totalBytes(): Promise<number>;
 }
@@ -61,22 +57,6 @@ export function createR2Store(config: StorageConfig): IObjectStore {
           ContentType: "application/json",
         }),
       );
-    },
-
-    async getJson(key) {
-      try {
-        const object = await client.send(
-          new GetObjectCommand({ Bucket: config.bucket, Key: key }),
-        );
-
-        return JSON.parse(await object.Body!.transformToString());
-      } catch (error) {
-        if (error instanceof NoSuchKey) {
-          return null;
-        }
-
-        throw error;
-      }
     },
 
     async listKeys(prefix) {

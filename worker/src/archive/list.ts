@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { log } from "../log.js";
+
 const ARCHIVE_BASE_URL = "https://api.cijene.dev/v0";
 
 const archiveSchema = z.object({
@@ -10,7 +12,7 @@ const archiveSchema = z.object({
   updated: z.iso.datetime({ offset: true }),
 });
 
-const listSchema = z.object({ archives: z.array(archiveSchema) });
+const listSchema = z.object({ archives: z.array(z.unknown()) });
 
 export type ArchiveVersion = z.infer<typeof archiveSchema>;
 
@@ -25,5 +27,16 @@ export async function fetchArchiveList(
     throw new Error(`archive list answered ${response.status}`);
   }
 
-  return listSchema.parse(await response.json()).archives;
+  const entries = listSchema.parse(await response.json()).archives;
+
+  // One malformed entry, usually an old day, must not stop the import of every other day.
+  return entries.flatMap((entry) => {
+    const parsed = archiveSchema.safeParse(entry);
+
+    if (!parsed.success) {
+      log.warn("skipping a malformed archive list entry", { entry });
+    }
+
+    return parsed.success ? [parsed.data] : [];
+  });
 }

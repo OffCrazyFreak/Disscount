@@ -63,8 +63,26 @@ async function importVersion(
   }
 }
 
-// One scheduled run: import every archive version of today and yesterday that the ledger lacks.
-// Yesterday is included so the 09:00 run still picks up a version published after the last evening run.
+async function importAndRecord(
+  version: ArchiveVersion,
+  deps: IRunDependencies,
+) {
+  log.info("importing archive version", {
+    date: version.date,
+    updated: version.updated,
+  });
+
+  const entry = await importVersion(version, deps);
+
+  await deps.store.putJson(ledgerKey(version), entry);
+  log.info("archive version imported", {
+    date: version.date,
+    updated: version.updated,
+    chains: entry.chains.length,
+  });
+}
+
+// Yesterday too, so the 09:00 run still picks up a version published after the last evening run.
 export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
@@ -92,20 +110,22 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
     );
   }
 
+  const imported: ArchiveVersion[] = [];
+  const failures: string[] = [];
+
+  // One broken version must not hold back the others, so each is tried and the failures are thrown together.
   for (const version of pending) {
-    log.info("importing archive version", {
-      date: version.date,
-      updated: version.updated,
-    });
-
-    const entry = await importVersion(version, deps);
-
-    await deps.store.putJson(ledgerKey(version), entry);
-    log.info("archive version imported", {
-      date: version.date,
-      updated: version.updated,
-      chains: entry.chains.length,
-    });
+    try {
+      await importAndRecord(version, deps);
+      imported.push(version);
+    } catch (error) {
+      log.error("archive version failed", {
+        date: version.date,
+        updated: version.updated,
+        error: String(error),
+      });
+      failures.push(`${version.date} (${version.updated}): ${String(error)}`);
+    }
   }
 
   await deps.store.putJson(
@@ -113,9 +133,16 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
     {
       startedAt: startedAt.toISOString(),
       finishedAt: deps.now().toISOString(),
-      versions: pending.map(({ date, updated }) => ({ date, updated })),
+      versions: imported.map(({ date, updated }) => ({ date, updated })),
+      failures,
     },
   );
+
+  if (failures.length > 0) {
+    throw new Error(
+      `${failures.length} archive version(s) failed: ${failures.join("; ")}`,
+    );
+  }
 
   return "imported";
 }

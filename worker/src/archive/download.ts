@@ -16,6 +16,13 @@ export interface IDownloadedArchive {
   etag: string | null;
 }
 
+interface IDownloadState {
+  etag: string | null;
+}
+
+// Not worth retrying: the archive was republished since the list was read, and the next run sees the new version.
+class ArchiveChangedError extends Error {}
+
 async function sizeOnDisk(path: string): Promise<number> {
   try {
     return (await stat(path)).size;
@@ -24,28 +31,34 @@ async function sizeOnDisk(path: string): Promise<number> {
   }
 }
 
-// Resumes with a Range request after a dropped connection. If-Range makes the server send the whole new
-// file instead of the rest of the old one when upstream republished the archive in between.
-// The ETag is kept as soon as the headers arrive, so a transfer that drops midway can still resume.
-async function attempt(
-  url: string,
-  path: string,
-  state: { etag: string | null },
-) {
-  const have = await sizeOnDisk(path);
-  const headers: Record<string, string> = {};
-
-  if (have > 0 && state.etag) {
-    headers.Range = `bytes=${have}-`;
-    headers["If-Range"] = state.etag;
+function resumeHeaders(have: number, state: IDownloadState) {
+  if (have === 0 || !state.etag) {
+    return {};
   }
 
-  const response = await fetch(url, {
-    headers,
+  // If-Range: a republished archive comes back whole instead of as the rest of the old one.
+  return { Range: `bytes=${have}-`, "If-Range": state.etag };
+}
+
+async function attempt(
+  version: ArchiveVersion,
+  path: string,
+  state: IDownloadState,
+) {
+  const have = await sizeOnDisk(path);
+
+  // A transfer can drop after its last byte; asking for the rest of a complete file answers 416.
+  if (have === version.size && state.etag) {
+    return;
+  }
+
+  const response = await fetch(version.url, {
+    headers: resumeHeaders(have, state),
     signal: AbortSignal.timeout(15 * 60_000),
   });
 
   if (response.status !== 200 && response.status !== 206) {
+    await rm(path, { force: true });
     throw new Error(`archive download answered ${response.status}`);
   }
 
@@ -53,37 +66,45 @@ async function attempt(
     throw new Error("archive download had no body");
   }
 
+  // Kept before the body streams, so a transfer that drops midway can resume.
   state.etag = response.headers.get("etag");
 
-  const append = response.status === 206;
   const body = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
+  const flags = response.status === 206 ? "a" : "w";
 
-  await pipeline(body, createWriteStream(path, { flags: append ? "a" : "w" }));
+  await pipeline(body, createWriteStream(path, { flags }));
+}
+
+async function download(
+  version: ArchiveVersion,
+  path: string,
+  state: IDownloadState,
+) {
+  await attempt(version, path, state);
+
+  const size = await sizeOnDisk(path);
+
+  if (size !== version.size) {
+    await rm(path, { force: true });
+    throw new ArchiveChangedError(
+      `downloaded ${size} bytes, the list says ${version.size}`,
+    );
+  }
 }
 
 export async function downloadArchive(
   version: ArchiveVersion,
   path: string,
 ): Promise<IDownloadedArchive> {
-  const state: { etag: string | null } = { etag: null };
+  const state: IDownloadState = { etag: null };
 
   for (let tries = 1; ; tries++) {
     try {
-      await attempt(version.url, path, state);
-      const size = await sizeOnDisk(path);
-
-      // The list's size is the published file; a different one is a newer version or a broken transfer.
-      if (size !== version.size) {
-        await rm(path, { force: true });
-        state.etag = null;
-        throw new Error(
-          `downloaded ${size} bytes, the list says ${version.size}`,
-        );
-      }
+      await download(version, path, state);
 
       return { path, etag: state.etag };
     } catch (error) {
-      if (tries >= ATTEMPTS) {
+      if (error instanceof ArchiveChangedError || tries >= ATTEMPTS) {
         throw error;
       }
 
