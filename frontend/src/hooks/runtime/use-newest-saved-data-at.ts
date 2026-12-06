@@ -1,12 +1,17 @@
 import { useSyncExternalStore } from "react";
-import { useQueryClient, type Query } from "@tanstack/react-query";
+import {
+  defaultShouldDehydrateQuery,
+  useQueryClient,
+  type Query,
+} from "@tanstack/react-query";
 
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
 
-// The service worker answers price queries from its own cache offline, which would make them look fresh.
+// The persister's own test, minus prices, which the service worker answers from its cache offline and so look fresh.
 function isSavedOnDevice(query: Query): boolean {
   return (
     query.queryKey[0] !== "cijene" &&
+    defaultShouldDehydrateQuery(query) &&
     shouldPersistQuery(query.queryKey) &&
     query.state.data !== undefined
   );
