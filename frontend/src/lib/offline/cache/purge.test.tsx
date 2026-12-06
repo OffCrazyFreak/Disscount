@@ -35,7 +35,7 @@ vi.mock("@/lib/api/digital-cards/last-used", () => ({
 }));
 
 describe("purgeOfflineCache", () => {
-  it("deletes every service worker cache but the build's precache", async () => {
+  it("deletes every service worker cache but the build's precache and the scanner decoder", async () => {
     const deleted: string[] = [];
     vi.stubGlobal("caches", {
       keys: async () => [
@@ -49,6 +49,7 @@ describe("purgeOfflineCache", () => {
         "cijene-api",
         "shopping-list-pages",
         "static-image-assets",
+        "zxing-wasm",
       ],
       delete: async (name: string) => {
         deleted.push(name);

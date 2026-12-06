@@ -113,13 +113,7 @@ had never had: one browser-wide IndexedDB blob served every account, and the onl
 mechanism was a destructive purge. See `docs/PWA.md` §5b for `cache-identity.ts`.
 
 The `/shopping-lists/` service worker rule is `NetworkFirst`, not `NetworkOnly`, so an offline reload
-boots the app instead of the `/offline` fallback. That is only acceptable because the
-purge now deletes the `shopping-list-pages`, `cijene-api` and `others` buckets on a change of
-identity (`SCOPED_CACHE_NAMES` in `lib/offline/cache/purge.ts`). Those names are matched by exact
-equality, not by substring: a substring match on `pages` would also take out `pages-rsc` and
-`pages-rsc-prefetch`, every RSC payload in the app. `others` is on the list because that is
-where serwist actually files navigations, its `pages` rule keying off a Content-Type header
-browsers omit on one.
+boots the app instead of the `/offline` fallback. That is only acceptable because the purge deletes every service worker cache except Serwist's precache (build output only) and the scanner's decoder file on a change of identity (`lib/offline/cache/purge.ts`), so the `shopping-list-pages` copy of a shared list goes with the rest.
 
 ## 7. Privacy decisions
 
