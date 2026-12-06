@@ -15,8 +15,12 @@
       "description": "Trenutno si brez povezave."
     },
     "title": "Ni internetne povezave 📡",
-    "description": "Trenutno si brez povezave. Shranjeni seznami, spremljani izdelki in nedavno ogledani izdelki so še vedno na voljo.",
-    "hint": "Preveri povezavo in poskusi znova.",
+    "storedPagesIntro": "Ta stran ni shranjena, tole pa deluje tudi brez interneta:",
+    "links": {
+      "shoppingLists": "Moji seznami",
+      "digitalCards": "Kartice",
+      "watchlist": "Spremljani izdelki"
+    },
     "retry": "Poskusi znova",
     "indicator": "Brez povezave: prikazujemo shranjene podatke.",
     "indicatorPending": "Brez povezave: {count, plural, one {# sprememba čaka} two {# spremembi čakata} few {# spremembe čakajo} other {# sprememb čaka}} na shranjevanje.",

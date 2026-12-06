@@ -15,8 +15,12 @@
       "description": "You're offline right now."
     },
     "title": "No internet connection 📡",
-    "description": "You're offline right now. Your saved lists, watchlist and recently viewed products are still available.",
-    "hint": "Check your connection and try again.",
+    "storedPagesIntro": "This page isn't saved, but these work without internet:",
+    "links": {
+      "shoppingLists": "My lists",
+      "digitalCards": "Cards",
+      "watchlist": "Watchlist"
+    },
     "retry": "Try again",
     "indicator": "Offline: showing saved data.",
     "indicatorPending": "Offline: {count, plural, one {# change is} other {# changes are}} waiting to save.",

@@ -15,8 +15,12 @@
       "description": "Al momento sei offline."
     },
     "title": "Nessuna connessione a internet 📡",
-    "description": "Al momento sei offline. Le liste salvate, i prodotti seguiti e quelli visti di recente restano disponibili.",
-    "hint": "Controlla la connessione e riprova.",
+    "storedPagesIntro": "Questa pagina non è salvata, ma queste funzionano anche senza internet:",
+    "links": {
+      "shoppingLists": "Le mie liste",
+      "digitalCards": "Carte",
+      "watchlist": "Prodotti seguiti"
+    },
     "retry": "Riprova",
     "indicator": "Offline: stai vedendo i dati salvati.",
     "indicatorPending": "Offline: {count, plural, one {# modifica in attesa} other {# modifiche in attesa}} di salvataggio.",

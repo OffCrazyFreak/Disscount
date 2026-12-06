@@ -15,8 +15,12 @@
       "description": "Du bist gerade offline."
     },
     "title": "Keine Internetverbindung 📡",
-    "description": "Du bist gerade offline. Gespeicherte Listen, deine Merkliste und zuletzt angesehene Produkte sind weiterhin da.",
-    "hint": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "storedPagesIntro": "Diese Seite ist nicht gespeichert, aber das hier geht auch ohne Internet:",
+    "links": {
+      "shoppingLists": "Meine Listen",
+      "digitalCards": "Karten",
+      "watchlist": "Merkliste"
+    },
     "retry": "Erneut versuchen",
     "indicator": "Offline: Wir zeigen gespeicherte Daten.",
     "indicatorPending": "Offline: {count, plural, one {# Änderung wartet} other {# Änderungen warten}} aufs Speichern.",

@@ -15,8 +15,12 @@
       "description": "Trenutno si izvan mreže."
     },
     "title": "Nema veze s internetom 📡",
-    "description": "Trenutno si izvan mreže. Spremljeni popisi, praćeni proizvodi i nedavno pregledani proizvodi i dalje su dostupni.",
-    "hint": "Provjeri vezu pa pokušaj ponovno.",
+    "storedPagesIntro": "Ova stranica nije spremljena, ali ovo radi i bez interneta:",
+    "links": {
+      "shoppingLists": "Moji popisi",
+      "digitalCards": "Kartice",
+      "watchlist": "Praćeni proizvodi"
+    },
     "retry": "Pokušaj ponovno",
     "indicator": "Izvan mreže: prikazujemo spremljene podatke.",
     "indicatorPending": "Izvan mreže: {count, plural, one {# promjena čeka} few {# promjene čekaju} other {# promjena čeka}} spremanje.",
