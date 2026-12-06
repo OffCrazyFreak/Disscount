@@ -1,0 +1,96 @@
+import { copyFile, mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { createMemoryStore } from "../test/memory-store.js";
+
+import type { ArchiveVersion } from "./archive/list.js";
+import { ledgerKey, type ILedgerEntry } from "./ledger.js";
+import { runOnce } from "./run.js";
+
+const FIXTURE = join(import.meta.dirname, "../test/fixtures/archive.zip");
+
+const version: ArchiveVersion = {
+  date: "2026-12-06",
+  url: "https://example.test/2026-12-06.zip",
+  size: 1292,
+  updated: "2026-12-06T11:07:00+01:00",
+};
+
+let workDir: string;
+
+beforeEach(async () => {
+  workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
+});
+
+afterEach(async () => {
+  await rm(workDir, { recursive: true, force: true });
+});
+
+function deps(store = createMemoryStore(), archives = [version]) {
+  return {
+    store,
+    workDir,
+    now: () => new Date("2026-12-06T10:30:00Z"),
+    fetchArchiveList: async () => archives,
+    downloadArchive: async (_: ArchiveVersion, path: string) => {
+      await copyFile(FIXTURE, path);
+      return { path, etag: '"fixture"' };
+    },
+  };
+}
+
+describe("runOnce", () => {
+  it("records every chain's files, row counts and repeated price rows in the ledger", async () => {
+    const store = createMemoryStore();
+
+    expect(await runOnce(deps(store))).toBe("imported");
+
+    const entry = store.objects.get(ledgerKey(version)) as ILedgerEntry;
+
+    expect(entry.etag).toBe('"fixture"');
+    expect(entry.chains).toEqual([
+      {
+        chain: "alpha",
+        rows: { stores: 2, products: 2, prices: 4 },
+        storesWithPrices: 2,
+        duplicatePriceRows: 1,
+      },
+      {
+        chain: "beta",
+        rows: { stores: 1, products: null, prices: 1 },
+        storesWithPrices: 1,
+        duplicatePriceRows: 0,
+      },
+    ]);
+  });
+
+  it("skips a version the ledger already has and leaves no files behind", async () => {
+    const store = createMemoryStore();
+
+    await runOnce(deps(store));
+    expect(await runOnce(deps(store))).toBe("idle");
+    expect(await readdir(workDir)).toEqual([]);
+  });
+
+  it("imports yesterday's late version and ignores older days", async () => {
+    const store = createMemoryStore();
+    const lateYesterday = {
+      ...version,
+      date: "2026-12-05",
+      updated: "2026-12-05T20:07:00+01:00",
+    };
+    const older = {
+      ...version,
+      date: "2026-12-04",
+      updated: "2026-12-04T20:07:00+01:00",
+    };
+
+    await runOnce(deps(store, [lateYesterday, older]));
+
+    expect(store.objects.has(ledgerKey(lateYesterday))).toBe(true);
+    expect(store.objects.has(ledgerKey(older))).toBe(false);
+  });
+});

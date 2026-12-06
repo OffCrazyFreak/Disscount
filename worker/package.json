@@ -1,0 +1,26 @@
+{
+  "name": "pingai-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "test": "vitest run",
+    "check": "tsc --noEmit && prettier --check . && fallow dead-code --unused-exports --unused-types --unused-files --quiet && vitest run"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1177.0",
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@sentry/node": "11.21.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "fallow": "3.46.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}

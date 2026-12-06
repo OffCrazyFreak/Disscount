@@ -1,0 +1,68 @@
+import { createServer, type Server } from "node:http";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { downloadArchive } from "./download.js";
+
+vi.mock("node:timers/promises", () => ({ setTimeout: async () => {} }));
+
+const body = Buffer.from("0123456789".repeat(1000));
+let server: Server;
+let url: string;
+let dir: string;
+let requests: (string | undefined)[];
+
+beforeEach(async () => {
+  requests = [];
+  dir = await mkdtemp(join(tmpdir(), "worker-download-"));
+  server = createServer((request, response) => {
+    const range = request.headers.range;
+    requests.push(range);
+
+    if (!range) {
+      // The first answer drops the connection halfway, as a flaky upstream would.
+      response.writeHead(200, { "content-length": body.length, etag: '"v1"' });
+      response.write(body.subarray(0, 4000));
+      setTimeout(() => response.destroy(), 20);
+      return;
+    }
+
+    const start = Number(/bytes=(\d+)-/.exec(range)![1]);
+    response.writeHead(206, {
+      "content-length": body.length - start,
+      etag: '"v1"',
+    });
+    response.end(body.subarray(start));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/a.zip`;
+});
+
+afterEach(async () => {
+  server.close();
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe("downloadArchive", () => {
+  it("resumes a dropped download from where it stopped", async () => {
+    const path = join(dir, "a.zip");
+
+    const result = await downloadArchive(
+      {
+        date: "2026-12-06",
+        url,
+        size: body.length,
+        updated: "2026-12-06T11:07:00+01:00",
+      },
+      path,
+    );
+
+    expect(await readFile(path)).toEqual(body);
+    expect(result.etag).toBe('"v1"');
+    expect(requests).toEqual([undefined, "bytes=4000-"]);
+  });
+});
