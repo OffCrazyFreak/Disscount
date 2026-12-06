@@ -10,6 +10,10 @@ import ShoppingListAccessBanner from "@/features/shopping-lists/detail/component
 import ShoppingListUnavailable from "@/features/shopping-lists/detail/components/shopping-list-unavailable";
 import ShoppingListUpdateStatus from "@/features/shopping-lists/detail/components/shopping-list-update-status";
 import LastSyncedLabel from "@/components/custom/offline/last-synced-label";
+import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { useUser } from "@/context/user-context";
 import { useShoppingListData } from "@/features/shopping-lists/detail/hooks/use-shopping-list-data";
 import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
@@ -42,12 +46,28 @@ export default function ShoppingListDetailClient({
   } = useShoppingListData(listId);
   // Restoring queries report idle, not loading, and the server render is always restoring.
   const isRestoring = useIsRestoring();
+  const isOnline = useOnlineStatus();
 
   if (isLoading || isRestoring) {
     return (
       <div className="grid place-items-center">
         <BlockLoadingSpinner size={96} />
       </div>
+    );
+  }
+
+  if (!shoppingList && !isOnline) {
+    return (
+      <NotSavedOffline
+        description={t("unavailable.notSavedOffline")}
+        action={
+          <Button asChild variant="outline">
+            <Link href="/shopping-lists">
+              {t("unavailable.openSavedLists")}
+            </Link>
+          </Button>
+        }
+      />
     );
   }
 

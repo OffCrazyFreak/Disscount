@@ -26,6 +26,9 @@ vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/watchlist" }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // The rule itself is covered with the page that owns it; here only whether it applies.
 vi.mock("@/hooks/runtime/use-is-not-saved-offline", () => ({
@@ -55,7 +58,7 @@ describe("WatchlistClient section tabs", () => {
   it("does not offer a suggestions tab while suggestions load", () => {
     data.shoppingListItemsLoading = true;
     data.filteredSuggestionItems = [];
-    renderWithProviders(<WatchlistClient query="" />);
+    renderWithProviders(<WatchlistClient />);
 
     expect(screen.queryByText("suggestions")).not.toBeInTheDocument();
     expect(screen.queryByRole("tablist", NAV)).not.toBeInTheDocument();
@@ -67,7 +70,7 @@ describe("WatchlistClient section tabs", () => {
       { productApiId: "a" },
       { productApiId: "b" },
     ];
-    renderWithProviders(<WatchlistClient query="" />);
+    renderWithProviders(<WatchlistClient />);
 
     const tabList = screen.getByRole("tablist", NAV);
     expect(
@@ -79,14 +82,14 @@ describe("WatchlistClient section tabs", () => {
 describe("WatchlistClient offline", () => {
   it("shows the saved watchlist for an account the session check could not confirm", () => {
     data.canShowAccountData = true;
-    renderWithProviders(<WatchlistClient query="" />);
+    renderWithProviders(<WatchlistClient />);
 
     expect(screen.queryByText("login required")).not.toBeInTheDocument();
   });
 
   it("asks a signed-out visitor to log in", () => {
     data.canShowAccountData = false;
-    renderWithProviders(<WatchlistClient query="" />);
+    renderWithProviders(<WatchlistClient />);
 
     expect(screen.getByText("login required")).toBeInTheDocument();
     data.canShowAccountData = true;
@@ -94,7 +97,7 @@ describe("WatchlistClient offline", () => {
 
   it("says the watchlist is not saved offline when this device never loaded it", () => {
     data.isWatchlistLoaded = false;
-    renderWithProviders(<WatchlistClient query="" />);
+    renderWithProviders(<WatchlistClient />);
     data.isWatchlistLoaded = true;
 
     expect(

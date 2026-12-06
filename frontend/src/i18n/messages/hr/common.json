@@ -15,10 +15,15 @@
       "description": "Trenutno si izvan mreže."
     },
     "title": "Nema veze s internetom 📡",
-    "description": "Trenutno si izvan mreže. Spremljeni popisi, praćeni proizvodi i nedavno pregledani proizvodi i dalje su dostupni.",
-    "hint": "Provjeri vezu pa pokušaj ponovno.",
+    "storedPagesIntro": "Ova stranica nije spremljena, ali ovo radi i bez interneta:",
+    "links": {
+      "shoppingLists": "Moji popisi",
+      "digitalCards": "Kartice",
+      "watchlist": "Praćeni proizvodi"
+    },
     "retry": "Pokušaj ponovno",
     "indicator": "Izvan mreže: prikazujemo spremljene podatke.",
+    "indicatorSavedAt": "Izvan mreže: podaci spremljeni {day, select, today {danas} yesterday {jučer} other {{savedAt, date, medium}}} u {savedAt, time, short}.",
     "indicatorPending": "Izvan mreže: {count, plural, one {# promjena čeka} few {# promjene čekaju} other {# promjena čeka}} spremanje.",
     "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega."
   },

@@ -376,7 +376,7 @@ Fixed settings worth knowing, all in code:
 | Product lookup `staleTime`         | 6 h                                                                                           | `detail/utils/product-lookup-query.ts`          |
 | Quick add debounce, minimum, limit | 300 ms, 2 characters, 8                                                                       | `detail/hooks/use-quick-add-item.ts`            |
 | Enabled history periods            | 1 week, 1 month                                                                               | `constants/price-history.ts`                    |
-| Service worker page cache          | `NetworkFirst`, `shopping-list-pages`                                                         | [PWA.md](PWA.md)                                |
+| Service worker page cache          | none per list; offline every list address gets the stored list page                           | [PWA.md](PWA.md)                                |
 | Response headers                   | `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` on `/shopping-lists/:path*` | `frontend/next.config.ts`                       |
 
 ---
