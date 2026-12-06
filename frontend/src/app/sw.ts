@@ -20,6 +20,7 @@ import {
 } from "@/lib/pwa/deployment-param";
 import {
   OFFLINE_PAGE_PATH,
+  SAVED_PRODUCT_PAGE,
   STORED_PAGES,
   storedPageFor,
 } from "@/lib/pwa/precached-pages";
@@ -42,11 +43,14 @@ function localePrefixOf(pathname: string): string {
   return LOCALE_PREFIXES.includes(segment) ? `/${segment}` : "";
 }
 
-function storedPageUrlFor(url: URL): string | undefined {
-  const prefix = localePrefixOf(url.pathname);
-  const page = storedPageFor(url.pathname.slice(prefix.length) || "/");
+function pathWithoutLocale(url: URL): string {
+  return url.pathname.slice(localePrefixOf(url.pathname).length) || "/";
+}
 
-  return page && `${prefix}${page.path}`;
+function storedPageUrlFor(url: URL): string | undefined {
+  const page = storedPageFor(pathWithoutLocale(url));
+
+  return page && `${localePrefixOf(url.pathname)}${page.path}`;
 }
 
 const runtimeCaching: RuntimeCaching[] = [
@@ -132,14 +136,14 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching,
   fallbacks: {
-    // First match wins: a stored page's addresses get this build's copy of it, others the offline page.
+    // First match wins: each stored page takes its own addresses, and the offline page takes the rest.
     entries: PAGE_PREFIXES.flatMap((prefix) => [
-      ...STORED_PAGES.map((page) => ({
+      ...[...STORED_PAGES, SAVED_PRODUCT_PAGE].map((page) => ({
         url: `${prefix}${page.path}`,
         matcher({ request }: { request: Request }) {
           return (
             isDocumentIn(request, prefix) &&
-            storedPageUrlFor(new URL(request.url)) === `${prefix}${page.path}`
+            page.serves.test(pathWithoutLocale(new URL(request.url)))
           );
         },
       })),

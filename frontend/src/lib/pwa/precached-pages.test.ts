@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { precachedPageUrls, storedPageFor } from "@/lib/pwa/precached-pages";
+import {
+  SAVED_PRODUCT_PAGE,
+  precachedPageUrls,
+  storedPageFor,
+} from "@/lib/pwa/precached-pages";
 
 describe("storedPageFor", () => {
   it.each([
@@ -31,5 +35,19 @@ describe("precachedPageUrls", () => {
 
   it("prefixes every stored page with its language", () => {
     expect(precachedPageUrls("/de")).toContain("/de/shopping-lists/saved");
+  });
+});
+
+describe("SAVED_PRODUCT_PAGE", () => {
+  it("stands in for product addresses only", () => {
+    expect(SAVED_PRODUCT_PAGE.serves.test("/products/3850104051029")).toBe(
+      true,
+    );
+    expect(SAVED_PRODUCT_PAGE.serves.test("/products")).toBe(false);
+    expect(storedPageFor("/products/3850104051029")).toBeUndefined();
+  });
+
+  it("is precached in every language", () => {
+    expect(precachedPageUrls("/sl")).toContain("/sl/offline/product");
   });
 });
