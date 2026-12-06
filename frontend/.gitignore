@@ -19,6 +19,9 @@
 public/sw*
 public/swe-worker*
 
+# zxing decoder, copied from node_modules by scripts/copy-zxing-wasm.mjs
+/public/zxing/
+
 # production
 /build
 

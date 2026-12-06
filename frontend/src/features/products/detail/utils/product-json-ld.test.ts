@@ -26,7 +26,7 @@ function parsedProduct(chains: ChainProductResponse[]) {
 }
 
 const input = {
-  url: "https://disscount.me/products/x",
+  url: "https://pingai.eu/products/x",
   image: "https://i/x.jpg",
 };
 

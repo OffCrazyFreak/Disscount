@@ -42,7 +42,7 @@ describe("syncCacheIdentity", () => {
 
     await switchTo(queryClient, ref, "account-b");
     expect(peekFormDraft("contact")).toBeNull();
-    expect(localStorage.getItem("Disscount_app")).not.toContain("Bok");
+    expect(localStorage.getItem("pingai_app")).not.toContain("Bok");
   });
 
   it("keeps a guest draft away from an account replacing another", async () => {
@@ -50,7 +50,7 @@ describe("syncCacheIdentity", () => {
     setCacheIdentity("account-a");
     const ref = { current: "account-a" as string | null };
     localStorage.setItem(
-      "Disscount_app",
+      "pingai_app",
       JSON.stringify({
         formDrafts: {
           contact: {

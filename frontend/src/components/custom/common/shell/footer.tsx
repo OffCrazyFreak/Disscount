@@ -33,7 +33,7 @@ export default function FooterSection() {
               <CartLogo className="size-8 sm:size-10 text-primary" />
 
               <span className="font-saira-stencil-semibold text-primary">
-                disscount
+                pingai
               </span>
             </Link>
 

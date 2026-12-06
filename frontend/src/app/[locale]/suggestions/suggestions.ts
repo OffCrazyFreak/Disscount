@@ -34,7 +34,7 @@ export const templateSuggestions: Suggestion[] = [
       },
       {
         id: "c2",
-        author: "Disscount tim",
+        author: "PingAI tim",
         content: "Odlična ideja, već je na našoj listi za razmatranje.",
         date: "2026-06-12",
       },

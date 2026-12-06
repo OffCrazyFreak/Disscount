@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { httpStatusError } from "@/lib/api/http-status-error";
+import { ACCOUNT_ROUTE_HEADERS } from "@/lib/backend-proxy/contract/client-headers";
 import {
   accountSessionDtoSchema,
   type AccountSessionDto,
@@ -24,6 +25,7 @@ export async function getAccountSessions(): Promise<AccountSessionDto[]> {
 export async function revokeAccountSession(id: string): Promise<void> {
   const response = await fetch(`${BASE_PATH}/${encodeURIComponent(id)}`, {
     method: "DELETE",
+    headers: ACCOUNT_ROUTE_HEADERS,
   });
   // Already gone, for instance signed out on that device meanwhile: the goal is met.
   if (!response.ok && response.status !== 404) {

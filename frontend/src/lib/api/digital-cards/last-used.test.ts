@@ -12,14 +12,24 @@ vi.mock("idb-keyval", () => ({
   getMany: async (list: string[]) => list.map((key) => db.get(key)),
   delMany: async (list: string[]) => list.forEach((key) => db.delete(key)),
 }));
+vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
+  deleteIf: async (
+    key: string,
+    _store: unknown,
+    matches: (v: unknown) => boolean,
+  ) => {
+    if (matches(db.get(key))) db.delete(key);
+  },
+}));
 vi.mock("@/lib/offline/cache/cache-identity", () => ({
   getCacheIdentity: () => identity,
 }));
-// Offline, so a flush keeps the use queued and the tests can read it back.
+// Offline by default, so a flush keeps the use queued and the tests can read it back.
+const postCardsUsed = vi.fn(async (_uses: unknown): Promise<void> => {
+  throw new Error("offline");
+});
 vi.mock("@/lib/api/digital-cards/queries", () => ({
-  postCardsUsed: async () => {
-    throw new Error("offline");
-  },
+  postCardsUsed: (uses: unknown) => postCardsUsed(uses),
 }));
 
 const { recordCardUsed } = await import("@/lib/api/digital-cards/last-used");
@@ -75,5 +85,23 @@ describe("recordCardUsed", () => {
     release();
 
     await vi.waitFor(() => expect([...db.keys()]).toEqual(["alice:card"]));
+  });
+
+  // A fresh module, because only the first use of a session flushes at once.
+  it("drops a use queued more than a week ago instead of sending it", async () => {
+    vi.resetModules();
+    const fresh = await import("@/lib/api/digital-cards/last-used");
+    postCardsUsed.mockResolvedValue(undefined);
+    db.set("alice:old", {
+      id: "old",
+      usedAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString(),
+    });
+
+    fresh.recordCardUsed("new");
+
+    await vi.waitFor(() => expect(postCardsUsed).toHaveBeenCalled());
+    const [sent] = postCardsUsed.mock.calls[0] as [{ id: string }[]];
+    expect(sent.map(({ id }) => id)).toEqual(["new"]);
+    await vi.waitFor(() => expect([...db.keys()]).toEqual([]));
   });
 });

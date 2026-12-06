@@ -1,7 +1,16 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
+const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
+
+vi.mock("@sentry/nextjs", () => sentry);
+
+import {
+  DAILY_LINK_EMAIL_CAP,
+  DailyLinkCapReachedError,
+} from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
+import type { ReserveOutcome } from "@/lib/email/recipient-send-cap";
 import type { IEmailMessage, IEmailProvider } from "@/lib/email/provider";
 
 const TOKEN = "raw-reset-token-abc123";
@@ -10,12 +19,12 @@ const TOKEN_HASH = createHash("sha256").update(TOKEN).digest("hex");
 const args = {
   to: "person@example.com",
   locale: "hr" as const,
-  url: `https://disscount.me/api/auth/reset-password/${TOKEN}`,
+  url: `https://pingai.eu/api/auth/reset-password/${TOKEN}`,
   token: TOKEN,
   newEmail: "new@example.com",
 };
 
-function recordingService() {
+function recordingService(outcome: ReserveOutcome = "reserved") {
   const sent: IEmailMessage[] = [];
 
   const provider: IEmailProvider = {
@@ -27,11 +36,11 @@ function recordingService() {
   };
 
   const gate = {
-    tryReserve: vi.fn().mockResolvedValue(true),
+    tryReserve: vi.fn().mockResolvedValue(outcome),
     release: vi.fn().mockResolvedValue(undefined),
   };
 
-  return { sent, service: new EmailService(provider, gate) };
+  return { sent, gate, service: new EmailService(provider, gate) };
 }
 
 const tokenSends = [
@@ -93,5 +102,58 @@ describe("EmailService token idempotency keys", () => {
     await service.sendPasswordReset({ ...args, token: "another-token" });
 
     expect(sent[1]?.idempotencyKey).not.toBe(sent[0]?.idempotencyKey);
+  });
+});
+
+describe("EmailService daily link cap", () => {
+  it("refuses a link anyone can request once the day's cap is spent", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { sent, service } = recordingService("day_full");
+
+    await expect(service.sendVerificationEmail(args)).rejects.toBeInstanceOf(
+      DailyLinkCapReachedError,
+    );
+    await expect(service.sendPasswordReset(args)).rejects.toBeInstanceOf(
+      DailyLinkCapReachedError,
+    );
+
+    expect(sent).toHaveLength(0);
+  });
+
+  it("tells Sentry once a day however many links it refuses", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.useFakeTimers({ now: new Date("2026-11-30T10:00:00Z") });
+    const { service } = recordingService("day_full");
+
+    await service.sendVerificationEmail(args).catch(() => {});
+    await service.sendPasswordReset(args).catch(() => {});
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(
+      "Daily link email cap reached",
+      "warning",
+    );
+
+    vi.setSystemTime(new Date("2026-12-01T10:00:00Z"));
+    await service.sendVerificationEmail(args).catch(() => {});
+    vi.useRealTimers();
+
+    expect(sentry.captureMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("reserves a link under the day's cap, decided with the insert", async () => {
+    const { sent, gate, service } = recordingService();
+
+    await service.sendVerificationEmail(args);
+
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
+    expect(sent).toHaveLength(1);
+  });
+
+  it("reserves security notices without the day's cap", async () => {
+    const { sent, gate, service } = recordingService();
+
+    await service.sendPasswordChanged({ ...args, eventId: "event-1" });
+
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, undefined);
+    expect(sent).toHaveLength(1);
   });
 });

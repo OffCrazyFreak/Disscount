@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth/client";
 import { useUser } from "@/context/user-context";
 import type { CredentialsFormValues } from "@/components/custom/settings/security/credentials-schema";
 import { isPasswordPolicyCode } from "@/lib/auth/password/password-policy";
+import { ACCOUNT_ROUTE_HEADERS } from "@/lib/backend-proxy/contract/client-headers";
 import {
   changeEmailError,
   changePasswordError,
@@ -42,7 +43,7 @@ export function useCredentialsSubmit({
   ): Promise<"done" | "needs-proof"> {
     const response = await fetch("/api/account/set-password", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...ACCOUNT_ROUTE_HEADERS },
       body: JSON.stringify({ newPassword }),
     });
 
@@ -125,7 +126,7 @@ export function useCredentialsSubmit({
     // Guarded endpoint that checks "no social linked" and the fresh session server-side.
     const response = await fetch("/api/account/change-email", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...ACCOUNT_ROUTE_HEADERS },
       body: JSON.stringify({ newEmail: data.email }),
     });
 

@@ -7,6 +7,7 @@ import { APIError } from "better-auth/api";
 
 import { auth } from "@/lib/auth";
 import { parseAccountBody } from "@/lib/auth/account/parse-account-body";
+import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import { REAUTH_REQUIRED } from "@/lib/auth/reauth/security-policy";
 import { db } from "@/db";
 import { account } from "@/db/auth-schema";
@@ -19,6 +20,9 @@ const bodySchema = z.object({
 
 // Blocks the change while a social account is linked, so provider login cannot later carry a different email.
 export async function POST(request: Request) {
+  const crossSite = refuseCrossSite(request);
+  if (crossSite) return crossSite;
+
   const parsed = await parseAccountBody(request, bodySchema);
   if (parsed.response) return parsed.response;
 

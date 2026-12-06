@@ -11,7 +11,7 @@ The frontend parses every backend response with zod, and a zod enum rejects a va
 Three links, each with its own test:
 
 - **Real responses match the contract.** The `*WireFormatTest` classes run the whole app on H2 and call `ApiContract.assertMatches("SomeDto", response)`, which compares the keys and fails on a null the contract does not declare, nested DTOs included.
-- **The contract matches the backend.** `ApiContractTest` builds the contract again and compares it to the committed file. The schemas come from springdoc's `/api/v3/api-docs` (`components.schemas`, every DTO a controller names). The enums come from a classpath scan of `disscount`, leaving out test classes, because some enums are `String` fields on the wire (`ImageSource`, `ImageStatus`) and some are never in a DTO (`QueueFilter`).
+- **The contract matches the backend.** `ApiContractTest` builds the contract again and compares it to the committed file. The schemas come from springdoc's `/api/v3/api-docs` (`components.schemas`, every DTO a controller names). The enums come from a classpath scan of `pingai`, leaving out test classes, because some enums are `String` fields on the wire (`ImageSource`, `ImageStatus`) and some are never in a DTO (`QueueFilter`).
 - **The zod schemas match the contract.** `frontend/src/lib/api/schemas/backend-contract.test.ts` turns each zod schema into JSON Schema with `z.toJSONSchema` and compares field names, types, nullability, enum values and nested objects.
 
 The frontend test also fails on anything unclassified: a new DTO or enum in the file must be added to the mirrored table or to the named "no zod schema" or "backend only" list.
@@ -47,8 +47,8 @@ Gotchas:
 - A nullable nested DTO comes out as `$ref` beside `type: "null"` (`AdminImageDto.crop`, `CropRequest.crop`). Both readers here treat that as nullable, but a strict OpenAPI 3.1 tool would read it as a schema nothing satisfies, so a client generator would need that shape fixed first.
 - A nullable enum's `enum` list does not include null, for the same reason.
 - An annotation is a claim, and the wire format tests only catch a missing one when a test response really holds that null.
-- DTOs and request bodies are records with a static `from()`. Jackson 3 writes a record's keys in declaration order, as it did for the Lombok classes with a public all-args constructor (`UserDto`, `DigitalCardDto`, `CardPhotoDto`), but it wrote the `@Builder`-only classes alphabetically. springdoc (on its own Jackson 2) reads declaration order either way. The seven records that replaced `@Builder`-only classes carry `@AlphabeticalJson`, so their JSON bytes stayed the same; `JsonWireFormatTest` lists them. The order is cosmetic, and nothing on the frontend reads it.
-- A paged response uses `disscount.shared.PageDto`: `{ items, page: { number, size, totalItems, totalPages } }`, with `number` counted from 0. On the frontend, `pageSchema(itemSchema)` in `lib/api/schemas/page.ts` builds the matching zod schema, and `.extend()` adds a field beside `page`, as the photo queue does with `reviewedCount`. The controller takes a `Pageable`; `spring.data.web.pageable.max-page-size=100` cuts a larger `size` down to 100, and the service passes it through `Paging.withoutClientSort`, so a `sort` parameter is ignored and each query keeps its own `order by`.
+- DTOs and request bodies are records with a static `from()`. Jackson 3 writes a record's keys in declaration order, as it did for the Lombok classes with a public all-args constructor (`UserDto`, `DigitalCardDto`, `CardPhotoDto`), but it wrote the `@Builder`-only classes alphabetically. springdoc (on its own Jackson 2) reads declaration order either way. The seven records that replaced `@Builder`-only classes carry `@AlphabeticalJson`, so their JSON bytes stayed the same. The order is cosmetic and nothing on the frontend reads it, so no test pins it.
+- A paged response uses `pingai.shared.PageDto`: `{ items, page: { number, size, totalItems, totalPages } }`, with `number` counted from 0. On the frontend, `pageSchema(itemSchema)` in `lib/api/schemas/page.ts` builds the matching zod schema, and `.extend()` adds a field beside `page`, as the photo queue does with `reviewedCount`. The controller takes a `Pageable`; `spring.data.web.pageable.max-page-size=100` cuts a larger `size` down to 100, and the service passes it through `Paging.withoutClientSort`, so a `sort` parameter is ignored and each query keeps its own `order by`.
 - The test `application.properties` replaces main's on the classpath, so a setting the tests must share with production (such as `spring.jpa.open-in-view=false` and the page size cap) goes in both files.
 - A request field that may be missing must not be a Java primitive in a record: Jackson 3 refuses a missing primitive there with a 400. `ShoppingListCopyRequest` stays a class for that reason, so a missing flag still reads as false.
 
@@ -72,8 +72,8 @@ Not checked:
 ## 6. Key files
 
 - `contracts/backend-api.json`: the generated contract.
-- `backend/src/test/java/disscount/contract/ApiContractTest.java`: checks and refreshes it.
-- `backend/src/test/java/disscount/support/ApiContract.java`: reads it for the wire format tests.
+- `backend/src/test/java/pingai/contract/ApiContractTest.java`: checks and refreshes it.
+- `backend/src/test/java/pingai/support/ApiContract.java`: reads it for the wire format tests.
 - `frontend/src/lib/api/schemas/backend-contract.test.ts`: the tables of mirrored schemas and enums.
 - `frontend/src/test/backend/api-contract.ts`: the comparison, with its own tests in `api-contract.test.ts`.
 - `frontend/src/test/backend/nullability-drift.ts`: the request and response nullability rules.

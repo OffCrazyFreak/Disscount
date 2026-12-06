@@ -1,40 +1,89 @@
 import { describe, expect, it } from "vitest";
 import { buildContentSecurityPolicy } from "./content-security-policy";
 
-function scriptSources(policy: string): string[] {
-  const directive = policy
-    .split("; ")
-    .find((part) => part.startsWith("script-src "));
-
-  return directive?.split(" ").slice(1) ?? [];
+function directives(policy: string): Map<string, string[]> {
+  return new Map(
+    policy.split("; ").map((part) => {
+      const [name, ...sources] = part.split(" ");
+      return [name, sources];
+    }),
+  );
 }
 
-describe("buildContentSecurityPolicy", () => {
-  it("allows no eval in production but keeps WebAssembly for the scanner", () => {
-    const sources = scriptSources(buildContentSecurityPolicy(false));
+function sourcesOf(policy: string, directive: string): string[] | undefined {
+  return directives(policy).get(directive);
+}
 
-    expect(sources).not.toContain("'unsafe-eval'");
-    expect(sources).toContain("'wasm-unsafe-eval'");
+const PRODUCTION = buildContentSecurityPolicy(false);
+const DEVELOPMENT = buildContentSecurityPolicy(true);
+
+describe("buildContentSecurityPolicy", () => {
+  it("pins every production directive", () => {
+    expect(Object.fromEntries(directives(PRODUCTION))).toEqual({
+      "default-src": ["'self'"],
+      "script-src": [
+        "'self'",
+        "'unsafe-inline'",
+        "'wasm-unsafe-eval'",
+        "blob:",
+        "https://cloud.umami.is",
+      ],
+      "script-src-attr": ["'none'"],
+      "style-src": ["'self'", "'unsafe-inline'"],
+      "img-src": [
+        "'self'",
+        "data:",
+        "blob:",
+        "https://*.pingai.eu",
+        "https://*.disscount.me",
+        "https://images.openfoodfacts.org",
+        "https://*.googleusercontent.com",
+      ],
+      "font-src": ["'self'", "data:"],
+      "connect-src": [
+        "'self'",
+        "https://*.pingai.eu",
+        "https://*.disscount.me",
+        "https://images.openfoodfacts.org",
+        "https://*.googleusercontent.com",
+        "https://cloud.umami.is",
+        "https://gateway.umami.is",
+        "https://tiles.openfreemap.org",
+      ],
+      "frame-src": ["'none'"],
+      "worker-src": ["'self'", "blob:"],
+      "frame-ancestors": ["'none'"],
+      "object-src": ["'none'"],
+      "base-uri": ["'self'"],
+      "form-action": ["'self'"],
+      "upgrade-insecure-requests": [],
+    });
   });
 
-  it("allows eval in development, which React's dev build needs", () => {
-    expect(scriptSources(buildContentSecurityPolicy(true))).toContain(
-      "'unsafe-eval'",
+  it("adds eval and the hot reload WebSocket only in development", () => {
+    expect(sourcesOf(DEVELOPMENT, "script-src")).toContain("'unsafe-eval'");
+    expect(sourcesOf(DEVELOPMENT, "connect-src")).toEqual(
+      expect.arrayContaining(["ws:", "wss:"]),
+    );
+
+    expect(sourcesOf(PRODUCTION, "script-src")).not.toContain("'unsafe-eval'");
+    expect(sourcesOf(PRODUCTION, "connect-src")).not.toContain("ws:");
+    expect(sourcesOf(PRODUCTION, "connect-src")).not.toContain("wss:");
+  });
+
+  it("upgrades insecure requests only in production, as dev serves plain http", () => {
+    expect(directives(PRODUCTION).has("upgrade-insecure-requests")).toBe(true);
+    expect(directives(DEVELOPMENT).has("upgrade-insecure-requests")).toBe(
+      false,
     );
   });
 
-  it("names script origins instead of allowing any https host", () => {
-    const sources = scriptSources(buildContentSecurityPolicy(false));
-
-    expect(sources).not.toContain("https:");
-    expect(sources).toContain("https://cloud.umami.is");
-  });
-
-  it("keeps framing, plugins and the base URI locked", () => {
-    const policy = buildContentSecurityPolicy(false);
-
-    expect(policy).toContain("frame-ancestors 'none'");
-    expect(policy).toContain("object-src 'none'");
-    expect(policy).toContain("base-uri 'self'");
+  it("allows no bare scheme source that would match any host", () => {
+    for (const policy of [PRODUCTION, DEVELOPMENT]) {
+      for (const sources of directives(policy).values()) {
+        expect(sources).not.toContain("https:");
+        expect(sources).not.toContain("http:");
+      }
+    }
   });
 });

@@ -241,7 +241,7 @@ describe("recording product searches", () => {
   });
 
   function stored() {
-    return JSON.parse(localStorage.getItem("Disscount_app") ?? "{}")
+    return JSON.parse(localStorage.getItem("pingai_app") ?? "{}")
       .productRecentSearches;
   }
 

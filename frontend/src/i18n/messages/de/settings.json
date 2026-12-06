@@ -27,7 +27,7 @@
       "description": "Wie sollen wir dich nennen? Der Name gehört dann nur dir."
     },
     "acquisition": {
-      "label": "Woher kennst du Disscount?",
+      "label": "Woher kennst du PingAI?",
       "placeholder": "Quelle auswählen",
       "description": "So wissen wir, wo man uns findet."
     },
@@ -58,7 +58,7 @@
     },
     "newsletter": {
       "label": "Neuigkeiten und Updates",
-      "description": "Gelegentlich Neuigkeiten zu Disscount per E-Mail, ohne Spam."
+      "description": "Gelegentlich Neuigkeiten zu PingAI per E-Mail, ohne Spam."
     },
     "feedback": {
       "label": "Kontakt für Feedback",
@@ -129,7 +129,7 @@
       }
     },
     "welcome": {
-      "intro": "In ein paar kurzen Schritten richten wir Disscount für dich ein. Alles lässt sich später in den Einstellungen ändern.",
+      "intro": "In ein paar kurzen Schritten richten wir PingAI für dich ein. Alles lässt sich später in den Einstellungen ändern.",
       "profile": {
         "title": "Profil anpassen",
         "text": "Lege Namen und Bild fest, damit die App zu dir passt."
@@ -144,7 +144,7 @@
       }
     },
     "done": {
-      "title": "Disscount ist bereit für dich.",
+      "title": "PingAI ist bereit für dich.",
       "text": "Wenn du „Fertig“ wählst, speichern wir deine Auswahl. Du kannst alles später in den Einstellungen ändern."
     }
   },

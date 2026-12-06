@@ -46,7 +46,7 @@
     }
   },
   "stats": {
-    "heading": "Disscount u brojkama",
+    "heading": "PingAI u brojkama",
     "chains": {
       "value": "25+",
       "label": "trgovačkih lanaca"
@@ -112,7 +112,7 @@
   },
   "priceHistory": {
     "title": "Je li popust stvarno popust?",
-    "description": "Neki \"popusti\" samo vrate cijenu na staru. Disscount pamti povijest cijena pa točno vidiš koliko je proizvod koštao prošli tjedan, prošli mjesec, pa i isplati li se čekati.",
+    "description": "Neki \"popusti\" samo vrate cijenu na staru. PingAI pamti povijest cijena pa točno vidiš koliko je proizvod koštao prošli tjedan, prošli mjesec, pa i isplati li se čekati.",
     "checks": {
       "chart": "Graf cijene za svaki proizvod, po trgovini",
       "realDiscount": "Odmah vidiš je li popust stvaran ili napuhan",
@@ -127,8 +127,8 @@
     "viewPrices": "Pogledaj cijene: {chain}"
   },
   "pwa": {
-    "screenshotPhoneAlt": "Disscount aplikacija na mobitelu",
-    "screenshotDesktopAlt": "Disscount aplikacija na računalu",
+    "screenshotPhoneAlt": "PingAI aplikacija na mobitelu",
+    "screenshotDesktopAlt": "PingAI aplikacija na računalu",
     "title": "Aplikacija koja radi i bez interneta",
     "perks": {
       "offline": {
@@ -143,7 +143,7 @@
   },
   "pricing": {
     "title": "Koliko košta? Ništa.",
-    "subtitle": "Disscount je besplatan i takav ostaje. Račun ti ovaj put ide u korist.",
+    "subtitle": "PingAI je besplatan i takav ostaje. Račun ti ovaj put ide u korist.",
     "freeSubtitle": "Račun · besplatni plan",
     "premiumSubtitle": "Račun · premium plan",
     "freePrice": "0,00",
@@ -165,19 +165,19 @@
   },
   "faq": {
     "title": "Česta pitanja",
-    "subtitle": "Sve što te zanima prije prve kupnje s Disscountom.",
+    "subtitle": "Sve što te zanima prije prve kupnje uz PingAI.",
     "items": {
       "source": {
-        "question": "Odakle Disscountu cijene proizvoda?",
-        "answer": "Od 15. svibnja 2025. trgovački lanci u Hrvatskoj zakonski su obvezni javno objavljivati cijene. Disscount ih preuzima kroz otvoreni projekt Cijene API, koji svakodnevno prikuplja službene cjenike trgovina."
+        "question": "Odakle PingAI dobiva cijene proizvoda?",
+        "answer": "Od 15. svibnja 2025. trgovački lanci u Hrvatskoj zakonski su obvezni javno objavljivati cijene. PingAI ih preuzima kroz otvoreni projekt Cijene API, koji svakodnevno prikuplja službene cjenike trgovina."
       },
       "free": {
-        "question": "Je li Disscount stvarno besplatan?",
+        "question": "Je li PingAI stvarno besplatan?",
         "answer": "Da. Pretraga proizvoda, usporedba cijena, povijest cijena i popisi za kupnju besplatni su i takvi ostaju."
       },
       "stores": {
         "question": "Koje trgovine mogu usporediti?",
-        "answer": "Disscount pokriva 25+ trgovačkih lanaca diljem Hrvatske, među njima Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin i dm."
+        "answer": "PingAI pokriva 25+ trgovačkih lanaca diljem Hrvatske, među njima Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin i dm."
       },
       "account": {
         "question": "Trebam li napraviti račun?",
@@ -185,11 +185,11 @@
       },
       "barcode": {
         "question": "Kako skeniram barkod proizvoda?",
-        "answer": "Klikni Skeniraj barkod, dopusti pristup kameri i uperi je u barkod na proizvodu. Disscount odmah otvara taj proizvod s cijenama u svim trgovinama."
+        "answer": "Klikni Skeniraj barkod, dopusti pristup kameri i uperi je u barkod na proizvodu. PingAI odmah otvara taj proizvod s cijenama u svim trgovinama."
       },
       "offline": {
         "question": "Radi li aplikacija bez interneta?",
-        "answer": "Da. Instaliraj Disscount na mobitel ili računalo i spremljeni popisi i pregledani proizvodi radit će i bez interneta. Promjene se spremaju čim se vratiš na mrežu."
+        "answer": "Da. Instaliraj PingAI na mobitel ili računalo i spremljeni popisi i pregledani proizvodi radit će i bez interneta. Promjene se spremaju čim se vratiš na mrežu."
       }
     }
   },

@@ -54,8 +54,8 @@ describe("structured data", () => {
         [chain("konzum", 0.89, 1.19), chain("spar", 0.3, 1.35)],
         { ean: "5449000000996", brand: "Coca-Cola", name: "Coca-Cola" },
       ),
-      url: "https://disscount.me/products/5449000000996",
-      image: "https://disscount.me/photo.jpg",
+      url: "https://pingai.eu/products/5449000000996",
+      image: "https://pingai.eu/photo.jpg",
     });
 
     expect(structuredDataProblems(markup)).toEqual([]);
@@ -64,7 +64,7 @@ describe("structured data", () => {
   it("leaves fields out, rather than empty, for a product with no data", () => {
     const markup = productJsonLd({
       product: product([], { ean: "123", brand: null, name: "" }),
-      url: "https://disscount.me/products/123",
+      url: "https://pingai.eu/products/123",
       image: null,
     });
 
@@ -96,8 +96,8 @@ describe("structured data", () => {
 
     expect(structuredDataProblems(element.props.data)).toEqual([]);
     expect(website).toMatchObject({
-      name: "Disscount",
-      alternateName: "disscount.me",
+      name: "PingAI",
+      alternateName: "pingai.eu",
     });
     expect(JSON.stringify(graph)).not.toMatch(/"Discount"/);
   });

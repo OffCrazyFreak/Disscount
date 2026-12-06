@@ -13,8 +13,8 @@ type WebAppManifest = MetadataRoute.Manifest & {
 
 export default function manifest(): WebAppManifest {
   return {
-    name: "Disscount - Pronađi najbolje cijene u Hrvatskoj",
-    short_name: "Disscount",
+    name: "PingAI - Pronađi najbolje cijene u Hrvatskoj",
+    short_name: "PingAI",
     description:
       "Usporedi cijene proizvoda u hrvatskim trgovinama, izradi popise za kupnju i prati popuste.",
     id: "/",

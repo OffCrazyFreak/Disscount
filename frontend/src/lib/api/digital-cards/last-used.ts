@@ -32,7 +32,7 @@ let flushTimer: ReturnType<typeof setTimeout> | undefined;
 let flushing = false;
 
 function queueStore() {
-  store ??= createStore("disscount-card-used", "queue");
+  store ??= createStore("pingai-card-used", "queue");
   return store;
 }
 

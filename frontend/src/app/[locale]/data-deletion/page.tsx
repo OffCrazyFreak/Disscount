@@ -15,8 +15,7 @@ export async function generateMetadata(
       // Croatian only until the rewrite, so every locale points at the one real page.
       alternates: { canonical: localizedUrl("/data-deletion", DEFAULT_LOCALE) },
       title: "Brisanje podataka",
-      description:
-        "Kako obrisati svoj račun i podatke iz aplikacije Disscount.",
+      description: "Kako obrisati svoj račun i podatke iz aplikacije PingAI.",
     },
     parent,
   );
@@ -26,7 +25,7 @@ export default function DataDeletionPage() {
   return (
     <LegalPage
       title="Brisanje podataka"
-      intro="Upute za brisanje tvog računa i povezanih podataka iz Disscounta."
+      intro="Upute za brisanje tvog računa i povezanih podataka iz aplikacije PingAI."
       lastUpdated="11. studenoga 2026."
     >
       <LegalSection heading="Brisanje unutar aplikacije">

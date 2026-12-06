@@ -46,7 +46,7 @@
     }
   },
   "stats": {
-    "heading": "Disscount in numbers",
+    "heading": "PingAI in numbers",
     "chains": {
       "value": "25+",
       "label": "retail chains"
@@ -112,7 +112,7 @@
   },
   "priceHistory": {
     "title": "Is that discount really a discount?",
-    "description": "Some “discounts” just bring the price back to what it was. Disscount remembers price history, so you can see exactly what a product cost last week or last month, and whether it's worth waiting.",
+    "description": "Some “discounts” just bring the price back to what it was. PingAI remembers price history, so you can see exactly what a product cost last week or last month, and whether it's worth waiting.",
     "checks": {
       "chart": "A price chart for every product, by store",
       "realDiscount": "See at once whether a discount is real or inflated",
@@ -127,8 +127,8 @@
     "viewPrices": "See prices: {chain}"
   },
   "pwa": {
-    "screenshotPhoneAlt": "The Disscount app on a phone",
-    "screenshotDesktopAlt": "The Disscount app on a computer",
+    "screenshotPhoneAlt": "The PingAI app on a phone",
+    "screenshotDesktopAlt": "The PingAI app on a computer",
     "title": "An app that works offline too",
     "perks": {
       "offline": {
@@ -143,7 +143,7 @@
   },
   "pricing": {
     "title": "How much does it cost? Nothing.",
-    "subtitle": "Disscount is free and stays that way. This time the receipt works in your favor.",
+    "subtitle": "PingAI is free and stays that way. This time the receipt works in your favor.",
     "freeSubtitle": "Receipt · free plan",
     "premiumSubtitle": "Receipt · premium plan",
     "freePrice": "0.00",
@@ -165,19 +165,19 @@
   },
   "faq": {
     "title": "Frequently asked questions",
-    "subtitle": "Everything you might want to know before your first shopping trip with Disscount.",
+    "subtitle": "Everything you might want to know before your first shopping trip with PingAI.",
     "items": {
       "source": {
-        "question": "Where does Disscount get its prices?",
-        "answer": "Since May 15, 2025, retail chains in Croatia have been legally required to publish their prices. Disscount gets them through the open Cijene API project, which collects the stores' official price lists every day."
+        "question": "Where does PingAI get its prices?",
+        "answer": "Since May 15, 2025, retail chains in Croatia have been legally required to publish their prices. PingAI gets them through the open Cijene API project, which collects the stores' official price lists every day."
       },
       "free": {
-        "question": "Is Disscount really free?",
+        "question": "Is PingAI really free?",
         "answer": "Yes. Product search, price comparison, price history and shopping lists are free and stay free."
       },
       "stores": {
         "question": "Which stores can I compare?",
-        "answer": "Disscount covers 25+ retail chains across Croatia, including Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin and dm."
+        "answer": "PingAI covers 25+ retail chains across Croatia, including Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin and dm."
       },
       "account": {
         "question": "Do I need an account?",
@@ -185,11 +185,11 @@
       },
       "barcode": {
         "question": "How do I scan a product barcode?",
-        "answer": "Press Scan barcode, allow camera access and point the camera at the barcode on the product. Disscount opens that product at once, with prices in every store."
+        "answer": "Press Scan barcode, allow camera access and point the camera at the barcode on the product. PingAI opens that product at once, with prices in every store."
       },
       "offline": {
         "question": "Does the app work offline?",
-        "answer": "Yes. Install Disscount on your phone or computer and your saved lists and viewed products work without internet too. Changes are saved as soon as you're back online."
+        "answer": "Yes. Install PingAI on your phone or computer and your saved lists and viewed products work without internet too. Changes are saved as soon as you're back online."
       }
     }
   },

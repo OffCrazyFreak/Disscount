@@ -67,7 +67,7 @@ export default function InstallBanner() {
           <div className="flex items-center gap-3">
             <Image
               src="/brand/icons/icon-192.png"
-              alt="Disscount"
+              alt="PingAI"
               width={48}
               height={48}
               className="size-12 shrink-0 rounded-lg"

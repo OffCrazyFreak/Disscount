@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { IEmailMessage, IEmailProvider } from "@/lib/email/provider";
 import {
   buildActionEmail,
@@ -10,6 +12,11 @@ import {
   IRecipientSendGate,
   RecipientCapReachedError,
 } from "@/lib/email/recipient-send-cap";
+import {
+  DAILY_CAPPED_KINDS,
+  DAILY_LINK_EMAIL_CAP,
+  DailyLinkCapReachedError,
+} from "@/lib/email/daily-link-cap";
 import type { AppLocale } from "@/i18n/locales";
 import ActionEmail from "@/emails/components/action-email";
 import CodeEmail from "@/emails/components/code-email";
@@ -47,6 +54,8 @@ interface IChangeEmailArgs extends ITokenEmailArgs {
   newEmail: string;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 // Resend keeps request logs, so the key carries a hash: stable per token, useless as a link.
 function tokenIdempotencyKey(purpose: string, token: string) {
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -56,15 +65,33 @@ function tokenIdempotencyKey(purpose: string, token: string) {
 
 // Call sites depend on this, not on Resend, so a provider swap touches only ./index.
 export class EmailService {
+  private capReportedDay: number | null = null;
+
   constructor(
     private readonly provider: IEmailProvider,
     private readonly recipientGate: IRecipientSendGate,
   ) {}
 
+  private refuseOverDailyCap(): never {
+    console.warn("Daily link email cap reached; refused a link email");
+    this.reportCapOncePerDay();
+    throw new DailyLinkCapReachedError();
+  }
+
+  // People stop getting sign-up and reset mail, so the owner must hear of it, but a flood should raise one event.
+  private reportCapOncePerDay() {
+    const today = Math.floor(Date.now() / DAY_MS);
+    if (this.capReportedDay === today) return;
+
+    this.capReportedDay = today;
+    Sentry.captureMessage("Daily link email cap reached", "warning");
+  }
+
   // The provider returns { error }, so surface it; a spent cap throws too, keeping callers enumeration-safe.
-  private async send(message: IEmailMessage): Promise<void> {
-    if (!(await this.recipientGate.tryReserve(message.to)))
-      throw new RecipientCapReachedError();
+  private async send(message: IEmailMessage, dailyCap?: number): Promise<void> {
+    const outcome = await this.recipientGate.tryReserve(message.to, dailyCap);
+    if (outcome === "day_full") this.refuseOverDailyCap();
+    if (outcome === "recipient_full") throw new RecipientCapReachedError();
 
     const { error } = await this.provider.send(message);
     if (error) {
@@ -92,12 +119,10 @@ export class EmailService {
       newEmail,
     });
 
-    return this.send({
-      to,
-      subject,
-      react: ActionEmail(props),
-      idempotencyKey,
-    });
+    return this.send(
+      { to, subject, react: ActionEmail(props), idempotencyKey },
+      DAILY_CAPPED_KINDS.has(kind) ? DAILY_LINK_EMAIL_CAP : undefined,
+    );
   }
 
   async sendVerificationEmail(args: ITokenEmailArgs) {

@@ -32,7 +32,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
 const ITEM_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
-const SNAPSHOT_KEY = "disscount-react-query-cache:user-a";
+const SNAPSHOT_KEY = "pingai-react-query-cache:user-a";
 
 async function saveQueuedTick() {
   onlineManager.setOnline(false);
@@ -59,7 +59,7 @@ async function saveQueuedTick() {
     JSON.stringify({
       timestamp: Date.now(),
       buster: persistOptions.buster,
-      priceShape: "numbers",
+      priceShape: "positive-numbers",
       clientState: dehydrate(before, persistOptions.dehydrateOptions),
     }),
   );
@@ -110,10 +110,12 @@ beforeEach(() => {
 
 afterEach(() => {
   onlineManager.setOnline(true);
+  vi.useRealTimers();
 });
 
 describe("a start with the browser offline", () => {
   it("keeps a restored write queued and sends it once the browser is online", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     await saveQueuedTick();
     setBrowserOnline(false);
 
@@ -122,7 +124,7 @@ describe("a start with the browser offline", () => {
       expect(client().getMutationCache().getAll()).toHaveLength(1),
     );
     // Past the snapshot's save throttle, so a dropped write would be gone from the disk too.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+    await act(() => vi.advanceTimersByTimeAsync(1500));
 
     const [tick] = client().getMutationCache().getAll();
     expect(tick.state.isPaused).toBe(true);

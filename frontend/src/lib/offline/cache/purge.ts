@@ -14,14 +14,11 @@ import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
 // Public data is identical logged in or out, so it survives logout.
 const PUBLIC_QUERY_ROOT = "cijene";
 
-// Each leaks by its key set, RSC keys naming opened lists and products; navigations land in "others" (no Content-Type).
-const SCOPED_CACHE_NAMES = [
-  "shopping-list-pages",
-  "cijene-api",
-  "others",
-  "pages-rsc",
-  "pages-rsc-prefetch",
-];
+// The precache holds only build output; every runtime cache's keys name what the person opened.
+const PRECACHE_PREFIX = "serwist-precache";
+
+// The scanner's decoder file names nothing personal, and losing it breaks offline scanning until the next online scan.
+const KEPT_CACHE_NAMES = new Set(["zxing-wasm"]);
 
 function isUserSpecific(query: Query): boolean {
   return query.queryKey[0] !== PUBLIC_QUERY_ROOT;
@@ -60,8 +57,10 @@ async function purgeServiceWorkerCaches() {
 
   await Promise.all(
     names
-      // Exact, so a substring never catches a bucket that is not listed.
-      .filter((name) => SCOPED_CACHE_NAMES.includes(name))
+      .filter(
+        (name) =>
+          !name.startsWith(PRECACHE_PREFIX) && !KEPT_CACHE_NAMES.has(name),
+      )
       .map((name) => caches.delete(name)),
   );
 }

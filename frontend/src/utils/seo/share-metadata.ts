@@ -14,8 +14,8 @@ export async function withSharePreview(
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const { openGraph, twitter } = await parent;
-  // The same text the layout's "Disscount - %s" template puts in <title>.
-  const title = `Disscount - ${metadata.title}`;
+  // The same text the layout's "PingAI - %s" template puts in <title>.
+  const title = `PingAI - ${metadata.title}`;
   const { description } = metadata;
 
   return {
@@ -23,7 +23,7 @@ export async function withSharePreview(
     openGraph: {
       type: "website",
       locale: openGraph?.locale,
-      siteName: "Disscount",
+      siteName: "PingAI",
       url: metadata.alternates.canonical,
       title,
       description,

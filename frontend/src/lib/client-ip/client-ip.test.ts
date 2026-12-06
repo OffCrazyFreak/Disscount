@@ -63,6 +63,50 @@ describe("resolveClientIp", () => {
     expect(resolveClientIp(headers)).toBe(CLOUDFLARE_EDGE);
   });
 
+  it("takes cf-connecting-ip over a forged chain the visitor sent through Cloudflare", () => {
+    const headers = headersOf({
+      "x-forwarded-for": `203.0.113.99, 10.0.0.1, ${CLOUDFLARE_EDGE}`,
+      "cf-connecting-ip": VISITOR,
+    });
+
+    expect(resolveClientIp(headers)).toBe(VISITOR);
+  });
+
+  it("ignores x-real-ip, which no hop on the path vouches for", () => {
+    const direct = headersOf({
+      "x-forwarded-for": DIRECT_CALLER,
+      "x-real-ip": "203.0.113.99",
+    });
+    const throughCloudflare = headersOf({
+      "x-forwarded-for": CLOUDFLARE_EDGE,
+      "cf-connecting-ip": VISITOR,
+      "x-real-ip": "203.0.113.99",
+    });
+
+    expect(resolveClientIp(direct)).toBe(DIRECT_CALLER);
+    expect(resolveClientIp(throughCloudflare)).toBe(VISITOR);
+  });
+
+  it("falls back to the Cloudflare peer when cf-connecting-ip arrives twice", () => {
+    const headers = new Headers([
+      ["x-forwarded-for", CLOUDFLARE_EDGE],
+      ["cf-connecting-ip", "203.0.113.99"],
+      ["cf-connecting-ip", VISITOR],
+    ]);
+
+    expect(resolveClientIp(headers)).toBe(CLOUDFLARE_EDGE);
+  });
+
+  it("reads the last hop of the last x-forwarded-for line", () => {
+    const headers = new Headers([
+      ["x-forwarded-for", CLOUDFLARE_EDGE],
+      ["x-forwarded-for", DIRECT_CALLER],
+      ["cf-connecting-ip", "203.0.113.99"],
+    ]);
+
+    expect(resolveClientIp(headers)).toBe(DIRECT_CALLER);
+  });
+
   it("returns null with no usable forwarded hop", () => {
     expect(resolveClientIp(headersOf({}))).toBeNull();
     expect(

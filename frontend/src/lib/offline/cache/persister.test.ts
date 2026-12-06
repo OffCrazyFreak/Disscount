@@ -23,7 +23,7 @@ vi.mock("@/lib/offline/cache/cache-identity", () => ({
 const { deleteOrphanedSnapshots, persistOptions, saveCacheNow } =
   await import("@/lib/offline/cache/persister");
 
-const CACHE_KEY = "disscount-react-query-cache";
+const CACHE_KEY = "pingai-react-query-cache";
 
 function startPurge() {
   let release = () => undefined as void;
@@ -199,7 +199,7 @@ describe("snapshots left behind", () => {
       `${CACHE_KEY}:alice`,
       `${CACHE_KEY}:anon`,
       `${CACHE_KEY}:bob`,
-      "disscount-unrelated",
+      "pingai-unrelated",
     ]) {
       db.set(key, "{}");
     }
@@ -207,7 +207,7 @@ describe("snapshots left behind", () => {
     await deleteOrphanedSnapshots();
 
     expect([...db.keys()].sort()).toEqual(
-      [`${CACHE_KEY}:alice`, `${CACHE_KEY}:anon`, "disscount-unrelated"].sort(),
+      [`${CACHE_KEY}:alice`, `${CACHE_KEY}:anon`, "pingai-unrelated"].sort(),
     );
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/ignore-service-worker-noise";
 
 const FETCH_FAILURE =
-  "Failed to register a ServiceWorker for scope ('https://disscount.me/') with script ('https://disscount.me/sw.js'): An unknown error occurred when fetching the script.";
+  "Failed to register a ServiceWorker for scope ('https://pingai.eu/') with script ('https://pingai.eu/sw.js'): An unknown error occurred when fetching the script.";
 
 function eventWith(
   ...values: { value: string; frames?: string[] }[]
@@ -49,7 +49,7 @@ describe("isServiceWorkerRegistrationNoise", () => {
   it("keeps a registration that got a bad HTTP response", () => {
     const event = eventWith({
       value:
-        "Failed to register a ServiceWorker for scope ('https://disscount.me/') with script ('https://disscount.me/sw.js'): A bad HTTP response code (404) was received when fetching the script.",
+        "Failed to register a ServiceWorker for scope ('https://pingai.eu/') with script ('https://pingai.eu/sw.js'): A bad HTTP response code (404) was received when fetching the script.",
     });
     expect(isServiceWorkerRegistrationNoise(event)).toBe(false);
   });

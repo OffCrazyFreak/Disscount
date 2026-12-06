@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { createStorageSubscription } from "@/utils/browser/storage/storage-subscription";
 
 // A UI preference only; card numbers never go to localStorage.
-const STORAGE_KEY = "disscount:card-brightness-hint-dismissed";
+const STORAGE_KEY = "pingai:card-brightness-hint-dismissed";
 const { subscribe, notify } = createStorageSubscription();
 
 function readDismissed(): boolean {

@@ -15,7 +15,7 @@ const message = {
 };
 
 function sendWithProvider() {
-  return new ResendProvider("re_test", "Disscount <noreply@example.com>").send(
+  return new ResendProvider("re_test", "PingAI <noreply@example.com>").send(
     message,
   );
 }

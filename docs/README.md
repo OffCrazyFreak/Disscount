@@ -1,6 +1,6 @@
 # Docs index
 
-Reference documentation for Disscount. Each file is a standalone deep-dive into one part of the system. A "Key files" section lists only the files whose role is not obvious from the name or that sit outside the feature folder.
+Reference documentation for PingAI. Each file is a standalone deep-dive into one part of the system. A "Key files" section lists only the files whose role is not obvious from the name or that sit outside the feature folder.
 
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - infrastructure, env vars, DNS/SSL, backups, monitoring.
 - [BACKEND.md](BACKEND.md) - the Spring backend: feature packages and their dependency rules, transactions, the admin URL rule and the ownership guards, soft delete, problem responses, backend tests.

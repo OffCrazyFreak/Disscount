@@ -46,7 +46,7 @@
     }
   },
   "stats": {
-    "heading": "Disscount v številkah",
+    "heading": "PingAI v številkah",
     "chains": {
       "value": "25+",
       "label": "trgovcev"
@@ -112,7 +112,7 @@
   },
   "priceHistory": {
     "title": "Je popust res popust?",
-    "description": "Nekateri »popusti« ceno le vrnejo na staro. Disscount si zapomni zgodovino cen, zato natančno vidiš, koliko je izdelek stal prejšnji teden ali mesec, in ali se splača počakati.",
+    "description": "Nekateri »popusti« ceno le vrnejo na staro. PingAI si zapomni zgodovino cen, zato natančno vidiš, koliko je izdelek stal prejšnji teden ali mesec, in ali se splača počakati.",
     "checks": {
       "chart": "Graf cene za vsak izdelek, po trgovinah",
       "realDiscount": "Takoj vidiš, ali je popust resničen ali napihnjen",
@@ -127,8 +127,8 @@
     "viewPrices": "Poglej cene: {chain}"
   },
   "pwa": {
-    "screenshotPhoneAlt": "Aplikacija Disscount na telefonu",
-    "screenshotDesktopAlt": "Aplikacija Disscount na računalniku",
+    "screenshotPhoneAlt": "Aplikacija PingAI na telefonu",
+    "screenshotDesktopAlt": "Aplikacija PingAI na računalniku",
     "title": "Aplikacija, ki deluje tudi brez interneta",
     "perks": {
       "offline": {
@@ -143,7 +143,7 @@
   },
   "pricing": {
     "title": "Koliko stane? Nič.",
-    "subtitle": "Disscount je brezplačen in tak ostaja. Račun je tokrat v tvojo korist.",
+    "subtitle": "PingAI je brezplačen in tak ostaja. Račun je tokrat v tvojo korist.",
     "freeSubtitle": "Račun · brezplačni paket",
     "premiumSubtitle": "Račun · premium paket",
     "freePrice": "0,00",
@@ -165,19 +165,19 @@
   },
   "faq": {
     "title": "Pogosta vprašanja",
-    "subtitle": "Vse, kar te zanima pred prvim nakupom z Disscountom.",
+    "subtitle": "Vse, kar te zanima pred prvim nakupom z aplikacijo PingAI.",
     "items": {
       "source": {
-        "question": "Od kod Disscountu cene izdelkov?",
-        "answer": "Od 15. maja 2025 so trgovci na Hrvaškem po zakonu dolžni javno objavljati cene. Disscount jih prevzema prek odprtega projekta Cijene API, ki vsak dan zbira uradne cenike trgovin."
+        "question": "Od kod PingAI dobi cene izdelkov?",
+        "answer": "Od 15. maja 2025 so trgovci na Hrvaškem po zakonu dolžni javno objavljati cene. PingAI jih prevzema prek odprtega projekta Cijene API, ki vsak dan zbira uradne cenike trgovin."
       },
       "free": {
-        "question": "Je Disscount res brezplačen?",
+        "question": "Je PingAI res brezplačen?",
         "answer": "Da. Iskanje izdelkov, primerjava cen, zgodovina cen in nakupovalni seznami so brezplačni in taki ostajajo."
       },
       "stores": {
         "question": "Katere trgovine lahko primerjam?",
-        "answer": "Disscount pokriva več kot 25 trgovcev po vsej Hrvaški, med njimi Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin in dm."
+        "answer": "PingAI pokriva več kot 25 trgovcev po vsej Hrvaški, med njimi Konzum, Lidl, Plodine, Spar, Kaufland, Tommy, Studenac, Eurospin in dm."
       },
       "account": {
         "question": "Ali moram ustvariti račun?",
@@ -185,11 +185,11 @@
       },
       "barcode": {
         "question": "Kako skeniram črtno kodo izdelka?",
-        "answer": "Pritisni Skeniraj črtno kodo, dovoli dostop do kamere in jo usmeri v črtno kodo na izdelku. Disscount takoj odpre ta izdelek s cenami v vseh trgovinah."
+        "answer": "Pritisni Skeniraj črtno kodo, dovoli dostop do kamere in jo usmeri v črtno kodo na izdelku. PingAI takoj odpre ta izdelek s cenami v vseh trgovinah."
       },
       "offline": {
         "question": "Ali aplikacija deluje brez interneta?",
-        "answer": "Da. Namesti Disscount na telefon ali računalnik in shranjeni seznami ter ogledani izdelki bodo delovali tudi brez interneta. Spremembe se shranijo, ko se vrneš na splet."
+        "answer": "Da. Namesti PingAI na telefon ali računalnik in shranjeni seznami ter ogledani izdelki bodo delovali tudi brez interneta. Spremembe se shranijo, ko se vrneš na splet."
       }
     }
   },

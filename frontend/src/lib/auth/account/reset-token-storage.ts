@@ -1,5 +1,5 @@
 // Leaves the URL because Replay records it unscrubbed, and a language switch remounts the modal.
-const TOKEN_KEY = "disscount-reset-token";
+const TOKEN_KEY = "pingai-reset-token";
 
 // Storage can be full or blocked; the URL token must still work from memory then.
 function stored<T>(action: () => T): T | null {

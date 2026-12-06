@@ -12,7 +12,7 @@ const EAN = "5449000000996";
 
 function savePreferences(entry: object) {
   localStorage.setItem(
-    "Disscount_app",
+    "pingai_app",
     JSON.stringify({ productsPreferences: { [EAN]: entry } }),
   );
 }
@@ -66,7 +66,7 @@ describe("useProductPreferences", () => {
 
     expect(screen.getByText("1M, lidl")).toBeInTheDocument();
     expect(
-      JSON.parse(localStorage.getItem("Disscount_app") ?? "{}")
+      JSON.parse(localStorage.getItem("pingai_app") ?? "{}")
         .productsPreferences[EAN],
     ).toEqual({ period: "1M", chains: ["lidl"] });
   });
@@ -79,7 +79,7 @@ describe("useProductPreferences", () => {
 
     expect(screen.getByText("1Y, konzum")).toBeInTheDocument();
     expect(
-      JSON.parse(localStorage.getItem("Disscount_app") ?? "{}")
+      JSON.parse(localStorage.getItem("pingai_app") ?? "{}")
         .productsPreferences[EAN],
     ).toEqual({
       period: "1Y",

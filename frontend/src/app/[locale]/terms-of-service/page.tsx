@@ -17,7 +17,7 @@ export async function generateMetadata(
         canonical: localizedUrl("/terms-of-service", DEFAULT_LOCALE),
       },
       title: "Uvjeti korištenja",
-      description: "Uvjeti korištenja aplikacije Disscount.",
+      description: "Uvjeti korištenja aplikacije PingAI.",
     },
     parent,
   );
@@ -27,7 +27,7 @@ export default function TermsOfServicePage() {
   return (
     <LegalPage
       title="Uvjeti korištenja"
-      intro="Korištenjem aplikacije Disscount prihvaćaš ove uvjete."
+      intro="Korištenjem aplikacije PingAI prihvaćaš ove uvjete."
       lastUpdated="2. studenoga 2026."
     >
       <LegalSection heading="Prihvaćanje uvjeta">
@@ -39,9 +39,9 @@ export default function TermsOfServicePage() {
 
       <LegalSection heading="Korištenje usluge">
         <p>
-          Disscount služi za usporedbu cijena i organizaciju kupnje. Slažeš se
-          da aplikaciju nećeš koristiti u nezakonite svrhe ni na način koji
-          ometa njezin rad.
+          PingAI služi za usporedbu cijena i organizaciju kupnje. Slažeš se da
+          aplikaciju nećeš koristiti u nezakonite svrhe ni na način koji ometa
+          njezin rad.
         </p>
       </LegalSection>
 

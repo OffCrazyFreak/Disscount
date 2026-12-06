@@ -6,7 +6,7 @@
 // Both accounts must already exist and be verified; docs/TESTING.md covers that, and the
 // optional psql snippet that back-dates the rows, which this script cannot reach.
 //
-// Usage, from frontend/: node scripts/seed-dev-account.mjs [--base-url https://dev.disscount.me]
+// Usage, from frontend/: node scripts/seed-dev-account.mjs [--base-url https://dev.pingai.eu]
 // Without --base-url it targets NEXT_PUBLIC_APP_URL. Production is always refused.
 import { createHash } from "node:crypto";
 import {
@@ -30,7 +30,7 @@ import {
 import { avatarDataUri, cardPhoto } from "./lib/dev-seed-images.mjs";
 import { seedSecondAccount } from "./lib/dev-seed-second-account.mjs";
 
-const SCRIPT_USER_AGENT = "disscount-seed-dev-account";
+const SCRIPT_USER_AGENT = "pingai-seed-dev-account";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 process.loadEnvFile(".env.local");

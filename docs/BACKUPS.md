@@ -6,7 +6,7 @@ How production data is copied off the server: the database, user photos and Dokp
 
 ## What it is
 
-A small container, `backup`, that runs next to the app in `docker-compose.images.yml`. CI builds its image (`ghcr.io/offcrazyfreak/disscount-backup`) with the frontend, migrator and backend images, so it is tagged, deployed and rolled back with them. Inside, [supercronic](https://github.com/aptible/supercronic) (cron built for containers) runs `backup-job` on the schedule in `backup/crontab`.
+A small container, `backup`, that runs next to the app in `docker-compose.images.yml`. CI builds its image (`ghcr.io/offcrazyfreak/pingai-backup`) with the frontend, migrator and backend images, so it is tagged, deployed and rolled back with them. Inside, [supercronic](https://github.com/aptible/supercronic) (cron built for containers) runs `backup-job` on the schedule in `backup/crontab`.
 
 The jobs only ever add files to the bucket. Deleting old backups is left to R2 lifecycle rules, and R2 Bucket Lock stops anyone, including someone holding a leaked key, from deleting or overwriting a backup before its lock ends.
 

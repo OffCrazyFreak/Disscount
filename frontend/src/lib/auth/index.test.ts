@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import type { JwtOptions } from "better-auth/plugins";
 
 vi.mock("server-only", () => ({}));
@@ -141,8 +149,8 @@ describe("new password policy", () => {
   );
 });
 
-// Only the backend proxy may hold a backend token; the browser never sees one.
-describe("browser token endpoint", () => {
+// Only the backend proxy may hold a backend token, and only our register route may sign anyone up.
+describe("endpoints only server code may call", () => {
   it.each(["/api/auth/token", "/api/auth/token/"])(
     "answers 404 on %s",
     async (path) => {
@@ -154,10 +162,89 @@ describe("browser token endpoint", () => {
     },
   );
 
+  // Sign-up goes through /api/account/register, which holds the CSRF check, the per-IP limit and the name rule.
+  it("answers 404 to a sign-up sent straight to the auth API", async () => {
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({
+          email: "new@example.com",
+          name: "x",
+          password: "correct horse battery staple",
+          image: "https://evil.example/pixel.png",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
   it("still mints for server code that calls auth.api directly", async () => {
     await expect(
       auth.api.getToken({ headers: new Headers() }),
     ).rejects.toMatchObject({ statusCode: 401 });
+  });
+});
+
+// disabledPaths match after trailing slashes go and dot segments collapse; other spellings must miss the router.
+describe("other spellings of a disabled path", () => {
+  // The limiter writes to Postgres before the router matches, and this suite has no database.
+  let limiterWasOn: boolean;
+
+  beforeAll(async () => {
+    const context = await auth.$context;
+    limiterWasOn = context.rateLimit.enabled;
+    context.rateLimit.enabled = false;
+  });
+
+  afterAll(async () => {
+    (await auth.$context).rateLimit.enabled = limiterWasOn;
+  });
+
+  it.each([
+    ["a double slash", "GET", "/api/auth//token"],
+    ["a trailing double slash", "GET", "/api/auth/token//"],
+    ["a percent-encoded letter", "GET", "/api/auth/t%6Fken"],
+    ["a dot segment", "GET", "/api/auth/x/../token"],
+    ["an encoded dot segment", "GET", "/api/auth/x/%2e%2e/token"],
+    ["a single dot segment", "GET", "/api/auth/./token"],
+    ["another letter case", "GET", "/api/auth/TOKEN"],
+    ["a double slash", "POST", "/api/auth/sign-up//email"],
+    ["a trailing slash", "POST", "/api/auth/sign-up/email/"],
+    ["a percent-encoded letter", "POST", "/api/auth/sign-up/%65mail"],
+    ["a dot segment", "POST", "/api/auth/sign-up/x/../email"],
+  ])("answers 404 to %s: %s %s", async (_, method, path) => {
+    const response = await auth.handler(
+      new Request(`http://localhost:3000${path}`, {
+        method,
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body:
+          method === "POST"
+            ? JSON.stringify({
+                email: "new@example.com",
+                name: "x",
+                password: "correct horse battery staple",
+              })
+            : undefined,
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("still routes a canonical path through the same handler", async () => {
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/ok"),
+    );
+
+    expect(response.status).toBe(200);
   });
 });
 
@@ -265,5 +352,26 @@ describe("signing through the jwt plugin", () => {
 
     expect(rows).toHaveLength(1);
     expect(keys.map((published) => published.kid)).toContain(header.kid);
+  });
+});
+
+// A unit test of the guard alone would pass even if index.ts stopped calling it.
+describe("update-user profile fields", () => {
+  it("refuses a name outside the username rule before any session lookup", async () => {
+    await expect(
+      auth.api.updateUser({ body: { name: "a" }, headers: new Headers() }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      body: { code: "PROFILE_FIELD_INVALID" },
+    });
+  });
+
+  it("refuses a picture on a foreign host", async () => {
+    await expect(
+      auth.api.updateUser({
+        body: { image: "https://evil.example/pixel.png" },
+        headers: new Headers(),
+      }),
+    ).rejects.toMatchObject({ body: { code: "PROFILE_FIELD_INVALID" } });
   });
 });

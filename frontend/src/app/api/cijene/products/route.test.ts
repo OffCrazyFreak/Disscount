@@ -5,6 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw-server";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
+  limitByIp: async () => null,
+}));
 
 const { GET } = await import("@/app/api/cijene/products/route");
 

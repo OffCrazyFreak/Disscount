@@ -56,6 +56,7 @@ work, where per-person revocation makes unbounded additions safe to grant.
 `OWNER` is never stored. It is what `ShoppingListAccessService.resolve` returns when the
 caller owns the list, and the request DTO is bound to a separate `LinkAccess` enum that
 cannot express it, so it is rejected at deserialization rather than by a service guard.
+The entity reads and writes `link_access` as `LinkAccess` too, so a stored link resolves to `EDIT` at most, and since `V14` the column's check refuses `OWNER` (it turned any `OWNER` row into `EDIT` first; `ShareLinkCeilingPostgresTest` and `MigrationPathsTest` pin both).
 
 **Anonymous callers are capped at `VIEW`** however generous the link is. That is the rule
 that keeps every write attributable to an account. Every write from an anonymous caller on a list they can see answers 401 (`error.shoppingList.signInToChange`), owner-only ones included, so the page can ask them to sign in.
@@ -112,13 +113,7 @@ had never had: one browser-wide IndexedDB blob served every account, and the onl
 mechanism was a destructive purge. See `docs/PWA.md` §5b for `cache-identity.ts`.
 
 The `/shopping-lists/` service worker rule is `NetworkFirst`, not `NetworkOnly`, so an offline reload
-boots the app instead of the `/offline` fallback. That is only acceptable because the
-purge now deletes the `shopping-list-pages`, `cijene-api` and `others` buckets on a change of
-identity (`SCOPED_CACHE_NAMES` in `lib/offline/cache/purge.ts`). Those names are matched by exact
-equality, not by substring: a substring match on `pages` would also take out `pages-rsc` and
-`pages-rsc-prefetch`, every RSC payload in the app. `others` is on the list because that is
-where serwist actually files navigations, its `pages` rule keying off a Content-Type header
-browsers omit on one.
+boots the app instead of the `/offline` fallback. That is only acceptable because the purge deletes every service worker cache except Serwist's precache (build output only) and the scanner's decoder file on a change of identity (`lib/offline/cache/purge.ts`), so the `shopping-list-pages` copy of a shared list goes with the rest.
 
 ## 7. Privacy decisions
 
