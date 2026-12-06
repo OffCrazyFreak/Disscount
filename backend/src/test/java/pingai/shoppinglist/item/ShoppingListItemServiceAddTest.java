@@ -138,7 +138,7 @@ class ShoppingListItemServiceAddTest {
         ShoppingListItemDto added = add("3850000000001", "Mlijeko", 1);
 
         ShoppingListItemRequest update = request(null, "Mlijeko", 3);
-        service.updateShoppingListItem(list.getId(), added.id(), owner.getId(), update);
+        service.saveShoppingListItem(list.getId(), added.id(), owner.getId(), update);
 
         assertThat(activeItems()).singleElement().satisfies(item -> {
             assertThat(item.getEan()).isEqualTo("3850000000001");

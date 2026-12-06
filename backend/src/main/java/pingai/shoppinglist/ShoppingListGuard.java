@@ -34,6 +34,27 @@ public class ShoppingListGuard {
         return canWrite(listId, userId, access -> true);
     }
 
+    /** A PUT may create the id, so an unknown one needs only a signed-in caller; the service keeps the tombstone rule. */
+    public boolean canPut(UUID listId, UUID userId) {
+        // An anonymous caller never creates, so it keeps the 404 of an invisible list rather than learning the id is free.
+        if (userId == null || lists.findSharingById(listId).isPresent()) {
+            return canWrite(listId, userId);
+        }
+
+        activeUsers.requireActive(userId);
+        return true;
+    }
+
+    /** The owner's own deleted list passes, so a repeat delete answers 204. */
+    public boolean canDelete(UUID listId, UUID userId) {
+        if (userId != null && lists.isDeletedByOwner(listId, userId)) {
+            requireWriteUser(userId);
+            return true;
+        }
+
+        return canWrite(listId, userId);
+    }
+
     public boolean canCheckItems(UUID listId, UUID userId) {
         return canWrite(listId, userId, ListAccess::canCheck);
     }

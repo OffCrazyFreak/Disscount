@@ -65,12 +65,14 @@ class OwnershipGuardsTest extends FullStackTest {
                 "ShoppingListCopyService.copy",
                 "ShoppingListItemService.addItemToShoppingList",
                 "ShoppingListItemService.deleteShoppingListItem",
-                "ShoppingListItemService.updateShoppingListItem",
+                "ShoppingListItemService.patchShoppingListItem",
+                "ShoppingListItemService.saveShoppingListItem",
                 "ShoppingListService.deleteShoppingList",
                 "ShoppingListService.findVisible",
                 "ShoppingListService.getShoppingListById",
-                "ShoppingListService.updateShoppingList",
-                "WatchlistItemService.removeFromWatchlist");
+                "ShoppingListService.saveShoppingList",
+                "WatchlistItemService.removeFromWatchlist",
+                "WatchlistItemService.saveWatchlistItem");
     }
 
     /** An annotation without the @PreAuthorize interceptor would read as protected and check nothing. */
