@@ -36,6 +36,7 @@ jobs:
       markdown: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && (github.base_ref == 'main' || steps.filter.outputs.markdown)) }}
       backend: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && (github.base_ref == 'main' || steps.filter.outputs.backend)) }}
       backup: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && (github.base_ref == 'main' || steps.filter.outputs.backup)) }}
+      worker: ${{ github.event_name != 'pull_request' || (!github.event.pull_request.draft && (github.base_ref == 'main' || steps.filter.outputs.worker)) }}
       smoke: ${{ github.event_name != 'pull_request' || github.base_ref == 'main' || steps.filter.outputs.smoke }}
     steps:
       - id: filter
@@ -70,12 +71,16 @@ jobs:
             backup:
               - *workflow
               - backup/**
+            worker:
+              - *workflow
+              - worker/**
             # What the boot test builds or boots: the backend, flyway, migrator and backup images, the photo server's config and the compose files.
             smoke:
               - *workflow
               - backend/**
               - backup/**
               - images/**
+              - worker/Dockerfile
               - docker-compose*.yml
               - .env.example
               - frontend/Dockerfile
@@ -363,6 +368,7 @@ jobs:
           docker build --check --target migrator frontend
           docker build --check frontend
           docker build --check backup
+          docker build --check worker
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
@@ -428,6 +434,39 @@ jobs:
       - uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
         with:
           args: -color
+
+  # The price worker is its own pnpm project (docs/PRICE-WORKER.md). Types, format, dead code and tests, then the image
+  # with its crontab, because the image is what runs: its tests use the working tree, the image only what it copies.
+  worker:
+    name: Worker checks
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result == 'failure' || needs.changes.outputs.worker == 'true') }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm check
+
+      - name: Build the image and check its schedule
+        run: |
+          docker build -t worker-check .
+          docker run --rm worker-check supercronic -test /app/crontab
+          docker run --rm worker-check node dist/main.js
 
   # The other images are proven by the frontend and backend checks; this one is only built on push otherwise.
   backup-image:
@@ -500,7 +539,7 @@ jobs:
 
   images:
     name: Image (${{ matrix.image }})
-    needs: [target, frontend, backend, image-smoke]
+    needs: [target, frontend, backend, worker, image-smoke]
     runs-on: ubuntu-latest
     # Reads the environment's values without recording a deployment; the deploy job records it.
     environment:
@@ -530,6 +569,9 @@ jobs:
           - image: backup
             context: backup
             target: ""
+          - image: worker
+            context: worker
+            target: runtime
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

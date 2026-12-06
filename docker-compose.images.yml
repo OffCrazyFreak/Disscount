@@ -430,6 +430,34 @@ services:
         ping /fail "$$line"
         exit 0
 
+  # Price worker: imports cijene.dev's daily archives into the prices bucket on its own schedule (docs/PRICE-WORKER.md).
+  # Behind a profile, so a deploy never pulls its image before the owner made the GHCR package public and set PRICES_R2_*.
+  worker:
+    <<: *hardened
+    pids_limit: 128
+    # 547 MiB peak with cache in a local run over two real archives on 2026-12-06 (DuckDB capped at 512 MB).
+    mem_limit: 1g
+    memswap_limit: 1g
+    tmpfs:
+      - /tmp:size=16m
+    image: ghcr.io/offcrazyfreak/pingai-worker:${IMAGE_TAG:?IMAGE_TAG must be set}
+    pull_policy: always
+    restart: unless-stopped
+    profiles: [prices]
+    environment:
+      PRICES_R2_ENDPOINT: ${PRICES_R2_ENDPOINT:-}
+      PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
+      PRICES_R2_ACCESS_KEY_ID: ${PRICES_R2_ACCESS_KEY_ID:-}
+      # Plain variables with a blank default, not Compose secrets: a secret whose variable is missing stops the whole
+      # deploy, and an environment that never set these must keep deploying with the worker off.
+      PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
+      BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
+    # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run.
+    volumes:
+      - prices-work:/work
+    # Only the internet: the worker reads no database yet.
+    networks: [internal]
+
 networks:
   internal:
   dokploy-network:
@@ -439,6 +467,7 @@ volumes:
   pgdata:
   photos-private:
   photos-public:
+  prices-work:
 
 configs:
   # A file, not inline content: Compose copies inline content in after creating the container, which read_only refuses.

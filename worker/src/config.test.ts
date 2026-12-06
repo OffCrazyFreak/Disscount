@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+
+import { loadConfig } from "./config.js";
+
+const storage = {
+  PRICES_R2_ENDPOINT: "https://account.eu.r2.cloudflarestorage.com",
+  PRICES_R2_BUCKET: "pingai-prices",
+  PRICES_R2_ACCESS_KEY_ID: "key",
+  PRICES_R2_SECRET_ACCESS_KEY: "secret",
+};
+
+describe("loadConfig", () => {
+  it("turns storage off when every PRICES_R2_* is blank", () => {
+    expect(loadConfig({ PRICES_R2_BUCKET: "" }).storage).toBeNull();
+  });
+
+  it("reads complete storage settings", () => {
+    expect(loadConfig(storage).storage?.bucket).toBe("pingai-prices");
+  });
+
+  it("refuses partial storage settings instead of running half configured", () => {
+    expect(() => loadConfig({ ...storage, PRICES_R2_ENDPOINT: "" })).toThrow();
+  });
+});
