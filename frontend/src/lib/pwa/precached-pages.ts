@@ -26,6 +26,12 @@ export const STORED_PAGES: IStoredPage[] = [
   { path: WATCHLIST_PAGE_PATH, serves: /^\/watchlist\/?$/ },
 ];
 
+/** Product pages stay server-rendered for search engines, so this page only stands in when they fail to load. */
+export const SAVED_PRODUCT_PAGE: IStoredPage = {
+  path: "/offline/product",
+  serves: /^\/products\/[^/]+\/?$/,
+};
+
 export function storedPageFor(pathname: string): IStoredPage | undefined {
   return STORED_PAGES.find((page) => page.serves.test(pathname));
 }
@@ -35,6 +41,8 @@ export function precachedPageUrls(localePrefix: string): string[] {
   return [
     localePrefix || "/",
     `${localePrefix}${OFFLINE_PAGE_PATH}`,
-    ...STORED_PAGES.map((page) => `${localePrefix}${page.path}`),
+    ...[...STORED_PAGES, SAVED_PRODUCT_PAGE].map(
+      (page) => `${localePrefix}${page.path}`,
+    ),
   ];
 }
