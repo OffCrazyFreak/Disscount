@@ -24,9 +24,13 @@ export async function removeAbandonedDirs(workDir: string, now: Date) {
 
   for (const entry of entries) {
     const path = join(workDir, entry.name);
-    const age = now.getTime() - (await stat(path)).mtimeMs;
+    // Another run may have finished and removed its folder since readdir.
+    const modified = await stat(path).then(
+      (info) => info.mtimeMs,
+      () => null,
+    );
 
-    if (age > ABANDONED_AFTER_MS) {
+    if (modified !== null && now.getTime() - modified > ABANDONED_AFTER_MS) {
       log.warn("removing an abandoned import folder", { folder: entry.name });
       await rm(path, { recursive: true, force: true });
     }
