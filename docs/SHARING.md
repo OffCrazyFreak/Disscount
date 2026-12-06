@@ -141,7 +141,7 @@ Worth knowing before changing any of this:
 | Redaction     | `backend/.../shoppinglist/ShoppingListMapper.java`                   |
 | Optional auth | `backend/.../security/OptionalBearerAuthenticationFilter.java`       |
 | Route matcher | `backend/.../security/UuidScopedRequestMatcher.java`                 |
-| Optimism      | `frontend/src/lib/api/shopping-lists/optimistic-list.ts`             |
+| Change queue  | `frontend/src/lib/offline/list-queue/`                               |
 | Live polling  | `frontend/src/lib/api/shopping-lists/shared-list-polling.ts`         |
 | Cache purge   | `frontend/src/lib/offline/cache/purge.ts`                            |
 | Client access | `frontend/src/features/shopping-lists/utils/shopping-list-access.ts` |
@@ -177,14 +177,14 @@ Worth knowing before changing any of this:
   region: there is no submit button whose disappearance would signal success, and why it
   renders no footer at all (omitting `cancelLabel` is what drops it, since
   `hasFooterContent` keys off labels rather than handlers).
-- **The write guard is a subscription, not a check inside `refetchInterval`.** TanStack Query recomputes the interval function only on a render or a query update. Reading the mutation count inside it would return `false` while a write was pending and then never be asked again after an add that fails, since only its success invalidates the list and nothing re-renders. `useIsMutating({ mutationKey: ["shoppingLists"] })` re-renders when the writes finish, and `setOptions` then reschedules the interval. Every list write key in `offline-mutation-keys.ts` starts with `shoppingLists`; a new one has to as well.
+- **The write guard is a subscription, not a check inside `refetchInterval`.** TanStack Query recomputes the interval function only on a render or a query update, and a sent change triggers neither. `useListHasPendingChanges` subscribes to the list queue and re-renders when the list's last waiting change is sent, and `setOptions` then reschedules the interval.
 - **Private is a level, not an off switch.** One select carries all four values, so turning
   sharing off is picking `Privatno` rather than flipping a control that then reveals a
   second one. The row beside it restates the current level in words, following the shape
   Google Drive uses.
-- **The list mutation must write the cache, not just invalidate it.** `useUpdateShoppingList`
-  patches `byId` and `me` in `onMutate` and writes the response in `onSuccess`
-  (`optimistic-list.ts`). `invalidateQueries` only _starts_ a refetch, so when the modal
+- **The list change must write the cache, not just invalidate it.** The queue applies a
+  rename or a new level to `byId` and `me` as it stores the change, and layers it on every
+  fetch until it is sent. `invalidateQueries` only _starts_ a refetch, so when the modal
   mirrored the pending level in component state and cleared it on settle, the control fell
   back to the pre-save value for a whole round trip and visibly flickered new, old, new.
 
