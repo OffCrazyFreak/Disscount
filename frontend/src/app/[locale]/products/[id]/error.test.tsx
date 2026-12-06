@@ -1,5 +1,5 @@
 import { IsRestoringProvider, QueryClient } from "@tanstack/react-query";
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -52,6 +52,25 @@ describe("ProductRouteError", () => {
 
     expect(screen.getByRole("heading")).toBeInTheDocument();
     expect(screen.queryByText(/saved product/)).not.toBeInTheDocument();
+  });
+
+  it("shows the saved product once the restore finishes after the error", () => {
+    const queryClient = new QueryClient();
+    const view = (isRestoring: boolean) => (
+      <IsRestoringProvider value={isRestoring}>
+        <ProductRouteError error={new Error("down")} retry={vi.fn()} />
+      </IsRestoringProvider>
+    );
+    const { rerender } = renderWithProviders(view(true), { queryClient });
+
+    act(() => {
+      queryClient.setQueryData(CIJENE_QUERY_KEYS.productByEan(EAN), {
+        ean: EAN,
+      });
+    });
+    rerender(view(false));
+
+    expect(screen.getByText(`saved product ${EAN}`)).toBeInTheDocument();
   });
 
   it("waits for the saved data before choosing", () => {

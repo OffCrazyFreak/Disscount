@@ -2,13 +2,13 @@
 
 import { useEffect } from "react";
 import { useParams } from "next/navigation";
-import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
+import { useIsRestoring, useQuery } from "@tanstack/react-query";
 
 import RouteError from "@/app/[locale]/error";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import SavedProductClient from "@/features/products/detail/components/saved-product-client";
 import { handleBoundaryError } from "@/lib/handle-boundary-error";
-import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { productByEanQueryOptions } from "@/lib/cijene-api/query-hooks";
 
 interface IProductRouteErrorProps {
   error: unknown;
@@ -22,9 +22,12 @@ export default function ProductRouteError({
 }: IProductRouteErrorProps) {
   const { id } = useParams<{ id: string }>();
   const isRestoring = useIsRestoring();
-  const hasSavedProduct =
-    useQueryClient().getQueryData(CIJENE_QUERY_KEYS.productByEan(id)) !==
-    undefined;
+  // Disabled, so it only reads this device's copy; a plain cache read would stay stale under the React Compiler.
+  const { data: savedProduct } = useQuery({
+    ...productByEanQueryOptions({ ean: id }),
+    enabled: false,
+  });
+  const hasSavedProduct = savedProduct !== undefined;
   const showsSavedProduct = !isRestoring && hasSavedProduct;
 
   // RouteError reports its own error, so this covers only the saved product view.
