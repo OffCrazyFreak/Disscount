@@ -32,8 +32,10 @@ export function useShoppingListActions(shoppingList: ShoppingList) {
   const locale = useLocale();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
-  const { deleteShoppingListMutation, confirmDelete, handleCopy } =
-    useShoppingListMutations(shoppingList.id, shoppingList);
+  const { isDeleting, confirmDelete, handleCopy } = useShoppingListMutations(
+    shoppingList.id,
+    shoppingList,
+  );
 
   // Returns the promise so a caller unmounting on completion does not tear the mutation down mid-flight.
   async function handleConfirmDelete() {
@@ -97,7 +99,7 @@ export function useShoppingListActions(shoppingList: ShoppingList) {
     isShared,
     isDeleteDialogOpen,
     setIsDeleteDialogOpen,
-    isDeleting: deleteShoppingListMutation.isPending,
+    isDeleting,
     handleConfirmDelete,
     handleEdit,
     handleShare,

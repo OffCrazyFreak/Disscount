@@ -33,8 +33,7 @@ export function useWatchlistItemForm(
   const draftKey = `watchlist.${ean}`;
   const openingWatchType = initialWatchType ?? WatchType.percentage;
 
-  const addMutation = watchlistService.useAddToWatchlist();
-  const removeMutation = watchlistService.useRemoveFromWatchlist();
+  const changes = watchlistService.useWatchlistChanges();
   const { data: existingItems = [], isLoading: isCheckingWatchlist } =
     watchlistService.useGetWatchlistItemsByProductApiId(ean);
 
@@ -103,7 +102,7 @@ export function useWatchlistItemForm(
     );
 
     try {
-      await addMutation.mutateAsync({
+      await changes.saveWatch({
         productApiId: ean,
         watchType: data.watchType,
         thresholdValue: value,
@@ -139,7 +138,7 @@ export function useWatchlistItemForm(
     closeModalUrl();
 
     try {
-      await removeMutation.mutateAsync(target.id);
+      await changes.removeWatch(target.id);
       removeFormDraftField(draftKey, thresholdField(target.watchType));
       toast.success(
         target.watchType === WatchType.percentage
@@ -185,7 +184,5 @@ export function useWatchlistItemForm(
     resetForm,
     onSubmit,
     onRemove,
-    isSaving: addMutation.isPending,
-    isRemoving: removeMutation.isPending,
   };
 }

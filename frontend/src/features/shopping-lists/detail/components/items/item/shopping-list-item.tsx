@@ -21,7 +21,6 @@ interface IShoppingListItemProps {
   item: ShoppingListItemDto;
   onUpdate: (updatedItem: IShoppingListItemUpdate) => void;
   onDelete: () => void;
-  isDeleting: boolean;
   cheapestStore?: string;
   averagePrice?: number;
   storePrices: Record<string, number>;
@@ -38,7 +37,6 @@ export default function ShoppingListItem({
   item,
   onUpdate,
   onDelete,
-  isDeleting,
   cheapestStore,
   averagePrice,
   storePrices,
@@ -78,7 +76,6 @@ export default function ShoppingListItem({
             <RemoveItemButton
               visibilityClassName="relative z-20 sm:hidden"
               onDelete={onDelete}
-              isDeleting={isDeleting}
             />
           )}
         </div>
@@ -131,7 +128,6 @@ export default function ShoppingListItem({
             <RemoveItemButton
               visibilityClassName="relative z-20 hidden sm:flex"
               onDelete={onDelete}
-              isDeleting={isDeleting}
             />
           )}
         </div>

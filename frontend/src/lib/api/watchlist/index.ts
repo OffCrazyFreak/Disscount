@@ -1,22 +1,16 @@
 import {
-  useAddToWatchlist,
   useGetCurrentUserWatchlist,
   useGetWatchlistItemsByProductApiId,
-  useRemoveFromWatchlist,
+  useWatchlistChanges,
 } from "@/lib/api/watchlist/hooks";
-import {
-  addToWatchlist,
-  removeFromWatchlist,
-} from "@/lib/api/watchlist/queries";
+import { putWatchlistItem } from "@/lib/api/watchlist/queries";
 
-export { addToWatchlist, removeFromWatchlist };
+export { putWatchlistItem };
 
 const watchlistService = {
-  removeFromWatchlist,
-  useAddToWatchlist,
   useGetCurrentUserWatchlist,
   useGetWatchlistItemsByProductApiId,
-  useRemoveFromWatchlist,
+  useWatchlistChanges,
 };
 
 export default watchlistService;

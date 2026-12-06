@@ -39,7 +39,6 @@ export default function AddPlainItemModal({
     restored,
     resetForm,
     onSubmit,
-    isSubmitting,
   } = useAddPlainItemForm(open, itemName);
   const { isValid, isDirty, errors } = useFormState({ control: form.control });
   const [isNameTouched, setNameTouched] = useState(false);
@@ -67,7 +66,6 @@ export default function AddPlainItemModal({
       formId={FORM_ID}
       submitLabel={t("addToList.submit")}
       submitIcon={ListPlus}
-      submitLoading={isSubmitting}
       submitIncomplete={isNameMissing || !isValid}
       cancelLabel={t("addToList.cancel")}
       resetLabel={t("addToList.reset")}

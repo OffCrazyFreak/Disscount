@@ -5,13 +5,10 @@ import { isLimitReached } from "@/lib/limits/limit-reached";
 
 // So a caller can hand in a stable wrapper that always reads the current language.
 export type OfflineToastTranslator = (
-  key:
-    | "offline.writeFailed"
-    | "offline.writeFailedLostAccess"
-    | "offline.retiredWriteDropped",
+  key: "offline.writeFailed" | "offline.writeFailedLostAccess",
 ) => string;
 
-/** Also call from a hook's own onError, which replaces this default rather than running beside it. */
+/** One message for a refused list or watchlist change; a 403 means the list owner took access away. */
 export function listWriteFailed(error: Error, t: OfflineToastTranslator) {
   // The limit dialog explains that one.
   if (isLimitReached(error)) return;
@@ -20,17 +17,5 @@ export function listWriteFailed(error: Error, t: OfflineToastTranslator) {
 
   toast.error(
     lostAccess ? t("offline.writeFailedLostAccess") : t("offline.writeFailed"),
-  );
-}
-
-/** A replayed delete 404s when the item is already gone, which is the desired end state. */
-export function deleteWriteFailed(error: Error, t: OfflineToastTranslator) {
-  const status = parseProblem(error)?.status;
-  if (status === 404) return;
-
-  toast.error(
-    status === 403
-      ? t("offline.writeFailedLostAccess")
-      : t("offline.writeFailed"),
   );
 }

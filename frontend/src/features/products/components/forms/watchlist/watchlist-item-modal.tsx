@@ -96,8 +96,6 @@ export default function WatchlistItemModal({
     resetForm,
     onSubmit,
     onRemove,
-    isSaving,
-    isRemoving,
   } = useWatchlistItemForm(open, ean, avgPrice, toWatchType(watchType));
   const { errors } = useFormState({ control: form.control });
 
@@ -133,7 +131,6 @@ export default function WatchlistItemModal({
       }
       // EyePen so editing an existing alert is marked the same way here as on the product row that opened this.
       submitIcon={existingItemForType ? EyePen : Eye}
-      submitLoading={isSaving}
       submitDisabled={
         isCheckingWatchlist || !product || (isFormValid && !hasSavableChange)
       }
@@ -162,7 +159,6 @@ export default function WatchlistItemModal({
                   <RemoveIconButton
                     label={t("watchlistModal.removeFromWatchlist")}
                     onClick={onRemove}
-                    loading={isRemoving}
                     disabled={isCheckingWatchlist}
                   />
                 ) : undefined

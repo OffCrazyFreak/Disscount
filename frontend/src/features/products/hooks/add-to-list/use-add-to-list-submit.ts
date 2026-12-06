@@ -13,7 +13,6 @@ import type {
 } from "@/features/products/typings/add-to-list";
 import { buildShoppingListItemRequest } from "@/features/products/utils/shopping-list-item-request";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
-import { mergesIntoExisting } from "@/lib/api/shopping-lists/item-merge";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 
@@ -44,32 +43,15 @@ export function useAddToListSubmit({
 }: IUseAddToListSubmitProps) {
   const t = useTranslations("products");
   const router = useRouter();
-  const createShoppingListMutation =
-    shoppingListService.useCreateShoppingList();
-  const addItemMutation = shoppingListService.useAddItemToShoppingList();
-
-  function targetFromList(list: ShoppingListDto) {
-    return {
-      id: list.id,
-      name: list.title,
-      // Compared against the values on the wire: buildShoppingListItemRequest sends `name ?? ""`.
-      isQuantityIncrease: mergesIntoExisting(list.items, {
-        ean: product?.ean,
-        name: product?.name ?? "",
-      }),
-    };
-  }
+  const changes = shoppingListService.useListChanges();
 
   async function resolveTargetList(data: AddToListFormData) {
     if (data.shoppingListId !== "new") {
       const selected = lists.find((list) => list.id === data.shoppingListId);
-      return selected
-        ? targetFromList(selected)
-        : {
-            id: data.shoppingListId,
-            name: t("addToList.toast.fallbackListName"),
-            isQuantityIncrease: false,
-          };
+      return {
+        id: data.shoppingListId,
+        name: selected?.title ?? t("addToList.toast.fallbackListName"),
+      };
     }
 
     const title = data.customListTitle.trim();
@@ -77,12 +59,13 @@ export function useAddToListSubmit({
     // A legacy draft can restore "new" with no title; refuse rather than file it on an unchosen list.
     if (!title) return null;
 
-    const created = await createShoppingListMutation.mutateAsync({ title });
+    // The list is queued first, so its item is sent after it even offline.
+    const listId = await changes.createList({ title });
 
     // Recorded before the add, so a retry after failure cannot create another empty list.
-    onListCreated(created.id);
+    onListCreated(listId);
 
-    return { id: created.id, name: title, isQuantityIncrease: false };
+    return { id: listId, name: title };
   }
 
   // Optimistic close: the modal closes immediately and reopens only on failure.
@@ -99,15 +82,15 @@ export function useAddToListSubmit({
         return;
       }
 
-      await addItemMutation.mutateAsync({
-        listId: target.id,
-        data: buildShoppingListItemRequest(product, data, pricing),
-      });
+      const { merged } = await changes.addItem(
+        target.id,
+        buildShoppingListItemRequest(product, data, pricing),
+      );
 
       clearDraft();
       resetForm();
       toast.success(
-        target.isQuantityIncrease
+        merged
           ? t("addToList.toast.quantityIncreased", { name: target.name })
           : t("addToList.toast.added", { name: target.name }),
         {
@@ -127,9 +110,5 @@ export function useAddToListSubmit({
     }
   }
 
-  return {
-    onSubmit,
-    isSubmitting:
-      createShoppingListMutation.isPending || addItemMutation.isPending,
-  };
+  return { onSubmit };
 }

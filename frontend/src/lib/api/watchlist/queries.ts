@@ -5,10 +5,12 @@ import {
   type WatchlistItemDto,
 } from "@/lib/api/types";
 
-export async function addToWatchlist(
+/** May answer another id when the product and type are already watched; the caller takes that id over. */
+export async function putWatchlistItem(
+  id: string,
   data: WatchlistItemRequest,
 ): Promise<WatchlistItemDto> {
-  const response = await apiClient.post<unknown>("/api/watchlist", data);
+  const response = await apiClient.put<unknown>(`/api/watchlist/${id}`, data);
   return watchlistItemDtoSchema.parse(response.data);
 }
 

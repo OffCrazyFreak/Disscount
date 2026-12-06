@@ -330,11 +330,7 @@ describe("writes made offline", () => {
   function offlineClient() {
     onlineManager.setOnline(false);
     const client = new QueryClient(createQueryClientConfig());
-    registerOfflineMutationDefaults(
-      client,
-      (key) => key,
-      (key) => key,
-    );
+    registerOfflineMutationDefaults(client, (key) => key);
     return client;
   }
 
@@ -352,10 +348,10 @@ describe("writes made offline", () => {
   it("still wait for the network when they are on the allowlist", async () => {
     const client = offlineClient();
     const write = client.getMutationCache().build(client, {
-      mutationKey: OFFLINE_MUTATION_KEYS.watchlistRemove,
+      mutationKey: OFFLINE_MUTATION_KEYS.digitalCardDelete,
     });
 
-    void write.execute("watchlist-item-id");
+    void write.execute("card-id");
 
     await vi.waitFor(() => expect(write.state.isPaused).toBe(true));
   });

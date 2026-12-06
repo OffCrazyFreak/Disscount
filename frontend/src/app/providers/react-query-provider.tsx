@@ -20,20 +20,25 @@ import {
 } from "@/lib/offline/card-photos/card-photo-outbox";
 import type { CardToastTranslator } from "@/lib/offline/writes/card-write-failed";
 import { dropExpiredWrites } from "@/lib/offline/writes/drop-expired-writes";
-import type { OfflineToastTranslator } from "@/lib/offline/writes/list-write-failed";
 import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
+import {
+  bindListQueue,
+  sendQueuedChanges,
+} from "@/lib/offline/list-queue/queue-sender";
+import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
+import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
 import { clientEnv } from "@/lib/env";
 
 // Photos go after paused card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
-  t: OfflineToastTranslator,
   tCards: CardToastTranslator & PhotoToastTranslator,
 ) {
-  dropExpiredWrites(queryClient, t, tCards);
+  dropExpiredWrites(queryClient, tCards);
   void queryClient
     .resumePausedMutations()
     .then(() => replayCardPhotoOutbox(queryClient, tCards));
+  void sendQueuedChanges();
 }
 
 interface IReactQueryProviderWrapperProps {
@@ -56,14 +61,16 @@ export default function ReactQueryProviderWrapper({
     // Cards and the snapshot stay however long the app runs without visiting the wallet, restored ones too.
     client.setQueryDefaults(DIGITAL_CARD_QUERY_KEYS.all, { gcTime: Infinity });
 
-    registerOfflineMutationDefaults(client, t, tCards);
+    registerOfflineMutationDefaults(client, tCards);
+    bindListQueue(client, t);
 
     return client;
   });
 
   // A language switch keeps this provider mounted, so re-register the defaults to give replay toasts the new language.
   useEffect(() => {
-    registerOfflineMutationDefaults(queryClient, t, tCards);
+    registerOfflineMutationDefaults(queryClient, tCards);
+    bindListQueue(queryClient, t);
   }, [queryClient, t, tCards]);
 
   useEffect(() => {
@@ -75,18 +82,31 @@ export default function ReactQueryProviderWrapper({
     bindLastUsedQueryClient(queryClient);
 
     function replayWrites() {
-      replayQueuedWrites(queryClient, t, tCards);
+      replayQueuedWrites(queryClient, tCards);
+    }
+
+    // iOS has no background sync, so a return to the app is the next chance to send.
+    function sendOnReturn() {
+      if (document.visibilityState !== "visible") return;
+      void refreshQueuedChanges().then(sendQueuedChanges);
     }
 
     window.addEventListener("online", replayWrites);
-    return () => window.removeEventListener("online", replayWrites);
-  }, [queryClient, t, tCards]);
+    document.addEventListener("visibilitychange", sendOnReturn);
+    return () => {
+      window.removeEventListener("online", replayWrites);
+      document.removeEventListener("visibilitychange", sendOnReturn);
+    };
+  }, [queryClient, tCards]);
 
   return (
     <PersistQueryClientProvider
       client={queryClient}
       persistOptions={persistOptions}
-      onSuccess={() => replayQueuedWrites(queryClient, t, tCards)}
+      onSuccess={() => {
+        void layerQueueOnCache(queryClient);
+        replayQueuedWrites(queryClient, tCards);
+      }}
       onError={() => {
         // A half-applied restore could show some saved data and not the rest, so start from nothing.
         queryClient.clear();

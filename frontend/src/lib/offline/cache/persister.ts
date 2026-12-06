@@ -25,8 +25,8 @@ import { shouldPersistMutation } from "@/lib/offline/writes/offline-mutation-key
 
 const IDB_CACHE_KEY = "pingai-react-query-cache";
 
-// Bumping discards queued writes under every key, so prefer tombstones in offline-mutations.ts.
-const CACHE_BUSTER = "3";
+// Bumping discards queued card writes too; 4 drops list changes the old code queued without device ids.
+const CACHE_BUSTER = "4";
 
 // Key resolved per call, so an identity change takes effect without rebuilding this.
 const indexedDbStorage = {

@@ -19,6 +19,30 @@ vi.mock("@/lib/modal/modal-navigation", () => ({
 vi.mock("@/context/user-context", () => ({ useUser: () => ({ user: {} }) }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+// The server's refusals now show on the row later, so only a device that cannot store the add reopens the modal.
+const storage = vi.hoisted(() => ({
+  refuses: (_change: { kind: string }): boolean => false,
+}));
+vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("@/lib/offline/list-queue/queue-store")
+    >();
+  return {
+    ...actual,
+    writeQueuedChange: async (
+      ...args: Parameters<typeof actual.writeQueuedChange>
+    ) => {
+      if (storage.refuses(args[0].change)) throw new Error("QuotaExceeded");
+      return actual.writeQueuedChange(...args);
+    },
+  };
+});
+
+function refuseToStoreItemAdds() {
+  storage.refuses = (change) => change.kind === "itemPut";
+}
+
 function list(id: string, title: string, updatedAt: string) {
   return {
     id,
@@ -45,13 +69,14 @@ describe("AddPlainItemModal", () => {
     openModalUrl.mockClear();
     closeModalUrl.mockReset();
     localStorage.clear();
+    storage.refuses = () => false;
     // jsdom has no scrollIntoView; cmdk calls it on the highlighted list option.
     Element.prototype.scrollIntoView ??= vi.fn();
   });
 
   it("reopens a failed add with the list and amount the user chose", async () => {
     const user = userEvent.setup();
-    const added: unknown[] = [];
+    refuseToStoreItemAdds();
     server.use(
       http.get("*/api/shopping-lists/me", () =>
         HttpResponse.json([newest, older]),
@@ -59,13 +84,6 @@ describe("AddPlainItemModal", () => {
       http.get("*/api/shopping-lists/:id", ({ params }) =>
         HttpResponse.json(params.id === older.id ? older : newest),
       ),
-      http.post("*/api/shopping-lists/:id/items", async ({ request }) => {
-        added.push(await request.json());
-        return HttpResponse.json(
-          { status: 500, detail: "Nešto je pošlo po zlu." },
-          { status: 500 },
-        );
-      }),
     );
 
     const first = renderWithProviders(
@@ -87,7 +105,6 @@ describe("AddPlainItemModal", () => {
       }),
     );
     expect(closeModalUrl).toHaveBeenCalled();
-    expect(added).toEqual([{ name: "Staklenke", amount: 2, isChecked: false }]);
     first.unmount();
 
     renderWithProviders(<AddPlainItemModal open itemName="Staklenke" />);
@@ -134,28 +151,34 @@ describe("AddPlainItemModal", () => {
 
   it("retries a failed add into the list it already created", async () => {
     const user = userEvent.setup();
+    refuseToStoreItemAdds();
     // Older than the others, so only the restored draft can select it on reopen.
-    const created = list("list-c", "Za vikend", "2026-09-01T10:00:00");
-    const createdLists: unknown[] = [];
+    const created: ReturnType<typeof list>[] = [];
     const addedTo: string[] = [];
+    const findList = (id: unknown) =>
+      [...created, newest, older].find((entry) => entry.id === id);
     server.use(
       http.get("*/api/shopping-lists/me", () =>
-        HttpResponse.json(
-          createdLists.length > 0 ? [created, newest, older] : [newest, older],
-        ),
+        HttpResponse.json([...created, newest, older]),
       ),
-      http.get("*/api/shopping-lists/:id", ({ params }) =>
-        HttpResponse.json(
-          [created, newest, older].find((entry) => entry.id === params.id),
-        ),
-      ),
-      http.post("*/api/shopping-lists", async ({ request }) => {
-        createdLists.push(await request.json());
-        return HttpResponse.json(created);
+      http.get("*/api/shopping-lists/:id", ({ params }) => {
+        const found = findList(params.id);
+        return found
+          ? HttpResponse.json(found)
+          : HttpResponse.json({ status: 404 }, { status: 404 });
       }),
-      http.post("*/api/shopping-lists/:id/items", ({ params }) => {
+      http.put("*/api/shopping-lists/:id", ({ params }) => {
+        const made = list(
+          String(params.id),
+          "Za vikend",
+          "2026-09-01T10:00:00",
+        );
+        created.push(made);
+        return HttpResponse.json(made);
+      }),
+      http.put("*/api/shopping-lists/:id/items/:itemId", ({ params }) => {
         addedTo.push(String(params.id));
-        return HttpResponse.json({ status: 500 }, { status: 500 });
+        return HttpResponse.json({ status: 422 }, { status: 422 });
       }),
     );
 
@@ -174,6 +197,7 @@ describe("AddPlainItemModal", () => {
     await user.click(await screen.findByRole("option", { name: /Za vikend/ }));
     await user.click(screen.getByRole("button", { name: "Dodaj" }));
     await waitFor(() => expect(openModalUrl).toHaveBeenCalled());
+    await waitFor(() => expect(created).toHaveLength(1));
     first.unmount();
 
     renderWithProviders(<AddPlainItemModal open itemName="Staklenke" />);
@@ -181,10 +205,11 @@ describe("AddPlainItemModal", () => {
       name: "Popis za kupnju",
     });
     await waitFor(() => expect(reopened).toHaveTextContent("Za vikend"));
+    storage.refuses = () => false;
     await user.click(screen.getByRole("button", { name: "Dodaj" }));
 
-    await waitFor(() => expect(addedTo).toEqual(["list-c", "list-c"]));
-    expect(createdLists).toHaveLength(1);
+    await waitFor(() => expect(addedTo).toEqual([created[0]?.id]));
+    expect(created).toHaveLength(1);
   });
   it("reopens an edited name with its own choices, not an older draft for it", async () => {
     const user = userEvent.setup();
@@ -195,10 +220,8 @@ describe("AddPlainItemModal", () => {
       http.get("*/api/shopping-lists/:id", ({ params }) =>
         HttpResponse.json(params.id === older.id ? older : newest),
       ),
-      http.post("*/api/shopping-lists/:id/items", () =>
-        HttpResponse.json({ status: 500 }, { status: 500 }),
-      ),
     );
+    refuseToStoreItemAdds();
 
     const cancelled = renderWithProviders(
       <AddPlainItemModal open itemName="Kruh" />,
@@ -243,10 +266,8 @@ describe("AddPlainItemModal", () => {
       http.get("*/api/shopping-lists/:id", ({ params }) =>
         HttpResponse.json(params.id === older.id ? older : newest),
       ),
-      http.post("*/api/shopping-lists/:id/items", () =>
-        HttpResponse.json({ status: 500 }, { status: 500 }),
-      ),
     );
+    refuseToStoreItemAdds();
 
     const edited = renderWithProviders(
       <AddPlainItemModal open itemName="Kruh integralni" />,

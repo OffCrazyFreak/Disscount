@@ -25,10 +25,7 @@ import {
 } from "@/features/products/typings/add-to-list";
 import { useSelectedShoppingList } from "@/features/products/hooks/add-to-list/use-selected-shopping-list";
 import { MAX_SHOPPING_LIST_ITEM_NAME_LENGTH } from "@/constants/shopping-list";
-import {
-  mergesIntoExisting,
-  nameKey,
-} from "@/lib/api/shopping-lists/item-merge";
+import { nameKey } from "@/lib/api/shopping-lists/item-merge";
 
 const EMPTY_FORM_VALUES: AddToListFormData = {
   shoppingListId: "",
@@ -79,8 +76,7 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
   });
   // Same gate: restoring the draft resets the form, which would wipe an error shown earlier.
   useModalError(isFormReady, draftKey, form);
-  const createListMutation = shoppingListService.useCreateShoppingList();
-  const addItemMutation = shoppingListService.useAddItemToShoppingList();
+  const changes = shoppingListService.useListChanges();
 
   function resetForm() {
     clearDraft();
@@ -103,13 +99,13 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
   async function resolveListId(data: AddToListFormData, itemName: string) {
     if (data.shoppingListId !== "new") return data.shoppingListId;
 
-    const created = await createListMutation.mutateAsync({
+    const listId = await changes.createList({
       title: data.customListTitle.trim(),
     });
     // A failed item add retries into this list instead of creating another one.
-    form.setValue("shoppingListId", created.id, { shouldDirty: true });
+    form.setValue("shoppingListId", listId, { shouldDirty: true });
     saveDraftFor(itemName);
-    return created.id;
+    return listId;
   }
 
   async function onSubmit(data: AddToListFormData) {
@@ -121,9 +117,6 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
       data.shoppingListId === "new"
         ? data.customListTitle.trim()
         : (existingList?.title ?? t("addToList.toast.fallbackListName"));
-    const isQuantityIncrease =
-      data.shoppingListId !== "new" &&
-      mergesIntoExisting(existingList?.items, { name: itemName });
 
     // Optimistic close because an offline add pauses; drafted first so a failure reopens intact.
     saveDraftFor(itemName);
@@ -131,19 +124,16 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
 
     try {
       const listId = await resolveListId(data, itemName);
-      await addItemMutation.mutateAsync({
-        listId,
-        data: {
-          name: itemName,
-          amount: Number.parseInt(data.amount, 10),
-          isChecked: false,
-        },
+      const { merged } = await changes.addItem(listId, {
+        name: itemName,
+        amount: Number.parseInt(data.amount, 10),
+        isChecked: false,
       });
 
       clearDraft();
       removeFormDraft(draftKeyFor(itemName));
       toast.success(
-        isQuantityIncrease
+        merged
           ? t("addPlainItem.toast.quantityIncreased", { name: listTitle })
           : t("addPlainItem.toast.added", { name: listTitle }),
         {
@@ -175,6 +165,5 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
     restored,
     resetForm,
     onSubmit,
-    isSubmitting: createListMutation.isPending || addItemMutation.isPending,
   };
 }

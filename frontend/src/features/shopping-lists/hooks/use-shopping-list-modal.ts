@@ -1,4 +1,4 @@
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { onlineManager } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -8,7 +8,6 @@ import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraft } from "@/utils/browser/local-storage";
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 
 interface IUseShoppingListModalProps {
   shoppingList?: ShoppingListDto | null;
@@ -20,33 +19,28 @@ export function useShoppingListModal({
   draftKey,
 }: IUseShoppingListModalProps) {
   const t = useTranslations("shoppingLists");
-  const queryClient = useQueryClient();
 
-  const createMutation = shoppingListService.useCreateShoppingList();
-  const updateMutation = shoppingListService.useUpdateShoppingList();
+  const changes = shoppingListService.useListChanges();
 
   // Optimistic close: the modal closes immediately and reopens only on failure.
   async function onSubmit(data: ShoppingListRequest) {
     closeModalUrl();
 
-    // A paused mutation resolves only on reconnect, so say so now.
+    // The change is sent when the signal is back, so say so now.
     if (!onlineManager.isOnline()) {
       toast.info(t("listModal.offlineToast"));
     }
 
     try {
       if (shoppingList) {
-        await updateMutation.mutateAsync({ id: shoppingList.id, data });
+        await changes.updateList(shoppingList.id, data);
         toast.success(t("listModal.updatedToast"));
       } else {
-        await createMutation.mutateAsync(data);
+        await changes.createList(data);
         toast.success(t("listModal.createdToast"));
       }
 
       removeFormDraft(draftKey);
-      await queryClient.invalidateQueries({
-        queryKey: SHOPPING_LIST_QUERY_KEYS.all,
-      });
     } catch (error) {
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
@@ -60,8 +54,5 @@ export function useShoppingListModal({
     }
   }
 
-  return {
-    onSubmit,
-    isLoading: createMutation.isPending || updateMutation.isPending,
-  };
+  return { onSubmit };
 }

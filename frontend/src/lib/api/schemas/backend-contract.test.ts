@@ -38,6 +38,7 @@ import {
   shoppingListCopyRequestSchema,
   shoppingListDtoSchema,
   shoppingListItemDtoSchema,
+  shoppingListItemPatchRequestSchema,
   shoppingListItemRequestSchema,
   shoppingListRequestSchema,
   storeNameSuggestionDtoSchema,
@@ -88,6 +89,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   ShoppingListCopyRequest: shoppingListCopyRequestSchema,
   ShoppingListDto: shoppingListDtoSchema,
   ShoppingListItemDto: shoppingListItemDtoSchema,
+  ShoppingListItemPatchRequest: shoppingListItemPatchRequestSchema,
   ShoppingListItemRequest: shoppingListItemRequestSchema,
   ShoppingListRequest: shoppingListRequestSchema,
   StoreNameSuggestionDto: storeNameSuggestionDtoSchema,
@@ -108,7 +110,6 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
   "SetMainRequest",
-  "ShoppingListItemPatchRequest",
   "UpdateAccountTypeRequest",
 ];
 

@@ -5,6 +5,7 @@ import {
   type ShoppingListCopyRequest,
   type ShoppingListRequest,
   type ShoppingListDto,
+  type ShoppingListItemPatchRequest,
   type ShoppingListItemRequest,
   type ShoppingListItemDto,
 } from "@/lib/api/types";
@@ -30,6 +31,7 @@ export async function getShoppingListById(
   return shoppingListDtoSchema.parse(response.data);
 }
 
+/** Creates the list under a device-made id, or updates it, so a resend lands once. */
 export async function updateShoppingList(
   id: string,
   data: ShoppingListRequest,
@@ -56,12 +58,26 @@ export async function addItemToShoppingList(
   return shoppingListItemDtoSchema.parse(response.data);
 }
 
+/** Creates the item under a device-made id with the amount as sent, or replaces it. */
 export async function updateShoppingListItem(
   listId: string,
   itemId: string,
   data: ShoppingListItemRequest,
 ): Promise<ShoppingListItemDto> {
   const response = await apiClient.put<unknown>(
+    `/api/shopping-lists/${listId}/items/${itemId}`,
+    data,
+  );
+  return shoppingListItemDtoSchema.parse(response.data);
+}
+
+/** Sends only the changed fields, so a tick cannot undo someone else's rename. */
+export async function patchShoppingListItem(
+  listId: string,
+  itemId: string,
+  data: ShoppingListItemPatchRequest,
+): Promise<ShoppingListItemDto> {
+  const response = await apiClient.patch<unknown>(
     `/api/shopping-lists/${listId}/items/${itemId}`,
     data,
   );
