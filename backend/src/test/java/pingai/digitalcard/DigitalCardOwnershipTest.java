@@ -69,6 +69,15 @@ class DigitalCardOwnershipTest extends FullStackTest {
     }
 
     @Test
+    void aRepeatDeleteOfYourOwnCardAnswers204AndAStrangerStillGets404() throws Exception {
+        mvc.perform(delete("/api/digital-cards/{id}", cardId).with(as(owner))).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/digital-cards/{id}", cardId).with(as(owner))).andExpect(status().isNoContent());
+
+        mvc.perform(delete("/api/digital-cards/{id}", cardId).with(as(stranger))).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/digital-cards/{id}", UUID.randomUUID()).with(as(owner))).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aStrangersUsedStampIsAcceptedButTouchesNothing() throws Exception {
         mvc.perform(post("/api/digital-cards/used").with(as(stranger)).contentType(MediaType.APPLICATION_JSON)
                         .content("[{\"id\":\"" + cardId + "\",\"usedAt\":\"2026-03-01T10:15:30Z\"}]"))

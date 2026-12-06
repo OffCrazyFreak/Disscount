@@ -31,15 +31,25 @@ class ShoppingListItemController {
         return ResponseEntity.ok(created);
     }
 
-    @Operation(summary = "Update shopping list item")
+    @Operation(summary = "Create or update a shopping list item (idempotent, client supplied id); "
+            + "only the owner creates, and a create keeps the amount as sent with no merge by name")
     @PutMapping("/{itemId}")
-    public ResponseEntity<ShoppingListItemDto> updateShoppingListItem(
+    public ResponseEntity<ShoppingListItemDto> saveShoppingListItem(
             @CurrentUser(required = false) UUID callerId,
             @PathVariable UUID listId,
             @PathVariable UUID itemId,
             @Valid @RequestBody ShoppingListItemRequest request) {
-        ShoppingListItemDto updated = shoppingListItemService.updateShoppingListItem(listId, itemId, callerId, request);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(shoppingListItemService.saveShoppingListItem(listId, itemId, callerId, request));
+    }
+
+    @Operation(summary = "Change only the fields sent on a shopping list item; an explicit null clears a nullable field")
+    @PatchMapping("/{itemId}")
+    public ResponseEntity<ShoppingListItemDto> patchShoppingListItem(
+            @CurrentUser(required = false) UUID callerId,
+            @PathVariable UUID listId,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody ShoppingListItemPatchRequest patch) {
+        return ResponseEntity.ok(shoppingListItemService.patchShoppingListItem(listId, itemId, callerId, patch));
     }
 
     @Operation(summary = "Delete shopping list item")

@@ -3,6 +3,7 @@ package pingai.shoppinglist.item;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
@@ -13,7 +14,9 @@ import pingai.shoppinglist.ShoppingList;
 
 import java.math.BigDecimal;
 
+/** Dynamic updates, so two field-level PATCHes racing on one item each write only their own columns. */
 @Entity
+@DynamicUpdate
 @SQLRestriction("deleted_at is null")
 @Table(name = "shopping_list_item")
 @Getter
@@ -23,9 +26,10 @@ import java.math.BigDecimal;
 @Builder
 public class ShoppingListItem {
 
+    // Kept as the device sent it, so an offline create and its replays land on one row; old apps get a random one.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "shopping_list_id", nullable = false)

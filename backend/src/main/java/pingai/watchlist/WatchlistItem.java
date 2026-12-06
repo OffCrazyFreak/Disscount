@@ -19,9 +19,10 @@ import java.util.UUID;
 @Builder
 class WatchlistItem {
 
+    // Kept as the device sent it, so an offline create and its replays land on one row; old apps get a random one.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;

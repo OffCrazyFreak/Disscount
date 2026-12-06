@@ -31,6 +31,17 @@ public interface ShoppingListRepository extends JpaRepository<ShoppingList, UUID
     @Query("SELECT new pingai.shoppinglist.ListSharing(sl.ownerId, sl.linkAccess) FROM ShoppingList sl WHERE sl.id = :id")
     Optional<ListSharing> findSharingById(UUID id);
 
+    // Native from here on: @SQLRestriction hides deleted lists from JPQL.
+
+    /** Deleted lists keep their id, so a replayed create answers 404 instead of reviving one. */
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.shopping_list WHERE id = :id", nativeQuery = true)
+    boolean existsIncludingDeletedById(UUID id);
+
+    /** A repeat delete of the caller's own list finds it here and answers 204. */
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.shopping_list WHERE id = :id AND owner_id = :ownerId "
+            + "AND deleted_at IS NOT NULL", nativeQuery = true)
+    boolean isDeletedByOwner(UUID id, UUID ownerId);
+
     /** Native, so lists the owner deleted lose their link too; @SQLRestriction hides them from JPQL. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "UPDATE app.shopping_list SET link_access = NULL WHERE owner_id = :ownerId AND link_access IS NOT NULL",

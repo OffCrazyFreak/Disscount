@@ -26,9 +26,10 @@ import pingai.shoppinglist.item.ShoppingListItem;
 @Builder
 public class ShoppingList {
 
+    // Kept as the device sent it, so an offline create and its replays land on one row; old apps get a random one.
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @Builder.Default
+    private UUID id = UUID.randomUUID();
 
     @Column(name = "owner_id", nullable = false)
     private UUID ownerId;
