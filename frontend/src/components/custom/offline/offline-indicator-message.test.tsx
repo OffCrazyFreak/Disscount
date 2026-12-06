@@ -40,6 +40,21 @@ describe("OfflineIndicator", () => {
     );
   });
 
+  it("turns today into yesterday at midnight while the bar stays up", () => {
+    // 23:59:30 in Zagreb.
+    vi.useFakeTimers({ now: new Date("2026-12-06T22:59:30Z") });
+    onlineManager.setOnline(false);
+
+    renderWithProviders(<OfflineIndicator />, {
+      queryClient: clientWithSavedLists(Date.parse("2026-12-06T22:00:00Z")),
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("danas u 23:00");
+
+    act(() => vi.advanceTimersByTime(60_000));
+
+    expect(screen.getByRole("status")).toHaveTextContent("jučer u 23:00");
+  });
+
   it("puts waiting changes before the saved time", () => {
     pending.count = 2;
     onlineManager.setOnline(false);

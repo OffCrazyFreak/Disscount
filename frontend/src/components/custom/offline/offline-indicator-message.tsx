@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useIsMutating } from "@tanstack/react-query";
 
+import { useCurrentMinute } from "@/hooks/runtime/use-current-minute";
 import { useNewestSavedDataAt } from "@/hooks/runtime/use-newest-saved-data-at";
 import { isOfflineMutationKey } from "@/lib/offline/writes/offline-mutation-keys";
 import { relativeDayOf } from "@/utils/format/date";
@@ -11,6 +12,8 @@ import { relativeDayOf } from "@/utils/format/date";
 export default function OfflineIndicatorMessage() {
   const t = useTranslations("common");
   const savedAt = useNewestSavedDataAt();
+  // Ticks while the bar is up, so "today" turns into "yesterday" at midnight.
+  const now = useCurrentMinute();
   const pendingWrites = useIsMutating({
     predicate: (mutation) => isOfflineMutationKey(mutation.options.mutationKey),
   });
@@ -22,7 +25,7 @@ export default function OfflineIndicatorMessage() {
   if (savedAt === 0) return t("offline.indicator");
 
   return t("offline.indicatorSavedAt", {
-    day: relativeDayOf(savedAt),
+    day: relativeDayOf(savedAt, now ?? new Date()),
     savedAt: new Date(savedAt),
   });
 }

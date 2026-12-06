@@ -26,6 +26,26 @@ describe("SavedLocaleRedirect", () => {
     expect(replace).toHaveBeenCalledWith("/", { locale: "en" });
   });
 
+  it("keeps the query that opens a modal", () => {
+    saveLocale("en");
+    window.history.replaceState(null, "", "/?modal=email-changed");
+
+    renderWithProviders(<SavedLocaleRedirect />);
+
+    window.history.replaceState(null, "", "/");
+    expect(replace).toHaveBeenCalledWith("/?modal=email-changed", {
+      locale: "en",
+    });
+  });
+
+  it("ignores a cookie with broken encoding", () => {
+    saveLocale("%E0");
+
+    renderWithProviders(<SavedLocaleRedirect />);
+
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Croatian is saved", "hr", "hr"],
     ["the page is already in another language", "en", "de"],
