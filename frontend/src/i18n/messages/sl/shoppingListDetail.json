@@ -38,7 +38,9 @@
     "exploreProducts": "Razišči izdelke",
     "loadFailedTitle": "Seznama ni mogoče naložiti",
     "loadFailedDescription": "Preveri internetno povezavo in poskusi znova.",
-    "retry": "Poskusi znova"
+    "retry": "Poskusi znova",
+    "notSavedOffline": "Ta seznam še ni shranjen za uporabo brez povezave. Odpri ga enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
+    "openSavedLists": "Odpri shranjene sezname"
   },
   "info": {
     "created": "Ustvarjeno:",

@@ -6,8 +6,10 @@ import { LOCALE_COOKIE, LOCALES } from "@/i18n/locales";
 
 const ORIGIN = "https://pingai.eu";
 
-function run(path: string, cookie?: string) {
-  const headers = cookie ? { cookie } : undefined;
+function run(path: string, cookie?: string, fetchMode?: string) {
+  const headers = new Headers();
+  if (cookie) headers.set("cookie", cookie);
+  if (fetchMode) headers.set("sec-fetch-mode", fetchMode);
 
   return proxy(new NextRequest(new URL(path, ORIGIN), { headers }));
 }
@@ -92,6 +94,18 @@ describe("proxy saved locale", () => {
     ["no cookie", undefined],
   ])("keeps the bare root in place for %s", (_, cookie) => {
     const response = run("/", cookie);
+
+    expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("redirects a browser navigation to the bare root", () => {
+    const response = run("/", `${LOCALE_COOKIE}=en`, "navigate");
+
+    expect(response.status).toBe(307);
+  });
+
+  it("serves the bare root in Croatian to the service worker's precache fetch", () => {
+    const response = run("/", `${LOCALE_COOKIE}=en`, "cors");
 
     expect(response.headers.get("location")).toBeNull();
   });

@@ -41,6 +41,9 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/shopping-lists",
 }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // The page's own sections have their own data needs; this file covers the login gate.
 vi.mock("@/components/custom/search/search-bar", () => ({
@@ -70,7 +73,7 @@ vi.mock("@/features/shopping-lists/components/shopping-lists-results", () => ({
 
 describe("ShoppingListsClient offline", () => {
   it("shows the saved lists for an account the session check could not confirm", () => {
-    renderWithProviders(<ShoppingListsClient query="" />);
+    renderWithProviders(<ShoppingListsClient />);
 
     expect(screen.getByText("Tjedna kupnja")).toBeInTheDocument();
     expect(screen.queryByText("login required")).not.toBeInTheDocument();
@@ -79,7 +82,7 @@ describe("ShoppingListsClient offline", () => {
   it("stays loading until the lists are read back from disk", () => {
     renderWithProviders(
       <IsRestoringProvider value>
-        <ShoppingListsClient query="" />
+        <ShoppingListsClient />
       </IsRestoringProvider>,
     );
 
@@ -89,7 +92,7 @@ describe("ShoppingListsClient offline", () => {
   it("keeps the empty state online, where a failed session check saved nothing less", () => {
     saved.lists = false;
 
-    renderWithProviders(<ShoppingListsClient query="" />);
+    renderWithProviders(<ShoppingListsClient />);
 
     saved.lists = true;
     expect(
@@ -101,7 +104,7 @@ describe("ShoppingListsClient offline", () => {
     saved.lists = false;
     onlineManager.setOnline(false);
 
-    renderWithProviders(<ShoppingListsClient query="" />);
+    renderWithProviders(<ShoppingListsClient />);
 
     saved.lists = true;
     onlineManager.setOnline(true);

@@ -2,6 +2,7 @@
 
 import { usePathname } from "@/i18n/navigation";
 import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useIsRestoring } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
@@ -20,15 +21,11 @@ import { useUser } from "@/context/user-context";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { sortShoppingListsByRecency } from "@/lib/api/shopping-lists/sort-lists";
 
-interface IShoppingListsClientProps {
-  query: string;
-}
-
-export default function ShoppingListsClient({
-  query,
-}: IShoppingListsClientProps) {
+export default function ShoppingListsClient() {
   const t = useTranslations("shoppingLists");
   const pathname = usePathname();
+  // Read on the client and searched shallowly, because offline a server render per keystroke would lose what was typed.
+  const query = useSearchParams().get("q") ?? "";
 
   const {
     isAuthenticated,
@@ -78,6 +75,7 @@ export default function ShoppingListsClient({
             searchRoute={pathname}
             submitButtonLocation="none"
             autoSearch={true}
+            shallow
             disabled={!isUserLoading && shoppingLists.length === 0}
           />
         </Suspense>

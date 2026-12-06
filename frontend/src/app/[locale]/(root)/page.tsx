@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { pageMetadata } from "@/i18n/alternates";
 import LandingJsonLd from "@/app/[locale]/(root)/components/json-ld";
+import SavedLocaleRedirect from "@/app/[locale]/(root)/components/saved-locale-redirect";
 import HeroSection from "@/app/[locale]/(root)/components/sections/hero/hero-section";
 import StatsBand from "@/app/[locale]/(root)/components/sections/stats-band";
 import HowItWorksSection from "@/app/[locale]/(root)/components/sections/how-it-works-section";
@@ -21,6 +22,7 @@ export default function Home() {
   return (
     <div className="space-y-14 pb-10">
       <LandingJsonLd />
+      <SavedLocaleRedirect />
 
       <HeroSection />
       <StatsBand />

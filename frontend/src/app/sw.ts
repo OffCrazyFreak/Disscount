@@ -8,7 +8,6 @@ import {
   CacheableResponsePlugin,
   CacheFirst,
   ExpirationPlugin,
-  NetworkFirst,
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
@@ -19,7 +18,11 @@ import {
   DEPLOYMENT_PARAM_PATTERN,
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
-import { OFFLINE_PAGE_PATH, WALLET_PAGE_PATH } from "@/lib/pwa/precached-pages";
+import {
+  OFFLINE_PAGE_PATH,
+  STORED_PAGES,
+  storedPageFor,
+} from "@/lib/pwa/precached-pages";
 import { skipNoStore } from "@/lib/pwa/skip-no-store";
 
 declare global {
@@ -33,17 +36,25 @@ declare const self: ServiceWorkerGlobalScope;
 const LOCALE_PREFIXES: string[] = LOCALES.filter(
   (locale) => locale !== DEFAULT_LOCALE,
 );
-const SHOPPING_LIST_PATH = new RegExp(
-  `^(/(${LOCALE_PREFIXES.join("|")}))?/shopping-lists/`,
-);
-
-const WALLET_PATH = new RegExp(
-  `^(/(${LOCALE_PREFIXES.join("|")}))?${WALLET_PAGE_PATH}/?$`,
-);
 
 function localePrefixOf(pathname: string): string {
   const segment = pathname.split("/")[1];
   return LOCALE_PREFIXES.includes(segment) ? `/${segment}` : "";
+}
+
+function storedPageUrlFor(url: URL): string | undefined {
+  const prefix = localePrefixOf(url.pathname);
+  const page = storedPageFor(url.pathname.slice(prefix.length) || "/");
+
+  return page && `${prefix}${page.path}`;
+}
+
+function isPageDataRequest(request: Request): boolean {
+  return (
+    request.headers.get("RSC") === "1" &&
+    request.headers.get("Next-Router-Prefetch") === null &&
+    request.headers.get("Next-Router-Segment-Prefetch") === null
+  );
 }
 
 const runtimeCaching: RuntimeCaching[] = [
@@ -71,27 +82,31 @@ const runtimeCaching: RuntimeCaching[] = [
       sameOrigin && url.pathname.startsWith("/api/"),
     handler: new NetworkOnly(),
   },
-  // Above defaultCache (first match wins); own bucket for expiry; NetworkFirst, as NetworkOnly cuts off the queue.
-  {
-    matcher: ({ url, sameOrigin }) =>
-      sameOrigin && SHOPPING_LIST_PATH.test(url.pathname),
-    handler: new NetworkFirst({
-      cacheName: "shopping-list-pages",
-      networkTimeoutSeconds: 5,
-      plugins: [
-        new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 24 * 60 * 60 }),
-      ],
-    }),
-  },
-  // ?q= and modal variants stay out of the page bucket, where an old copy points at deleted chunks.
+  // ?q= variants and list addresses miss the precache; lie-fi at the till gives up quickly and opens the stored page.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
       request.destination === "document" &&
-      WALLET_PATH.test(url.pathname),
-    // Lie-fi at the till: give up on the network quickly and open the cards.
+      storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
+  },
+  // Precache keys carry no ?_rsc=, so offline a link to a stored page gets that page, and Next loads it in full.
+  {
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      isPageDataRequest(request) &&
+      storedPageUrlFor(url) !== undefined,
+    handler: new NetworkOnly({
+      networkTimeoutSeconds: 3,
+      plugins: [
+        {
+          handlerDidError: async ({ request }) => {
+            const storedUrl = storedPageUrlFor(new URL(request.url));
+            return storedUrl ? serwist.matchPrecache(storedUrl) : undefined;
+          },
+        },
+      ],
+    }),
   },
   // The scanner's decoder, kept after first use for offline scans; the version in its path makes cache-first safe.
   {
@@ -135,24 +150,24 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching,
   fallbacks: {
-    // First match wins: wallet documents get this build's wallet, others the offline page.
-    entries: [
-      ...PAGE_PREFIXES.map((prefix) => ({
-        url: `${prefix}${WALLET_PAGE_PATH}`,
+    // First match wins: a stored page's addresses get this build's copy of it, others the offline page.
+    entries: PAGE_PREFIXES.flatMap((prefix) => [
+      ...STORED_PAGES.map((page) => ({
+        url: `${prefix}${page.path}`,
         matcher({ request }: { request: Request }) {
           return (
             isDocumentIn(request, prefix) &&
-            WALLET_PATH.test(new URL(request.url).pathname)
+            storedPageUrlFor(new URL(request.url)) === `${prefix}${page.path}`
           );
         },
       })),
-      ...PAGE_PREFIXES.map((prefix) => ({
+      {
         url: `${prefix}${OFFLINE_PAGE_PATH}`,
         matcher({ request }: { request: Request }) {
           return isDocumentIn(request, prefix);
         },
-      })),
-    ],
+      },
+    ]),
   },
 });
 
