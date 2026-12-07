@@ -335,6 +335,25 @@ describe("the list queue", () => {
     expect(sent).toEqual([]);
   });
 
+  it("keeps a change waiting over a week as not saved, so the user decides", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-01T10:00:00Z"),
+    });
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    vi.setSystemTime(new Date("2026-12-08T10:00:01Z"));
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toEqual([]);
+    expect(getQueuedChanges()).toMatchObject([
+      { status: "failed", change: { kind: "listPut" } },
+    ]);
+  });
+
   it("refetches a list whose edit was refused, so the screen drops the refused value", async () => {
     record(() => problem(422));
     onlineManager.setOnline(false);

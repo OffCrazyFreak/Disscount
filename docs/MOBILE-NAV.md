@@ -20,7 +20,7 @@ _Last verified end-to-end on 2026-07-26 against `feat/mobile-bottom-nav`, measur
 | Icon / label          | 24px icon, 10.4px label, always visible                                                                                                                                                                                                       |
 | Active indicator      | a 57.6px disc enclosing icon and label, sliding between cells and fading out on the search cell                                                                                                                                               |
 | Surface               | a floating pill matching the scrolled header's translucent blurred treatment                                                                                                                                                                  |
-| z-index               | scroll fade 40, install banner 41, FAB 42, sheet scrim 43, bottom sheets 44, **bar 45**, dialogs and popovers 50, offline indicator 60. Tokens live in `globals.css`                                                                          |
+| z-index               | scroll fade 40, install banner 41, FAB 42, sheet scrim 43, bottom sheets 44, **bar 45**, dialogs and popovers 50. Tokens live in `globals.css`                                                                                                |
 | Bottom sheets         | five, all behind the bar and clearing it by `--sheet-bottom-clearance`; the products and map store sheets are non-modal, for every input (see [§7](#7-sheetshell-the-shared-bottom-sheet))                                                    |
 | Element type per cell | `<button>`, never `<a href>` (see [§18](#18-gotchas--lessons-learned))                                                                                                                                                                        |
 | Long press            | two of five today (Proizvodi opens the scanner, Popisi adds the open product), plus Praćenje on a product page; Kartice opens a new card; Karta unlocks for admins. Fires at 450ms, silent for the first 200ms, cancels past 10px of movement |
@@ -366,7 +366,6 @@ The whole ladder lives in `globals.css` as `--z-*` tokens, in descending order, 
 | z   | Token                    | Element                                                     |
 | --- | ------------------------ | ----------------------------------------------------------- |
 | 70  | `--z-skip-link`          | skip link, only while it has keyboard focus                 |
-| 60  | `--z-offline`            | offline indicator                                           |
 | 50  | `--z-overlay`            | dialogs, popovers, dropdowns, tooltips, selects             |
 | 50  | -                        | mobile sidebar drawer, modal and deliberately above the bar |
 | 45  | `--z-bottom-nav`         | bottom nav                                                  |

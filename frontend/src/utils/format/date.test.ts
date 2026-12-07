@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildDateWindow,
   formatRelativeTime,
-  relativeDayOf,
   parseServerDate,
 } from "@/utils/format/date";
 
@@ -103,23 +102,6 @@ describe("formatRelativeTime", () => {
     );
     expect(formatRelativeTime(Date.now() - 3 * 3_600_000, "en")).toBe(
       "3 hours ago",
-    );
-  });
-});
-
-describe("relativeDayOf", () => {
-  const now = new Date("2026-12-06T12:00:00Z");
-
-  it("counts days on the Croatian calendar", () => {
-    // 23:30 UTC on the 5th is already the 6th in Zagreb.
-    expect(relativeDayOf(Date.parse("2026-12-05T23:30:00Z"), now)).toBe(
-      "today",
-    );
-    expect(relativeDayOf(Date.parse("2026-12-05T10:00:00Z"), now)).toBe(
-      "yesterday",
-    );
-    expect(relativeDayOf(Date.parse("2026-12-03T10:00:00Z"), now)).toBe(
-      "other",
     );
   });
 });
