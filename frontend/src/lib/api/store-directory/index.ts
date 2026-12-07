@@ -14,11 +14,12 @@ async function getStoreDirectory(): Promise<StoreDirectoryResponse> {
 }
 
 // Under the "cijene" root so the list persists for offline use like the rest of the public store data.
-function storeDirectoryQueryOptions() {
+export function storeDirectoryQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.storeDirectory,
     queryFn: getStoreDirectory,
-    staleTime: 60 * 60 * 1000,
+    // Owner decision 2026-12-07: the store list changes at most daily, so it refreshes once a day.
+    staleTime: 24 * 60 * 60 * 1000,
   });
 }
 

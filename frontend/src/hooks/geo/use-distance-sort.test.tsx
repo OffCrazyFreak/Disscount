@@ -1,7 +1,15 @@
 import { act, cleanup, waitFor } from "@testing-library/react";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { useDistanceOrigin } from "@/hooks/geo/use-distance-origin";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
@@ -236,6 +244,18 @@ describe("useDistanceSort", () => {
   it("gives up with noStores when the product's prices failed", async () => {
     const geo = fakeGeolocation();
     const { result } = mount({ pricedStores: [] });
+
+    act(() => result.current.choose("distance"));
+    geo.fix();
+
+    await waitFor(() => expect(result.current.state).toBe("noStores"));
+  });
+
+  it("gives up with noStores offline when no store list was saved", async () => {
+    act(() => onlineManager.setOnline(false));
+    onTestFinished(() => act(() => onlineManager.setOnline(true)));
+    const geo = fakeGeolocation();
+    const { result } = mount();
 
     act(() => result.current.choose("distance"));
     geo.fix();
