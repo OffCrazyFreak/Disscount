@@ -38,13 +38,13 @@ async function findPending(deps: IRunDependencies, today: string) {
     today,
   );
 
-  const pending = pendingVersions(
-    archives,
-    dates,
-    await importedVersions(deps.pool, dates),
+  const imported = await importedVersions(deps.pool, dates);
+  const pending = pendingVersions(archives, dates, imported);
+  const importedDays = new Set(
+    [...imported].map((id) => id.slice(0, id.indexOf("|"))),
   );
 
-  return { pending, hasHistory: newest !== null };
+  return { pending, hasHistory: newest !== null, importedDays };
 }
 
 // About three hours of 30-minute runs: a short outage upstream or a flaky download clears in that time.
@@ -72,7 +72,7 @@ async function isStorageFull(store: IObjectStore) {
 // Before the first import there is no history to keep whole, so nothing waits.
 async function importAll(
   pending: ArchiveVersion[],
-  hasHistory: boolean,
+  history: { hasHistory: boolean; importedDays: Set<string> },
   deps: IRunDependencies,
 ) {
   const imported: ArchiveVersion[] = [];
@@ -80,7 +80,9 @@ async function importAll(
 
   for (const [index, version] of pending.entries()) {
     // Checked per day, because a catch-up of several days can grow the bucket past the limit.
-    const full = await isStorageFull(deps.store);
+    const full = await isStorageFull(deps.store).catch(
+      (error: unknown) => `price storage size unknown: ${String(error)}`,
+    );
     if (full) {
       failures.push(full);
       break;
@@ -111,10 +113,14 @@ async function importAll(
       const hasNewerDay = pending
         .slice(index + 1)
         .some((later) => later.date > version.date);
+      // A republish of a day already imported leaves no gap when it fails, so nothing waits for it.
+      const leavesGap =
+        history.hasHistory && !history.importedDays.has(version.date);
       if (
-        hasHistory &&
+        leavesGap &&
         hasNewerDay &&
-        (await earlierFailures(deps, version.date)) < HOLD_BACK_ATTEMPTS
+        (await earlierFailures(deps, version.date).catch(() => 0)) <
+          HOLD_BACK_ATTEMPTS
       ) {
         log.warn("holding newer days back for a failed day", {
           date: version.date,
@@ -133,14 +139,14 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   await removeAbandonedDirs(deps.workDir, startedAt);
 
-  const { pending, hasHistory } = await findPending(deps, today);
+  const { pending, ...history } = await findPending(deps, today);
 
   if (pending.length === 0) {
     log.info("no new archive version", { today });
     return "idle";
   }
 
-  const { imported, failures } = await importAll(pending, hasHistory, deps);
+  const { imported, failures } = await importAll(pending, history, deps);
 
   await deps.pool.query(
     "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",

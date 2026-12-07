@@ -579,4 +579,21 @@ describe("runOnce", () => {
     await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
     expect(await importedDays()).toEqual(["2026-12-01", "2026-12-03"]);
   }, 60_000);
+
+  it("does not hold the next day back for a failing republish of a day already imported", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const republished = version("2026-12-01", "20:07");
+    const brokenRepublish: IRunDependencies = {
+      ...deps("2026-12-02", [republished, version("2026-12-02")], zip),
+      downloadArchive: async (archive, path) => {
+        if (archive === republished) throw new Error("connection reset");
+        await copyFile(zip, path);
+        return { path, etag: '"fixture"' };
+      },
+    };
+
+    await expect(runOnce(brokenRepublish)).rejects.toThrow("connection reset");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-02"]);
+  }, 30_000);
 });
