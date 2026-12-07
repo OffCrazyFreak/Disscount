@@ -55,6 +55,8 @@ export function slimSavedProductPrices(queries: SavedQuery[]): SavedQuery[] {
       state: {
         ...query.state,
         data: { ...data, store_prices: slimRows(data.store_prices, towns) },
+        // A partial copy refetches on the next online visit instead of passing as complete for hours.
+        isInvalidated: true,
       },
     };
   });

@@ -55,6 +55,26 @@ describe("slimSavedProductPrices", () => {
     ]);
   });
 
+  it("marks the partial copy stale, so the next online visit refetches every store", () => {
+    const [saved] = slimSavedProductPrices([prices]);
+
+    expect(saved.state.isInvalidated).toBe(true);
+  });
+
+  it("keeps a chain whose prices are all unreadable, by its first store", () => {
+    const unreadable = savedQuery(
+      ["cijene", "prices", "product", { eans: "2" }],
+      {
+        store_prices: [
+          { ...row("spar", "6", "Pula", 1), regular_price: null },
+          { ...row("spar", "7", "Pula", 1), regular_price: null },
+        ],
+      },
+    );
+
+    expect(savedCodes(slimSavedProductPrices([unreadable]))).toEqual(["6"]);
+  });
+
   it("keeps each chain's cheapest store for a visitor with no pinned towns", () => {
     expect(savedCodes(slimSavedProductPrices([prices]))).toEqual(["2", "4"]);
   });
