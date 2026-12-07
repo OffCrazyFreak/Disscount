@@ -1,12 +1,17 @@
 import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { clientMessages, SERVER_ONLY_NAMESPACES } from "@/i18n/client-messages";
 import hrMessages from "@/i18n/messages/hr";
 
-const SOURCES = globSync("src/**/*.{ts,tsx}", {
-  exclude: (path) => /\.test\.tsx?$/.test(path) || path.includes("/messages/"),
-});
+const SRC = join(import.meta.dirname, "..");
+
+const SOURCES = globSync("**/*.{ts,tsx}", {
+  cwd: SRC,
+  exclude: (path) =>
+    /\.test\.tsx?$/.test(path) || path.startsWith("i18n/messages"),
+}).map((path) => join(SRC, path));
 
 describe("clientMessages", () => {
   it("leaves out only the server-only namespaces", () => {
