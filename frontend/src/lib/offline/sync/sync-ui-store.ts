@@ -1,3 +1,8 @@
+import {
+  getCacheIdentity,
+  subscribeToCacheIdentity,
+} from "@/lib/offline/cache/cache-identity";
+
 // Module state, because the amber bar, the chips and the user menu live far apart in the tree.
 interface ISyncUiState {
   isSheetOpen: boolean;
@@ -23,11 +28,21 @@ export function closeSyncSheet() {
   setState({ ...state, isSheetOpen: false });
 }
 
+let stopWatchingAccount: (() => void) | null = null;
+
+/** Closes itself if the account changes meanwhile, so the question never signs out the next account. */
 export function askBeforeSignOut(signOut: () => Promise<void>) {
+  const askedFor = getCacheIdentity();
+  stopWatchingAccount?.();
+  stopWatchingAccount = subscribeToCacheIdentity(() => {
+    if (getCacheIdentity() !== askedFor) dismissSignOutQuestion();
+  });
   setState({ ...state, pendingSignOut: signOut });
 }
 
 export function dismissSignOutQuestion() {
+  stopWatchingAccount?.();
+  stopWatchingAccount = null;
   setState({ ...state, pendingSignOut: null });
 }
 

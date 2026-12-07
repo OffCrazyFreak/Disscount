@@ -10,6 +10,7 @@ import ConfirmDialogHero from "@/components/custom/modal/confirm-dialog-hero";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
+import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 import {
   dismissSignOutQuestion,
   getServerSyncUi,
@@ -56,6 +57,8 @@ export default function SignOutUnsentDialog() {
         sendQueuedChanges(),
         queryClient.resumePausedMutations(),
       ]);
+      // A send that stopped early, or another tab's changes, leave the in-memory queue behind the disk.
+      await refreshQueuedChanges();
       // Refused changes cannot be saved, so they too wait for the person to choose discarding.
       if (countUnsentChanges(queryClient) > 0) {
         setIsStillUnsent(true);

@@ -30,7 +30,7 @@
     "changeRefused": "Non salvato",
     "syncSheet": {
       "title": "Modifiche su questo dispositivo",
-      "description": "Modifiche che non abbiamo ancora salvato. Puoi scartarne una qualsiasi.",
+      "description": "Modifiche che non abbiamo ancora salvato.",
       "empty": "Tutte le modifiche sono salvate.",
       "waiting": "in attesa di invio",
       "refused": "non salvata",

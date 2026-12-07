@@ -11,6 +11,8 @@ let snapshotIdentity: string | null = null;
 let loading: { identity: string; done: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
 const lastSentAt = new Map<string, number>();
+// A discard can land between a change showing and its disk write, which would otherwise bring it back.
+const discarded = new Set<string>();
 
 function publish(next: readonly IQueuedChange[]) {
   snapshot = next;
@@ -78,6 +80,14 @@ export function removeFromQueueState(id: string, lane?: string) {
   publish(snapshot.filter((entry) => entry.id !== id));
 }
 
+export function markDiscarded(id: string) {
+  discarded.add(id);
+}
+
+export function wasDiscarded(id: string): boolean {
+  return discarded.has(id);
+}
+
 /** When this device last landed a change in the lane, so its own echo is not announced as someone else's. */
 export function lastSentToLane(lane: string): number | undefined {
   return lastSentAt.get(lane);
@@ -88,4 +98,5 @@ export function resetQueueStateForTests() {
   snapshotIdentity = null;
   loading = null;
   lastSentAt.clear();
+  discarded.clear();
 }

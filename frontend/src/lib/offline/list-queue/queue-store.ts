@@ -69,10 +69,14 @@ export async function writeQueuedChange(
 
 /** A change discarded from the sync sheet while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
-  return durably(
-    async () => (await get(id, queueStore())) !== undefined,
-    () => memoryOnly.has(id),
-  );
+  if (!hasIndexedDb()) return memoryOnly.has(id);
+
+  try {
+    return (await get(id, queueStore())) !== undefined;
+  } catch {
+    // Unreadable storage must not make the sender skip changes nobody discarded.
+    return true;
+  }
 }
 
 export async function deleteQueuedChange(id: string): Promise<void> {

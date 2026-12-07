@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WatchType, type ShoppingListDto } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import { listChanges } from "@/lib/offline/list-queue/list-changes";
 import {
@@ -25,9 +26,13 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project, like the queue's own test.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
+const failingReads = vi.hoisted(() => ({ on: false }));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
-  get: async (key: string) => disk.get(key),
+  get: async (key: string) => {
+    if (failingReads.on) throw new DOMException("gone", "UnknownError");
+    return disk.get(key);
+  },
   set: async (key: string, value: unknown) => void disk.set(key, value),
   del: async (key: string) => void disk.delete(key),
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
@@ -63,6 +68,7 @@ function listOf(queryClient: QueryClient, listId: string) {
 beforeEach(async () => {
   vi.stubGlobal("indexedDB", {});
   disk.clear();
+  failingReads.on = false;
   sentPaths = [];
   resetQueueStateForTests();
   setCacheIdentity("user-a");
@@ -186,6 +192,36 @@ describe("discarding while the queue sends", () => {
     expect(
       (await readQueuedChanges()).map((entry) => entry.change.kind),
     ).toEqual(["watchDelete"]);
+  });
+});
+
+describe("discarding at the edges", () => {
+  it("keeps a change discarded before its first disk write from coming back", async () => {
+    // A purge still running holds the disk write back, as on an account switch.
+    let finishPurge = () => {};
+    trackPurge(new Promise<void>((resolve) => (finishPurge = resolve)));
+    const queryClient = newClient();
+    const queued = listChanges(queryClient).updateList(LIST_ID, {
+      title: "Prvi",
+    });
+    await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
+
+    await discardQueuedChange(queryClient, getQueuedChanges()[0]);
+    finishPurge();
+    await queued;
+
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(getQueuedChanges()).toEqual([]);
+  });
+
+  it("still sends a change when the discard check cannot read the disk", async () => {
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Prvi" });
+    failingReads.on = true;
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sentPaths).toEqual([`/api/shopping-lists/${LIST_ID}`]);
   });
 });
 

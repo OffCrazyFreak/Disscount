@@ -14,8 +14,12 @@ import {
   getQueuedChanges,
   queueReady,
   removeFromQueueState,
+  wasDiscarded,
 } from "@/lib/offline/list-queue/queue-state";
-import { writeQueuedChange } from "@/lib/offline/list-queue/queue-store";
+import {
+  deleteQueuedChange,
+  writeQueuedChange,
+} from "@/lib/offline/list-queue/queue-store";
 
 let lastMillis = 0;
 let sameMillis = 0;
@@ -74,6 +78,11 @@ export async function queueChange(
   );
   if (!stored) {
     removeFromQueueState(entry.id);
+    return entry;
+  }
+
+  if (wasDiscarded(entry.id)) {
+    await deleteQueuedChange(entry.id);
     return entry;
   }
 

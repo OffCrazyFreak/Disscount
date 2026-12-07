@@ -30,7 +30,7 @@
     "changeRefused": "Ni shranjeno",
     "syncSheet": {
       "title": "Spremembe na tej napravi",
-      "description": "Spremembe, ki jih še nismo shranili. Katero koli lahko zavržeš.",
+      "description": "Spremembe, ki jih še nismo shranili.",
       "empty": "Vse spremembe so shranjene.",
       "waiting": "čaka na pošiljanje",
       "refused": "ni shranjeno",

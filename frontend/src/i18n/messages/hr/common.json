@@ -30,7 +30,7 @@
     "changeRefused": "Nije spremljeno",
     "syncSheet": {
       "title": "Promjene na ovom uređaju",
-      "description": "Promjene koje još nismo spremili. Možeš odbaciti svaku od njih.",
+      "description": "Promjene koje još nismo spremili.",
       "empty": "Sve promjene su spremljene.",
       "waiting": "čeka slanje",
       "refused": "nije spremljeno",

@@ -8,9 +8,12 @@ import {
   subjectOf,
   type IQueuedChange,
 } from "@/lib/offline/list-queue/queued-change";
-import { deleteQueuedChange } from "@/lib/offline/list-queue/queue-store";
 import {
-  getQueuedChanges,
+  deleteQueuedChange,
+  readQueuedChanges,
+} from "@/lib/offline/list-queue/queue-store";
+import {
+  markDiscarded,
   removeFromQueueState,
 } from "@/lib/offline/list-queue/queue-state";
 
@@ -20,13 +23,14 @@ function isSureCreate(entry: IQueuedChange) {
 }
 
 /** A discarded create takes the later changes to the same row with it, since they would refer to nothing. */
-function changesToDrop(entry: IQueuedChange): IQueuedChange[] {
+async function changesToDrop(entry: IQueuedChange): Promise<IQueuedChange[]> {
   if (!isSureCreate(entry)) return [entry];
 
   const subject = subjectOf(entry.change);
   const isListCreate = entry.change.kind === "listPut";
 
-  return getQueuedChanges().filter(
+  // From disk, so a change another tab added to this row goes too.
+  return (await readQueuedChanges(entry.identity)).filter(
     (other) =>
       other.id === entry.id ||
       (other.order > entry.order &&
@@ -89,9 +93,10 @@ export async function discardQueuedChange(
   queryClient: QueryClient,
   entry: IQueuedChange,
 ): Promise<void> {
-  const dropped = changesToDrop(entry);
+  const dropped = await changesToDrop(entry);
 
   for (const change of dropped) {
+    markDiscarded(change.id);
     await deleteQueuedChange(change.id);
     removeFromQueueState(change.id);
   }

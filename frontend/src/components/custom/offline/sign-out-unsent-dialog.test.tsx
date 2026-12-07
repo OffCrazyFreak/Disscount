@@ -7,6 +7,7 @@ import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dia
 import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
 import { dismissSignOutQuestion } from "@/lib/offline/sync/sync-ui-store";
 import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
+import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { renderWithProviders } from "@/test/render";
 
 const unsent = vi.hoisted(() => ({ total: 0 }));
@@ -99,6 +100,21 @@ describe("signing out with unsent changes", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Neke promjene još nisu spremljene.",
+    );
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("closes the question when another account takes over meanwhile", async () => {
+    unsent.total = 1;
+    setCacheIdentity("account-a");
+    renderMenuAndDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Odjava" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    act(() => setCacheIdentity("account-b"));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(signOut).not.toHaveBeenCalled();
   });
