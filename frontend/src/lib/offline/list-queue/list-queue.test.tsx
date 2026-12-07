@@ -35,6 +35,7 @@ const disk = vi.hoisted(() => new Map<string, unknown>());
 const browser = vi.hoisted(() => ({ refusesStorage: false }));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
+  get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => {
     if (browser.refusesStorage)
       throw new DOMException("denied", "SecurityError");

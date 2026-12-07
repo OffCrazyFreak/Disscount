@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import type { ShoppingListDto } from "@/lib/api/types";
+import { WatchType, type ShoppingListDto } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import { listChanges } from "@/lib/offline/list-queue/list-changes";
@@ -27,6 +27,7 @@ import { server } from "@/test/msw-server";
 const disk = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
+  get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => void disk.set(key, value),
   del: async (key: string) => void disk.delete(key),
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
@@ -139,6 +140,52 @@ describe("discarding a queued change", () => {
     expect(
       (await readQueuedChanges()).map((entry) => entry.change.kind),
     ).toEqual(["listDelete"]);
+  });
+});
+
+describe("discarding while the queue sends", () => {
+  it("never sends a change discarded while it waited for a retry", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const queryClient = newClient();
+    await listChanges(queryClient).updateList(LIST_ID, { title: "Prvi" });
+    const [rename] = getQueuedChanges();
+    server.use(
+      http.all("*/api/*", ({ request }) => {
+        sentPaths.push(new URL(request.url).pathname);
+        return HttpResponse.json({ status: 503 }, { status: 503 });
+      }),
+    );
+
+    onlineManager.setOnline(true);
+    const run = sendQueuedChanges();
+    await vi.waitFor(() => expect(sentPaths).toHaveLength(1));
+    await discardQueuedChange(queryClient, rename);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await run;
+
+    expect(sentPaths).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it("keeps a watch and its later removal when only a threshold edit is discarded", async () => {
+    const queryClient = newClient();
+    const changes = listChanges(queryClient);
+    await changes.saveWatch({
+      productApiId: "3850000000001",
+      watchType: WatchType.percentage,
+      thresholdValue: 10,
+    });
+    const [put] = getQueuedChanges();
+    await changes.removeWatch(
+      put.change.kind === "watchPut" ? put.change.watchId : "",
+    );
+
+    const [edit] = getQueuedChanges();
+    await discardQueuedChange(queryClient, edit);
+
+    expect(
+      (await readQueuedChanges()).map((entry) => entry.change.kind),
+    ).toEqual(["watchDelete"]);
   });
 });
 

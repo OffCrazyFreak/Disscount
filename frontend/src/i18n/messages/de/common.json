@@ -36,7 +36,9 @@
       "refused": "nicht gespeichert",
       "discard": "Änderung verwerfen",
       "watchlist": "Beobachtete Produkte",
-      "unknownName": "Artikel",
+      "unknownItem": "Artikel",
+      "unknownList": "Liste",
+      "unknownProduct": "Produkt",
       "cardWrites": "{count, plural, one {# Kartenänderung wartet} other {# Kartenänderungen warten}} auf das Senden.",
       "action": {
         "listCreated": "Neue Liste: {name}",

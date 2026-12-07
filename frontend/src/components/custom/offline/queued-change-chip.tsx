@@ -44,6 +44,8 @@ export default function QueuedChangeChip({
   return (
     <button
       type="button"
+      // The card's long press listens for pointer down, and would open its actions under the sheet.
+      onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         // Rows are links or toggles; the chip must not open or tick them too.
         event.preventDefault();

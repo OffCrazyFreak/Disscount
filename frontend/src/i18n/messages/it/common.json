@@ -36,7 +36,9 @@
       "refused": "non salvata",
       "discard": "Scarta modifica",
       "watchlist": "Prodotti seguiti",
-      "unknownName": "articolo",
+      "unknownItem": "articolo",
+      "unknownList": "lista",
+      "unknownProduct": "prodotto",
       "cardWrites": "{count, plural, one {# modifica alla carta è} other {# modifiche alle carte sono}} in attesa di invio.",
       "action": {
         "listCreated": "Nuova lista: {name}",
@@ -47,7 +49,7 @@
         "itemUnchecked": "Tolta la spunta: {name}",
         "itemChanged": "Modificato: {name}",
         "itemRemoved": "Rimosso: {name}",
-        "watchSaved": "Segui: {name}",
+        "watchSaved": "Prodotto seguito: {name}",
         "watchRemoved": "Non segui più: {name}"
       }
     },

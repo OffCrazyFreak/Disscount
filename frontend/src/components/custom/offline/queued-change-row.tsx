@@ -5,10 +5,19 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { describeQueuedChange } from "@/components/custom/offline/describe-queued-change";
+import {
+  describeQueuedChange,
+  type QueuedChangeAction,
+} from "@/components/custom/offline/describe-queued-change";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
 import { cn } from "@/lib/utils";
+
+function unknownNameKey(action: QueuedChangeAction) {
+  if (action.startsWith("list")) return "unknownList";
+  if (action.startsWith("item")) return "unknownItem";
+  return "unknownProduct";
+}
 
 interface IQueuedChangeRowProps {
   entry: IQueuedChange;
@@ -41,7 +50,7 @@ export default function QueuedChangeRow({ entry }: IQueuedChangeRowProps) {
       <div className="min-w-0 flex-1 text-sm">
         <p className="break-words">
           {t(`action.${action}`, {
-            name: name ?? t("unknownName"),
+            name: name ?? t(unknownNameKey(action)),
             amount: amount ?? 1,
           })}
         </p>

@@ -1,5 +1,5 @@
 import { onlineManager } from "@tanstack/react-query";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,12 @@ vi.mock("@/lib/offline/sync/unsent-changes", () => ({
   countUnsentChanges: () => unsent.total,
   countSendableChanges: () => unsent.sendable,
 }));
+vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/offline/list-queue/queue-state")
+  >()),
+  refreshQueuedChanges: vi.fn(async () => undefined),
+}));
 vi.mock("@/lib/offline/list-queue/queue-sender", () => ({
   sendQueuedChanges: vi.fn(async () => undefined),
   bindListQueue: vi.fn(),
@@ -25,7 +31,7 @@ const signOut = vi.fn(async () => undefined);
 function SignOutButton() {
   const requestSignOut = useGuardedSignOut(signOut);
   return (
-    <button type="button" onClick={requestSignOut}>
+    <button type="button" onClick={() => void requestSignOut()}>
       Odjava
     </button>
   );
@@ -60,7 +66,7 @@ describe("signing out with unsent changes", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Odjava" }));
 
-    expect(signOut).toHaveBeenCalledOnce();
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 

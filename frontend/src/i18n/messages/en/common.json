@@ -36,7 +36,9 @@
       "refused": "not saved",
       "discard": "Discard change",
       "watchlist": "Watchlist",
-      "unknownName": "item",
+      "unknownItem": "item",
+      "unknownList": "list",
+      "unknownProduct": "product",
       "cardWrites": "{count, plural, one {# card change is} other {# card changes are}} waiting to send.",
       "action": {
         "listCreated": "New list: {name}",

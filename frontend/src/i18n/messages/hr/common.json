@@ -36,7 +36,9 @@
       "refused": "nije spremljeno",
       "discard": "Odbaci promjenu",
       "watchlist": "Praćeni proizvodi",
-      "unknownName": "stavka",
+      "unknownItem": "stavka",
+      "unknownList": "popis",
+      "unknownProduct": "proizvod",
       "cardWrites": "{count, plural, one {# promjena kartice čeka} few {# promjene kartica čekaju} other {# promjena kartica čeka}} slanje.",
       "action": {
         "listCreated": "Novi popis: {name}",

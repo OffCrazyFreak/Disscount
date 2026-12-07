@@ -36,7 +36,9 @@
       "refused": "ni shranjeno",
       "discard": "Zavrzi spremembo",
       "watchlist": "Spremljani izdelki",
-      "unknownName": "izdelek",
+      "unknownItem": "izdelek",
+      "unknownList": "seznam",
+      "unknownProduct": "izdelek",
       "cardWrites": "{count, plural, one {# sprememba kartice čaka} two {# spremembi kartic čakata} few {# spremembe kartic čakajo} other {# sprememb kartic čaka}} na pošiljanje.",
       "action": {
         "listCreated": "Nov seznam: {name}",

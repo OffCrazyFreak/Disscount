@@ -15,6 +15,7 @@ import {
 } from "@/lib/offline/list-queue/queued-change";
 import {
   deleteQueuedChange,
+  isStillQueued,
   readQueuedChanges,
   updateQueuedChange,
 } from "@/lib/offline/list-queue/queue-store";
@@ -91,6 +92,16 @@ interface ISendResult {
   keptWatchId?: string;
 }
 
+/** A halted run or another account holds the lane; a change discarded meanwhile is simply skipped. */
+async function stopBeforeSend(
+  entry: IQueuedChange,
+  run: IRun,
+): Promise<ISendResult | undefined> {
+  if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
+  if (!(await isStillQueued(entry.id))) return { done: true };
+  return undefined;
+}
+
 async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
   if (isQueuedWriteExpired(entry.queuedAt)) {
     await markRefused(entry, run, new Error("Queued too long"));
@@ -98,9 +109,8 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
   }
 
   for (let failures = 0; ;) {
-    if (run.halted || getCacheIdentity() !== run.identity) {
-      return { done: false };
-    }
+    const stop = await stopBeforeSend(entry, run);
+    if (stop) return stop;
 
     const outcome = await sendChange(withKeptWatchId(entry.change));
     switch (outcome.kind) {

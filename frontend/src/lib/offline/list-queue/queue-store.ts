@@ -1,4 +1,4 @@
-import { createStore, del, delMany, entries, set } from "idb-keyval";
+import { createStore, del, delMany, entries, get, set } from "idb-keyval";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
@@ -65,6 +65,14 @@ export async function writeQueuedChange(
     () => void memoryOnly.set(entry.id, entry),
   );
   return true;
+}
+
+/** A change discarded from the sync sheet while a send was running must not go out after all. */
+export async function isStillQueued(id: string): Promise<boolean> {
+  return durably(
+    async () => (await get(id, queueStore())) !== undefined,
+    () => memoryOnly.has(id),
+  );
 }
 
 export async function deleteQueuedChange(id: string): Promise<void> {

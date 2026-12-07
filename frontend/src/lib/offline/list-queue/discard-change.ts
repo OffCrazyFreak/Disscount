@@ -2,11 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
-import type {
-  ShoppingListDto,
-  ShoppingListItemDto,
-  WatchlistItemDto,
-} from "@/lib/api/types";
+import type { ShoppingListDto, ShoppingListItemDto } from "@/lib/api/types";
 import {
   isCreate,
   subjectOf,
@@ -18,9 +14,14 @@ import {
   removeFromQueueState,
 } from "@/lib/offline/list-queue/queue-state";
 
+// A watch PUT may only change the threshold of a watch the server has, so it never counts as a create here.
+function isSureCreate(entry: IQueuedChange) {
+  return isCreate(entry.change) && entry.change.kind !== "watchPut";
+}
+
 /** A discarded create takes the later changes to the same row with it, since they would refer to nothing. */
 function changesToDrop(entry: IQueuedChange): IQueuedChange[] {
-  if (!isCreate(entry.change)) return [entry];
+  if (!isSureCreate(entry)) return [entry];
 
   const subject = subjectOf(entry.change);
   const isListCreate = entry.change.kind === "listPut";
@@ -47,6 +48,10 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
       SHOPPING_LIST_QUERY_KEYS.me,
       (lists) => lists?.filter((list) => list.id !== change.listId),
     );
+    queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
+      SHOPPING_LIST_QUERY_KEYS.myItems,
+      (items) => items?.filter((item) => item.shoppingListId !== change.listId),
+    );
     return;
   }
 
@@ -59,25 +64,23 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
           items: list.items.filter((item) => item.id !== change.itemId),
         },
     );
+    // The lists overview keeps each list's items too, for its progress count.
+    queryClient.setQueryData<ShoppingListDto[] | undefined>(
+      SHOPPING_LIST_QUERY_KEYS.me,
+      (lists) =>
+        lists?.map((list) =>
+          list.id === change.listId
+            ? {
+                ...list,
+                items: list.items.filter((item) => item.id !== change.itemId),
+              }
+            : list,
+        ),
+    );
     queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
       SHOPPING_LIST_QUERY_KEYS.myItems,
       (items) => items?.filter((item) => item.id !== change.itemId),
     );
-    return;
-  }
-
-  if (change.kind === "watchPut") {
-    for (const query of queryClient
-      .getQueryCache()
-      .findAll({ queryKey: WATCHLIST_QUERY_KEYS.all })) {
-      queryClient.setQueryData<WatchlistItemDto[] | undefined>(
-        query.queryKey,
-        (watches) =>
-          Array.isArray(watches)
-            ? watches.filter((watch) => watch.id !== change.watchId)
-            : watches,
-      );
-    }
   }
 }
 
@@ -93,7 +96,7 @@ export async function discardQueuedChange(
     removeFromQueueState(change.id);
   }
 
-  if (isCreate(entry.change)) removeCreatedRow(queryClient, entry);
+  if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
 
   const roots =
     "listId" in entry.change

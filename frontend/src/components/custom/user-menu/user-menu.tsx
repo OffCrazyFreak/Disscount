@@ -51,7 +51,7 @@ export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
 
         <DropdownMenuSeparator />
 
-        <UserMenuItems onLogout={requestSignOut} />
+        <UserMenuItems onLogout={() => void requestSignOut()} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
