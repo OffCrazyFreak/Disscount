@@ -138,7 +138,7 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 ## 8. Offline and caching
 
 - The `watchlist` query root is persisted to IndexedDB (`lib/offline/cache/cached-query-keys.ts`), so the list renders offline from the last fetch. Product prices come from the persisted `cijene` cache ([PRODUCTS.md](PRODUCTS.md#11-caching-and-offline)).
-- Adding, changing and removing a watch go through the durable list queue (`useWatchlistChanges` in `lib/api/watchlist/hooks.ts`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), from the product modal and the watchlist page alike. The watch shows at once, with a grey "Čeka slanje" chip on the watched product until it is sent, and a red "Nije spremljeno" chip if the server refuses it.
+- Adding, changing and removing a watch go through the durable list queue (`useWatchlistChanges` in `lib/api/watchlist/hooks.ts`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), from the product modal and the watchlist page alike. The watch shows at once, and the watched product gets a red "Nije spremljeno" chip if the server refuses it.
 - A new watch gets its id on the device and is sent as `PUT /api/watchlist/{id}`. Saving the same product and type again reuses the id already on screen. When the server answers another id, because that product and type were already watched, the queue takes that id over at once, in the waiting changes and in the cache, so a removal queued after it reaches the right row.
 - The watchlist query functions layer waiting changes on every answer, and a sent change invalidates the whole `["watchlist"]` root, which refreshes `me` and every by-product query.
 

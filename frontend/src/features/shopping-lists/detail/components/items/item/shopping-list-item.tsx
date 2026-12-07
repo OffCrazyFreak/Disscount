@@ -9,7 +9,7 @@ import ItemPriceDisplay from "@/features/shopping-lists/detail/components/items/
 import ItemCheckBox from "@/features/shopping-lists/detail/components/items/item/item-check-box";
 import ItemName from "@/features/shopping-lists/detail/components/items/item/item-name";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import { useQueuedStatus } from "@/lib/offline/list-queue/use-queued-changes";
+import { useHasRefusedChange } from "@/lib/offline/list-queue/use-queued-changes";
 import RenamePlainItemButton from "@/features/shopping-lists/detail/components/items/plain-item/rename-plain-item-button";
 import PlainItemStoreSelect from "@/features/shopping-lists/detail/components/items/plain-item/plain-item-store-select";
 import ItemPhoto from "@/features/shopping-lists/detail/components/items/item/item-photo";
@@ -55,7 +55,7 @@ export default function ShoppingListItem({
     priceState,
     lostFocusItemIdRef,
   );
-  const queuedStatus = useQueuedStatus(item.id);
+  const hasRefusedChange = useHasRefusedChange(item.id);
 
   return (
     <>
@@ -69,7 +69,7 @@ export default function ShoppingListItem({
           />
           <ItemPhoto item={item} />
           <ItemName item={item} isFirst={isFirst} isLast={isLast} />
-          <QueuedChangeChip status={queuedStatus} />
+          <QueuedChangeChip isRefused={hasRefusedChange} />
           <RenamePlainItemButton
             item={item}
             canRename={canEditItems}

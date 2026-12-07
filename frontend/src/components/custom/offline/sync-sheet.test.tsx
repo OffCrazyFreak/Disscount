@@ -8,7 +8,11 @@ import SyncSheet from "@/components/custom/offline/sync-sheet";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
-import { closeSyncSheet } from "@/lib/offline/sync/sync-ui-store";
+import {
+  closeSyncSheet,
+  getSyncUi,
+  openSyncSheet,
+} from "@/lib/offline/sync/sync-ui-store";
 import { renderWithProviders } from "@/test/render";
 
 const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
@@ -55,8 +59,10 @@ const QUEUE: IQueuedChange[] = [
   ),
 ];
 
+let currentQueue = QUEUE;
+
 vi.mock("@/lib/offline/list-queue/use-queued-changes", () => ({
-  useQueuedChanges: () => QUEUE,
+  useQueuedChanges: () => currentQueue,
 }));
 vi.mock("@/lib/offline/list-queue/discard-change", () => ({
   discardQueuedChange: vi.fn(async () => undefined),
@@ -73,14 +79,15 @@ function clientWithList() {
 }
 
 afterEach(() => {
+  currentQueue = QUEUE;
   act(() => closeSyncSheet());
 });
 
 describe("the sync sheet", () => {
-  it("opens from a refused chip and lists each change with its list and state", async () => {
+  it("opens from a refused chip and lists only the refused changes", async () => {
     renderWithProviders(
       <>
-        <QueuedChangeChip status="failed" />
+        <QueuedChangeChip isRefused />
         <SyncSheet />
       </>,
       { queryClient: clientWithList() },
@@ -94,17 +101,22 @@ describe("the sync sheet", () => {
     expect(
       within(sheet).getByText("Promjene na ovom uređaju"),
     ).toBeInTheDocument();
-    expect(within(sheet).getByText("Dodano: Jaja (10)")).toBeInTheDocument();
-    expect(within(sheet).getByText("Označeno: Mlijeko")).toBeInTheDocument();
+    expect(within(sheet).getByText("Dodano: Sir (1)")).toBeInTheDocument();
     expect(
       within(sheet).getByText("Tjedna kupnja · nije spremljeno"),
     ).toBeInTheDocument();
+    expect(
+      within(sheet).queryByText("Dodano: Jaja (10)"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sheet).queryByText("Označeno: Mlijeko"),
+    ).not.toBeInTheDocument();
   });
 
-  it("discards the change whose button was pressed", async () => {
+  it("discards the refused change", async () => {
     renderWithProviders(
       <>
-        <QueuedChangeChip status="failed" />
+        <QueuedChangeChip isRefused />
         <SyncSheet />
       </>,
       { queryClient: clientWithList() },
@@ -113,14 +125,22 @@ describe("the sync sheet", () => {
       screen.getByRole("button", { name: "Nije spremljeno" }),
     );
 
-    const [, secondDiscard] = await screen.findAllByRole("button", {
-      name: "Odbaci promjenu",
-    });
-    await userEvent.click(secondDiscard);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Odbaci promjenu" }),
+    );
 
     expect(discardQueuedChange).toHaveBeenCalledWith(
       expect.any(QueryClient),
-      QUEUE[1],
+      QUEUE[2],
     );
+  });
+
+  it("closes once no refused change is left, though others still wait", () => {
+    currentQueue = QUEUE.filter((entry) => entry.status !== "failed");
+    renderWithProviders(<SyncSheet />, { queryClient: clientWithList() });
+
+    act(() => openSyncSheet());
+
+    expect(getSyncUi().isSheetOpen).toBe(false);
   });
 });
