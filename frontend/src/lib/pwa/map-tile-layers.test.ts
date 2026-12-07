@@ -12,6 +12,7 @@ const TILE_URL = "https://tiles.openfreemap.org/planet/14/8919/5841.pbf";
 const FULL_TILE = tile(layer("water"), layer("poi", 300), layer("place"));
 
 let savedStyles: Map<string, string>;
+let deletedCaches: string[];
 
 function styleWith(...sourceLayers: string[]): string {
   return JSON.stringify({
@@ -51,7 +52,12 @@ async function bodyOf(response: Response | null | undefined) {
 
 beforeEach(() => {
   savedStyles = new Map();
+  deletedCaches = [];
   vi.stubGlobal("caches", {
+    delete: async (name: string) => {
+      deletedCaches.push(name);
+      return true;
+    },
     open: async () => ({
       keys: async () => [...savedStyles.keys()].map((url) => new Request(url)),
       match: async (request: Request) => {
@@ -120,5 +126,25 @@ describe("dropUnstyledLayers", () => {
     const original = tileResponse(FULL_TILE);
 
     expect(await saved(original)).toBe(original);
+  });
+
+  it("clears the saved tiles once the style draws a layer they were saved without", async () => {
+    savedStyles.set(STYLE_URL, styleWith("water"));
+    await saved(tileResponse(FULL_TILE));
+
+    savedStyles.set(STYLE_URL, styleWith("water", "poi"));
+    await forgetStyledLayers.cacheDidUpdate?.({} as never);
+
+    expect(deletedCaches).toEqual(["map-tiles-v2"]);
+  });
+
+  it("keeps the saved tiles when a new style draws no new layer", async () => {
+    savedStyles.set(STYLE_URL, styleWith("water", "place"));
+    await saved(tileResponse(FULL_TILE));
+
+    savedStyles.set(STYLE_URL, styleWith("water"));
+    await forgetStyledLayers.cacheDidUpdate?.({} as never);
+
+    expect(deletedCaches).toEqual([]);
   });
 });

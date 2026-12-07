@@ -1,6 +1,6 @@
 import type { SerwistPlugin } from "serwist";
 
-import { MAP_STYLE_CACHE } from "@/lib/pwa/map-cache-keys";
+import { MAP_STYLE_CACHE, MAP_TILES_CACHE } from "@/lib/pwa/map-cache-keys";
 import { keepTileLayers } from "@/lib/pwa/vector-tile-layers";
 
 interface IStyleLayer {
@@ -76,9 +76,24 @@ export const dropUnstyledLayers: SerwistPlugin = {
   },
 };
 
+function drawsNewLayer(
+  previous: ReadonlySet<string> | undefined,
+  next: ReadonlySet<string> | undefined,
+): boolean {
+  if (!previous || !next) return false;
+
+  return [...next].some((name) => !previous.has(name));
+}
+
 /** Goes on the style rule, so the next tile reads the layer list again from the newly saved style. */
 export const forgetStyledLayers: SerwistPlugin = {
   cacheDidUpdate: async () => {
+    const previous = await styledLayers;
     styledLayers = undefined;
+
+    // Saved tiles lack the layer the style now draws, so they are fetched again instead of drawing without it.
+    if (drawsNewLayer(previous, await readStyledLayers())) {
+      await caches.delete(MAP_TILES_CACHE);
+    }
   },
 };
