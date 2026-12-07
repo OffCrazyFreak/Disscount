@@ -11,6 +11,7 @@ import { NotificationsProvider } from "@/context/notifications/notifications-con
 import { ProductsSheetProvider } from "@/context/products-sheet-context";
 import PrefetchOfflineData from "@/components/custom/pwa/prefetch-offline-data";
 import RequestPersistentStorage from "@/components/custom/pwa/request-persistent-storage";
+import StorePagesForLocale from "@/components/custom/pwa/store-pages-for-locale";
 import ScanShortcut from "@/components/custom/pwa/scan-shortcut";
 import AppUpdatePrompt from "@/components/custom/pwa/app-update-prompt";
 import ComponentStackBoundary from "@/components/custom/common/shell/component-stack-boundary";
@@ -45,6 +46,7 @@ export default function Providers({ children }: IProvidersProps) {
                     <ToasterProvider>
                       <RequestPersistentStorage />
                       <PrefetchOfflineData />
+                      <StorePagesForLocale />
                       <ScanShortcut />
                       <AppUpdatePrompt />
 

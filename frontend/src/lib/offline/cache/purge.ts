@@ -11,6 +11,7 @@ import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
 import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
 import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
 import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
+import { isStoredPagesCache } from "@/lib/pwa/stored-pages-keys";
 
 // Public data is identical logged in or out, so it survives logout.
 const PUBLIC_QUERY_ROOT = "cijene";
@@ -60,7 +61,9 @@ async function purgeServiceWorkerCaches() {
     names
       .filter(
         (name) =>
-          !name.startsWith(PRECACHE_PREFIX) && !KEPT_CACHE_NAMES.has(name),
+          !name.startsWith(PRECACHE_PREFIX) &&
+          !KEPT_CACHE_NAMES.has(name) &&
+          !isStoredPagesCache(name),
       )
       .map((name) => caches.delete(name)),
   );
