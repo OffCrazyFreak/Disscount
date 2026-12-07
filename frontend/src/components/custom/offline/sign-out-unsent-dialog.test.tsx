@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dialog";
+import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
 import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
 import { dismissSignOutQuestion } from "@/lib/offline/sync/sync-ui-store";
 import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
@@ -20,6 +21,9 @@ vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
     typeof import("@/lib/offline/list-queue/queue-state")
   >()),
   refreshQueuedChanges: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
+  replayCardPhotoOutbox: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/offline/list-queue/queue-sender", () => ({
   sendQueuedChanges: vi.fn(async () => undefined),
@@ -50,6 +54,7 @@ beforeEach(() => {
   unsent.total = 0;
   signOut.mockClear();
   vi.mocked(sendQueuedChanges).mockClear();
+  vi.mocked(replayCardPhotoOutbox).mockClear();
 });
 
 afterEach(() => {
@@ -86,6 +91,7 @@ describe("signing out with unsent changes", () => {
     );
 
     expect(sendQueuedChanges).toHaveBeenCalledOnce();
+    expect(replayCardPhotoOutbox).toHaveBeenCalledOnce();
     expect(signOut).toHaveBeenCalledOnce();
   });
 

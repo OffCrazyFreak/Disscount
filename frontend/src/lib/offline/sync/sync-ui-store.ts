@@ -8,9 +8,15 @@ interface ISyncUiState {
   isSheetOpen: boolean;
   /** Set while the sign-out dialog asks what to do with unsent changes. */
   pendingSignOut: (() => Promise<void>) | null;
+  /** Counted before asking, so the title does not jump while a sync empties the queue. */
+  unsentAtAsk: number;
 }
 
-const CLOSED: ISyncUiState = { isSheetOpen: false, pendingSignOut: null };
+const CLOSED: ISyncUiState = {
+  isSheetOpen: false,
+  pendingSignOut: null,
+  unsentAtAsk: 0,
+};
 
 let state = CLOSED;
 const listeners = new Set<() => void>();
@@ -31,13 +37,16 @@ export function closeSyncSheet() {
 let stopWatchingAccount: (() => void) | null = null;
 
 /** Closes itself if the account changes meanwhile, so the question never signs out the next account. */
-export function askBeforeSignOut(signOut: () => Promise<void>) {
+export function askBeforeSignOut(
+  signOut: () => Promise<void>,
+  unsentCount: number,
+) {
   const askedFor = getCacheIdentity();
   stopWatchingAccount?.();
   stopWatchingAccount = subscribeToCacheIdentity(() => {
     if (getCacheIdentity() !== askedFor) dismissSignOutQuestion();
   });
-  setState({ ...state, pendingSignOut: signOut });
+  setState({ ...state, pendingSignOut: signOut, unsentAtAsk: unsentCount });
 }
 
 export function dismissSignOutQuestion() {
