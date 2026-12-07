@@ -87,6 +87,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   onlineManager.setOnline(true);
 });
 
@@ -207,6 +208,25 @@ describe("discarding at the edges", () => {
     const queryClient = newClient();
     const queued = listChanges(queryClient).updateList(LIST_ID, {
       title: "Prvi",
+    });
+    await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
+
+    await discardQueuedChange(queryClient, getQueuedChanges()[0]);
+    finishPurge();
+    await queued;
+
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(getQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps an item added and discarded before its first disk write from coming back", async () => {
+    let finishPurge = () => {};
+    trackPurge(new Promise<void>((resolve) => (finishPurge = resolve)));
+    const queryClient = newClient();
+    const queued = listChanges(queryClient).addItem(LIST_ID, {
+      name: "Mlijeko",
+      amount: 1,
+      isChecked: false,
     });
     await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
 

@@ -30,14 +30,17 @@ async function changesToDrop(entry: IQueuedChange): Promise<IQueuedChange[]> {
   const isListCreate = entry.change.kind === "listPut";
 
   // From disk, so a change another tab added to this row goes too.
-  return (await readQueuedChanges(entry.identity)).filter(
+  const later = (await readQueuedChanges(entry.identity)).filter(
     (other) =>
-      other.id === entry.id ||
-      (other.order > entry.order &&
-        (isListCreate
-          ? other.lane === entry.lane
-          : subjectOf(other.change) === subject)),
+      other.id !== entry.id &&
+      other.order > entry.order &&
+      (isListCreate
+        ? other.lane === entry.lane
+        : subjectOf(other.change) === subject),
   );
+
+  // The create itself goes even when its write still waits for a purge and is not on disk yet.
+  return [entry, ...later];
 }
 
 function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
