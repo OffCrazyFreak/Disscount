@@ -17,6 +17,7 @@ import {
   scopedCacheKey,
 } from "@/lib/offline/cache/cache-identity";
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
+import { slimSavedProductPrices } from "@/lib/offline/cache/slim-product-prices";
 import {
   canWriteAfterPurges,
   currentPurgeGeneration,
@@ -122,8 +123,13 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
 }
 
 function toSavedClient(client: PersistedClient): MarkedClient {
+  const paused = withInFlightWritesPaused(client);
   const resumable: MarkedClient = {
-    ...withInFlightWritesPaused(client),
+    ...paused,
+    clientState: {
+      ...paused.clientState,
+      queries: slimSavedProductPrices(paused.clientState.queries),
+    },
     priceShape: PRICE_SHAPE,
   };
   snapshotGeneration.set(resumable, currentPurgeGeneration());

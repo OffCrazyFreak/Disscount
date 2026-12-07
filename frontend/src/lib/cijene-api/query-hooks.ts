@@ -107,8 +107,13 @@ export function useListChains() {
   return useQuery(chainsQueryOptions());
 }
 
-export function useListStoresByChain(chainCode: string) {
-  return useQuery(storesByChainQueryOptions(chainCode));
+export function useListStoresByChain(
+  chainCode: string,
+  { enabled = true } = {},
+) {
+  const options = storesByChainQueryOptions(chainCode);
+
+  return useQuery({ ...options, enabled: enabled && options.enabled });
 }
 
 export function useSearchStores(params?: SearchStoresParams) {
