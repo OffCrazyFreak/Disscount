@@ -29,14 +29,14 @@ const STAGE_COLUMNS = [
 // Changes in key order, which made the write about 5 times faster in the plan's measurement.
 async function exportChanges(duck: DuckDBConnection, path: string) {
   await duck.run(`COPY (
-      SELECT ${STAGE_COLUMNS.join(", ")} FROM changes WHERE kind <> 'detail' ORDER BY cp, store
+      SELECT ${STAGE_COLUMNS.join(", ")} FROM changes WHERE kind NOT IN ('detail', 'dropped') ORDER BY cp, store
     ) TO ${quote(path)} (FORMAT csv, HEADER true)`);
 }
 
 async function writePrices(client: pg.PoolClient, dataDate: string) {
   await client.query(
     `INSERT INTO prices.current_price AS c (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
-     SELECT cp, store, price, special, available, $1::date FROM stage_change WHERE kind IN ('new', 'price', 'available')
+     SELECT cp, store, price, special, available, $1::date FROM stage_change WHERE kind IN ('new', 'price', 'available', 'shown')
      ON CONFLICT (chain_product_id, store_id) DO UPDATE
        SET price_cents = EXCLUDED.price_cents, special_cents = EXCLUDED.special_cents, available = EXCLUDED.available,
            changed_on = CASE WHEN (c.price_cents, c.special_cents) IS DISTINCT FROM (EXCLUDED.price_cents, EXCLUDED.special_cents)
@@ -47,12 +47,12 @@ async function writePrices(client: pg.PoolClient, dataDate: string) {
   );
   await client.query(
     `DELETE FROM prices.current_price c USING stage_change s
-     WHERE s.kind = 'removed' AND c.chain_product_id = s.cp AND c.store_id = s.store`,
+     WHERE s.kind IN ('removed', 'hidden') AND c.chain_product_id = s.cp AND c.store_id = s.store`,
   );
 }
 
 // A chain seen for the first time brings no changes, only its first prices; a later version of the same day keeps
-// the day's first old price and its newest new one.
+// the day's first old price and its newest new one. Hiding or showing a suspect price is not a price change.
 async function writeChangeLog(client: pg.PoolClient, dataDate: string) {
   await client.query("SELECT prices.keep_price_change_partitions($1::date)", [
     dataDate,

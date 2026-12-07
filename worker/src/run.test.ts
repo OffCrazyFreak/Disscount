@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { DuckDBInstance } from "@duckdb/node-api";
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -113,6 +114,40 @@ async function lastIds() {
   return result.rows[0]!.ids;
 }
 
+const HEADER =
+  "store_id,product_id,price,unit_price,best_price_30,anchor_price,special_price,available,special_sale_type,anchor_price_date";
+
+function alphaPrices(rows: string[]) {
+  return fixtureArchive("day1", async (dir) => {
+    await writeFile(
+      join(dir, "alpha", "prices.csv"),
+      [HEADER, ...rows].join("\n") + "\n",
+    );
+  });
+}
+
+async function rejects(store: ReturnType<typeof createMemoryStore>) {
+  const [key] = [...store.files.keys()].filter((name) =>
+    name.startsWith("rejects/"),
+  );
+  const path = join(workDir, "rejects.parquet");
+
+  await writeFile(path, store.files.get(key!)!);
+
+  const duck = await (await DuckDBInstance.create(":memory:")).connect();
+  const rows = (
+    await duck.runAndReadAll(
+      `SELECT concat_ws(' ', chain, store_code, product_code, reason, price_cents, median_cents)
+       FROM '${path}' ORDER BY ALL`,
+    )
+  ).getRows();
+
+  duck.closeSync();
+  await rm(path);
+
+  return rows.map(([row]) => String(row));
+}
+
 describe("runOnce", () => {
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
@@ -130,6 +165,7 @@ describe("runOnce", () => {
     expect(await changes()).toEqual([]);
     expect([...store.sizes.keys()]).toEqual([
       "changes/v1/2026-12-01/2026-12-01T100700.000Z.parquet",
+      "rejects/v1/2026-12-01/2026-12-01T100700.000Z.parquet",
     ]);
 
     const product = await pool.query(
@@ -179,6 +215,149 @@ describe("runOnce", () => {
     await importDay("2026-12-10", await fixtureArchive("day2"));
     expect(await prices()).not.toContain("S1 P2 99 t 12-01");
     expect(await changes()).toContain("12-10 S1 P2 99 -");
+  });
+
+  it("hides suspect prices, lists them as rejected and shows them again once plausible", async () => {
+    const store = createMemoryStore();
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,1.20,,,,,1,,",
+        "S1,P1,1.25,,,,,1,,",
+        "S1,P2,0.00,,,,,1,,",
+        "S2,P1,0.10,,,5.00,,1,,",
+        "S2,P2,0.99,,,,,1,,",
+        "S3,P2,0.99,,,,,1,,",
+        "S4,P2,0.20,,,,,1,,",
+        "S5,P3,1.00,,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(await prices()).toEqual([
+      "S1 P1 120 t 12-01",
+      "S2 P2 99 t 12-01",
+      "S3 P2 99 t 12-01",
+    ]);
+    expect(await rejects(store)).toEqual([
+      "alpha S1 P1 duplicate_conflict 125",
+      "alpha S1 P2 zero_price 0 99",
+      "alpha S2 P1 anchor_ratio 10",
+      "alpha S4 P2 median_ratio 20 99",
+      "alpha S5 P3 unknown_code 100",
+      "beta B1 Q1 unknown_code 200",
+    ]);
+
+    await importDay(
+      "2026-12-02",
+      await alphaPrices([
+        "S1,P1,0.00,,,,,1,,",
+        "S1,P2,0.99,,,,,1,,",
+        "S2,P1,1.25,,,,,1,,",
+        "S2,P2,0.99,,,,,1,,",
+        "S3,P2,0.99,,,,,1,,",
+        "S4,P2,0.20,,,,,1,,",
+      ]),
+    );
+
+    expect(await prices()).toEqual([
+      "S1 P2 99 t 12-02",
+      "S2 P1 125 t 12-02",
+      "S2 P2 99 t 12-01",
+      "S3 P2 99 t 12-01",
+    ]);
+    expect(await changes()).toEqual([]);
+  });
+
+  it("hides a price far under the median of the chains that sell the same product", async () => {
+    const store = createMemoryStore();
+    const zip = await fixtureArchive("day1", async (dir) => {
+      for (const [chain, price] of [
+        ["beta", "1.25"],
+        ["gamma", "1.30"],
+        ["delta", "0.30"],
+      ] as const) {
+        await mkdir(join(dir, chain), { recursive: true });
+        await writeFile(
+          join(dir, chain, "products.csv"),
+          "product_id,barcode,name,brand,category,unit,quantity\nX1,3850000000001,KRUH,X,,kom,1\n",
+        );
+        await writeFile(
+          join(dir, chain, "prices.csv"),
+          `${HEADER}\n${chain}1,X1,${price},,,,,1,,\n`,
+        );
+      }
+    });
+
+    await importDay("2026-12-01", zip, store);
+
+    expect(await rejects(store)).toContain(
+      "delta delta1 X1 median_ratio 30 125",
+    );
+  });
+
+  it("treats a file with under 60% of the chain's stores as partial", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay(
+      "2026-12-08",
+      await alphaPrices([
+        "S1,P1,1.20,,,,,1,,",
+        "S1,P2,0.99,,,,,1,,",
+        "S1,P3,0.50,,,,,1,,",
+      ]),
+    );
+
+    expect(await prices()).toContain("S2 P1 125 t 12-01");
+  });
+
+  it("holds a chain whose store codes were replaced, then links the stores by address when the codes repeat", async () => {
+    const renumbered = await fixtureArchive("day1", async (dir) => {
+      await writeFile(
+        join(dir, "alpha", "stores.csv"),
+        "store_id,type,address,city,zipcode\nN1,mali,Ulica 1,Zagreb,10000\nN2,mali,Ulica 2,Split,21000\n",
+      );
+      await writeFile(
+        join(dir, "alpha", "prices.csv"),
+        [
+          HEADER,
+          "N1,P1,1.20,,,,,1,,",
+          "N2,P1,1.25,,,,,1,,",
+          "N9,P1,1.30,,,,,,,",
+        ].join("\n") + "\n",
+      );
+    });
+
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    const before = await prices();
+
+    await importDay("2026-12-02", renumbered);
+    expect(await prices()).toEqual(before);
+
+    await importDay("2026-12-03", renumbered);
+    expect(await prices()).toEqual([
+      "N1 P1 120 t 12-01",
+      "N1 P2 99 t 12-01",
+      "N2 P1 125 t 12-01",
+      "N9 P1 130 12-03",
+      "S9 P1 130 12-01",
+    ]);
+  });
+
+  it("drops a one-day change of store codes when the old codes return", async () => {
+    const renumbered = await alphaPrices([
+      "N1,P1,1.20,,,,,1,,",
+      "N2,P1,1.25,,,,,1,,",
+      "N9,P1,1.30,,,,,,,",
+    ]);
+
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    const before = await prices();
+
+    await importDay("2026-12-02", renumbered);
+    await importDay("2026-12-03", await fixtureArchive("day1"));
+    await importDay("2026-12-04", renumbered);
+    expect(await prices()).toEqual(before);
   });
 
   it("draws no new ids for known chains, stores and products", async () => {

@@ -6,7 +6,21 @@ import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 // The last known value of every store price, on the worker's disk. Postgres keeps only what the app reads, so the
 // day's diff needs this copy; it is rebuilt from Postgres whenever it no longer matches the last applied version.
 const PRICE_COLUMNS = `chain_id SMALLINT, cp INTEGER, store INTEGER, price INTEGER, special INTEGER, unit INTEGER,
-  best30 INTEGER, anchor INTEGER, anchor_date DATE, available BOOLEAN, sale_type VARCHAR`;
+  best30 INTEGER, anchor INTEGER, anchor_date DATE, available BOOLEAN, sale_type VARCHAR, suspect BOOLEAN`;
+
+// A copy written before the suspect column existed is dropped with its version, so the import rebuilds it from Postgres.
+async function dropOutdatedState(duck: DuckDBConnection) {
+  const columns = (
+    await duck.runAndReadAll(
+      "SELECT column_name FROM information_schema.columns WHERE table_name = 'state'",
+    )
+  ).getRows();
+
+  if (columns.length > 0 && !columns.some(([name]) => name === "suspect")) {
+    await duck.run("DROP TABLE state");
+    await duck.run("DELETE FROM meta");
+  }
+}
 
 export async function openState(workDir: string) {
   const dir = join(workDir, "state");
@@ -21,13 +35,18 @@ export async function openState(workDir: string) {
   });
   const duck = await instance.connect();
 
+  await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
+  await dropOutdatedState(duck);
   await duck.run(
     `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, last_seen DATE)`,
   );
-  await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
   await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
   await duck.run(
     "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
+  );
+  await duck.run(
+    `CREATE OR REPLACE TABLE rejected (chain_id SMALLINT, store_code VARCHAR, product_code VARCHAR, reason VARCHAR,
+     price INTEGER, special INTEGER, anchor INTEGER, median INTEGER)`,
   );
 
   return {

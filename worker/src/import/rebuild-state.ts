@@ -10,7 +10,8 @@ import { log } from "../log.js";
 import { readCsv } from "./sql.js";
 import { appliedVersion } from "./state.js";
 
-// Postgres holds no detail columns, so a rebuilt copy marks them changed once; only the R2 history notices.
+// Postgres holds no detail columns, so a rebuilt copy marks them changed once; only the R2 history notices. It also
+// holds no suspect prices, so those count as unseen until a plausible price returns.
 const CURRENT_PRICES = `
   SELECT c.chain_id, p.chain_product_id, p.store_id, p.price_cents, p.special_cents, p.available, d.data_date
   FROM prices.current_price p
@@ -40,7 +41,7 @@ export async function ensureStateMatches(
   await duck.run("DELETE FROM state");
   await duck.run(`INSERT INTO state
     SELECT chain_id::SMALLINT, chain_product_id::INTEGER, store_id::INTEGER, price_cents::INTEGER, special_cents::INTEGER,
-           NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, data_date::DATE
+           NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false, data_date::DATE
     FROM ${readCsv(path)}`);
   await duck.run("DELETE FROM meta");
 
