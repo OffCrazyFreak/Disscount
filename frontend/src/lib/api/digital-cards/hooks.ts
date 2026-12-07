@@ -10,10 +10,13 @@ import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { pruneToCards } from "@/lib/offline/card-photos/card-photo-store";
 
 async function fetchCardsAndPrunePhotos(): Promise<DigitalCardDto[]> {
+  const identity = getCacheIdentity();
   const cards = await getMyDigitalCards();
 
-  // Cached photo blobs of cards that no longer exist are personal data left behind.
-  void pruneToCards(getCacheIdentity(), cards).catch(() => undefined);
+  // Drops photos of deleted cards, but not after an account switch, where these cards would prune the next account's.
+  if (getCacheIdentity() === identity) {
+    void pruneToCards(identity, cards).catch(() => undefined);
+  }
 
   return cards;
 }

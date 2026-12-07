@@ -30,19 +30,20 @@ function seedListDetails(
 }
 
 async function prefetchLists(queryClient: QueryClient, identity: string) {
-  const lists = await queryClient
-    .fetchQuery({
-      ...currentUserShoppingListsQueryOptions(),
-      staleTime: LISTS_STALE_MS,
-    })
-    .catch(() => undefined);
+  await queryClient.prefetchQuery({
+    ...currentUserShoppingListsQueryOptions(),
+    staleTime: LISTS_STALE_MS,
+  });
 
   // A sign-out while fetching purged this account's cache; its lists must not land in the next one's.
-  if (!lists || getCacheIdentity() !== identity) return;
+  if (getCacheIdentity() !== identity) return;
 
-  const { dataUpdatedAt } =
-    queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.me) ?? {};
-  seedListDetails(queryClient, lists, dataUpdatedAt);
+  // Read from the cache, which also holds any change queued after the answer arrived.
+  const index = queryClient.getQueryState<ShoppingListDto[]>(
+    SHOPPING_LIST_QUERY_KEYS.me,
+  );
+  if (index?.data)
+    seedListDetails(queryClient, index.data, index.dataUpdatedAt);
 }
 
 /** Saves the account's lists with their items and the card numbers, a few KB; card photos wait for the card. */
