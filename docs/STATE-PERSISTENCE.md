@@ -4,7 +4,7 @@ A complete reference for how the app remembers what the user was doing, so a rel
 
 _Last audited end-to-end on 2026-07-22: every user-facing input and form accounted for; the contact modal was the last gap and is now drafted._
 
-> **Mental model in one sentence:** anything the user is in the middle of is saved by **intent**, across three layers: the **URL** holds state that should be shareable or navigable (search, filters, which modal is open), a single **localStorage** object holds per-device preferences and unsaved modal-form drafts, and **IndexedDB** holds the offline data cache.
+> **Mental model in one sentence:** anything the user is in the middle of is saved by **intent**, across three layers: the **URL** holds state that should be shareable or navigable (search, filters, which modal is open), a single **localStorage** object holds per-device preferences and unsaved modal-form drafts, and **IndexedDB** holds the offline data cache and the changes waiting to be sent.
 
 ---
 
@@ -51,11 +51,11 @@ flowchart TD
     IDB -->|reload / offline| Restore3["cached data"]
 ```
 
-| Layer            | Backed by                    | Holds                                                    | Survives                              | Scope       |
-| ---------------- | ---------------------------- | -------------------------------------------------------- | ------------------------------------- | ----------- |
-| **URL**          | query string + route         | search query, active filters, which modal is open        | reload, share, back/forward, bookmark | the link    |
-| **localStorage** | one `pingai_app` JSON object | per-device preferences + unsaved modal-form drafts (24h) | reload, browser restart               | the device  |
-| **IndexedDB**    | persisted React Query cache  | offline data cache (lists, watchlist, viewed products)   | reload, offline; wiped on logout      | the session |
+| Layer            | Backed by                                                             | Holds                                                                           | Survives                                                                                                                              | Scope                 |
+| ---------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **URL**          | query string + route                                                  | search query, active filters, which modal is open                               | reload, share, back/forward, bookmark                                                                                                 | the link              |
+| **localStorage** | one `pingai_app` JSON object                                          | per-device preferences + unsaved modal-form drafts (24h)                        | reload, browser restart                                                                                                               | the device            |
+| **IndexedDB**    | persisted React Query cache, the list queue and the card photo stores | offline data cache (lists, watchlist, viewed products) and changes not yet sent | reload, offline; the cache is wiped when the identity changes, the list queue only on a chosen sign-out or another account signing in | the signed-in account |
 
 ---
 
@@ -275,7 +275,7 @@ The URL and localStorage layers use only browser-native APIs; there is no extra 
 
   The cost is easy to miss: during a static prerender the boundary emits its **fallback**, not the component, so anything inside disappears from the served HTML. That is fine for a filter panel and wrong for navigation, which is how the sidebar's product links briefly stopped being crawlable. When a subtree only needs the query string for cosmetic state such as an active highlight, use `useClientSearchParams` (`frontend/src/hooks/state/use-client-search-params.ts`) instead: it reads the query string after mount, so the caller stays in the prerender, and it returns `null` until then. Keep `useSearchParams` wherever the URL genuinely drives what renders.
 
-- **localStorage preferences are per-device and are NOT purged on logout.** The IndexedDB data cache and the service worker's runtime caches are wiped when the identity changes. Preferences like view mode or the install-banner snooze are intentionally device-level and survive a logout. The exceptions are `watchlistPriceSnapshots`, which the purge deletes for the departing account because it lists every watched EAN, and the departing account's form drafts, which hold what it typed (its username among them).
+- **localStorage preferences are per-device and are NOT purged on logout.** The IndexedDB data cache and the service worker's runtime caches are wiped when the identity changes. The list queue (`pingai-list-queue`) is not: an ended session keeps it for the same account, another account signing in drops it, and a sign-out the person chooses asks first. Preferences like view mode or the install-banner snooze are intentionally device-level and survive a logout. The exceptions are `watchlistPriceSnapshots`, which the purge deletes for the departing account because it lists every watched EAN, and the departing account's form drafts, which hold what it typed (its username among them).
 
 - **`viewModes` is wired but never written yet.** `useViewMode` returns `[mode, setMode]`, and both consumers (`products-client.tsx`, `digital-cards-client.tsx`) destructure the mode alone, because `ViewSwitcher` is parked behind [issue #61](https://github.com/OffCrazyFreak/Disscount/issues/61). So the key exists in the storage shape and in the hook, but nothing writes it and every list renders its default. Unparking the switcher means taking the setter at both call sites. Read the hook's own comment before changing it: the storage read is deliberately deferred to an effect, because `getViewMode` returns the default when there is no `window`, so seeding state from it directly would be a hydration mismatch.
 

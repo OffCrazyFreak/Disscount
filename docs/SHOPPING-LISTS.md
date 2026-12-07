@@ -45,13 +45,13 @@ flowchart TD
     PR --> V[Products tab: A to Z, or grouped by store]
     PR --> S[Stores tab: chains ranked]
     PR --> H[Price history tab: chart]
-    V -->|tick| T["PUT /api/shopping-lists/{id}/items/{itemId}"]
+    V -->|tick| T["PATCH /api/shopping-lists/{id}/items/{itemId}"]
     T -->|offline| O[Queued change, stored in IndexedDB, sent on reconnect]
 ```
 
 Step by step:
 
-1. **Create.** A list is created from `/shopping-lists` ("Stvori popis za kupnju" opens `?modal=shopping-list/new`) or from the list picker inside the add to list modals, which first creates the list and then adds to it. The server generates the list id.
+1. **Create.** A list is created from `/shopping-lists` ("Stvori popis za kupnju" opens `?modal=shopping-list/new`) or from the list picker inside the add to list modals, which first creates the list and then adds to it. The device makes the list id (`crypto.randomUUID()`) and the server keeps it.
 2. **Add.** Items arrive through four doors: the product page's "Dodaj na popis za kupnju" (`?modal=add-to-list&ean=`), the quick add field at the top of a list, the plain item modal that product search offers when nothing matches, and the watchlist's "turn the discounted items into a list" button. The first three go through the offline queue: a new row is sent as `PUT /api/shopping-lists/{id}/items/{itemId}`, and a duplicate raises the row already there on the device ([§7](#7-optimistic-updates-and-the-offline-queue)). The watchlist button still sends `POST /api/shopping-lists/{id}/items`, where the backend merges a duplicate ([§5](#5-adding-items-and-merging-duplicates)).
 3. **Price.** The list page looks up every catalogue item's live prices by EAN. Plain items have no EAN and so no live prices, only one you type ([§8](#8-prices-on-the-list-page)).
 4. **Shop.** In the shop, the user picks a chain per item and ticks items off. A tick captures the prices of that moment onto the row ([§6](#6-ticking-items-off-and-captured-prices)), and it works offline ([§7](#7-optimistic-updates-and-the-offline-queue)).
@@ -159,7 +159,9 @@ Without a match, a new row is created with the request's values. Either way the 
 
 **A create by `PUT` never merges** (owner decision of 2026-10-13): two devices that add the same product offline give two rows, and each device sends the final amount it shows, so a replay cannot double it.
 
-**The frontend mirrors the rule** in `products/utils/item-merge.ts` (`mergesIntoExisting`), only so the add to list modal's toast can say whether the add bumped an amount or made a new row. The server stays the authority; the two must be changed together.
+**The device applies the same rule before sending:** `findMergeTarget` in `lib/api/shopping-lists/item-merge.ts` picks the row and `list-changes.ts` queues a `PATCH` that raises its amount, because a `PUT` never merges on the server. Keep it and `ShoppingListItemMatcher` in step.
+
+**Accepted limits.** Two people who change the same field of the same item while offline keep one value, the one the server receives last; an amount is sent as the final number the device shows, so two people who each add 1 to 2 leave 3, not 4. An edit made offline against an item someone else deleted is refused with 404 and the delete stays.
 
 ### The add paths
 
@@ -349,7 +351,7 @@ Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shop
 | `lib/api/shopping-lists/hooks.ts`                | React Query hooks; attaches the mutation keys and the optimism                    |
 | `lib/offline/list-queue/`                        | The durable queue for list, item and watch changes                                |
 | `constants/shopping-list.ts`                     | `MAX_SHOPPING_LIST_ITEM_AMOUNT` (999), `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH` (255) |
-| `products/utils/item-merge.ts`                   | Frontend mirror of the merge rule, for the toast                                  |
+| `lib/api/shopping-lists/item-merge.ts`           | The device's copy of the merge rule, applied before a queued add                  |
 | `shopping-lists/utils/shopping-list-access.ts`   | Client mirror of `ListAccess`                                                     |
 
 ---
@@ -387,7 +389,7 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 
 | Thing                                    | Automatic or manual                                                                            |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Merging a duplicate add                  | Automatic, on the server                                                                       |
+| Merging a duplicate add                  | Automatic: on the device for queued adds, on the server for the legacy POST                    |
 | Capturing prices at a tick               | Automatic                                                                                      |
 | Choosing a chain per item                | Automatic default: the select shows the cheapest chain, saved only on a pick or a tick         |
 | Sending queued changes                   | Automatic at start, on reconnect, on return to the app and after each change                   |
@@ -408,7 +410,7 @@ Not covered by an automated test: the info table maths against real prices, the 
 
 | Gotcha                                                       | Why it bites, and the fix                                                                                                                                                                                                                     |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The merge rule lives in two places**                       | `ShoppingListItemMatcher` decides, `item-merge.ts` predicts it for a toast. Change both together, or the toast lies                                                                                                                           |
+| **The merge rule lives in two places**                       | `ShoppingListItemMatcher` merges legacy `POST` adds on the server, `item-merge.ts` merges queued adds on the device. Change both together                                                                                                     |
 | **Only the owner adds items**                                | The backend refuses every other level (`error.shoppingList.ownerOnlyAddItems`), and the quick add field is hidden for them. Do not offer an add path to link visitors until membership exists ([SHARING.md §10](SHARING.md#10-not-built-yet)) |
 | **The title minimum is the frontend's**                      | The server checks `@NotBlank` and at most 100 characters, so a request from outside the app can store a one or two character title. Titles saved before the 100 limit may be longer, which is why the response schema has no length rule      |
 | **Item text is capped at the column width**                  | Every item text field is 255 characters wide. The request refuses longer text with a form error (#703, limits for long text and pins), and the frontend caps the inputs with `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH`. Keep the two equal         |

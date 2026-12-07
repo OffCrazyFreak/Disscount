@@ -277,7 +277,7 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 | Daily catalogue import (sitemap EANs)         | Auto                 | Backend job, see [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#5-background-jobs) |
 | Product sitemaps                              | Auto                 | Rendered per request from the backend's EAN list                          |
 | Watchlist alerts                              | Auto, in the browser | Computed whenever the app loads the watched products                      |
-| Replaying offline watchlist and list writes   | Auto                 | Paused mutations, see [PWA.md](PWA.md)                                    |
+| Replaying offline watchlist and list writes   | Auto                 | The durable list queue, see [PWA.md](PWA.md) §6                           |
 | **The upstream token**                        | Manual               | Obtained once from the cijene API, set in Dokploy per environment         |
 | **Submitting the sitemaps to Search Console** | Manual               | Once; `robots.txt` already lists every file                               |
 | **A missing upstream field or endpoint**      | Manual               | An issue on `senko/cijene-api`                                            |
