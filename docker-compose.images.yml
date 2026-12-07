@@ -378,7 +378,7 @@ services:
           target="r2:$$BACKUP_R2_BUCKET/db/nightly/$$name"
 
           # A finished, non-empty, readable file only: an upload stays locked for 28 days.
-          pg_dump --format=custom --compress=zstd --file="$$work/db.dump" || fail "pg_dump failed"
+          pg_dump --format=custom --compress=zstd --exclude-table-data='prices.*' --file="$$work/db.dump" || fail "pg_dump failed"
           [[ -s "$$work/db.dump" ]] || fail "the dump is empty"
           pg_restore --list "$$work/db.dump" >/dev/null || fail "the dump does not read back"
 
@@ -434,9 +434,9 @@ services:
   worker:
     <<: *hardened
     pids_limit: 128
-    # 547 MiB peak locally; on dev the counter reached 1g through disk cache with no OOM kill (docs/PRICE-WORKER.md).
-    mem_limit: 1g
-    memswap_limit: 1g
+    # 970 MiB peak importing a full archive on the server on 2026-12-07, against 1g then (docs/PRICE-WORKER.md).
+    mem_limit: 1536m
+    memswap_limit: 1536m
     tmpfs:
       - /tmp:size=16m
     image: ghcr.io/offcrazyfreak/pingai-worker:${IMAGE_TAG:?IMAGE_TAG must be set}
@@ -450,6 +450,16 @@ services:
       # Plain variables with blank defaults: a Compose secret whose variable is missing would stop the whole deploy.
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
       BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
+      # Its own login, which writes only the prices schema; blank falls back to the owner like the migrator's.
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${WORKER_DB_USERNAME:-${POSTGRES_USER}}
+      PGPASSWORD: ${WORKER_DB_PASSWORD:-${POSTGRES_PASSWORD}}
+    depends_on:
+      db:
+        condition: service_healthy
+      flyway:
+        condition: service_completed_successfully
     # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run.
     volumes:
       - prices-work:/work
