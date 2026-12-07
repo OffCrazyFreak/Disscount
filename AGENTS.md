@@ -269,7 +269,7 @@ Notes:
 
 - Answer in chat; write a file only for findings a later session must reuse or that exceed 60 lines, because this run already holds them.
 - Save kept files as `~/Documents/<project>/research/YYYY-MM-DD-topic.md` or under `~/Documents/<project>/plans/`, files several sessions share in `~/Documents/<project>/scratch/<task>`, throwaway files in the harness scratchpad, and write nowhere else outside the repository.
-- When you finish, clean up after yourself: stop the servers and processes you started, and remove the test data, Docker containers, images, volumes, worktrees, branches and temp files you created once nothing needs them, keeping each T3 thread's folder.
+- After every step (a merged PR, a recording, a build or test run) and when you finish, clean up after yourself: stop the servers and processes you started, and remove the test data, Docker containers, images, volumes, worktrees, branches and temp files you created once nothing needs them, keeping each T3 thread's folder.
 - At merge, a T3 thread's own worktree stays as its folder: detach HEAD and delete the merged branch, `node_modules` and build output; when clearing T3 scratch, empty a thread's folder and keep the folder itself, because T3 cannot open a thread whose folder is missing.
 - When compacting, keep the open questions, the files changed and the commands that verify them.
 
