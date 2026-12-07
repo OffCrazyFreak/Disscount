@@ -16,7 +16,8 @@
   "load": {
     "error": "Trgovine se nisu učitale.",
     "retry": "Pokušaj ponovno",
-    "loading": "Učitavam trgovine..."
+    "loading": "Učitavam trgovine...",
+    "notSavedOffline": "Trgovine će se pojaviti kad se spojiš na internet."
   },
   "unavailable": {
     "browser": "Tvoj preglednik ne može prikazati kartu. Sve trgovine i dalje su na popisu.",

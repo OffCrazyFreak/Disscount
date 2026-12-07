@@ -16,7 +16,8 @@
   "load": {
     "error": "Couldn't load the stores.",
     "retry": "Try again",
-    "loading": "Loading stores..."
+    "loading": "Loading stores...",
+    "notSavedOffline": "Stores will appear once you're back online."
   },
   "unavailable": {
     "browser": "Your browser can't show the map. Every store is still in the list.",
