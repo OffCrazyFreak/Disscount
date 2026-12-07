@@ -1,7 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { createExpiringKeySet } from "@/lib/expiring-key-set";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
 import {
@@ -14,6 +13,7 @@ import {
   SERVER_LOOKUP_REVALIDATE_SECONDS,
   type FetchedLookup,
 } from "@/lib/cijene-api/server/server-lookup-cache";
+import { fetchOwnProduct } from "@/lib/cijene-api/server/own-prices";
 
 type ServerLookup<TProduct> =
   | { status: "found"; product: TProduct; fetchedAt: number }
@@ -28,9 +28,7 @@ const missingProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
 // A 404, an outage or a bad shape throws, and a rejected lookup is never stored for the hour.
 const lookUpCachedProduct = unstable_cache(
   async (ean: string): Promise<FetchedLookup<UpstreamProductResponse>> => {
-    const response = await cijeneApiV1Client.get(
-      `/products/${encodeURIComponent(ean)}`,
-    );
+    const response = await fetchOwnProduct(ean);
 
     // The wire shape keeps prices as text, so the cache stores plain JSON and barcode search can reuse it.
     return {

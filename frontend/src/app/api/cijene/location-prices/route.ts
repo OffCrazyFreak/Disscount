@@ -1,17 +1,17 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import {
   locationPricesResponseSchema,
   storePricesResponseSchema,
 } from "@/lib/cijene-api/schemas";
 import { createPriceCache } from "@/lib/cijene-api/location-prices/price-cache";
 import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
-import { buildQueryString, readListParam } from "@/utils/format/generic";
+import { readListParam } from "@/utils/format/generic";
 
-// Upstream publishes prices once a day, so an hour old is still current.
+// The worker imports at most every half hour, so an hour old is still current.
 const priceCache = createPriceCache({
   ttlMs: 60 * 60 * 1000,
   maxEntries: 5_000,
@@ -23,7 +23,7 @@ const paramsSchema = z.object({
   cities: z.array(z.string()).min(1).max(1000),
 });
 
-/** Upstream takes one city per request, so this route decides how to spend requests on it. */
+/** The price backend takes one city per request, so this route decides how to spend requests on it. */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
 
@@ -45,9 +45,7 @@ export async function GET(request: NextRequest) {
   const { eans, chains, cities } = parsed.data;
 
   async function fetchStorePrices(city?: string) {
-    const response = await cijeneApiV1Client.get(
-      `/prices?${buildQueryString({ eans, chains, city })}`,
-    );
+    const response = await fetchOwnStorePrices({ eans, chains, city });
 
     return storePricesResponseSchema.parse(response.data).store_prices;
   }

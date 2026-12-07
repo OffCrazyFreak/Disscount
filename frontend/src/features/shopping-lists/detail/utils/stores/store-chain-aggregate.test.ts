@@ -38,4 +38,13 @@ describe("buildChainAggregates", () => {
       max_price: 3,
     });
   });
+
+  it("counts a chain once per item at its cheaper product when it lists the barcode twice", () => {
+    const [aggregate] = buildChainAggregates(
+      [parsedProduct([chain("konzum", 1.49), chain("konzum", 1.19)])],
+      [item],
+    );
+
+    expect(aggregate).toMatchObject({ avg_price: 2.38, itemCount: 1 });
+  });
 });

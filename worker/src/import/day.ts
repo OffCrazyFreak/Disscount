@@ -4,7 +4,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 
 import { readCsv } from "./sql.js";
 
-// A value too large for an integer of cents (one 2026-12-06 file had 29,625,000.00) becomes empty instead of failing the day.
+// A value too large for an integer of cents (Metro's unit price of 29,625,000.00 on 2026-12-06) becomes empty instead of failing the day.
 function cents(column: string): string {
   return `TRY_CAST(round(TRY_CAST(nullif(trim(${column}), '') AS DECIMAL(18, 2)) * 100) AS INTEGER)`;
 }

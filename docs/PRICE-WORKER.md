@@ -26,7 +26,7 @@ One run:
 3. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
 4. For each new version, oldest date first:
    1. Downloads the ZIP into a new folder `/work/<date>-<random>/`, checks its size against the list and that the list still names the same version, unzips it and counts each chain file's rows.
-   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key it was first seen with, as cijene.dev's import does) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
+   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key and the name, brand, category, unit and quantity it was first seen with, as cijene.dev's import does; an empty one is filled from a later file) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
    3. Compares the day with the last known prices (section 2) and uploads the changes to R2.
    4. Writes the day to Postgres in one transaction: current prices, the change log, which chain files arrived (`prices.chain_day`) and the ledger row. Readers see either the old day or the new day, never half of it.
    5. Moves the disk copy of last known prices forward and deletes the folder.
@@ -56,9 +56,10 @@ The worker keeps the last known value of every store price in a DuckDB file on i
 
 cijene.dev's database links each chain product code to the first barcode it ever saw and never changes that link ([`service/db/import.py`, lines 129 to 134](https://github.com/senko/cijene-api/blob/4796994343c1ab6dc45bda9d288d1dc16836e983/service/db/import.py#L129-L134); [senko/cijene-api#119](https://github.com/senko/cijene-api/issues/119) measures it). The app's product pages, watchlists and lists use those links, so our import keeps the same rule. A database that starts importing today would link every code to today's barcode, which differs where a chain changed barcodes: on 2026-12-07 that was Kaufland's Sensodyne Repair & Protect (5054563103789 until February 2026), Nivea gel at Konzum, Kaufland and Plodine (42246534 until mid 2026) and 8,830 Roto products, whose file has had no barcodes since 2026-11-19.
 
-`node dist/seed-first-barcodes.js` fixes that once per environment. It reads only each chain's `products.csv` from every archive older than the first imported day (HTTP range requests on the public ZIPs, `worker/src/archive/remote-zip.ts`), keeps each code's first row in `/work/replay/replay.duckdb`, and then in one Postgres transaction relinks known chain products, adds codes only history knows, moves first-seen dates back and deletes product keys nothing uses any more. Prices hang off chain product ids, which do not change, so they follow the new links at once. The owner chose this on 2026-12-07 ("Match hosted now, but note the issue"); the stale links it keeps are #803 (a product shows at fewer stores after a chain changes its barcode).
+`node dist/seed-first-barcodes.js` fixes that once per environment. It reads only each chain's `products.csv` from every archive older than the first imported day (HTTP range requests on the public ZIPs, `worker/src/archive/remote-zip.ts`), keeps each code's first row in `/work/replay/replay.duckdb`, and then in one Postgres transaction relinks known chain products to their first barcode and first name, brand, category, unit and quantity, adds codes only history knows, moves first-seen dates back and deletes product keys nothing uses any more. Prices hang off chain product ids, which do not change, so they follow the new links at once. The owner chose this on 2026-12-07 ("Match hosted now, but note the issue"); the stale links it keeps are #803 (a product shows at fewer stores after a chain changes its barcode).
 
 - Measured on 2026-12-07 from a home connection: the 570 archives from 2025-05-15 to 2026-12-05 took about 25 minutes and gave 1,037,771 chain product codes of 35 chains in a 170 MB file; the process stayed near 340 MB in samples (no exact peak).
+- On dev on 2026-12-07 it took 40 minutes for the same 570 archives, after two imported days: it added 1 chain and 190,846 codes only history knows, updated 846,924 chain products (most of them only got an earlier first-seen date), made 89,427 product keys and deleted 15,042 that nothing used any more.
 - It waits for the run lock, so a scheduled run in progress finishes first, and runs during the replay skip.
 - A stopped replay resumes at the first day it has not finished; `/work/replay` is deleted after a successful apply.
 - On a new environment run it before the first import: with no imported day it replays every archive before today, and the R2 history then carries the replayed keys from its first file. On dev it ran after two imported days, so the `product_key` column of the history files of 2026-12-06 and 2026-12-07 holds the earlier links; the chain and product code columns in them are right.
@@ -68,17 +69,17 @@ cijene.dev's database links each chain product code to the first barcode it ever
 
 ### Postgres, schema `prices` (`backend/src/main/resources/db/migration/V15__prices_schema.sql`)
 
-| Table             | What it holds                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `chain`           | one row per chain folder in the archive                                                                         |
-| `store`           | a chain's store code and its address fields; a store that has prices but no `stores.csv` row gets a bare row    |
-| `product`         | the app's product key: the barcode without leading zeros, or `<chain>:<code>` without a usable barcode          |
-| `chain_product`   | a chain's product code, the product key it was first seen with, and its last listed name, brand and unit        |
-| `current_price`   | price and special price in cents, availability and the date the price last changed, per chain product and store |
-| `price_change`    | 90 days of per-store changes in monthly partitions, kept by `prices.keep_price_change_partitions(date)`         |
-| `chain_day`       | per chain and data date: the archive version and how many price rows and stores it had                          |
-| `archive_version` | the ledger: every imported version with its size, ETag and per-chain file counts                                |
-| `import_run`      | every run that found new versions, with the versions it imported and the ones that failed                       |
+| Table             | What it holds                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chain`           | one row per chain folder in the archive                                                                                                      |
+| `store`           | a chain's store code and its address fields; a store that has prices but no `stores.csv` row gets a bare row                                 |
+| `product`         | the app's product key: the barcode without leading zeros, or `<chain>:<code>` without a usable barcode                                       |
+| `chain_product`   | a chain's product code, the product key and the name, brand, category, unit and quantity it was first seen with, and its last listed barcode |
+| `current_price`   | price and special price in cents, availability and the date the price last changed, per chain product and store                              |
+| `price_change`    | 90 days of per-store changes in monthly partitions, kept by `prices.keep_price_change_partitions(date)`                                      |
+| `chain_day`       | per chain and data date: the archive version and how many price rows and stores it had                                                       |
+| `archive_version` | the ledger: every imported version with its size, ETag and per-chain file counts                                                             |
+| `import_run`      | every run that found new versions, with the versions it imported and the ones that failed                                                    |
 
 `current_price` has fillfactor 85 and an index led by store without prices in it, so daily updates stay heap-only (price platform plan, Storage). It has no foreign keys: the worker takes both ids from the tables above, and a check per row made a first load of 13M rows run for more than 8 minutes in a 512 MB Postgres (measured 2026-12-07).
 
@@ -148,7 +149,7 @@ The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`. All fo
   - The backups dump the `prices` tables without their rows (`--exclude-table-data='prices.*'` in `backup-job` and the pre-deploy dump), because the worker refills them from the archives and a 4 GB dump would not fit the hourly schedule ([BACKUPS.md](BACKUPS.md)).
   - After a restore the schema is empty, so run the barcode replay (section 2, Barcodes from before the first import) first; the next run then imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
   - A restore also gives stores and products new ids. Nothing outside Postgres stores those ids yet: the R2 history names them by chain code and product key. Before anything does (offline packs, saved lists), the catalog tables must be dumped with their rows.
-- **One file had a price of 29,625,000.00 euros** on 2026-12-06, too large for an integer of cents; such a value becomes empty and its row is left out, instead of failing the whole day.
+- **Metro lists a unit price of 29,625,000.00 euros** (store S11, product 278159, kitchen equipment with a quantity of 1 g, on 2026-12-06 and 2026-12-07), too large for an integer of cents. Such a value becomes empty instead of failing the whole day; a row whose own price is too large is left out.
 - **A dropped download resumes only with the ETag**, and a complete file is not asked for again once its ETag is known, because asking for the rest of it answers 416.
 - **A first archive can come before 11:00.** On 2026-12-06 the first version appeared at 10:13 with 26 of 31 chains, and Lidl had prices for 63 stores against 116 the day before. The partial-file rule keeps such a version from delisting anything.
 
@@ -156,7 +157,7 @@ The tests cover the version rule, Zagreb dates, the settings, a resumed download
 
 ## 9. Future improvements & TODOs
 
-- Switch the app's current-price reads to the `prices` schema (plan, step 2). On 2026-12-07, for 60 barcodes sold by at least 3 chains, 16,905 of 17,631 store prices matched the hosted API exactly and 3 regular prices differed (Spar); the rest differed only by the barcode links that section 3.1 replays.
+- The backend's `/v1/offers` and `/v1/products/{key}` read the `prices` schema for the product page, the location price ranges, the watchlist and list lookups ([PRODUCTS.md](PRODUCTS.md)); search, price history, chains and stores still read the hosted API until their steps. Before the switch its answers matched the hosted API: on 2026-12-07, after the barcode replay on dev, 31,162 of 31,165 store prices for 150 barcodes sold by at least 3 chains matched `/v1/prices` exactly, with no price differences; 3 rows (2 Boso stores, 1 NTL store) were only ours. Before the replay, 60 barcodes matched 16,905 of 17,631 store prices, and the rest differed only by barcode links, the 3 Spar price differences included (a replaced Spar product still listed under the same barcode, senko/cijene-api#119).
 - Rows rejected as duplicates or implausible, and store and product lists when they change, are not written to R2 yet (plan, step 3).
 - Merge each month's daily Parquet files into one file.
 - Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)).
