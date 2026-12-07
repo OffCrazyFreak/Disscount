@@ -1,0 +1,134 @@
+package pingai.price;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+import pingai.support.ApiContract;
+import pingai.support.DatabaseRoles;
+import pingai.support.FullStackTest;
+import pingai.support.MigratedPostgres;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
+@MigratedPostgres
+class PriceApiTest extends FullStackTest {
+
+    static final String MILK = "3850000000001";
+
+    @BeforeEach
+    void importTwoChains() throws SQLException {
+        worker("""
+                insert into prices.chain (id, code, first_seen) overriding system value values
+                    (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
+                insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
+                    (901, '2026-12-06', now(), 3, 2), (901, '2026-12-07', now(), 3, 2), (902, '2026-12-06', now(), 2, 1);
+                insert into prices.archive_version (data_date, updated, size, etag, imported_at, chains) values
+                    ('2026-12-07', '2026-12-07T14:07:32Z', 1, null, now(), '[]');
+                insert into prices.store (id, chain_id, code, type, address, city, zipcode, first_seen) overriding system value values
+                    (911, 901, 'K1', 'supermarket', 'Ilica 1', 'Zagreb', '10000', '2026-01-01'),
+                    (912, 901, 'K2', 'supermarket', 'Riva 2', 'Split', '21000', '2026-01-01'),
+                    (913, 902, 'S1', null, 'Avenija Dubrovnik 16', 'ZAGREB', null, '2026-01-01');
+                insert into prices.product (id, key) overriding system value values (921, '3850000000001'), (922, 'spar:999');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen)
+                overriding system value values
+                    (931, 901, '100', 921, '3850000000001', 'MLIJEKO TRAJNO 2,8% 1L', 'DUKAT', 'mlijeko', 'l', '1', '2026-01-01'),
+                    (932, 901, '101', 921, '3850000000001', 'MLIJEKO', null, null, null, null, '2026-01-01'),
+                    (933, 902, '200', 921, '3850000000001', 'Mlijeko 1 l', 'Dukat d.d.', null, 'l', '1', '2026-01-01'),
+                    (934, 902, '999', 922, null, 'Vrećica', null, null, null, null, '2026-01-01');
+                insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on) values
+                    (931, 911, 129, 99, true, '2026-12-07'),
+                    (931, 912, 139, null, null, '2026-12-07'),
+                    (932, 911, 149, null, true, '2026-12-07'),
+                    (933, 913, 135, 0, true, '2026-12-06'),
+                    (934, 913, 50, null, false, '2026-12-06');
+                """);
+    }
+
+    @AfterEach
+    void removeTheImport() throws SQLException {
+        worker("""
+                delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
+                delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
+                """);
+    }
+
+    private static void worker(String sql) throws SQLException {
+        PostgreSQLContainer postgres = MigratedPostgres.Database.postgres();
+
+        try (Connection connection = DatabaseRoles.connect(postgres, postgres.getDatabaseName(), DatabaseRoles.WORKER);
+             Statement statement = connection.createStatement()) {
+            statement.execute(sql);
+        }
+    }
+
+    @Test
+    void offersListEachStoresPriceAsOfItsChainsNewestDay() throws Exception {
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", "0" + MILK).param("city", "zag"))
+                .andExpect(status().isOk()));
+        ApiContract.assertMatches("OffersDto", offers);
+
+        assertThat(offers.path("items")).hasSize(3);
+        JsonNode konzum = offers.path("items").get(0);
+        assertThat(konzum.path("productKey").asString()).isEqualTo(MILK);
+        assertThat(konzum.path("store").path("code").asString()).isEqualTo("K1");
+        assertThat(konzum.path("priceDate").asString()).isEqualTo("2026-12-07");
+        assertThat(konzum.path("regularPrice").path("amountCents").asLong()).isEqualTo(129);
+        assertThat(konzum.path("specialPrice").path("amountCents").asLong()).isEqualTo(99);
+
+        // A zero special price means none, and Spar's newest file is from the day before.
+        JsonNode spar = offers.path("items").get(2);
+        assertThat(spar.path("specialPrice").isNull()).isTrue();
+        assertThat(spar.path("priceDate").asString()).isEqualTo("2026-12-06");
+        assertThat(offers.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+    }
+
+    @Test
+    void offersLeaveOutUnavailablePricesAndOtherChains() throws Exception {
+        JsonNode spar = body(mvc.perform(get("/v1/offers").param("keys", MILK + ",spar:999").param("chains", "SPAR"))
+                .andExpect(status().isOk()));
+
+        assertThat(spar.path("items")).hasSize(1);
+        assertThat(spar.path("items").get(0).path("chain").asString()).isEqualTo("spar");
+
+        mvc.perform(get("/v1/offers").param("keys", "3850000000999")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/offers").param("keys", " , ")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aProductCarriesEachChainProductsLowestHighestAndAverageCurrentPrice() throws Exception {
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+
+        assertThat(product.path("name").asString()).isEqualTo("Mlijeko trajno 2,8% 1l");
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat");
+        assertThat(product.path("chains")).hasSize(3);
+
+        // Per store the lower of the regular and the special price: 99 and 139.
+        JsonNode first = product.path("chains").get(0);
+        assertThat(first.path("code").asString()).isEqualTo("100");
+        assertThat(first.path("minPrice").path("amountCents").asLong()).isEqualTo(99);
+        assertThat(first.path("maxPrice").path("amountCents").asLong()).isEqualTo(139);
+        assertThat(first.path("avgPrice").path("amountCents").asLong()).isEqualTo(119);
+
+        // The chain's second product keeps its own prices under the first one's code and name.
+        JsonNode second = product.path("chains").get(1);
+        assertThat(second.path("code").asString()).isEqualTo("100");
+        assertThat(second.path("minPrice").path("amountCents").asLong()).isEqualTo(149);
+    }
+
+    @Test
+    void aProductWithoutPricesInTheAskedChainsIsNotFound() throws Exception {
+        mvc.perform(get("/v1/products/" + MILK).param("chains", "lidl")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products/3850000000999")).andExpect(status().isNotFound());
+    }
+}
