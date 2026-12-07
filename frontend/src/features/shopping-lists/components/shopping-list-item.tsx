@@ -13,7 +13,7 @@ import useCardLongPress from "@/hooks/gestures/use-card-long-press";
 import ShoppingListActionButtons from "@/features/shopping-lists/detail/components/actions/shopping-list-action-buttons";
 import ShoppingListVisibilityIndicator from "@/features/shopping-lists/components/shopping-list-visibility-indicator";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import { useQueuedListStatus } from "@/lib/offline/list-queue/use-queued-changes";
+import { useListHasRefusedChange } from "@/lib/offline/list-queue/use-queued-changes";
 
 interface IShoppingListListItemProps {
   shoppingList: ShoppingListDto;
@@ -29,7 +29,7 @@ export default function ShoppingListListItem({
   ).length;
   const totalCount = shoppingList.items.length;
   const listPath = shoppingListPath(shoppingList.id);
-  const queuedStatus = useQueuedListStatus(shoppingList.id);
+  const hasRefusedChange = useListHasRefusedChange(shoppingList.id);
 
   const { pressProps, actionProps, cancelNavigationAfterPress } =
     useCardLongPress(() =>
@@ -74,7 +74,7 @@ export default function ShoppingListListItem({
             </span>
           </div>
 
-          <QueuedChangeChip status={queuedStatus} />
+          <QueuedChangeChip isRefused={hasRefusedChange} />
         </div>
 
         {/* Desktop only. Touch reaches the same actions by holding the card. */}

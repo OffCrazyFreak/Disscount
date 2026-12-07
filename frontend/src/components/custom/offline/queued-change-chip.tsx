@@ -1,44 +1,19 @@
 "use client";
 
-import { Clock } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import type { QueuedChangeStatus } from "@/lib/offline/list-queue/queued-change";
 import { openSyncSheet } from "@/lib/offline/sync/sync-ui-store";
-import { cn } from "@/lib/utils";
 
 interface IQueuedChangeChipProps {
-  status: QueuedChangeStatus | undefined;
-  className?: string;
+  isRefused: boolean;
 }
 
-const CHIP_CLASS =
-  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap";
-
 export default function QueuedChangeChip({
-  status,
-  className,
+  isRefused,
 }: IQueuedChangeChipProps) {
   const t = useTranslations("common");
 
-  if (status === "pending") {
-    return (
-      <span
-        className={cn(CHIP_CLASS, "bg-muted text-muted-foreground", className)}
-      >
-        <Clock className="size-3" strokeWidth={2.5} aria-hidden="true" />
-        {t("offline.changeQueued")}
-      </span>
-    );
-  }
-
-  if (status !== "failed") return null;
-
-  const refusedClass = cn(
-    CHIP_CLASS,
-    "bg-destructive/10 text-destructive",
-    className,
-  );
+  if (!isRefused) return null;
 
   // Opens the sheet that lists the refused change with "Odbaci promjenu".
   return (
@@ -53,10 +28,7 @@ export default function QueuedChangeChip({
         openSyncSheet();
       }}
       // Above a row's stretched link, which would otherwise take the tap.
-      className={cn(
-        refusedClass,
-        "relative z-20 cursor-pointer hover:bg-destructive/20",
-      )}
+      className="relative z-20 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-destructive hover:bg-destructive/20"
     >
       {t("offline.changeRefused")}
     </button>

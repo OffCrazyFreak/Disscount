@@ -3,7 +3,7 @@ import {
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 
-// Module state, because the amber bar, the chips and the user menu live far apart in the tree.
+// Module state, because the chips and the user menu live far apart in the tree.
 interface ISyncUiState {
   isSheetOpen: boolean;
   /** Set while the sign-out dialog asks what to do with unsent changes. */

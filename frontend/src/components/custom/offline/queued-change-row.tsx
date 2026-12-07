@@ -11,7 +11,6 @@ import {
 } from "@/components/custom/offline/describe-queued-change";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
-import { cn } from "@/lib/utils";
 
 function unknownNameKey(action: QueuedChangeAction) {
   if (action.startsWith("list")) return "unknownList";
@@ -32,9 +31,7 @@ export default function QueuedChangeRow({ entry }: IQueuedChangeRowProps) {
     queryClient,
     entry.change,
   );
-  const isRefused = entry.status === "failed";
   const place = "listId" in entry.change ? listTitle : t("watchlist");
-  const state = isRefused ? t("refused") : t("waiting");
 
   async function discard() {
     setIsDiscarding(true);
@@ -54,13 +51,8 @@ export default function QueuedChangeRow({ entry }: IQueuedChangeRowProps) {
             amount: amount ?? 1,
           })}
         </p>
-        <p
-          className={cn(
-            "text-xs",
-            isRefused ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {place ? `${place} · ${state}` : state}
+        <p className="text-xs text-destructive">
+          {place ? `${place} · ${t("refused")}` : t("refused")}
         </p>
       </div>
 

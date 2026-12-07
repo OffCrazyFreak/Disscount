@@ -6,7 +6,6 @@ import {
   laneOf,
   subjectOf,
   type IQueuedChange,
-  type QueuedChangeStatus,
 } from "@/lib/offline/list-queue/queued-change";
 import {
   getQueuedChanges,
@@ -19,36 +18,27 @@ export function useQueuedChanges() {
   return useSyncExternalStore(subscribeToQueue, getQueuedChanges, () => NONE);
 }
 
-/** A refused change outranks one still waiting, so the red chip is never hidden behind the grey one. */
-function statusOf(changes: readonly IQueuedChange[]) {
-  if (changes.some((entry) => entry.status === "failed")) return "failed";
-  return changes.length > 0 ? "pending" : undefined;
+/** Only a refused change shows, because a waiting one is safe on the device and sends itself. */
+function isRefused(entry: IQueuedChange) {
+  return entry.status === "failed";
 }
 
 /** For an item row, or a watched product with one id per watch type: only changes to those. */
-export function useQueuedStatus(
+export function useHasRefusedChange(
   subjectIds: string | readonly string[],
-): QueuedChangeStatus | undefined {
-  const changes = useQueuedChanges();
+): boolean {
   const ids = typeof subjectIds === "string" ? [subjectIds] : subjectIds;
-  return statusOf(
-    changes.filter((entry) => ids.includes(subjectOf(entry.change))),
+  return useQueuedChanges().some(
+    (entry) => isRefused(entry) && ids.includes(subjectOf(entry.change)),
   );
 }
 
 /** For a list row: the list and every item on it. */
-export function useQueuedListStatus(
-  listId: string,
-): QueuedChangeStatus | undefined {
-  const changes = useQueuedChanges();
+export function useListHasRefusedChange(listId: string): boolean {
   const lane = laneOf({ kind: "listDelete", listId });
-  return statusOf(changes.filter((entry) => entry.lane === lane));
-}
-
-/** The amber bar's count: changes still to send, not the refused ones. */
-export function usePendingChangeCount(): number {
-  return useQueuedChanges().filter((entry) => entry.status === "pending")
-    .length;
+  return useQueuedChanges().some(
+    (entry) => isRefused(entry) && entry.lane === lane,
+  );
 }
 
 /** A poll is safe meanwhile, but pausing it saves requests that would only repeat what is on screen. */
