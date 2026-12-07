@@ -19,7 +19,7 @@ import {
 } from "@/components/custom/form/multi-select/multi-select";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
-import cijeneService from "@/lib/cijene-api";
+import { useStoreDirectory } from "@/lib/api/store-directory";
 import { useTownLabel } from "@/hooks/geo/use-town-label";
 import { listPlaceOptions } from "@/utils/geo/place-options";
 
@@ -28,7 +28,7 @@ export default function PinnedPlacesSelect() {
   const form = useFormContext<SettingsFormValues>();
   const { data: locations } = useAllLocations();
   // The same cached query the locations come from; it carries the postcodes.
-  const { data: storesData } = cijeneService.useSearchStores();
+  const { data: storesData } = useStoreDirectory();
   const townLabel = useTownLabel();
 
   return (
