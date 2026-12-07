@@ -15,6 +15,10 @@ import {
   tileCacheKey,
   unversionedTileKey,
 } from "@/lib/pwa/map-cache-keys";
+import {
+  dropUnstyledLayers,
+  forgetStyledLayers,
+} from "@/lib/pwa/map-tile-layers";
 
 const DAY_SECONDS = 24 * 60 * 60;
 
@@ -29,6 +33,7 @@ export const mapRuntimeCaching: RuntimeCaching[] = [
         unversionedTileKey,
         new CacheableResponsePlugin({ statuses: [200] }),
         skipEmptyBody,
+        dropUnstyledLayers,
         new ExpirationPlugin({
           maxEntries: 500,
           maxAgeSeconds: 14 * DAY_SECONDS,
@@ -47,6 +52,7 @@ export const mapRuntimeCaching: RuntimeCaching[] = [
       networkTimeoutSeconds: 3,
       plugins: [
         new CacheableResponsePlugin({ statuses: [200] }),
+        forgetStyledLayers,
         new ExpirationPlugin({
           maxEntries: 10,
           maxAgeSeconds: 90 * DAY_SECONDS,

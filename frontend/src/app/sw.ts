@@ -22,6 +22,7 @@ import {
   STORED_PAGES,
   storedPageFor,
 } from "@/lib/pwa/precached-pages";
+import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
 import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
 import { skipNoStore } from "@/lib/pwa/skip-no-store";
 
@@ -144,3 +145,7 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(deleteRetiredMapCaches());
+});
