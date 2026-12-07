@@ -49,8 +49,17 @@ describe("GET /api/cijene/products", () => {
   });
 
   it("finds a typed barcode through the lookup a scan uses", async () => {
+    // The lookup a scan uses reads our own price backend.
     server.use(
-      http.get(`*/v1/products/${BARCODE}`, () => HttpResponse.json(product)),
+      http.get(`*/v1/products/${BARCODE}`, () =>
+        HttpResponse.json({
+          key: BARCODE,
+          name: "Bananko",
+          brand: "Kraš",
+          chains: [],
+          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
+        }),
+      ),
     );
 
     const response = await search(BARCODE);

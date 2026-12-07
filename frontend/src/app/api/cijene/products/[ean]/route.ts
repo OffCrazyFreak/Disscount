@@ -5,6 +5,7 @@ import {
   getProductParamsSchema,
   upstreamProductResponseSchema,
 } from "@/lib/cijene-api/schemas";
+import { fetchOwnProduct } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 import { buildQueryString } from "@/utils/format/generic";
 
@@ -28,15 +29,16 @@ export async function GET(
   const { ean: validEan, ...filters } = parsed.data;
   const queryString = buildQueryString(filters);
 
+  // Today's prices come from our own import; a past date is price history, still cijene.dev's (plan #774, step 4).
   return withCijeneRoute(
     request,
     "product",
     upstreamProductResponseSchema,
     () =>
-      cijeneApiV1Client.get(
-        `/products/${encodeURIComponent(validEan)}${
-          queryString && `?${queryString}`
-        }`,
-      ),
+      filters.date
+        ? cijeneApiV1Client.get(
+            `/products/${encodeURIComponent(validEan)}?${queryString}`,
+          )
+        : fetchOwnProduct(validEan, filters.chains),
   );
 }

@@ -142,6 +142,10 @@ export const upstreamStorePricesResponseSchema = z.object({
   store_prices: z.array(upstreamStorePriceSchema),
 });
 
+export type UpstreamStorePricesResponse = z.infer<
+  typeof upstreamStorePricesResponseSchema
+>;
+
 // An unreadable store price becomes null, so readers fall back to the regular price instead of showing NaN.
 const storePriceSchema = upstreamStorePriceSchema.transform((price) => ({
   ...price,
@@ -214,14 +218,11 @@ export const searchProductsParamsSchema = z.object({
   limit: z.number().min(1).max(100).optional(),
 });
 
+// Our price backend has no store coordinates, so prices are filtered by chain and city only.
 export const getPricesParamsSchema = z.object({
   eans: z.string(),
   chains: z.string().optional(),
   city: z.string().optional(),
-  address: z.string().optional(),
-  lat: z.number().optional(),
-  lon: z.number().optional(),
-  d: z.number().default(10).optional(),
 });
 
 export type GetProductParams = z.infer<typeof getProductParamsSchema>;

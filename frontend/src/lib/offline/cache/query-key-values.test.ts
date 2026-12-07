@@ -83,7 +83,6 @@ describe("query key factories", () => {
         eans: "1,2",
         chains: "konzum,spar",
         city: "Zagreb",
-        address: undefined,
       },
     ]);
   });

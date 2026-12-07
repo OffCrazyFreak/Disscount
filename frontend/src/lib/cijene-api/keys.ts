@@ -28,7 +28,6 @@ export function canonicalizeStorePricesParams(
     eans: canonicalizeCsv(params.eans) ?? "",
     chains: canonicalizeCsv(params.chains),
     city: params.city?.trim(),
-    address: params.address?.trim(),
   };
 }
 

@@ -48,7 +48,7 @@ public final class PublicRoutes {
         }
     }
 
-    // Product photos are public like the prices; uploads and reports still need a login.
+    // Product photos and the /v1 price reads are public; uploads and reports still need a login.
     static final List<Route> OPEN = List.of(
             new Route(HttpMethod.POST, "/api/contact"),
             new Route(HttpMethod.GET, "/api/products/*/images"),
@@ -56,7 +56,9 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/api/products/catalog/eans"),
             new Route(HttpMethod.GET, "/api/products/categories"),
             new Route(HttpMethod.GET, "/api/products/categories/*/products"),
-            new Route(HttpMethod.GET, "/api/products/*/category"));
+            new Route(HttpMethod.GET, "/api/products/*/category"),
+            new Route(HttpMethod.GET, "/v1/offers"),
+            new Route(HttpMethod.GET, "/v1/products/*"));
 
     /** A list is shared at its own URL, so these take an optional token and ShoppingListService decides access. */
     static final List<Route> SHARED_LIST = List.of(
