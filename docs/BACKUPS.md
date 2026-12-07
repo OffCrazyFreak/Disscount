@@ -156,7 +156,7 @@ The replay logs in as the migrator, because it deletes logins from `auth."user"`
 
 ## Why a sidecar
 
-Researched 4 November 2026 and decided by the owner. Dokploy schedules were rejected because the scheduler has open bugs where jobs never register (Dokploy #5403), fail silently (#5044) or are marked Cancelled after an update (#4986), and failures carry no logs (#3168). Installing the tools on the server would drift with system updates and live outside git. GitHub Actions would need the database reachable from GitHub. Running backups as a container next to the app is the common pattern for Docker Compose and Kamal deployments (for example prodrigestivill/postgres-backup-local and crmne/kamal-backup).
+Researched 4 November 2026 and decided by the owner. Dokploy schedules were rejected because of scheduler bug reports where jobs never registered (Dokploy #5403), failed silently (#5044) or were marked Cancelled after an update (#4986), and failures carried no logs (#3168). All four were closed by 2026-10-24 (#3168 as not planned, the others as fixed), so the reason rests on that history; whether the fixes hold on the server's Dokploy version was never tested. Installing the tools on the server would drift with system updates and live outside git. GitHub Actions would need the database reachable from GitHub. Running backups as a container next to the app is the common pattern for Docker Compose and Kamal deployments (for example prodrigestivill/postgres-backup-local and crmne/kamal-backup).
 
 ## Gotchas
 

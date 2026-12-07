@@ -29,7 +29,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /work && chown node:node /work
 
-ENV NODE_ENV=production TZ=Europe/Zagreb WORKER_WORK_DIR=/work
+ENV NODE_ENV=production TZ=Europe/Zagreb
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
