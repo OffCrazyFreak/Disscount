@@ -7,7 +7,7 @@ import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { prefetchStoreData } from "@/lib/offline/prefetch/prefetch-store-data";
 
 // After restore, so a saved copy counts, and when the page is idle, so it never competes with what is on screen.
-export default function PrefetchStoreData() {
+export default function PrefetchOfflineData() {
   const queryClient = useQueryClient();
   const isRestoring = useIsRestoring();
   // A page opened offline saves the data once the connection is back.
