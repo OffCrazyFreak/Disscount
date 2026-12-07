@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { skipEmptyBody, tileCacheKey } from "@/lib/pwa/map-cache-keys";
+import {
+  deleteRetiredMapCaches,
+  skipEmptyBody,
+  tileCacheKey,
+} from "@/lib/pwa/map-cache-keys";
 
 const TILE =
   "https://tiles.openfreemap.org/planet/20261122_124456_pt/14/8919/5841.pbf";
@@ -43,5 +47,21 @@ describe("skipEmptyBody", () => {
 
   it("caches a tile with data", async () => {
     expect(await update("tile")).toBeInstanceOf(Response);
+  });
+});
+
+describe("deleteRetiredMapCaches", () => {
+  it("deletes the cache that held whole tiles and leaves the current one", async () => {
+    const deleted: string[] = [];
+    vi.stubGlobal("caches", {
+      delete: async (name: string) => {
+        deleted.push(name);
+        return true;
+      },
+    });
+
+    await deleteRetiredMapCaches();
+
+    expect(deleted).toEqual(["map-tiles"]);
   });
 });
