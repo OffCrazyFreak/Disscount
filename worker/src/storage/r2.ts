@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import {
   ListObjectsV2Command,
   PutObjectCommand,
@@ -10,8 +12,7 @@ import type { StorageConfig } from "../config.js";
 export const STORAGE_LIMIT_BYTES = 8 * 1024 ** 3;
 
 export interface IObjectStore {
-  putJson(key: string, value: unknown): Promise<void>;
-  listKeys(prefix: string): Promise<string[]>;
+  putFile(key: string, path: string, contentType: string): Promise<void>;
   totalBytes(): Promise<number>;
 }
 
@@ -48,25 +49,16 @@ export function createR2Store(config: StorageConfig): IObjectStore {
   }
 
   return {
-    async putJson(key, value) {
+    // Every file is far under R2's single-upload limit, so no multipart upload.
+    async putFile(key, path, contentType) {
       await client.send(
         new PutObjectCommand({
           Bucket: config.bucket,
           Key: key,
-          Body: JSON.stringify(value, null, 2),
-          ContentType: "application/json",
+          Body: await readFile(path),
+          ContentType: contentType,
         }),
       );
-    },
-
-    async listKeys(prefix) {
-      const keys: string[] = [];
-
-      for await (const object of objects(prefix)) {
-        keys.push(object.Key!);
-      }
-
-      return keys;
     },
 
     async totalBytes() {

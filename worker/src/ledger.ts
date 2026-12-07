@@ -1,7 +1,7 @@
+import type pg from "pg";
+
 import type { IChainFiles } from "./archive/inspect.js";
 import type { ArchiveVersion } from "./archive/list.js";
-
-const LEDGER_PREFIX = "ledger/v1";
 
 export interface ILedgerEntry {
   date: string;
@@ -13,26 +13,50 @@ export interface ILedgerEntry {
 }
 
 // As a UTC instant, so a change in how upstream writes its offset does not make an imported version look new.
-function versionId(updated: string): string {
-  return new Date(updated).toISOString().replaceAll(":", "");
+export function versionId(
+  version: Pick<ArchiveVersion, "date" | "updated">,
+): string {
+  return `${version.date}|${new Date(version.updated).toISOString()}`;
 }
 
-export function ledgerKey(version: Pick<ArchiveVersion, "date" | "updated">) {
-  return `${LEDGER_PREFIX}/${version.date}/${versionId(version.updated)}.json`;
+export async function importedVersions(
+  client: pg.Pool | pg.PoolClient,
+  dates: string[],
+): Promise<Set<string>> {
+  const result = await client.query<{ data_date: string; updated: Date }>(
+    "SELECT to_char(data_date, 'YYYY-MM-DD') AS data_date, updated FROM prices.archive_version WHERE data_date = ANY($1::date[])",
+    [dates],
+  );
+
+  return new Set(
+    result.rows.map((row) =>
+      versionId({ date: row.data_date, updated: row.updated.toISOString() }),
+    ),
+  );
 }
 
-export function ledgerPrefix(date: string) {
-  return `${LEDGER_PREFIX}/${date}/`;
+export async function latestImportedVersion(
+  client: pg.Pool | pg.PoolClient,
+): Promise<string | null> {
+  const result = await client.query<{ data_date: string; updated: Date }>(
+    `SELECT to_char(data_date, 'YYYY-MM-DD') AS data_date, updated FROM prices.archive_version
+     ORDER BY data_date DESC, updated DESC LIMIT 1`,
+  );
+  const row = result.rows[0];
+
+  return row
+    ? versionId({ date: row.data_date, updated: row.updated.toISOString() })
+    : null;
 }
 
 // A version is new when the ledger has no entry with its date and updated time.
 export function pendingVersions(
   archives: ArchiveVersion[],
   dates: string[],
-  ledgerKeys: Set<string>,
+  imported: Set<string>,
 ): ArchiveVersion[] {
   return archives
     .filter((archive) => dates.includes(archive.date))
-    .filter((archive) => !ledgerKeys.has(ledgerKey(archive)))
+    .filter((archive) => !imported.has(versionId(archive)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }

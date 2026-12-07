@@ -1,4 +1,5 @@
 import { fetchArchiveList } from "./archive/list.js";
+import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
 import { log } from "./log.js";
@@ -26,14 +27,22 @@ async function main() {
       return;
     }
 
-    const outcome = await runOnce({
-      store: createR2Store(config.storage),
-      workDir: WORK_DIR,
-      now: () => new Date(),
-      fetchArchiveList: () => fetchArchiveList(),
-    });
+    const pool = createPool();
 
-    log.info("run finished", { outcome });
+    try {
+      const outcome = await runOnce({
+        store: createR2Store(config.storage),
+        pool,
+        workDir: WORK_DIR,
+        now: () => new Date(),
+        fetchArchiveList: () => fetchArchiveList(),
+      });
+
+      log.info("run finished", { outcome });
+    } finally {
+      await pool.end();
+    }
+
     await ping(pingKey, "success");
   } catch (error) {
     log.error("run failed", { error: String(error) });
