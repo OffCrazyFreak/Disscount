@@ -19,7 +19,14 @@ export async function openState(workDir: string) {
     temp_directory: join(dir, "tmp"),
     preserve_insertion_order: "true",
   });
-  const duck = await instance.connect();
+  let duck: DuckDBConnection;
+
+  try {
+    duck = await instance.connect();
+  } catch (error) {
+    instance.closeSync();
+    throw error;
+  }
 
   function close() {
     try {
@@ -40,7 +47,10 @@ export async function openState(workDir: string) {
       "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
     );
   } catch (error) {
-    close();
+    // The setup error says what went wrong; a failing close must not replace it.
+    try {
+      close();
+    } catch {}
     throw error;
   }
 
