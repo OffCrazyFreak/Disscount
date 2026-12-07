@@ -28,7 +28,7 @@ export function useStoreHours({ enabled = true }: { enabled?: boolean } = {}) {
     enabled,
     // The cache keeps the compact form because the persister rewrites the whole cache as JSON on every save.
     select: decodeStoreHours,
-    // Only a set the server marks complete is kept for the hour; anything else is asked again.
-    staleTime: ({ state }) => (state.data?.complete ? 60 * 60 * 1000 : 0),
+    // A complete set is kept for a day (owner decision 2026-12-07); anything else is asked again.
+    staleTime: ({ state }) => (state.data?.complete ? 24 * 60 * 60 * 1000 : 0),
   });
 }

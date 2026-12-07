@@ -44,6 +44,7 @@ interface IDirectoryQuery {
   data?: unknown;
   isError: boolean;
   isFetching: boolean;
+  isPaused: boolean;
 }
 
 function readState(
@@ -64,7 +65,10 @@ function readState(
       : "unavailable";
 
   if (!directory.data) {
-    if (directory.isFetching || !directory.isError) return "locating";
+    // Paused means offline with nothing saved: waiting would never end.
+    if (directory.isFetching || (!directory.isError && !directory.isPaused)) {
+      return "locating";
+    }
 
     return isLocated ? "noStores" : locationFailure;
   }

@@ -3,16 +3,18 @@
 import { useEffect } from "react";
 import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
 
-import { isOffline } from "@/lib/api/query-client-defaults";
+import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { prefetchStoreData } from "@/lib/offline/prefetch/prefetch-store-data";
 
 // After restore, so a saved copy counts, and when the page is idle, so it never competes with what is on screen.
 export default function PrefetchStoreData() {
   const queryClient = useQueryClient();
   const isRestoring = useIsRestoring();
+  // A page opened offline saves the data once the connection is back.
+  const isOnline = useOnlineStatus();
 
   useEffect(() => {
-    if (isRestoring || isOffline()) return;
+    if (isRestoring || !isOnline) return;
 
     const run = () => void prefetchStoreData(queryClient);
 
@@ -23,7 +25,7 @@ export default function PrefetchStoreData() {
 
     const id = setTimeout(run, 3_000);
     return () => clearTimeout(id);
-  }, [isRestoring, queryClient]);
+  }, [isOnline, isRestoring, queryClient]);
 
   return null;
 }

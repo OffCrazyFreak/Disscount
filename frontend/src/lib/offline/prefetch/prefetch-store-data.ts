@@ -24,17 +24,11 @@ export async function prefetchStoreData(queryClient: QueryClient) {
   if (wantsToSaveData()) return;
 
   await Promise.allSettled([
-    queryClient.prefetchQuery({
-      ...storeDirectoryQueryOptions(),
-      staleTime: BACKGROUND_STALE_MS,
-    }),
+    queryClient.prefetchQuery(storeDirectoryQueryOptions()),
     queryClient.prefetchQuery({
       ...storeHoursQueryOptions(),
       staleTime: BACKGROUND_STALE_MS,
     }),
-    queryClient.prefetchQuery({
-      ...chainsQueryOptions(),
-      staleTime: BACKGROUND_STALE_MS,
-    }),
+    queryClient.prefetchQuery(chainsQueryOptions()),
   ]);
 }
