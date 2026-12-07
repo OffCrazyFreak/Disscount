@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { persistQueryClientRestore } from "@tanstack/react-query-persist-client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 
@@ -16,6 +16,7 @@ vi.mock("idb-keyval", () => ({
 }));
 vi.mock("@/lib/offline/cache/cache-identity", () => ({
   ANONYMOUS_IDENTITY: "anon",
+  getCacheIdentity: () => identity,
   scopedCacheKey: (base: string, explicit?: string) =>
     `${base}:${explicit ?? identity}`,
 }));
@@ -320,6 +321,26 @@ describe("upgrading from cache version 3", () => {
     // The saved lists showed the dropped writes as done; the cards stay.
     expect(queryClient.getQueryData(["shoppingLists", "me"])).toBeUndefined();
     expect(queryClient.getQueryData(["digitalCards", "me"])).toEqual([]);
+  });
+});
+
+describe("a signed-out visitor's shared lists", () => {
+  it("stay out of the snapshot, since the guest list store keeps them with its own limits", async () => {
+    vi.useRealTimers();
+    identity = "anon";
+    onTestFinished(() => {});
+    db.clear();
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(["shoppingLists", "shared"], { id: "shared" });
+    queryClient.setQueryData(["cijene", "chains"], { chains: [] });
+
+    await saveCacheNow(queryClient);
+
+    const saved = JSON.parse(String(db.get(`${CACHE_KEY}:anon`)));
+    expect(
+      saved.clientState.queries.map((q: { queryKey: unknown }) => q.queryKey),
+    ).toEqual([["cijene", "chains"]]);
+    identity = "alice";
   });
 });
 

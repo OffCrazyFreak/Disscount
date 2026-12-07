@@ -27,6 +27,7 @@ import {
 } from "@/lib/offline/list-queue/queue-sender";
 import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
+import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
   ANONYMOUS_IDENTITY,
@@ -119,6 +120,8 @@ export default function ReactQueryProviderWrapper({
       onSuccess={() => {
         void layerQueueOnCache(queryClient);
         replayQueuedWrites(queryClient, tCards);
+        // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
+        return seedGuestLists(queryClient);
       }}
       onError={() => {
         // A half-applied restore could show some saved data and not the rest, so start from nothing.

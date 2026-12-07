@@ -16,10 +16,12 @@ import { get, set, del, delMany, keys } from "idb-keyval";
 
 import {
   ANONYMOUS_IDENTITY,
+  getCacheIdentity,
   scopedCacheKey,
 } from "@/lib/offline/cache/cache-identity";
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
 import { slimSavedProductPrices } from "@/lib/offline/cache/slim-product-prices";
+import { isSeededGuestCopy } from "@/lib/offline/guest-lists/seed-guest-lists";
 import {
   canWriteAfterPurges,
   currentPurgeGeneration,
@@ -122,6 +124,15 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
     buster: CACHE_BUSTER,
     clientState: { mutations, queries },
   };
+}
+
+// A signed-out visitor's lists are shared ones, kept by the guest list store with its own limits instead.
+function isGuestList(query: Query): boolean {
+  return (
+    isSeededGuestCopy(query) ||
+    (getCacheIdentity() === ANONYMOUS_IDENTITY &&
+      query.queryKey[0] === "shoppingLists")
+  );
 }
 
 // The store data saved for offline use; product prices are not, so their screens never restore as an error.
@@ -242,6 +253,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       (defaultShouldDehydrateQuery(query) || keepsLastGoodCopy(query)) &&
+      !isGuestList(query) &&
       shouldPersistQuery(query.queryKey),
     // Only allowlisted writes persist, so only they replay on reconnect.
     shouldDehydrateMutation: shouldPersistMutation,
