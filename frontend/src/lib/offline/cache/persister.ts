@@ -21,12 +21,18 @@ import {
   canWriteAfterPurges,
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
-import { shouldPersistMutation } from "@/lib/offline/writes/offline-mutation-keys";
+import {
+  isOfflineMutationKey,
+  shouldPersistMutation,
+} from "@/lib/offline/writes/offline-mutation-keys";
 
 const IDB_CACHE_KEY = "pingai-react-query-cache";
 
-// Bumping discards queued card writes too; 4 drops list changes the old code queued without device ids.
+// Bumping discards queued card writes too, so a version 3 snapshot is migrated below instead of dropped.
 const CACHE_BUSTER = "4";
+
+// Version 3 still holds list and watchlist changes queued as paused writes without device ids.
+const LIST_QUEUE_BUSTER = "3";
 
 // Key resolved per call, so an identity change takes effect without rebuilding this.
 const indexedDbStorage = {
@@ -90,6 +96,21 @@ function withoutTextPrices(client: PersistedClient): PersistedClient {
   return { ...client, clientState: { ...client.clientState, queries } };
 }
 
+/** Drops only the retired list writes, so a card saved offline before the upgrade is still sent. */
+function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
+  if (client.buster !== LIST_QUEUE_BUSTER) return client;
+
+  const mutations = client.clientState.mutations.filter((mutation) =>
+    isOfflineMutationKey(mutation.mutationKey),
+  );
+
+  return {
+    ...client,
+    buster: CACHE_BUSTER,
+    clientState: { ...client.clientState, mutations },
+  };
+}
+
 function toSavedClient(client: PersistedClient): MarkedClient {
   const resumable: MarkedClient = {
     ...withInFlightWritesPaused(client),
@@ -108,7 +129,7 @@ const offlinePersister: Persister = {
   restoreClient: async () => {
     try {
       const client = await throttledPersister.restoreClient();
-      return client && withoutTextPrices(client);
+      return client && withoutTextPrices(withoutRetiredListWrites(client));
     } catch (error) {
       // React Query then deletes the saved copy and hands onError no error, so this is the only place to see why.
       Sentry.captureException(error, { tags: { offlineCache: "restore" } });
