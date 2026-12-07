@@ -22,6 +22,7 @@ function seedListDetails(
   queryClient: QueryClient,
   lists: ShoppingListDto[],
   replaceSavedBefore: number,
+  fetchedAt: number | undefined,
 ) {
   for (const list of lists) {
     const key = SHOPPING_LIST_QUERY_KEYS.byId(list.id);
@@ -33,7 +34,14 @@ function seedListDetails(
       continue;
     }
 
-    queryClient.setQueryData(key, list);
+    // Without a fetch this run the copy may be old, so it is marked stale and the page refetches it when opened.
+    queryClient.setQueryData(key, list, { updatedAt: fetchedAt });
+    if (fetchedAt === undefined) {
+      void queryClient.invalidateQueries({
+        queryKey: key,
+        refetchType: "none",
+      });
+    }
   }
 }
 
@@ -69,7 +77,12 @@ async function prefetchLists(queryClient: QueryClient, identity: string) {
     index.status === "success" &&
     index.dataUpdatedAt >= fetchStartedAt;
 
-  seedListDetails(queryClient, index.data, wasRefetched ? fetchStartedAt : 0);
+  seedListDetails(
+    queryClient,
+    index.data,
+    wasRefetched ? fetchStartedAt : 0,
+    wasRefetched ? fetchStartedAt : undefined,
+  );
 }
 
 async function prefetchCards(queryClient: QueryClient) {

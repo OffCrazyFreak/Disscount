@@ -168,6 +168,21 @@ describe("prefetchOwnData", () => {
     ).toEqual(opened);
   });
 
+  it("marks a page filled from an index it did not fetch as stale", async () => {
+    setCacheIdentity(ACCOUNT_ID);
+    serveOwnData();
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [WEEKLY, PARTY]);
+
+    await prefetchOwnData(queryClient);
+
+    const page = queryClient.getQueryState(
+      SHOPPING_LIST_QUERY_KEYS.byId(PARTY.id),
+    );
+    expect(page?.data).toEqual(PARTY);
+    expect(page?.isInvalidated).toBe(true);
+  });
+
   it("downloads nothing for a guest", async () => {
     const requested = serveOwnData();
     const queryClient = new QueryClient();
