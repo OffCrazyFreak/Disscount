@@ -41,6 +41,8 @@ interface IOutboxEntry {
   nonce: string;
   /** Absent on entries queued before queued writes expired, which never expire. */
   queuedAt?: number;
+  /** The card save this choice was made with, so a refused replay of that save drops it too. */
+  submitId?: string;
   full?: IBytes;
   thumb?: IBytes;
 }
@@ -73,6 +75,7 @@ export interface IQueuedEntry {
 async function writeEntry(
   cardId: string,
   slot: CardPhotoSlot,
+  submitId: string | undefined,
   build: (base: IOutboxEntry) => Promise<IOutboxEntry>,
 ) {
   // Captured before any await: the entry belongs to the account that asked for it.
@@ -84,6 +87,7 @@ async function writeEntry(
     slot,
     nonce: crypto.randomUUID(),
     queuedAt: Date.now(),
+    submitId,
   });
 
   if (!(await canWriteAfterPurges(generation))) return undefined;
@@ -102,8 +106,9 @@ export function enqueueCardPhoto(
   slot: CardPhotoSlot,
   full: Blob,
   thumb?: Blob,
+  submitId?: string,
 ) {
-  return writeEntry(cardId, slot, async (base) => ({
+  return writeEntry(cardId, slot, submitId, async (base) => ({
     ...base,
     op: "put",
     full: await toBytes(full),
@@ -112,8 +117,41 @@ export function enqueueCardPhoto(
 }
 
 /** Replaces a waiting upload for the slot too, since the removal is the newer intent. */
-export function enqueueCardPhotoRemoval(cardId: string, slot: CardPhotoSlot) {
-  return writeEntry(cardId, slot, async (base) => ({ ...base, op: "delete" }));
+export function enqueueCardPhotoRemoval(
+  cardId: string,
+  slot: CardPhotoSlot,
+  submitId?: string,
+) {
+  return writeEntry(cardId, slot, submitId, async (base) => ({
+    ...base,
+    op: "delete",
+  }));
+}
+
+// Submits whose form is still open in this tab: their own catch hands the photos back, with what they replaced.
+const liveSubmits = new Set<string>();
+
+export function trackLiveCardSubmit(submitId: string) {
+  liveSubmits.add(submitId);
+  return () => liveSubmits.delete(submitId);
+}
+
+/** A refused save replayed after a reload takes its photos along, so they never land on an unchanged card. */
+export async function discardPhotosOfRefusedSave(
+  cardId: string,
+  submitId: string | undefined,
+) {
+  if (!submitId || liveSubmits.has(submitId)) return;
+
+  const prefix = `${getCacheIdentity()}:${cardId}:`;
+  for (const key of await keys<string>(outboxStore())) {
+    if (!String(key).startsWith(prefix)) continue;
+    await deleteIf<IOutboxEntry>(
+      key,
+      outboxStore(),
+      (entry) => entry?.submitId === submitId,
+    );
+  }
 }
 
 /** By nonce, so a newer choice queued for the slot meanwhile stays; the entry it replaced comes back. */
@@ -151,8 +189,13 @@ export async function deleteOutboxForIdentity(identity: string) {
   await delMany(stale, outboxStore());
 }
 
-let replaying = false;
+let replaying: Promise<void> | null = null;
 let replayRequested = false;
+
+/** The offline card reloads only after this, or the reload would cut a photo upload short. */
+export function whenCardPhotoReplayIdle(): Promise<void> {
+  return replaying ?? Promise.resolve();
+}
 
 async function send(entry: IOutboxEntry) {
   if (entry.op === "delete") {
@@ -334,16 +377,18 @@ export async function replayCardPhotoOutbox(
 
   if (replaying) {
     replayRequested = true;
-    return;
+    return replaying;
   }
-  replaying = true;
 
-  try {
-    do {
-      replayRequested = false;
-      await replayOnce(queryClient, t);
-    } while (replayRequested);
-  } finally {
-    replaying = false;
-  }
+  replaying = (async () => {
+    try {
+      do {
+        replayRequested = false;
+        await replayOnce(queryClient, t);
+      } while (replayRequested);
+    } finally {
+      replaying = null;
+    }
+  })();
+  return replaying;
 }

@@ -63,7 +63,7 @@ export function useSaveDigitalCard() {
   return useMutation<
     DigitalCardDto,
     Error,
-    { id: string; data: DigitalCardRequest },
+    { id: string; data: DigitalCardRequest; submitId?: string },
     ICardsRollback | undefined
   >({
     ...writeOptions,

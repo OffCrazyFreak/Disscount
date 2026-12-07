@@ -10,6 +10,7 @@ import { CARD_PHOTO_SLOTS, type CardPhotoSlot } from "@/constants/card-codes";
 import { digitalCardService } from "@/lib/api";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
+import { trackLiveCardSubmit } from "@/lib/offline/card-photos/card-photo-outbox";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import {
@@ -28,9 +29,11 @@ interface IUseDigitalCardFormSubmitProps {
     queueUpload: (
       slot: CardPhotoSlot,
       file: File,
+      submitId?: string,
     ) => Promise<IQueuedCardPhoto | undefined>;
     queueRemoval: (
       slot: CardPhotoSlot,
+      submitId?: string,
     ) => Promise<IQueuedCardPhoto | undefined>;
     send: (queued: IQueuedCardPhoto) => Promise<void>;
     discard: (queued: IQueuedCardPhoto) => Promise<void>;
@@ -66,10 +69,16 @@ export function useDigitalCardFormSubmit({
     });
     const removals = CARD_PHOTO_SLOTS.filter((slot) => photos[slot] === null);
 
+    // Ties the photos to this save, so a refused replay of it after a reload drops them too.
+    const submitId = crypto.randomUUID();
+    const endLiveSubmit = trackLiveCardSubmit(submitId);
+
     // Queued before the save answers, so photos picked on a weak signal survive the app closing meanwhile.
     const queueing = Promise.all([
-      ...uploads.map(({ slot, file }) => photoActions.queueUpload(slot, file)),
-      ...removals.map((slot) => photoActions.queueRemoval(slot)),
+      ...uploads.map(({ slot, file }) =>
+        photoActions.queueUpload(slot, file, submitId),
+      ),
+      ...removals.map((slot) => photoActions.queueRemoval(slot, submitId)),
     ]).then((queued) => queued.filter((entry) => entry !== undefined));
 
     let sending: Promise<unknown> | undefined;
@@ -84,6 +93,7 @@ export function useDigitalCardFormSubmit({
       const saving = saveMutation.mutateAsync({
         id: cardId,
         data: toCardRequest(data),
+        submitId,
       });
 
       // A paused save may outlive the tab; the outbox sends these after it, so here they only show as queued.
@@ -91,6 +101,7 @@ export function useDigitalCardFormSubmit({
 
       await saving;
     } catch (error) {
+      endLiveSubmit();
       if (draft) setFormDraft(draftKey, draft.values, draft.savedAt);
 
       // This submit's photos must not follow a card that was refused; the reopened form gets them back.
@@ -115,6 +126,7 @@ export function useDigitalCardFormSubmit({
       return;
     }
 
+    endLiveSubmit();
     toast.success(t("saved"));
     onSaved();
 

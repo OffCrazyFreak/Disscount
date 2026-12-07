@@ -17,6 +17,7 @@ import {
   OFFLINE_MUTATION_KEYS,
 } from "@/lib/offline/writes/offline-mutation-keys";
 import { CARD_WRITE_RETRY } from "@/lib/offline/writes/card-retry";
+import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import {
   cardDeleteFailed,
   cardWriteFailed,
@@ -33,7 +34,7 @@ export function registerOfflineMutationDefaults(
     mutationFn: (variables: TVariables) => Promise<TData>,
     invalidatedKeys: (variables: TVariables) => QueryKey[],
     // A reload loses mutate()'s onError; pass this only if call sites do not handle errors, or toasts double.
-    onError?: (error: Error) => void,
+    onError?: (error: Error, variables: TVariables) => void | Promise<void>,
     // Persisted with the mutation; mutations sharing a scope replay one at a time.
     scope?: MutationScope,
   ) {
@@ -55,10 +56,20 @@ export function registerOfflineMutationDefaults(
 
   defineOfflineMutation(
     OFFLINE_MUTATION_KEYS.digitalCardSave,
-    ({ id, data }: { id: string; data: DigitalCardRequest }) =>
-      saveDigitalCard(id, data),
+    ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: DigitalCardRequest;
+      submitId?: string;
+    }) => saveDigitalCard(id, data),
     () => [DIGITAL_CARD_QUERY_KEYS.me],
-    (error) => cardWriteFailed(error, tCards),
+    async (error, { id, submitId }) => {
+      // Awaited, so the photo replay that follows the resumed saves no longer finds them.
+      await discardPhotosOfRefusedSave(id, submitId).catch(() => undefined);
+      cardWriteFailed(error, tCards);
+    },
     DIGITAL_CARD_MUTATION_SCOPE,
   );
 
