@@ -18,7 +18,10 @@ function queueStore() {
 
 // Without IndexedDB, when the browser refuses it, or after one failed write, the queue still works while the tab lives.
 const memoryOnly = new Map<string, IQueuedChange>();
+// Sent or discarded while the disk delete failed, so a disk copy left behind is not sent again.
+const deletedIds = new Set<string>();
 let storageRefused = false;
+let hasLoggedFallback = false;
 
 function hasIndexedDb() {
   return typeof indexedDB !== "undefined" && !storageRefused;
@@ -35,14 +38,17 @@ function isStorageRefused(error: unknown) {
 /** A browser can expose IndexedDB and still refuse it, so a refusal switches to memory; other errors, one call. */
 async function durably<T>(
   run: () => Promise<T>,
-  inMemory: () => T,
+  inMemory: () => T | Promise<T>,
 ): Promise<T> {
   if (!hasIndexedDb()) return inMemory();
 
   try {
     return await run();
   } catch (error) {
-    console.error("The list queue falls back to memory", error);
+    // Once per tab, so a disk that keeps failing does not report on every queue call.
+    if (!hasLoggedFallback)
+      console.error("The list queue falls back to memory", error);
+    hasLoggedFallback = true;
     if (isStorageRefused(error)) storageRefused = true;
     return inMemory();
   }
@@ -77,6 +83,7 @@ export async function writeQueuedChange(
 
 /** A change discarded from the sync sheet while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
+  if (deletedIds.has(id)) return false;
   if (memoryOnly.has(id) || !hasIndexedDb()) return memoryOnly.has(id);
 
   try {
@@ -91,7 +98,7 @@ export async function deleteQueuedChange(id: string): Promise<void> {
   memoryOnly.delete(id);
   await durably(
     () => del(id, queueStore()),
-    () => undefined,
+    () => void deletedIds.add(id),
   );
 }
 
@@ -103,9 +110,16 @@ export async function updateQueuedChange(
   const inMemory = memoryOnly.get(id);
   if (inMemory) memoryOnly.set(id, updater(inMemory));
 
+  // A failed disk update keeps the new state beside the disk, or a refused change would be sent again.
   await durably(
     () => updateIfPresent<IQueuedChange>(id, queueStore(), updater),
-    () => undefined,
+    async () => {
+      if (inMemory) return;
+      const onDisk = await get<IQueuedChange>(id, queueStore()).catch(
+        () => undefined,
+      );
+      if (onDisk) memoryOnly.set(id, updater(onDisk));
+    },
   );
 }
 
@@ -118,11 +132,21 @@ export async function deleteQueueForIdentity(identity: string) {
   );
 }
 
+async function readDisk() {
+  try {
+    return await entries<string, IQueuedChange>(queueStore());
+  } catch (error) {
+    // One retry, because a read that fails once would make the queue look empty, sign-out question included.
+    if (isStorageRefused(error)) throw error;
+    return entries<string, IQueuedChange>(queueStore());
+  }
+}
+
 async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
   return durably(
     async () => {
-      const onDisk = await entries<string, IQueuedChange>(queueStore());
-      const byId = new Map(onDisk);
+      const byId = new Map(await readDisk());
+      for (const id of deletedIds) byId.delete(id);
       for (const [id, entry] of memoryOnly) byId.set(id, entry);
       return [...byId.values()];
     },
@@ -146,5 +170,7 @@ export async function deleteQueueExceptFor(identity: string) {
 
 export function resetQueueStoreForTests() {
   memoryOnly.clear();
+  deletedIds.clear();
+  hasLoggedFallback = false;
   storageRefused = false;
 }

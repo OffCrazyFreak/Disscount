@@ -33,7 +33,12 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
-const browser = vi.hoisted(() => ({ refusesStorage: false, failedWrites: 0 }));
+const browser = vi.hoisted(() => ({
+  refusesStorage: false,
+  failedWrites: 0,
+  failedDeletes: 0,
+  failedUpdates: 0,
+}));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
   get: async (key: string) => disk.get(key),
@@ -46,7 +51,13 @@ vi.mock("idb-keyval", () => ({
     }
     disk.set(key, value);
   },
-  del: async (key: string) => void disk.delete(key),
+  del: async (key: string) => {
+    if (browser.failedDeletes > 0) {
+      browser.failedDeletes -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
+    disk.delete(key);
+  },
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
   entries: async () => [...disk.entries()],
 }));
@@ -56,6 +67,10 @@ vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
     _store: unknown,
     updater: (value: unknown) => unknown,
   ) => {
+    if (browser.failedUpdates > 0) {
+      browser.failedUpdates -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
     if (disk.has(key)) disk.set(key, updater(disk.get(key)));
   },
 }));
@@ -173,6 +188,8 @@ beforeEach(async () => {
   disk.clear();
   browser.refusesStorage = false;
   browser.failedWrites = 0;
+  browser.failedDeletes = 0;
+  browser.failedUpdates = 0;
   sent = [];
   resetQueueStateForTests();
   vi.mocked(toast.error).mockClear();
@@ -651,5 +668,33 @@ describe("the list queue", () => {
 
     expect(sent.map(({ method }) => method)).toEqual(["PUT", "PUT"]);
     expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("does not send a change again when deleting it after the send failed", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a refused change as not saved when marking it on disk failed", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedUpdates = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
   });
 });
