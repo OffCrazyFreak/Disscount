@@ -19,6 +19,7 @@ import { createMemoryStore } from "../test/memory-store.js";
 import { startPricesDatabase } from "../test/postgres.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
+import { waitForRunLock } from "./db/run-lock.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -247,6 +248,20 @@ describe("runOnce", () => {
     };
 
     await expect(runOnce(republishing)).rejects.toThrow("republished");
+    expect(await prices()).toEqual([]);
+  });
+
+  it("skips the run while a replay or another import holds the lock", async () => {
+    const lock = await waitForRunLock(pool);
+
+    try {
+      expect(await importDay("2026-12-01", await fixtureArchive("day1"))).toBe(
+        "busy",
+      );
+    } finally {
+      await lock.release();
+    }
+
     expect(await prices()).toEqual([]);
   });
 
