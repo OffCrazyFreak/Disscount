@@ -109,7 +109,7 @@ The route files stay in `frontend/src/app/[locale]/map/` (`page.tsx`, `loading.t
 | ------------------ | -------- | ----------- | ------------------------------------------------------------- |
 | `GEOAPIFY_API_KEY` | no       | server-only | enables the Geoapify step; without it the sync skips Geoapify |
 
-The migration runs through the existing `migrate` service. The Content Security Policy allows `https://tiles.openfreemap.org` in `connect-src` for the style, tiles, glyphs and sprite; the worker is same-origin. A different tile server needs its origin added there.
+The migration runs through the existing `migrate` service. The Content Security Policy allows `https://tiles.openfreemap.org` in `connect-src` for the style, tiles, glyphs and sprite; the worker is same-origin. A different tile server needs its origin added there, and a new matcher in `src/lib/pwa/map-caching.ts`, which keeps the squares a person viewed for offline use (500 at most, 14 days; see [PWA.md](PWA.md) section 5a).
 
 ## 8. Gotchas
 
