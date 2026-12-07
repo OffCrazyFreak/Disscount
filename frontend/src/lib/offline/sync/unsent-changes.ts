@@ -12,7 +12,7 @@ export function countWaitingCardWrites(queryClient: QueryClient): number {
   return queryClient.getMutationCache().findAll({
     predicate: (mutation) =>
       isOfflineMutationKey(mutation.options.mutationKey) &&
-      mutation.state.isPaused,
+      mutation.state.status === "pending",
   }).length;
 }
 
