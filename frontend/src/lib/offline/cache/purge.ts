@@ -10,12 +10,16 @@ import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
 import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
 import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
+import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
 
 // Public data is identical logged in or out, so it survives logout.
 const PUBLIC_QUERY_ROOT = "cijene";
 
 // The precache holds only build output; every runtime cache's keys name what the person opened.
 const PRECACHE_PREFIX = "serwist-precache";
+
+// Map squares hold nothing personal and the owner chose to keep them through sign-out.
+const KEPT_CACHE_NAMES = new Set(MAP_CACHE_NAMES);
 
 function isUserSpecific(query: Query): boolean {
   return query.queryKey[0] !== PUBLIC_QUERY_ROOT;
@@ -54,7 +58,10 @@ async function purgeServiceWorkerCaches() {
 
   await Promise.all(
     names
-      .filter((name) => !name.startsWith(PRECACHE_PREFIX))
+      .filter(
+        (name) =>
+          !name.startsWith(PRECACHE_PREFIX) && !KEPT_CACHE_NAMES.has(name),
+      )
       .map((name) => caches.delete(name)),
   );
 }
