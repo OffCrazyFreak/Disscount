@@ -22,7 +22,7 @@ const CHAIN_MEDIANS = `
     SELECT cp, min(shown) FILTER (WHERE below * 2 >= total) AS median, max(total) AS stores FROM running GROUP BY cp),
   product_median AS (
     SELECT p.key, median(m.median) AS median FROM chain_median m
-    JOIN codes p ON p.kind = 'product' AND p.id = m.cp GROUP BY p.key HAVING count(*) >= ${MIN_PEERS})`;
+    JOIN codes p ON p.kind = 'product' AND p.id = m.cp GROUP BY p.key HAVING count(DISTINCT p.chain_id) >= ${MIN_PEERS})`;
 
 // Marks the day's implausible prices, which the import then keeps out of Postgres, and lists them as rejected.
 export async function markSuspectPrices(duck: DuckDBConnection) {

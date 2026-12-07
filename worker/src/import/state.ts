@@ -8,7 +8,7 @@ import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 const PRICE_COLUMNS = `chain_id SMALLINT, cp INTEGER, store INTEGER, price INTEGER, special INTEGER, unit INTEGER,
   best30 INTEGER, anchor INTEGER, anchor_date DATE, available BOOLEAN, sale_type VARCHAR, suspect BOOLEAN`;
 
-// A copy written before the suspect column existed is dropped with its version, so the import rebuilds it from Postgres.
+// A copy written before the suspect columns existed is dropped with its version, so the import rebuilds it from Postgres.
 async function dropOutdatedState(duck: DuckDBConnection) {
   const columns = (
     await duck.runAndReadAll(
@@ -16,7 +16,7 @@ async function dropOutdatedState(duck: DuckDBConnection) {
     )
   ).getRows();
 
-  if (columns.length > 0 && !columns.some(([name]) => name === "suspect")) {
+  if (columns.length > 0 && !columns.some(([name]) => name === "shown_price")) {
     await duck.run("DROP TABLE state");
     await duck.run("DELETE FROM meta");
   }
@@ -38,7 +38,7 @@ export async function openState(workDir: string) {
   await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
   await dropOutdatedState(duck);
   await duck.run(
-    `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, last_seen DATE)`,
+    `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, shown_price INTEGER, shown_special INTEGER, last_seen DATE)`,
   );
   await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
   await duck.run(

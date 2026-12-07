@@ -22,11 +22,16 @@ interface IListedStore {
 }
 
 const MIN_STORES = 3;
+const MAX_HELD_DAYS = 7;
 
 // Trgovina Krk on 2026-11-28 and Vrutak on 2026-11-18 replaced every store code overnight; Vrutak's lasted one day.
-function looksRenumbered(previous: Set<string>, today: Set<string>) {
+function looksRenumbered(
+  previous: Set<string>,
+  known: Set<string>,
+  today: Set<string>,
+) {
   const kept = [...previous].filter((code) => today.has(code)).length;
-  const added = [...today].filter((code) => !previous.has(code)).length;
+  const added = [...today].filter((code) => !known.has(code)).length;
 
   return (
     previous.size >= MIN_STORES &&
@@ -76,11 +81,12 @@ function pairByPlace(vanished: IStoreRow[], added: IListedStore[]) {
   });
 }
 
+// The stores of the chain's last imported day, and every store code the chain ever used.
 async function previousStores(
   client: pg.PoolClient,
   duck: DuckDBConnection,
   chain: string,
-): Promise<IStoreRow[]> {
+): Promise<{ previous: IStoreRow[]; known: Set<string> }> {
   const chainRow = await client.query<{ id: number }>(
     "SELECT id FROM prices.chain WHERE code = $1",
     [chain],
@@ -88,7 +94,7 @@ async function previousStores(
   const chainId = chainRow.rows[0]?.id;
 
   if (chainId === undefined) {
-    return [];
+    return { previous: [], known: new Set() };
   }
 
   const ids = (
@@ -97,12 +103,15 @@ async function previousStores(
   )
     .getRows()
     .map(([id]) => Number(id));
-  const stores = await client.query<IStoreRow>(
-    "SELECT id, code, address, city FROM prices.store WHERE id = ANY($1::int[])",
-    [ids],
+  const stores = await client.query<IStoreRow & { previous: boolean }>(
+    "SELECT id, code, address, city, id = ANY($2::int[]) AS previous FROM prices.store WHERE chain_id = $1",
+    [chainId, ids],
   );
 
-  return stores.rows;
+  return {
+    previous: stores.rows.filter((store) => store.previous),
+    known: new Set(stores.rows.map((store) => store.code)),
+  };
 }
 
 async function listedStores(
@@ -134,19 +143,26 @@ async function relink(
   chain: string,
   pairs: { id: number; from: string; to: string }[],
 ) {
+  const linked = [];
+
   for (const pair of pairs) {
-    await client.query(
+    const result = await client.query(
       `UPDATE prices.store s SET code = $2 WHERE s.id = $1
        AND NOT EXISTS (SELECT 1 FROM prices.store o WHERE o.chain_id = s.chain_id AND o.code = $2)`,
       [pair.id, pair.to],
     );
+
+    if (result.rowCount === 1) {
+      linked.push(pair);
+    }
   }
 
-  log.warn("store codes renumbered", { chain, linked: pairs });
+  log.warn("store codes renumbered", { chain, linked });
 }
 
 // A chain whose store codes were mostly replaced is held for a day, keeping its last prices. If the same new codes
-// come again on a later day, each old store takes its new code by address and city, so its prices carry on.
+// come again on a later day, each old store takes its new code by address and city, so its prices carry on. A hold
+// that keeps changing codes for a week ends, and the chain imports as published.
 export async function holdRenumberedStores(
   client: pg.PoolClient,
   duck: DuckDBConnection,
@@ -155,14 +171,15 @@ export async function holdRenumberedStores(
   dataDate: string,
 ): Promise<"held" | "imported"> {
   await duck.run(
-    "CREATE TABLE IF NOT EXISTS held_store (chain VARCHAR, data_date DATE, code VARCHAR)",
+    "CREATE TABLE IF NOT EXISTS held_store (chain VARCHAR, since DATE, data_date DATE, code VARCHAR)",
   );
 
-  const previous = await previousStores(client, duck, chain);
+  const { previous, known } = await previousStores(client, duck, chain);
   const listed = await listedStores(duck, csvDir, chain);
   const today = new Set(listed.map((store) => store.code));
+  const previousCodes = new Set(previous.map((store) => store.code));
 
-  if (!looksRenumbered(new Set(previous.map((store) => store.code)), today)) {
+  if (!looksRenumbered(previousCodes, known, today)) {
     await duck.run(`DELETE FROM held_store WHERE chain = ${quote(chain)}`);
     return "imported";
   }
@@ -174,13 +191,28 @@ export async function holdRenumberedStores(
   )
     .getRows()
     .map(([code]) => String(code));
+  const first = (
+    await duck.runAndReadAll(
+      `SELECT strftime(min(since), '%Y-%m-%d') FROM held_store WHERE chain = ${quote(chain)}`,
+    )
+  ).getRows()[0]?.[0];
+  const since = first ? String(first) : dataDate;
   const repeated =
     held.filter((code) => today.has(code)).length * 2 >= today.size;
+  const expired =
+    Date.parse(dataDate) - Date.parse(since) >= MAX_HELD_DAYS * 86_400_000;
+
+  if (expired) {
+    await duck.run(`DELETE FROM held_store WHERE chain = ${quote(chain)}`);
+    log.warn("store code hold ended after a week", { chain, since });
+    return "imported";
+  }
 
   if (!repeated) {
     const codes = [...today]
       .map(
-        (code) => `(${quote(chain)}, DATE ${quote(dataDate)}, ${quote(code)})`,
+        (code) =>
+          `(${quote(chain)}, DATE ${quote(since)}, DATE ${quote(dataDate)}, ${quote(code)})`,
       )
       .join(", ");
 
@@ -195,9 +227,7 @@ export async function holdRenumberedStores(
   }
 
   const vanished = previous.filter((store) => !today.has(store.code));
-  const added = listed.filter(
-    (store) => !previous.some((old) => old.code === store.code),
-  );
+  const added = listed.filter((store) => !known.has(store.code));
 
   await relink(client, chain, pairByPlace(vanished, added));
   await duck.run(`DELETE FROM held_store WHERE chain = ${quote(chain)}`);

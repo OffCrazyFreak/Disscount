@@ -26,7 +26,8 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
     joined AS (
       SELECT coalesce(d.chain_id, o.chain_id) AS chain_id, coalesce(d.cp, o.cp) AS cp, coalesce(d.store, o.store) AS store,
              d.price, d.special, d.unit, d.best30, d.anchor, d.anchor_date, d.available, d.sale_type,
-             o.price AS old_price, o.special AS old_special, o.last_seen,
+             CASE WHEN o.suspect THEN o.shown_price ELSE o.price END AS old_price,
+             CASE WHEN o.suspect THEN o.shown_special ELSE o.special END AS old_special, o.last_seen,
              CASE
                WHEN o.cp IS NULL THEN CASE WHEN NOT d.suspect THEN 'new' END
                WHEN d.cp IS NULL THEN CASE WHEN o.last_seen <= ${date} - ${DELIST_AFTER_DAYS}
@@ -53,7 +54,8 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
   );
 }
 
-// After Postgres committed the day: seen rows take today's values, delisted ones go, unseen ones keep theirs.
+// After Postgres committed the day: seen rows take today's values, delisted ones go, unseen ones keep theirs. A
+// hidden price keeps the last price users saw, so the change log compares with that once it is shown again.
 export async function advanceState(
   duck: DuckDBConnection,
   dataDate: string,
@@ -62,9 +64,12 @@ export async function advanceState(
   await duck.run("BEGIN");
   await duck.run(`CREATE OR REPLACE TABLE state_next AS
     SELECT * FROM state WHERE chain_id NOT IN (SELECT DISTINCT chain_id FROM day)
-    UNION ALL
-    SELECT *, DATE ${quote(dataDate)} FROM day
-    UNION ALL
+    UNION ALL BY NAME
+    SELECT *, price AS shown_price, special AS shown_special, DATE ${quote(dataDate)} AS last_seen FROM day WHERE NOT suspect
+    UNION ALL BY NAME
+    SELECT d.*, s.shown_price, s.shown_special, DATE ${quote(dataDate)} AS last_seen
+    FROM (SELECT * FROM day WHERE suspect) d LEFT JOIN state s ON s.cp = d.cp AND s.store = d.store
+    UNION ALL BY NAME
     SELECT s.* FROM state s
     WHERE s.chain_id IN (SELECT DISTINCT chain_id FROM day)
       AND NOT EXISTS (SELECT 1 FROM day d WHERE d.cp = s.cp AND d.store = s.store)

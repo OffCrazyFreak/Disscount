@@ -52,7 +52,7 @@ async function writePrices(client: pg.PoolClient, dataDate: string) {
 }
 
 // A chain seen for the first time brings no changes, only its first prices; a later version of the same day keeps
-// the day's first old price and its newest new one. Hiding or showing a suspect price is not a price change.
+// the day's first old price and its newest new one. A shown price is compared with the last one users saw.
 async function writeChangeLog(client: pg.PoolClient, dataDate: string) {
   await client.query("SELECT prices.keep_price_change_partitions($1::date)", [
     dataDate,
@@ -62,7 +62,9 @@ async function writeChangeLog(client: pg.PoolClient, dataDate: string) {
                                          old_special_cents, new_special_cents)
      SELECT $1::date, cp, store, old_price, CASE WHEN kind = 'removed' THEN NULL ELSE price END,
             old_special, CASE WHEN kind = 'removed' THEN NULL ELSE special END
-     FROM stage_change WHERE kind IN ('price', 'removed') OR (kind = 'new' AND chain_known)
+     FROM stage_change
+     WHERE kind IN ('price', 'removed') OR (kind = 'new' AND chain_known)
+        OR (kind = 'shown' AND (price, special) IS DISTINCT FROM (old_price, old_special))
      ON CONFLICT (data_date, chain_product_id, store_id) DO UPDATE
        SET new_price_cents = EXCLUDED.new_price_cents, new_special_cents = EXCLUDED.new_special_cents`,
     [dataDate],

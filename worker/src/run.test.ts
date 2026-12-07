@@ -267,7 +267,45 @@ describe("runOnce", () => {
       "S2 P2 99 t 12-01",
       "S3 P2 99 t 12-01",
     ]);
-    expect(await changes()).toEqual([]);
+    expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
+  });
+
+  it("logs a price shown again against the last price users saw", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(["S1,P1,1.20,,,,,1,,", "S2,P1,0.10,,,5.00,,1,,"]),
+    );
+    expect(await prices()).not.toContain("S2 P1 125 t 12-01");
+
+    await importDay(
+      "2026-12-03",
+      await alphaPrices(["S1,P1,1.20,,,,,1,,", "S2,P1,1.00,,,,,1,,"]),
+    );
+    expect(await prices()).toContain("S2 P1 100 t 12-03");
+    expect(await changes()).toEqual(["12-03 S2 P1 125 100"]);
+  });
+
+  it("does not count a chain's own codes for one barcode as several chains", async () => {
+    const store = createMemoryStore();
+    const zip = await fixtureArchive("day1", async (dir) => {
+      await writeFile(
+        join(dir, "alpha", "products.csv"),
+        "product_id,barcode,name,brand,category,unit,quantity\nP1,0003850000000001,KRUH,X,,kom,1\nP3,0003850000000001,KRUH,X,,kom,1\nP4,0003850000000001,KRUH,X,,kom,1\n",
+      );
+      await writeFile(
+        join(dir, "alpha", "prices.csv"),
+        [
+          HEADER,
+          "S1,P1,1.20,,,,,1,,",
+          "S1,P3,1.20,,,,,1,,",
+          "S1,P4,0.30,,,,,1,,",
+        ].join("\n") + "\n",
+      );
+    });
+
+    await importDay("2026-12-01", zip, store);
+    expect(await prices()).toContain("S1 P4 30 t 12-01");
   });
 
   it("hides a price far under the median of the chains that sell the same product", async () => {
@@ -342,6 +380,27 @@ describe("runOnce", () => {
       "N9 P1 130 12-03",
       "S9 P1 130 12-01",
     ]);
+  });
+
+  it("does not hold a chain when partial files bring known stores", async () => {
+    const all = ["S1", "S2", "S3", "S4", "S5", "S6"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices(all.map((code) => `${code},P1,1.00,,,,,1,,`)),
+    );
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(
+        all.slice(0, 3).map((code) => `${code},P1,1.00,,,,,1,,`),
+      ),
+    );
+    await importDay(
+      "2026-12-03",
+      await alphaPrices(all.slice(3).map((code) => `${code},P1,1.20,,,,,1,,`)),
+    );
+
+    expect(await prices()).toContain("S4 P1 120 t 12-03");
   });
 
   it("drops a one-day change of store codes when the old codes return", async () => {

@@ -41,7 +41,8 @@ export async function ensureStateMatches(
   await duck.run("DELETE FROM state");
   await duck.run(`INSERT INTO state
     SELECT chain_id::SMALLINT, chain_product_id::INTEGER, store_id::INTEGER, price_cents::INTEGER, special_cents::INTEGER,
-           NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false, data_date::DATE
+           NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false,
+           price_cents::INTEGER, special_cents::INTEGER, data_date::DATE
     FROM ${readCsv(path)}`);
   await duck.run("DELETE FROM meta");
 
