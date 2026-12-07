@@ -20,7 +20,7 @@ function csvCell(value: Cell): string {
 }
 
 export function toCsv(rows: Cell[][]): string {
-  return rows.map((row) => row.map(csvCell).join(",")).join("\n") + "\n";
+  return rows.map((row) => row.map(csvCell).join(",") + "\n").join("");
 }
 
 export async function copyFileIn(
