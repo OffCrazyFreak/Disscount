@@ -2,11 +2,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkSessionFor } from "@/lib/offline/list-queue/session-check";
 
-const lookup = vi.hoisted(() => ({ answer: undefined as unknown }));
+const lookup = vi.hoisted(() => ({
+  answer: undefined as unknown,
+  signal: undefined as AbortSignal | undefined,
+}));
 
 vi.mock("@/lib/auth/client", () => ({
   authClient: {
-    getSession: async () => {
+    getSession: async (options?: {
+      fetchOptions?: { signal?: AbortSignal };
+    }) => {
+      lookup.signal = options?.fetchOptions?.signal;
       if (lookup.answer === "hang") return new Promise(() => {});
       if (lookup.answer instanceof Error) throw lookup.answer;
       return lookup.answer;
@@ -46,5 +52,7 @@ describe("checkSessionFor", () => {
     await vi.advanceTimersByTimeAsync(6_000);
 
     expect(await check).toBe("unreachable");
+    // The stalled request itself is cancelled, so retries do not stack them up.
+    expect(lookup.signal?.aborted).toBe(true);
   });
 });
