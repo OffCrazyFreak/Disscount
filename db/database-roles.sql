@@ -1,21 +1,22 @@
--- The three database logins and what each may touch (#429 R11, docs/INFRASTRUCTURE.md, Database roles).
+-- The four database logins and what each may touch (#429 R11, docs/INFRASTRUCTURE.md, Database roles).
 --
---   migrator  owns the app, auth, web and drizzle schemas and every table in them; Flyway and drizzle run as it
---   backend   the Spring runtime: reads and writes app, reads the few better-auth columns it shows or cleans,
---             runs the two audit purge functions
+--   migrator  owns the app, auth, web, drizzle and prices schemas and every table in them; Flyway and drizzle run as it
+--   backend   the Spring runtime: reads and writes app, reads prices, reads the few better-auth columns it shows or
+--             cleans, runs the two audit purge functions
 --   web       the Next.js runtime: reads and writes auth and web, reads app.erasure_ledger's user ids
+--   worker    the price worker: reads and writes prices, keeps its change partitions, reaches nothing else
 --   Neither runtime login may update, delete or truncate app.admin_audit or web.security_event.
 --
 -- Run it as the database owner (POSTGRES_USER) with psql 15 or newer. It is idempotent: it creates what is missing,
--- hands every table to the migrator and replaces both runtime logins' grants with exactly the ones below, so a second
+-- hands every table to the migrator and replaces the runtime logins' grants with exactly the ones below, so a second
 -- run changes nothing. Run it again after a migration that ran under another login, and after a restore.
 --
---   read -rs MIGRATOR_PASSWORD; read -rs BACKEND_PASSWORD; read -rs WEB_PASSWORD
---   export MIGRATOR_PASSWORD BACKEND_PASSWORD WEB_PASSWORD
+--   read -rs MIGRATOR_PASSWORD; read -rs BACKEND_PASSWORD; read -rs WEB_PASSWORD; read -rs WORKER_PASSWORD
+--   export MIGRATOR_PASSWORD BACKEND_PASSWORD WEB_PASSWORD WORKER_PASSWORD
 --   psql -d "$POSTGRES_DB" -f db/database-roles.sql
 --
 -- A password variable left unset or empty keeps that login's current password, so a re-run needs none of them.
--- psql variables migrator, backend and web (-v backend=...) override the login names below.
+-- psql variables migrator, backend, web and worker (-v backend=...) override the login names below.
 
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -35,9 +36,15 @@
   \set web disscount_web
 \endif
 
+\if :{?worker}
+\else
+  \set worker disscount_worker
+\endif
+
 \getenv migrator_password MIGRATOR_PASSWORD
 \getenv backend_password BACKEND_PASSWORD
 \getenv web_password WEB_PASSWORD
+\getenv worker_password WORKER_PASSWORD
 
 BEGIN;
 
@@ -54,13 +61,13 @@ $$;
 -- Logins. A new one has no password and so cannot sign in until it gets one.
 
 SELECT format('CREATE ROLE %I LOGIN', name)
-FROM unnest(array[:'migrator', :'backend', :'web']) AS name
+FROM unnest(array[:'migrator', :'backend', :'web', :'worker']) AS name
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name)
 \gexec
 
 -- The runtime logins can never own, create or bypass anything. The migrator gets the same unless it is the owner.
 SELECT format('ALTER ROLE %I NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS LOGIN', name)
-FROM unnest(array[:'migrator', :'backend', :'web']) AS name
+FROM unnest(array[:'migrator', :'backend', :'web', :'worker']) AS name
 WHERE name <> current_user
 \gexec
 
@@ -83,6 +90,11 @@ WHERE name <> current_user
   \gexec
 \endif
 
+\if :{?worker_password}
+  SELECT format('ALTER ROLE %I PASSWORD %L', :'worker', :'worker_password') WHERE :'worker_password' <> ''
+  \gexec
+\endif
+
 \set VERBOSITY default
 \set SHOW_CONTEXT errors
 
@@ -90,11 +102,12 @@ WHERE name <> current_user
 -- The migrator keeps the default path: Flyway finds its history table in the first schema of it.
 ALTER ROLE :"backend" SET search_path = app, auth, public;
 ALTER ROLE :"web" SET search_path = auth, web, app, public;
+ALTER ROLE :"worker" SET search_path = prices;
 
 
 -- The database and its schemas.
 
-SELECT format('GRANT CONNECT ON DATABASE %I TO %I, %I, %I', current_database(), :'migrator', :'backend', :'web')
+SELECT format('GRANT CONNECT ON DATABASE %I TO %I, %I, %I, %I', current_database(), :'migrator', :'backend', :'web', :'worker')
 \gexec
 
 -- New schemas are made by the migrations, so the migrator may create them; public keeps Flyway's history table.
@@ -107,11 +120,13 @@ CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS auth AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS web AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS drizzle AUTHORIZATION :"migrator";
+CREATE SCHEMA IF NOT EXISTS prices AUTHORIZATION :"migrator";
 
 ALTER SCHEMA app OWNER TO :"migrator";
 ALTER SCHEMA auth OWNER TO :"migrator";
 ALTER SCHEMA web OWNER TO :"migrator";
 ALTER SCHEMA drizzle OWNER TO :"migrator";
+ALTER SCHEMA prices OWNER TO :"migrator";
 
 -- Tables made before the migrator existed, or by a migration run as another login, belong to it from now on,
 -- because only a table's owner may alter it. A table's own sequences follow it.
@@ -120,7 +135,7 @@ SELECT format('ALTER %s %I.%I OWNER TO %I',
               n.nspname, c.relname, :'migrator')
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle') OR (n.nspname = 'public' AND c.relname = 'flyway_schema_history'))
+WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle', 'prices') OR (n.nspname = 'public' AND c.relname = 'flyway_schema_history'))
   AND c.relkind IN ('r', 'p', 'v', 'S')
   AND pg_get_userbyid(c.relowner) <> :'migrator'
   AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = c.oid AND d.deptype IN ('a', 'i'))
@@ -130,22 +145,22 @@ WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle') OR (n.nspname = 'public' A
 SELECT format('ALTER FUNCTION %s OWNER TO %I', p.oid::regprocedure, :'migrator')
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname IN ('app', 'auth', 'web')
+WHERE n.nspname IN ('app', 'auth', 'web', 'prices')
   AND pg_get_userbyid(p.proowner) <> :'migrator'
   AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
 \gexec
 
 
--- Start both runtime logins from nothing, so a grant removed from this file is removed from the database too.
+-- Start the runtime logins from nothing, so a grant removed from this file is removed from the database too.
 
-REVOKE ALL ON SCHEMA app, auth, web, drizzle, public FROM :"backend", :"web";
-REVOKE ALL ON ALL TABLES IN SCHEMA app, auth, web, drizzle, public FROM :"backend", :"web";
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA app, auth, web, drizzle, public FROM :"backend", :"web";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON TABLES FROM :"backend", :"web";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON SEQUENCES FROM :"backend", :"web";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web REVOKE ALL ON TABLES FROM :"backend", :"web";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web REVOKE ALL ON SEQUENCES FROM :"backend", :"web";
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app, auth, web FROM :"backend", :"web";
+REVOKE ALL ON SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL TABLES IN SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON TABLES FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON SEQUENCES FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices REVOKE ALL ON TABLES FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices REVOKE ALL ON SEQUENCES FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app, auth, web, prices FROM :"backend", :"web", :"worker";
 
 -- Postgres lets everyone run a new function; here only the logins granted below may run one.
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
@@ -200,6 +215,20 @@ FROM unnest(array['app.admin_audit', 'web.security_event']) AS append_only
 WHERE to_regclass(append_only) IS NOT NULL
 \gexec
 
+-- prices: the worker writes it, the backend only reads it (docs/PRICE-WORKER.md). The partition function is the
+-- worker's only way to add or drop a month of price changes, since only the migrator owns the table.
+GRANT USAGE ON SCHEMA prices TO :"worker", :"backend";
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA prices TO :"worker";
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA prices TO :"worker";
+GRANT SELECT ON ALL TABLES IN SCHEMA prices TO :"backend";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA prices GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA prices GRANT USAGE, SELECT ON SEQUENCES TO :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA prices GRANT SELECT ON TABLES TO :"backend";
+
+SELECT format('GRANT EXECUTE ON FUNCTION %s TO %I', 'prices.keep_price_change_partitions(date)', :'worker')
+WHERE to_regprocedure('prices.keep_price_change_partitions(date)') IS NOT NULL
+\gexec
+
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
 GRANT USAGE ON SCHEMA web TO :"backend";
 
@@ -210,4 +239,4 @@ WHERE to_regprocedure(purge) IS NOT NULL
 
 COMMIT;
 
-\echo database roles: :migrator, :backend and :web are set up
+\echo database roles: :migrator, :backend, :web and :worker are set up

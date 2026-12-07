@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ledgerKey, pendingVersions } from "./ledger.js";
+import { pendingVersions, versionId } from "./ledger.js";
 
 const version = (date: string, updated: string) => ({
   date,
@@ -21,7 +21,7 @@ describe("pendingVersions", () => {
     const pending = pendingVersions(
       archives,
       ["2026-12-05", "2026-12-06"],
-      new Set([ledgerKey(seen)]),
+      new Set([versionId(seen)]),
     );
 
     expect(pending.map((archive) => archive.date)).toEqual(["2026-12-06"]);
@@ -31,20 +31,33 @@ describe("pendingVersions", () => {
     const morning = version("2026-12-06", "2026-12-06T09:07:00+01:00");
     const afternoon = version("2026-12-06", "2026-12-06T15:07:00+01:00");
 
-    const pending = pendingVersions(
-      [afternoon],
-      ["2026-12-06"],
-      new Set([ledgerKey(morning)]),
-    );
+    expect(
+      pendingVersions(
+        [afternoon],
+        ["2026-12-06"],
+        new Set([versionId(morning)]),
+      ),
+    ).toEqual([afternoon]);
+  });
 
-    expect(pending).toEqual([afternoon]);
+  it("skips a day older than one already imported", () => {
+    const today = version("2026-12-06", "2026-12-06T09:07:00+01:00");
+    const yesterday = version("2026-12-05", "2026-12-05T20:07:00+01:00");
+
+    expect(
+      pendingVersions(
+        [yesterday, today],
+        ["2026-12-05", "2026-12-06"],
+        new Set([versionId(today)]),
+      ),
+    ).toEqual([]);
   });
 });
 
-describe("ledgerKey", () => {
-  it("groups by date and names the version by its UTC instant without colons", () => {
-    expect(ledgerKey(version("2026-12-05", "2026-12-05T15:07:10+01:00"))).toBe(
-      "ledger/v1/2026-12-05/2026-12-05T140710.000Z.json",
+describe("versionId", () => {
+  it("names a version by its date and UTC instant, whatever offset upstream writes", () => {
+    expect(versionId(version("2026-12-05", "2026-12-05T15:07:10+01:00"))).toBe(
+      versionId(version("2026-12-05", "2026-12-05T14:07:10Z")),
     );
   });
 });

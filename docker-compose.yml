@@ -167,6 +167,15 @@ services:
       PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
       PRICES_R2_ACCESS_KEY_ID: ${PRICES_R2_ACCESS_KEY_ID:-}
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${WORKER_DB_USERNAME:-${POSTGRES_USER}}
+      PGPASSWORD: ${WORKER_DB_PASSWORD:-${POSTGRES_PASSWORD}}
+    depends_on:
+      db:
+        condition: service_healthy
+      flyway:
+        condition: service_completed_successfully
     volumes:
       - prices-work:/work
 

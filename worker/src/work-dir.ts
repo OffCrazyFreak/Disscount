@@ -6,6 +6,9 @@ import { log } from "./log.js";
 // A version takes minutes, so a folder this old belongs to a run that crashed, never to one still going.
 const ABANDONED_AFTER_MS = 6 * 60 * 60 * 1000;
 
+// <YYYY-MM-DD>-<random>, as createImportDir names them.
+const IMPORT_DIR = /^\d{4}-\d{2}-\d{2}-[A-Za-z0-9]+$/;
+
 // Its own folder per import, so a manual run next to the scheduled one never deletes the other's files.
 export async function createImportDir(workDir: string, date: string) {
   await mkdir(workDir, { recursive: true });
@@ -31,7 +34,8 @@ export async function removeAbandonedDirs(workDir: string, now: Date) {
     () => [],
   );
 
-  for (const entry of entries) {
+  // Only import folders: the price state next to them lives on across runs.
+  for (const entry of entries.filter((item) => IMPORT_DIR.test(item.name))) {
     const path = join(workDir, entry.name);
     const modified = await stat(path).then((info) => info.mtimeMs, skipIfGone);
 

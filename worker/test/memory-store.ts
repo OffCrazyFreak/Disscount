@@ -1,23 +1,19 @@
+import { stat } from "node:fs/promises";
+
 import type { IObjectStore } from "../src/storage/r2.js";
 
 export function createMemoryStore(): IObjectStore & {
-  objects: Map<string, unknown>;
+  sizes: Map<string, number>;
 } {
-  const objects = new Map<string, unknown>();
+  const sizes = new Map<string, number>();
 
   return {
-    objects,
-    async putJson(key, value) {
-      objects.set(key, JSON.parse(JSON.stringify(value)));
-    },
-    async listKeys(prefix) {
-      return [...objects.keys()].filter((key) => key.startsWith(prefix));
+    sizes,
+    async putFile(key, path) {
+      sizes.set(key, (await stat(path)).size);
     },
     async totalBytes() {
-      return [...objects.values()].reduce<number>(
-        (sum, value) => sum + JSON.stringify(value).length,
-        0,
-      );
+      return [...sizes.values()].reduce((sum, size) => sum + size, 0);
     },
   };
 }

@@ -5,117 +5,225 @@ import {
   readdir,
   rm,
   utimes,
+  writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { fixtureArchive } from "../test/archive.js";
 import { createMemoryStore } from "../test/memory-store.js";
+import { startPricesDatabase } from "../test/postgres.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
-import { ledgerKey, type ILedgerEntry } from "./ledger.js";
-import { runOnce } from "./run.js";
+import { runOnce, type IRunDependencies } from "./run.js";
 
-const FIXTURE = join(import.meta.dirname, "../test/fixtures/archive.zip");
-
-const version: ArchiveVersion = {
-  date: "2026-12-06",
-  url: "https://example.test/2026-12-06.zip",
-  size: 1292,
-  updated: "2026-12-06T11:07:00+01:00",
-};
-
+let container: StartedPostgreSqlContainer;
+let pool: pg.Pool;
 let workDir: string;
+
+beforeAll(async () => {
+  ({ container, pool } = await startPricesDatabase());
+}, 120_000);
+
+afterAll(async () => {
+  await pool?.end();
+  await container?.stop();
+});
 
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
+  await pool.query(
+    "TRUNCATE prices.price_change, prices.current_price, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
+  );
 });
 
-afterEach(async () => {
-  await rm(workDir, { recursive: true, force: true });
-});
+function version(date: string, hour = "11:07"): ArchiveVersion {
+  return {
+    date,
+    url: `https://example.test/${date}.zip`,
+    size: 1,
+    updated: `${date}T${hour}:00+01:00`,
+  };
+}
 
-function deps(store = createMemoryStore(), archives = [version]) {
+function deps(
+  today: string,
+  archives: ArchiveVersion[],
+  zip: string,
+  store = createMemoryStore(),
+): IRunDependencies {
   return {
     store,
+    pool,
     workDir,
-    now: () => new Date("2026-12-06T10:30:00Z"),
+    now: () => new Date(`${today}T10:30:00Z`),
     fetchArchiveList: async () => archives,
     downloadArchive: async (_: ArchiveVersion, path: string) => {
-      await copyFile(FIXTURE, path);
+      await copyFile(zip, path);
       return { path, etag: '"fixture"' };
     },
   };
 }
 
+async function importDay(
+  date: string,
+  zip: string,
+  store = createMemoryStore(),
+) {
+  return runOnce(deps(date, [version(date)], zip, store));
+}
+
+async function prices() {
+  const result = await pool.query<{ row: string }>(`
+    SELECT concat_ws(' ', s.code, c.code, p.price_cents, p.special_cents, p.available, to_char(p.changed_on, 'MM-DD')) AS row
+    FROM prices.current_price p
+    JOIN prices.store s ON s.id = p.store_id
+    JOIN prices.chain_product c ON c.id = p.chain_product_id
+    ORDER BY 1`);
+
+  return result.rows.map(({ row }) => row);
+}
+
+async function changes() {
+  const result = await pool.query<{ row: string }>(`
+    SELECT concat_ws(' ', to_char(p.data_date, 'MM-DD'), s.code, c.code, coalesce(p.old_price_cents::text, '-'),
+                     coalesce(p.new_price_cents::text, '-')) AS row
+    FROM prices.price_change p
+    JOIN prices.store s ON s.id = p.store_id
+    JOIN prices.chain_product c ON c.id = p.chain_product_id
+    ORDER BY 1`);
+
+  return result.rows.map(({ row }) => row);
+}
+
+async function lastIds() {
+  const result = await pool.query<{ ids: string }>(`
+    SELECT concat_ws(' ', ${["chain", "store", "product", "chain_product"]
+      .map(
+        (table) =>
+          `pg_sequence_last_value(pg_get_serial_sequence('prices.${table}', 'id'))`,
+      )
+      .join(", ")}) AS ids`);
+
+  return result.rows[0]!.ids;
+}
+
 describe("runOnce", () => {
-  it("records every chain's files, row counts and repeated price rows in the ledger", async () => {
+  it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 
-    expect(await runOnce(deps(store))).toBe("imported");
+    expect(
+      await importDay("2026-12-01", await fixtureArchive("day1"), store),
+    ).toBe("imported");
 
-    const entry = store.objects.get(ledgerKey(version)) as ILedgerEntry;
+    expect(await prices()).toEqual([
+      "S1 P1 120 t 12-01",
+      "S1 P2 99 t 12-01",
+      "S2 P1 125 t 12-01",
+      "S9 P1 130 12-01",
+    ]);
+    expect(await changes()).toEqual([]);
+    expect([...store.sizes.keys()]).toEqual([
+      "changes/v1/2026-12-01/2026-12-01T100700.000Z.parquet",
+    ]);
 
-    expect(entry.etag).toBe('"fixture"');
-    expect(entry.chains).toEqual([
-      {
-        chain: "alpha",
-        rows: { stores: 2, products: 2, prices: 4 },
-        storesWithPrices: 2,
-        duplicatePriceRows: 1,
-      },
-      {
-        chain: "beta",
-        rows: { stores: 1, products: null, prices: 1 },
-        storesWithPrices: 1,
-        duplicatePriceRows: 0,
-      },
+    const product = await pool.query(
+      "SELECT key FROM prices.product ORDER BY key",
+    );
+    expect(product.rows.map((row) => row.key)).toEqual([
+      "3850000000001",
+      "alpha:P2",
     ]);
   });
 
-  it("skips a version the ledger already has and leaves no files behind", async () => {
-    const store = createMemoryStore();
+  it("writes only what changed the next day and keeps a missing price for now", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay("2026-12-02", await fixtureArchive("day2"));
 
-    await runOnce(deps(store));
-    expect(await runOnce(deps(store))).toBe("idle");
-    expect(await readdir(workDir)).toEqual([]);
+    expect(await prices()).toEqual([
+      "S1 P1 110 110 t 12-02",
+      "S1 P2 99 t 12-01",
+      "S2 P1 125 f 12-01",
+      "S2 P2 95 t 12-02",
+      "S9 P1 130 12-01",
+    ]);
+    expect(await changes()).toEqual([
+      "12-02 S1 P1 120 110",
+      "12-02 S2 P2 - 95",
+    ]);
+
+    const days = await pool.query(
+      "SELECT count(*)::int AS n FROM prices.chain_day WHERE data_date = '2026-12-02'",
+    );
+    expect(days.rows[0].n).toBe(2);
   });
 
-  it("imports yesterday's late version and ignores older days", async () => {
-    const store = createMemoryStore();
-    const lateYesterday = {
-      ...version,
-      date: "2026-12-05",
-      updated: "2026-12-05T20:07:00+01:00",
-    };
-    const older = {
-      ...version,
-      date: "2026-12-04",
-      updated: "2026-12-04T20:07:00+01:00",
-    };
+  it("delists a price missing for 7 days, but not from a partial file", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay("2026-12-02", await fixtureArchive("day2"));
 
-    await runOnce(deps(store, [lateYesterday, older]));
+    const partial = await fixtureArchive("day2", async (dir) => {
+      await writeFile(
+        join(dir, "alpha", "prices.csv"),
+        "store_id,product_id,price,unit_price,best_price_30,anchor_price,special_price,available,special_sale_type,anchor_price_date\nS9,P1,1.30,,,,,,,\n",
+      );
+    });
+    await importDay("2026-12-09", partial);
+    expect(await prices()).toContain("S1 P2 99 t 12-01");
 
-    expect(store.objects.has(ledgerKey(lateYesterday))).toBe(true);
-    expect(store.objects.has(ledgerKey(older))).toBe(false);
+    await importDay("2026-12-10", await fixtureArchive("day2"));
+    expect(await prices()).not.toContain("S1 P2 99 t 12-01");
+    expect(await changes()).toContain("12-10 S1 P2 99 -");
+  });
+
+  it("draws no new ids for known chains, stores and products", async () => {
+    const zip = await fixtureArchive("day1");
+
+    await runOnce(deps("2026-12-01", [version("2026-12-01")], zip));
+    const before = await lastIds();
+
+    await runOnce(deps("2026-12-01", [version("2026-12-01", "15:07")], zip));
+    expect(await lastIds()).toEqual(before);
+  });
+
+  it("rebuilds its disk copy from Postgres when the copy is lost", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await rm(join(workDir, "state"), { recursive: true, force: true });
+
+    await importDay("2026-12-02", await fixtureArchive("day2"));
+
+    expect(await changes()).toEqual([
+      "12-02 S1 P1 120 110",
+      "12-02 S2 P2 - 95",
+    ]);
+  });
+
+  it("skips a version Postgres already has and leaves no import folders behind", async () => {
+    const zip = await fixtureArchive("day1");
+
+    await importDay("2026-12-01", zip);
+    expect(await importDay("2026-12-01", zip)).toBe("idle");
+    expect((await readdir(workDir)).filter((name) => name !== "state")).toEqual(
+      [],
+    );
   });
 
   it("still imports today's version when yesterday's fails, then reports the failure", async () => {
-    const store = createMemoryStore();
-    const yesterday = {
-      ...version,
-      date: "2026-12-05",
-      updated: "2026-12-05T20:07:00+01:00",
-    };
-    const failing = {
-      ...deps(store, [yesterday, version]),
-      downloadArchive: async (archive: ArchiveVersion, path: string) => {
+    const zip = await fixtureArchive("day1");
+    const yesterday = version("2026-12-01", "20:07");
+    const today = version("2026-12-02");
+    const failing: IRunDependencies = {
+      ...deps("2026-12-02", [yesterday, today], zip),
+      downloadArchive: async (archive, path) => {
         if (archive.date === yesterday.date) {
           throw new Error("broken archive");
         }
 
-        await copyFile(FIXTURE, path);
+        await copyFile(zip, path);
         return { path, etag: null };
       },
     };
@@ -123,25 +231,23 @@ describe("runOnce", () => {
     await expect(runOnce(failing)).rejects.toThrow(
       "1 archive version(s) failed",
     );
-    expect(store.objects.has(ledgerKey(version))).toBe(true);
-    expect(store.objects.has(ledgerKey(yesterday))).toBe(false);
-  });
-});
 
-describe("runOnce safeguards", () => {
+    const ledger = await pool.query(
+      "SELECT to_char(data_date, 'YYYY-MM-DD') AS d FROM prices.archive_version",
+    );
+    expect(ledger.rows.map((row) => row.d)).toEqual(["2026-12-02"]);
+    expect(await runOnce(failing)).toBe("idle");
+  });
+
   it("records nothing when the archive was republished during the download", async () => {
-    const store = createMemoryStore();
-    const lists = [
-      [version],
-      [{ ...version, updated: "2026-12-06T15:07:00+01:00" }],
-    ];
-    const republishing = {
-      ...deps(store),
+    const lists = [[version("2026-12-01")], [version("2026-12-01", "15:07")]];
+    const republishing: IRunDependencies = {
+      ...deps("2026-12-01", [], await fixtureArchive("day1")),
       fetchArchiveList: async () => lists.shift() ?? [],
     };
 
     await expect(runOnce(republishing)).rejects.toThrow("republished");
-    expect(store.objects.has(ledgerKey(version))).toBe(false);
+    expect(await prices()).toEqual([]);
   });
 
   it("removes folders a crashed run left behind and keeps recent ones", async () => {
@@ -161,7 +267,7 @@ describe("runOnce safeguards", () => {
       new Date("2026-12-06T10:00:00Z"),
     );
 
-    await runOnce(deps(createMemoryStore(), []));
+    await runOnce(deps("2026-12-06", [], ""));
 
     expect(await readdir(workDir)).toEqual(["2026-12-06-busy"]);
   });

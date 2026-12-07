@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 import {
   canonicalProductId,
@@ -79,5 +81,19 @@ describe("isSameProduct", () => {
   it("matches nothing when either side is missing", () => {
     expect(isSameProduct(null, "12345678905")).toBe(false);
     expect(isSameProduct("12345678905", undefined)).toBe(false);
+  });
+});
+
+// The same cases the backend and the price worker check, so the three spellings cannot drift apart.
+describe("canonicalProductId against the shared barcode cases", () => {
+  const { canonical } = JSON.parse(
+    readFileSync(
+      new URL("../../../../contracts/barcode-vectors.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { canonical: [string, string][] };
+
+  it.each(canonical)("%s becomes %s", (sent, expected) => {
+    expect(canonicalProductId(sent)).toBe(expected);
   });
 });

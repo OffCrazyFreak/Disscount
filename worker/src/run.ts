@@ -1,49 +1,23 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
-import { ledgerKey, ledgerPrefix, pendingVersions } from "./ledger.js";
+import { importedVersions, pendingVersions } from "./ledger.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
-const RUNS_PREFIX = "runs/v1";
-
-export interface IRunDependencies extends IImportDependencies {
-  store: IObjectStore;
-}
+export type IRunDependencies = IImportDependencies;
 
 export type RunOutcome = "idle" | "imported";
-
-async function importAndRecord(
-  version: ArchiveVersion,
-  deps: IRunDependencies,
-) {
-  log.info("importing archive version", {
-    date: version.date,
-    updated: version.updated,
-  });
-
-  const entry = await importVersion(version, deps);
-
-  await deps.store.putJson(ledgerKey(version), entry);
-  log.info("archive version imported", {
-    date: version.date,
-    updated: version.updated,
-    chains: entry.chains.length,
-  });
-}
 
 // Yesterday too, so the 09:00 run still picks up a version published after the last evening run.
 async function findPending(deps: IRunDependencies, today: string) {
   const dates = [previousDate(today), today];
-  const keyLists = await Promise.all(
-    dates.map((date) => deps.store.listKeys(ledgerPrefix(date))),
-  );
 
   return pendingVersions(
     await deps.fetchArchiveList(),
     dates,
-    new Set(keyLists.flat()),
+    await importedVersions(deps.pool, dates),
   );
 }
 
@@ -64,7 +38,18 @@ async function importAll(pending: ArchiveVersion[], deps: IRunDependencies) {
 
   for (const version of pending) {
     try {
-      await importAndRecord(version, deps);
+      log.info("importing archive version", {
+        date: version.date,
+        updated: version.updated,
+      });
+
+      const entry = await importVersion(version, deps);
+
+      log.info("archive version imported", {
+        date: entry.date,
+        updated: entry.updated,
+        chains: entry.chains.length,
+      });
       imported.push(version);
     } catch (error) {
       log.error("archive version failed", {
@@ -96,14 +81,14 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
 
   const { imported, failures } = await importAll(pending, deps);
 
-  await deps.store.putJson(
-    `${RUNS_PREFIX}/${today}/${startedAt.toISOString().replaceAll(":", "")}.json`,
-    {
-      startedAt: startedAt.toISOString(),
-      finishedAt: deps.now().toISOString(),
-      versions: imported.map(({ date, updated }) => ({ date, updated })),
-      failures,
-    },
+  await deps.pool.query(
+    "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",
+    [
+      startedAt,
+      deps.now(),
+      JSON.stringify(imported.map(({ date, updated }) => ({ date, updated }))),
+      JSON.stringify(failures),
+    ],
   );
 
   if (failures.length > 0) {
