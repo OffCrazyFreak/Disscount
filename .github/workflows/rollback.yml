@@ -11,7 +11,7 @@ on:
         options: [dev, prod]
         default: dev
       sha:
-        description: Full commit SHA of an earlier build from that environment's branch
+        description: Full commit SHA of an earlier build from that environment's branch, built after the GHCR rename to pingai- images (on dev since 2026-12-06; prod has none until the release)
         required: true
         type: string
 
