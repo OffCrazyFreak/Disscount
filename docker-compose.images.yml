@@ -434,7 +434,7 @@ services:
   worker:
     <<: *hardened
     pids_limit: 128
-    # 547 MiB peak with cache in a local run over two real archives on 2026-12-06 (DuckDB capped at 512 MB).
+    # 547 MiB peak locally; on dev the counter reached 1g through disk cache with no OOM kill (docs/PRICE-WORKER.md).
     mem_limit: 1g
     memswap_limit: 1g
     tmpfs:

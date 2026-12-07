@@ -23,7 +23,7 @@ One run:
 1. Reads the archive list and keeps the versions of today and yesterday (Europe/Zagreb days) that have no ledger entry. Yesterday is included so the first morning run still picks up a version published after the last evening run.
 2. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
 3. For each new version, oldest date first: downloads the ZIP into a new folder `/work/<date>-<random>/`, checks that its size matches the list and that the list still names the same version (a republish of the same size would otherwise pass), unzips it, counts the rows of each chain's `stores.csv`, `products.csv` and `prices.csv` with DuckDB, writes the ledger entry, and deletes the folder.
-4. Writes one run record, also when every pending version failed, and pings healthchecks.io.
+4. Writes one run record, also when every pending version failed (not when the storage limit stopped the run before any import), and pings healthchecks.io.
 
 A run that finds nothing new writes nothing to R2. A version that fails (a broken download, an archive republished while it downloaded, a bad ZIP) is logged and skipped, the other new versions are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again. Settings the worker refuses fail the run the same way. A download that drops midway is retried up to 5 times, resuming where it stopped; an archive whose size no longer matches the list is not retried, because it was republished and the next run sees the new version.
 
