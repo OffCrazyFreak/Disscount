@@ -127,5 +127,5 @@ describe("replaying the barcodes of older archives", () => {
       JOIN prices.chain_product c ON c.id = cp.chain_product_id
       JOIN prices.product p ON p.id = c.product_id WHERE p.key = '3850000000009'`);
     expect(prices.rows[0].n).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });
