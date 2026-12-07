@@ -68,8 +68,19 @@ beforeEach(() => {
   });
 });
 
+function styleSaved(oldStyle: string | undefined, newStyle: string) {
+  return forgetStyledLayers.cacheDidUpdate?.({
+    cacheName: "map-style",
+    request: new Request(STYLE_URL),
+    oldResponse: oldStyle === undefined ? undefined : new Response(oldStyle),
+    newResponse: new Response(newStyle),
+    event: new Event("fetch") as ExtendableEvent,
+    state: {},
+  });
+}
+
 afterEach(async () => {
-  await forgetStyledLayers.cacheDidUpdate?.({} as never);
+  await styleSaved(undefined, styleWith());
 });
 
 describe("dropUnstyledLayers", () => {
@@ -122,28 +133,26 @@ describe("dropUnstyledLayers", () => {
     await saved(tileResponse(FULL_TILE));
 
     savedStyles.set(STYLE_URL, styleWith("water", "poi", "place"));
-    await forgetStyledLayers.cacheDidUpdate?.({} as never);
+    await styleSaved(styleWith("water"), styleWith("water", "poi", "place"));
     const original = tileResponse(FULL_TILE);
 
     expect(await saved(original)).toBe(original);
   });
 
-  it("clears the saved tiles once the style draws a layer they were saved without", async () => {
-    savedStyles.set(STYLE_URL, styleWith("water"));
-    await saved(tileResponse(FULL_TILE));
-
-    savedStyles.set(STYLE_URL, styleWith("water", "poi"));
-    await forgetStyledLayers.cacheDidUpdate?.({} as never);
+  it("clears the saved tiles once the style draws a layer the old one did not", async () => {
+    await styleSaved(styleWith("water"), styleWith("water", "poi"));
 
     expect(deletedCaches).toEqual(["map-tiles-v2"]);
   });
 
   it("keeps the saved tiles when a new style draws no new layer", async () => {
-    savedStyles.set(STYLE_URL, styleWith("water", "place"));
-    await saved(tileResponse(FULL_TILE));
+    await styleSaved(styleWith("water", "place"), styleWith("water"));
 
-    savedStyles.set(STYLE_URL, styleWith("water"));
-    await forgetStyledLayers.cacheDidUpdate?.({} as never);
+    expect(deletedCaches).toEqual([]);
+  });
+
+  it("keeps the saved tiles on the first style save, with nothing to compare", async () => {
+    await styleSaved(undefined, styleWith("water", "poi"));
 
     expect(deletedCaches).toEqual([]);
   });

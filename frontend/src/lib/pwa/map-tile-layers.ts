@@ -76,23 +76,35 @@ export const dropUnstyledLayers: SerwistPlugin = {
   },
 };
 
-function drawsNewLayer(
-  previous: ReadonlySet<string> | undefined,
-  next: ReadonlySet<string> | undefined,
-): boolean {
-  if (!previous || !next) return false;
+async function layersOf(response: Response | null | undefined) {
+  if (!response) return [];
 
-  return [...next].some((name) => !previous.has(name));
+  try {
+    return await sourceLayersOf(response.clone());
+  } catch {
+    return [];
+  }
+}
+
+// Compared with the style it replaces, which the worker reads from the cache, so it holds across restarts.
+async function drawsNewLayer(
+  oldStyle: Response | null | undefined,
+  newStyle: Response,
+): Promise<boolean> {
+  const before = new Set(await layersOf(oldStyle));
+  if (before.size === 0) return false;
+
+  return (await layersOf(newStyle)).some((name) => !before.has(name));
 }
 
 /** Goes on the style rule, so the next tile reads the layer list again from the newly saved style. */
 export const forgetStyledLayers: SerwistPlugin = {
-  cacheDidUpdate: async () => {
-    const previous = await styledLayers;
+  cacheDidUpdate: async ({ request, oldResponse, newResponse }) => {
     styledLayers = undefined;
+    if (!new URL(request.url).pathname.startsWith("/styles/")) return;
 
     // Saved tiles lack the layer the style now draws, so they are fetched again instead of drawing without it.
-    if (drawsNewLayer(previous, await readStyledLayers())) {
+    if (await drawsNewLayer(oldResponse, newResponse)) {
       await caches.delete(MAP_TILES_CACHE);
     }
   },
