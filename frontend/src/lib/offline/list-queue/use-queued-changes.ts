@@ -19,10 +19,11 @@ export function useQueuedChanges() {
   return useSyncExternalStore(subscribeToQueue, getQueuedChanges, () => NONE);
 }
 
-/** A refused change outranks one still waiting, so the red chip is never hidden behind the grey one. */
+/** Only a refused change shows, because a waiting one is safe on the device and sends itself. */
 function statusOf(changes: readonly IQueuedChange[]) {
-  if (changes.some((entry) => entry.status === "failed")) return "failed";
-  return changes.length > 0 ? "pending" : undefined;
+  return changes.some((entry) => entry.status === "failed")
+    ? "failed"
+    : undefined;
 }
 
 /** For an item row, or a watched product with one id per watch type: only changes to those. */

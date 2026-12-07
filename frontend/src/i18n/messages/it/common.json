@@ -23,7 +23,6 @@
     },
     "retry": "Riprova",
     "notSaved": "Questa pagina non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
-    "changeQueued": "In attesa di invio",
     "changeRefused": "Non salvato",
     "syncSheet": {
       "title": "Modifiche su questo dispositivo",

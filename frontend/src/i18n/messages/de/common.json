@@ -23,7 +23,6 @@
     },
     "retry": "Erneut versuchen",
     "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
-    "changeQueued": "Wartet auf Senden",
     "changeRefused": "Nicht gespeichert",
     "syncSheet": {
       "title": "Änderungen auf diesem Gerät",

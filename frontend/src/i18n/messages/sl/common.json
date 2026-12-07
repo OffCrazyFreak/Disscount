@@ -23,7 +23,6 @@
     },
     "retry": "Poskusi znova",
     "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
-    "changeQueued": "Čaka na pošiljanje",
     "changeRefused": "Ni shranjeno",
     "syncSheet": {
       "title": "Spremembe na tej napravi",
