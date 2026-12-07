@@ -49,7 +49,7 @@ export default function PublicModalsOutlet({
       {/* Opened by the query client, not the URL, since any create anywhere can hit a cap. */}
       <LimitReachedDialog />
 
-      {/* Opened from the amber bar, a red chip or the user menu, not the URL. */}
+      {/* Opened from a red chip or the user menu, not the URL. */}
       <SyncSheet />
       <SignOutUnsentDialog />
     </>
