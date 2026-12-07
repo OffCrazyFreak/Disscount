@@ -118,6 +118,28 @@ export async function applyChangeToCache(
   applyToWatchlistCaches(queryClient, entry);
 }
 
+/** A refused edit or delete may still sit in the saved snapshot, applied before the server refused it. */
+function refetchRefusedEdits(queryClient: QueryClient) {
+  const refused = getQueuedChanges().filter(
+    (entry) => entry.status === "failed" && !isCreate(entry.change),
+  );
+  const roots = new Set(
+    refused.map((entry) => ("listId" in entry.change ? "lists" : "watchlist")),
+  );
+
+  if (roots.has("lists")) {
+    void queryClient.invalidateQueries({
+      queryKey: SHOPPING_LIST_QUERY_KEYS.all,
+    });
+    void queryClient.invalidateQueries({
+      queryKey: SHOPPING_LIST_QUERY_KEYS.itemsAll,
+    });
+  }
+  if (roots.has("watchlist")) {
+    void queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEYS.all });
+  }
+}
+
 /** At start: the snapshot is saved at most once a second, so it can predate the last queued change. */
 export async function layerQueueOnCache(queryClient: QueryClient) {
   await queueReady();
@@ -125,4 +147,5 @@ export async function layerQueueOnCache(queryClient: QueryClient) {
     applyToListCaches(queryClient, entry);
     applyToWatchlistCaches(queryClient, entry);
   }
+  refetchRefusedEdits(queryClient);
 }

@@ -50,7 +50,7 @@ interface IRun {
   /** Set when there is no network or no session, which stops every lane. */
   halted: boolean;
   lostNetwork: boolean;
-  sentLanes: Set<string>;
+  settledLanes: Set<string>;
   refusals: unknown[];
 }
 
@@ -77,12 +77,14 @@ async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
     status: "failed",
   }));
   run.refusals.push(error);
+  // Refetched like a sent lane, since the refused edit was on screen and the server never took it.
+  run.settledLanes.add(entry.lane);
 }
 
 async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
-  run.sentLanes.add(entry.lane);
+  run.settledLanes.add(entry.lane);
 }
 
 interface ISendResult {
@@ -187,8 +189,8 @@ function toError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-function invalidateSent(run: IRun) {
-  const keys = [...run.sentLanes].flatMap((lane): QueryKey[] =>
+function invalidateSettled(run: IRun) {
+  const keys = [...run.settledLanes].flatMap((lane): QueryKey[] =>
     lane === WATCHLIST_LANE
       ? [WATCHLIST_QUERY_KEYS.all]
       : [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll],
@@ -211,7 +213,7 @@ async function drainOnce(identity: string) {
     identity,
     halted: false,
     lostNetwork: false,
-    sentLanes: new Set(),
+    settledLanes: new Set(),
     refusals: [],
   };
   const changes = await readQueuedChanges(run.identity);
@@ -223,7 +225,7 @@ async function drainOnce(identity: string) {
   await refreshQueuedChanges();
 
   if (run.refusals.length > 0) reportRefusals(run);
-  invalidateSent(run);
+  invalidateSettled(run);
   if (run.lostNetwork) retryLaterOnFlakySignal();
 
   const failed = lanes.find((lane) => lane.status === "rejected");
