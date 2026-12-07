@@ -253,6 +253,8 @@ async function readReplayable(
 ) {
   const entry = await get<IOutboxEntry>(key, outboxStore());
   if (!entry || entry.identity !== identity) return undefined;
+  // Its open form sends or discards it once the save answers; a refused save's photo must not slip out first.
+  if (entry.submitId && liveSubmits.has(entry.submitId)) return undefined;
 
   return hasPendingCardSave(queryClient, entry.cardId) ? undefined : entry;
 }

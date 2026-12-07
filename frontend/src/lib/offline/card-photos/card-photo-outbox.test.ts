@@ -255,6 +255,18 @@ describe("replayCardPhotoOutbox", () => {
     expect(upload).not.toHaveBeenCalled();
     expect(db.has("user:card:front")).toBe(true);
   });
+
+  it("leaves a photo whose form is still open, even once its save was refused", async () => {
+    vi.stubGlobal("indexedDB", {});
+    await enqueueCardPhoto("card", "front", photo("a"), undefined, "save-1");
+    const end = trackLiveCardSubmit("save-1");
+
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+
+    expect(upload).not.toHaveBeenCalled();
+    expect(db.has("user:card:front")).toBe(true);
+    end();
+  });
 });
 
 describe("discardPhotosOfRefusedSave", () => {
