@@ -99,6 +99,11 @@ class PriceApiTest extends FullStackTest {
         assertThat(spar.path("items")).hasSize(1);
         assertThat(spar.path("items").get(0).path("chain").asString()).isEqualTo("spar");
 
+        // The city is plain text: a LIKE wildcard matches no city.
+        JsonNode wildcard = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("city", "_"))
+                .andExpect(status().isOk()));
+        assertThat(wildcard.path("items")).isEmpty();
+
         mvc.perform(get("/v1/offers").param("keys", "3850000000999")).andExpect(status().isNotFound());
         mvc.perform(get("/v1/offers").param("keys", " , ")).andExpect(status().isBadRequest());
     }

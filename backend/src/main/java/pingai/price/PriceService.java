@@ -20,6 +20,7 @@ import pingai.shared.errors.NotFoundException;
 import pingai.shared.errors.ServiceUnavailableException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -28,7 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
  * out, and a zero special price read as none.
  */
 @Service
-@Transactional(readOnly = true)
+// One snapshot, so an import committing between the version read and the price query cannot mix two days.
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class PriceService {
 
     // Each chain's prices are as of the newest day its file arrived, as cijene.dev dates them.
@@ -47,7 +49,7 @@ class PriceService {
             join shown s on s.chain_id = c.id
             where p.key = any(?) and a.available is distinct from false
               and (cardinality(?::text[]) = 0 or c.code = any(?))
-              and (?::text is null or st.city ilike '%' || ? || '%')
+              and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
             order by p.key, c.code, st.code, cp.id
             """;
 
