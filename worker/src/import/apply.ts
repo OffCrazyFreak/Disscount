@@ -1,0 +1,128 @@
+import { join } from "node:path";
+
+import type { DuckDBConnection } from "@duckdb/node-api";
+import type pg from "pg";
+
+import { copyFileIn } from "../db/copy.js";
+import type { ILedgerEntry } from "../ledger.js";
+
+import { quote } from "./sql.js";
+
+export interface IChainDay {
+  chainId: number;
+  rows: number;
+  stores: number;
+}
+
+const STAGE_COLUMNS = [
+  "cp",
+  "store",
+  "price",
+  "special",
+  "available",
+  "kind",
+  "old_price",
+  "old_special",
+  "chain_known",
+];
+
+// Changes in key order, which made the write about 5 times faster in the plan's measurement.
+async function exportChanges(duck: DuckDBConnection, path: string) {
+  await duck.run(`COPY (
+      SELECT ${STAGE_COLUMNS.join(", ")} FROM changes WHERE kind <> 'detail' ORDER BY cp, store
+    ) TO ${quote(path)} (FORMAT csv, HEADER true)`);
+}
+
+async function writePrices(client: pg.PoolClient, dataDate: string) {
+  await client.query(
+    `INSERT INTO prices.current_price AS c (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+     SELECT cp, store, price, special, available, $1::date FROM stage_change WHERE kind IN ('new', 'price', 'available')
+     ON CONFLICT (chain_product_id, store_id) DO UPDATE
+       SET price_cents = EXCLUDED.price_cents, special_cents = EXCLUDED.special_cents, available = EXCLUDED.available,
+           changed_on = CASE WHEN (c.price_cents, c.special_cents) IS DISTINCT FROM (EXCLUDED.price_cents, EXCLUDED.special_cents)
+                             THEN EXCLUDED.changed_on ELSE c.changed_on END
+     WHERE (c.price_cents, c.special_cents, c.available) IS DISTINCT FROM
+           (EXCLUDED.price_cents, EXCLUDED.special_cents, EXCLUDED.available)`,
+    [dataDate],
+  );
+  await client.query(
+    `DELETE FROM prices.current_price c USING stage_change s
+     WHERE s.kind = 'removed' AND c.chain_product_id = s.cp AND c.store_id = s.store`,
+  );
+}
+
+// A chain seen for the first time brings no changes, only its first prices; a later version of the same day keeps
+// the day's first old price and its newest new one.
+async function writeChangeLog(client: pg.PoolClient, dataDate: string) {
+  await client.query("SELECT prices.keep_price_change_partitions($1::date)", [
+    dataDate,
+  ]);
+  await client.query(
+    `INSERT INTO prices.price_change AS p (data_date, chain_product_id, store_id, old_price_cents, new_price_cents,
+                                         old_special_cents, new_special_cents)
+     SELECT $1::date, cp, store, old_price, CASE WHEN kind = 'removed' THEN NULL ELSE price END,
+            old_special, CASE WHEN kind = 'removed' THEN NULL ELSE special END
+     FROM stage_change WHERE kind IN ('price', 'removed') OR (kind = 'new' AND chain_known)
+     ON CONFLICT (data_date, chain_product_id, store_id) DO UPDATE
+       SET new_price_cents = EXCLUDED.new_price_cents, new_special_cents = EXCLUDED.new_special_cents`,
+    [dataDate],
+  );
+}
+
+async function writeLedger(
+  client: pg.PoolClient,
+  entry: ILedgerEntry,
+  chains: IChainDay[],
+) {
+  for (const chain of chains) {
+    await client.query(
+      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (chain_id, data_date) DO UPDATE
+         SET archive_updated = EXCLUDED.archive_updated, price_rows = EXCLUDED.price_rows, stores = EXCLUDED.stores`,
+      [chain.chainId, entry.date, entry.updated, chain.rows, chain.stores],
+    );
+  }
+
+  await client.query(
+    `INSERT INTO prices.archive_version (data_date, updated, size, etag, imported_at, chains)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      entry.date,
+      entry.updated,
+      entry.size,
+      entry.etag,
+      entry.importedAt,
+      JSON.stringify(entry.chains),
+    ],
+  );
+}
+
+// The whole day in one transaction, so readers see either the old day or the new one, never half of it.
+export async function applyDay(
+  client: pg.PoolClient,
+  duck: DuckDBConnection,
+  tmpDir: string,
+  entry: ILedgerEntry,
+  chains: IChainDay[],
+) {
+  const path = join(tmpDir, "changes.csv");
+
+  await exportChanges(duck, path);
+  await client.query("BEGIN");
+
+  try {
+    await client.query(
+      `CREATE TEMP TABLE stage_change (cp integer, store integer, price integer, special integer, available boolean,
+       kind text, old_price integer, old_special integer, chain_known boolean) ON COMMIT DROP`,
+    );
+    await copyFileIn(client, "stage_change", STAGE_COLUMNS, path);
+    await writePrices(client, entry.date);
+    await writeChangeLog(client, entry.date);
+    await writeLedger(client, entry, chains);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  }
+}

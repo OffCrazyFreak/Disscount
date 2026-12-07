@@ -96,6 +96,38 @@ class DatabaseRolesTest {
     }
 
     @Test
+    void theWorkerWritesOnlyThePricesAndTheBackendOnlyReadsThem() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "insert into prices.chain (code, first_seen) values ('roles-test', current_date)");
+        allowed(DatabaseRoles.WORKER, "update prices.current_price set price_cents = price_cents where false");
+        allowed(DatabaseRoles.WORKER, "delete from prices.current_price where false");
+        allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions(current_date)");
+        allowed(DatabaseRoles.WORKER, "insert into prices.price_change (data_date, chain_product_id, store_id) values (current_date, 1, 1)");
+        allowed(DatabaseRoles.BACKEND, "select count(*) from prices.current_price");
+        allowed(DatabaseRoles.BACKEND, "select count(*) from prices.price_change");
+
+        refused(DatabaseRoles.WORKER, "select * from app.app_user");
+        refused(DatabaseRoles.WORKER, "select * from auth.\"user\"");
+        refused(DatabaseRoles.WORKER, "create table prices.not_yours (id int)");
+        assertThatThrownBy(() -> allowed(DatabaseRoles.WORKER, "drop table prices.chain_day"))
+                .hasMessageContaining("must be owner");
+        refused(DatabaseRoles.BACKEND, "insert into prices.chain (code, first_seen) values ('backend', current_date)");
+        refused(DatabaseRoles.BACKEND, "select prices.keep_price_change_partitions(current_date)");
+        refused(DatabaseRoles.WEB, "select * from prices.current_price");
+    }
+
+    @Test
+    void thePartitionFunctionKeepsNinetyDaysOfMonths() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions('2026-01-15')");
+        allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions('2026-05-10')");
+
+        assertThat(single("""
+                select string_agg(c.relname, ',' order by c.relname) from pg_inherits i
+                join pg_class c on c.oid = i.inhrelid where i.inhparent = 'prices.price_change'::regclass
+                and c.relname < 'price_change_2026_07'
+                """)).isEqualTo("price_change_2026_02,price_change_2026_05,price_change_2026_06");
+    }
+
+    @Test
     void theAdminPurgeDeletesOnlyRowsOlderThanTwelveMonths() throws SQLException {
         UUID expired = UUID.randomUUID();
         UUID kept = UUID.randomUUID();
@@ -195,7 +227,7 @@ class DatabaseRolesTest {
 
         assertThat(single("""
                 select count(*) from pg_tables
-                where schemaname in ('app', 'auth', 'web', 'drizzle') and tableowner <> '%s'
+                where schemaname in ('app', 'auth', 'web', 'drizzle', 'prices') and tableowner <> '%s'
                 """.formatted(DatabaseRoles.MIGRATOR))).isEqualTo("0");
     }
 
@@ -246,15 +278,16 @@ class DatabaseRolesTest {
 
     private static String grants() throws SQLException {
         return single("""
-                select string_agg(format('%s %s %s', c.oid::regclass, c.relacl, (
+                select string_agg(format('%s %s %s', c.oid::regclass,
+                           (select string_agg(item::text, ',' order by item::text) from unnest(c.relacl) item), (
                            select string_agg(a.attname || '=' || a.attacl::text, ',' order by a.attname)
                            from pg_attribute a where a.attrelid = c.oid and a.attacl is not null)), ';' order by c.oid::regclass::text)
                        || (select string_agg(d.defaclacl::text, ';' order by d.defaclacl::text) from pg_default_acl d)
                        || (select string_agg(format('%s %s %s', p.oid::regprocedure, pg_get_userbyid(p.proowner), p.proacl), ';'
                                              order by p.oid::regprocedure::text)
-                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web'))
+                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web', 'prices'))
                 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                where n.nspname in ('app', 'auth', 'web', 'drizzle')
+                where n.nspname in ('app', 'auth', 'web', 'drizzle', 'prices')
                 """);
     }
 

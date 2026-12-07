@@ -1,0 +1,59 @@
+const GTIN_8 = 8;
+const GTIN_13 = 13;
+const GTIN_14 = 14;
+
+// prices.product.key allows 50 characters, as cijene.dev's products.ean does.
+const MAX_KEY_LENGTH = 50;
+
+// GS1 in-store prefixes, judged on the padded form; the backend's CanonicalBarcode.isRestrictedCirculation.
+function isRestrictedCirculation(digits: string): boolean {
+  const code = digits.replace(/^0+/, "");
+
+  if (code.length <= GTIN_8) {
+    const first = code.padStart(GTIN_8, "0")[0];
+    return first === "0" || first === "2";
+  }
+
+  const prefix =
+    code.length <= GTIN_13
+      ? code.padStart(GTIN_13, "0").slice(0, 2)
+      : code.padStart(GTIN_14, "0").slice(1, 3);
+
+  return prefix === "02" || prefix === "04" || prefix[0] === "2";
+}
+
+// One spelling per barcode, checked against contracts/barcode-vectors.json like the backend and the frontend.
+export function canonicalBarcode(barcode: string): string {
+  const code = barcode.trim();
+
+  if (!/^[0-9]{8,}$/.test(code)) {
+    return code;
+  }
+
+  const stripped = code.replace(/^0+/, "");
+
+  return stripped === "" || isRestrictedCirculation(stripped) ? code : stripped;
+}
+
+// The app's product key, built the way cijene.dev's import builds its product ids.
+export function productKey(
+  chain: string,
+  code: string,
+  barcode: string | null,
+): string | null {
+  const trimmed = (barcode ?? "").trim();
+
+  let key: string;
+
+  if (trimmed.includes(":")) {
+    key = trimmed;
+  } else if (/^[0-9]{8,}$/.test(trimmed)) {
+    key = canonicalBarcode(trimmed);
+  } else if (code.trim() !== "") {
+    key = `${chain}:${code.trim()}`;
+  } else {
+    return null;
+  }
+
+  return key.length <= MAX_KEY_LENGTH ? key : null;
+}

@@ -1,97 +1,147 @@
 # PingAI: Price worker
 
-The price worker is the first piece of PingAI's own price data. Today the app reads every price from the hosted cijene.dev API; the plan is to import cijene.dev's daily archives ourselves, so that search, sorting, history, offline prices and alerts rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). This document covers what the worker does so far (step 1 of that plan): it notices each new version of the daily archive, downloads it, checks which chain files arrived and how many rows each has, and records that in a ledger in Cloudflare R2. It writes no prices anywhere yet, and nothing in the app reads from it.
+The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The app does not read the `prices` schema yet: it still reads the hosted cijene.dev API until our answers are checked against it.
 
 ## 1. How it works
 
-cijene.dev crawls the chains' price lists at about 9:00, 11:00, 15:00 and 20:00 and republishes that day's ZIP archive after every crawl that finds new data ([senko/cijene-api#126 when the daily archive is published](https://github.com/senko/cijene-api/issues/126)). `https://api.cijene.dev/v0/list` lists every archive with its `date`, `size` and `updated` time, and a republished archive keeps its date and gets a new `updated` time. The worker treats each `(date, updated)` pair as one version.
+cijene.dev crawls the chains' price lists at about 9:00, 11:00, 15:00 and 20:00 and republishes that day's ZIP archive after every crawl that finds new data ([senko/cijene-api#126 when the daily archive is published](https://github.com/senko/cijene-api/issues/126)). `https://api.cijene.dev/v0/list` lists every archive with its `date`, `size` and `updated` time; a republished archive keeps its date and gets a new `updated` time. The worker treats each `(date, updated)` pair as one version.
 
 ```mermaid
 flowchart LR
-    Cron[supercronic, every 30 min 09:00 to 23:30] --> Run[node dist/main.js]
-    Run --> List[GET /v0/list]
-    List --> Ledger{version already in the ledger?}
-    Ledger -->|yes| Idle[log 'no new archive version']
-    Ledger -->|no| Download[download ZIP, resume on drops]
-    Download --> Unzip[unzip to /work]
-    Unzip --> Count[DuckDB counts rows per chain file]
-    Count --> R2[(R2: ledger entry + run record)]
+    Cron[supercronic, every 30 min 09:00 to 23:30] --> List[GET /v0/list]
+    List --> New{version in prices.archive_version?}
+    New -->|yes| Idle[log 'no new archive version']
+    New -->|no| Download[download ZIP, resume on drops, unzip to /work]
+    Download --> Catalog[upsert chains, stores, products in Postgres]
+    Catalog --> Diff[DuckDB: the day's rows against the last known prices]
+    Diff --> R2[(R2: the day's changes as Parquet)]
+    R2 --> Apply[Postgres: one transaction for the whole day]
+    Apply --> State[advance the disk copy of last known prices]
 ```
 
 One run:
 
-1. Reads the archive list and keeps the versions of today and yesterday (Europe/Zagreb days) that have no ledger entry. Yesterday is included so the first morning run still picks up a version published after the last evening run.
+1. Reads the archive list and keeps the versions of today and yesterday (Europe/Zagreb days) that `prices.archive_version` does not have. Yesterday is included so the first morning run still picks up a version published after the last evening run.
 2. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
-3. For each new version, oldest date first: downloads the ZIP into a new folder `/work/<date>-<random>/`, checks that its size matches the list and that the list still names the same version (a republish of the same size would otherwise pass), unzips it, counts the rows of each chain's `stores.csv`, `products.csv` and `prices.csv` with DuckDB, writes the ledger entry, and deletes the folder.
-4. Writes one run record, also when every pending version failed (not when the storage limit stopped the run before any import), and pings healthchecks.io.
+3. For each new version, oldest date first:
+   1. Downloads the ZIP into a new folder `/work/<date>-<random>/`, checks its size against the list and that the list still names the same version, unzips it and counts each chain file's rows.
+   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key it was first seen with, as cijene.dev's import does) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
+   3. Compares the day with the last known prices (section 2) and uploads the changes to R2.
+   4. Writes the day to Postgres in one transaction: current prices, the change log, which chain files arrived (`prices.chain_day`) and the ledger row. Readers see either the old day or the new day, never half of it.
+   5. Moves the disk copy of last known prices forward and deletes the folder.
+4. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
 
-A run that finds nothing new writes nothing to R2. A version that fails (a broken download, an archive republished while it downloaded, a bad ZIP) is logged and skipped, the other new versions are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again. Settings the worker refuses fail the run the same way. A download that drops midway is retried up to 5 times, resuming where it stopped; an archive whose size no longer matches the list is not retried, because it was republished and the next run sees the new version.
+A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again. Ids added for a version that failed are harmless; nothing else of it is kept.
 
-### What lands in R2
+## 2. The day's diff
 
-| Key                                                           | What it holds                                                                                                                                                                                                                                                              |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ledger/v1/<date>/<updated as a UTC instant, no colons>.json` | One archive version: date, updated time, size, the download's ETag, when it was imported, and per chain the row count of each file (`null` when the file was missing), how many stores have prices, and how many price rows repeat a store and product pair already listed |
-| `runs/v1/<date>/<start time>.json`                            | One run that found new versions: start and end time, the versions it imported and the ones that failed                                                                                                                                                                     |
+The worker keeps the last known value of every store price in a DuckDB file on its volume (`/work/state/prices.duckdb`), because Postgres keeps only what the app reads. Each version is compared with that copy, and only changed rows go to Postgres: about 0.6M to 0.8M of about 38M rows on a median day (price platform plan).
 
-The repeated rows are counted because Lidl lists about two thirds of its rows twice ([senko/cijene-api#120 repeated price rows](https://github.com/senko/cijene-api/issues/120)); upstream calls them a symptom of one product code having several barcodes (senko/cijene-api#119 cross-chain matching by EAN), and the archive's price file has no barcode column to tell them apart, so a later step keeps the first row.
+| Kind        | When                                                                                | Postgres                               | Change log (`prices.price_change`)                  |
+| ----------- | ----------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
+| `new`       | a store and product the copy does not have                                          | inserted, `changed_on` = the data date | logged, unless the chain is seen for the first time |
+| `price`     | the price or the special price differs                                              | updated, `changed_on` = the data date  | logged with the old and the new price               |
+| `available` | only the availability flag differs                                                  | updated, `changed_on` kept             | not logged                                          |
+| `detail`    | only the unit price, 30-day low, anchor price or its date, or the sale name differs | nothing (Postgres keeps none of these) | not logged; in the R2 history                       |
+| `removed`   | missing for 7 days from a chain whose file is otherwise present                     | deleted                                | logged with an empty new price                      |
 
-## 2. Automatic vs manual
+- A chain missing from an archive is not compared at all, so its prices stay. A chain whose file has under half of its previous rows is partial: nothing of it is removed that day.
+- `available` follows the chain's own flag (`1` or `0`, required by NN 101/2026); empty means the chain does not publish one. cijene.dev's API leaves out prices flagged unavailable unless asked, so readers must too. On 2026-12-06, 8.8M of 45.9M rows were flagged unavailable, most of them Plodine, Bipa, Trgovina Krk and Gavranović.
+- Two versions of the same day: the change log keeps the day's first old price and its newest new one.
+- After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once. The rebuild also dates every row as last seen on its chain's newest imported day, so a price already missing for some days gets its 7 days again.
+- A version older than the newest imported day is skipped: diffed against newer prices, it would overwrite them.
 
-| What                              | Automatic                                                                                                                                      | Manual                                                                                                                                                                                                                                                                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checking for new archive versions | every 30 minutes from 09:00 to 23:30 Zagreb time                                                                                               | `docker compose -f docker-compose.images.yml run --rm worker node dist/main.js` from the environment's compose folder runs one at once (with `--profile prices`); it uses its own folders, so it can run next to a scheduled run, though both may then import the same version and write the same ledger entry |
-| Building and deploying the image  | CI builds `pingai-worker` and moves the environment's tag with the other images                                                                | the first push to `dev` creates a private GHCR package, which the owner makes public once, like `pingai-flyway`, before turning the worker on ([INFRASTRUCTURE.md §10.3](INFRASTRUCTURE.md#103-backend-tables-and-flyway))                                                                                     |
-| Turning it on                     |                                                                                                                                                | after the package is public, the owner creates a token scoped to the environment's bucket (`pingai-prices` or `pingai-prices-dev`, both made on 2026-12-06), sets the four `PRICES_R2_*` variables in Dokploy and adds `prices` to `COMPOSE_PROFILES`                                                          |
-| Cleaning up downloads             | each import deletes its own folder, also when it fails; a run first deletes folders older than 6 hours, which only a crashed run leaves behind |                                                                                                                                                                                                                                                                                                                |
-| Alerting                          | healthchecks.io gets a success or fail ping per run (check `pingai-prices-worker`, made on its first ping)                                     | set the check's schedule in healthchecks.io to match the cron, so a run that never happens alerts too                                                                                                                                                                                                          |
+## 3. Where the data lives
 
-## 3. Key files
+### Postgres, schema `prices` (`backend/src/main/resources/db/migration/V15__prices_schema.sql`)
 
-| Path                                              | Role                                                                                                                 |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `worker/`                                         | A standalone pnpm project next to `frontend/` and `backend/`, with its own lockfile, Dockerfile and `pnpm check`     |
-| `worker/crontab`                                  | The schedule supercronic runs, in Europe/Zagreb time                                                                 |
-| `worker/src/run.ts`                               | One run: which versions are new, the storage limit, and the per-version import                                       |
-| `worker/src/ledger.ts`                            | Ledger keys and the rule for "new version"                                                                           |
-| `worker/src/archive/inspect.ts`                   | The DuckDB row counts per chain file                                                                                 |
-| `worker/test/fixtures/archive.zip`                | A two-chain archive the run test imports; chain `beta` has no `products.csv` and chain `alpha` repeats one price row |
-| `docker-compose.images.yml`, `docker-compose.yml` | The `worker` service; locally it sits behind the `worker` profile                                                    |
-| `.github/workflows/ci.yml`                        | The `Worker checks` job, the `worker` entry of the image matrix                                                      |
-| `.github/actions/dokploy-deploy/deploy.sh`        | Moves the `worker` tag with the others, and skips it for commits from before the worker existed                      |
+| Table             | What it holds                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------- |
+| `chain`           | one row per chain folder in the archive                                                                         |
+| `store`           | a chain's store code and its address fields; a store that has prices but no `stores.csv` row gets a bare row    |
+| `product`         | the app's product key: the barcode without leading zeros, or `<chain>:<code>` without a usable barcode          |
+| `chain_product`   | a chain's product code, the product key it was first seen with, and its last listed name, brand and unit        |
+| `current_price`   | price and special price in cents, availability and the date the price last changed, per chain product and store |
+| `price_change`    | 90 days of per-store changes in monthly partitions, kept by `prices.keep_price_change_partitions(date)`         |
+| `chain_day`       | per chain and data date: the archive version and how many price rows and stores it had                          |
+| `archive_version` | the ledger: every imported version with its size, ETag and per-chain file counts                                |
+| `import_run`      | every run that found new versions, with the versions it imported and the ones that failed                       |
 
-## 4. Config and env vars
+`current_price` has fillfactor 85 and an index led by store without prices in it, so daily updates stay heap-only (price platform plan, Storage). It has no foreign keys: the worker takes both ids from the tables above, and a check per row made a first load of 13M rows run for more than 8 minutes in a 512 MB Postgres (measured 2026-12-07).
+
+The `disscount_worker` login reads and writes `prices` and nothing else; Spring's login may only read it (`db/database-roles.sql`, [INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles)). Only the migrator owns the change log, so the worker adds and drops its monthly partitions through the function, which runs as the migrator.
+
+### R2
+
+| Key                                        | What it holds                                                                                                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changes/v1/<date>/<updated, UTC>.parquet` | one version's changes with every price column and the chain, store, product code and product key that name them, sorted by product key and store, zstd |
+
+The first import of a chain writes all its rows, which makes the first file a full snapshot. This is the per-store history past Postgres's 90 days. Step 1's JSON ledger and run records (`ledger/v1/`, `runs/v1/`) are no longer written; the copies already in the dev bucket can be deleted.
+
+## 4. Automatic vs manual
+
+| What                              | Automatic                                                                                                     | Manual                                                                                                                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checking for new archive versions | every 30 minutes from 09:00 to 23:30 Zagreb time                                                              | `docker compose -f docker-compose.images.yml --profile prices run --rm worker node dist/main.js` from the environment's compose folder runs one at once                                        |
+| The `prices` schema               | Flyway makes it on the deploy that brings it                                                                  | run `db/database-roles.sql` once afterwards with `WORKER_PASSWORD`, then set `WORKER_DB_USERNAME=disscount_worker` and `WORKER_DB_PASSWORD` in Dokploy; blank falls back to the database owner |
+| Turning it on                     |                                                                                                               | a token scoped to the environment's bucket (`pingai-prices` or `pingai-prices-dev`), the four `PRICES_R2_*` variables, and `prices` in `COMPOSE_PROFILES`                                      |
+| Cleaning up                       | each import deletes its own folder, also when it fails; a run first deletes import folders older than 6 hours | none; the disk copy in `/work/state` is never cleaned up                                                                                                                                       |
+| Alerting                          | healthchecks.io gets a success or fail ping per run (check `pingai-prices-worker`, made on its first ping)    | set the check's schedule in healthchecks.io to match the cron, so a run that never happens alerts too                                                                                          |
+
+## 5. Key files
+
+| Path                                                             | Role                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `worker/`                                                        | a standalone pnpm project next to `frontend/` and `backend/`, with its own lockfile, Dockerfile and `pnpm check`                                                                                     |
+| `worker/src/import/`                                             | the import of one version: catalog, day, diff, history, apply, the disk copy and its rebuild                                                                                                         |
+| `worker/src/import/product-key.ts`                               | the product key rules, checked against `contracts/barcode-vectors.json` like the backend and the frontend                                                                                            |
+| `contracts/barcode-vectors.json`                                 | the shared barcode cases that `CanonicalBarcode`, `canonicalProductId` and `productKey` all pass                                                                                                     |
+| `backend/src/main/resources/db/migration/V15__prices_schema.sql` | the schema; the worker's tests run this same file in their Postgres                                                                                                                                  |
+| `worker/test/fixtures/day1`, `day2`                              | two days of two chains, zipped by the tests; they cover a repeated row, a store without a `stores.csv` row, a chain without `products.csv`, a price change, an availability change and a missing row |
+
+## 6. Config and env vars
 
 All are runtime variables of the `worker` service, set in Dokploy per environment and listed in `.env.example`.
 
 | Var                                                      | Notes                                                                                    |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | `PRICES_R2_ENDPOINT`                                     | `https://<account id>.eu.r2.cloudflarestorage.com`; the bucket is in the EU jurisdiction |
-| `PRICES_R2_BUCKET`                                       | One bucket per environment, holding only price data                                      |
-| `PRICES_R2_ACCESS_KEY_ID`, `PRICES_R2_SECRET_ACCESS_KEY` | An Account API token scoped to that one bucket, Object Read & Write                      |
-| `BACKUP_HEALTHCHECKS_PING_KEY`                           | Reused from the backup sidecar, the same healthchecks.io project; blank sends no pings   |
+| `PRICES_R2_BUCKET`                                       | one bucket per environment, holding only price data                                      |
+| `PRICES_R2_ACCESS_KEY_ID`, `PRICES_R2_SECRET_ACCESS_KEY` | an Account API token scoped to that one bucket, Object Read & Write                      |
+| `WORKER_DB_USERNAME`, `WORKER_DB_PASSWORD`               | the `disscount_worker` login; the compose files pass them as `PGUSER` and `PGPASSWORD`   |
+| `BACKUP_HEALTHCHECKS_PING_KEY`                           | reused from the backup sidecar, the same healthchecks.io project; blank sends no pings   |
 
-The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`, so no deploy pulls its image before the package is public; without the profile Compose neither pulls nor starts it. All four `PRICES_R2_*` blank also turns the worker off: each run logs `prices storage off` and exits 0, which is how dev, local and the CI image check run. A partial set fails every run, so the worker is never half configured. The variables are plain environment values with a blank default rather than Compose secrets like the backup's, because Compose refuses to deploy the whole stack when a secret's variable is missing, and environments that never set these must keep deploying.
+The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`. All four `PRICES_R2_*` blank also turns the worker off: each run logs `prices storage off` and exits 0. A partial set fails every run, so the worker is never half configured. The worker's database sessions run without parallel query and with `work_mem` 64 MB, because the db container keeps Docker's 64 MB of shared memory, which parallel plans outgrow.
 
-## 5. Libraries
+## 7. Libraries
 
-- `@duckdb/node-api`: an in-process DuckDB that reads the CSV files directly; it counts 5.3M Konzum rows in about 1.8 s. Its 2.0 release notes call bugs "a near certainty", so the version is pinned exactly.
-- `@aws-sdk/client-s3`: talks to R2 through its S3 API. Checksums are set to `WHEN_REQUIRED`, because R2 rejects the SDK's default checksum trailers.
-- `unzip` (Info-ZIP, from the Debian image): extracts the archive entry by entry to disk, so 1.7 GB of CSV never sits in memory.
-- supercronic: the scheduler, the same pin as the backup image; it never starts a second copy of a run that is still going.
+- `@duckdb/node-api`: an in-process DuckDB that reads the CSV files directly and holds the disk copy of last known prices. Its 2.0 release notes call bugs "a near certainty", so the version is pinned exactly.
+- `pg` and `pg-copy-streams`: Postgres, with `COPY` for the staged rows and the maps of codes to ids.
+- `@aws-sdk/client-s3`: R2 through its S3 API, with checksums set to `WHEN_REQUIRED`, because R2 rejects the SDK's default checksum trailers.
+- `unzip` (Info-ZIP, from the Debian image) and supercronic, as in step 1.
+- Tests only: `@testcontainers/postgresql` starts a real Postgres 17 for the import tests.
 
-## 6. Gotchas
+## 8. Gotchas
 
-- **A dropped download resumes only with the ETag.** The worker keeps the ETag from the first response's headers and sends `Range` with `If-Range`, so a transfer that breaks midway continues, and an archive republished in between comes back whole. A file that is already complete is not asked for again once its ETag is known, because asking for the rest of it answers 416; a server that sends no ETag gets no resume at all, and the next attempt downloads the whole file.
-- **Memory.** A local run over two real archives on 2026-12-06 peaked at 547 MiB with cache under the 1 GB limit. On the server on 2026-12-07 the container's `memory.peak` reached the 1 GB limit during the first run, with no out-of-memory kill (`memory.events`: `oom_kill 0`); the counter includes the disk cache of writing about 2 GB of files, which the kernel drops before it kills anything, and how much of the peak was process memory was not measured. That was with DuckDB capped at 512 MB and 2 threads. The container has no swap (`memswap_limit` equals `mem_limit`), like the backend and frontend, so a run that outgrows it is killed and retried instead of crawling through the server's swap. The later price import will need more and is measured again before it ships.
-- **Disk.** The peak is about 2 GB per import in the `prices-work` volume (a 300 MB ZIP, then 1.7 GB of CSV), so a manual run next to a scheduled one needs about 4 GB, plus any crashed run's folder still waiting for cleanup; everything is deleted at the end of the version, and a crashed run's folder goes at the start of the first run 6 hours later.
-- **Path-style S3 URLs.** The client sets `forcePathStyle`, which R2 accepts, so the same code works against a local S3 (Adobe S3Mock) for testing without bucket DNS names.
-- **A first archive can come before 11:00.** On 2026-12-06 (a Sunday) the first version appeared at 10:13 with 26 of 31 chains; the chains' legal deadline is 11:00 (NN 132/2026), so morning versions can miss chains or hold partial files. On that day Lidl had prices for 63 stores against 116 the day before.
+- **The cleanup must never touch `/work/state`.** Its folder's modification time does not change when the DuckDB file is rewritten, so an age rule would delete it after 6 hours and force a rebuild on every run. The cleanup only matches import folders named `<date>-<random>`; a test covers it.
+- **Memory, time and disk, measured on the server on 2026-12-07** with the full archives of 2026-12-06 and 2026-12-07, a throwaway Postgres capped at 512 MB like the real one, and DuckDB capped at 384 MB:
+  - The first import of 45.1M rows took 47 minutes: 7.5 for the catalog and the diff, the rest for writing every row to Postgres. It happens once per environment.
+  - The next day, with 1.37M changes (390k prices, 971k rows of 7 chains seen for the first time, 6k availability, 6k details), took 11 minutes: 8.5 for the catalog and the diff, 3 for the Postgres transaction.
+  - The worker container peaked at 970 MiB, which is why its limit is 1536m; Postgres stayed under 100 MiB.
+  - Postgres then held 46.0M current prices in 3.8 GB (4.1 GB for the database) and 718k logged changes; the disk copy in `/work/state` was 1.8 GB, next to about 2 GB per import folder at its peak.
+  - The backups dump the `prices` tables without their rows (`--exclude-table-data='prices.*'` in `backup-job` and the pre-deploy dump), because the worker refills them from the archives and a 4 GB dump would not fit the hourly schedule ([BACKUPS.md](BACKUPS.md)).
+  - After a restore the schema is empty, so the next run imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
+  - A restore also gives stores and products new ids. Nothing outside Postgres stores those ids yet: the R2 history names them by chain code and product key. Before anything does (offline packs, saved lists), the catalog tables must be dumped with their rows.
+- **One file had a price of 29,625,000.00 euros** on 2026-12-06, too large for an integer of cents; such a value becomes empty and its row is left out, instead of failing the whole day.
+- **A dropped download resumes only with the ETag**, and a complete file is not asked for again once its ETag is known, because asking for the rest of it answers 416.
+- **A first archive can come before 11:00.** On 2026-12-06 the first version appeared at 10:13 with 26 of 31 chains, and Lidl had prices for 63 stores against 116 the day before. The partial-file rule keeps such a version from delisting anything.
 
-The unit tests cover the version rule, the Zagreb dates, the settings, a resumed download against a local HTTP server, and a whole run over the fixture archive with an in-memory store. They do not talk to R2 itself; the end-to-end run against S3Mock and the real archive was done by hand.
+The tests cover the version rule, Zagreb dates, the settings, a resumed download, the product keys against the shared cases, and whole imports into a real Postgres: a first day, only changes the next day, delisting after 7 days and not from a partial file, a rebuild after the disk copy is lost, a failed version next to a good one, and a republished archive. They do not talk to R2 itself.
 
-## 7. Future improvements & TODOs
+## 9. Future improvements & TODOs
 
-- Step 2 of the plan: import the current prices into a new `prices` schema in Postgres, with its own database login, and write the price changes to R2 as Parquet. Run records and the ledger move to Postgres then.
-- Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)); `docker-compose.prod.yml` has no worker.
-- The alert push time (next morning, or the same day after the midday version) is decided once a few days of publish times are logged.
+- Compare the `prices` schema's current prices with the hosted API's answers product by product, then switch the app's current-price reads (plan, step 2).
+- Rows rejected as duplicates or implausible, and store and product lists when they change, are not written to R2 yet (plan, step 3).
+- Merge each month's daily Parquet files into one file.
+- Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)).
