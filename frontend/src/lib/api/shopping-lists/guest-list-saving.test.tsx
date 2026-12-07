@@ -1,8 +1,11 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useGetShoppingListById } from "@/lib/api/shopping-lists/hooks";
+import {
+  useCopyShoppingList,
+  useGetShoppingListById,
+} from "@/lib/api/shopping-lists/hooks";
 import type { ShoppingListDto } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
@@ -66,7 +69,15 @@ describe("a shared list opened without an account", () => {
   });
 
   it("is forgotten once the owner stops sharing it", async () => {
-    answerWith(() => HttpResponse.json({ status: 404 }, { status: 404 }));
+    answerWith(() =>
+      HttpResponse.json(
+        { type: "about:blank", title: "Not Found", status: 404 },
+        {
+          status: 404,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    );
     setCacheIdentity(null);
 
     const { result } = renderHookWithProviders(() =>
@@ -75,5 +86,30 @@ describe("a shared list opened without an account", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(forgetGuestList).toHaveBeenCalledWith(LIST_ID);
+  });
+
+  it("is forgotten once copied into the account", async () => {
+    server.use(
+      http.post(`*/api/shopping-lists/${LIST_ID}/copy`, () =>
+        HttpResponse.json({ ...sharedList, id: "copy", myAccess: "OWNER" }),
+      ),
+    );
+    setCacheIdentity("account-a");
+
+    const { result } = renderHookWithProviders(() => useCopyShoppingList());
+    await act(() =>
+      result.current.mutateAsync({
+        id: LIST_ID,
+        data: {
+          title: "Moja kupnja",
+          includeItems: true,
+          includeProgress: false,
+          includeSharing: false,
+        },
+      }),
+    );
+
+    expect(forgetGuestList).toHaveBeenCalledWith(LIST_ID);
+    setCacheIdentity(null);
   });
 });

@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { persistQueryClientRestore } from "@tanstack/react-query-persist-client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 
@@ -299,6 +299,9 @@ describe("a signed-out visitor's shared lists", () => {
   it("stay out of the snapshot, since the guest list store keeps them with its own limits", async () => {
     vi.useRealTimers();
     identity = "anon";
+    onTestFinished(() => {
+      identity = "alice";
+    });
     db.clear();
     const queryClient = new QueryClient();
     queryClient.setQueryData(["shoppingLists", "shared"], { id: "shared" });

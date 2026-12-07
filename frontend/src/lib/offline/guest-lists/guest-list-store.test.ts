@@ -17,8 +17,17 @@ const { forgetGuestList, readGuestLists, rememberGuestList } =
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.UTC(2026, 11, 7);
 
-function list(id: string) {
-  return { id, title: id, items: [] } as unknown as ShoppingListDto;
+function list(id: string): ShoppingListDto {
+  return {
+    id,
+    title: id,
+    ownerId: null,
+    linkAccess: null,
+    myAccess: "VIEW",
+    updatedAt: "2026-11-01T10:00:00",
+    createdAt: "2026-11-01T09:00:00",
+    items: [],
+  };
 }
 
 async function ids(now: number) {
@@ -56,6 +65,17 @@ describe("guest list store", () => {
 
     expect(await ids(START + 29 * DAY)).toEqual(["a"]);
     expect(await ids(START + 30 * DAY)).toEqual([]);
+  });
+
+  it("drops a list saved in a shape this version cannot read", async () => {
+    db.set("old", {
+      list: { id: "old" },
+      lastOpenedAt: START,
+      firstSavedAt: START,
+    });
+
+    expect(await ids(START)).toEqual([]);
+    expect(db.has("old")).toBe(false);
   });
 
   it("forgets a list on request", async () => {

@@ -9,7 +9,7 @@ vi.mock("@/lib/offline/guest-lists/guest-list-store", () => ({
   readGuestLists: async () => saved.lists,
 }));
 
-const { seedGuestLists } =
+const { isSeededGuestCopy, seedGuestLists } =
   await import("@/lib/offline/guest-lists/seed-guest-lists");
 
 function list(id: string, title: string) {
@@ -33,5 +33,21 @@ describe("seedGuestLists", () => {
     expect(queryClient.getQueryData(["shoppingLists", "b"])).toEqual(
       list("b", "fresh b"),
     );
+  });
+
+  it("marks a seeded copy until it is fetched again, so no account snapshot keeps it", async () => {
+    saved.lists = [
+      { list: list("c", "saved c"), lastOpenedAt: 5, firstSavedAt: 5 },
+    ];
+    const queryClient = new QueryClient();
+
+    await seedGuestLists(queryClient);
+    const query = queryClient
+      .getQueryCache()
+      .find({ queryKey: ["shoppingLists", "c"] })!;
+    expect(isSeededGuestCopy(query)).toBe(true);
+
+    queryClient.setQueryData(["shoppingLists", "c"], list("c", "fresh c"));
+    expect(isSeededGuestCopy(query)).toBe(false);
   });
 });

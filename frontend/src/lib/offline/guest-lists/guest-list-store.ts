@@ -1,5 +1,6 @@
 import { createStore, del, entries, set } from "idb-keyval";
 
+import { shoppingListDtoSchema } from "@/lib/api/schemas/lists/shopping-list";
 import type { ShoppingListDto } from "@/lib/api/types";
 
 // Owner decision 2026-12-07: the last 3 shared lists, kept 14 days after the last open, with no extra UI.
@@ -24,52 +25,58 @@ function guestListStore() {
 
 function isKept(entry: IGuestList, now: number) {
   return (
+    shoppingListDtoSchema.safeParse(entry.list).success &&
     now - entry.lastOpenedAt < KEEP_AFTER_OPEN_MS &&
     now - entry.firstSavedAt < KEEP_AT_MOST_MS
   );
 }
 
-/** The lists still kept, newest first; anything expired or past the third is deleted on the way. */
+/** The lists still kept, newest first; anything expired, outdated or past the third is deleted on the way. */
 export async function readGuestLists(now = Date.now()): Promise<IGuestList[]> {
-  if (typeof indexedDB === "undefined") return [];
+  // Storage that cannot be opened (private modes) only means nothing is kept offline.
+  try {
+    const saved = (await entries<string, IGuestList>(guestListStore())).sort(
+      ([, a], [, b]) => b.lastOpenedAt - a.lastOpenedAt,
+    );
 
-  const saved = (
-    await entries<string, IGuestList>(guestListStore()).catch(() => [])
-  ).sort(([, a], [, b]) => b.lastOpenedAt - a.lastOpenedAt);
+    const kept = saved
+      .filter(([, entry]) => isKept(entry, now))
+      .slice(0, MAX_LISTS);
+    const keptIds = new Set(kept.map(([id]) => id));
+    const dropped = saved.filter(([id]) => !keptIds.has(id));
 
-  const kept = saved
-    .filter(([, entry]) => isKept(entry, now))
-    .slice(0, MAX_LISTS);
-  const keptIds = new Set(kept.map(([id]) => id));
-  const dropped = saved.filter(([id]) => !keptIds.has(id));
+    await Promise.all(dropped.map(([id]) => del(id, guestListStore())));
 
-  await Promise.all(dropped.map(([id]) => del(id, guestListStore()))).catch(
-    () => undefined,
-  );
-
-  return kept.map(([, entry]) => entry);
+    return kept.map(([, entry]) => entry);
+  } catch {
+    return [];
+  }
 }
 
 export async function rememberGuestList(
   list: ShoppingListDto,
   now = Date.now(),
 ) {
-  if (typeof indexedDB === "undefined") return;
+  try {
+    const previous = (await readGuestLists(now)).find(
+      (entry) => entry.list.id === list.id,
+    );
 
-  const previous = (await readGuestLists(now)).find(
-    (entry) => entry.list.id === list.id,
-  );
-
-  await set(
-    list.id,
-    { list, lastOpenedAt: now, firstSavedAt: previous?.firstSavedAt ?? now },
-    guestListStore(),
-  ).catch(() => undefined);
-  await readGuestLists(now);
+    await set(
+      list.id,
+      { list, lastOpenedAt: now, firstSavedAt: previous?.firstSavedAt ?? now },
+      guestListStore(),
+    );
+    await readGuestLists(now);
+  } catch {
+    // Keeping a list offline is a convenience; a failed write changes nothing on screen.
+  }
 }
 
 export async function forgetGuestList(id: string) {
-  if (typeof indexedDB === "undefined") return;
-
-  await del(id, guestListStore()).catch(() => undefined);
+  try {
+    await del(id, guestListStore());
+  } catch {
+    // Nothing kept means nothing to forget.
+  }
 }

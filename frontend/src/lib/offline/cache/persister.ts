@@ -19,6 +19,7 @@ import {
   scopedCacheKey,
 } from "@/lib/offline/cache/cache-identity";
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
+import { isSeededGuestCopy } from "@/lib/offline/guest-lists/seed-guest-lists";
 import {
   canWriteAfterPurges,
   currentPurgeGeneration,
@@ -126,9 +127,9 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
 // A signed-out visitor's lists are shared ones, kept by the guest list store with its own limits instead.
 function isGuestList(query: Query): boolean {
   return (
-    getCacheIdentity() === ANONYMOUS_IDENTITY &&
-    (query.queryKey[0] === "shoppingLists" ||
-      query.queryKey[0] === "shoppingListItems")
+    isSeededGuestCopy(query) ||
+    (getCacheIdentity() === ANONYMOUS_IDENTITY &&
+      query.queryKey[0] === "shoppingLists")
   );
 }
 

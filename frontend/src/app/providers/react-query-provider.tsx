@@ -119,8 +119,9 @@ export default function ReactQueryProviderWrapper({
       persistOptions={persistOptions}
       onSuccess={() => {
         void layerQueueOnCache(queryClient);
-        void seedGuestLists(queryClient);
         replayQueuedWrites(queryClient, tCards);
+        // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
+        return seedGuestLists(queryClient);
       }}
       onError={() => {
         // A half-applied restore could show some saved data and not the rest, so start from nothing.

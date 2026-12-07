@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { sharedListRefetchInterval } from "@/lib/api/shopping-lists/shared-list-polling";
 import type { ShoppingListCopyRequest, ShoppingListDto } from "@/lib/api/types";
@@ -42,10 +43,15 @@ export function useListChanges() {
 async function fetchListWithQueue(id: string): Promise<ShoppingListDto> {
   await queueReady();
 
+  // Read before and after, so a list fetched for an account that signs out meanwhile is never kept as a guest's.
+  const wasGuest = getCacheIdentity() === ANONYMOUS_IDENTITY;
+
   try {
     const list = await getShoppingListById(id);
     // A signed-out visitor only ever opens someone else's list through its link.
-    if (getCacheIdentity() === ANONYMOUS_IDENTITY) void rememberGuestList(list);
+    if (wasGuest && getCacheIdentity() === ANONYMOUS_IDENTITY) {
+      void rememberGuestList(list);
+    }
 
     return withQueuedList(list, id) as ShoppingListDto;
   } catch (error) {
@@ -53,8 +59,8 @@ async function fetchListWithQueue(id: string): Promise<ShoppingListDto> {
     const queued =
       httpStatus(error) === 404 ? withQueuedList(undefined, id) : undefined;
     if (queued) return queued;
-    // Only a 404 means the owner stopped sharing or deleted it.
-    if (httpStatus(error) === 404) void forgetGuestList(id);
+    // The same 404 the page treats as gone; a bare proxy 404 keeps the saved copy.
+    if (isDeadListLink(error as Error)) void forgetGuestList(id);
     throw error;
   }
 }
@@ -130,7 +136,9 @@ export function useCopyShoppingList() {
   >({
     mutationFn: ({ id, data }) => copyShoppingList(id, data),
     // Owner decision 2026-12-07: once copied into the account, the guest copy goes.
-    onSuccess: (_copy, { id }) => forgetGuestList(id),
+    onSuccess: (_copy, { id }) => {
+      void forgetGuestList(id);
+    },
     onSettled: invalidate,
   });
 }
