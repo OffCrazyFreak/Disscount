@@ -67,3 +67,29 @@ export function pendingVersions(
     .filter((archive) => !imported.has(versionId(archive)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export async function importedDates(
+  client: pg.Pool | pg.PoolClient,
+): Promise<string[]> {
+  const result = await client.query<{ data_date: string }>(
+    "SELECT DISTINCT to_char(data_date, 'YYYY-MM-DD') AS data_date FROM prices.archive_version ORDER BY 1",
+  );
+
+  return result.rows.map((row) => row.data_date);
+}
+
+/** Days upstream published between the first and the newest imported day that never imported, oldest first. */
+export function historyGaps(
+  archives: ArchiveVersion[],
+  imported: string[],
+): string[] {
+  const first = imported[0];
+  const newest = imported.at(-1);
+  if (!first || !newest) return [];
+
+  const have = new Set(imported);
+
+  return [...new Set(archives.map((archive) => archive.date))]
+    .filter((date) => date > first && date < newest && !have.has(date))
+    .sort();
+}

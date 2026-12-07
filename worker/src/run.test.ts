@@ -79,6 +79,14 @@ async function importDay(
   return runOnce(deps(date, [version(date)], zip, store));
 }
 
+async function importedDays() {
+  const result = await pool.query<{ data_date: string }>(
+    "SELECT to_char(data_date, 'YYYY-MM-DD') AS data_date FROM prices.archive_version ORDER BY 1",
+  );
+
+  return result.rows.map((row) => row.data_date);
+}
+
 async function prices() {
   const result = await pool.query<{ row: string }>(`
     SELECT concat_ws(' ', s.code, c.code, p.price_cents, p.special_cents, p.available, to_char(p.changed_on, 'MM-DD')) AS row
@@ -525,4 +533,68 @@ describe("runOnce", { timeout: 30_000 }, () => {
 
     expect(await readdir(workDir)).toEqual(["2026-12-06-busy"]);
   });
+
+  it("imports every day it missed while it was down, oldest first", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+
+    const missed = ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
+    expect(
+      await runOnce(
+        deps(
+          "2026-12-05",
+          missed.map((date) => version(date)),
+          zip,
+        ),
+      ),
+    ).toBe("imported");
+
+    const result = await pool.query<{ data_date: string }>(
+      "SELECT to_char(data_date, 'YYYY-MM-DD') AS data_date FROM prices.archive_version ORDER BY imported_at",
+    );
+    expect(result.rows.map((row) => row.data_date)).toEqual([
+      "2026-12-01",
+      ...missed,
+    ]);
+  }, 30_000);
+
+  it("holds newer days back for a failing day for a few runs, then imports them and skips it", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const archives = [version("2026-12-02"), version("2026-12-03")];
+    const brokenSecond: IRunDependencies = {
+      ...deps("2026-12-03", archives, zip),
+      downloadArchive: async (archive, path) => {
+        if (archive.date === "2026-12-02") throw new Error("connection reset");
+        await copyFile(zip, path);
+        return { path, etag: '"fixture"' };
+      },
+    };
+
+    await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
+    expect(await importedDays()).toEqual(["2026-12-01"]);
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await runOnce(brokenSecond).catch(() => undefined);
+    }
+    await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-03"]);
+  }, 60_000);
+
+  it("does not hold the next day back for a failing republish of a day already imported", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const republished = version("2026-12-01", "20:07");
+    const brokenRepublish: IRunDependencies = {
+      ...deps("2026-12-02", [republished, version("2026-12-02")], zip),
+      downloadArchive: async (archive, path) => {
+        if (archive === republished) throw new Error("connection reset");
+        await copyFile(zip, path);
+        return { path, etag: '"fixture"' };
+      },
+    };
+
+    await expect(runOnce(brokenRepublish)).rejects.toThrow("connection reset");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-02"]);
+  }, 30_000);
 });

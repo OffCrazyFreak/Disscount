@@ -6,8 +6,9 @@ const SUFFIX = { success: "", fail: "/fail" } as const;
 export async function pingHealthcheck(
   pingKey: string,
   outcome: keyof typeof SUFFIX,
+  check = "pingai-prices-worker",
 ) {
-  const url = `https://hc-ping.com/${pingKey}/pingai-prices-worker${SUFFIX[outcome]}?create=1`;
+  const url = `https://hc-ping.com/${pingKey}/${check}${SUFFIX[outcome]}?create=1`;
   const response = await fetch(url, {
     signal: AbortSignal.timeout(10_000),
   }).catch((error: unknown) => {
