@@ -97,9 +97,10 @@ async function stopBeforeSend(
   entry: IQueuedChange,
   run: IRun,
 ): Promise<ISendResult | undefined> {
+  // Looked up first, so an account switch during the lookup is still caught below.
+  const isDiscarded = !(await isStillQueued(entry.id));
   if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
-  if (!(await isStillQueued(entry.id))) return { done: true };
-  return undefined;
+  return isDiscarded ? { done: true } : undefined;
 }
 
 async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {

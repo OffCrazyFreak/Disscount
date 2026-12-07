@@ -9,11 +9,10 @@ import { dismissSignOutQuestion } from "@/lib/offline/sync/sync-ui-store";
 import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
 import { renderWithProviders } from "@/test/render";
 
-const unsent = vi.hoisted(() => ({ total: 0, sendable: 0 }));
+const unsent = vi.hoisted(() => ({ total: 0 }));
 
 vi.mock("@/lib/offline/sync/unsent-changes", () => ({
   countUnsentChanges: () => unsent.total,
-  countSendableChanges: () => unsent.sendable,
 }));
 vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
   ...(await importOriginal<
@@ -48,7 +47,6 @@ function renderMenuAndDialog() {
 
 beforeEach(() => {
   unsent.total = 0;
-  unsent.sendable = 0;
   signOut.mockClear();
   vi.mocked(sendQueuedChanges).mockClear();
 });
@@ -80,7 +78,8 @@ describe("signing out with unsent changes", () => {
     ).toBeInTheDocument();
     expect(signOut).not.toHaveBeenCalled();
 
-    unsent.sendable = 0;
+    // The sync sent everything.
+    unsent.total = 0;
     await userEvent.click(
       screen.getByRole("button", { name: "Prvo spremi, pa se odjavi" }),
     );
@@ -89,9 +88,8 @@ describe("signing out with unsent changes", () => {
     expect(signOut).toHaveBeenCalledOnce();
   });
 
-  it("stays when some changes could not be sent", async () => {
+  it("stays when some changes could not be sent or were refused", async () => {
     unsent.total = 2;
-    unsent.sendable = 1;
     renderMenuAndDialog();
 
     await userEvent.click(screen.getByRole("button", { name: "Odjava" }));

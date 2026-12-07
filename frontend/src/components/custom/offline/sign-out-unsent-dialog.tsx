@@ -16,10 +16,7 @@ import {
   getSyncUi,
   subscribeSyncUi,
 } from "@/lib/offline/sync/sync-ui-store";
-import {
-  countSendableChanges,
-  countUnsentChanges,
-} from "@/lib/offline/sync/unsent-changes";
+import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
 
 /** Asks before a sign-out would delete changes this device has not sent yet. */
 export default function SignOutUnsentDialog() {
@@ -59,8 +56,8 @@ export default function SignOutUnsentDialog() {
         sendQueuedChanges(),
         queryClient.resumePausedMutations(),
       ]);
-      // Refused changes never go out again; only ones still waiting keep the person here.
-      if (countSendableChanges(queryClient) > 0) {
+      // Refused changes cannot be saved, so they too wait for the person to choose discarding.
+      if (countUnsentChanges(queryClient) > 0) {
         setIsStillUnsent(true);
         return;
       }
