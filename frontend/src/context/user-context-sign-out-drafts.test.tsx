@@ -12,9 +12,17 @@ import {
   setCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
+import { deleteQueueForIdentity } from "@/lib/offline/list-queue/queue-store";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 import { storedUser } from "@/test/fixtures/stored-user";
+
+vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/offline/list-queue/queue-store")
+  >()),
+  deleteQueueForIdentity: vi.fn(async () => {}),
+}));
 
 // The real purge awaits IndexedDB deletes, long enough for React to unmount the form.
 beforeEach(() => {
@@ -70,5 +78,7 @@ describe("UserProvider sign-out", () => {
     expect(localStorage.getItem("pingai_app") ?? "").not.toContain(
       "Review Shots",
     );
+    // A chosen sign-out: the dialog before it already offered to send these.
+    expect(deleteQueueForIdentity).toHaveBeenCalledWith("user-a");
   });
 });

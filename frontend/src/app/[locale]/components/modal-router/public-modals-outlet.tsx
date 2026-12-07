@@ -7,6 +7,8 @@ import AuthStatusModal from "@/components/custom/auth/auth-status-modal";
 import ContactModal from "@/components/custom/contact/contact-modal";
 import DonationModal from "@/components/custom/donation/donation-modal";
 import LimitReachedDialog from "@/components/custom/limit-reached/limit-reached-dialog";
+import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dialog";
+import SyncSheet from "@/components/custom/offline/sync-sheet";
 import type { ModalTarget } from "@/lib/modal/modal-registry";
 import { useUser } from "@/context/user-context";
 
@@ -46,6 +48,10 @@ export default function PublicModalsOutlet({
 
       {/* Opened by the query client, not the URL, since any create anywhere can hit a cap. */}
       <LimitReachedDialog />
+
+      {/* Opened from the amber bar, a red chip or the user menu, not the URL. */}
+      <SyncSheet />
+      <SignOutUnsentDialog />
     </>
   );
 }

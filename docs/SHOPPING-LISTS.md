@@ -30,11 +30,11 @@ Sharing a list (link access levels, the one route that serves owners and link vi
 
 ```mermaid
 flowchart TD
-    A[Stvori popis za kupnju, or a new list from the add to list modal] -->|POST /api/shopping-lists| L[shopping_list row]
+    A[Stvori popis za kupnju, or a new list from the add to list modal] -->|"PUT /api/shopping-lists/{id}, queued"| L[shopping_list row]
     P[Product page or quick add suggestion] --> M["?modal=add-to-list&ean="]
     Q[Quick add: typed text plus Enter] --> R
     N[Product search with no results] --> PI["?modal=add-plain-item&item="]
-    M --> R["POST /api/shopping-lists/{id}/items"]
+    M --> R["PUT /api/shopping-lists/{id}/items/{itemId}, queued"]
     PI --> R
     R --> MG{ShoppingListItemMatcher finds a row?}
     MG -->|yes| AM[Amount added to that row, capped at 999]
@@ -45,14 +45,14 @@ flowchart TD
     PR --> V[Products tab: A to Z, or grouped by store]
     PR --> S[Stores tab: chains ranked]
     PR --> H[Price history tab: chart]
-    V -->|tick| T["PUT /api/shopping-lists/{id}/items/{itemId}"]
-    T -->|offline| O[Paused mutation, stored in IndexedDB, replayed on reconnect]
+    V -->|tick| T["PATCH /api/shopping-lists/{id}/items/{itemId}"]
+    T -->|offline| O[Queued change, stored in IndexedDB, sent on reconnect]
 ```
 
 Step by step:
 
-1. **Create.** A list is created from `/shopping-lists` ("Stvori popis za kupnju" opens `?modal=shopping-list/new`) or from the list picker inside the add to list modals, which first creates the list and then adds to it. The server generates the list id.
-2. **Add.** Items arrive through four doors: the product page's "Dodaj na popis za kupnju" (`?modal=add-to-list&ean=`), the quick add field at the top of a list, the plain item modal that product search offers when nothing matches, and the watchlist's "turn the discounted items into a list" button. All of them end at `POST /api/shopping-lists/{id}/items`, where the backend merges a duplicate into the row already there ([§5](#5-adding-items-and-merging-duplicates)).
+1. **Create.** A list is created from `/shopping-lists` ("Stvori popis za kupnju" opens `?modal=shopping-list/new`) or from the list picker inside the add to list modals, which first creates the list and then adds to it. The device makes the list id (`crypto.randomUUID()`) and the server keeps it.
+2. **Add.** Items arrive through four doors: the product page's "Dodaj na popis za kupnju" (`?modal=add-to-list&ean=`), the quick add field at the top of a list, the plain item modal that product search offers when nothing matches, and the watchlist's "turn the discounted items into a list" button. The first three go through the offline queue: a new row is sent as `PUT /api/shopping-lists/{id}/items/{itemId}`, and a duplicate raises the row already there on the device ([§7](#7-optimistic-updates-and-the-offline-queue)). The watchlist button still sends `POST /api/shopping-lists/{id}/items`, where the backend merges a duplicate ([§5](#5-adding-items-and-merging-duplicates)).
 3. **Price.** The list page looks up every catalogue item's live prices by EAN. Plain items have no EAN and so no live prices, only one you type ([§8](#8-prices-on-the-list-page)).
 4. **Shop.** In the shop, the user picks a chain per item and ticks items off. A tick captures the prices of that moment onto the row ([§6](#6-ticking-items-off-and-captured-prices)), and it works offline ([§7](#7-optimistic-updates-and-the-offline-queue)).
 
@@ -117,24 +117,27 @@ Request and response schemas are separate objects on purpose. The request schema
 
 Errors are RFC 9457 `ProblemDetail` bodies whose messages are `error.shoppingList.*`, `error.shoppingListItem.notFound` and `validation.*` codes, resolved in the request's language from the five `messages*.properties` files (see [I18N.md](I18N.md)). Swagger UI at `/api/swagger-ui/index.html` lists every route.
 
-| Method and path                                  | Chain          | What it does                                                                                         |
-| ------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `POST /api/shopping-lists`                       | authenticated  | Create a list. Body `{title, linkAccess?}`; the caller is the owner                                  |
-| `GET /api/shopping-lists/me`                     | authenticated  | The caller's active lists with their items, newest `updatedAt` first (one query, items fetch joined) |
-| `GET /api/shopping-lists/items`                  | authenticated  | Every item on the caller's active lists, flattened. Feeds the watchlist suggestions                  |
-| `GET /api/shopping-lists/{id}`                   | optional token | One list, for the owner or a link visitor                                                            |
-| `PUT /api/shopping-lists/{id}`                   | optional token | Rename (`EDIT` or owner) and change `linkAccess` (owner only); signed in, or 401                     |
-| `DELETE /api/shopping-lists/{id}`                | optional token | Soft delete. Owner only; signed in, or 401                                                           |
-| `POST /api/shopping-lists/{id}/copy`             | optional token | Copy into a new list the caller owns, in one transaction ([§12](#12-copying-deleting-and-sharing))   |
-| `POST /api/shopping-lists/{id}/items`            | optional token | Add an item, merging into a matching row. Owner only                                                 |
-| `PUT /api/shopping-lists/{id}/items/{itemId}`    | optional token | Update an item. `SHOP` may change the in-shop fields, `EDIT` everything                              |
-| `DELETE /api/shopping-lists/{id}/items/{itemId}` | optional token | Soft delete an item. `EDIT` or owner                                                                 |
+| Method and path                                  | Chain          | What it does                                                                                                                                                                                                                                                 |
+| ------------------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/shopping-lists`                       | authenticated  | Create a list. Body `{title, linkAccess?}`; the caller is the owner                                                                                                                                                                                          |
+| `GET /api/shopping-lists/me`                     | authenticated  | The caller's active lists with their items, newest `updatedAt` first (one query, items fetch joined)                                                                                                                                                         |
+| `GET /api/shopping-lists/items`                  | authenticated  | Every item on the caller's active lists, flattened. Feeds the watchlist suggestions                                                                                                                                                                          |
+| `GET /api/shopping-lists/{id}`                   | optional token | One list, for the owner or a link visitor                                                                                                                                                                                                                    |
+| `PUT /api/shopping-lists/{id}`                   | optional token | Create the list under this id when it is new (any signed-in caller becomes its owner), otherwise rename (`EDIT` or owner) and change `linkAccess` (owner only); signed in, or 401. A deleted id answers 404, so a replay never revives a list                |
+| `DELETE /api/shopping-lists/{id}`                | optional token | Soft delete. Owner only; signed in, or 401. A repeat delete by the owner answers 204; an unknown id or a list the caller cannot see 404, and a link visitor 403                                                                                              |
+| `POST /api/shopping-lists/{id}/copy`             | optional token | Copy into a new list the caller owns, in one transaction ([§12](#12-copying-deleting-and-sharing))                                                                                                                                                           |
+| `POST /api/shopping-lists/{id}/items`            | optional token | Add an item, merging into a matching row. Owner only                                                                                                                                                                                                         |
+| `PUT /api/shopping-lists/{id}/items/{itemId}`    | optional token | Update an item. `SHOP` may change the in-shop fields, `EDIT` everything. An unknown id creates the item, owner only, with the amount as sent and no merge ([§5](#5-adding-items-and-merging-duplicates)); a deleted id, or one on another list, answers 404  |
+| `PATCH /api/shopping-lists/{id}/items/{itemId}`  | optional token | Change only the fields sent, so a tick sends `{isChecked}` alone. An explicit null clears `brand`, `quantity`, `unit`, `chainCode` and the prices; a null `name`, `amount`, `isChecked` or `ean` is ignored. Same levels as `PUT`; an unknown id answers 404 |
+| `DELETE /api/shopping-lists/{id}/items/{itemId}` | optional token | Soft delete an item. `EDIT` or owner. A repeat delete on the same list answers 204; an unknown id, or one on another list, 404                                                                                                                               |
 
-"Optional token" is the `@Order(1)` chain in `SecurityConfig` (`optionalAuthShoppingListChain`), which matches these routes (plus `HEAD` on the single list read, for link unfurlers) by method plus a UUID shaped id. Every write on it still needs a signed-in caller: `ShoppingListGuard` checks visibility first, so a hidden or unknown list answers 404 to anyone; on a list the anonymous caller can see, `requireWriteUser` answers 401 with `error.shoppingList.signInToChange`. The access rules per level, why an unknown or hidden list answers 404 rather than 403, and why anonymous callers are capped at `VIEW` are all in [SHARING.md §4](SHARING.md#4-backend). The short version for this doc: `ShoppingListGuard` checks every by-id method before it runs, then the method loads the list through `ShoppingListService.findVisible` and asks `ShoppingListAccessService.resolve` what the caller may do.
+"Optional token" is the `@Order(1)` chain in `SecurityConfig` (`optionalAuthShoppingListChain`), which matches these routes (plus `HEAD` on the single list read, for link unfurlers) by method plus a UUID shaped id. Every write on it still needs a signed-in caller: `ShoppingListGuard` checks visibility first, so a hidden or unknown list answers 404 to anyone; on a list the anonymous caller can see, `requireWriteUser` answers 401 with `error.shoppingList.signInToChange`. The access rules per level, why an unknown or hidden list answers 404 rather than 403, and why anonymous callers are capped at `VIEW` are all in [SHARING.md §4](SHARING.md#4-backend). The one exception is a `PUT` that creates: an unknown list id lets a signed-in caller through (`canPut`), and an unknown item id on a list the caller owns is created there. The short version for this doc: `ShoppingListGuard` checks every by-id method before it runs, then the method loads the list through `ShoppingListService.findVisible` and asks `ShoppingListAccessService.resolve` what the caller may do.
 
 ---
 
 ## 5. Adding items and merging duplicates
+
+The `PUT`, `PATCH` and `DELETE` routes above are safe to repeat, which the offline queue relies on (issue #80, Audit offline functionality and test it end to end): a device gives each new list and item its id, and the same `PUT` sent twice leaves one row. The two `POST` routes are not: a repeated create makes a second list, and a repeated add merges and raises the amount again. They stay for installed apps that have not updated yet, and the server gives those rows a random id.
 
 Adding a product that is already on the list does not create a second row. `ShoppingListItemService.addItemToShoppingList` asks `ShoppingListItemMatcher.findMergeTarget` for a row to merge into, among the list's active items:
 
@@ -154,12 +157,16 @@ On a merge:
 
 Without a match, a new row is created with the request's values. Either way the list's `updatedAt` is bumped (`touchList`), which moves it to the top of the lists index.
 
-**The frontend mirrors the rule** in `products/utils/item-merge.ts` (`mergesIntoExisting`), only so the add to list modal's toast can say whether the add bumped an amount or made a new row. The server stays the authority; the two must be changed together.
+**A create by `PUT` never merges** (owner decision of 2026-10-13): two devices that add the same product offline give two rows, and each device sends the final amount it shows, so a replay cannot double it.
+
+**The device applies the same rule before sending:** `findMergeTarget` in `lib/api/shopping-lists/item-merge.ts` picks the row and `list-changes.ts` queues a `PATCH` that raises its amount, because a `PUT` never merges on the server. Keep it and `ShoppingListItemMatcher` in step.
+
+**Accepted limits.** Two people who change the same field of the same item while offline keep one value, the one the server receives last; an amount is sent as the final number the device shows, so two people who each add 1 to 2 leave 3, not 4. An edit made offline against an item someone else deleted is refused with 404 and the delete stays.
 
 ### The add paths
 
 - **Add to list modal** (`?modal=add-to-list&ean=`, from the product page and from quick add suggestions): picks a list or creates one, an amount, and optionally marks the item as already bought. What it sends is described in [PRODUCTS.md §10](PRODUCTS.md#10-shopping-list-integration).
-- **Quick add** (`shopping-list-quick-add.tsx`, hook `use-quick-add-item.ts`): a field at the top of a list, shown to the owner only. Typing two or more characters searches the catalogue after a 300 ms debounce and shows up to eight products. Enter or the Dodaj button adds the typed text as a plain item (`{name, amount: 1, isChecked: false}`); picking a suggestion instead opens the add to list modal for that product, with the product seeded into the React Query cache first so the modal works offline. The suggestion list does not highlight on hover, so a pointer resting on a suggestion cannot turn Enter into opening it. Because the new row only appears after the refetch, a visually hidden status line announces "Dodano: <name>".
+- **Quick add** (`shopping-list-quick-add.tsx`, hook `use-quick-add-item.ts`): a field at the top of a list, shown to the owner only. Typing two or more characters searches the catalogue after a 300 ms debounce and shows up to eight products. Enter or the Dodaj button adds the typed text as a plain item (`{name, amount: 1, isChecked: false}`); picking a suggestion instead opens the add to list modal for that product, with the product seeded into the React Query cache first so the modal works offline. The suggestion list does not highlight on hover, so a pointer resting on a suggestion cannot turn Enter into opening it. The new row shows at once with a "Čeka slanje" chip until it is sent, and a visually hidden status line announces "Dodano: <name>".
 - **Plain item modal** (`?modal=add-plain-item&item=`, `products/components/forms/add-plain-item-modal.tsx`): offered by product search through `results/add-plain-item-button.tsx`: in every empty state (no match, filters hiding the results, no price in the picked places) and under the last result once the whole list is shown, so a thing the catalogue does not carry, or one the results only come close to, can still go on a list. It has the same list picker and amount as the add to list modal.
 - **Discounted items from the watchlist** (`watchlist/components/create-discounted-list-button.tsx`): creates a dated list, then adds each discounted product with its own request. If some adds fail it deletes the list again, or keeps it and says so if the delete fails too.
 
@@ -186,7 +193,7 @@ A plain item has no prices to choose between, so its row offers every chain the 
 
 ## 7. Optimistic updates and the offline queue
 
-"Optimistic" means the screen changes before the server answers, and is put back if the server refuses. "The offline queue" is React Query's paused mutations, persisted to IndexedDB so they survive a reload and replay when the connection returns. The general machinery is in [PWA.md §5](PWA.md#5-offline-reads-caching-and-persistence); this section is what shopping lists add to it.
+"Optimistic" means the screen changes before the server answers. "The offline queue" is the durable queue in `lib/offline/list-queue/`: every change is stored in its own IndexedDB database the moment it is made and sent in order when the connection allows. The general machinery is in [PWA.md §5](PWA.md#5-offline-reads-caching-and-persistence); this section is what shopping lists add to it.
 
 ### Reads
 
@@ -202,40 +209,32 @@ The query roots `shoppingLists` and `shoppingListItems` (`lib/api/shopping-lists
 
 ### Writes
 
-Every list write has a mutation key in `lib/offline/writes/offline-mutation-keys.ts` and a replay function in `lib/offline/writes/offline-mutations.ts` (`registerOfflineMutationDefaults`), because a reload loses the hook's inline `mutationFn`:
+Every list and item change goes through the durable queue in `lib/offline/list-queue/` ([PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), online too. The screens call `useListChanges()` from `lib/api/shopping-lists/hooks.ts`; each call applies the change to the cache, stores it on the device and resolves, then the queue sends it:
 
-| Write               | Key                                    | Optimistic                                     | On failure                                                   |
-| ------------------- | -------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------ |
-| Create list         | `["shoppingLists", "create"]`          | no                                             | the caller's toast                                           |
-| Rename, share       | `["shoppingLists", "update"]`          | yes, `byId` and `me` (`optimistic-list.ts`)    | restore the snapshot                                         |
-| Delete list         | `["shoppingLists", "delete"]`          | the caller removes it from `me` and rolls back | the caller's toast                                           |
-| Add item            | `["shoppingLists", "items", "add"]`    | no                                             | the caller's toast (quick add hands the text back)           |
-| Tick, store, amount | `["shoppingLists", "items", "update"]` | yes, one item (`optimistic-items.ts`)          | restore that item, `listWriteFailed` toast                   |
-| Remove item         | `["shoppingLists", "items", "delete"]` | yes, one item                                  | restore that item, `deleteWriteFailed` toast (silent on 404) |
+| Change              | Sent as                                      | Note                                                                                    |
+| ------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Create list         | `PUT /api/shopping-lists/{id}`, new id       | shows at once; its items can be added straight away, offline too                        |
+| Rename, share       | `PUT /api/shopping-lists/{id}`               |                                                                                         |
+| Delete list         | `DELETE /api/shopping-lists/{id}`            | the page leaves at once; a 404 counts as done                                           |
+| Add item            | `PUT /api/shopping-lists/{id}/items/{id}`    | a product already on the list gets its amount raised instead (`PATCH`, `item-merge.ts`) |
+| Tick, store, amount | `PATCH /api/shopping-lists/{id}/items/{id}`  | only the fields that changed                                                            |
+| Remove item         | `DELETE /api/shopping-lists/{id}/items/{id}` | a 404 counts as done                                                                    |
 
-Copying a list has no mutation key, so it is not queued: it simply fails offline.
+The changes of one list are sent one at a time, in the order they were made, so a tick and a delete of the same item can no longer collide. A change waiting to be sent shows a grey "Čeka slanje" chip on its list card and item row; one the server refused shows a red "Nije spremljeno" chip, and tapping it opens the sync sheet where any waiting or refused change can be discarded ([PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)). A refused new list or item stays on screen with its chip; a refused edit or delete shows what the server has.
 
-How the item optimism works:
+**Merging an add.** The server keeps an item created by `PUT` as sent and never merges by name (see above), so the device merges instead: `findMergeTarget` in `lib/api/shopping-lists/item-merge.ts` mirrors the server's `ShoppingListItemMatcher`, and an add that matches a row on the cached list (the same product first, then the same name) raises that row's amount, capped at 999, and writes what the server's merge wrote: a product taking over a plain row sets its EAN and name, and every detail the add sends (brand, quantity, unit, store, prices) is copied. The add toasts say "quantity increased" from that answer.
 
-1. `onMutate` cancels in-flight reads of the list (so a late GET cannot overwrite the change), remembers the one item and its position, and patches or removes it in the cached list.
-2. `onError` puts back **only that item** (`restoreItem`). Restoring a whole-list snapshot looks equivalent and is not: two quick ticks overlap, and rolling back to the state before the first would also undo the second, which the server already accepted.
-3. `onSettled` invalidates the list, the index and the items, so the cache reconciles with the server either way.
+**The queue on every fetch.** The list, index and items query functions layer the waiting changes on the server's answer, so a refetch or a poll never hides a change still in the queue. A list made on this device answers 404 until its create is sent; its detail query then builds it from the queue.
 
-The list rename works the same way on the list's own fields, and also writes the server's answer into the cache in `onSuccess`, because `invalidateQueries` only starts a refetch and the control would otherwise flicker new, old, new.
+Copying a list and the watchlist's "create a list from discounted products" button still use `POST` directly, so they are not queued: they fail offline.
 
-**Replay after a reload.** `onMutate` does not run again for a mutation restored from IndexedDB, because query-core skips it for a mutation already pending. What makes a queued tick still show after a reload is the persisted query snapshot `onMutate` wrote before the reload. That is why the shopping list roots have to stay in `cached-query-keys.ts`.
+**Polling yields to the queue.** `useGetShoppingListById` pauses a shared list's polling while that list has changes waiting (`useListHasPendingChanges`). Layering makes a poll safe anyway; the pause saves requests that would only repeat what is on screen. `ShoppingListUpdateStatus` reads the same queue, plus the time this device last sent a change to the list, so it does not announce the device's own change as someone else's.
 
-**Errors on replay.** A hook's own `onError` replaces the mutation default's rather than running beside it, and a reload loses the hook entirely, so the item update and delete hooks call the shared handlers themselves and the defaults register them too. `listWriteFailed` says "you lost access" on a 403 and a generic failure otherwise; `deleteWriteFailed` stays silent on a 404, since a replayed delete for an item already gone has reached the desired end state.
-
-**Retired keys.** Two keys from the token based sharing that sharing by id replaced, `["sharedShoppingList", "items", "update"]` and `["sharedShoppingList", "items", "delete"]`, keep tombstone defaults: a write queued by an old build resolves, shows "offline.retiredWriteDropped", and stops, instead of throwing for want of a `mutationFn`.
-
-**Polling yields to writes.** A poll landing mid-write would replace the optimistic cache with the pre-write list, so `useGetShoppingListById` subscribes to `useIsMutating({ mutationKey: ["shoppingLists"] })` and pauses polling while any list write is pending. Every list write key starts with `shoppingLists` for this reason; a new one has to as well.
-
-**The create and edit modal close optimistically.** `use-shopping-list-modal.ts` closes the modal on submit, online or offline, and reopens it with the error if the write fails. Offline it also shows a "will sync when back online" toast, because a paused mutation only resolves on reconnect.
+**The create and edit modal close at once.** `use-shopping-list-modal.ts` closes the modal on submit, online or offline, and offline also shows a "will sync when back online" toast. The modal reopens with an error only when the device could not store the change.
 
 ### The limit dialog
 
-A create refused at a per-user limit ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits)) opens one dialog, `components/custom/limit-reached/limit-reached-dialog.tsx`, for lists, items, watchlist entries, cards and product photos alike. It says the limit in one sentence and has a button that opens the contact form (`?modal=contact`). The query client's `MutationCache.onError` (`lib/api/query-client-defaults.ts`) opens it through a small module store (`lib/limits/limit-reached-store.ts`), so a create replayed from the offline queue after a reload opens it too. The call sites skip their own toast or reopened form for that error (`isLimitReached`), and the typed draft stays saved. A 409 is a permanent failure, so a queued create past the limit is dropped and the refetch removes its optimistic row.
+A create refused at a per-user limit ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits)) opens one dialog, `components/custom/limit-reached/limit-reached-dialog.tsx`, for lists, items, watchlist entries, cards and product photos alike. It says the limit in one sentence and has a button that opens the contact form (`?modal=contact`). The query client's `MutationCache.onError` (`lib/api/query-client-defaults.ts`) opens it through a small module store (`lib/limits/limit-reached-store.ts`), so a create replayed from the offline queue after a reload opens it too. The call sites skip their own toast or reopened form for that error (`isLimitReached`), and the typed draft stays saved. A queued create past the limit is refused with 409: the queue opens the same dialog, and the change stays with a red "Nije spremljeno" chip.
 
 ---
 
@@ -318,7 +317,7 @@ The "Cijene po trgovinama" and "Povijest cijena" tabs only appear when the list 
 ## 12. Copying, deleting and sharing
 
 - **Copy** (`?modal=shopping-list/copy&id=`, `use-copy-list-modal.ts`): one request, `POST /api/shopping-lists/{id}/copy`, handled by `ShoppingListCopyService` in a single transaction, so a failure cannot leave a half filled copy behind. The copy button is shown on the list page only to a signed-in caller (`showCopyButton={isSignedIn}`). The modal asks what to carry: the products (on by default), the shopping progress (ticks, chosen chains and captured prices, which move together or not at all; off by default; an item typed by name always keeps the store and price typed for it, since those are part of the item, the owner's call on #720), and the sharing setting (off by default, owner only, enforced on the server). The name is prefilled with a "(Kopija)" suffix that always fits inside the 100 character limit. The details are in [SHARING.md §9](SHARING.md#9-gotchas).
-- **Delete** (owner only): soft deletes the list. `useShoppingListMutations.confirmDelete` removes it from the index first, awaits the request, and rolls back with a toast if it fails, then goes to `/shopping-lists`. Items of a deleted list are left as they are; the list is simply never loaded again.
+- **Delete** (owner only): soft deletes the list. `useShoppingListMutations.confirmDelete` queues the delete, which hides the list from the index at once, and goes to `/shopping-lists`. A refused delete brings the list back with a red "Nije spremljeno" chip. Items of a deleted list are left as they are; the list is simply never loaded again.
 - **Share**: the owner gets the share modal (`?modal=shopping-list/share&id=`); anyone else passes on the list's URL and a plain text version through the OS share sheet or the clipboard (`shareOrCopy`, `formatShoppingListForSharing`). The text names each item's store the way its store select shows it: the saved chain, else for an unticked item the suggested cheapest one (`suggestedChain`, `hooks/use-list-share-text.ts`), with no marker telling the two apart. The suggestion is read from the product cache, never fetched, because sharing runs inside a tap and a network wait can outlast the browser's permission to open the share sheet; shared from a screen that loaded no prices (a card's long press menu after the cache expired), an unpicked item goes out with no store, as it shows there. Everything about access levels is in [SHARING.md](SHARING.md).
 
 ---
@@ -345,16 +344,15 @@ The whole `/shopping-lists` subtree is wrapped in `data-sentry-block` (`app/[loc
 
 Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shopping-lists/`, `detail/` means `features/shopping-lists/detail/` and `products/` means `features/products/`; the pages and the layout stay in `app/[locale]/(user)/shopping-lists/`. Backend paths are under `backend/src/main/java/pingai/`.
 
-| Path                                                                  | Role                                                                              |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `shoppinglist/ShoppingListMapper.java`                                | The one place lists and items become DTOs, with the owner only redaction          |
-| `shoppinglist/item/ShoppingListItemMatcher.java`                      | The merge rule                                                                    |
-| `lib/api/shopping-lists/hooks.ts`                                     | React Query hooks; attaches the mutation keys and the optimism                    |
-| `lib/api/shopping-lists/optimistic-items.ts`, `optimistic-list.ts`    | Single item and list field optimism with rollback                                 |
-| `lib/offline/writes/offline-mutation-keys.ts`, `offline-mutations.ts` | The offline write allowlist and its replay functions                              |
-| `constants/shopping-list.ts`                                          | `MAX_SHOPPING_LIST_ITEM_AMOUNT` (999), `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH` (255) |
-| `products/utils/item-merge.ts`                                        | Frontend mirror of the merge rule, for the toast                                  |
-| `shopping-lists/utils/shopping-list-access.ts`                        | Client mirror of `ListAccess`                                                     |
+| Path                                             | Role                                                                              |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `shoppinglist/ShoppingListMapper.java`           | The one place lists and items become DTOs, with the owner only redaction          |
+| `shoppinglist/item/ShoppingListItemMatcher.java` | The merge rule                                                                    |
+| `lib/api/shopping-lists/hooks.ts`                | React Query hooks; attaches the mutation keys and the optimism                    |
+| `lib/offline/list-queue/`                        | The durable queue for list, item and watch changes                                |
+| `constants/shopping-list.ts`                     | `MAX_SHOPPING_LIST_ITEM_AMOUNT` (999), `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH` (255) |
+| `lib/api/shopping-lists/item-merge.ts`           | The device's copy of the merge rule, applied before a queued add                  |
+| `shopping-lists/utils/shopping-list-access.ts`   | Client mirror of `ListAccess`                                                     |
 
 ---
 
@@ -371,7 +369,7 @@ Fixed settings worth knowing, all in code:
 | Product lookup `staleTime`         | 6 h                                                                                           | `detail/utils/product-lookup-query.ts`          |
 | Quick add debounce, minimum, limit | 300 ms, 2 characters, 8                                                                       | `detail/hooks/use-quick-add-item.ts`            |
 | Enabled history periods            | 1 week, 1 month                                                                               | `constants/price-history.ts`                    |
-| Service worker page cache          | `NetworkFirst`, `shopping-list-pages`                                                         | [PWA.md](PWA.md)                                |
+| Service worker page cache          | none per list; offline every list address gets the stored list page                           | [PWA.md](PWA.md)                                |
 | Response headers                   | `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` on `/shopping-lists/:path*` | `frontend/next.config.ts`                       |
 
 ---
@@ -380,7 +378,7 @@ Fixed settings worth knowing, all in code:
 
 Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose role is not obvious from the name:
 
-- `@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`: persisting the cache and paused writes.
+- `@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`: persisting the cache. `idb-keyval`: the list queue's own IndexedDB store.
 - `idb-keyval`: the IndexedDB store under the persister.
 - `recharts`: the price history chart.
 - `@base-ui/react`: the quick add autocomplete (`components/reui/autocomplete.tsx`).
@@ -391,10 +389,10 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 
 | Thing                                    | Automatic or manual                                                                            |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Merging a duplicate add                  | Automatic, on the server                                                                       |
+| Merging a duplicate add                  | Automatic: on the device for queued adds, on the server for the legacy POST                    |
 | Capturing prices at a tick               | Automatic                                                                                      |
 | Choosing a chain per item                | Automatic default: the select shows the cheapest chain, saved only on a pick or a tick         |
-| Replaying offline writes                 | Automatic on reconnect, and after a reload                                                     |
+| Sending queued changes                   | Automatic at start, on reconnect, on return to the app and after each change                   |
 | Live updates on a shared list            | Automatic polling ([SHARING.md §5](SHARING.md#5-the-route))                                    |
 | Schema changes                           | A new Flyway file, applied by the `flyway` job on deploy; dropping a column takes two releases |
 | Cleaning up soft deleted lists and items | Nothing does it; the rows stay                                                                 |
@@ -412,14 +410,12 @@ Not covered by an automated test: the info table maths against real prices, the 
 
 | Gotcha                                                       | Why it bites, and the fix                                                                                                                                                                                                                     |
 | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **The merge rule lives in two places**                       | `ShoppingListItemMatcher` decides, `item-merge.ts` predicts it for a toast. Change both together, or the toast lies                                                                                                                           |
+| **The merge rule lives in two places**                       | `ShoppingListItemMatcher` merges legacy `POST` adds on the server, `item-merge.ts` merges queued adds on the device. Change both together                                                                                                     |
 | **Only the owner adds items**                                | The backend refuses every other level (`error.shoppingList.ownerOnlyAddItems`), and the quick add field is hidden for them. Do not offer an add path to link visitors until membership exists ([SHARING.md §10](SHARING.md#10-not-built-yet)) |
 | **The title minimum is the frontend's**                      | The server checks `@NotBlank` and at most 100 characters, so a request from outside the app can store a one or two character title. Titles saved before the 100 limit may be longer, which is why the response schema has no length rule      |
 | **Item text is capped at the column width**                  | Every item text field is 255 characters wide. The request refuses longer text with a form error (#703, limits for long text and pins), and the frontend caps the inputs with `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH`. Keep the two equal         |
-| **Roll back one item, never the list**                       | Overlapping ticks undo each other under a whole list rollback. Use the helpers in `optimistic-items.ts`                                                                                                                                       |
-| **Renaming a query root stops offline persistence**          | `shoppingLists` and `shoppingListItems` must match `cached-query-keys.ts`, and a queued tick only survives a reload through that persisted snapshot                                                                                           |
-| **A new list write key must start with `shoppingLists`**     | Polling pauses on `useIsMutating({ mutationKey: ["shoppingLists"] })`; another prefix would let a poll overwrite the optimistic cache                                                                                                         |
-| **A hook level `onError` replaces the default**              | Call `listWriteFailed` or `deleteWriteFailed` from the hook as well, or a live failure reverts silently                                                                                                                                       |
+| **Renaming a query root stops offline persistence**          | `shoppingLists` and `shoppingListItems` must match `cached-query-keys.ts`, or a saved list no longer opens offline                                                                                                                            |
+| **Every list change goes through the queue**                 | A write sent around `useListChanges` skips the per-list order, the chips and the layering on fetches, so a poll could hide it                                                                                                                 |
 | **Ticked items keep old prices**                             | By design: a tick is a receipt. Group subtotals and "Potrošeno" read the captured prices, unticked rows read today's                                                                                                                          |
 | **The totals' low and high ends are estimates**              | They are the average minus and plus 10 percent, not real chain prices                                                                                                                                                                         |
 | **History keys and `staleTime` must match the product page** | Build them only with `priceHistoryQueries`, or the two charts fetch the same days twice                                                                                                                                                       |

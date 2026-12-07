@@ -42,8 +42,7 @@
   },
   "removal": {
     "success": "Tega izdelka ne spremljaš več.",
-    "error": "Odstranitev ni uspela. Poskusi znova.",
-    "partial": "Odstranitev ni uspela pri {count, plural, one {# izdelku} two {# izdelkih} few {# izdelkih} other {# izdelkih}}. Poskusi znova."
+    "error": "Odstranitev ni uspela. Poskusi znova."
   },
   "createList": {
     "label": "Ustvari seznam izdelkov na popustu",

@@ -216,7 +216,7 @@ Three browser layers and one server layer keep product data fast and available. 
 What that means offline:
 
 - A product, its store prices and its history days that were seen before load from IndexedDB with no network. A product never seen has nothing to show offline.
-- Watchlist add and remove (`watchlistAdd`, `watchlistRemove`) and adding to a shopping list (`shoppingListItemAdd`) are on the offline mutation allowlist (`lib/offline/writes/offline-mutation-keys.ts`): they pause and replay on reconnect.
+- Watchlist add and remove and adding to a shopping list go through the durable list queue (`lib/offline/list-queue/`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)): they show at once and are sent on reconnect. Adding a product already on the list raises its amount.
 - Photo uploads, reports and admin actions are not queued and fail offline.
 
 **Query keys are a contract.** `CIJENE_QUERY_KEYS` (`lib/cijene-api/keys.ts`) are stored as they are in every user's IndexedDB, so renaming one strands every offline copy. `canonicalizeStorePricesParams` sorts and dedupes the CSV parameters, so the same set of products and chains always lands on one entry, whatever order a caller used.
@@ -277,7 +277,7 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 | Daily catalogue import (sitemap EANs)         | Auto                 | Backend job, see [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#5-background-jobs) |
 | Product sitemaps                              | Auto                 | Rendered per request from the backend's EAN list                          |
 | Watchlist alerts                              | Auto, in the browser | Computed whenever the app loads the watched products                      |
-| Replaying offline watchlist and list writes   | Auto                 | Paused mutations, see [PWA.md](PWA.md)                                    |
+| Replaying offline watchlist and list writes   | Auto                 | The durable list queue, see [PWA.md](PWA.md) §6                           |
 | **The upstream token**                        | Manual               | Obtained once from the cijene API, set in Dokploy per environment         |
 | **Submitting the sitemaps to Search Console** | Manual               | Once; `robots.txt` already lists every file                               |
 | **A missing upstream field or endpoint**      | Manual               | An issue on `senko/cijene-api`                                            |

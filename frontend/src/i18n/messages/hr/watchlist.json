@@ -42,8 +42,7 @@
   },
   "removal": {
     "success": "Više ne pratiš ovaj proizvod.",
-    "error": "Uklanjanje nije uspjelo. Pokušaj ponovno.",
-    "partial": "{count, plural, one {# proizvod nije uklonjen. Pokušaj ponovno.} few {# proizvoda nisu uklonjena. Pokušaj ponovno.} other {# proizvoda nije uklonjeno. Pokušaj ponovno.}}"
+    "error": "Uklanjanje nije uspjelo. Pokušaj ponovno."
   },
   "createList": {
     "label": "Stvori popis proizvoda na popustu",

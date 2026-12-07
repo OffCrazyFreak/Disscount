@@ -36,24 +36,22 @@ export function useQuickAddItem(listId: string) {
     limit: SUGGESTION_LIMIT,
   });
   const suggestions = hasQuery ? (suggestionsQuery.data?.products ?? []) : [];
-  const addItemMutation = shoppingListService.useAddItemToShoppingList();
+  const changes = shoppingListService.useListChanges();
 
   function addTypedText() {
     const name = text.trim();
     if (!name) return;
 
     setText("");
-    // mutate's callbacks fire only for the latest call, so a quick second add would swallow the first failure.
-    addItemMutation
-      .mutateAsync({ listId, data: { name, amount: 1, isChecked: false } })
-      .then(
-        () => setLastAdded((previous) => ({ name, count: previous.count + 1 })),
-        (error: Error) => {
-          // Hand the text back unless the user already started the next item.
-          setText((current) => current || name);
-          listWriteFailed(error, tUi);
-        },
-      );
+    // Resolves once stored on the device; a refusal from the server shows on the row later.
+    changes.addItem(listId, { name, amount: 1, isChecked: false }).then(
+      () => setLastAdded((previous) => ({ name, count: previous.count + 1 })),
+      (error: Error) => {
+        // Hand the text back unless the user already started the next item.
+        setText((current) => current || name);
+        listWriteFailed(error, tUi);
+      },
+    );
   }
 
   function pickSuggestion(product: ProductResponse) {

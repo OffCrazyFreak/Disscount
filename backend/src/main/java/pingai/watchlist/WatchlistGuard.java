@@ -24,4 +24,13 @@ class WatchlistGuard {
 
         return true;
     }
+
+    /** A PUT may create the id, so only someone else's live item is refused; the service keeps the tombstone rule. */
+    public boolean mayWriteItem(UUID userId, UUID itemId) {
+        if (items.existsByIdAndUserIdNot(itemId, userId)) {
+            throw new NotFoundException(WatchlistItemService.NOT_FOUND);
+        }
+
+        return true;
+    }
 }

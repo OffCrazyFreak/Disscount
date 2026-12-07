@@ -38,7 +38,9 @@
     "exploreProducts": "Browse products",
     "loadFailedTitle": "Couldn't load the list",
     "loadFailedDescription": "Check your internet connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "notSavedOffline": "This list isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too.",
+    "openSavedLists": "Open saved lists"
   },
   "info": {
     "created": "Created:",

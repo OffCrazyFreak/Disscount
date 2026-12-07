@@ -30,13 +30,13 @@ function serveSearch(products: unknown[]) {
 
 function captureAdds() {
   const bodies: unknown[] = [];
-  const handler = http.post(
-    "*/api/shopping-lists/:listId/items",
-    async ({ request }) => {
+  const handler = http.put(
+    "*/api/shopping-lists/:listId/items/:itemId",
+    async ({ request, params }) => {
       const body = await request.json();
       bodies.push(body);
       return HttpResponse.json({
-        id: "item",
+        id: params.itemId,
         shoppingListId: "list-1",
         createdAt: "2026-11-02T10:00:00",
         ...UNSET_ITEM_FIELDS,
@@ -169,28 +169,20 @@ describe("ShoppingListQuickAdd", () => {
     expect(input).toHaveFocus();
   });
 
-  it("hands back a failed add's text even after a second add went out", async () => {
+  it("takes the next add at once while an earlier one is still being sent", async () => {
     const user = userEvent.setup();
     let releaseFirst = () => {};
     const firstHeld = new Promise<void>((resolve) => {
       releaseFirst = resolve;
     });
+    const adds = captureAdds();
     server.use(
       serveSearch([]),
-      http.post("*/api/shopping-lists/:listId/items", async ({ request }) => {
-        const body = (await request.json()) as { name: string };
-        if (body.name === "kruh") {
-          await firstHeld;
-          return HttpResponse.json({ status: 500 }, { status: 500 });
-        }
-        return HttpResponse.json({
-          id: "item",
-          shoppingListId: "list-1",
-          createdAt: "2026-11-02T10:00:00",
-          ...UNSET_ITEM_FIELDS,
-          ...body,
-        });
+      http.put("*/api/shopping-lists/:listId/items/:itemId", async () => {
+        await firstHeld;
+        return undefined;
       }),
+      adds.handler,
     );
     renderWithProviders(<ShoppingListQuickAdd listId="list-1" />);
 
@@ -200,9 +192,15 @@ describe("ShoppingListQuickAdd", () => {
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent("Dodano: mlijeko"),
     );
-    releaseFirst();
+    expect(adds.bodies).toEqual([]);
 
-    await waitFor(() => expect(input).toHaveValue("kruh"));
+    releaseFirst();
+    await waitFor(() =>
+      expect(adds.bodies).toEqual([
+        { name: "kruh", amount: 1, isChecked: false },
+        { name: "mlijeko", amount: 1, isChecked: false },
+      ]),
+    );
   });
 
   it("keeps the add button off until there is text", async () => {

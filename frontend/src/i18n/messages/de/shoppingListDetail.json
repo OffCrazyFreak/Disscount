@@ -38,7 +38,9 @@
     "exploreProducts": "Produkte entdecken",
     "loadFailedTitle": "Liste kann nicht geladen werden",
     "loadFailedDescription": "Prüfe deine Internetverbindung und versuche es erneut.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "notSavedOffline": "Diese Liste ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
+    "openSavedLists": "Gespeicherte Listen öffnen"
   },
   "info": {
     "created": "Erstellt:",

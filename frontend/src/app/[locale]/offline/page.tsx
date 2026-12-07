@@ -8,7 +8,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import {
+  SHOPPING_LISTS_PAGE_PATH,
+  WALLET_PAGE_PATH,
+  WATCHLIST_PAGE_PATH,
+} from "@/lib/pwa/precached-pages";
 import OfflineRetryButton from "@/app/[locale]/offline/components/offline-retry-button";
+import ReloadWhenBackOnline from "@/app/[locale]/offline/components/reload-when-back-online";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common");
@@ -22,6 +30,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// The pages the service worker stores with the app, so each one opens offline.
+const STORED_PAGE_LINKS = [
+  { href: SHOPPING_LISTS_PAGE_PATH, labelKey: "offline.links.shoppingLists" },
+  { href: WALLET_PAGE_PATH, labelKey: "offline.links.digitalCards" },
+  { href: WATCHLIST_PAGE_PATH, labelKey: "offline.links.watchlist" },
+] as const;
+
 export default function OfflinePage() {
   const t = useTranslations("common");
 
@@ -33,15 +48,18 @@ export default function OfflinePage() {
             <div className="text-2xl">{t("offline.title")}</div>
           </CardTitle>
 
-          <CardDescription className="space-y-2">
-            <div>{t("offline.description")}</div>
-
-            <div className="text-gray-600">{t("offline.hint")}</div>
-          </CardDescription>
+          <CardDescription>{t("offline.storedPagesIntro")}</CardDescription>
         </CardHeader>
 
-        <CardContent className="mt-2 flex items-center justify-center text-center">
-          <OfflineRetryButton />
+        <CardContent className="flex flex-col items-center gap-2">
+          {STORED_PAGE_LINKS.map(({ href, labelKey }) => (
+            <Button key={href} asChild variant="outline" className="w-full">
+              <Link href={href}>{t(labelKey)}</Link>
+            </Button>
+          ))}
+
+          <OfflineRetryButton className="mt-4" />
+          <ReloadWhenBackOnline />
         </CardContent>
       </Card>
     </div>

@@ -24,6 +24,15 @@ class DigitalCardGuard {
         return true;
     }
 
+    /** Deleted cards count, so a repeat delete of your own card still answers 204. */
+    public boolean ownsCardIncludingDeleted(UUID userId, UUID cardId) {
+        if (!cards.existsIncludingDeletedByIdAndUserId(cardId, userId)) {
+            throw new NotFoundException(DigitalCardService.NOT_FOUND);
+        }
+
+        return true;
+    }
+
     /** A PUT may create the id, so only someone else's live card is refused; the service keeps the tombstone rule. */
     public boolean mayWriteCard(UUID userId, UUID cardId) {
         if (cards.existsByIdAndUserIdNot(cardId, userId)) {

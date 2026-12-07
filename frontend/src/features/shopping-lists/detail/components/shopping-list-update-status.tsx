@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { isSharedList } from "@/lib/api/shopping-lists/shared-list-polling";
 import type { ShoppingListDto } from "@/lib/api/types";
+import { laneOf } from "@/lib/offline/list-queue/queued-change";
+import {
+  getQueuedChanges,
+  lastSentToLane,
+} from "@/lib/offline/list-queue/queue-state";
+
+function laneChanges(lane: string) {
+  return getQueuedChanges().filter((entry) => entry.lane === lane);
+}
 
 interface IShoppingListUpdateStatusProps {
   shoppingList: ShoppingListDto;
@@ -18,7 +25,6 @@ export default function ShoppingListUpdateStatus({
   fetchedAt,
 }: IShoppingListUpdateStatusProps) {
   const t = useTranslations("shoppingListDetail");
-  const queryClient = useQueryClient();
   const regionRef = useRef<HTMLParagraphElement>(null);
   const lastVersionRef = useRef<{
     id: string;
@@ -33,29 +39,32 @@ export default function ShoppingListUpdateStatus({
 
   useEffect(() => {
     const lastVersion = lastVersionRef.current;
-    const writes = { mutationKey: SHOPPING_LIST_QUERY_KEYS.all };
+    const lane = laneOf({ kind: "listDelete", listId: id });
 
     // Recorded even for the same version, so a settled write stops counting; fetch time avoids misattribution.
     lastVersionRef.current = {
       id,
       updatedAt,
       fetchedAt,
-      hadPendingWrites: queryClient.isMutating(writes) > 0,
+      hadPendingWrites: laneChanges(lane).some(
+        (entry) => entry.status === "pending",
+      ),
     };
     const isNewVersion =
       lastVersion?.id === id && lastVersion.updatedAt !== updatedAt;
     if (!isNewVersion || !isShared) return;
 
     // Our own writes bump updatedAt too, and announcing those would echo every tick back.
-    const wroteSinceLastVersion = queryClient
-      .getMutationCache()
-      .findAll(writes)
-      .some((mutation) => mutation.state.submittedAt >= lastVersion.fetchedAt);
+    const wroteSinceLastVersion =
+      (lastSentToLane(lane) ?? 0) >= lastVersion.fetchedAt ||
+      laneChanges(lane).some(
+        (entry) => entry.queuedAt >= lastVersion.fetchedAt,
+      );
     if (lastVersion.hadPendingWrites || wroteSinceLastVersion) return;
 
     // Replacing the text node makes a second identical announcement count as a change to the live region.
     regionRef.current?.replaceChildren(message);
-  }, [id, updatedAt, fetchedAt, isShared, message, queryClient]);
+  }, [id, updatedAt, fetchedAt, isShared, message]);
 
   return (
     <p ref={regionRef} role="status" aria-live="polite" className="sr-only" />

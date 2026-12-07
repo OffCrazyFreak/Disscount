@@ -85,7 +85,7 @@ export function useAddToListForm(
     form,
   );
 
-  const { onSubmit, isSubmitting } = useAddToListSubmit({
+  const { onSubmit } = useAddToListSubmit({
     ean,
     preferredListId,
     draftKey,
@@ -113,9 +113,7 @@ export function useAddToListForm(
     isChecked,
     ...pricing,
     handleRemoveFromList: selection.removeFromList,
-    isRemoving: selection.isRemoving,
     onSubmit,
-    isSubmitting,
     restored,
     clearDraft,
     resetForm,

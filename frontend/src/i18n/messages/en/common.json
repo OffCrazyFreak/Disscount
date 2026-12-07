@@ -15,12 +15,53 @@
       "description": "You're offline right now."
     },
     "title": "No internet connection 📡",
-    "description": "You're offline right now. Your saved lists, watchlist and recently viewed products are still available.",
-    "hint": "Check your connection and try again.",
+    "storedPagesIntro": "This page isn't saved, but these work without internet:",
+    "links": {
+      "shoppingLists": "My lists",
+      "digitalCards": "Cards",
+      "watchlist": "Watchlist"
+    },
     "retry": "Try again",
     "indicator": "Offline: showing saved data.",
+    "indicatorSavedAt": "Offline: data saved {day, select, today {today} yesterday {yesterday} other {on {savedAt, date, medium}}} at {savedAt, time, short}.",
     "indicatorPending": "Offline: {count, plural, one {# change is} other {# changes are}} waiting to save.",
-    "notSaved": "This page isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too."
+    "notSaved": "This page isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too.",
+    "changeQueued": "Waiting to send",
+    "changeRefused": "Not saved",
+    "syncSheet": {
+      "title": "Changes on this device",
+      "description": "Changes we have not saved yet.",
+      "empty": "All changes are saved.",
+      "waiting": "waiting to send",
+      "refused": "not saved",
+      "discard": "Discard change",
+      "watchlist": "Watchlist",
+      "unknownItem": "item",
+      "unknownList": "list",
+      "unknownProduct": "product",
+      "cardWrites": "{count, plural, one {# card change is} other {# card changes are}} waiting to send.",
+      "action": {
+        "listCreated": "New list: {name}",
+        "listRenamed": "List renamed: {name}",
+        "listDeleted": "List deleted: {name}",
+        "itemAdded": "Added: {name} ({amount})",
+        "itemChecked": "Ticked: {name}",
+        "itemUnchecked": "Unticked: {name}",
+        "itemChanged": "Changed: {name}",
+        "itemRemoved": "Removed: {name}",
+        "watchSaved": "Watching: {name}",
+        "watchRemoved": "No longer watching: {name}"
+      }
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",
+      "description": "If you sign out now, these changes are deleted from this device.",
+      "syncFirst": "Save first, then sign out",
+      "discard": "Sign out and discard changes",
+      "cancel": "Cancel",
+      "offlineHint": "Connect to the internet to save them.",
+      "stillUnsent": "Some changes are not saved yet. Try again or discard them."
+    }
   },
   "lastSynced": {
     "refreshed": "Refreshed {time}"

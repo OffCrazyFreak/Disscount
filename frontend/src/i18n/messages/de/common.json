@@ -15,12 +15,53 @@
       "description": "Du bist gerade offline."
     },
     "title": "Keine Internetverbindung 📡",
-    "description": "Du bist gerade offline. Gespeicherte Listen, deine Merkliste und zuletzt angesehene Produkte sind weiterhin da.",
-    "hint": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "storedPagesIntro": "Diese Seite ist nicht gespeichert, aber das hier geht auch ohne Internet:",
+    "links": {
+      "shoppingLists": "Meine Listen",
+      "digitalCards": "Karten",
+      "watchlist": "Merkliste"
+    },
     "retry": "Erneut versuchen",
     "indicator": "Offline: Wir zeigen gespeicherte Daten.",
+    "indicatorSavedAt": "Offline: Daten gespeichert {day, select, today {heute} yesterday {gestern} other {am {savedAt, date, medium}}} um {savedAt, time, short}.",
     "indicatorPending": "Offline: {count, plural, one {# Änderung wartet} other {# Änderungen warten}} aufs Speichern.",
-    "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da."
+    "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
+    "changeQueued": "Wartet auf Senden",
+    "changeRefused": "Nicht gespeichert",
+    "syncSheet": {
+      "title": "Änderungen auf diesem Gerät",
+      "description": "Änderungen, die wir noch nicht gespeichert haben.",
+      "empty": "Alle Änderungen sind gespeichert.",
+      "waiting": "wartet auf Senden",
+      "refused": "nicht gespeichert",
+      "discard": "Änderung verwerfen",
+      "watchlist": "Beobachtete Produkte",
+      "unknownItem": "Artikel",
+      "unknownList": "Liste",
+      "unknownProduct": "Produkt",
+      "cardWrites": "{count, plural, one {# Kartenänderung wartet} other {# Kartenänderungen warten}} auf das Senden.",
+      "action": {
+        "listCreated": "Neue Liste: {name}",
+        "listRenamed": "Liste umbenannt: {name}",
+        "listDeleted": "Liste gelöscht: {name}",
+        "itemAdded": "Hinzugefügt: {name} ({amount})",
+        "itemChecked": "Abgehakt: {name}",
+        "itemUnchecked": "Haken entfernt: {name}",
+        "itemChanged": "Geändert: {name}",
+        "itemRemoved": "Entfernt: {name}",
+        "watchSaved": "Beobachtet: {name}",
+        "watchRemoved": "Nicht mehr beobachtet: {name}"
+      }
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
+      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
+      "syncFirst": "Erst speichern, dann abmelden",
+      "discard": "Abmelden und Änderungen verwerfen",
+      "cancel": "Abbrechen",
+      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
+      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+    }
   },
   "lastSynced": {
     "refreshed": "{time} aktualisiert"

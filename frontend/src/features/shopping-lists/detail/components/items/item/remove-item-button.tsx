@@ -1,7 +1,6 @@
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import {
   Tooltip,
   TooltipContent,
@@ -12,14 +11,12 @@ import { cn } from "@/lib/utils";
 interface IRemoveItemButtonProps {
   visibilityClassName: string;
   onDelete: () => void;
-  isDeleting: boolean;
 }
 
 // Rendered in both the mobile and desktop rows, so styling lives in one place.
 export default function RemoveItemButton({
   visibilityClassName,
   onDelete,
-  isDeleting,
 }: IRemoveItemButtonProps) {
   const t = useTranslations("shoppingListDetail");
 
@@ -34,13 +31,8 @@ export default function RemoveItemButton({
             visibilityClassName,
           )}
           onClick={onDelete}
-          disabled={isDeleting}
         >
-          {isDeleting ? (
-            <BlockLoadingSpinner size={24} className="text-inherit" />
-          ) : (
-            <X aria-hidden="true" />
-          )}
+          <X aria-hidden="true" />
         </Button>
       </TooltipTrigger>
 

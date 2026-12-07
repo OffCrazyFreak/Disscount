@@ -15,7 +15,6 @@ export interface IShoppingListItemRowsProps {
   priceStates: Record<string, ItemPriceState>;
   onUpdate: (itemId: string, item: IShoppingListItemUpdate) => void;
   onDelete: (itemId: string) => void;
-  deletingItemId: string | null;
   canCheck: boolean;
   canEditItems: boolean;
   lostFocusItemIdRef: RefObject<string | null>;
@@ -29,7 +28,6 @@ export default function ShoppingListItemRows({
   priceStates,
   onUpdate,
   onDelete,
-  deletingItemId,
   canCheck,
   canEditItems,
   lostFocusItemIdRef,
@@ -42,7 +40,6 @@ export default function ShoppingListItemRows({
           item={item}
           onUpdate={(updatedItem) => onUpdate(item.id, updatedItem)}
           onDelete={() => onDelete(item.id)}
-          isDeleting={deletingItemId === item.id}
           cheapestStore={cheapestStores[item.id]}
           averagePrice={averagePrices[item.id]}
           storePrices={storePrices[item.id] || {}}

@@ -29,6 +29,16 @@ class WatchlistItemController {
         return ResponseEntity.ok(watchlistItem);
     }
 
+    @Operation(summary = "Create or update a watchlist item (idempotent, client supplied id); "
+            + "answers the existing row when the product and type are already watched under another id")
+    @PutMapping("/{id}")
+    public ResponseEntity<WatchlistItemDto> saveWatchlistItem(
+            @CurrentUser UUID userId,
+            @PathVariable UUID id,
+            @Valid @RequestBody WatchlistItemRequest request) {
+        return ResponseEntity.ok(watchlistItemService.saveWatchlistItem(userId, id, request));
+    }
+
     @Operation(summary = "Get current user's watchlist")
     @GetMapping("/me")
     public ResponseEntity<List<WatchlistItemDto>> getCurrentUserWatchlist(@CurrentUser UUID userId) {

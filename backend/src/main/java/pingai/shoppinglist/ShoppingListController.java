@@ -58,14 +58,14 @@ class ShoppingListController {
         return ResponseEntity.ok(copy);
     }
 
-    @Operation(summary = "Update shopping list")
+    @Operation(summary = "Create or update a shopping list (idempotent, client supplied id); "
+            + "creating needs a signed-in caller, updating keeps the sharing rules")
     @PutMapping("/{id}")
-    public ResponseEntity<ShoppingListDto> updateShoppingList(
+    public ResponseEntity<ShoppingListDto> saveShoppingList(
             @CurrentUser(required = false) UUID callerId,
             @PathVariable UUID id,
             @Valid @RequestBody ShoppingListRequest request) {
-        ShoppingListDto updated = shoppingListService.updateShoppingList(id, callerId, request);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(shoppingListService.saveShoppingList(id, callerId, request));
     }
 
     @Operation(summary = "Delete shopping list")

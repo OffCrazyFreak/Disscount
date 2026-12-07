@@ -77,21 +77,24 @@ Two consequences to hold on to:
 
 The by-id routes have their own `@Order(1)` `SecurityFilterChain`. They are the only place where a bearer token is **optional**, so it uses `OptionalBearerAuthenticationFilter` rather than `oauth2ResourceServer`: the standard `BearerTokenAuthenticationFilter` answers 401 for an expired or malformed token before authorization is consulted, which would lock a visitor with a stale cached token out of a link that works. See `docs/AUTH.md` §7.
 
-| Method | Path                                      | Required access                                      |
-| ------ | ----------------------------------------- | ---------------------------------------------------- |
-| GET    | `/api/shopping-lists/{id}`                | `VIEW`                                               |
-| PUT    | `/api/shopping-lists/{id}`                | `EDIT` for the title, `OWNER` to change `linkAccess` |
-| DELETE | `/api/shopping-lists/{id}`                | `OWNER`                                              |
-| POST   | `/api/shopping-lists/{id}/items`          | `OWNER`                                              |
-| POST   | `/api/shopping-lists/{id}/copy`           | `VIEW`, and `OWNER` to carry the sharing across      |
-| PUT    | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest   |
-| DELETE | `/api/shopping-lists/{id}/items/{itemId}` | `EDIT`                                               |
+| Method | Path                                      | Required access                                                                                                     |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/shopping-lists/{id}`                | `VIEW`                                                                                                              |
+| PUT    | `/api/shopping-lists/{id}`                | `EDIT` for the title, `OWNER` to change `linkAccess`; an unknown id is created by any signed-in caller, who owns it |
+| DELETE | `/api/shopping-lists/{id}`                | `OWNER`                                                                                                             |
+| POST   | `/api/shopping-lists/{id}/items`          | `OWNER`                                                                                                             |
+| POST   | `/api/shopping-lists/{id}/copy`           | `VIEW`, and `OWNER` to carry the sharing across                                                                     |
+| PUT    | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest; `OWNER` to create an unknown id                                 |
+| PATCH  | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest                                                                  |
+| DELETE | `/api/shopping-lists/{id}/items/{itemId}` | `EDIT`                                                                                                              |
 
 A list the caller may not see is a **404, never a 403**, so the response cannot be used to confirm that a list exists. `ShoppingListGuard` checks it first, through `@PreAuthorize` on every by-id service method ([BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)), from the list's owner and link level alone, together with the 401 for an anonymous write and the 403 for a link level too low. `ShoppingListService.findVisible` repeats the visibility check when it loads the list, and the services keep the owner-only refusals that have their own message. There is deliberately no `findActiveByIdAndOwner`: that was the old authorization mechanism, and a future method reaching for it would silently get owner-only semantics and the 400 that tells a stranger the id was real.
 
-`applyItemUpdate` splits the item fields by level: a `SHOP` caller can change `isChecked`, `chainCode` and the captured prices, and everything structural is left as the server has it, so a fuller payload cannot rename or resize an item.
+`applyItemUpdate` and `ShoppingListItemPatcher` split the item fields by level: a `SHOP` caller can change `isChecked`, `chainCode` and the captured prices, and everything structural is left as the server has it, so a fuller payload cannot rename or resize an item.
 
-**Only these seven routes take an optional bearer token**, eight matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
+A `PUT` to an unknown list id goes through `ShoppingListGuard.canPut`: an anonymous caller gets the 404 of an invisible list, so a 401 cannot tell it the id is free, and a signed-in caller may create it. Someone else's list keeps the usual answers, and a deleted id answers 404 from the service.
+
+**Only these eight routes take an optional bearer token**, nine matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
 
 ## 5. The route
 
@@ -112,14 +115,7 @@ device**. Making it safe required the offline cache to gain per-identity scoping
 had never had: one browser-wide IndexedDB blob served every account, and the only
 mechanism was a destructive purge. See `docs/PWA.md` §5b for `cache-identity.ts`.
 
-The `/shopping-lists/` service worker rule is `NetworkFirst`, not `NetworkOnly`, so an offline reload
-boots the app instead of the `/offline` fallback. That is only acceptable because the
-purge now deletes the `shopping-list-pages`, `cijene-api` and `others` buckets on a change of
-identity (`SCOPED_CACHE_NAMES` in `lib/offline/cache/purge.ts`). Those names are matched by exact
-equality, not by substring: a substring match on `pages` would also take out `pages-rsc` and
-`pages-rsc-prefetch`, every RSC payload in the app. `others` is on the list because that is
-where serwist actually files navigations, its `pages` rule keying off a Content-Type header
-browsers omit on one.
+An offline reload of a list address boots the stored list page, one precached copy for every list that reads the id from the address and the list from IndexedDB, instead of the `/offline` fallback ([PWA.md §5a](PWA.md#5a-serwist-service-worker-srcappswts-production-only)). No list page is kept per address in Cache Storage. Older builds kept one for a day in `shopping-list-pages`; the purge deletes every service worker cache except Serwist's precache (build output only) and the scanner's decoder file on a change of identity (`lib/offline/cache/purge.ts`), so such a copy of a shared list goes with the rest.
 
 ## 7. Privacy decisions
 
@@ -144,7 +140,7 @@ Worth knowing before changing any of this:
 | Redaction     | `backend/.../shoppinglist/ShoppingListMapper.java`                   |
 | Optional auth | `backend/.../security/OptionalBearerAuthenticationFilter.java`       |
 | Route matcher | `backend/.../security/UuidScopedRequestMatcher.java`                 |
-| Optimism      | `frontend/src/lib/api/shopping-lists/optimistic-list.ts`             |
+| Change queue  | `frontend/src/lib/offline/list-queue/`                               |
 | Live polling  | `frontend/src/lib/api/shopping-lists/shared-list-polling.ts`         |
 | Cache purge   | `frontend/src/lib/offline/cache/purge.ts`                            |
 | Client access | `frontend/src/features/shopping-lists/utils/shopping-list-access.ts` |
@@ -180,14 +176,14 @@ Worth knowing before changing any of this:
   region: there is no submit button whose disappearance would signal success, and why it
   renders no footer at all (omitting `cancelLabel` is what drops it, since
   `hasFooterContent` keys off labels rather than handlers).
-- **The write guard is a subscription, not a check inside `refetchInterval`.** TanStack Query recomputes the interval function only on a render or a query update. Reading the mutation count inside it would return `false` while a write was pending and then never be asked again after an add that fails, since only its success invalidates the list and nothing re-renders. `useIsMutating({ mutationKey: ["shoppingLists"] })` re-renders when the writes finish, and `setOptions` then reschedules the interval. Every list write key in `offline-mutation-keys.ts` starts with `shoppingLists`; a new one has to as well.
+- **The write guard is a subscription, not a check inside `refetchInterval`.** TanStack Query recomputes the interval function only on a render or a query update, and a sent change triggers neither. `useListHasPendingChanges` subscribes to the list queue and re-renders when the list's last waiting change is sent, and `setOptions` then reschedules the interval.
 - **Private is a level, not an off switch.** One select carries all four values, so turning
   sharing off is picking `Privatno` rather than flipping a control that then reveals a
   second one. The row beside it restates the current level in words, following the shape
   Google Drive uses.
-- **The list mutation must write the cache, not just invalidate it.** `useUpdateShoppingList`
-  patches `byId` and `me` in `onMutate` and writes the response in `onSuccess`
-  (`optimistic-list.ts`). `invalidateQueries` only _starts_ a refetch, so when the modal
+- **The list change must write the cache, not just invalidate it.** The queue applies a
+  rename or a new level to `byId` and `me` as it stores the change, and layers it on every
+  fetch until it is sent. `invalidateQueries` only _starts_ a refetch, so when the modal
   mirrored the pending level in component state and cleared it on settle, the control fell
   back to the pre-save value for a whole round trip and visibly flickered new, old, new.
 

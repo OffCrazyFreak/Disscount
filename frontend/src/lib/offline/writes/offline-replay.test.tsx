@@ -15,6 +15,7 @@ import { dropExpiredWrites } from "@/lib/offline/writes/drop-expired-writes";
 import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
 import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
 import { persistOptions } from "@/lib/offline/cache/persister";
+import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { actingAs, serverSession } from "@/test/backend/backend-identity";
 import { server } from "@/test/msw-server";
@@ -29,18 +30,15 @@ vi.mock("idb-keyval", () => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
+  discardPhotosOfRefusedSave: vi.fn(async () => undefined),
+}));
 
-const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
-const ITEM_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
 const CARD_ID = "7c2e1b94-3a5d-4f6e-9b8c-1d2e3f4a5b6c";
 
 function replayClient() {
   const queryClient = new QueryClient();
-  registerOfflineMutationDefaults(
-    queryClient,
-    (key) => key,
-    (key) => key,
-  );
+  registerOfflineMutationDefaults(queryClient, (key) => key);
   return queryClient;
 }
 
@@ -99,33 +97,6 @@ afterEach(() => {
 });
 
 describe("offline writes replayed after a reload", () => {
-  it("ticks off an item as the account that queued it", async () => {
-    const received: { account: string; body: unknown }[] = [];
-    server.use(
-      http.put(
-        `*/api/shopping-lists/${LIST_ID}/items/${ITEM_ID}`,
-        async ({ request }) => {
-          received.push({
-            account: actingAs(request),
-            body: await request.json(),
-          });
-          return HttpResponse.json({});
-        },
-      ),
-    );
-    const data = { name: "Mlijeko", amount: 1, isChecked: true };
-    const queryClient = await restoreQueuedWrite(
-      OFFLINE_MUTATION_KEYS.shoppingListItemUpdate,
-      { listId: LIST_ID, itemId: ITEM_ID, data },
-    );
-
-    onlineManager.setOnline(true);
-    void queryClient.resumePausedMutations();
-
-    await flushUntil(() => received.length > 0);
-    expect(received).toEqual([{ account: "user-a", body: data }]);
-  });
-
   it("keeps a card write through a 5xx and a 401 until it lands", async () => {
     const answers = [503, 401, 401];
     const received: { account: string; body: unknown }[] = [];
@@ -208,6 +179,27 @@ describe("offline writes replayed after a reload", () => {
   });
 });
 
+describe("a card save refused after a reload", () => {
+  it("drops the photos queued with it", async () => {
+    server.use(
+      http.put(`*/api/digital-cards/${CARD_ID}`, () =>
+        HttpResponse.json({ status: 422 }, { status: 422 }),
+      ),
+    );
+    const queryClient = await restoreQueuedWrite(
+      OFFLINE_MUTATION_KEYS.digitalCardSave,
+      { id: CARD_ID, data: {}, submitId: "save-1" },
+    );
+
+    onlineManager.setOnline(true);
+    void queryClient.resumePausedMutations();
+
+    const [mutation] = queryClient.getMutationCache().getAll();
+    await flushUntil(() => mutation.state.status === "error");
+    expect(discardPhotosOfRefusedSave).toHaveBeenCalledWith(CARD_ID, "save-1");
+  });
+});
+
 describe("queued writes past the retention window", () => {
   const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
   const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
@@ -222,34 +214,6 @@ describe("queued writes past the retention window", () => {
     return queryClient;
   }
 
-  it("drops a list write queued more than a week ago and says it was not saved", async () => {
-    const requests = vi.fn();
-    server.use(
-      http.put(`*/api/shopping-lists/${LIST_ID}/items/${ITEM_ID}`, () => {
-        requests();
-        return HttpResponse.json({});
-      }),
-    );
-    const queryClient = await restoreAndAge(
-      OFFLINE_MUTATION_KEYS.shoppingListItemUpdate,
-      { listId: LIST_ID, itemId: ITEM_ID, data: { isChecked: true } },
-      EIGHT_DAYS_MS,
-    );
-
-    dropExpiredWrites(
-      queryClient,
-      (key) => key,
-      (key) => key,
-    );
-    onlineManager.setOnline(true);
-    void queryClient.resumePausedMutations();
-    await act(() => vi.advanceTimersByTimeAsync(2000));
-
-    expect(requests).not.toHaveBeenCalled();
-    expect(queryClient.getMutationCache().getAll()).toEqual([]);
-    expect(toast.error).toHaveBeenCalledWith("offline.writeFailed");
-  });
-
   it("drops an expired card delete with the card delete toast", async () => {
     const queryClient = await restoreAndAge(
       OFFLINE_MUTATION_KEYS.digitalCardDelete,
@@ -257,11 +221,7 @@ describe("queued writes past the retention window", () => {
       EIGHT_DAYS_MS,
     );
 
-    dropExpiredWrites(
-      queryClient,
-      (key) => key,
-      (key) => key,
-    );
+    dropExpiredWrites(queryClient, (key) => key);
 
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
     expect(toast.error).toHaveBeenCalledWith("offline.cardDeleteFailed");
@@ -275,11 +235,7 @@ describe("queued writes past the retention window", () => {
       SIX_DAYS_MS,
     );
 
-    dropExpiredWrites(
-      queryClient,
-      (key) => key,
-      (key) => key,
-    );
+    dropExpiredWrites(queryClient, (key) => key);
 
     expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
     expect(toast.error).not.toHaveBeenCalled();
@@ -302,11 +258,7 @@ describe("queued writes past the retention window", () => {
     await flushUntil(() => queued.state.isPaused);
     vi.setSystemTime(Date.now() + EIGHT_DAYS_MS);
 
-    dropExpiredWrites(
-      queryClient,
-      (key) => key,
-      (key) => key,
-    );
+    dropExpiredWrites(queryClient, (key) => key);
     onlineManager.setOnline(true);
     void queryClient.resumePausedMutations();
     await act(() => vi.advanceTimersByTimeAsync(2000));

@@ -21,4 +21,15 @@ public interface ShoppingListItemRepository extends JpaRepository<ShoppingListIt
 
     @Query("SELECT sli FROM ShoppingListItem sli WHERE sli.id = :id AND sli.shoppingList = :shoppingList")
     Optional<ShoppingListItem> findActiveByIdAndShoppingList(UUID id, ShoppingList shoppingList);
+
+    // Native from here on: @SQLRestriction hides deleted items from JPQL.
+
+    /** Any list, deleted rows included, so a create by PUT never revives or moves an item. */
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.shopping_list_item WHERE id = :id", nativeQuery = true)
+    boolean existsIncludingDeletedById(UUID id);
+
+    /** A repeat delete of an item already gone from this list answers 204. */
+    @Query(value = "SELECT COUNT(*) > 0 FROM app.shopping_list_item WHERE id = :id AND shopping_list_id = :listId "
+            + "AND deleted_at IS NOT NULL", nativeQuery = true)
+    boolean isDeletedFromList(UUID id, UUID listId);
 }

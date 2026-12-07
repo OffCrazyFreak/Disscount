@@ -7,6 +7,8 @@ import WatchlistActionButton from "@/features/watchlist/components/watchlist-act
 import WatchlistThresholdBadges from "@/features/watchlist/components/watchlist-threshold-badges";
 import ProductCard from "@/components/custom/product/product-card";
 import { usePrimeProductNavigation } from "@/hooks/state/use-product-navigation";
+import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
+import { useQueuedStatus } from "@/lib/offline/list-queue/use-queued-changes";
 
 interface IWatchlistItemProps {
   item: IWatchlistItemWithProduct;
@@ -45,6 +47,7 @@ export default function WatchlistItem({
   } = useWatchlistItem(item);
 
   const primeProductNavigation = usePrimeProductNavigation();
+  const queuedStatus = useQueuedStatus(watchlistItems.map((watch) => watch.id));
 
   return (
     <ProductCard
@@ -84,6 +87,8 @@ export default function WatchlistItem({
               onEdit={handleBadgeClick}
             />
           )}
+
+          <QueuedChangeChip status={queuedStatus} />
         </div>
       }
     />

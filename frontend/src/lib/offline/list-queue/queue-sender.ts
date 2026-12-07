@@ -1,0 +1,302 @@
+import {
+  onlineManager,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
+
+import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
+import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
+import { limitReachedOf } from "@/lib/limits/limit-reached";
+import { showLimitReached } from "@/lib/limits/limit-reached-store";
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import {
+  type IQueuedChange,
+  WATCHLIST_LANE,
+} from "@/lib/offline/list-queue/queued-change";
+import {
+  deleteQueuedChange,
+  isStillQueued,
+  readQueuedChanges,
+  updateQueuedChange,
+} from "@/lib/offline/list-queue/queue-store";
+import {
+  refreshQueuedChanges,
+  removeFromQueueState,
+} from "@/lib/offline/list-queue/queue-state";
+import { sendChange } from "@/lib/offline/list-queue/send-change";
+import {
+  checkSessionFor,
+  type CheckSession,
+} from "@/lib/offline/list-queue/session-check";
+import {
+  renameWatch,
+  takeOverWatchId,
+  withKeptWatchId,
+} from "@/lib/offline/list-queue/watch-id-takeover";
+import {
+  listWriteFailed,
+  type OfflineToastTranslator,
+} from "@/lib/offline/writes/list-write-failed";
+import { isQueuedWriteExpired } from "@/lib/offline/writes/queued-write-expiry";
+
+// Five tries in about 15 seconds, like card writes; the change then waits for the next start, reconnect or return.
+const MAX_ATTEMPTS = 5;
+const MAX_DELAY_MS = 30_000;
+
+export function retryDelay(failures: number) {
+  return Math.min(1000 * 2 ** (failures - 1), MAX_DELAY_MS);
+}
+
+interface IRun {
+  queryClient: QueryClient;
+  t: OfflineToastTranslator;
+  identity: string;
+  /** Set when there is no network or no session, which stops every lane. */
+  halted: boolean;
+  lostNetwork: boolean;
+  settledLanes: Set<string>;
+  refusals: unknown[];
+}
+
+let bound: {
+  queryClient: QueryClient;
+  t: OfflineToastTranslator;
+  checkSession: CheckSession;
+} | null = null;
+let drain: Promise<void> | null = null;
+let drainRequested = false;
+
+/** The provider binds once and again on a language change, so refusal toasts use the current language. */
+export function bindListQueue(
+  queryClient: QueryClient,
+  t: OfflineToastTranslator,
+  checkSession: CheckSession = checkSessionFor,
+) {
+  bound = { queryClient, t, checkSession };
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
+  await updateQueuedChange(entry.id, (stored) => ({
+    ...stored,
+    status: "failed",
+  }));
+  run.refusals.push(error);
+  // Refetched like a sent lane, since the refused edit was on screen and the server never took it.
+  run.settledLanes.add(entry.lane);
+}
+
+async function markSent(entry: IQueuedChange, run: IRun) {
+  await deleteQueuedChange(entry.id);
+  removeFromQueueState(entry.id, entry.lane);
+  run.settledLanes.add(entry.lane);
+}
+
+interface ISendResult {
+  /** False stops the lane, so later changes wait behind this one. */
+  done: boolean;
+  /** The watch id the server kept instead of the one this device made. */
+  keptWatchId?: string;
+}
+
+/** A halted run or another account holds the lane; a change discarded meanwhile is simply skipped. */
+async function stopBeforeSend(
+  entry: IQueuedChange,
+  run: IRun,
+): Promise<ISendResult | undefined> {
+  // Looked up first, so an account switch during the lookup is still caught below.
+  const isDiscarded = !(await isStillQueued(entry.id));
+  if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
+  return isDiscarded ? { done: true } : undefined;
+}
+
+async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
+  if (isQueuedWriteExpired(entry.queuedAt)) {
+    await markRefused(entry, run, new Error("Queued too long"));
+    return { done: true };
+  }
+
+  for (let failures = 0; ;) {
+    const stop = await stopBeforeSend(entry, run);
+    if (stop) return stop;
+
+    const outcome = await sendChange(withKeptWatchId(entry.change));
+    switch (outcome.kind) {
+      case "sent":
+        // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
+        if (outcome.watchId && entry.change.kind === "watchPut") {
+          await takeOverWatchId(
+            run.queryClient,
+            run.identity,
+            entry.change.watchId,
+            outcome.watchId,
+          );
+        }
+        await markSent(entry, run);
+        return { done: true, keptWatchId: outcome.watchId };
+      case "refused":
+        await markRefused(entry, run, outcome.error);
+        return { done: true };
+      case "offline":
+        run.halted = true;
+        run.lostNetwork = true;
+        return { done: false };
+      case "signedOut":
+        run.halted = true;
+        return { done: false };
+      case "retry":
+        failures += 1;
+        if (failures >= MAX_ATTEMPTS) return { done: false };
+        await wait(retryDelay(failures));
+    }
+  }
+}
+
+/** In order, and a change still retrying holds back the ones made after it. */
+async function sendLane(entries: IQueuedChange[], run: IRun) {
+  let remaining = entries;
+
+  while (remaining.length > 0) {
+    const [entry, ...rest] = remaining;
+    const { done, keptWatchId } = await sendOne(entry, run);
+    if (!done) return;
+
+    remaining = rest;
+    if (keptWatchId && entry.change.kind === "watchPut") {
+      const madeId = entry.change.watchId;
+      remaining = rest.map((next) => ({
+        ...next,
+        change: renameWatch(next.change, madeId, keptWatchId),
+      }));
+    }
+  }
+}
+
+function lanesOf(changes: IQueuedChange[]) {
+  const lanes = new Map<string, IQueuedChange[]>();
+  for (const entry of changes) {
+    if (entry.status !== "pending") continue;
+    lanes.set(entry.lane, [...(lanes.get(entry.lane) ?? []), entry]);
+  }
+  return [...lanes.values()];
+}
+
+function reportRefusals(run: IRun) {
+  const limit = run.refusals.map(limitReachedOf).find(Boolean);
+  if (limit) showLimitReached(limit);
+
+  // One toast per run, so a list refused with its ten items does not stack ten.
+  const other = run.refusals.find((error) => !limitReachedOf(error));
+  if (other) listWriteFailed(toError(other), run.t);
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
+function invalidateSettled(run: IRun) {
+  const keys = [...run.settledLanes].flatMap((lane): QueryKey[] =>
+    lane === WATCHLIST_LANE
+      ? [WATCHLIST_QUERY_KEYS.all]
+      : [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll],
+  );
+  for (const queryKey of keys) {
+    void run.queryClient.invalidateQueries({ queryKey });
+  }
+}
+
+async function drainOnce(identity: string) {
+  if (!bound || !onlineManager.isOnline()) return;
+  // The lock is per account; a switch while waiting sends the new account's queue under its own lock.
+  if (getCacheIdentity() !== identity) {
+    drainRequested = true;
+    return;
+  }
+
+  const changes = await readQueuedChanges(identity);
+  const pendingLanes = lanesOf(changes);
+  if (pendingLanes.length === 0) {
+    // Another tab may have sent what this one still shows as waiting.
+    await refreshQueuedChanges();
+    return;
+  }
+
+  // An ended session would send these as a guest; they wait for the same account to sign back in.
+  const session = await bound.checkSession(identity);
+  if (session === "unreachable") retryLaterOnFlakySignal();
+  if (session !== "same") return;
+
+  const run: IRun = {
+    queryClient: bound.queryClient,
+    t: bound.t,
+    identity,
+    halted: false,
+    lostNetwork: false,
+    settledLanes: new Set(),
+    refusals: [],
+  };
+  // Settled, not all: a lane that throws must not release the lock while the others still send.
+  const lanes = await Promise.allSettled(
+    pendingLanes.map((lane) => sendLane(lane, run)),
+  );
+  await refreshQueuedChanges();
+
+  if (run.refusals.length > 0) reportRefusals(run);
+  invalidateSettled(run);
+  if (run.lostNetwork) retryLaterOnFlakySignal();
+
+  const failed = lanes.find((lane) => lane.status === "rejected");
+  if (failed) throw failed.reason;
+}
+
+// Weak shop signal can drop requests while the browser still says online, so no `online` event would follow.
+const FLAKY_SIGNAL_RETRY_MS = 30_000;
+let flakyRetry: ReturnType<typeof setTimeout> | undefined;
+
+function retryLaterOnFlakySignal() {
+  if (flakyRetry || !onlineManager.isOnline()) return;
+
+  flakyRetry = setTimeout(() => {
+    flakyRetry = undefined;
+    void sendQueuedChanges();
+  }, FLAKY_SIGNAL_RETRY_MS);
+}
+
+/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
+function withQueueLock(
+  identity: string,
+  run: (identity: string) => Promise<void>,
+) {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks
+    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
+    : run(identity);
+}
+
+async function drainUntilSettled() {
+  try {
+    do {
+      drainRequested = false;
+      await withQueueLock(getCacheIdentity(), drainOnce);
+    } while (drainRequested);
+  } catch (error) {
+    // Storage that cannot be read leaves the queue where it is for the next trigger.
+    console.error("Failed to send queued list changes", error);
+  } finally {
+    drain = null;
+  }
+}
+
+/** Called at start, on reconnect, on return to the app and after each new change; resolves when the queue settles. */
+export function sendQueuedChanges(): Promise<void> {
+  if (drain) {
+    drainRequested = true;
+    return drain;
+  }
+
+  drain = drainUntilSettled();
+  return drain;
+}

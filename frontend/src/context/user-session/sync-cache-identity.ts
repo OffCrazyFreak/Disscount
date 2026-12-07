@@ -7,6 +7,7 @@ import {
   setCacheIdentity,
   toCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
+import { deleteQueueExceptFor } from "@/lib/offline/list-queue/queue-store";
 import { adoptGuestFormDrafts } from "@/utils/browser/storage/drafts";
 
 /** A failed lookup is not a sign-out, the rule the cache purge follows too. */
@@ -45,4 +46,7 @@ export function syncCacheIdentity(
   );
   setCacheIdentity(identity);
   cacheIdentityRef.current = identity;
+
+  // An ended session keeps its unsent list changes for the same account's return; another account drops them.
+  if (identity !== null) void deleteQueueExceptFor(identity);
 }

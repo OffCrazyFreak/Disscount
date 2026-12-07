@@ -38,7 +38,9 @@
     "exploreProducts": "Istraži proizvode",
     "loadFailedTitle": "Popis se ne može učitati",
     "loadFailedDescription": "Provjeri internetsku vezu i pokušaj ponovno.",
-    "retry": "Pokušaj ponovno"
+    "retry": "Pokušaj ponovno",
+    "notSavedOffline": "Ovaj popis još nije spremljen za korištenje bez interneta. Otvori ga jednom dok si na internetu i bit će dostupan i bez njega.",
+    "openSavedLists": "Otvori spremljene popise"
   },
   "info": {
     "created": "Stvoreno:",

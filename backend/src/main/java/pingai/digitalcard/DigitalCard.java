@@ -3,6 +3,7 @@ package pingai.digitalcard;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLRestriction;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -20,11 +21,16 @@ import pingai.shared.Timestamps;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DigitalCard {
+public class DigitalCard implements Persistable<UUID> {
 
     // Client generated, so an offline create and its later edits replay in order with no temp ids.
     @Id
     private UUID id;
+
+    // Insert-only while new, so a create racing another on the same id fails rather than merging over that card.
+    @Transient
+    @Builder.Default
+    private boolean isNew = true;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -85,6 +91,12 @@ public class DigitalCard {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    @PostLoad
+    @PostPersist
+    protected void markStored() {
+        isNew = false;
+    }
 
     @PrePersist
     protected void onCreate() {
