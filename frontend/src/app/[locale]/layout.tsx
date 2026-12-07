@@ -25,7 +25,8 @@ import LocaleSuggestion from "@/components/custom/locale/locale-suggestion";
 import { ReactNode, Suspense } from "react";
 import { isIndexableOrigin } from "@/utils/indexing";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { clientMessages } from "@/i18n/client-messages";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { LOCALES, OPEN_GRAPH_LOCALES } from "@/i18n/locales";
 import { baselineEllipsis, huninn, sairaStencil } from "@/app/fonts";
 import { appUrl, clientEnv } from "@/lib/env";
@@ -126,6 +127,7 @@ export default async function RootLayout({
   children,
 }: Readonly<IRootLayoutProps>) {
   const locale = await getLocale();
+  const messages = clientMessages(await getMessages());
 
   return (
     <html
@@ -152,7 +154,7 @@ export default async function RootLayout({
           />
         )}
 
-        <NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
           <Providers>
             <LocaleSync />
             <ZodLocale />

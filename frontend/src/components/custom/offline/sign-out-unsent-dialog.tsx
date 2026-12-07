@@ -9,8 +9,8 @@ import { ModalShell } from "@/components/custom/modal/modal-shell";
 import ConfirmDialogHero from "@/components/custom/modal/confirm-dialog-hero";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
+import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
 import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 import {
   dismissSignOutQuestion,
   getServerSyncUi,
@@ -22,9 +22,10 @@ import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
 /** Asks before a sign-out would delete changes this device has not sent yet. */
 export default function SignOutUnsentDialog() {
   const t = useTranslations("common.offline.signOutUnsent");
+  const tCards = useTranslations("digitalCards");
   const queryClient = useQueryClient();
   const isOnline = useOnlineStatus();
-  const { pendingSignOut } = useSyncExternalStore(
+  const { pendingSignOut, unsentAtAsk } = useSyncExternalStore(
     subscribeSyncUi,
     getSyncUi,
     getServerSyncUi,
@@ -32,16 +33,11 @@ export default function SignOutUnsentDialog() {
   const [busy, setBusy] = useState<"sync" | "discard" | null>(null);
   const [isStillUnsent, setIsStillUnsent] = useState(false);
 
-  // Read when the dialog opens, so the count does not jump while a sync empties the queue.
-  const [unsentCount, setUnsentCount] = useState(0);
   // Wrapped, because useState would call a stored function as an updater.
   const [openedFor, setOpenedFor] = useState(() => pendingSignOut);
   if (pendingSignOut !== openedFor) {
     setOpenedFor(() => pendingSignOut);
-    if (pendingSignOut) {
-      setUnsentCount(countUnsentChanges(queryClient));
-      setIsStillUnsent(false);
-    }
+    if (pendingSignOut) setIsStillUnsent(false);
   }
 
   async function signOut() {
@@ -55,12 +51,15 @@ export default function SignOutUnsentDialog() {
     try {
       await Promise.all([
         sendQueuedChanges(),
-        queryClient.resumePausedMutations(),
+        // Photos after their card saves, or an upload for a card the server has not seen is dropped.
+        queryClient
+          .resumePausedMutations()
+          .then(() => replayCardPhotoOutbox(queryClient, tCards))
+          // The recount below decides; a photo store that fails must not leave the dialog stuck.
+          .catch(() => undefined),
       ]);
-      // A send that stopped early, or another tab's changes, leave the in-memory queue behind the disk.
-      await refreshQueuedChanges();
       // Refused changes cannot be saved, so they too wait for the person to choose discarding.
-      if (countUnsentChanges(queryClient) > 0) {
+      if ((await countUnsentChanges(queryClient)) > 0) {
         setIsStillUnsent(true);
         return;
       }
@@ -86,7 +85,7 @@ export default function SignOutUnsentDialog() {
       size="sm"
       centered
       preventClose={busy !== null}
-      title={t("title", { count: unsentCount })}
+      title={t("title", { count: unsentAtAsk })}
       description={t("description")}
       hero={<ConfirmDialogHero icon={LogOut} isDestructive={false} />}
       footer={

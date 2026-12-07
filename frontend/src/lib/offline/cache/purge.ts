@@ -17,9 +17,6 @@ const PUBLIC_QUERY_ROOT = "cijene";
 // The precache holds only build output; every runtime cache's keys name what the person opened.
 const PRECACHE_PREFIX = "serwist-precache";
 
-// The scanner's decoder file names nothing personal, and losing it breaks offline scanning until the next online scan.
-const KEPT_CACHE_NAMES = new Set(["zxing-wasm"]);
-
 function isUserSpecific(query: Query): boolean {
   return query.queryKey[0] !== PUBLIC_QUERY_ROOT;
 }
@@ -57,10 +54,7 @@ async function purgeServiceWorkerCaches() {
 
   await Promise.all(
     names
-      .filter(
-        (name) =>
-          !name.startsWith(PRECACHE_PREFIX) && !KEPT_CACHE_NAMES.has(name),
-      )
+      .filter((name) => !name.startsWith(PRECACHE_PREFIX))
       .map((name) => caches.delete(name)),
   );
 }
