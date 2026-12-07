@@ -218,7 +218,11 @@ async function drainOnce(identity: string) {
 
   const changes = await readQueuedChanges(identity);
   const pendingLanes = lanesOf(changes);
-  if (pendingLanes.length === 0) return;
+  if (pendingLanes.length === 0) {
+    // Another tab may have sent what this one still shows as waiting.
+    await refreshQueuedChanges();
+    return;
+  }
 
   // An ended session would send these as a guest; they wait for the same account to sign back in.
   const session = await bound.checkSession(identity);

@@ -14,12 +14,12 @@ interface ISessionLookupRequest {
   signal?: AbortSignal | null;
 }
 
-/** Only the session hook's lookups: they always pass a signal, which makes better-fetch ignore its own timeout. */
+/** Every session lookup carries a signal (better-fetch adds one), which makes it ignore its own timeout option. */
 function withSessionLookupTimeout<T extends ISessionLookupRequest>(request: T) {
   const path = String(request.url).split("?")[0];
   if (request.method !== "GET" || !path.endsWith("/get-session")) return;
 
-  // A direct getSession() call, as after a sign-in, keeps waiting: a timeout there would report a good login as failed.
+  // better-fetch gives every request a signal, so this only narrows the type.
   if (!request.signal) return;
 
   // Older Safari lacks these; there the lookup keeps waiting as before.

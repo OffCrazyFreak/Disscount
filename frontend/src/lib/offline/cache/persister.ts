@@ -96,6 +96,13 @@ function withoutTextPrices(client: PersistedClient): PersistedClient {
   return { ...client, clientState: { ...client.clientState, queries } };
 }
 
+// Their saved data still shows the retired writes as done, so it goes with them and refetches.
+const RETIRED_WRITE_ROOTS = new Set([
+  "shoppingLists",
+  "shoppingListItems",
+  "watchlist",
+]);
+
 /** Drops only the retired list writes, so a card saved offline before the upgrade is still sent. */
 function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
   if (client.buster !== LIST_QUEUE_BUSTER) return client;
@@ -103,11 +110,14 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
   const mutations = client.clientState.mutations.filter((mutation) =>
     isOfflineMutationKey(mutation.mutationKey),
   );
+  const queries = client.clientState.queries.filter(
+    (query) => !RETIRED_WRITE_ROOTS.has(String(query.queryKey[0])),
+  );
 
   return {
     ...client,
     buster: CACHE_BUSTER,
-    clientState: { ...client.clientState, mutations },
+    clientState: { mutations, queries },
   };
 }
 
