@@ -3,6 +3,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import {
   defaultShouldDehydrateQuery,
   dehydrate,
+  type Query,
   type QueryClient,
 } from "@tanstack/react-query";
 import type {
@@ -14,6 +15,7 @@ import { get, set, del, delMany, keys } from "idb-keyval";
 
 import {
   ANONYMOUS_IDENTITY,
+  getCacheIdentity,
   scopedCacheKey,
 } from "@/lib/offline/cache/cache-identity";
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
@@ -121,6 +123,15 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
   };
 }
 
+// A signed-out visitor's lists are shared ones, kept by the guest list store with its own limits instead.
+function isGuestList(query: Query): boolean {
+  return (
+    getCacheIdentity() === ANONYMOUS_IDENTITY &&
+    (query.queryKey[0] === "shoppingLists" ||
+      query.queryKey[0] === "shoppingListItems")
+  );
+}
+
 function toSavedClient(client: PersistedClient): MarkedClient {
   const resumable: MarkedClient = {
     ...withInFlightWritesPaused(client),
@@ -195,7 +206,9 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   buster: CACHE_BUSTER,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
-      defaultShouldDehydrateQuery(query) && shouldPersistQuery(query.queryKey),
+      defaultShouldDehydrateQuery(query) &&
+      !isGuestList(query) &&
+      shouldPersistQuery(query.queryKey),
     // Only allowlisted writes persist, so only they replay on reconnect.
     shouldDehydrateMutation: shouldPersistMutation,
   },

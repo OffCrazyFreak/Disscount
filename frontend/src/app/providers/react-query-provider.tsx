@@ -27,6 +27,7 @@ import {
 } from "@/lib/offline/list-queue/queue-sender";
 import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
+import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
   ANONYMOUS_IDENTITY,
@@ -118,6 +119,7 @@ export default function ReactQueryProviderWrapper({
       persistOptions={persistOptions}
       onSuccess={() => {
         void layerQueueOnCache(queryClient);
+        void seedGuestLists(queryClient);
         replayQueuedWrites(queryClient, tCards);
       }}
       onError={() => {
