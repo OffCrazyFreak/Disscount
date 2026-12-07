@@ -58,6 +58,9 @@ function matchesWidth(query: string) {
   return below ? window.innerWidth < Number(below[1]) * 16 : false;
 }
 
+// jsdom lays nothing out, so it has no scrollIntoView; a call left from a finished test would throw.
+Element.prototype.scrollIntoView ??= () => {};
+
 window.matchMedia ??= (query: string) =>
   ({
     matches: matchesWidth(query),

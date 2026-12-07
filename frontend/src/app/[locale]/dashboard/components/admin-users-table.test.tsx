@@ -54,7 +54,6 @@ describe("AdminUsersTable account type", () => {
   beforeEach(() => {
     Element.prototype.hasPointerCapture ??= () => false;
     Element.prototype.releasePointerCapture ??= () => {};
-    Element.prototype.scrollIntoView ??= () => {};
     vi.mocked(toast.error).mockClear();
     vi.mocked(toast.success).mockClear();
     server.use(servePhotoCounts());

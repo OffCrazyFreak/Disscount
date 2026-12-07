@@ -1,7 +1,6 @@
 import { ReactNode, useState } from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -13,12 +12,16 @@ import {
   IListedStore,
   toListedStore,
 } from "@/features/map/hooks/use-visible-stores";
-import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
 // Boundaries the suite cannot run: the session, the App Router, the camera and the WebGL map.
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({ isAuthenticated: false, isInitializing: false }),
+}));
+// A live session store outlives the file by a second and then touches a window that is gone.
+vi.mock("@/lib/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/client")>()),
+  useSession: () => ({ data: null, isPending: false }),
 }));
 vi.mock("@/components/scanner/camera-scanner", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
@@ -156,10 +159,6 @@ async function openSearch(user: ReturnType<typeof userEvent.setup>) {
 describe("MapLayout on desktop", () => {
   beforeEach(() => {
     vi.stubGlobal("innerWidth", 1440);
-    // The language switcher reads the session itself: a signed-out answer.
-    server.use(
-      http.get("*/api/auth/get-session", () => HttpResponse.json(null)),
-    );
   });
 
   it("closes the panel and shows a picked store at its pin, with focus on it", async () => {

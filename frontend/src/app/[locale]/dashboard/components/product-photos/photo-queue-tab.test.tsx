@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, useQueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import PhotoQueueTab from "@/app/[locale]/dashboard/components/product-photos/photo-queue-tab";
 import hr from "@/i18n/messages/hr";
@@ -99,11 +99,6 @@ function queueList() {
 }
 
 describe("PhotoQueueTab", () => {
-  // jsdom lacks the scrolling API the list calls to keep the selected row in view.
-  beforeEach(() => {
-    Element.prototype.scrollIntoView ??= () => {};
-  });
-
   it("loads the next page when the list is scrolled near its end", async () => {
     const queue = serveQueue(["1", "2", "3"]);
     renderTab();
