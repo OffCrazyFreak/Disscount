@@ -1,6 +1,6 @@
-import { fetchArchiveList } from "./archive/list.js";
 import type pg from "pg";
 
+import { fetchArchiveList } from "./archive/list.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
@@ -60,14 +60,13 @@ async function main() {
       });
 
       log.info("run finished", { outcome });
-
-      // A failed gap check must not mark a good import as failed.
+    } finally {
+      // Also after a failed run, which is when a day may just have been skipped; its own failure is only logged.
       if (outcome !== "busy") {
         await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
           log.warn("history gap check failed", { error: String(error) }),
         );
       }
-    } finally {
       await pool.end();
     }
 

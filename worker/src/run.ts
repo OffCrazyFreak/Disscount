@@ -38,29 +38,54 @@ async function findPending(deps: IRunDependencies, today: string) {
     today,
   );
 
-  return pendingVersions(
+  const pending = pendingVersions(
     archives,
     dates,
     await importedVersions(deps.pool, dates),
   );
+
+  return { pending, hasHistory: newest !== null };
 }
 
-async function assertStorageBelowLimit(store: IObjectStore) {
+// About three hours of 30-minute runs: a short outage upstream or a flaky download clears in that time.
+const HOLD_BACK_ATTEMPTS = 6;
+
+// Newer days import over an older one for good, so while the older one keeps failing they wait a few runs for it.
+async function earlierFailures(deps: IRunDependencies, date: string) {
+  const result = await deps.pool.query<{ attempts: string }>(
+    `SELECT count(*) AS attempts FROM prices.import_run, jsonb_array_elements_text(failures) AS failure
+     WHERE failure LIKE $1 || ' %'`,
+    [date],
+  );
+
+  return Number(result.rows[0]?.attempts ?? 0);
+}
+
+async function isStorageFull(store: IObjectStore) {
   const used = await store.totalBytes();
+  if (used < STORAGE_LIMIT_BYTES) return null;
 
-  if (used >= STORAGE_LIMIT_BYTES) {
-    throw new Error(
-      `price storage holds ${used} bytes, over its ${STORAGE_LIMIT_BYTES} byte limit`,
-    );
-  }
+  return `price storage holds ${used} bytes, over its ${STORAGE_LIMIT_BYTES} byte limit`;
 }
 
-// One broken version must not hold back the others, so each is tried and the failures are returned together.
-async function importAll(pending: ArchiveVersion[], deps: IRunDependencies) {
+// A broken version holds the newer ones back only for its first few attempts, then they import and it is skipped.
+// Before the first import there is no history to keep whole, so nothing waits.
+async function importAll(
+  pending: ArchiveVersion[],
+  hasHistory: boolean,
+  deps: IRunDependencies,
+) {
   const imported: ArchiveVersion[] = [];
   const failures: string[] = [];
 
-  for (const version of pending) {
+  for (const [index, version] of pending.entries()) {
+    // Checked per day, because a catch-up of several days can grow the bucket past the limit.
+    const full = await isStorageFull(deps.store);
+    if (full) {
+      failures.push(full);
+      break;
+    }
+
     try {
       log.info("importing archive version", {
         date: version.date,
@@ -82,6 +107,20 @@ async function importAll(pending: ArchiveVersion[], deps: IRunDependencies) {
         error: String(error),
       });
       failures.push(`${version.date} (${version.updated}): ${String(error)}`);
+
+      const hasNewerDay = pending
+        .slice(index + 1)
+        .some((later) => later.date > version.date);
+      if (
+        hasHistory &&
+        hasNewerDay &&
+        (await earlierFailures(deps, version.date)) < HOLD_BACK_ATTEMPTS
+      ) {
+        log.warn("holding newer days back for a failed day", {
+          date: version.date,
+        });
+        break;
+      }
     }
   }
 
@@ -94,16 +133,14 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   await removeAbandonedDirs(deps.workDir, startedAt);
 
-  const pending = await findPending(deps, today);
+  const { pending, hasHistory } = await findPending(deps, today);
 
   if (pending.length === 0) {
     log.info("no new archive version", { today });
     return "idle";
   }
 
-  await assertStorageBelowLimit(deps.store);
-
-  const { imported, failures } = await importAll(pending, deps);
+  const { imported, failures } = await importAll(pending, hasHistory, deps);
 
   await deps.pool.query(
     "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",
