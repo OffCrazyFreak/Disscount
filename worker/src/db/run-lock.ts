@@ -17,9 +17,10 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
     log.error("the run lock's connection dropped", { error: String(error) });
   }
 
-  function giveBack() {
+  // A connection whose lock state is unknown is closed, because a session advisory lock lives as long as it does.
+  function giveBack(isLockStateUnknown = false) {
     client.off("error", onError);
-    client.release();
+    client.release(isLockStateUnknown);
   }
 
   client.on("error", onError);
@@ -35,18 +36,21 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
       return null;
     }
   } catch (error) {
-    giveBack();
+    giveBack(true);
     throw error;
   }
 
   return {
     async release() {
+      let isUnlocked = false;
+
       try {
         await client.query("SELECT pg_advisory_unlock($1)", [
           PRICES_WRITE_LOCK,
         ]);
+        isUnlocked = true;
       } finally {
-        giveBack();
+        giveBack(!isUnlocked);
       }
     },
   };

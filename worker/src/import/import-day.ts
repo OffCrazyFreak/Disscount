@@ -11,9 +11,11 @@ import { applyDay, type IChainDay } from "./apply.js";
 import { syncChainCatalog } from "./catalog.js";
 import { loadChainDay } from "./day.js";
 import { advanceState, computeChanges } from "./diff.js";
-import { uploadDayHistory } from "./history.js";
+import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
 import { ensureStateMatches } from "./rebuild-state.js";
+import { holdRenumberedStores } from "./store-codes.js";
 import { openState } from "./state.js";
+import { markSuspectPrices } from "./suspect.js";
 
 export interface IImportDayInput {
   pool: pg.Pool;
@@ -34,6 +36,18 @@ async function loadChains(
 
   for (const { chain } of input.entry.chains) {
     if (!existsSync(join(input.csvDir, chain, "prices.csv"))) {
+      continue;
+    }
+
+    if (
+      (await holdRenumberedStores(
+        client,
+        duck,
+        input.csvDir,
+        chain,
+        input.entry.date,
+      )) === "held"
+    ) {
       continue;
     }
 
@@ -76,19 +90,34 @@ async function importWithState(
   await ensureStateMatches(client, duck, input.tmpDir);
 
   const { days, codes } = await loadChains(input, client, duck);
+
+  await markSuspectPrices(duck);
+
   const counts = await computeChanges(duck, input.entry.date);
 
   log.info("price changes", { date: input.entry.date, ...counts });
 
   // History first: a failed upload then fails the version before Postgres records it, so the next run retries it.
-  await uploadDayHistory(
-    duck,
-    input.store,
-    codes,
-    input.tmpDir,
-    input.entry.date,
-    `changes/v1/${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`,
-  );
+  if (codes.size > 0) {
+    const file = `${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`;
+
+    await defineChains(duck, codes);
+    await uploadDayHistory(
+      duck,
+      input.store,
+      input.tmpDir,
+      input.entry.date,
+      `changes/v1/${file}`,
+    );
+    await uploadDayRejects(
+      duck,
+      input.store,
+      input.tmpDir,
+      input.entry.date,
+      `rejects/v1/${file}`,
+    );
+  }
+
   await applyDay(client, duck, input.tmpDir, input.entry, days);
   await advanceState(duck, input.entry.date, versionId(input.entry));
 }

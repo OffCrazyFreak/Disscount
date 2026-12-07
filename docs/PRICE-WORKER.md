@@ -1,6 +1,6 @@
 # PingAI: Price worker
 
-The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The backend reads the `prices` schema for the product page, a search by barcode, the location price ranges, the watchlist and list lookups; text search, price history, chains and stores still read the hosted cijene.dev API (section 9).
+The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2; step 3 (this state) hides implausible prices, records every row it leaves out, and holds a chain whose store codes change overnight. The backend reads the `prices` schema for the product page, a search by barcode, the location price ranges, the watchlist and list lookups; text search, price history, chains and stores still read the hosted cijene.dev API (section 9).
 
 ## 1. How it works
 
@@ -14,7 +14,7 @@ flowchart LR
     New -->|no| Download[download ZIP, resume on drops, unzip to /work]
     Download --> Catalog[upsert chains, stores, products in Postgres]
     Catalog --> Diff[DuckDB: the day's rows against the last known prices]
-    Diff --> R2[(R2: the day's changes as Parquet)]
+    Diff --> R2[(R2: the day's changes and rejected rows as Parquet)]
     R2 --> Apply[Postgres: one transaction for the whole day]
     Apply --> State[advance the disk copy of last known prices]
 ```
@@ -26,8 +26,8 @@ One run:
 3. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
 4. For each new version, oldest date first:
    1. Downloads the ZIP into a new folder `/work/<date>-<random>/`, checks its size against the list and that the list still names the same version, unzips it and counts each chain file's rows.
-   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key and the name, brand, category, unit and quantity it was first seen with, as cijene.dev's import does; an empty one is filled from a later file) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
-   3. Compares the day with the last known prices (section 2) and uploads the changes to R2.
+   2. Per chain: holds the chain for the day if its store codes look renumbered (section 2, Store codes that change overnight), adds new stores and products to Postgres (a chain's own product code keeps the product key and the name, brand, category, unit and quantity it was first seen with, as cijene.dev's import does; an empty one is filled from a later file) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
+   3. Marks suspect prices across all chains (section 2, Suspect prices), compares the day with the last known prices (section 2) and uploads the changes and the rejected rows to R2.
    4. Writes the day to Postgres in one transaction: current prices, the change log, which chain files arrived (`prices.chain_day`) and the ledger row. Readers see either the old day or the new day, never half of it.
    5. Moves the disk copy of last known prices forward and deletes the folder.
 5. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
@@ -38,19 +38,40 @@ A version that fails is logged and skipped, the others are still imported, and t
 
 The worker keeps the last known value of every store price in a DuckDB file on its volume (`/work/state/prices.duckdb`), because Postgres keeps only what the app reads. Each version is compared with that copy, and only changed rows go to Postgres: about 0.6M to 0.8M of about 38M rows on a median day (price platform plan).
 
-| Kind        | When                                                                                | Postgres                               | Change log (`prices.price_change`)                  |
-| ----------- | ----------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------- |
-| `new`       | a store and product the copy does not have                                          | inserted, `changed_on` = the data date | logged, unless the chain is seen for the first time |
-| `price`     | the price or the special price differs                                              | updated, `changed_on` = the data date  | logged with the old and the new price               |
-| `available` | only the availability flag differs                                                  | updated, `changed_on` kept             | not logged                                          |
-| `detail`    | only the unit price, 30-day low, anchor price or its date, or the sale name differs | nothing (Postgres keeps none of these) | not logged; in the R2 history                       |
-| `removed`   | missing for 7 days from a chain whose file is otherwise present                     | deleted                                | logged with an empty new price                      |
+| Kind        | When                                                                                | Postgres                               | Change log (`prices.price_change`)                     |
+| ----------- | ----------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------ |
+| `new`       | a store and product the copy does not have                                          | inserted, `changed_on` = the data date | logged, unless the chain is seen for the first time    |
+| `price`     | the price or the special price differs                                              | updated, `changed_on` = the data date  | logged with the old and the new price                  |
+| `available` | only the availability flag differs                                                  | updated, `changed_on` kept             | not logged                                             |
+| `detail`    | only the unit price, 30-day low, anchor price or its date, or the sale name differs | nothing (Postgres keeps none of these) | not logged; in the R2 history                          |
+| `removed`   | missing for 7 days from a chain whose file is otherwise present                     | deleted                                | logged with an empty new price                         |
+| `hidden`    | a shown price turns suspect                                                         | deleted                                | not logged                                             |
+| `shown`     | a suspect price turns plausible                                                     | inserted, `changed_on` = the data date | logged against the last price users saw, if it differs |
+| `dropped`   | a suspect price missing for 7 days                                                  | nothing (it was never there)           | not logged                                             |
 
-- A chain missing from an archive is not compared at all, so its prices stay. A chain whose file has under half of its previous rows is partial: nothing of it is removed that day.
+- A chain missing from an archive is not compared at all, so its prices stay. A chain whose file has under half of its previous rows, or under 60% of its previous stores, is partial: nothing of it is removed that day. The store count catches Lidl's Sunday files, which on 2026-11-29 and 2026-12-06 kept 52% and 55% of the rows but 44 to 63 of 116 stores.
 - `available` follows the chain's own flag (`1` or `0`, required by NN 101/2026); empty means the chain does not publish one. cijene.dev's API leaves out prices flagged unavailable unless asked, so readers must too. On 2026-12-06, 8.8M of 45.9M rows were flagged unavailable, most of them Plodine, Bipa, Trgovina Krk and Gavranović.
 - Two versions of the same day: the change log keeps the day's first old price and its newest new one.
 - After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once. The rebuild also dates every row as last seen on its chain's newest imported day, so a price already missing for some days gets its 7 days again.
 - A version older than the newest imported day is skipped: diffed against newer prices, it would overwrite them.
+
+### Suspect prices
+
+Some published prices are placeholders or mistakes: on 2026-12-07 Trgocentar listed 825 store prices at 0.09 EUR (a fabric softener normally 1.59), Roto 380 at 0.10 EUR, and Roto and Branka priced items at 0 that cost 2 to 3 EUR in their other stores. A price shown to users is the lower of the price and the special price, and it is suspect when it is (`worker/src/import/suspect.ts`):
+
+- 0 (`zero_price`);
+- under a tenth of the chain's own anchor price, when that is at least 1 EUR (`anchor_ratio`);
+- under a third of the median for the same chain product across at least 3 of the chain's stores, or of the median of the chain medians when at least 3 different chains sell the same product key (`median_ratio`). Medians use available prices above 0.
+
+A suspect price is kept out of Postgres, so the app never shows it, counts it as cheapest or alerts on it; the disk copy keeps it, so it is shown again as soon as the chain publishes a plausible one, and the change log then compares it with the last price users saw. The owner chose this on 2026-12-07 ("Hide, also note all such errors ...") and the rules ("Median and anchor"). Left out on purpose, after measuring the 2026-12-07 archive: a 5-cent floor (45,704 store prices of 1 to 4 cents, almost all real bags, gloves and shop supplies), a cap of 5,000 EUR (Metro's fridges and Roto's champagne are real) and a ten-times-above rule (it fires on cases sold as one unit). Studenac's 9,514 store prices at a flat 0.50 against anchors of 5 EUR or more are hidden by the anchor rule; whether they are a real clearance is unknown. Real deep markdowns of near-expiry food in one store can be hidden too, which is the accepted cost.
+
+Every row the day leaves out goes to `rejects/v1/<date>/<updated>.parquet` in R2 with its chain, store code, product code, reason, price, special price, anchor price and the median it was held against. The reasons besides the three above are `duplicate_conflict` (a second row for the same store and product that disagrees with the kept first row; identical duplicates are not listed), `no_price` and `unknown_code` (a product or store the catalog has no row for). The file is the record of each chain's publishing errors that an idea on board 8 would show to DZS and the State Inspectorate.
+
+### Store codes that change overnight
+
+On 2026-11-28 Trgovina Krk replaced its 14 address-name store codes (`dubasljanska_80_malinska`) with numbers, and on 2026-11-18 Vrutak did the same for one day and went back. No chain renumbered its product codes in the 60 days checked (2026-10-08 to 2026-12-07). Taken at face value, every store would show up twice for a week, until the old ones are delisted.
+
+So when under half of a chain's stores from its last imported day appear and most of the day's store codes are new (`worker/src/import/store-codes.ts`), the chain is held: it is left out of that day, as if its file were missing, and its codes are remembered in the disk copy. If a later day brings mostly the same new codes, each old store takes its new code when exactly one old and one new store share an address and city (accents, case and punctuation ignored), so its prices and history carry on under the same store id, and the links are logged. An old store with no match is delisted after 7 days as usual. If the old codes come back instead, the hold is dropped, and a hold whose codes keep changing ends after a week, after which the chain imports as published. Only codes the chain never used count as new, so two partial files with different known stores are not held. A held chain's rows are not listed in the rejects file; the hold and each link are logged. The owner chose this on 2026-12-07 ("Hold, then map").
 
 ### Barcodes from before the first import
 
@@ -153,11 +174,11 @@ The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`. All fo
 - **A dropped download resumes only with the ETag**, and a complete file is not asked for again once its ETag is known, because asking for the rest of it answers 416.
 - **A first archive can come before 11:00.** On 2026-12-06 the first version appeared at 10:13 with 26 of 31 chains, and Lidl had prices for 63 stores against 116 the day before. The partial-file rule keeps such a version from delisting anything.
 
-The tests cover the version rule, Zagreb dates, the settings, a resumed download, the product keys against the shared cases, and whole imports into a real Postgres: a first day, only changes the next day, delisting after 7 days and not from a partial file, a rebuild after the disk copy is lost, a failed version next to a good one, a republished archive, a run skipped behind the lock, and the barcode replay (a relinked code that keeps its link through the next import, a code only history knows, a key too long to use, and a resumed replay that changes nothing). They do not talk to R2 itself.
+The tests cover the version rule, Zagreb dates, the settings, a resumed download, the product keys against the shared cases, and whole imports into a real Postgres: a first day, only changes the next day, delisting after 7 days and not from a partial file (by rows or by stores), suspect prices hidden and listed as rejected and shown again once plausible, a price far under the median of other chains, a price shown again logged against the last one users saw, one chain's several codes for a barcode not counted as several chains, a chain with replaced store codes held and then linked by address, partial files with known stores not held, a one-day code change dropped, a rebuild after the disk copy is lost, a failed version next to a good one, a republished archive, a run skipped behind the lock, and the barcode replay (a relinked code that keeps its link through the next import, a code only history knows, a key too long to use, and a resumed replay that changes nothing). They do not talk to R2 itself.
 
 ## 9. Future improvements & TODOs
 
 - The backend's `/v1/offers` and `/v1/products/{key}` read the `prices` schema for the product page, the location price ranges, the watchlist and list lookups ([PRODUCTS.md](PRODUCTS.md)); text search, price history, chains and stores still read the hosted API until their steps (a typed barcode is looked up like a product page). Before the switch its answers matched the hosted API: on 2026-12-07, after the barcode replay on dev, 31,162 of 31,165 store prices for 150 barcodes sold by at least 3 chains matched `/v1/prices` exactly, with no price differences; 3 rows (2 Boso stores, 1 NTL store) were only ours. Before the replay, 60 barcodes matched 16,905 of 17,631 store prices, and the rest differed only by barcode links, the 3 Spar price differences included (a replaced Spar product still listed under the same barcode, senko/cijene-api#119).
-- Rows rejected as duplicates or implausible, and store and product lists when they change, are not written to R2 yet (plan, step 3).
+- Store and product lists are not written to R2 when they change yet.
 - Merge each month's daily Parquet files into one file.
 - Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)).

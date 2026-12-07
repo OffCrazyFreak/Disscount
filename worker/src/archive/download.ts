@@ -58,7 +58,8 @@ async function attempt(
   });
 
   if (response.status !== 200 && response.status !== 206) {
-    await rm(path, { force: true });
+    // Only 416 says the partial file no longer fits the archive; a 429 or 5xx keeps it for the next resume.
+    if (response.status === 416) await rm(path, { force: true });
     throw new Error(`archive download answered ${response.status}`);
   }
 

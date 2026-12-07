@@ -15,9 +15,11 @@ let server: Server;
 let url: string;
 let dir: string;
 let requests: (string | undefined)[];
+let busyAnswers: number;
 
 beforeEach(async () => {
   requests = [];
+  busyAnswers = 0;
   dir = await mkdtemp(join(tmpdir(), "worker-download-"));
   server = createServer((request, response) => {
     const range = request.headers.range;
@@ -28,6 +30,12 @@ beforeEach(async () => {
       response.writeHead(200, { "content-length": body.length, etag: '"v1"' });
       response.write(body.subarray(0, 4000));
       setTimeout(() => response.destroy(), 20);
+      return;
+    }
+
+    if (busyAnswers > 0) {
+      busyAnswers -= 1;
+      response.writeHead(503).end();
       return;
     }
 
@@ -79,5 +87,23 @@ describe("downloadArchive", () => {
       "the list says",
     );
     expect(requests).toEqual([undefined, "bytes=4000-"]);
+  });
+
+  it("keeps the downloaded part when the server is busy for a moment", async () => {
+    const path = join(dir, "a.zip");
+    busyAnswers = 1;
+
+    await downloadArchive(
+      {
+        date: "2026-12-06",
+        url,
+        size: body.length,
+        updated: "2026-12-06T11:07:00+01:00",
+      },
+      path,
+    );
+
+    expect(await readFile(path)).toEqual(body);
+    expect(requests).toEqual([undefined, "bytes=4000-", "bytes=4000-"]);
   });
 });
