@@ -54,7 +54,9 @@ export default function SignOutUnsentDialog() {
         // Photos after their card saves, or an upload for a card the server has not seen is dropped.
         queryClient
           .resumePausedMutations()
-          .then(() => replayCardPhotoOutbox(queryClient, tCards)),
+          .then(() => replayCardPhotoOutbox(queryClient, tCards))
+          // The recount below decides; a photo store that fails must not leave the dialog stuck.
+          .catch(() => undefined),
       ]);
       // Refused changes cannot be saved, so they too wait for the person to choose discarding.
       if ((await countUnsentChanges(queryClient)) > 0) {

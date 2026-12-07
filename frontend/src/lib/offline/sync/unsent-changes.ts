@@ -20,9 +20,9 @@ export function countWaitingCardWrites(queryClient: QueryClient): number {
 export async function countUnsentChanges(
   queryClient: QueryClient,
 ): Promise<number> {
-  // Read from disk, so a queue not loaded yet or filled by another tab is not taken for empty.
-  await refreshQueuedChanges();
   const photos = await countQueuedCardPhotos();
+  // Read from disk last, so a queue not loaded yet or filled by another tab meanwhile is not taken for empty.
+  await refreshQueuedChanges();
 
   return (
     getQueuedChanges().length + countWaitingCardWrites(queryClient) + photos
