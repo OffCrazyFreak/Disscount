@@ -1,7 +1,11 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { tryRunLock } from "./db/run-lock.js";
-import { importedVersions, pendingVersions } from "./ledger.js";
+import {
+  importedVersions,
+  latestImportedVersion,
+  pendingVersions,
+} from "./ledger.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
@@ -11,12 +15,31 @@ export type IRunDependencies = IImportDependencies;
 
 export type RunOutcome = "idle" | "imported" | "busy";
 
-// Yesterday too, so the 09:00 run still picks up a version published after the last evening run.
+// From the newest imported day on, so a worker that was down for days imports every day it missed, oldest first.
+// The first import takes yesterday too, so the 09:00 run still picks up a version published after the evening.
+function watchedDates(
+  archives: ArchiveVersion[],
+  newestImported: string | undefined,
+  today: string,
+) {
+  if (!newestImported) return [previousDate(today), today];
+
+  return [...new Set(archives.map((archive) => archive.date))].filter(
+    (date) => date >= newestImported && date <= today,
+  );
+}
+
 async function findPending(deps: IRunDependencies, today: string) {
-  const dates = [previousDate(today), today];
+  const archives = await deps.fetchArchiveList();
+  const newest = await latestImportedVersion(deps.pool);
+  const dates = watchedDates(
+    archives,
+    newest?.slice(0, newest.indexOf("|")),
+    today,
+  );
 
   return pendingVersions(
-    await deps.fetchArchiveList(),
+    archives,
     dates,
     await importedVersions(deps.pool, dates),
   );

@@ -1,7 +1,10 @@
 import { fetchArchiveList } from "./archive/list.js";
+import type pg from "pg";
+
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
+import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { runOnce } from "./run.js";
 import { createR2Store } from "./storage/r2.js";
@@ -9,10 +12,27 @@ import { createR2Store } from "./storage/r2.js";
 // The prices-work volume in docker-compose.images.yml.
 const WORK_DIR = "/work";
 
-async function ping(pingKey: string | undefined, outcome: "success" | "fail") {
+const HISTORY_CHECK = "pingai-prices-history";
+
+async function ping(
+  pingKey: string | undefined,
+  outcome: "success" | "fail",
+  check?: string,
+) {
   if (pingKey) {
-    await pingHealthcheck(pingKey, outcome);
+    await pingHealthcheck(pingKey, outcome, check);
   }
+}
+
+// Its own check, so a day skipped for good stays red until it is imported, while the run itself reports green.
+async function reportHistoryGaps(pool: pg.Pool, pingKey: string | undefined) {
+  const gaps = historyGaps(await fetchArchiveList(), await importedDates(pool));
+
+  if (gaps.length > 0) {
+    log.warn("price history is missing days", { gaps });
+  }
+
+  await ping(pingKey, gaps.length > 0 ? "fail" : "success", HISTORY_CHECK);
 }
 
 async function main() {
@@ -40,6 +60,13 @@ async function main() {
       });
 
       log.info("run finished", { outcome });
+
+      // A failed gap check must not mark a good import as failed.
+      if (outcome !== "busy") {
+        await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
+          log.warn("history gap check failed", { error: String(error) }),
+        );
+      }
     } finally {
       await pool.end();
     }

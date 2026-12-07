@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pendingVersions, versionId } from "./ledger.js";
+import { historyGaps, pendingVersions, versionId } from "./ledger.js";
 
 const version = (date: string, updated: string) => ({
   date,
@@ -59,5 +59,23 @@ describe("versionId", () => {
     expect(versionId(version("2026-12-05", "2026-12-05T15:07:10+01:00"))).toBe(
       versionId(version("2026-12-05", "2026-12-05T14:07:10Z")),
     );
+  });
+});
+
+describe("historyGaps", () => {
+  const listed = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map(
+    (date) => version(date, `${date}T11:07:00+01:00`),
+  );
+
+  it("names the days published between the first and newest imported day that never imported", () => {
+    expect(historyGaps(listed, ["2026-12-01", "2026-12-04"])).toEqual([
+      "2026-12-02",
+      "2026-12-03",
+    ]);
+  });
+
+  it("counts no day before the first import or after the newest as missing", () => {
+    expect(historyGaps(listed, ["2026-12-02", "2026-12-03"])).toEqual([]);
+    expect(historyGaps(listed, [])).toEqual([]);
   });
 });

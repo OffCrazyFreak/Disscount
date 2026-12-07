@@ -524,4 +524,28 @@ describe("runOnce", () => {
 
     expect(await readdir(workDir)).toEqual(["2026-12-06-busy"]);
   });
+
+  it("imports every day it missed while it was down, oldest first", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+
+    const missed = ["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"];
+    expect(
+      await runOnce(
+        deps(
+          "2026-12-05",
+          missed.map((date) => version(date)),
+          zip,
+        ),
+      ),
+    ).toBe("imported");
+
+    const result = await pool.query<{ data_date: string }>(
+      "SELECT to_char(data_date, 'YYYY-MM-DD') AS data_date FROM prices.archive_version ORDER BY imported_at",
+    );
+    expect(result.rows.map((row) => row.data_date)).toEqual([
+      "2026-12-01",
+      ...missed,
+    ]);
+  }, 30_000);
 });
