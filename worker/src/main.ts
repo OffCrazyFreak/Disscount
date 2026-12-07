@@ -28,9 +28,10 @@ async function main() {
     }
 
     const pool = createPool();
+    let outcome;
 
     try {
-      const outcome = await runOnce({
+      outcome = await runOnce({
         store: createR2Store(config.storage),
         pool,
         workDir: WORK_DIR,
@@ -43,7 +44,10 @@ async function main() {
       await pool.end();
     }
 
-    await ping(pingKey, "success");
+    // No ping while a replay holds the lock: if it never ends, healthchecks.io alerts on the missing pings.
+    if (outcome !== "busy") {
+      await ping(pingKey, "success");
+    }
   } catch (error) {
     log.error("run failed", { error: String(error) });
     await ping(pingKey, "fail");

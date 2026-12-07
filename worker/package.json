@@ -7,6 +7,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
+    "seed:first-barcodes": "node dist/seed-first-barcodes.js",
     "test": "vitest run",
     "check": "tsc --noEmit && prettier --check . && fallow dead-code --unused-exports --unused-types --unused-files --quiet && vitest run"
   },

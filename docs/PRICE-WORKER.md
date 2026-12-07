@@ -21,15 +21,16 @@ flowchart LR
 
 One run:
 
-1. Reads the archive list and keeps the versions of today and yesterday (Europe/Zagreb days) that `prices.archive_version` does not have. Yesterday is included so the first morning run still picks up a version published after the last evening run.
-2. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
-3. For each new version, oldest date first:
+1. Takes a Postgres advisory lock that every writer of the `prices` schema shares (`worker/src/db/run-lock.ts`). While the barcode replay (section 2, Barcodes from before the first import) or another run holds it, the run logs that it is busy, sends no healthcheck ping and exits.
+2. Reads the archive list and keeps the versions of today and yesterday (Europe/Zagreb days) that `prices.archive_version` does not have. Yesterday is included so the first morning run still picks up a version published after the last evening run.
+3. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
+4. For each new version, oldest date first:
    1. Downloads the ZIP into a new folder `/work/<date>-<random>/`, checks its size against the list and that the list still names the same version, unzips it and counts each chain file's rows.
    2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key it was first seen with, as cijene.dev's import does) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
    3. Compares the day with the last known prices (section 2) and uploads the changes to R2.
    4. Writes the day to Postgres in one transaction: current prices, the change log, which chain files arrived (`prices.chain_day`) and the ledger row. Readers see either the old day or the new day, never half of it.
    5. Moves the disk copy of last known prices forward and deletes the folder.
-4. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
+5. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
 
 A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again. Ids added for a version that failed are harmless; nothing else of it is kept.
 
@@ -50,6 +51,18 @@ The worker keeps the last known value of every store price in a DuckDB file on i
 - Two versions of the same day: the change log keeps the day's first old price and its newest new one.
 - After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once. The rebuild also dates every row as last seen on its chain's newest imported day, so a price already missing for some days gets its 7 days again.
 - A version older than the newest imported day is skipped: diffed against newer prices, it would overwrite them.
+
+### Barcodes from before the first import
+
+cijene.dev's database links each chain product code to the first barcode it ever saw and never changes that link ([`service/db/import.py`, lines 129 to 134](https://github.com/senko/cijene-api/blob/4796994343c1ab6dc45bda9d288d1dc16836e983/service/db/import.py#L129-L134); [senko/cijene-api#119](https://github.com/senko/cijene-api/issues/119) measures it). The app's product pages, watchlists and lists use those links, so our import keeps the same rule. A database that starts importing today would link every code to today's barcode, which differs where a chain changed barcodes: on 2026-12-07 that was Kaufland's Sensodyne Repair & Protect (5054563103789 until February 2026), Nivea gel at Konzum, Kaufland and Plodine (42246534 until mid 2026) and 8,830 Roto products, whose file has had no barcodes since 2026-11-19.
+
+`node dist/seed-first-barcodes.js` fixes that once per environment. It reads only each chain's `products.csv` from every archive older than the first imported day (HTTP range requests on the public ZIPs, `worker/src/archive/remote-zip.ts`), keeps each code's first row in `/work/replay/replay.duckdb`, and then in one Postgres transaction relinks known chain products, adds codes only history knows, moves first-seen dates back and deletes product keys nothing uses any more. Prices hang off chain product ids, which do not change, so they follow the new links at once. The owner chose this on 2026-12-07 ("Match hosted now, but note the issue"); the stale links it keeps are #803 (a product shows at fewer stores after a chain changes its barcode).
+
+- Measured on 2026-12-07 from a home connection: the 570 archives from 2025-05-15 to 2026-12-05 took about 25 minutes and gave 1,037,771 chain product codes of 35 chains in a 170 MB file; the process stayed near 340 MB in samples (no exact peak).
+- It waits for the run lock, so a scheduled run in progress finishes first, and runs during the replay skip.
+- A stopped replay resumes at the first day it has not finished; `/work/replay` is deleted after a successful apply.
+- On a new environment run it before the first import: with no imported day it replays every archive before today, and the R2 history then carries the replayed keys from its first file. On dev it ran after two imported days, so the `product_key` column of the history files of 2026-12-06 and 2026-12-07 holds the earlier links; the chain and product code columns in them are right.
+- Run it again after a restore, because the restored database starts empty.
 
 ## 3. Where the data lives
 
@@ -81,13 +94,14 @@ The first import of a chain writes all its rows, which makes the first file a fu
 
 ## 4. Automatic vs manual
 
-| What                              | Automatic                                                                                                     | Manual                                                                                                                                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checking for new archive versions | every 30 minutes from 09:00 to 23:30 Zagreb time                                                              | `docker compose -f docker-compose.images.yml --profile prices run --rm worker node dist/main.js` from the environment's compose folder runs one at once                                        |
-| The `prices` schema               | Flyway makes it on the deploy that brings it                                                                  | run `db/database-roles.sql` once afterwards with `WORKER_PASSWORD`, then set `WORKER_DB_USERNAME=disscount_worker` and `WORKER_DB_PASSWORD` in Dokploy; blank falls back to the database owner |
-| Turning it on                     |                                                                                                               | a token scoped to the environment's bucket (`pingai-prices` or `pingai-prices-dev`), the four `PRICES_R2_*` variables, and `prices` in `COMPOSE_PROFILES`                                      |
-| Cleaning up                       | each import deletes its own folder, also when it fails; a run first deletes import folders older than 6 hours | none; the disk copy in `/work/state` is never cleaned up                                                                                                                                       |
-| Alerting                          | healthchecks.io gets a success or fail ping per run (check `pingai-prices-worker`, made on its first ping)    | set the check's schedule in healthchecks.io to match the cron, so a run that never happens alerts too                                                                                          |
+| What                                  | Automatic                                                                                                     | Manual                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Checking for new archive versions     | every 30 minutes from 09:00 to 23:30 Zagreb time                                                              | `docker compose -f docker-compose.images.yml --profile prices run --rm worker node dist/main.js` from the environment's compose folder runs one at once                                            |
+| The `prices` schema                   | Flyway makes it on the deploy that brings it                                                                  | run `db/database-roles.sql` once afterwards with `WORKER_PASSWORD`, then set `WORKER_DB_USERNAME=disscount_worker` and `WORKER_DB_PASSWORD` in Dokploy; blank falls back to the database owner     |
+| Barcodes from before the first import |                                                                                                               | once per environment, before its first import: `docker compose -f docker-compose.images.yml --profile prices run --rm worker node dist/seed-first-barcodes.js` from the compose folder (section 2) |
+| Turning it on                         |                                                                                                               | a token scoped to the environment's bucket (`pingai-prices` or `pingai-prices-dev`), the four `PRICES_R2_*` variables, and `prices` in `COMPOSE_PROFILES`                                          |
+| Cleaning up                           | each import deletes its own folder, also when it fails; a run first deletes import folders older than 6 hours | none; the disk copy in `/work/state` is never cleaned up                                                                                                                                           |
+| Alerting                              | healthchecks.io gets a success or fail ping per run (check `pingai-prices-worker`, made on its first ping)    | set the check's schedule in healthchecks.io to match the cron, so a run that never happens alerts too                                                                                              |
 
 ## 5. Key files
 
@@ -95,6 +109,7 @@ The first import of a chain writes all its rows, which makes the first file a fu
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `worker/`                                                        | a standalone pnpm project next to `frontend/` and `backend/`, with its own lockfile, Dockerfile and `pnpm check`                                                                                     |
 | `worker/src/import/`                                             | the import of one version: catalog, day, diff, history, apply, the disk copy and its rebuild                                                                                                         |
+| `worker/src/seed/`, `worker/src/seed-first-barcodes.ts`          | the one-off replay of older archives' barcodes (section 2)                                                                                                                                           |
 | `worker/src/import/product-key.ts`                               | the product key rules, checked against `contracts/barcode-vectors.json` like the backend and the frontend                                                                                            |
 | `contracts/barcode-vectors.json`                                 | the shared barcode cases that `CanonicalBarcode`, `canonicalProductId` and `productKey` all pass                                                                                                     |
 | `backend/src/main/resources/db/migration/V15__prices_schema.sql` | the schema; the worker's tests run this same file in their Postgres                                                                                                                                  |
@@ -131,17 +146,17 @@ The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`. All fo
   - The worker container peaked at 970 MiB, which is why its limit is 1536m; Postgres stayed under 100 MiB.
   - Postgres then held 46.0M current prices in 3.8 GB (4.1 GB for the database) and 718k logged changes; the disk copy in `/work/state` was 1.8 GB, next to about 2 GB per import folder at its peak.
   - The backups dump the `prices` tables without their rows (`--exclude-table-data='prices.*'` in `backup-job` and the pre-deploy dump), because the worker refills them from the archives and a 4 GB dump would not fit the hourly schedule ([BACKUPS.md](BACKUPS.md)).
-  - After a restore the schema is empty, so the next run imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
+  - After a restore the schema is empty, so run the barcode replay (section 2, Barcodes from before the first import) first; the next run then imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
   - A restore also gives stores and products new ids. Nothing outside Postgres stores those ids yet: the R2 history names them by chain code and product key. Before anything does (offline packs, saved lists), the catalog tables must be dumped with their rows.
 - **One file had a price of 29,625,000.00 euros** on 2026-12-06, too large for an integer of cents; such a value becomes empty and its row is left out, instead of failing the whole day.
 - **A dropped download resumes only with the ETag**, and a complete file is not asked for again once its ETag is known, because asking for the rest of it answers 416.
 - **A first archive can come before 11:00.** On 2026-12-06 the first version appeared at 10:13 with 26 of 31 chains, and Lidl had prices for 63 stores against 116 the day before. The partial-file rule keeps such a version from delisting anything.
 
-The tests cover the version rule, Zagreb dates, the settings, a resumed download, the product keys against the shared cases, and whole imports into a real Postgres: a first day, only changes the next day, delisting after 7 days and not from a partial file, a rebuild after the disk copy is lost, a failed version next to a good one, and a republished archive. They do not talk to R2 itself.
+The tests cover the version rule, Zagreb dates, the settings, a resumed download, the product keys against the shared cases, and whole imports into a real Postgres: a first day, only changes the next day, delisting after 7 days and not from a partial file, a rebuild after the disk copy is lost, a failed version next to a good one, a republished archive, a run skipped behind the lock, and the barcode replay (a relinked code that keeps its link through the next import, a code only history knows, a key too long to use, and a resumed replay that changes nothing). They do not talk to R2 itself.
 
 ## 9. Future improvements & TODOs
 
-- Compare the `prices` schema's current prices with the hosted API's answers product by product, then switch the app's current-price reads (plan, step 2).
+- Switch the app's current-price reads to the `prices` schema (plan, step 2). On 2026-12-07, for 60 barcodes sold by at least 3 chains, 16,905 of 17,631 store prices matched the hosted API exactly and 3 regular prices differed (Spar); the rest differed only by the barcode links that section 3.1 replays.
 - Rows rejected as duplicates or implausible, and store and product lists when they change, are not written to R2 yet (plan, step 3).
 - Merge each month's daily Parquet files into one file.
 - Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)).

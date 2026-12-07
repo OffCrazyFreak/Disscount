@@ -1,5 +1,6 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { tryRunLock } from "./db/run-lock.js";
 import { importedVersions, pendingVersions } from "./ledger.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
@@ -8,7 +9,7 @@ import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
 export type IRunDependencies = IImportDependencies;
 
-export type RunOutcome = "idle" | "imported";
+export type RunOutcome = "idle" | "imported" | "busy";
 
 // Yesterday too, so the 09:00 run still picks up a version published after the last evening run.
 async function findPending(deps: IRunDependencies, today: string) {
@@ -64,7 +65,7 @@ async function importAll(pending: ArchiveVersion[], deps: IRunDependencies) {
   return { imported, failures };
 }
 
-export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
+async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
 
@@ -98,4 +99,19 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   }
 
   return "imported";
+}
+
+export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
+  const lock = await tryRunLock(deps.pool);
+
+  if (!lock) {
+    log.info("another import or replay is writing prices, skipping this run");
+    return "busy";
+  }
+
+  try {
+    return await importPending(deps);
+  } finally {
+    await lock.release();
+  }
 }
