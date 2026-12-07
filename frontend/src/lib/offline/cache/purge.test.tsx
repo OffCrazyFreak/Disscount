@@ -51,6 +51,7 @@ describe("purgeOfflineCache", () => {
         "static-image-assets",
         "zxing-wasm",
         "map-tiles",
+        "map-tiles-v2",
         "map-style",
         "map-assets",
       ],
@@ -65,6 +66,7 @@ describe("purgeOfflineCache", () => {
     expect(deleted.sort()).toEqual([
       "cijene-api",
       "cross-origin",
+      "map-tiles",
       "next-data",
       "others",
       "pages",
