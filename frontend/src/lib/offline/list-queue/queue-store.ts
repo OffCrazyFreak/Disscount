@@ -118,7 +118,13 @@ export async function updateQueuedChange(
 
   // A failed disk update keeps the new state beside the disk, or a refused change would be sent again.
   await durably(
-    () => updateIfPresent<IQueuedChange>(id, queueStore(), updater),
+    async () => {
+      await updateIfPresent<IQueuedChange>(id, queueStore(), (entry) => {
+        const earlier = pendingUpdates.get(id);
+        return updater(earlier ? earlier(entry) : entry);
+      });
+      pendingUpdates.delete(id);
+    },
     () => {
       if (inMemory || !hasIndexedDb()) return;
       const earlier = pendingUpdates.get(id);
@@ -143,7 +149,10 @@ async function deleteFromDisk(ids: string[]) {
 
 export async function deleteQueueForIdentity(identity: string) {
   const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
-  for (const id of ids) memoryOnly.delete(id);
+  for (const id of ids) {
+    memoryOnly.delete(id);
+    pendingUpdates.delete(id);
+  }
   await deleteFromDisk(ids);
 }
 
@@ -180,7 +189,10 @@ export async function deleteQueueExceptFor(identity: string) {
     .map((entry) => entry.id);
   if (ids.length === 0 && deletedIds.size === 0) return;
 
-  for (const id of ids) memoryOnly.delete(id);
+  for (const id of ids) {
+    memoryOnly.delete(id);
+    pendingUpdates.delete(id);
+  }
   await deleteFromDisk(ids);
 }
 
