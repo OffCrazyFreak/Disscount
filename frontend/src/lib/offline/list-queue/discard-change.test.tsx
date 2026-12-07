@@ -238,6 +238,29 @@ describe("discarding at the edges", () => {
     expect(getQueuedChanges()).toEqual([]);
   });
 
+  it("drops an item added to a list whose writes both still wait, when the list is discarded", async () => {
+    let finishPurge = () => {};
+    trackPurge(new Promise<void>((resolve) => (finishPurge = resolve)));
+    const queryClient = newClient();
+    const changes = listChanges(queryClient);
+    const listCreated = changes.createList({ title: "Novi" });
+    await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
+    const [create] = getQueuedChanges();
+    const listId = "listId" in create.change ? create.change.listId : "";
+    const itemAdded = changes.addItem(listId, {
+      name: "Mlijeko",
+      amount: 1,
+      isChecked: false,
+    });
+    await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(2));
+
+    await discardQueuedChange(queryClient, create);
+    finishPurge();
+    await Promise.allSettled([listCreated, itemAdded]);
+
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
   it("still sends a change when the discard check cannot read the disk", async () => {
     await listChanges(newClient()).updateList(LIST_ID, { title: "Prvi" });
     failingReads.on = true;
