@@ -27,7 +27,6 @@
     "syncSheet": {
       "title": "Changes on this device",
       "description": "Changes we have not saved yet.",
-      "empty": "All changes are saved.",
       "refused": "not saved",
       "discard": "Discard change",
       "watchlist": "Watchlist",

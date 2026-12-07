@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
@@ -25,6 +25,12 @@ export default function SyncSheet() {
   const refused = useQueuedChanges().filter(
     (entry) => entry.status === "failed",
   );
+  const hasRefused = refused.length > 0;
+
+  // Once the last refused change is discarded, nothing here needs the user any more.
+  useEffect(() => {
+    if (isSheetOpen && !hasRefused) closeSyncSheet();
+  }, [isSheetOpen, hasRefused]);
 
   return (
     <SheetShell
@@ -34,17 +40,11 @@ export default function SyncSheet() {
       description={t("description")}
       showCloseButton
     >
-      {refused.length === 0 && (
-        <p className="py-3 text-sm text-muted-foreground">{t("empty")}</p>
-      )}
-
-      {refused.length > 0 && (
-        <ul>
-          {refused.map((entry) => (
-            <QueuedChangeRow key={entry.id} entry={entry} />
-          ))}
-        </ul>
-      )}
+      <ul>
+        {refused.map((entry) => (
+          <QueuedChangeRow key={entry.id} entry={entry} />
+        ))}
+      </ul>
     </SheetShell>
   );
 }

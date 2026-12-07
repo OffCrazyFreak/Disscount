@@ -27,7 +27,6 @@
     "syncSheet": {
       "title": "Änderungen auf diesem Gerät",
       "description": "Änderungen, die wir noch nicht gespeichert haben.",
-      "empty": "Alle Änderungen sind gespeichert.",
       "refused": "nicht gespeichert",
       "discard": "Änderung verwerfen",
       "watchlist": "Beobachtete Produkte",

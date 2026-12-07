@@ -27,7 +27,6 @@
     "syncSheet": {
       "title": "Promjene na ovom uređaju",
       "description": "Promjene koje još nismo spremili.",
-      "empty": "Sve promjene su spremljene.",
       "refused": "nije spremljeno",
       "discard": "Odbaci promjenu",
       "watchlist": "Praćeni proizvodi",

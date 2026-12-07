@@ -27,7 +27,6 @@
     "syncSheet": {
       "title": "Spremembe na tej napravi",
       "description": "Spremembe, ki jih še nismo shranili.",
-      "empty": "Vse spremembe so shranjene.",
       "refused": "ni shranjeno",
       "discard": "Zavrzi spremembo",
       "watchlist": "Spremljani izdelki",

@@ -8,7 +8,11 @@ import SyncSheet from "@/components/custom/offline/sync-sheet";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
-import { closeSyncSheet } from "@/lib/offline/sync/sync-ui-store";
+import {
+  closeSyncSheet,
+  getSyncUi,
+  openSyncSheet,
+} from "@/lib/offline/sync/sync-ui-store";
 import { renderWithProviders } from "@/test/render";
 
 const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
@@ -55,8 +59,10 @@ const QUEUE: IQueuedChange[] = [
   ),
 ];
 
+let currentQueue = QUEUE;
+
 vi.mock("@/lib/offline/list-queue/use-queued-changes", () => ({
-  useQueuedChanges: () => QUEUE,
+  useQueuedChanges: () => currentQueue,
 }));
 vi.mock("@/lib/offline/list-queue/discard-change", () => ({
   discardQueuedChange: vi.fn(async () => undefined),
@@ -73,6 +79,7 @@ function clientWithList() {
 }
 
 afterEach(() => {
+  currentQueue = QUEUE;
   act(() => closeSyncSheet());
 });
 
@@ -126,5 +133,14 @@ describe("the sync sheet", () => {
       expect.any(QueryClient),
       QUEUE[2],
     );
+  });
+
+  it("closes once no refused change is left, though others still wait", () => {
+    currentQueue = QUEUE.filter((entry) => entry.status !== "failed");
+    renderWithProviders(<SyncSheet />, { queryClient: clientWithList() });
+
+    act(() => openSyncSheet());
+
+    expect(getSyncUi().isSheetOpen).toBe(false);
   });
 });
