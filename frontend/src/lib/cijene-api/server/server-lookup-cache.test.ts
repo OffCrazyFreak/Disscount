@@ -54,7 +54,16 @@ const product = {
   chains: [],
 };
 
-function upstreamProduct(status: number, body: object = product) {
+// Our backend's answer for the same product; the lookup turns it into the hosted shape above.
+const ownProduct = {
+  key: EAN,
+  name: "Coca-Cola Limenka",
+  brand: "Coca-Cola",
+  chains: [],
+  meta: { version: null },
+};
+
+function upstreamProduct(status: number, body: object = ownProduct) {
   let calls = 0;
 
   server.use(
@@ -75,6 +84,10 @@ describe("server product lookups", () => {
     nextCache.keyParts.length = 0;
     nextCache.revalidate.length = 0;
     vi.useFakeTimers({ toFake: ["Date"] });
+    // Coordinates still come from cijene.dev's store list.
+    server.use(
+      http.get("*/v1/stores/", () => HttpResponse.json({ stores: [] })),
+    );
   });
 
   afterEach(() => {
@@ -84,7 +97,7 @@ describe("server product lookups", () => {
   it("keys the product and its prices apart, revalidating hourly", async () => {
     const { getServerProduct, getServerProductPrices } = await lookups();
     upstreamProduct(200);
-    server.use(http.get("*/v1/prices", () => HttpResponse.error()));
+    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
 
     await getServerProduct(EAN);
     await getServerProductPrices(EAN);
@@ -96,7 +109,7 @@ describe("server product lookups", () => {
     expect(nextCache.revalidate).toEqual([3600, 3600]);
   });
 
-  it("serves a found product from the cache with the time upstream answered", async () => {
+  it("serves a found product from the cache with the time the backend answered", async () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(200);
     const fetchedAt = Date.now();
@@ -126,7 +139,7 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
-  it("never stores an outage, so the next request asks upstream again", async () => {
+  it("never stores an outage, so the next request asks again", async () => {
     const { getServerProduct } = await lookups();
     upstreamProduct(503);
 
@@ -140,20 +153,20 @@ describe("server product lookups", () => {
 
   it("never stores a product of the wrong shape", async () => {
     const { getServerProduct } = await lookups();
-    upstreamProduct(200, { ean: EAN });
+    upstreamProduct(200, { key: EAN });
 
     expect(await getServerProduct(EAN)).toEqual({ status: "unavailable" });
     expect(nextCache.stored.size).toBe(0);
   });
 
-  it("serves cached prices with the time upstream answered", async () => {
+  it("serves cached prices with the time the backend answered", async () => {
     const { getServerProductPrices } = await lookups();
     const prices = { store_prices: [] };
     let calls = 0;
     server.use(
-      http.get("*/v1/prices", () => {
+      http.get("*/v1/offers", () => {
         calls += 1;
-        return HttpResponse.json(prices);
+        return HttpResponse.json({ items: [], meta: { version: null } });
       }),
     );
     const fetchedAt = Date.now();
@@ -170,7 +183,7 @@ describe("server product lookups", () => {
 
   it("never stores failed prices", async () => {
     const { getServerProductPrices } = await lookups();
-    server.use(http.get("*/v1/prices", () => HttpResponse.error()));
+    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
 
     expect(await getServerProductPrices(EAN)).toBeNull();
     expect(nextCache.stored.size).toBe(0);
@@ -179,7 +192,7 @@ describe("server product lookups", () => {
   it("never stores prices of the wrong shape", async () => {
     const { getServerProductPrices } = await lookups();
     server.use(
-      http.get("*/v1/prices", () => HttpResponse.json({ prices: [] })),
+      http.get("*/v1/offers", () => HttpResponse.json({ prices: [] })),
     );
 
     expect(await getServerProductPrices(EAN)).toBeNull();

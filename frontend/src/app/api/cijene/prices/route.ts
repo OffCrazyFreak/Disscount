@@ -1,32 +1,36 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
-import {
-  getPricesParamsSchema,
-  upstreamStorePricesResponseSchema,
-} from "@/lib/cijene-api/schemas";
-import { parseStoreFilterParams } from "@/lib/cijene-api/utils/request-params";
+import { upstreamStorePricesResponseSchema } from "@/lib/cijene-api/schemas";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
-import { buildQueryString } from "@/utils/format/generic";
+
+// Our archives have no coordinates; a lone `d`, which older app versions still send, is ignored as upstream does.
+const NOT_SERVED = ["address", "lat", "lon"];
+
+const paramsSchema = z.object({
+  eans: z.string().min(1),
+  chains: z.string().optional(),
+  city: z.string().optional(),
+});
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
 
-  const parsed = getPricesParamsSchema.safeParse({
+  const parsed = paramsSchema.safeParse({
     eans: searchParams.get("eans")?.trim() || undefined,
-    ...parseStoreFilterParams(searchParams),
+    chains: searchParams.get("chains")?.trim() || undefined,
+    city: searchParams.get("city")?.trim() || undefined,
   });
 
-  if (!parsed.success) {
+  if (!parsed.success || NOT_SERVED.some((name) => searchParams.has(name))) {
     return proxyProblem("bad_request", request);
   }
-
-  const queryString = buildQueryString(parsed.data);
 
   return withCijeneRoute(
     request,
     "prices",
     upstreamStorePricesResponseSchema,
-    () => cijeneApiV1Client.get(`/prices?${queryString}`),
+    () => fetchOwnStorePrices(parsed.data),
   );
 }

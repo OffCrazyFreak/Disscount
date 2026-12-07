@@ -7,7 +7,7 @@ import { CijeneApiError } from "@/lib/cijene-api/errors";
 import { createApiResponse } from "@/lib/cijene-api/utils/response-utils";
 import { limitByIp } from "@/lib/rate-limit/limit-by-ip";
 
-// Every visitor shares one upstream token with a daily quota; five calls a second per address is far above browsing.
+// Search, history and stores still share one upstream token's daily quota; 5 calls a second is far above browsing.
 const CIJENE_RATE_LIMIT = { windowSeconds: 60, max: 300 };
 
 /** One budget for every /api/cijene route, including the two that read our own tables and skip withCijeneRoute. */
