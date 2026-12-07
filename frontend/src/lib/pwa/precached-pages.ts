@@ -12,6 +12,9 @@ export const SAVED_LIST_PAGE_PATH = "/shopping-lists/saved";
 
 export const WATCHLIST_PAGE_PATH = "/watchlist";
 
+// Its saved map squares last 14 days, so the page that draws them must outlast the 24 hour page cache.
+const MAP_PAGE_PATH = "/map";
+
 interface IStoredPage {
   path: string;
   /** Addresses this page stands in for offline, without the language prefix. */
@@ -24,6 +27,7 @@ export const STORED_PAGES: IStoredPage[] = [
   { path: SHOPPING_LISTS_PAGE_PATH, serves: /^\/shopping-lists\/?$/ },
   { path: SAVED_LIST_PAGE_PATH, serves: /^\/shopping-lists\/[^/]+\/?$/ },
   { path: WATCHLIST_PAGE_PATH, serves: /^\/watchlist\/?$/ },
+  { path: MAP_PAGE_PATH, serves: /^\/map\/?$/ },
 ];
 
 /** Product pages stay server-rendered for search engines, so this page only stands in when they fail to load. */

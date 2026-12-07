@@ -3,7 +3,15 @@ import type { SerwistPlugin } from "serwist";
 const MAP_ORIGIN = "https://tiles.openfreemap.org";
 
 // Owner decision 2026-12-07: viewed squares only, 500 at most, 14 days, kept through sign-out.
-export const MAP_CACHE_NAMES = ["map-tiles", "map-style", "map-assets"];
+export const MAP_TILES_CACHE = "map-tiles";
+export const MAP_STYLE_CACHE = "map-style";
+export const MAP_ASSETS_CACHE = "map-assets";
+
+export const MAP_CACHE_NAMES = [
+  MAP_TILES_CACHE,
+  MAP_STYLE_CACHE,
+  MAP_ASSETS_CACHE,
+];
 
 // The planet build in the path changes weekly, so a versioned key would orphan every saved tile.
 const VERSIONED_TILE = /^\/planet\/[^/]+\/(\d+\/\d+\/\d+\.pbf)$/;

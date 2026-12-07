@@ -49,5 +49,6 @@ describe("SAVED_PRODUCT_PAGE", () => {
 
   it("is precached in every language", () => {
     expect(precachedPageUrls("/sl")).toContain("/sl/offline/product");
+    expect(precachedPageUrls("/it")).toContain("/it/map");
   });
 });

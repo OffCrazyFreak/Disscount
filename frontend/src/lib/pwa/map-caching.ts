@@ -8,6 +8,9 @@ import {
 
 import {
   isMapRequest,
+  MAP_ASSETS_CACHE,
+  MAP_STYLE_CACHE,
+  MAP_TILES_CACHE,
   skipEmptyBody,
   tileCacheKey,
   unversionedTileKey,
@@ -20,7 +23,7 @@ export const mapRuntimeCaching: RuntimeCaching[] = [
     matcher: ({ url, request }) =>
       isMapRequest(url, request) && tileCacheKey(url) !== undefined,
     handler: new CacheFirst({
-      cacheName: "map-tiles",
+      cacheName: MAP_TILES_CACHE,
       matchOptions: { ignoreVary: true },
       plugins: [
         unversionedTileKey,
@@ -40,7 +43,7 @@ export const mapRuntimeCaching: RuntimeCaching[] = [
       isMapRequest(url, request) &&
       (url.pathname.startsWith("/styles/") || url.pathname === "/planet"),
     handler: new NetworkFirst({
-      cacheName: "map-style",
+      cacheName: MAP_STYLE_CACHE,
       networkTimeoutSeconds: 3,
       plugins: [
         new CacheableResponsePlugin({ statuses: [200] }),
@@ -57,7 +60,7 @@ export const mapRuntimeCaching: RuntimeCaching[] = [
       (url.pathname.startsWith("/sprites/") ||
         url.pathname.startsWith("/fonts/")),
     handler: new CacheFirst({
-      cacheName: "map-assets",
+      cacheName: MAP_ASSETS_CACHE,
       plugins: [
         new CacheableResponsePlugin({ statuses: [200] }),
         new ExpirationPlugin({
