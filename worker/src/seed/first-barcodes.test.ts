@@ -26,7 +26,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await pool?.end();
   await container?.stop();
-});
+}, 60_000);
 
 async function importDay(date: string, zip: string, workDir: string) {
   const version: ArchiveVersion = {
