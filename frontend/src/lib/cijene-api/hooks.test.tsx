@@ -156,8 +156,7 @@ function store(chain: string, code: string, city: string | null) {
 }
 
 describe("useAllLocations", () => {
-  it("groups the saved store list by town, so the stores are not fetched a second time", async () => {
-    let allStoresRequests = 0;
+  it("groups the saved store list by town", async () => {
     server.use(
       http.get("*/api/cijene/store-directory", () =>
         HttpResponse.json({
@@ -170,10 +169,6 @@ describe("useAllLocations", () => {
           ],
         }),
       ),
-      http.get("*/api/cijene/stores", () => {
-        allStoresRequests++;
-        return HttpResponse.json({ stores: [] });
-      }),
     );
 
     const { result } = renderHookWithProviders(() => useAllLocations());
@@ -183,6 +178,5 @@ describe("useAllLocations", () => {
       storeCount: 2,
       chains: ["konzum", "lidl"],
     });
-    expect(allStoresRequests).toBe(0);
   });
 });

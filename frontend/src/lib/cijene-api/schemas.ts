@@ -214,15 +214,6 @@ export const searchProductsParamsSchema = z.object({
   limit: z.number().min(1).max(100).optional(),
 });
 
-export const searchStoresParamsSchema = z.object({
-  chains: z.string().optional(),
-  city: z.string().optional(),
-  address: z.string().optional(),
-  lat: z.number().optional(),
-  lon: z.number().optional(),
-  d: z.number().default(10).optional(),
-});
-
 export const getPricesParamsSchema = z.object({
   eans: z.string(),
   chains: z.string().optional(),
@@ -235,7 +226,6 @@ export const getPricesParamsSchema = z.object({
 
 export type GetProductParams = z.infer<typeof getProductParamsSchema>;
 export type SearchProductsParams = z.infer<typeof searchProductsParamsSchema>;
-export type SearchStoresParams = z.infer<typeof searchStoresParamsSchema>;
 export type GetPricesParams = z.infer<typeof getPricesParamsSchema>;
 
 export const healthCheckResponseSchema = z.object({
