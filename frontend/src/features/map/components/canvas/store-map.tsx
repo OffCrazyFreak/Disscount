@@ -40,6 +40,8 @@ export default function StoreMap(props: IStoreMapProps) {
     queryKey: ["map-style"],
     queryFn: ({ signal }) => loadMapStyle(signal),
     staleTime: Infinity,
+    // Offline the service worker answers from its map cache, so the fetch must run instead of pausing.
+    networkMode: "offlineFirst",
   });
 
   if (failure) {

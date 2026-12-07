@@ -22,6 +22,7 @@ import {
   STORED_PAGES,
   storedPageFor,
 } from "@/lib/pwa/precached-pages";
+import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
 import { skipNoStore } from "@/lib/pwa/skip-no-store";
 
 declare global {
@@ -92,6 +93,7 @@ const runtimeCaching: RuntimeCaching[] = [
       storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
+  ...mapRuntimeCaching,
   ...ignoreDeploymentParam(defaultCache),
 ];
 
