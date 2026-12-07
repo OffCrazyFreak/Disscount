@@ -22,9 +22,6 @@
       "watchlist": "Prodotti seguiti"
     },
     "retry": "Riprova",
-    "indicator": "Offline: stai vedendo i dati salvati.",
-    "indicatorSavedAt": "Offline: dati salvati {day, select, today {oggi} yesterday {ieri} other {il {savedAt, date, medium}}} alle {savedAt, time, short}.",
-    "indicatorPending": "Offline: {count, plural, one {# modifica in attesa} other {# modifiche in attesa}} di salvataggio.",
     "notSaved": "Questa pagina non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
     "changeQueued": "In attesa di invio",
     "changeRefused": "Non salvato",

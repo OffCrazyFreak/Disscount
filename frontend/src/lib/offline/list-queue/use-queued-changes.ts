@@ -45,12 +45,6 @@ export function useQueuedListStatus(
   return statusOf(changes.filter((entry) => entry.lane === lane));
 }
 
-/** The amber bar's count: changes still to send, not the refused ones. */
-export function usePendingChangeCount(): number {
-  return useQueuedChanges().filter((entry) => entry.status === "pending")
-    .length;
-}
-
 /** A poll is safe meanwhile, but pausing it saves requests that would only repeat what is on screen. */
 export function useListHasPendingChanges(listId: string): boolean {
   const lane = laneOf({ kind: "listDelete", listId });

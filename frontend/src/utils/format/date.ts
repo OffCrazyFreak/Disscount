@@ -76,16 +76,3 @@ export function formatRelativeTime(
 
   return formatter.format(Math.round(duration), "years");
 }
-
-/** Croatian calendar days, like the rest of the app, so "today" flips at midnight in Zagreb. */
-export function relativeDayOf(
-  timestamp: number,
-  now: Date = new Date(),
-): "today" | "yesterday" | "other" {
-  const today = zagrebClock(now).date;
-  const day = zagrebClock(new Date(timestamp)).date;
-
-  if (day === today) return "today";
-
-  return day === addDays(today, -1) ? "yesterday" : "other";
-}

@@ -15,7 +15,7 @@ import {
 } from "@/lib/offline/sync/sync-ui-store";
 import { isOfflineMutationKey } from "@/lib/offline/writes/offline-mutation-keys";
 
-/** Opened from the amber bar's count or a red "Nije spremljeno" chip. */
+/** Opened from a red "Nije spremljeno" chip. */
 export default function SyncSheet() {
   const t = useTranslations("common.offline.syncSheet");
   const { isSheetOpen } = useSyncExternalStore(
