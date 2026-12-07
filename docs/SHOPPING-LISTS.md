@@ -34,7 +34,7 @@ flowchart TD
     P[Product page or quick add suggestion] --> M["?modal=add-to-list&ean="]
     Q[Quick add: typed text plus Enter] --> MG
     N[Product search with no results] --> PI["?modal=add-plain-item&item="]
-    M --> MG{"Same product on the list? (findMergeTarget, on the device)"}
+    M --> MG{"Same product in this device's cached copy of the list? (findMergeTarget)"}
     PI --> MG
     MG -->|yes| AM["PATCH /api/shopping-lists/{id}/items/{itemId}, queued: amount raised, capped at 999"]
     MG -->|no| R["PUT /api/shopping-lists/{id}/items/{itemId}, queued: new shopping_list_item row"]

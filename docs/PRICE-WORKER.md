@@ -1,6 +1,6 @@
 # PingAI: Price worker
 
-The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The backend reads the `prices` schema for the product page, the location price ranges, the watchlist and list lookups; search, price history, chains and stores still read the hosted cijene.dev API (section 9).
+The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The backend reads the `prices` schema for the product page, a search by barcode, the location price ranges, the watchlist and list lookups; text search, price history, chains and stores still read the hosted cijene.dev API (section 9).
 
 ## 1. How it works
 
@@ -32,7 +32,7 @@ One run:
    5. Moves the disk copy of last known prices forward and deletes the folder.
 5. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
 
-A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again, unless a newer day was imported by then: an older version is then skipped for good (section 2), and its changes show up only in the next day's diff. Ids added for a version that failed are harmless; nothing else of it is kept.
+A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again, unless a newer day was imported by then: an older version is then skipped for good (section 2), and the next day's diff compares against the last imported day, so only the net change shows (a price that went up on the skipped day and back down the next is never recorded). Ids added for a version that failed are harmless; nothing else of it is kept.
 
 ## 2. The day's diff
 
@@ -157,7 +157,7 @@ The tests cover the version rule, Zagreb dates, the settings, a resumed download
 
 ## 9. Future improvements & TODOs
 
-- The backend's `/v1/offers` and `/v1/products/{key}` read the `prices` schema for the product page, the location price ranges, the watchlist and list lookups ([PRODUCTS.md](PRODUCTS.md)); search, price history, chains and stores still read the hosted API until their steps. Before the switch its answers matched the hosted API: on 2026-12-07, after the barcode replay on dev, 31,162 of 31,165 store prices for 150 barcodes sold by at least 3 chains matched `/v1/prices` exactly, with no price differences; 3 rows (2 Boso stores, 1 NTL store) were only ours. Before the replay, 60 barcodes matched 16,905 of 17,631 store prices, and the rest differed only by barcode links, the 3 Spar price differences included (a replaced Spar product still listed under the same barcode, senko/cijene-api#119).
+- The backend's `/v1/offers` and `/v1/products/{key}` read the `prices` schema for the product page, the location price ranges, the watchlist and list lookups ([PRODUCTS.md](PRODUCTS.md)); text search, price history, chains and stores still read the hosted API until their steps (a typed barcode is looked up like a product page). Before the switch its answers matched the hosted API: on 2026-12-07, after the barcode replay on dev, 31,162 of 31,165 store prices for 150 barcodes sold by at least 3 chains matched `/v1/prices` exactly, with no price differences; 3 rows (2 Boso stores, 1 NTL store) were only ours. Before the replay, 60 barcodes matched 16,905 of 17,631 store prices, and the rest differed only by barcode links, the 3 Spar price differences included (a replaced Spar product still listed under the same barcode, senko/cijene-api#119).
 - Rows rejected as duplicates or implausible, and store and product lists when they change, are not written to R2 yet (plan, step 3).
 - Merge each month's daily Parquet files into one file.
 - Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)).
