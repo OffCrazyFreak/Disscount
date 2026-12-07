@@ -126,6 +126,14 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void beforeTheFirstImportBothAnswerUnavailableSoTheAppKeepsCijeneDev() throws Exception {
+        worker("delete from prices.archive_version");
+
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
     void aProductWithoutPricesInTheAskedChainsIsNotFound() throws Exception {
         mvc.perform(get("/v1/products/" + MILK).param("chains", "lidl")).andExpect(status().isNotFound());
         mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());

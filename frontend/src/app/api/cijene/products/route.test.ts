@@ -57,7 +57,7 @@ describe("GET /api/cijene/products", () => {
           name: "Bananko",
           brand: "Kraš",
           chains: [],
-          meta: { version: null },
+          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
         }),
       ),
     );

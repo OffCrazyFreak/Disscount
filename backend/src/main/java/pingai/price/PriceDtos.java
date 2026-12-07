@@ -17,8 +17,8 @@ public final class PriceDtos {
         }
     }
 
-    /** The archive version the answer comes from, as `<data date>|<updated, UTC>`; null before the first import. */
-    public record PriceMetaDto(@Schema(nullable = true) String version) {}
+    /** The archive version the answer comes from, as `<data date>|<updated, UTC>`. */
+    public record PriceMetaDto(String version) {}
 
     public record OfferStoreDto(String code, @Schema(nullable = true) String type, @Schema(nullable = true) String address,
                                 @Schema(nullable = true) String city, @Schema(nullable = true) String zipcode) {}

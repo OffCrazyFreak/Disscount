@@ -6,7 +6,7 @@ export const moneySchema = z.object({
   currency: z.string(),
 });
 
-export const priceMetaSchema = z.object({ version: z.string().nullable() });
+export const priceMetaSchema = z.object({ version: z.string() });
 
 export const offerStoreSchema = z.object({
   code: z.string(),

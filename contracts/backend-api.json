@@ -846,7 +846,7 @@
     "PriceMetaDto" : {
       "properties" : {
         "version" : {
-          "type" : [ "string", "null" ]
+          "type" : "string"
         }
       },
       "type" : "object"

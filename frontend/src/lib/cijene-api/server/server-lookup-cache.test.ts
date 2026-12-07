@@ -60,7 +60,7 @@ const ownProduct = {
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
   chains: [],
-  meta: { version: null },
+  meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
 };
 
 function upstreamProduct(status: number, body: object = ownProduct) {
@@ -151,6 +151,24 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
+  it("asks cijene.dev while this environment's backend has no imported prices yet", async () => {
+    const { getServerProduct } = await lookups();
+    server.use(
+      http.get(
+        `http://localhost:8080/v1/products/${EAN}`,
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+      http.get(`https://api.cijene.dev/v1/products/${EAN}`, () =>
+        HttpResponse.json(product),
+      ),
+    );
+
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product: { ean: EAN, name: "Coca-Cola Limenka" },
+    });
+  });
+
   it("never stores a product of the wrong shape", async () => {
     const { getServerProduct } = await lookups();
     upstreamProduct(200, { key: EAN });
@@ -166,7 +184,10 @@ describe("server product lookups", () => {
     server.use(
       http.get("*/v1/offers", () => {
         calls += 1;
-        return HttpResponse.json({ items: [], meta: { version: null } });
+        return HttpResponse.json({
+          items: [],
+          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
+        });
       }),
     );
     const fetchedAt = Date.now();

@@ -17,6 +17,7 @@ import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.PriceProductDto;
 import pingai.shared.CanonicalBarcode;
 import pingai.shared.errors.NotFoundException;
+import pingai.shared.errors.ServiceUnavailableException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -81,6 +82,7 @@ class PriceService {
 
     /** 404 only when none of the products is known, as cijene.dev answers; known products without prices give none. */
     public OffersDto offers(Collection<String> keys, Collection<String> chains, String city) {
+        PriceMetaDto meta = importedMeta();
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Integer known = jdbc.queryForObject("select count(*) from prices.product where key = any(?)", Integer.class,
                 (Object) canonical);
@@ -90,11 +92,12 @@ class PriceService {
         String[] chainCodes = lowerCase(chains);
         List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs), canonical, chainCodes, chainCodes, city, city);
 
-        return new OffersDto(items, meta());
+        return new OffersDto(items, meta);
     }
 
     /** 404 when the product is unknown or no chain has a price for it. */
     public PriceProductDto product(String key, Collection<String> chains) {
+        PriceMetaDto meta = importedMeta();
         String canonical = CanonicalBarcode.of(key);
         List<Long> ids = jdbc.queryForList("select id from prices.product where key = ?", Long.class, canonical);
 
@@ -106,16 +109,19 @@ class PriceService {
 
         if (priced.isEmpty()) throw new NotFoundException("error.price.productNotFound");
 
-        return new PriceProductDto(canonical, ProductTitle.name(priced), ProductTitle.brand(priced), priced, meta());
+        return new PriceProductDto(canonical, ProductTitle.name(priced), ProductTitle.brand(priced), priced, meta);
     }
 
-    private PriceMetaDto meta() {
+    /** 503 before the worker's first import, so the Next server keeps asking cijene.dev until this environment has prices. */
+    private PriceMetaDto importedMeta() {
         List<String> versions = jdbc.queryForList("""
                 select to_char(data_date, 'YYYY-MM-DD') || '|' || to_char(updated at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
                 from prices.archive_version order by data_date desc, updated desc limit 1
                 """, String.class);
 
-        return new PriceMetaDto(versions.isEmpty() ? null : versions.getFirst());
+        if (versions.isEmpty()) throw new ServiceUnavailableException("error.price.notImported");
+
+        return new PriceMetaDto(versions.getFirst());
     }
 
     private static String[] lowerCase(Collection<String> chains) {
