@@ -17,7 +17,10 @@ import {
   getSyncUi,
   subscribeSyncUi,
 } from "@/lib/offline/sync/sync-ui-store";
-import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
+import {
+  countUnsentChanges,
+  whenCardWritesLand,
+} from "@/lib/offline/sync/unsent-changes";
 
 /** Asks before a sign-out would delete changes this device has not sent yet. */
 export default function SignOutUnsentDialog() {
@@ -47,6 +50,7 @@ export default function SignOutUnsentDialog() {
   }
 
   async function syncThenSignOut() {
+    const asked = pendingSignOut;
     setBusy("sync");
     try {
       await Promise.all([
@@ -54,6 +58,7 @@ export default function SignOutUnsentDialog() {
         // Photos after their card saves, or an upload for a card the server has not seen is dropped.
         queryClient
           .resumePausedMutations()
+          .then(() => whenCardWritesLand(queryClient))
           .then(() => replayCardPhotoOutbox(queryClient, tCards))
           // The recount below decides; a photo store that fails must not leave the dialog stuck.
           .catch(() => undefined),
@@ -63,6 +68,8 @@ export default function SignOutUnsentDialog() {
         setIsStillUnsent(true);
         return;
       }
+      // Another account signing in meanwhile closed this question; signing out now would sign that one out.
+      if (getSyncUi().pendingSignOut !== asked) return;
       await signOut();
     } finally {
       setBusy(null);

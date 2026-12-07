@@ -21,7 +21,10 @@ import {
   refreshQueuedChanges,
   resetQueueStateForTests,
 } from "@/lib/offline/list-queue/queue-state";
-import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
+import {
+  deleteQueueForIdentity,
+  readQueuedChanges,
+} from "@/lib/offline/list-queue/queue-store";
 import { SEND_TIMEOUT_MS } from "@/lib/offline/list-queue/send-change";
 import {
   layerQueueOnCache,
@@ -33,16 +36,31 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
-const browser = vi.hoisted(() => ({ refusesStorage: false }));
+const browser = vi.hoisted(() => ({
+  refusesStorage: false,
+  failedWrites: 0,
+  failedDeletes: 0,
+  failedUpdates: 0,
+}));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
   get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => {
     if (browser.refusesStorage)
       throw new DOMException("denied", "SecurityError");
+    if (browser.failedWrites > 0) {
+      browser.failedWrites -= 1;
+      throw new DOMException("full", "QuotaExceededError");
+    }
     disk.set(key, value);
   },
-  del: async (key: string) => void disk.delete(key),
+  del: async (key: string) => {
+    if (browser.failedDeletes > 0) {
+      browser.failedDeletes -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
+    disk.delete(key);
+  },
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
   entries: async () => [...disk.entries()],
 }));
@@ -52,6 +70,10 @@ vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
     _store: unknown,
     updater: (value: unknown) => unknown,
   ) => {
+    if (browser.failedUpdates > 0) {
+      browser.failedUpdates -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
     if (disk.has(key)) disk.set(key, updater(disk.get(key)));
   },
 }));
@@ -168,6 +190,9 @@ beforeEach(async () => {
   vi.stubGlobal("indexedDB", {});
   disk.clear();
   browser.refusesStorage = false;
+  browser.failedWrites = 0;
+  browser.failedDeletes = 0;
+  browser.failedUpdates = 0;
   sent = [];
   resetQueueStateForTests();
   vi.mocked(toast.error).mockClear();
@@ -627,6 +652,67 @@ describe("the list queue", () => {
     await sendQueuedChanges();
 
     expect(sent.map(({ method }) => method)).toEqual(["PUT"]);
+    expect(disk.size).toBe(0);
+  });
+
+  it("keeps using its storage after one write fails, and still sends that change", async () => {
+    record();
+    browser.failedWrites = 1;
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+
+    await changes.updateList(LIST_ID, { title: "Popis" });
+    await changes.updateList(LIST_ID, { title: "Tjedni popis" });
+
+    expect(disk.size).toBe(1);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT", "PUT"]);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("does not send a change again when deleting it after the send failed", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a refused change as not saved when marking it on disk failed", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedUpdates = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
+  });
+
+  it("deletes a sent change whose delete failed once the queue is emptied", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(disk.size).toBe(1);
+
+    await deleteQueueForIdentity("user-a");
+
     expect(disk.size).toBe(0);
   });
 });

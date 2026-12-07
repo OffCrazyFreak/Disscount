@@ -101,12 +101,15 @@ export function useDigitalCardFormSubmit({
 
       await saving;
     } catch (error) {
-      endLiveSubmit();
       if (draft) setFormDraft(draftKey, draft.values, draft.savedAt);
 
-      // This submit's photos must not follow a card that was refused; the reopened form gets them back.
-      const queued = await queueing;
-      await Promise.all(queued.map((entry) => photoActions.discard(entry)));
+      // Still live until they are gone, so a replay cannot send a refused card's photo; the reopened form gets them.
+      try {
+        const queued = await queueing;
+        await Promise.all(queued.map((entry) => photoActions.discard(entry)));
+      } finally {
+        endLiveSubmit();
+      }
 
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;

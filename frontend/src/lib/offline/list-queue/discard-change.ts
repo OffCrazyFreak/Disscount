@@ -13,6 +13,7 @@ import {
   readQueuedChanges,
 } from "@/lib/offline/list-queue/queue-store";
 import {
+  getQueuedChanges,
   markDiscarded,
   removeFromQueueState,
 } from "@/lib/offline/list-queue/queue-state";
@@ -29,15 +30,24 @@ async function changesToDrop(entry: IQueuedChange): Promise<IQueuedChange[]> {
   const subject = subjectOf(entry.change);
   const isListCreate = entry.change.kind === "listPut";
 
-  // From disk, so a change another tab added to this row goes too.
-  return (await readQueuedChanges(entry.identity)).filter(
+  // From disk for another tab's changes, and from this tab's state for ones whose first write still waits.
+  const known = new Map<string, IQueuedChange>();
+  for (const other of getQueuedChanges()) known.set(other.id, other);
+  for (const other of await readQueuedChanges(entry.identity)) {
+    known.set(other.id, other);
+  }
+
+  const later = [...known.values()].filter(
     (other) =>
-      other.id === entry.id ||
-      (other.order > entry.order &&
-        (isListCreate
-          ? other.lane === entry.lane
-          : subjectOf(other.change) === subject)),
+      other.id !== entry.id &&
+      other.identity === entry.identity &&
+      other.order > entry.order &&
+      (isListCreate
+        ? other.lane === entry.lane
+        : subjectOf(other.change) === subject),
   );
+
+  return [entry, ...later];
 }
 
 function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {

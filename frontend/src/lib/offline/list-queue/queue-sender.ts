@@ -179,7 +179,9 @@ function lanesOf(changes: IQueuedChange[]) {
   const lanes = new Map<string, IQueuedChange[]>();
   for (const entry of changes) {
     if (entry.status !== "pending") continue;
-    lanes.set(entry.lane, [...(lanes.get(entry.lane) ?? []), entry]);
+    const lane = lanes.get(entry.lane);
+    if (lane) lane.push(entry);
+    else lanes.set(entry.lane, [entry]);
   }
   return [...lanes.values()];
 }

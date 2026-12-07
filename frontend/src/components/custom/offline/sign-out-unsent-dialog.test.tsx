@@ -15,6 +15,7 @@ const unsent = vi.hoisted(() => ({ total: 0 }));
 
 vi.mock("@/lib/offline/sync/unsent-changes", () => ({
   countUnsentChanges: () => unsent.total,
+  whenCardWritesLand: async () => undefined,
 }));
 vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
   ...(await importOriginal<
@@ -84,15 +85,22 @@ describe("signing out with unsent changes", () => {
     ).toBeInTheDocument();
     expect(signOut).not.toHaveBeenCalled();
 
-    // The sync sent everything.
-    unsent.total = 0;
+    let finishSending = () => {};
+    vi.mocked(sendQueuedChanges).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishSending = resolve)),
+    );
     await userEvent.click(
       screen.getByRole("button", { name: "Prvo spremi, pa se odjavi" }),
     );
-
     expect(sendQueuedChanges).toHaveBeenCalledOnce();
+    expect(signOut).not.toHaveBeenCalled();
+
+    // The sync sent everything.
+    unsent.total = 0;
+    await act(async () => finishSending());
+
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
     expect(replayCardPhotoOutbox).toHaveBeenCalledOnce();
-    expect(signOut).toHaveBeenCalledOnce();
   });
 
   it("stays when some changes could not be sent or were refused", async () => {
@@ -122,6 +130,26 @@ describe("signing out with unsent changes", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("does not sign out an account that signed in while the changes were sending", async () => {
+    unsent.total = 1;
+    setCacheIdentity("account-a");
+    let finishSending = () => {};
+    vi.mocked(sendQueuedChanges).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishSending = resolve)),
+    );
+    renderMenuAndDialog();
+    await userEvent.click(screen.getByRole("button", { name: "Odjava" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Prvo spremi, pa se odjavi" }),
+    );
+
+    act(() => setCacheIdentity("account-b"));
+    unsent.total = 0;
+    await act(async () => finishSending());
+
     expect(signOut).not.toHaveBeenCalled();
   });
 
