@@ -1,19 +1,22 @@
 import { useState } from "react";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HEADER_SLOT_ID } from "@/components/custom/header/header-slot";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CameraScannerProvider } from "@/context/scanner-context";
 import MapSearchBar from "@/features/map/components/search/map-search-bar";
-import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
 // Boundaries the suite cannot run: the session, the App Router and the camera.
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({ isAuthenticated: false, isInitializing: false }),
+}));
+// A live session store outlives the file by a second and then touches a window that is gone.
+vi.mock("@/lib/auth/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/client")>()),
+  useSession: () => ({ data: null, isPending: false }),
 }));
 vi.mock("@/components/scanner/camera-scanner", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
@@ -49,10 +52,6 @@ describe("MapSearchBar", () => {
   beforeEach(() => {
     // The shared header's slot, already on the page from the app layout.
     document.body.innerHTML = `<div data-header-frame><div id="${HEADER_SLOT_ID}"></div></div>`;
-    // The language switcher reads the session itself: a signed-out answer.
-    server.use(
-      http.get("*/api/auth/get-session", () => HttpResponse.json(null)),
-    );
     // jsdom has no ResizeObserver; the frame's box only drives the animation.
     vi.stubGlobal(
       "ResizeObserver",

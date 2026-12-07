@@ -25,7 +25,6 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   };
-  Element.prototype.scrollIntoView ??= vi.fn();
 });
 
 const CHAINS = [
