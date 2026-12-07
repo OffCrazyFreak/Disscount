@@ -93,6 +93,5 @@ The unit tests cover the version rule, the Zagreb dates, the settings, a resumed
 ## 7. Future improvements & TODOs
 
 - Step 2 of the plan: import the current prices into a new `prices` schema in Postgres, with its own database login, and write the price changes to R2 as Parquet. Run records and the ledger move to Postgres then.
-- `Worker checks` is not a required check in the `dev integration` and `main release` rulesets yet; adding it needs the rulesets changed together.
 - Production gets the worker only when it moves to `docker-compose.images.yml` ([#74 Docker builds moved off the VPS](https://github.com/OffCrazyFreak/Disscount/issues/74)); `docker-compose.prod.yml` has no worker.
 - The alert push time (next morning, or the same day after the midday version) is decided once a few days of publish times are logged.
