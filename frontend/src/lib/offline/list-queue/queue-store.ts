@@ -16,7 +16,7 @@ function queueStore() {
   return store;
 }
 
-// Without IndexedDB, or when the browser refuses it, the queue still works while the tab lives.
+// Without IndexedDB, when the browser refuses it, or after one failed write, the queue still works while the tab lives.
 const memoryOnly = new Map<string, IQueuedChange>();
 let storageRefused = false;
 
@@ -24,7 +24,15 @@ function hasIndexedDb() {
   return typeof indexedDB !== "undefined" && !storageRefused;
 }
 
-/** A browser can expose IndexedDB and still refuse it (SecurityError), so the first refusal switches to memory. */
+// A full disk or an aborted transaction passes, so only these mean the browser will keep refusing.
+function isStorageRefused(error: unknown) {
+  return (
+    error instanceof DOMException &&
+    (error.name === "SecurityError" || error.name === "InvalidStateError")
+  );
+}
+
+/** A browser can expose IndexedDB and still refuse it, so a refusal switches to memory; other errors, one call. */
 async function durably<T>(
   run: () => Promise<T>,
   inMemory: () => T,
@@ -35,7 +43,7 @@ async function durably<T>(
     return await run();
   } catch (error) {
     console.error("The list queue falls back to memory", error);
-    storageRefused = true;
+    if (isStorageRefused(error)) storageRefused = true;
     return inMemory();
   }
 }
@@ -69,7 +77,7 @@ export async function writeQueuedChange(
 
 /** A change discarded from the sync sheet while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
-  if (!hasIndexedDb()) return memoryOnly.has(id);
+  if (memoryOnly.has(id) || !hasIndexedDb()) return memoryOnly.has(id);
 
   try {
     return (await get(id, queueStore())) !== undefined;
@@ -80,9 +88,10 @@ export async function isStillQueued(id: string): Promise<boolean> {
 }
 
 export async function deleteQueuedChange(id: string): Promise<void> {
+  memoryOnly.delete(id);
   await durably(
     () => del(id, queueStore()),
-    () => void memoryOnly.delete(id),
+    () => undefined,
   );
 }
 
@@ -91,12 +100,12 @@ export async function updateQueuedChange(
   id: string,
   updater: (entry: IQueuedChange) => IQueuedChange,
 ): Promise<void> {
+  const inMemory = memoryOnly.get(id);
+  if (inMemory) memoryOnly.set(id, updater(inMemory));
+
   await durably(
     () => updateIfPresent<IQueuedChange>(id, queueStore(), updater),
-    () => {
-      const entry = memoryOnly.get(id);
-      if (entry) memoryOnly.set(id, updater(entry));
-    },
+    () => undefined,
   );
 }
 
@@ -111,10 +120,12 @@ export async function deleteQueueForIdentity(identity: string) {
 
 async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
   return durably(
-    async () =>
-      (await entries<string, IQueuedChange>(queueStore())).map(
-        ([, value]) => value,
-      ),
+    async () => {
+      const onDisk = await entries<string, IQueuedChange>(queueStore());
+      const byId = new Map(onDisk);
+      for (const [id, entry] of memoryOnly) byId.set(id, entry);
+      return [...byId.values()];
+    },
     () => [...memoryOnly.values()],
   );
 }

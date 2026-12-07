@@ -33,13 +33,17 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
-const browser = vi.hoisted(() => ({ refusesStorage: false }));
+const browser = vi.hoisted(() => ({ refusesStorage: false, failedWrites: 0 }));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
   get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => {
     if (browser.refusesStorage)
       throw new DOMException("denied", "SecurityError");
+    if (browser.failedWrites > 0) {
+      browser.failedWrites -= 1;
+      throw new DOMException("full", "QuotaExceededError");
+    }
     disk.set(key, value);
   },
   del: async (key: string) => void disk.delete(key),
@@ -168,6 +172,7 @@ beforeEach(async () => {
   vi.stubGlobal("indexedDB", {});
   disk.clear();
   browser.refusesStorage = false;
+  browser.failedWrites = 0;
   sent = [];
   resetQueueStateForTests();
   vi.mocked(toast.error).mockClear();
@@ -609,5 +614,23 @@ describe("the list queue", () => {
 
     expect(sent.map(({ method }) => method)).toEqual(["PUT"]);
     expect(disk.size).toBe(0);
+  });
+
+  it("keeps using its storage after one write fails, and still sends that change", async () => {
+    record();
+    browser.failedWrites = 1;
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+
+    await changes.updateList(LIST_ID, { title: "Popis" });
+    await changes.updateList(LIST_ID, { title: "Tjedni popis" });
+
+    expect(disk.size).toBe(1);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT", "PUT"]);
+    expect(await readQueuedChanges()).toEqual([]);
   });
 });
