@@ -16,7 +16,7 @@ Times are UTC.
 
 | Job               | When         | What                                                                                                                                         | Kept in R2              |
 | ----------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `db-hourly`       | minute 17    | `pg_dump` of the app database, age-encrypted                                                                                                 | 2 days (about 48 dumps) |
+| `db-hourly`       | minute 17    | `pg_dump` of the app database without the rows of the `prices` schema ([PRICE-WORKER.md](PRICE-WORKER.md)), age-encrypted                    | 2 days (about 48 dumps) |
 | `db-nightly`      | 01:47        | the same dump plus role globals, uploaded only after a scratch restore checks the user count; a failed restore leaves that night without one | 30 days                 |
 | `photos`          | minute 37    | new card photos, product originals and public product photos, through rclone crypt                                                           | 30 days per file        |
 | `dokploy`         | 02:27        | Dokploy's own database and `/etc/dokploy` (without cloned repositories and deploy logs)                                                      | 30 days                 |
