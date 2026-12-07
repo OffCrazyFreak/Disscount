@@ -31,16 +31,6 @@ describe("query key factories", () => {
       "chain",
       "konzum",
     ]);
-    expect(CIJENE_QUERY_KEYS.storeSearch()).toStrictEqual([
-      "cijene",
-      "stores",
-      "all",
-    ]);
-    expect(CIJENE_QUERY_KEYS.storeSearch({ city: "Zagreb" })).toStrictEqual([
-      "cijene",
-      "stores",
-      '{"city":"Zagreb"}',
-    ]);
     expect(CIJENE_QUERY_KEYS.productByEan("3850104")).toStrictEqual([
       "cijene",
       "product",

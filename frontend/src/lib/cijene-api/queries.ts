@@ -9,7 +9,6 @@ import {
   HealthCheckResponse,
   GetProductParams,
   SearchProductsParams,
-  SearchStoresParams,
   GetPricesParams,
   listChainsResponseSchema,
   listStoresResponseSchema,
@@ -21,7 +20,6 @@ import {
   healthCheckResponseSchema,
   getProductParamsSchema,
   searchProductsParamsSchema,
-  searchStoresParamsSchema,
   getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
@@ -38,20 +36,6 @@ export async function listStoresByChain(
   const response = await cijeneRouteClient.get(
     `/api/cijene/stores/${chainCode}`,
   );
-  return listStoresResponseSchema.parse(response.data);
-}
-
-export async function searchStores(
-  params?: SearchStoresParams,
-): Promise<ListStoresResponse> {
-  const validated = searchStoresParamsSchema.parse(params ?? {});
-  const filteredParams = Object.fromEntries(
-    Object.entries(validated).filter(([, v]) => v != null && v !== ""),
-  );
-
-  const response = await cijeneRouteClient.get("/api/cijene/stores", {
-    params: filteredParams,
-  });
   return listStoresResponseSchema.parse(response.data);
 }
 

@@ -6,13 +6,11 @@ import {
 import {
   GetProductParams,
   SearchProductsParams,
-  SearchStoresParams,
   GetPricesParams,
 } from "@/lib/cijene-api/schemas";
 import {
   listChains,
   listStoresByChain,
-  searchStores,
   getProductByEan,
   getProductByName,
   getPrices,
@@ -37,18 +35,6 @@ function storesByChainQueryOptions(chainCode: string) {
     queryKey: CIJENE_QUERY_KEYS.storesByChain(chainCode),
     queryFn: () => listStoresByChain(chainCode),
     enabled: Boolean(chainCode),
-    staleTime: 30 * 60 * 1000,
-  });
-}
-
-function storeSearchQueryOptions(params?: SearchStoresParams) {
-  return queryOptions({
-    queryKey: CIJENE_QUERY_KEYS.storeSearch(params),
-    queryFn: () => searchStores(params),
-    enabled:
-      params === undefined ||
-      Object.keys(params).length === 0 ||
-      Object.values(params).some((v) => v != null && v !== ""),
     staleTime: 30 * 60 * 1000,
   });
 }
@@ -107,12 +93,13 @@ export function useListChains() {
   return useQuery(chainsQueryOptions());
 }
 
-export function useListStoresByChain(chainCode: string) {
-  return useQuery(storesByChainQueryOptions(chainCode));
-}
+export function useListStoresByChain(
+  chainCode: string,
+  { enabled = true } = {},
+) {
+  const options = storesByChainQueryOptions(chainCode);
 
-export function useSearchStores(params?: SearchStoresParams) {
-  return useQuery(storeSearchQueryOptions(params));
+  return useQuery({ ...options, enabled: enabled && options.enabled });
 }
 
 export function useGetProductByEan(params: GetProductParams) {

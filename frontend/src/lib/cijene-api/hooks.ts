@@ -1,15 +1,16 @@
-import * as cijeneService from "@/lib/cijene-api/index";
-import { ProductResponse, StoreResponse } from "@/lib/cijene-api/schemas";
+import { useStoreDirectory } from "@/lib/api/store-directory";
+import { ProductResponse } from "@/lib/cijene-api/schemas";
 import { useMemo } from "react";
 import { getLocationLabel } from "@/utils/format/labels";
 import { IStoreLocation } from "@/typings/store-location";
 
 export function useAllLocations() {
+  // The store list saved for offline use, so the same 6,500 stores are not kept a second time.
   const {
     data: storesData,
     isLoading: storesLoading,
     error: storesError,
-  } = cijeneService.useSearchStores();
+  } = useStoreDirectory();
 
   const locations = useMemo<Array<IStoreLocation>>(() => {
     if (storesLoading || !storesData?.stores) {
@@ -25,7 +26,7 @@ export function useAllLocations() {
       }
     >();
 
-    storesData.stores.forEach((store: StoreResponse) => {
+    storesData.stores.forEach((store) => {
       if (!store.city) return;
 
       const city = store.city.trim();
@@ -43,7 +44,7 @@ export function useAllLocations() {
 
       const cityData = cityMap.get(standardizedLocationName)!;
       cityData.storeCount++;
-      cityData.chains.add(store.chain_code);
+      cityData.chains.add(store.chain);
       cityData.sourceCities.add(city);
     });
 

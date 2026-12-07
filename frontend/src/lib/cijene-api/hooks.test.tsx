@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PRICE_ARCHIVE_START } from "@/constants/price-history";
-import { usePriceHistory } from "@/lib/cijene-api/hooks";
+import { useAllLocations, usePriceHistory } from "@/lib/cijene-api/hooks";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
@@ -137,5 +137,46 @@ describe("usePriceHistory", () => {
     );
 
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+function store(chain: string, code: string, city: string | null) {
+  return {
+    chain,
+    code,
+    type: null,
+    address: null,
+    city,
+    zipcode: null,
+    phone: null,
+    lat: null,
+    lon: null,
+    locationSource: null,
+  };
+}
+
+describe("useAllLocations", () => {
+  it("groups the saved store list by town", async () => {
+    server.use(
+      http.get("*/api/cijene/store-directory", () =>
+        HttpResponse.json({
+          generatedAt: "2026-12-07T00:00:00Z",
+          stores: [
+            store("konzum", "1", "Zagreb"),
+            store("lidl", "2", "Zagreb"),
+            store("konzum", "3", "Split"),
+            store("spar", "4", null),
+          ],
+        }),
+      ),
+    );
+
+    const { result } = renderHookWithProviders(() => useAllLocations());
+
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(result.current.data[0]).toMatchObject({
+      storeCount: 2,
+      chains: ["konzum", "lidl"],
+    });
   });
 });

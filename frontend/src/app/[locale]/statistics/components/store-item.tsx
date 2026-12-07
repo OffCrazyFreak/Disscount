@@ -40,7 +40,10 @@ const StoreItem = memo(
     const t = useTranslations("statistics");
 
     const { data: storesData, isLoading: storesLoading } =
-      cijeneService.useListStoresByChain(stat.chain_code);
+      // Only an opened chain loads its stores, so the statistics page does not save all 6,558 stores again.
+      cijeneService.useListStoresByChain(stat.chain_code, {
+        enabled: isExpanded,
+      });
 
     return (
       <div>

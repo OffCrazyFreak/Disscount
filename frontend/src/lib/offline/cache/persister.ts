@@ -20,6 +20,7 @@ import {
   scopedCacheKey,
 } from "@/lib/offline/cache/cache-identity";
 import { shouldPersistQuery } from "@/lib/offline/cache/cached-query-keys";
+import { slimSavedProductPrices } from "@/lib/offline/cache/slim-product-prices";
 import { isSeededGuestCopy } from "@/lib/offline/guest-lists/seed-guest-lists";
 import {
   canWriteAfterPurges,
@@ -176,7 +177,9 @@ function toSavedClient(client: PersistedClient): MarkedClient {
     ...paused,
     clientState: {
       ...paused.clientState,
-      queries: paused.clientState.queries.map(asLastGoodCopy),
+      queries: slimSavedProductPrices(
+        paused.clientState.queries.map(asLastGoodCopy),
+      ),
     },
     priceShape: PRICE_SHAPE,
   };

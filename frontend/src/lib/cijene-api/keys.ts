@@ -2,7 +2,6 @@ import type {
   GetPricesParams,
   GetProductParams,
   SearchProductsParams,
-  SearchStoresParams,
 } from "@/lib/cijene-api/schemas";
 
 function canonicalizeCsv(value: string | undefined): string | undefined {
@@ -46,8 +45,6 @@ export const CIJENE_QUERY_KEYS = {
   storeHours: ["cijene", "store-hours"] as const,
   storesByChain: (chainCode: string) =>
     ["cijene", "stores", "chain", chainCode] as const,
-  storeSearch: (params?: SearchStoresParams) =>
-    ["cijene", "stores", params ? JSON.stringify(params) : "all"] as const,
   product: productKey,
   // Callers that already hold a product seed it here, so a modal opened from a card is instant.
   productByEan: (ean: string) => productKey({ ean }),
