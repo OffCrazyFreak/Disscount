@@ -52,16 +52,23 @@ export function createR2Store(config: StorageConfig): IObjectStore {
   return {
     // Every file is far under R2's single-upload limit, so no multipart upload.
     async putFile(key, path, contentType) {
-      await client.send(
-        new PutObjectCommand({
-          Bucket: config.bucket,
-          Key: key,
-          // Streamed, because a first day's history is hundreds of MB next to DuckDB in the worker's memory limit.
-          Body: createReadStream(path),
-          ContentLength: (await stat(path)).size,
-          ContentType: contentType,
-        }),
-      );
+      const { size } = await stat(path);
+      // Streamed, because a first day's history is hundreds of MB next to DuckDB in the worker's memory limit.
+      const body = createReadStream(path);
+
+      try {
+        await client.send(
+          new PutObjectCommand({
+            Bucket: config.bucket,
+            Key: key,
+            Body: body,
+            ContentLength: size,
+            ContentType: contentType,
+          }),
+        );
+      } finally {
+        body.destroy();
+      }
     },
 
     async totalBytes() {
