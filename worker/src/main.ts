@@ -5,6 +5,9 @@ import { log } from "./log.js";
 import { runOnce } from "./run.js";
 import { createR2Store } from "./storage/r2.js";
 
+// The prices-work volume in docker-compose.images.yml.
+const WORK_DIR = "/work";
+
 async function ping(pingKey: string | undefined, outcome: "success" | "fail") {
   if (pingKey) {
     await pingHealthcheck(pingKey, outcome);
@@ -25,7 +28,7 @@ async function main() {
 
     const outcome = await runOnce({
       store: createR2Store(config.storage),
-      workDir: config.workDir,
+      workDir: WORK_DIR,
       now: () => new Date(),
       fetchArchiveList: () => fetchArchiveList(),
     });

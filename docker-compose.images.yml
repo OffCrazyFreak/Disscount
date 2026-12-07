@@ -430,8 +430,7 @@ services:
         ping /fail "$$line"
         exit 0
 
-  # Price worker: imports cijene.dev's daily archives into the prices bucket on its own schedule (docs/PRICE-WORKER.md).
-  # Behind a profile, so a deploy never pulls its image before the owner made the GHCR package public and set PRICES_R2_*.
+  # Price worker (docs/PRICE-WORKER.md), behind a profile so no deploy pulls it before an environment is set up for it.
   worker:
     <<: *hardened
     pids_limit: 128
@@ -448,8 +447,7 @@ services:
       PRICES_R2_ENDPOINT: ${PRICES_R2_ENDPOINT:-}
       PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
       PRICES_R2_ACCESS_KEY_ID: ${PRICES_R2_ACCESS_KEY_ID:-}
-      # Plain variables with a blank default, not Compose secrets: a secret whose variable is missing stops the whole
-      # deploy, and an environment that never set these must keep deploying with the worker off.
+      # Plain variables with blank defaults: a Compose secret whose variable is missing would stop the whole deploy.
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
       BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
     # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run.
