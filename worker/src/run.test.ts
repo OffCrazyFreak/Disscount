@@ -34,7 +34,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await pool?.end();
   await container?.stop();
-});
+}, 60_000);
 
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
@@ -148,7 +148,8 @@ async function rejects(store: ReturnType<typeof createMemoryStore>) {
   return rows.map(([row]) => String(row));
 }
 
-describe("runOnce", () => {
+// Imports into a real Postgres and DuckDB, which a busy machine slows past the 5 second default.
+describe("runOnce", { timeout: 30_000 }, () => {
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 
