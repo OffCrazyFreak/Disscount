@@ -16,7 +16,8 @@
   "load": {
     "error": "Non siamo riusciti a caricare i negozi.",
     "retry": "Riprova",
-    "loading": "Caricamento dei negozi..."
+    "loading": "Caricamento dei negozi...",
+    "notSavedOffline": "I negozi compariranno quando tornerai online."
   },
   "unavailable": {
     "browser": "Il tuo browser non può mostrare la mappa. Tutti i negozi restano nell'elenco.",

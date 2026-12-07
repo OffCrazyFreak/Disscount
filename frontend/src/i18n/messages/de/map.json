@@ -16,7 +16,8 @@
   "load": {
     "error": "Die Märkte konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "loading": "Märkte werden geladen..."
+    "loading": "Märkte werden geladen...",
+    "notSavedOffline": "Die Märkte erscheinen, sobald du wieder online bist."
   },
   "unavailable": {
     "browser": "Dein Browser kann die Karte nicht anzeigen. Alle Märkte stehen weiterhin in der Liste.",

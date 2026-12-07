@@ -16,7 +16,8 @@
   "load": {
     "error": "Trgovin ni bilo mogoče naložiti.",
     "retry": "Poskusi znova",
-    "loading": "Nalagam trgovine..."
+    "loading": "Nalagam trgovine...",
+    "notSavedOffline": "Trgovine se bodo prikazale, ko se znova povežeš z internetom."
   },
   "unavailable": {
     "browser": "Tvoj brskalnik ne more prikazati zemljevida. Vse trgovine so še vedno na seznamu.",
