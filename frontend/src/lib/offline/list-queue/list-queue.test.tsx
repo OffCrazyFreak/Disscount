@@ -21,7 +21,10 @@ import {
   refreshQueuedChanges,
   resetQueueStateForTests,
 } from "@/lib/offline/list-queue/queue-state";
-import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
+import {
+  deleteQueueForIdentity,
+  readQueuedChanges,
+} from "@/lib/offline/list-queue/queue-store";
 import { SEND_TIMEOUT_MS } from "@/lib/offline/list-queue/send-change";
 import {
   layerQueueOnCache,
@@ -696,5 +699,20 @@ describe("the list queue", () => {
 
     expect(sent).toHaveLength(1);
     expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
+  });
+
+  it("deletes a sent change whose delete failed once the queue is emptied", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(disk.size).toBe(1);
+
+    await deleteQueueForIdentity("user-a");
+
+    expect(disk.size).toBe(0);
   });
 });

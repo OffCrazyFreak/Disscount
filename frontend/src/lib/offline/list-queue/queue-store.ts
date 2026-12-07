@@ -114,7 +114,7 @@ export async function updateQueuedChange(
   await durably(
     () => updateIfPresent<IQueuedChange>(id, queueStore(), updater),
     async () => {
-      if (inMemory) return;
+      if (inMemory || !hasIndexedDb()) return;
       const onDisk = await get<IQueuedChange>(id, queueStore()).catch(
         () => undefined,
       );
@@ -123,13 +123,22 @@ export async function updateQueuedChange(
   );
 }
 
+// A delete that failed earlier is tried again with these, or its disk copy would outlive the sign-out.
+async function deleteFromDisk(ids: string[]) {
+  const retried = [...deletedIds];
+  await durably(
+    async () => {
+      await delMany([...ids, ...retried], queueStore());
+      for (const id of retried) deletedIds.delete(id);
+    },
+    () => undefined,
+  );
+}
+
 export async function deleteQueueForIdentity(identity: string) {
   const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
   for (const id of ids) memoryOnly.delete(id);
-  await durably(
-    () => delMany(ids, queueStore()),
-    () => undefined,
-  );
+  await deleteFromDisk(ids);
 }
 
 async function readDisk() {
@@ -159,13 +168,10 @@ export async function deleteQueueExceptFor(identity: string) {
   const ids = (await readAllQueuedChanges())
     .filter((entry) => entry.identity !== identity)
     .map((entry) => entry.id);
-  if (ids.length === 0) return;
+  if (ids.length === 0 && deletedIds.size === 0) return;
 
   for (const id of ids) memoryOnly.delete(id);
-  await durably(
-    () => delMany(ids, queueStore()),
-    () => undefined,
-  );
+  await deleteFromDisk(ids);
 }
 
 export function resetQueueStoreForTests() {
