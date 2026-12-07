@@ -80,7 +80,7 @@ describe("the sync sheet", () => {
   it("opens from a refused chip and lists only the refused changes", async () => {
     renderWithProviders(
       <>
-        <QueuedChangeChip status="failed" />
+        <QueuedChangeChip isRefused />
         <SyncSheet />
       </>,
       { queryClient: clientWithList() },
@@ -109,7 +109,7 @@ describe("the sync sheet", () => {
   it("discards the refused change", async () => {
     renderWithProviders(
       <>
-        <QueuedChangeChip status="failed" />
+        <QueuedChangeChip isRefused />
         <SyncSheet />
       </>,
       { queryClient: clientWithList() },
