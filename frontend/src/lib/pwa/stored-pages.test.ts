@@ -10,6 +10,12 @@ import {
 
 const CACHE = "stored-pages-build1";
 
+const idle = {
+  update: async () => undefined,
+  installing: null,
+  waiting: null,
+} as unknown as ServiceWorkerRegistration;
+
 let stores: Map<string, Map<string, Response>>;
 let fetched: string[];
 
@@ -55,7 +61,7 @@ async function fallbackFor(path: string, destination = "document") {
 
 describe("stored pages", () => {
   it("stores the pages of the language this device uses, and only those", async () => {
-    await storePagesFor(CACHE, "en");
+    await storePagesFor(CACHE, "en", idle);
 
     expect(fetched).toContain("/en/shopping-lists/saved");
     expect(fetched).toContain("/en");
@@ -64,8 +70,8 @@ describe("stored pages", () => {
   });
 
   it("stores every remembered language for a new build", async () => {
-    await storePagesFor(CACHE, "hr");
-    await storePagesFor(CACHE, "de");
+    await storePagesFor(CACHE, "hr", idle);
+    await storePagesFor(CACHE, "de", idle);
     fetched = [];
 
     await storePages("stored-pages-build2", await rememberedLocales());
@@ -76,8 +82,8 @@ describe("stored pages", () => {
   });
 
   it("deletes the pages of older builds and keeps the remembered languages", async () => {
-    await storePagesFor("stored-pages-old", "hr");
-    await storePagesFor(CACHE, "hr");
+    await storePagesFor("stored-pages-old", "hr", idle);
+    await storePagesFor(CACHE, "hr", idle);
 
     await deleteOtherBuildsPages(CACHE);
 
@@ -85,7 +91,7 @@ describe("stored pages", () => {
   });
 
   it("opens a list address offline from the saved list page of its language", async () => {
-    await storePagesFor(CACHE, "en");
+    await storePagesFor(CACHE, "en", idle);
 
     expect(await fallbackFor("/en/shopping-lists/5b0e6c1a")).toBe(
       "page /en/shopping-lists/saved",
@@ -93,21 +99,42 @@ describe("stored pages", () => {
   });
 
   it("falls back to a stored language when the asked one was never stored", async () => {
-    await storePagesFor(CACHE, "hr");
+    await storePagesFor(CACHE, "hr", idle);
 
     expect(await fallbackFor("/de/digital-cards")).toBe("page /digital-cards");
     expect(await fallbackFor("/de")).toBe("page /");
   });
 
   it("serves the offline page for an address with no stored page", async () => {
-    await storePagesFor(CACHE, "hr");
+    await storePagesFor(CACHE, "hr", idle);
 
     expect(await fallbackFor("/spending")).toBe("page /offline");
   });
 
   it("leaves requests that are not pages alone", async () => {
-    await storePagesFor(CACHE, "hr");
+    await storePagesFor(CACHE, "hr", idle);
 
     expect(await fallbackFor("/digital-cards", "image")).toBeUndefined();
+  });
+
+  it("leaves a new language to a newer build waiting to take over", async () => {
+    const updating = {
+      update: async () => undefined,
+      installing: null,
+      waiting: {},
+    } as unknown as ServiceWorkerRegistration;
+
+    await storePagesFor(CACHE, "it", updating);
+
+    expect(fetched).toEqual([]);
+    expect(await rememberedLocales()).toEqual(["it"]);
+  });
+
+  it("fails an install whose page cannot be stored, so the previous worker keeps serving", async () => {
+    vi.stubGlobal("fetch", async () => new Response("down", { status: 503 }));
+
+    await expect(
+      storePages("stored-pages-build2", ["hr"], { mustStoreAll: true }),
+    ).rejects.toThrow("could not store");
   });
 });

@@ -58,7 +58,15 @@ function storedPageUrlFor(url: URL): string | undefined {
   return page && `${localePrefixOf(url.pathname)}${page.path}`;
 }
 
-const STORED_PAGES_CACHE = storedPagesCacheName(self.__SW_MANIFEST);
+// Named once: the build injects the whole list wherever this name appears.
+const PRECACHE_ENTRIES = self.__SW_MANIFEST;
+
+const STORED_PAGES_CACHE = storedPagesCacheName(PRECACHE_ENTRIES);
+
+const fromNetworkOrStoredPage = new NetworkOnly({
+  networkTimeoutSeconds: 3,
+  plugins: [storedPageFallback(STORED_PAGES_CACHE)],
+});
 
 const STORED_PAGE_URLS = new Set(
   ["", ...LOCALE_PREFIXES.map((locale) => `/${locale}`)].flatMap(
@@ -73,9 +81,10 @@ const runtimeCaching: RuntimeCaching[] = [
       sameOrigin &&
       request.destination === "document" &&
       STORED_PAGE_URLS.has(url.pathname),
-    handler: async ({ request, url }) =>
-      (await (await caches.open(STORED_PAGES_CACHE)).match(url.pathname)) ??
-      fetch(request),
+    handler: async (options) =>
+      (await (
+        await caches.open(STORED_PAGES_CACHE)
+      ).match(options.url.pathname)) ?? fromNetworkOrStoredPage.handle(options),
   },
   // Public price/product data: serve fast from cache, refresh in the background.
   {
@@ -129,7 +138,7 @@ for (const rule of runtimeCaching) {
 }
 
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: PRECACHE_ENTRIES,
   precacheOptions: {
     // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
     ignoreURLParametersMatching: [
@@ -151,7 +160,7 @@ serwist.addEventListeners();
 self.addEventListener("install", (event) => {
   event.waitUntil(
     rememberedLocales().then((locales) =>
-      storePages(STORED_PAGES_CACHE, locales),
+      storePages(STORED_PAGES_CACHE, locales, { mustStoreAll: true }),
     ),
   );
 });
@@ -168,5 +177,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (!isStorePagesMessage(event.data)) return;
 
-  event.waitUntil(storePagesFor(STORED_PAGES_CACHE, event.data.locale));
+  event.waitUntil(
+    storePagesFor(STORED_PAGES_CACHE, event.data.locale, self.registration),
+  );
 });

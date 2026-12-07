@@ -38,16 +38,26 @@ export async function rememberedLocales(): Promise<AppLocale[]> {
     : [];
 }
 
-async function rememberLocale(locale: AppLocale) {
-  const locales = await rememberedLocales();
-  if (locales.includes(locale)) return;
+let remembering: Promise<void> = Promise.resolve();
 
-  const cache = await caches.open(STORED_PAGE_LOCALES_CACHE);
-  await cache.put(LOCALES_KEY, Response.json([...locales, locale]));
+// One at a time, so two languages reported together are both kept.
+function rememberLocale(locale: AppLocale): Promise<void> {
+  remembering = remembering.then(async () => {
+    const locales = await rememberedLocales();
+    if (locales.includes(locale)) return;
+
+    const cache = await caches.open(STORED_PAGE_LOCALES_CACHE);
+    await cache.put(LOCALES_KEY, Response.json([...locales, locale]));
+  });
+  return remembering;
 }
 
-/** Fetches each page fresh; one that fails is left out, and its address falls back to another stored page. */
-export async function storePages(cacheName: string, locales: AppLocale[]) {
+/** Fetches each page fresh; at install a page that fails fails the install, so the previous worker keeps its pages. */
+export async function storePages(
+  cacheName: string,
+  locales: AppLocale[],
+  { mustStoreAll = false } = {},
+) {
   const cache = await caches.open(cacheName);
   const urls = locales.flatMap((locale) =>
     storedPageUrls(localePrefix(locale)),
@@ -60,13 +70,35 @@ export async function storePages(cacheName: string, locales: AppLocale[]) {
       const response = await fetch(url, { cache: "reload" }).catch(
         () => undefined,
       );
-      if (response?.ok && !response.redirected) await cache.put(url, response);
+      if (response?.ok && !response.redirected) {
+        await cache.put(url, response);
+      } else if (mustStoreAll) {
+        throw new Error(`could not store the offline page ${url}`);
+      }
     }),
   );
 }
 
-export async function storePagesFor(cacheName: string, locale: AppLocale) {
+async function hasAllPages(cacheName: string, locale: AppLocale) {
+  const cache = await caches.open(cacheName);
+  const stored = await Promise.all(
+    storedPageUrls(localePrefix(locale)).map((url) => cache.match(url)),
+  );
+  return stored.every(Boolean);
+}
+
+/** A newer build waiting to take over stores the language itself, so this one never keeps pages of another build. */
+export async function storePagesFor(
+  cacheName: string,
+  locale: AppLocale,
+  registration: ServiceWorkerRegistration,
+) {
   await rememberLocale(locale);
+  if (await hasAllPages(cacheName, locale)) return;
+
+  await registration.update().catch(() => undefined);
+  if (registration.installing || registration.waiting) return;
+
   await storePages(cacheName, [locale]);
 }
 
