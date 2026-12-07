@@ -47,6 +47,7 @@ export default function SignOutUnsentDialog() {
   }
 
   async function syncThenSignOut() {
+    const asked = pendingSignOut;
     setBusy("sync");
     try {
       await Promise.all([
@@ -63,6 +64,8 @@ export default function SignOutUnsentDialog() {
         setIsStillUnsent(true);
         return;
       }
+      // Another account signing in meanwhile closed this question; signing out now would sign that one out.
+      if (getSyncUi().pendingSignOut !== asked) return;
       await signOut();
     } finally {
       setBusy(null);
