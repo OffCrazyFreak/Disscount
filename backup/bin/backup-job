@@ -104,11 +104,12 @@ copy_photo_folder() {
   note "photos: $new new $folder files copied and checked"
 }
 
-# pg_dump writes to a temp file first, so a failed or empty dump is never uploaded.
+# pg_dump writes to a temp file first, so a failed or empty dump is never uploaded. The prices schema keeps its
+# tables but not its rows: the price worker rebuilds them from R2 and the archives (docs/PRICE-WORKER.md).
 dump_database() {
   local file="$1"
   shift
-  pg_dump --format=custom --compress=zstd "$@" --file="$file"
+  pg_dump --format=custom --compress=zstd --exclude-table-data='prices.*' "$@" --file="$file"
   [[ -s "$file" ]] || { echo "dump is empty" >&2; return 1; }
   pg_restore --list "$file" >/dev/null
 }

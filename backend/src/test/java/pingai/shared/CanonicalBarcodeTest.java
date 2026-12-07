@@ -1,9 +1,15 @@
 package pingai.shared;
 
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -62,5 +68,16 @@ class CanonicalBarcodeTest {
     @ValueSource(strings = {"3856021300547", "54490970", "024000011859", "10012345678902"})
     void aGlobalCodeIsNotRestricted(String barcode) {
         assertThat(CanonicalBarcode.isRestrictedCirculation(barcode)).isFalse();
+    }
+
+    // The same cases the frontend and the price worker check, so the three spellings cannot drift apart.
+    @Test
+    void agreesWithTheSharedBarcodeCases() {
+        JsonNode cases = new ObjectMapper().readTree(Path.of("../contracts/barcode-vectors.json").toFile()).get("canonical");
+
+        assertThat(cases.size()).isPositive();
+        for (JsonNode pair : cases) {
+            assertThat(CanonicalBarcode.of(pair.get(0).asString())).as(pair.get(0).asString()).isEqualTo(pair.get(1).asString());
+        }
     }
 }

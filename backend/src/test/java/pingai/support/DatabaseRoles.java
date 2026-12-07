@@ -16,6 +16,7 @@ public final class DatabaseRoles {
     public static final String MIGRATOR = "disscount_migrator";
     public static final String BACKEND = "disscount_backend";
     public static final String WEB = "disscount_web";
+    public static final String WORKER = "disscount_worker";
 
     private static final Path SCRIPT = Path.of("../db/database-roles.sql");
     private static final String SCRIPT_IN_CONTAINER = "/tmp/database-roles.sql";
@@ -36,6 +37,7 @@ public final class DatabaseRoles {
                 "MIGRATOR_PASSWORD=" + password(MIGRATOR),
                 "BACKEND_PASSWORD=" + password(BACKEND),
                 "WEB_PASSWORD=" + password(WEB),
+                "WORKER_PASSWORD=" + password(WORKER),
                 "psql", "-X", "-U", postgres.getUsername(), "-d", database, "-f", SCRIPT_IN_CONTAINER);
 
         if (result.getExitCode() != 0) {
