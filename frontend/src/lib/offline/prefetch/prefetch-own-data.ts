@@ -15,17 +15,19 @@ const LISTS_STALE_MS = 5 * 60_000;
 // Cards change only when their owner edits them, which updates the cache on the spot.
 const CARDS_STALE_MS = 60 * 60_000;
 
-// An existing detail entry is fresher or holds queued changes, so only missing ones are filled from the index.
+// A newer detail entry came from its own fetch or a local edit, so only missing or older ones take the index copy.
 function seedListDetails(
   queryClient: QueryClient,
   lists: ShoppingListDto[],
-  updatedAt: number | undefined,
+  indexUpdatedAt: number,
 ) {
   for (const list of lists) {
     const key = SHOPPING_LIST_QUERY_KEYS.byId(list.id);
-    if (queryClient.getQueryData(key) !== undefined) continue;
+    const detail = queryClient.getQueryState(key);
+    if (detail?.data !== undefined && detail.dataUpdatedAt >= indexUpdatedAt)
+      continue;
 
-    queryClient.setQueryData(key, list, { updatedAt });
+    queryClient.setQueryData(key, list, { updatedAt: indexUpdatedAt });
   }
 }
 

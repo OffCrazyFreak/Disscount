@@ -66,12 +66,14 @@ describe("prefetchOwnData", () => {
     expect(queryClient.getQueryData(DIGITAL_CARD_QUERY_KEYS.me)).toEqual([]);
   });
 
-  it("keeps a list page already in the cache, which may hold newer or queued changes", async () => {
+  it("keeps a list page saved after the index arrived", async () => {
     setCacheIdentity(ACCOUNT_ID);
     serveOwnData();
     const queryClient = new QueryClient();
     const opened = { ...WEEKLY, title: "Tjedna kupnja i mlijeko" };
-    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id), opened);
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id), opened, {
+      updatedAt: Date.now() + 60_000,
+    });
 
     await prefetchOwnData(queryClient);
 
@@ -81,6 +83,24 @@ describe("prefetchOwnData", () => {
     expect(
       queryClient.getQueryData(SHOPPING_LIST_QUERY_KEYS.byId(PARTY.id)),
     ).toEqual(PARTY);
+  });
+
+  it("replaces a list page saved before the index, so edits from another device show offline", async () => {
+    setCacheIdentity(ACCOUNT_ID);
+    serveOwnData();
+    const queryClient = new QueryClient();
+    const lastWeek = { ...WEEKLY, title: "Stara tjedna kupnja" };
+    queryClient.setQueryData(
+      SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id),
+      lastWeek,
+      { updatedAt: Date.now() - 7 * 24 * 60 * 60_000 },
+    );
+
+    await prefetchOwnData(queryClient);
+
+    expect(
+      queryClient.getQueryData(SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id)),
+    ).toEqual(WEEKLY);
   });
 
   it("downloads nothing for a guest", async () => {
