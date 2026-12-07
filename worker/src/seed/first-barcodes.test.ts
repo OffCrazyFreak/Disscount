@@ -49,11 +49,11 @@ async function importDay(date: string, zip: string, workDir: string) {
   });
 }
 
-// alpha's P1 had another barcode last month, and P3 was sold then but not now.
+// alpha's P1 had another barcode last month, P2 one too long to be a key, and P3 was sold then but not now.
 function olderProducts(dir: string) {
   return writeFile(
     join(dir, "alpha", "products.csv"),
-    "product_id,barcode,name,brand,category,unit,quantity\nP1,3850000000009,KRUH STARI,X,,kom,1\nP3,3850000000016,SOK,Z,,l,1\n",
+    `product_id,barcode,name,brand,category,unit,quantity\nP1,3850000000009,KRUH STARI,X,,kom,1\nP2,${"3".repeat(60)},MLIJEKO,Y,,l,1\nP3,3850000000016,SOK,Z,,l,1\n`,
   );
 }
 
@@ -86,7 +86,14 @@ describe("replaying the barcodes of older archives", () => {
       await replayProducts(replay.duck, join(workDir, "replay"), [archive]);
       expect(
         await applyFirstBarcodes(client, replay.duck, join(workDir, "replay")),
-      ).toEqual({ chains: 0, keys: 2, relinked: 1, added: 1, orphans: 1 });
+      ).toEqual({
+        chains: 0,
+        chainDates: 1,
+        keys: 2,
+        relinked: 1,
+        added: 1,
+        orphans: 1,
+      });
 
       // A second run resumes past the replayed day and changes nothing.
       await replayProducts(replay.duck, join(workDir, "replay"), [archive]);

@@ -54,6 +54,9 @@ const STATEMENTS = {
   chains: `INSERT INTO prices.chain (code, first_seen)
     SELECT s.chain, min(s.first_seen) FROM stage_first s
     WHERE NOT EXISTS (SELECT 1 FROM prices.chain c WHERE c.code = s.chain) GROUP BY s.chain`,
+  chainDates: `UPDATE prices.chain c SET first_seen = s.first_seen
+    FROM (SELECT chain, min(first_seen) AS first_seen FROM stage_first GROUP BY chain) s
+    WHERE c.code = s.chain AND c.first_seen > s.first_seen`,
   keys: `INSERT INTO prices.product (key)
     SELECT DISTINCT s.key FROM stage_first s
     WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,

@@ -57,6 +57,9 @@ async function keepNewCodes(
       SELECT ${quote(chain)}, product_id, barcode, name, brand, category, unit, quantity, DATE ${quote(date)}
       FROM ${readCsv(path)}
       WHERE product_id IS NOT NULL
+        -- A row whose key would pass 50 characters is skipped, as upstream skips it, so a later valid row links the code.
+        AND CASE WHEN barcode LIKE '%:%' OR regexp_full_match(trim(barcode), '[0-9]{8,}') THEN length(trim(barcode)) <= 50
+                 ELSE length(${quote(chain)}) + 1 + length(trim(product_id)) <= 50 END
         AND NOT EXISTS (SELECT 1 FROM first_seen f WHERE f.chain = ${quote(chain)} AND f.code = product_id)
       -- Upstream writes one row per product id (crawler/store/output.py); this only keeps the key unique.
       QUALIFY row_number() OVER (PARTITION BY product_id) = 1`);

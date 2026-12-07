@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { inflateRawSync } from "node:zlib";
 
 const END_OF_DIRECTORY = 0x06054b50;
@@ -16,17 +17,35 @@ export interface IZipEntry {
   headerOffset: number;
 }
 
-async function fetchRange(url: string, start: number, end: number) {
+const ATTEMPTS = 4;
+
+async function fetchRangeOnce(url: string, start: number, end: number) {
   const response = await fetch(url, {
     headers: { Range: `bytes=${start}-${end}` },
     signal: AbortSignal.timeout(120_000),
   });
 
   if (response.status !== 206) {
+    await response.body?.cancel();
     throw new Error(`${url} answered ${response.status} to a range request`);
   }
 
   return Buffer.from(await response.arrayBuffer());
+}
+
+// Thousands of requests per replay, so a passing 429, 5xx or timeout is retried instead of stopping it.
+async function fetchRange(url: string, start: number, end: number) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetchRangeOnce(url, start, end);
+    } catch (error) {
+      if (attempt === ATTEMPTS) {
+        throw error;
+      }
+
+      await sleep(2 ** attempt * 1000);
+    }
+  }
 }
 
 function findEndRecord(tail: Buffer): number {

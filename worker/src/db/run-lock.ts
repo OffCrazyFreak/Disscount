@@ -1,5 +1,7 @@
 import type pg from "pg";
 
+import { log } from "../log.js";
+
 // Any constant shared by every writer of the prices schema; Postgres advisory locks are keyed by a number.
 const PRICES_WRITE_LOCK = 7742;
 
@@ -10,6 +12,18 @@ export interface IRunLock {
 async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
   const client = await pool.connect();
 
+  // A checked-out client has no pool error listener, so a dropped connection would crash the process.
+  function onError(error: Error) {
+    log.error("the run lock's connection dropped", { error: String(error) });
+  }
+
+  function giveBack() {
+    client.off("error", onError);
+    client.release();
+  }
+
+  client.on("error", onError);
+
   try {
     const { rows } = await client.query<{ locked: boolean | null }>(sql, [
       PRICES_WRITE_LOCK,
@@ -17,11 +31,11 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
 
     // pg_advisory_lock returns void, which arrives as null; only try's false means busy.
     if (rows[0]?.locked === false) {
-      client.release();
+      giveBack();
       return null;
     }
   } catch (error) {
-    client.release();
+    giveBack();
     throw error;
   }
 
@@ -32,7 +46,7 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
           PRICES_WRITE_LOCK,
         ]);
       } finally {
-        client.release();
+        giveBack();
       }
     },
   };
