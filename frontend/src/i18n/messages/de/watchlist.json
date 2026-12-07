@@ -42,8 +42,7 @@
   },
   "removal": {
     "success": "Von der Merkliste entfernt.",
-    "error": "Das Produkt konnte nicht entfernt werden. Versuche es erneut.",
-    "partial": "{count, plural, one {# Produkt wurde nicht entfernt. Versuch es noch mal.} other {# Produkte wurden nicht entfernt. Versuch es noch mal.}}"
+    "error": "Das Produkt konnte nicht entfernt werden. Versuche es erneut."
   },
   "createList": {
     "label": "Liste mit reduzierten Produkten erstellen",

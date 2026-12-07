@@ -42,8 +42,7 @@
   },
   "removal": {
     "success": "Non segui più questo prodotto.",
-    "error": "Non siamo riusciti a rimuovere il prodotto. Riprova.",
-    "partial": "{count, plural, one {# prodotto non è stato rimosso. Riprova.} other {# prodotti non sono stati rimossi. Riprova.}}"
+    "error": "Non siamo riusciti a rimuovere il prodotto. Riprova."
   },
   "createList": {
     "label": "Crea lista dei prodotti scontati",
