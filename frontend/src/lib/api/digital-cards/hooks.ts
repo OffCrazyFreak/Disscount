@@ -18,7 +18,7 @@ async function fetchCardsAndPrunePhotos(): Promise<DigitalCardDto[]> {
   return cards;
 }
 
-function myDigitalCardsQueryOptions() {
+export function myDigitalCardsQueryOptions() {
   return queryOptions({
     queryKey: DIGITAL_CARD_QUERY_KEYS.me,
     queryFn: fetchCardsAndPrunePhotos,
