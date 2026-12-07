@@ -3,6 +3,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import {
   defaultShouldDehydrateQuery,
   dehydrate,
+  type Query,
   type QueryClient,
 } from "@tanstack/react-query";
 import type {
@@ -121,6 +122,15 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
   };
 }
 
+// Public store and price data refreshed on a weak signal keeps its last good copy instead of leaving the snapshot.
+function keepsLastGoodCopy(query: Query): boolean {
+  return (
+    query.queryKey[0] === "cijene" &&
+    query.state.status === "error" &&
+    query.state.data !== undefined
+  );
+}
+
 function toSavedClient(client: PersistedClient): MarkedClient {
   const resumable: MarkedClient = {
     ...withInFlightWritesPaused(client),
@@ -195,7 +205,8 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   buster: CACHE_BUSTER,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
-      defaultShouldDehydrateQuery(query) && shouldPersistQuery(query.queryKey),
+      (defaultShouldDehydrateQuery(query) || keepsLastGoodCopy(query)) &&
+      shouldPersistQuery(query.queryKey),
     // Only allowlisted writes persist, so only they replay on reconnect.
     shouldDehydrateMutation: shouldPersistMutation,
   },

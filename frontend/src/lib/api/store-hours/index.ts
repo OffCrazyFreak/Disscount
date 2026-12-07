@@ -1,5 +1,5 @@
 import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import {
   CompactStoreHoursResponse,
@@ -15,11 +15,17 @@ async function getStoreHours(): Promise<CompactStoreHoursResponse> {
 }
 
 // Under the "cijene" root so the hours persist offline; the status function turns them unconfirmed once two weeks old.
-export function useStoreHours({ enabled = true }: { enabled?: boolean } = {}) {
-  return useQuery({
-    enabled,
+export function storeHoursQueryOptions() {
+  return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.storeHours,
     queryFn: getStoreHours,
+  });
+}
+
+export function useStoreHours({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    ...storeHoursQueryOptions(),
+    enabled,
     // The cache keeps the compact form because the persister rewrites the whole cache as JSON on every save.
     select: decodeStoreHours,
     // Only a set the server marks complete is kept for the hour; anything else is asked again.

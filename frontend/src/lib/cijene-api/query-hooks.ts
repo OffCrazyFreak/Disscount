@@ -24,7 +24,7 @@ import {
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
 
-function chainsQueryOptions() {
+export function chainsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chains,
     queryFn: listChains,

@@ -293,3 +293,38 @@ describe("upgrading from cache version 3", () => {
     expect(queryClient.getQueryData(["digitalCards", "me"])).toEqual([]);
   });
 });
+
+describe("persistOptions.dehydrateOptions", () => {
+  async function failRefresh(queryKey: readonly unknown[]) {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(queryKey, { saved: true });
+    await queryClient
+      .fetchQuery({
+        queryKey,
+        queryFn: () => Promise.reject(new Error("weak signal")),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    return queryClient.getQueryCache().find({ queryKey })!;
+  }
+
+  it("keeps the last good store list when a refresh fails", async () => {
+    const query = await failRefresh(["cijene", "store-directory"]);
+
+    expect(query.state.status).toBe("error");
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(query)).toBe(
+      true,
+    );
+  });
+
+  it("still drops a failed account query, so a revoked list leaves the snapshot", async () => {
+    const query = await failRefresh(["shoppingLists", "a-list"]);
+
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(query)).toBe(
+      false,
+    );
+  });
+});
