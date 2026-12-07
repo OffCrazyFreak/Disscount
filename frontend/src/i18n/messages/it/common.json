@@ -27,7 +27,41 @@
     "indicatorPending": "Offline: {count, plural, one {# modifica in attesa} other {# modifiche in attesa}} di salvataggio.",
     "notSaved": "Questa pagina non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
     "changeQueued": "In attesa di invio",
-    "changeRefused": "Non salvato"
+    "changeRefused": "Non salvato",
+    "syncSheet": {
+      "title": "Modifiche su questo dispositivo",
+      "description": "Modifiche che non abbiamo ancora salvato.",
+      "empty": "Tutte le modifiche sono salvate.",
+      "waiting": "in attesa di invio",
+      "refused": "non salvata",
+      "discard": "Scarta modifica",
+      "watchlist": "Prodotti seguiti",
+      "unknownItem": "articolo",
+      "unknownList": "lista",
+      "unknownProduct": "prodotto",
+      "cardWrites": "{count, plural, one {# modifica alla carta è} other {# modifiche alle carte sono}} in attesa di invio.",
+      "action": {
+        "listCreated": "Nuova lista: {name}",
+        "listRenamed": "Lista rinominata: {name}",
+        "listDeleted": "Lista eliminata: {name}",
+        "itemAdded": "Aggiunto: {name} ({amount})",
+        "itemChecked": "Spuntato: {name}",
+        "itemUnchecked": "Tolta la spunta: {name}",
+        "itemChanged": "Modificato: {name}",
+        "itemRemoved": "Rimosso: {name}",
+        "watchSaved": "Prodotto seguito: {name}",
+        "watchRemoved": "Non segui più: {name}"
+      }
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {Hai # modifica non salvata} other {Hai # modifiche non salvate}}",
+      "description": "Se esci ora, queste modifiche vengono cancellate da questo dispositivo.",
+      "syncFirst": "Prima salva, poi esci",
+      "discard": "Esci e scarta le modifiche",
+      "cancel": "Annulla",
+      "offlineHint": "Connettiti a internet per salvarle.",
+      "stillUnsent": "Alcune modifiche non sono ancora salvate. Riprova o scartale."
+    }
   },
   "lastSynced": {
     "refreshed": "Aggiornato {time}"

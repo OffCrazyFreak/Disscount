@@ -27,7 +27,41 @@
     "indicatorPending": "Brez povezave: {count, plural, one {# sprememba čaka} two {# spremembi čakata} few {# spremembe čakajo} other {# sprememb čaka}} na shranjevanje.",
     "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
     "changeQueued": "Čaka na pošiljanje",
-    "changeRefused": "Ni shranjeno"
+    "changeRefused": "Ni shranjeno",
+    "syncSheet": {
+      "title": "Spremembe na tej napravi",
+      "description": "Spremembe, ki jih še nismo shranili.",
+      "empty": "Vse spremembe so shranjene.",
+      "waiting": "čaka na pošiljanje",
+      "refused": "ni shranjeno",
+      "discard": "Zavrzi spremembo",
+      "watchlist": "Spremljani izdelki",
+      "unknownItem": "izdelek",
+      "unknownList": "seznam",
+      "unknownProduct": "izdelek",
+      "cardWrites": "{count, plural, one {# sprememba kartice čaka} two {# spremembi kartic čakata} few {# spremembe kartic čakajo} other {# sprememb kartic čaka}} na pošiljanje.",
+      "action": {
+        "listCreated": "Nov seznam: {name}",
+        "listRenamed": "Preimenovan seznam: {name}",
+        "listDeleted": "Izbrisan seznam: {name}",
+        "itemAdded": "Dodano: {name} ({amount})",
+        "itemChecked": "Označeno: {name}",
+        "itemUnchecked": "Odznačeno: {name}",
+        "itemChanged": "Spremenjeno: {name}",
+        "itemRemoved": "Odstranjeno: {name}",
+        "watchSaved": "Spremljanje: {name}",
+        "watchRemoved": "Ne spremljaš več: {name}"
+      }
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {Imaš # neshranjeno spremembo} two {Imaš # neshranjeni spremembi} few {Imaš # neshranjene spremembe} other {Imaš # neshranjenih sprememb}}",
+      "description": "Če se zdaj odjaviš, se te spremembe izbrišejo s te naprave.",
+      "syncFirst": "Najprej shrani, nato se odjavi",
+      "discard": "Odjavi se in zavrzi spremembe",
+      "cancel": "Prekliči",
+      "offlineHint": "Poveži se z internetom, da jih shraniš.",
+      "stillUnsent": "Nekatere spremembe še niso shranjene. Poskusi znova ali jih zavrzi."
+    }
   },
   "lastSynced": {
     "refreshed": "Posodobljeno {time}"

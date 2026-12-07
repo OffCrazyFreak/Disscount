@@ -24,6 +24,7 @@ import {
 import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
 import { SEND_TIMEOUT_MS } from "@/lib/offline/list-queue/send-change";
 import {
+  layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
 } from "@/lib/offline/list-queue/queue-cache";
@@ -35,6 +36,7 @@ const disk = vi.hoisted(() => new Map<string, unknown>());
 const browser = vi.hoisted(() => ({ refusesStorage: false }));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
+  get: async (key: string) => disk.get(key),
   set: async (key: string, value: unknown) => {
     if (browser.refusesStorage)
       throw new DOMException("denied", "SecurityError");
@@ -327,6 +329,40 @@ describe("the list queue", () => {
     sent = [];
     await sendQueuedChanges();
     expect(sent).toEqual([]);
+  });
+
+  it("refetches a list whose edit was refused, so the screen drops the refused value", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    await listChanges(queryClient).updateList(LIST_ID, { title: "Odbijeno" });
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(
+      queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
+  it("refetches at start when a refused edit may still be in the saved snapshot", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    // The next start restores a snapshot saved while the edit was still waiting.
+    const restarted = newClient();
+    seedList(restarted);
+    await layerQueueOnCache(restarted);
+
+    expect(
+      restarted.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
+        ?.isInvalidated,
+    ).toBe(true);
   });
 
   it("counts a delete of something already gone as done", async () => {

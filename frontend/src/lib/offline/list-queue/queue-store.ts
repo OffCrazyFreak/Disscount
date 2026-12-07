@@ -1,4 +1,4 @@
-import { createStore, del, delMany, entries, set } from "idb-keyval";
+import { createStore, del, delMany, entries, get, set } from "idb-keyval";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
@@ -48,13 +48,7 @@ function byOrder(a: IQueuedChange, b: IQueuedChange) {
 export async function readQueuedChanges(
   identity = getCacheIdentity(),
 ): Promise<IQueuedChange[]> {
-  const all = await durably(
-    async () =>
-      (await entries<string, IQueuedChange>(queueStore())).map(
-        ([, value]) => value,
-      ),
-    () => [...memoryOnly.values()],
-  );
+  const all = await readAllQueuedChanges();
 
   return all.filter((entry) => entry.identity === identity).sort(byOrder);
 }
@@ -71,6 +65,18 @@ export async function writeQueuedChange(
     () => void memoryOnly.set(entry.id, entry),
   );
   return true;
+}
+
+/** A change discarded from the sync sheet while a send was running must not go out after all. */
+export async function isStillQueued(id: string): Promise<boolean> {
+  if (!hasIndexedDb()) return memoryOnly.has(id);
+
+  try {
+    return (await get(id, queueStore())) !== undefined;
+  } catch {
+    // Unreadable storage must not make the sender skip changes nobody discarded.
+    return true;
+  }
 }
 
 export async function deleteQueuedChange(id: string): Promise<void> {
@@ -96,6 +102,30 @@ export async function updateQueuedChange(
 
 export async function deleteQueueForIdentity(identity: string) {
   const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
+  for (const id of ids) memoryOnly.delete(id);
+  await durably(
+    () => delMany(ids, queueStore()),
+    () => undefined,
+  );
+}
+
+async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
+  return durably(
+    async () =>
+      (await entries<string, IQueuedChange>(queueStore())).map(
+        ([, value]) => value,
+      ),
+    () => [...memoryOnly.values()],
+  );
+}
+
+/** Another account signing in on this device drops what earlier accounts left unsent. */
+export async function deleteQueueExceptFor(identity: string) {
+  const ids = (await readAllQueuedChanges())
+    .filter((entry) => entry.identity !== identity)
+    .map((entry) => entry.id);
+  if (ids.length === 0) return;
+
   for (const id of ids) memoryOnly.delete(id);
   await durably(
     () => delMany(ids, queueStore()),

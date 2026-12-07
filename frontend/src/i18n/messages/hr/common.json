@@ -27,7 +27,41 @@
     "indicatorPending": "Izvan mreže: {count, plural, one {# promjena čeka} few {# promjene čekaju} other {# promjena čeka}} spremanje.",
     "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega.",
     "changeQueued": "Čeka slanje",
-    "changeRefused": "Nije spremljeno"
+    "changeRefused": "Nije spremljeno",
+    "syncSheet": {
+      "title": "Promjene na ovom uređaju",
+      "description": "Promjene koje još nismo spremili.",
+      "empty": "Sve promjene su spremljene.",
+      "waiting": "čeka slanje",
+      "refused": "nije spremljeno",
+      "discard": "Odbaci promjenu",
+      "watchlist": "Praćeni proizvodi",
+      "unknownItem": "stavka",
+      "unknownList": "popis",
+      "unknownProduct": "proizvod",
+      "cardWrites": "{count, plural, one {# promjena kartice čeka} few {# promjene kartica čekaju} other {# promjena kartica čeka}} slanje.",
+      "action": {
+        "listCreated": "Novi popis: {name}",
+        "listRenamed": "Preimenovan popis: {name}",
+        "listDeleted": "Obrisan popis: {name}",
+        "itemAdded": "Dodano: {name} ({amount})",
+        "itemChecked": "Označeno: {name}",
+        "itemUnchecked": "Odznačeno: {name}",
+        "itemChanged": "Promijenjeno: {name}",
+        "itemRemoved": "Uklonjeno: {name}",
+        "watchSaved": "Praćenje: {name}",
+        "watchRemoved": "Više ne pratiš: {name}"
+      }
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
+      "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",
+      "syncFirst": "Prvo spremi, pa se odjavi",
+      "discard": "Odjavi se i odbaci promjene",
+      "cancel": "Odustani",
+      "offlineHint": "Spoji se na internet da ih spremiš.",
+      "stillUnsent": "Neke promjene još nisu spremljene. Pokušaj ponovno ili ih odbaci."
+    }
   },
   "lastSynced": {
     "refreshed": "Osvježeno {time}"

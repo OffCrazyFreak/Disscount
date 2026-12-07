@@ -30,6 +30,8 @@ export default function Providers({ children }: IProvidersProps) {
           typeof caches === "undefined"
         }
         cacheOnNavigation={false}
+        // Serwist reloads on every `online` event unless told not to, which cut the sending of queued changes.
+        reloadOnOnline={false}
         // Serwist defaults to a module worker, but sw.js is one bundled file and classic runs everywhere.
         options={{ type: "classic" }}
       >
