@@ -33,32 +33,47 @@ export async function openState(workDir: string) {
     temp_directory: join(dir, "tmp"),
     preserve_insertion_order: "true",
   });
-  const duck = await instance.connect();
+  let duck: DuckDBConnection;
 
-  await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
-  await dropOutdatedState(duck);
-  await duck.run(
-    `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, shown_price INTEGER, shown_special INTEGER, last_seen DATE)`,
-  );
-  await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
-  await duck.run(
-    "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
-  );
-  await duck.run(
-    `CREATE OR REPLACE TABLE rejected (chain_id SMALLINT, store_code VARCHAR, product_code VARCHAR, reason VARCHAR,
-     price INTEGER, special INTEGER, anchor INTEGER, median INTEGER)`,
-  );
+  try {
+    duck = await instance.connect();
+  } catch (error) {
+    instance.closeSync();
+    throw error;
+  }
 
-  return {
-    duck,
-    close() {
-      try {
-        duck.closeSync();
-      } finally {
-        instance.closeSync();
-      }
-    },
-  };
+  function close() {
+    try {
+      duck.closeSync();
+    } finally {
+      instance.closeSync();
+    }
+  }
+
+  // The next version in the same run opens this file again, which an instance left open would lock.
+  try {
+    await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
+    await dropOutdatedState(duck);
+    await duck.run(
+      `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, shown_price INTEGER, shown_special INTEGER, last_seen DATE)`,
+    );
+    await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
+    await duck.run(
+      "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
+    );
+    await duck.run(
+      `CREATE OR REPLACE TABLE rejected (chain_id SMALLINT, store_code VARCHAR, product_code VARCHAR, reason VARCHAR,
+       price INTEGER, special INTEGER, anchor INTEGER, median INTEGER)`,
+    );
+  } catch (error) {
+    // The setup error says what went wrong; a failing close must not replace it.
+    try {
+      close();
+    } catch {}
+    throw error;
+  }
+
+  return { duck, close };
 }
 
 export async function appliedVersion(

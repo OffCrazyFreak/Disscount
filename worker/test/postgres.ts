@@ -22,7 +22,13 @@ export async function startPricesDatabase(): Promise<{
     max: 4,
   });
 
-  await pool.query(await readFile(MIGRATION, "utf8"));
+  try {
+    await pool.query(await readFile(MIGRATION, "utf8"));
+  } catch (error) {
+    await pool.end();
+    await container.stop();
+    throw error;
+  }
 
   return { container, pool };
 }
