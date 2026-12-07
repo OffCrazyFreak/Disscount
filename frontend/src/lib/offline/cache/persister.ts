@@ -3,6 +3,7 @@ import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persi
 import {
   defaultShouldDehydrateQuery,
   dehydrate,
+  type DehydratedState,
   type Query,
   type QueryClient,
 } from "@tanstack/react-query";
@@ -133,9 +134,50 @@ function isGuestList(query: Query): boolean {
   );
 }
 
+// The store data saved for offline use; product prices are not, so their screens never restore as an error.
+const OFFLINE_STORE_DATA = new Set([
+  "store-directory",
+  "store-hours",
+  "chains",
+]);
+
+function isOfflineStoreData(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === "cijene" &&
+    queryKey.length === 2 &&
+    OFFLINE_STORE_DATA.has(String(queryKey[1]))
+  );
+}
+
+// A refresh that failed on a weak signal keeps the last good store data instead of dropping it from the snapshot.
+function keepsLastGoodCopy(query: Query): boolean {
+  return (
+    isOfflineStoreData(query.queryKey) &&
+    query.state.status === "error" &&
+    query.state.data !== undefined
+  );
+}
+
+/** Restored as the success it last was, so no screen opens on the failed refresh's error. */
+function asLastGoodCopy(query: DehydratedState["queries"][number]) {
+  if (!isOfflineStoreData(query.queryKey) || query.state.status !== "error") {
+    return query;
+  }
+
+  return {
+    ...query,
+    state: { ...query.state, status: "success" as const, error: null },
+  };
+}
+
 function toSavedClient(client: PersistedClient): MarkedClient {
+  const paused = withInFlightWritesPaused(client);
   const resumable: MarkedClient = {
-    ...withInFlightWritesPaused(client),
+    ...paused,
+    clientState: {
+      ...paused.clientState,
+      queries: paused.clientState.queries.map(asLastGoodCopy),
+    },
     priceShape: PRICE_SHAPE,
   };
   snapshotGeneration.set(resumable, currentPurgeGeneration());
@@ -207,7 +249,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   buster: CACHE_BUSTER,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
-      defaultShouldDehydrateQuery(query) &&
+      (defaultShouldDehydrateQuery(query) || keepsLastGoodCopy(query)) &&
       !isGuestList(query) &&
       shouldPersistQuery(query.queryKey),
     // Only allowlisted writes persist, so only they replay on reconnect.

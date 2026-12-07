@@ -232,6 +232,35 @@ describe("saving right away", () => {
   });
 });
 
+describe("a store list whose refresh failed", () => {
+  it("is saved as the success it last was, so the map never opens on the error", async () => {
+    vi.useRealTimers();
+    identity = "alice";
+    db.clear();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const key = ["cijene", "store-directory"];
+    queryClient.setQueryData(key, { stores: [] });
+    await queryClient
+      .fetchQuery({
+        queryKey: key,
+        queryFn: () => Promise.reject(new Error("weak signal")),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    await saveCacheNow(queryClient);
+
+    const saved = JSON.parse(String(db.get(`${CACHE_KEY}:alice`)));
+    expect(saved.clientState.queries[0].state).toMatchObject({
+      status: "success",
+      error: null,
+      data: { stores: [] },
+    });
+  });
+});
+
 describe("upgrading from cache version 3", () => {
   function pausedWrite(mutationKey: string[]) {
     return {
@@ -299,9 +328,7 @@ describe("a signed-out visitor's shared lists", () => {
   it("stay out of the snapshot, since the guest list store keeps them with its own limits", async () => {
     vi.useRealTimers();
     identity = "anon";
-    onTestFinished(() => {
-      identity = "alice";
-    });
+    onTestFinished(() => {});
     db.clear();
     const queryClient = new QueryClient();
     queryClient.setQueryData(["shoppingLists", "shared"], { id: "shared" });
@@ -314,5 +341,48 @@ describe("a signed-out visitor's shared lists", () => {
       saved.clientState.queries.map((q: { queryKey: unknown }) => q.queryKey),
     ).toEqual([["cijene", "chains"]]);
     identity = "alice";
+  });
+});
+
+describe("persistOptions.dehydrateOptions", () => {
+  async function failRefresh(queryKey: readonly unknown[]) {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(queryKey, { saved: true });
+    await queryClient
+      .fetchQuery({
+        queryKey,
+        queryFn: () => Promise.reject(new Error("weak signal")),
+        staleTime: 0,
+      })
+      .catch(() => undefined);
+
+    return queryClient.getQueryCache().find({ queryKey })!;
+  }
+
+  it("keeps the last good store list when a refresh fails", async () => {
+    const query = await failRefresh(["cijene", "store-directory"]);
+
+    expect(query.state.status).toBe("error");
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(query)).toBe(
+      true,
+    );
+  });
+
+  it("drops a failed product price refresh, so the product never restores as an error", async () => {
+    const query = await failRefresh(["cijene", "prices", "product", "1"]);
+
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(query)).toBe(
+      false,
+    );
+  });
+
+  it("still drops a failed account query, so a revoked list leaves the snapshot", async () => {
+    const query = await failRefresh(["shoppingLists", "a-list"]);
+
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(query)).toBe(
+      false,
+    );
   });
 });

@@ -24,11 +24,11 @@ import {
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
 
-function chainsQueryOptions() {
+export function chainsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chains,
     queryFn: listChains,
-    staleTime: 60 * 60 * 1000,
+    staleTime: 24 * 60 * 60 * 1000,
   });
 }
 

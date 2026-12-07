@@ -54,7 +54,8 @@ export function useMapViewModel(ipLocation: IIpLocation | null) {
   const recent = useRecentSearches(url.query, listed.length > 0);
 
   return {
-    status: directory.status,
+    // A failed refresh keeps the saved list on screen; only a first load waits or fails.
+    status: directory.data ? ("success" as const) : directory.status,
     retry: directory.refetch,
     chainCodes: [...new Set(stores.map((store) => store.chain))],
     chains,

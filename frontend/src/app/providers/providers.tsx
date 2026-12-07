@@ -9,6 +9,7 @@ import { UserProvider } from "@/context/user-context";
 import { CameraScannerProvider } from "@/context/scanner-context";
 import { NotificationsProvider } from "@/context/notifications/notifications-context";
 import { ProductsSheetProvider } from "@/context/products-sheet-context";
+import PrefetchStoreData from "@/components/custom/pwa/prefetch-store-data";
 import RequestPersistentStorage from "@/components/custom/pwa/request-persistent-storage";
 import ScanShortcut from "@/components/custom/pwa/scan-shortcut";
 import AppUpdatePrompt from "@/components/custom/pwa/app-update-prompt";
@@ -43,6 +44,7 @@ export default function Providers({ children }: IProvidersProps) {
                   <ProductsSheetProvider>
                     <ToasterProvider>
                       <RequestPersistentStorage />
+                      <PrefetchStoreData />
                       <ScanShortcut />
                       <AppUpdatePrompt />
 

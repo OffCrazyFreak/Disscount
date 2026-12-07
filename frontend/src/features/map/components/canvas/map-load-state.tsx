@@ -1,9 +1,11 @@
 "use client";
 
+import { useIsRestoring } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 
 interface IMapLoadStateProps {
   status: "pending" | "error" | "success";
@@ -12,6 +14,20 @@ interface IMapLoadStateProps {
 
 export default function MapLoadState({ status, onRetry }: IMapLoadStateProps) {
   const t = useTranslations("map.load");
+  const isOnline = useOnlineStatus();
+  const isRestoring = useIsRestoring();
+
+  // Offline with no saved list, the first load would wait forever.
+  if (status === "pending" && !isOnline && !isRestoring) {
+    return (
+      <p
+        role="status"
+        className="p-6 text-center text-sm text-muted-foreground"
+      >
+        {t("notSavedOffline")}
+      </p>
+    );
+  }
 
   if (status === "error") {
     return (
