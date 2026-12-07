@@ -138,6 +138,7 @@ jobs:
           test "$(grep -o '/_next/static/[^"'"'"'` ]*' public/sw.js | sort -u | wc -l)" -ge 10
           grep -q 'url:"/offline"' public/sw.js
           grep -q 'url:"/digital-cards"' public/sw.js
+          grep -q 'zxing_reader.wasm' public/sw.js
 
       # A push is what seeds the cache: a pull request reads its base branch's copy but cannot write one
       # that anything else reads. This is why the build also runs on dev pushes.
