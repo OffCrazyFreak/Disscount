@@ -113,9 +113,14 @@ describe("replaying the barcodes of older archives", () => {
       "P3 3850000000016 11-01",
     ]);
 
-    // The daily import keeps the replayed link although today's file lists another barcode.
+    // The daily import keeps the replayed link and first name although today's file lists others.
     await importDay("2026-12-02", await fixtureArchive("day2"), workDir);
     expect(await keys()).toContain("P1 3850000000009 11-01");
+
+    const names = await pool.query(
+      "SELECT name FROM prices.chain_product WHERE code = 'P1'",
+    );
+    expect(names.rows[0].name).toBe("KRUH STARI");
 
     const prices = await pool.query(`
       SELECT count(*)::int AS n FROM prices.current_price cp

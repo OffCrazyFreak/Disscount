@@ -26,7 +26,7 @@ One run:
 3. Stops if the bucket already holds 8 GB, because R2 has no spending cap (`STORAGE_LIMIT_BYTES` in `worker/src/storage/r2.ts`).
 4. For each new version, oldest date first:
    1. Downloads the ZIP into a new folder `/work/<date>-<random>/`, checks its size against the list and that the list still names the same version, unzips it and counts each chain file's rows.
-   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key it was first seen with, as cijene.dev's import does) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
+   2. Per chain: adds new stores and products to Postgres (a chain's own product code keeps the product key and the name, brand, category, unit and quantity it was first seen with, as cijene.dev's import does; an empty one is filled from a later file) and loads the chain's price rows into DuckDB with integer ids and prices in cents. A store and product listed twice keeps its first row.
    3. Compares the day with the last known prices (section 2) and uploads the changes to R2.
    4. Writes the day to Postgres in one transaction: current prices, the change log, which chain files arrived (`prices.chain_day`) and the ledger row. Readers see either the old day or the new day, never half of it.
    5. Moves the disk copy of last known prices forward and deletes the folder.
@@ -56,7 +56,7 @@ The worker keeps the last known value of every store price in a DuckDB file on i
 
 cijene.dev's database links each chain product code to the first barcode it ever saw and never changes that link ([`service/db/import.py`, lines 129 to 134](https://github.com/senko/cijene-api/blob/4796994343c1ab6dc45bda9d288d1dc16836e983/service/db/import.py#L129-L134); [senko/cijene-api#119](https://github.com/senko/cijene-api/issues/119) measures it). The app's product pages, watchlists and lists use those links, so our import keeps the same rule. A database that starts importing today would link every code to today's barcode, which differs where a chain changed barcodes: on 2026-12-07 that was Kaufland's Sensodyne Repair & Protect (5054563103789 until February 2026), Nivea gel at Konzum, Kaufland and Plodine (42246534 until mid 2026) and 8,830 Roto products, whose file has had no barcodes since 2026-11-19.
 
-`node dist/seed-first-barcodes.js` fixes that once per environment. It reads only each chain's `products.csv` from every archive older than the first imported day (HTTP range requests on the public ZIPs, `worker/src/archive/remote-zip.ts`), keeps each code's first row in `/work/replay/replay.duckdb`, and then in one Postgres transaction relinks known chain products, adds codes only history knows, moves first-seen dates back and deletes product keys nothing uses any more. Prices hang off chain product ids, which do not change, so they follow the new links at once. The owner chose this on 2026-12-07 ("Match hosted now, but note the issue"); the stale links it keeps are #803 (a product shows at fewer stores after a chain changes its barcode).
+`node dist/seed-first-barcodes.js` fixes that once per environment. It reads only each chain's `products.csv` from every archive older than the first imported day (HTTP range requests on the public ZIPs, `worker/src/archive/remote-zip.ts`), keeps each code's first row in `/work/replay/replay.duckdb`, and then in one Postgres transaction relinks known chain products to their first barcode and first name, brand, category, unit and quantity, adds codes only history knows, moves first-seen dates back and deletes product keys nothing uses any more. Prices hang off chain product ids, which do not change, so they follow the new links at once. The owner chose this on 2026-12-07 ("Match hosted now, but note the issue"); the stale links it keeps are #803 (a product shows at fewer stores after a chain changes its barcode).
 
 - Measured on 2026-12-07 from a home connection: the 570 archives from 2025-05-15 to 2026-12-05 took about 25 minutes and gave 1,037,771 chain product codes of 35 chains in a 170 MB file; the process stayed near 340 MB in samples (no exact peak).
 - On dev on 2026-12-07 it took 40 minutes for the same 570 archives, after two imported days: it added 1 chain and 190,846 codes only history knows, updated 846,924 chain products (most of them only got an earlier first-seen date), made 89,427 product keys and deleted 15,042 that nothing used any more.
@@ -69,17 +69,17 @@ cijene.dev's database links each chain product code to the first barcode it ever
 
 ### Postgres, schema `prices` (`backend/src/main/resources/db/migration/V15__prices_schema.sql`)
 
-| Table             | What it holds                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `chain`           | one row per chain folder in the archive                                                                         |
-| `store`           | a chain's store code and its address fields; a store that has prices but no `stores.csv` row gets a bare row    |
-| `product`         | the app's product key: the barcode without leading zeros, or `<chain>:<code>` without a usable barcode          |
-| `chain_product`   | a chain's product code, the product key it was first seen with, and its last listed name, brand and unit        |
-| `current_price`   | price and special price in cents, availability and the date the price last changed, per chain product and store |
-| `price_change`    | 90 days of per-store changes in monthly partitions, kept by `prices.keep_price_change_partitions(date)`         |
-| `chain_day`       | per chain and data date: the archive version and how many price rows and stores it had                          |
-| `archive_version` | the ledger: every imported version with its size, ETag and per-chain file counts                                |
-| `import_run`      | every run that found new versions, with the versions it imported and the ones that failed                       |
+| Table             | What it holds                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `chain`           | one row per chain folder in the archive                                                                                                      |
+| `store`           | a chain's store code and its address fields; a store that has prices but no `stores.csv` row gets a bare row                                 |
+| `product`         | the app's product key: the barcode without leading zeros, or `<chain>:<code>` without a usable barcode                                       |
+| `chain_product`   | a chain's product code, the product key and the name, brand, category, unit and quantity it was first seen with, and its last listed barcode |
+| `current_price`   | price and special price in cents, availability and the date the price last changed, per chain product and store                              |
+| `price_change`    | 90 days of per-store changes in monthly partitions, kept by `prices.keep_price_change_partitions(date)`                                      |
+| `chain_day`       | per chain and data date: the archive version and how many price rows and stores it had                                                       |
+| `archive_version` | the ledger: every imported version with its size, ETag and per-chain file counts                                                             |
+| `import_run`      | every run that found new versions, with the versions it imported and the ones that failed                                                    |
 
 `current_price` has fillfactor 85 and an index led by store without prices in it, so daily updates stay heap-only (price platform plan, Storage). It has no foreign keys: the worker takes both ids from the tables above, and a check per row made a first load of 13M rows run for more than 8 minutes in a 512 MB Postgres (measured 2026-12-07).
 
