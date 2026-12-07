@@ -1,6 +1,6 @@
 # PingAI: Price worker
 
-The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The app does not read the `prices` schema yet: it still reads the hosted cijene.dev API until our answers are checked against it.
+The price worker imports cijene.dev's daily price archives into PingAI's own database, so that search, sorting, history, offline prices and alerts can rest on data PingAI controls ([#774 price platform](https://github.com/OffCrazyFreak/Disscount/issues/774)). Step 1 of that plan made it notice, download and count each archive version; step 2 (this state) makes it keep every store's current price in a new `prices` schema in Postgres and write each day's changes to Cloudflare R2. The backend reads the `prices` schema for the product page, the location price ranges, the watchlist and list lookups; search, price history, chains and stores still read the hosted cijene.dev API (section 9).
 
 ## 1. How it works
 
@@ -32,7 +32,7 @@ One run:
    5. Moves the disk copy of last known prices forward and deletes the folder.
 5. Writes one `prices.import_run` row, also when every pending version failed, and pings healthchecks.io.
 
-A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again. Ids added for a version that failed are harmless; nothing else of it is kept.
+A version that fails is logged and skipped, the others are still imported, and the run then fails: it pings healthchecks.io's fail URL and exits non-zero, and the next half hour tries the failed version again, unless a newer day was imported by then: an older version is then skipped for good (section 2), and its changes show up only in the next day's diff. Ids added for a version that failed are harmless; nothing else of it is kept.
 
 ## 2. The day's diff
 

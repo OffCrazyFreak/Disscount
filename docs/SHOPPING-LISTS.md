@@ -32,15 +32,14 @@ Sharing a list (link access levels, the one route that serves owners and link vi
 flowchart TD
     A[Stvori popis za kupnju, or a new list from the add to list modal] -->|"PUT /api/shopping-lists/{id}, queued"| L[shopping_list row]
     P[Product page or quick add suggestion] --> M["?modal=add-to-list&ean="]
-    Q[Quick add: typed text plus Enter] --> R
+    Q[Quick add: typed text plus Enter] --> MG
     N[Product search with no results] --> PI["?modal=add-plain-item&item="]
-    M --> R["PUT /api/shopping-lists/{id}/items/{itemId}, queued"]
-    PI --> R
-    R --> MG{ShoppingListItemMatcher finds a row?}
-    MG -->|yes| AM[Amount added to that row, capped at 999]
-    MG -->|no| NR[New shopping_list_item row]
+    M --> MG{"Same product on the list? (findMergeTarget, on the device)"}
+    PI --> MG
+    MG -->|yes| AM["PATCH /api/shopping-lists/{id}/items/{itemId}, queued: amount raised, capped at 999"]
+    MG -->|no| R["PUT /api/shopping-lists/{id}/items/{itemId}, queued: new shopping_list_item row"]
     AM --> D["/shopping-lists/{id}"]
-    NR --> D
+    R --> D
     D --> PR[Live prices per EAN from the cijene API]
     PR --> V[Products tab: A to Z, or grouped by store]
     PR --> S[Stores tab: chains ranked]
