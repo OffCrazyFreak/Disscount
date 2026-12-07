@@ -49,14 +49,21 @@ export async function latestImportedVersion(
     : null;
 }
 
-// A version is new when the ledger has no entry with its date and updated time.
+// A version is new when the ledger has no entry with its date and updated time. A date older than one already
+// imported is skipped: its prices would be diffed against a newer day and overwrite it.
 export function pendingVersions(
   archives: ArchiveVersion[],
   dates: string[],
   imported: Set<string>,
 ): ArchiveVersion[] {
+  const newestImported = [...imported]
+    .map((id) => id.slice(0, id.indexOf("|")))
+    .sort()
+    .at(-1);
+
   return archives
     .filter((archive) => dates.includes(archive.date))
+    .filter((archive) => !newestImported || archive.date >= newestImported)
     .filter((archive) => !imported.has(versionId(archive)))
     .sort((a, b) => a.date.localeCompare(b.date));
 }

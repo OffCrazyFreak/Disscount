@@ -68,32 +68,44 @@ async function loadChains(
   return { days, codes };
 }
 
+async function importWithState(
+  input: IImportDayInput,
+  client: pg.PoolClient,
+  duck: Awaited<ReturnType<typeof openState>>["duck"],
+) {
+  await ensureStateMatches(client, duck, input.tmpDir);
+
+  const { days, codes } = await loadChains(input, client, duck);
+  const counts = await computeChanges(duck, input.entry.date);
+
+  log.info("price changes", { date: input.entry.date, ...counts });
+
+  // History first: a failed upload then fails the version before Postgres records it, so the next run retries it.
+  await uploadDayHistory(
+    duck,
+    input.store,
+    codes,
+    input.tmpDir,
+    input.entry.date,
+    `changes/v1/${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`,
+  );
+  await applyDay(client, duck, input.tmpDir, input.entry, days);
+  await advanceState(duck, input.entry.date, versionId(input.entry));
+}
+
 // Imports one archive version: catalog, the day's diff, its R2 history, then Postgres in one transaction and the disk copy.
 export async function importDay(input: IImportDayInput) {
   const client = await input.pool.connect();
-  const state = await openState(input.workDir);
 
   try {
-    await ensureStateMatches(client, state.duck, input.tmpDir);
+    const state = await openState(input.workDir);
 
-    const { days, codes } = await loadChains(input, client, state.duck);
-    const counts = await computeChanges(state.duck, input.entry.date);
-
-    log.info("price changes", { date: input.entry.date, ...counts });
-
-    // History first: a failed upload then fails the version before Postgres records it, so the next run retries it.
-    await uploadDayHistory(
-      state.duck,
-      input.store,
-      codes,
-      input.tmpDir,
-      input.entry.date,
-      `changes/v1/${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`,
-    );
-    await applyDay(client, state.duck, input.tmpDir, input.entry, days);
-    await advanceState(state.duck, input.entry.date, versionId(input.entry));
+    try {
+      await importWithState(input, client, state.duck);
+    } finally {
+      state.close();
+    }
   } finally {
-    state.close();
     client.release();
   }
 }

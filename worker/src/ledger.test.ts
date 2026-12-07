@@ -39,6 +39,19 @@ describe("pendingVersions", () => {
       ),
     ).toEqual([afternoon]);
   });
+
+  it("skips a day older than one already imported", () => {
+    const today = version("2026-12-06", "2026-12-06T09:07:00+01:00");
+    const yesterday = version("2026-12-05", "2026-12-05T20:07:00+01:00");
+
+    expect(
+      pendingVersions(
+        [yesterday, today],
+        ["2026-12-05", "2026-12-06"],
+        new Set([versionId(today)]),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("versionId", () => {

@@ -19,14 +19,23 @@ export interface IChainContext {
   dataDate: string;
 }
 
+// Looked up before the insert, because an upsert draws a new id on every run and the smallint ids would run out.
 async function chainId(ctx: IChainContext): Promise<number> {
-  const result = await ctx.pg.query<{ id: number }>(
-    `INSERT INTO prices.chain (code, first_seen) VALUES ($1, $2)
-     ON CONFLICT (code) DO UPDATE SET code = EXCLUDED.code RETURNING id`,
+  const existing = await ctx.pg.query<{ id: number }>(
+    "SELECT id FROM prices.chain WHERE code = $1",
+    [ctx.chain],
+  );
+
+  if (existing.rows[0]) {
+    return existing.rows[0].id;
+  }
+
+  const created = await ctx.pg.query<{ id: number }>(
+    "INSERT INTO prices.chain (code, first_seen) VALUES ($1, $2) RETURNING id",
     [ctx.chain, ctx.dataDate],
   );
 
-  return result.rows[0]!.id;
+  return created.rows[0]!.id;
 }
 
 // Stores listed in stores.csv, plus any store that has prices but no row there, so its prices are not lost.
@@ -48,7 +57,7 @@ async function syncStores(ctx: IChainContext, id: number) {
     ) TO ${quote(stagePath)} (FORMAT csv, HEADER true)`);
 
   await ctx.pg.query(
-    "CREATE TEMP TABLE stage_store (code text, type text, address text, city text, zipcode text) ON COMMIT DROP",
+    "CREATE TEMP TABLE stage_store (n bigint GENERATED ALWAYS AS IDENTITY, code text, type text, address text, city text, zipcode text) ON COMMIT DROP",
   );
   await copyFileIn(
     ctx.pg,
@@ -56,15 +65,25 @@ async function syncStores(ctx: IChainContext, id: number) {
     ["code", "type", "address", "city", "zipcode"],
     stagePath,
   );
+  // A duplicated code keeps its first row in the file.
   await ctx.pg.query(
-    `INSERT INTO prices.store AS s (chain_id, code, type, address, city, zipcode, first_seen)
-     SELECT DISTINCT ON (code) $1::smallint, code, type, address, city, zipcode, $2::date FROM stage_store ORDER BY code
-     ON CONFLICT (chain_id, code) DO UPDATE
-       SET type = coalesce(EXCLUDED.type, s.type), address = coalesce(EXCLUDED.address, s.address),
-           city = coalesce(EXCLUDED.city, s.city), zipcode = coalesce(EXCLUDED.zipcode, s.zipcode)
-     WHERE (s.type, s.address, s.city, s.zipcode) IS DISTINCT FROM
-           (coalesce(EXCLUDED.type, s.type), coalesce(EXCLUDED.address, s.address),
-            coalesce(EXCLUDED.city, s.city), coalesce(EXCLUDED.zipcode, s.zipcode))`,
+    "CREATE TEMP TABLE stage_store_first ON COMMIT DROP AS SELECT DISTINCT ON (code) * FROM stage_store ORDER BY code, n",
+  );
+  await ctx.pg.query(
+    `UPDATE prices.store s
+     SET type = coalesce(f.type, s.type), address = coalesce(f.address, s.address),
+         city = coalesce(f.city, s.city), zipcode = coalesce(f.zipcode, s.zipcode)
+     FROM stage_store_first f
+     WHERE s.chain_id = $1 AND s.code = f.code
+       AND (s.type, s.address, s.city, s.zipcode) IS DISTINCT FROM
+           (coalesce(f.type, s.type), coalesce(f.address, s.address), coalesce(f.city, s.city), coalesce(f.zipcode, s.zipcode))`,
+    [id],
+  );
+  // Only new codes reach the insert, so known stores draw no ids.
+  await ctx.pg.query(
+    `INSERT INTO prices.store (chain_id, code, type, address, city, zipcode, first_seen)
+     SELECT $1::smallint, f.code, f.type, f.address, f.city, f.zipcode, $2::date FROM stage_store_first f
+     WHERE NOT EXISTS (SELECT 1 FROM prices.store s WHERE s.chain_id = $1 AND s.code = f.code)`,
     [id, ctx.dataDate],
   );
 }
@@ -125,21 +144,35 @@ async function syncProducts(ctx: IChainContext, id: number) {
   ];
 
   await ctx.pg.query(
-    `CREATE TEMP TABLE stage_product (${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
+    `CREATE TEMP TABLE stage_product (n bigint GENERATED ALWAYS AS IDENTITY, ${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
   );
   await copyFileIn(ctx.pg, "stage_product", columns, stagePath);
   await ctx.pg.query(
-    "INSERT INTO prices.product (key) SELECT DISTINCT key FROM stage_product ON CONFLICT (key) DO NOTHING",
+    "CREATE TEMP TABLE stage_product_first ON COMMIT DROP AS SELECT DISTINCT ON (code) * FROM stage_product ORDER BY code, n",
   );
   await ctx.pg.query(
-    `INSERT INTO prices.chain_product AS c (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen)
-     SELECT DISTINCT ON (s.code) $1::smallint, s.code, p.id, s.barcode, s.name, s.brand, s.category, s.unit, s.quantity, $2::date
-     FROM stage_product s JOIN prices.product p ON p.key = s.key ORDER BY s.code
-     ON CONFLICT (chain_id, code) DO UPDATE
-       SET barcode = EXCLUDED.barcode, name = EXCLUDED.name, brand = EXCLUDED.brand,
-           category = EXCLUDED.category, unit = EXCLUDED.unit, quantity = EXCLUDED.quantity
-     WHERE (c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (EXCLUDED.barcode, EXCLUDED.name, EXCLUDED.brand, EXCLUDED.category, EXCLUDED.unit, EXCLUDED.quantity)`,
+    `UPDATE prices.chain_product c
+     SET barcode = f.barcode, name = f.name, brand = f.brand, category = f.category, unit = f.unit, quantity = f.quantity
+     FROM stage_product_first f
+     WHERE c.chain_id = $1 AND c.code = f.code
+       AND (c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
+           (f.barcode, f.name, f.brand, f.category, f.unit, f.quantity)`,
+    [id],
+  );
+  // Known codes keep their first key, so only new codes add product keys, and known rows draw no ids.
+  await ctx.pg.query(
+    "DELETE FROM stage_product_first f USING prices.chain_product c WHERE c.chain_id = $1 AND c.code = f.code",
+    [id],
+  );
+  await ctx.pg.query(
+    `INSERT INTO prices.product (key)
+     SELECT DISTINCT f.key FROM stage_product_first f
+     WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = f.key)`,
+  );
+  await ctx.pg.query(
+    `INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen)
+     SELECT $1::smallint, f.code, p.id, f.barcode, f.name, f.brand, f.category, f.unit, f.quantity, $2::date
+     FROM stage_product_first f JOIN prices.product p ON p.key = f.key`,
     [id, ctx.dataDate],
   );
 }

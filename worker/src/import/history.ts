@@ -16,6 +16,10 @@ export async function uploadDayHistory(
   dataDate: string,
   key: string,
 ) {
+  if (chains.size === 0) {
+    return;
+  }
+
   const path = join(tmpDir, "changes.parquet");
   const values = [...chains]
     .map(([id, code]) => `(${id}, ${quote(code)})`)

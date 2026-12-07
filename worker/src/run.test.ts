@@ -100,6 +100,18 @@ async function changes() {
   return result.rows.map(({ row }) => row);
 }
 
+async function lastIds() {
+  const result = await pool.query<{ ids: string }>(`
+    SELECT concat_ws(' ', ${["chain", "store", "product", "chain_product"]
+      .map(
+        (table) =>
+          `pg_sequence_last_value(pg_get_serial_sequence('prices.${table}', 'id'))`,
+      )
+      .join(", ")}) AS ids`);
+
+  return result.rows[0]!.ids;
+}
+
 describe("runOnce", () => {
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
@@ -168,6 +180,16 @@ describe("runOnce", () => {
     expect(await changes()).toContain("12-10 S1 P2 99 -");
   });
 
+  it("draws no new ids for known chains, stores and products", async () => {
+    const zip = await fixtureArchive("day1");
+
+    await runOnce(deps("2026-12-01", [version("2026-12-01")], zip));
+    const before = await lastIds();
+
+    await runOnce(deps("2026-12-01", [version("2026-12-01", "15:07")], zip));
+    expect(await lastIds()).toEqual(before);
+  });
+
   it("rebuilds its disk copy from Postgres when the copy is lost", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await rm(join(workDir, "state"), { recursive: true, force: true });
@@ -214,6 +236,7 @@ describe("runOnce", () => {
       "SELECT to_char(data_date, 'YYYY-MM-DD') AS d FROM prices.archive_version",
     );
     expect(ledger.rows.map((row) => row.d)).toEqual(["2026-12-02"]);
+    expect(await runOnce(failing)).toBe("idle");
   });
 
   it("records nothing when the archive was republished during the download", async () => {

@@ -130,3 +130,6 @@ BEGIN
     END LOOP;
 END
 $$;
+
+-- Only the worker may call it (db/database-roles.sql): any other caller could drop the change log's months.
+REVOKE ALL ON FUNCTION prices.keep_price_change_partitions(date) FROM PUBLIC;

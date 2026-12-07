@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 
 import {
   ListObjectsV2Command,
@@ -55,7 +56,9 @@ export function createR2Store(config: StorageConfig): IObjectStore {
         new PutObjectCommand({
           Bucket: config.bucket,
           Key: key,
-          Body: await readFile(path),
+          // Streamed, because a first day's history is hundreds of MB next to DuckDB in the worker's memory limit.
+          Body: createReadStream(path),
+          ContentLength: (await stat(path)).size,
           ContentType: contentType,
         }),
       );

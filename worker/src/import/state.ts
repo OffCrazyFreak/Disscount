@@ -33,8 +33,11 @@ export async function openState(workDir: string) {
   return {
     duck,
     close() {
-      duck.closeSync();
-      instance.closeSync();
+      try {
+        duck.closeSync();
+      } finally {
+        instance.closeSync();
+      }
     },
   };
 }
