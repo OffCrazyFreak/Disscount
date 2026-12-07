@@ -124,7 +124,8 @@ async function stageProducts(ctx: IChainContext): Promise<string | null> {
   return stagePath;
 }
 
-// A chain's code keeps the product key it was first seen with; only its descriptive columns follow the file.
+// A chain's code keeps the product key and the details it was first seen with, as cijene.dev's import does;
+// an empty detail is filled from a later file, and the barcode follows the file.
 async function syncProducts(ctx: IChainContext, id: number) {
   const stagePath = await stageProducts(ctx);
 
@@ -152,11 +153,13 @@ async function syncProducts(ctx: IChainContext, id: number) {
   );
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET barcode = f.barcode, name = f.name, brand = f.brand, category = f.category, unit = f.unit, quantity = f.quantity
+     SET barcode = f.barcode, name = coalesce(c.name, f.name), brand = coalesce(c.brand, f.brand),
+         category = coalesce(c.category, f.category), unit = coalesce(c.unit, f.unit), quantity = coalesce(c.quantity, f.quantity)
      FROM stage_product_first f
      WHERE c.chain_id = $1 AND c.code = f.code
        AND (c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (f.barcode, f.name, f.brand, f.category, f.unit, f.quantity)`,
+           (f.barcode, coalesce(c.name, f.name), coalesce(c.brand, f.brand), coalesce(c.category, f.category),
+            coalesce(c.unit, f.unit), coalesce(c.quantity, f.quantity))`,
     [id],
   );
   // Known codes keep their first key, so only new codes add product keys, and known rows draw no ids.

@@ -300,6 +300,45 @@
       },
       "type" : "object"
     },
+    "ChainPriceDto" : {
+      "properties" : {
+        "avgPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "brand" : {
+          "type" : [ "string", "null" ]
+        },
+        "category" : {
+          "type" : [ "string", "null" ]
+        },
+        "chain" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "maxPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "minPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "name" : {
+          "type" : [ "string", "null" ]
+        },
+        "priceDate" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "quantity" : {
+          "type" : [ "string", "null" ]
+        },
+        "unit" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "ContactMessageDto" : {
       "properties" : {
         "createdAt" : {
@@ -628,6 +667,77 @@
       },
       "type" : "object"
     },
+    "MoneyDto" : {
+      "properties" : {
+        "amountCents" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "currency" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "OfferDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "priceDate" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "productKey" : {
+          "type" : "string"
+        },
+        "regularPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "specialPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto",
+          "type" : "null"
+        },
+        "store" : {
+          "$ref" : "#/components/schemas/OfferStoreDto"
+        }
+      },
+      "type" : "object"
+    },
+    "OfferStoreDto" : {
+      "properties" : {
+        "address" : {
+          "type" : [ "string", "null" ]
+        },
+        "city" : {
+          "type" : [ "string", "null" ]
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "type" : {
+          "type" : [ "string", "null" ]
+        },
+        "zipcode" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "OffersDto" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/OfferDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        }
+      },
+      "type" : "object"
+    },
     "PageDtoCategoryProductDto" : {
       "properties" : {
         "items" : {
@@ -731,6 +841,37 @@
         }
       },
       "required" : [ "storeApiId", "storeName" ],
+      "type" : "object"
+    },
+    "PriceMetaDto" : {
+      "properties" : {
+        "version" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "PriceProductDto" : {
+      "properties" : {
+        "brand" : {
+          "type" : [ "string", "null" ]
+        },
+        "chains" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainPriceDto"
+          },
+          "type" : "array"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "name" : {
+          "type" : [ "string", "null" ]
+        }
+      },
       "type" : "object"
     },
     "ProductCategoryDto" : {

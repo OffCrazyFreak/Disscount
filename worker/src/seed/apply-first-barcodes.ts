@@ -60,9 +60,14 @@ const STATEMENTS = {
   keys: `INSERT INTO prices.product (key)
     SELECT DISTINCT s.key FROM stage_first s
     WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,
-  relinked: `UPDATE prices.chain_product cp SET product_id = p.id, first_seen = s.first_seen
+  relinked: `UPDATE prices.chain_product cp SET product_id = p.id, first_seen = s.first_seen,
+      name = coalesce(s.name, cp.name), brand = coalesce(s.brand, cp.brand), category = coalesce(s.category, cp.category),
+      unit = coalesce(s.unit, cp.unit), quantity = coalesce(s.quantity, cp.quantity)
     FROM stage_first s JOIN prices.chain c ON c.code = s.chain JOIN prices.product p ON p.key = s.key
-    WHERE cp.chain_id = c.id AND cp.code = s.code AND (cp.product_id <> p.id OR cp.first_seen <> s.first_seen)`,
+    WHERE cp.chain_id = c.id AND cp.code = s.code
+      AND (cp.product_id, cp.first_seen, cp.name, cp.brand, cp.category, cp.unit, cp.quantity) IS DISTINCT FROM
+          (p.id, s.first_seen, coalesce(s.name, cp.name), coalesce(s.brand, cp.brand), coalesce(s.category, cp.category),
+           coalesce(s.unit, cp.unit), coalesce(s.quantity, cp.quantity))`,
   added: `INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen)
     SELECT c.id, s.code, p.id, s.barcode, s.name, s.brand, s.category, s.unit, s.quantity, s.first_seen
     FROM stage_first s JOIN prices.chain c ON c.code = s.chain JOIN prices.product p ON p.key = s.key

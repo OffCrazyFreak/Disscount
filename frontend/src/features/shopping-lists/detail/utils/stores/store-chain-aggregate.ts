@@ -2,6 +2,21 @@ import { ShoppingListItemDto } from "@/lib/api/types";
 import { ProductResponse } from "@/lib/cijene-api/schemas";
 import { ChainSummary } from "@/features/shopping-lists/detail/typings/store-chain-types";
 
+type ChainPrice = ProductResponse["chains"][number];
+
+// A chain may list one barcode under two products (a replaced code); it counts once per item, at the cheaper.
+function cheapestPerChain(chains: ChainPrice[]): ChainPrice[] {
+  const byChain = new Map<string, ChainPrice>();
+
+  for (const entry of chains) {
+    const kept = byChain.get(entry.chain);
+    if (!kept || entry.avg_price < kept.avg_price)
+      byChain.set(entry.chain, entry);
+  }
+
+  return [...byChain.values()];
+}
+
 interface IChainTotals {
   chain: string;
   totalMin: number;
@@ -23,7 +38,7 @@ export function buildChainAggregates(
 
     const quantity = shoppingItem.amount || 1;
 
-    product.chains.forEach((chain) => {
+    cheapestPerChain(product.chains).forEach((chain) => {
       const existing = chainMap.get(chain.chain);
 
       if (!existing) {

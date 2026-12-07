@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.matchesRegex;
 import static org.hamcrest.Matchers.not;
@@ -107,8 +108,9 @@ class PublicApiDocsTest {
 
     @Test
     void theDescriptionListsOnlyApiRoutesAndNamesNoHost() throws Exception {
+        // /v1 is the price API the Next server calls today and api.pingai.eu exposes in plan #774 step 7.
         mvc.perform(get(API_DOCS))
-                .andExpect(jsonPath("$.paths.keys()", everyItem(startsWith("/api/"))))
+                .andExpect(jsonPath("$.paths.keys()", everyItem(anyOf(startsWith("/api/"), startsWith("/v1/")))))
                 .andExpect(jsonPath("$.paths['/actuator/health']").doesNotExist())
                 .andExpect(jsonPath("$.servers[0].url").value("/"))
                 .andExpect(jsonPath("$.servers.length()").value(1));
