@@ -5,7 +5,7 @@ import type { auth } from "@/lib/auth";
 import { reauthClient } from "@/lib/auth/reauth/reauth-client-plugin";
 import { clientEnv } from "@/lib/env";
 
-// The list pages' wait in sw.ts: on a weak signal the check fails and the saved account data shows.
+// Longer than the 3 s sw.ts waits for a stored page: on a weak signal the check fails and saved data shows.
 const SESSION_LOOKUP_TIMEOUT_MS = 5_000;
 
 interface ISessionLookupRequest {
