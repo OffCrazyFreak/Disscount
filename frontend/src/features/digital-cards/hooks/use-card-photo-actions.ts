@@ -66,6 +66,7 @@ export function useCardPhotoActions(cardId: string) {
   async function queueUpload(
     slot: CardPhotoSlot,
     file: File,
+    submitId?: string,
   ): Promise<IQueuedCardPhoto | undefined> {
     mark(slot, "uploading");
 
@@ -89,6 +90,7 @@ export function useCardPhotoActions(cardId: string) {
         slot,
         prepared.full,
         prepared.thumb,
+        submitId,
       );
     } catch {
       mark(slot, "error");
@@ -102,10 +104,11 @@ export function useCardPhotoActions(cardId: string) {
 
   async function queueRemoval(
     slot: CardPhotoSlot,
+    submitId?: string,
   ): Promise<IQueuedCardPhoto | undefined> {
     try {
       // Replaces a waiting upload for the slot, since the removal is the newer choice.
-      const queued = await enqueueCardPhotoRemoval(cardId, slot);
+      const queued = await enqueueCardPhotoRemoval(cardId, slot, submitId);
       return queued && { ...queued, slot, op: "delete" };
     } catch {
       toast.error(t("removeFailed"));

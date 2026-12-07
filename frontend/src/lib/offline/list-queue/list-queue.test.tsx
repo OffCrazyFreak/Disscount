@@ -155,7 +155,11 @@ function seedList(queryClient: QueryClient) {
 
 function newClient() {
   const queryClient = new QueryClient();
-  bindListQueue(queryClient, (key) => key);
+  bindListQueue(
+    queryClient,
+    (key) => key,
+    async () => "same",
+  );
   return queryClient;
 }
 
@@ -363,6 +367,24 @@ describe("the list queue", () => {
       restarted.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
         ?.isInvalidated,
     ).toBe(true);
+  });
+
+  it("holds the queue while the session has ended, and sends nothing as a guest", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const queryClient = new QueryClient();
+    bindListQueue(
+      queryClient,
+      (key) => key,
+      async () => "other",
+    );
+    await listChanges(queryClient).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toEqual([]);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
   });
 
   it("counts a delete of something already gone as done", async () => {

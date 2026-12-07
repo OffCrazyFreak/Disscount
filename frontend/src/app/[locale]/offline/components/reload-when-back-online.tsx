@@ -9,6 +9,7 @@ import { useEffect, useRef } from "react";
 
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { saveCacheNow } from "@/lib/offline/cache/persister";
+import { whenCardPhotoReplayIdle } from "@/lib/offline/card-photos/card-photo-outbox";
 
 /** This card stands in for the page that failed to load, so the page is fetched again once queued writes are sent. */
 export default function ReloadWhenBackOnline() {
@@ -28,7 +29,8 @@ export default function ReloadWhenBackOnline() {
     if (wasOffline.current && !isRestoring && pendingWrites === 0) {
       wasOffline.current = false;
       // A skipped save (purged meanwhile) still reloads, since nothing of this account is left to resend.
-      void saveCacheNow(queryClient)
+      void whenCardPhotoReplayIdle()
+        .then(() => saveCacheNow(queryClient))
         .catch(() => undefined)
         .finally(() => window.location.reload());
     }

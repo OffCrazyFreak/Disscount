@@ -54,7 +54,11 @@ let sentPaths: string[] = [];
 
 function newClient() {
   const queryClient = new QueryClient();
-  bindListQueue(queryClient, (key) => key);
+  bindListQueue(
+    queryClient,
+    (key) => key,
+    async () => "same",
+  );
   queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, []);
   return queryClient;
 }

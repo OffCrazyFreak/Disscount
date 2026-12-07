@@ -41,7 +41,12 @@ function providers({
     messages: CATALOGS[locale],
     namespace: "ui",
   });
-  bindListQueue(queryClient, (key) => t(key));
+  // Tests stand in for a signed-in session; the session check has its own tests.
+  bindListQueue(
+    queryClient,
+    (key) => t(key),
+    async () => "same",
+  );
 
   return function Providers({ children }: { children: ReactNode }) {
     return (

@@ -15,6 +15,7 @@ import { dropExpiredWrites } from "@/lib/offline/writes/drop-expired-writes";
 import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
 import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
 import { persistOptions } from "@/lib/offline/cache/persister";
+import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { actingAs, serverSession } from "@/test/backend/backend-identity";
 import { server } from "@/test/msw-server";
@@ -29,6 +30,9 @@ vi.mock("idb-keyval", () => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
+  discardPhotosOfRefusedSave: vi.fn(async () => undefined),
+}));
 
 const CARD_ID = "7c2e1b94-3a5d-4f6e-9b8c-1d2e3f4a5b6c";
 
@@ -172,6 +176,27 @@ describe("offline writes replayed after a reload", () => {
     const [mutation] = queryClient.getMutationCache().getAll();
     await flushUntil(() => mutation.state.status === "error");
     expect(attempts).toBe(5);
+  });
+});
+
+describe("a card save refused after a reload", () => {
+  it("drops the photos queued with it", async () => {
+    server.use(
+      http.put(`*/api/digital-cards/${CARD_ID}`, () =>
+        HttpResponse.json({ status: 422 }, { status: 422 }),
+      ),
+    );
+    const queryClient = await restoreQueuedWrite(
+      OFFLINE_MUTATION_KEYS.digitalCardSave,
+      { id: CARD_ID, data: {}, submitId: "save-1" },
+    );
+
+    onlineManager.setOnline(true);
+    void queryClient.resumePausedMutations();
+
+    const [mutation] = queryClient.getMutationCache().getAll();
+    await flushUntil(() => mutation.state.status === "error");
+    expect(discardPhotosOfRefusedSave).toHaveBeenCalledWith(CARD_ID, "save-1");
   });
 });
 

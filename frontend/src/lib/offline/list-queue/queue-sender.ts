@@ -25,6 +25,10 @@ import {
 } from "@/lib/offline/list-queue/queue-state";
 import { sendChange } from "@/lib/offline/list-queue/send-change";
 import {
+  checkSessionFor,
+  type CheckSession,
+} from "@/lib/offline/list-queue/session-check";
+import {
   renameWatch,
   takeOverWatchId,
   withKeptWatchId,
@@ -54,8 +58,11 @@ interface IRun {
   refusals: unknown[];
 }
 
-let bound: { queryClient: QueryClient; t: OfflineToastTranslator } | null =
-  null;
+let bound: {
+  queryClient: QueryClient;
+  t: OfflineToastTranslator;
+  checkSession: CheckSession;
+} | null = null;
 let drain: Promise<void> | null = null;
 let drainRequested = false;
 
@@ -63,8 +70,9 @@ let drainRequested = false;
 export function bindListQueue(
   queryClient: QueryClient,
   t: OfflineToastTranslator,
+  checkSession: CheckSession = checkSessionFor,
 ) {
-  bound = { queryClient, t };
+  bound = { queryClient, t, checkSession };
 }
 
 function wait(ms: number) {
@@ -208,19 +216,31 @@ async function drainOnce(identity: string) {
     return;
   }
 
+  const changes = await readQueuedChanges(identity);
+  const pendingLanes = lanesOf(changes);
+  if (pendingLanes.length === 0) {
+    // Another tab may have sent what this one still shows as waiting.
+    await refreshQueuedChanges();
+    return;
+  }
+
+  // An ended session would send these as a guest; they wait for the same account to sign back in.
+  const session = await bound.checkSession(identity);
+  if (session === "unreachable") retryLaterOnFlakySignal();
+  if (session !== "same") return;
+
   const run: IRun = {
-    ...bound,
+    queryClient: bound.queryClient,
+    t: bound.t,
     identity,
     halted: false,
     lostNetwork: false,
     settledLanes: new Set(),
     refusals: [],
   };
-  const changes = await readQueuedChanges(run.identity);
-
   // Settled, not all: a lane that throws must not release the lock while the others still send.
   const lanes = await Promise.allSettled(
-    lanesOf(changes).map((lane) => sendLane(lane, run)),
+    pendingLanes.map((lane) => sendLane(lane, run)),
   );
   await refreshQueuedChanges();
 

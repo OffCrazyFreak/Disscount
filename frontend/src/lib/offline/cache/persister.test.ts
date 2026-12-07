@@ -230,3 +230,66 @@ describe("saving right away", () => {
     ]);
   });
 });
+
+describe("upgrading from cache version 3", () => {
+  function pausedWrite(mutationKey: string[]) {
+    return {
+      mutationKey,
+      state: {
+        status: "pending",
+        isPaused: true,
+        variables: { id: "1" },
+        data: undefined,
+        error: null,
+        failureCount: 0,
+        failureReason: null,
+        submittedAt: 1,
+        context: undefined,
+      },
+    };
+  }
+
+  it("keeps a card saved offline and drops the list changes the old app queued", async () => {
+    vi.useRealTimers();
+    identity = "alice";
+    db.set(
+      `${CACHE_KEY}:alice`,
+      JSON.stringify({
+        timestamp: Date.now(),
+        buster: "3",
+        priceShape: "positive-numbers",
+        clientState: {
+          queries: [
+            {
+              queryKey: ["shoppingLists", "me"],
+              queryHash: '["shoppingLists","me"]',
+              state: { data: [], status: "success", dataUpdatedAt: 1 },
+            },
+            {
+              queryKey: ["digitalCards", "me"],
+              queryHash: '["digitalCards","me"]',
+              state: { data: [], status: "success", dataUpdatedAt: 1 },
+            },
+          ],
+          mutations: [
+            pausedWrite(["digitalCards", "save"]),
+            pausedWrite(["shoppingListItems", "update"]),
+          ],
+        },
+      }),
+    );
+    const queryClient = new QueryClient();
+
+    await persistQueryClientRestore({ queryClient, ...persistOptions });
+
+    expect(
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .map((mutation) => mutation.options.mutationKey),
+    ).toEqual([["digitalCards", "save"]]);
+    // The saved lists showed the dropped writes as done; the cards stay.
+    expect(queryClient.getQueryData(["shoppingLists", "me"])).toBeUndefined();
+    expect(queryClient.getQueryData(["digitalCards", "me"])).toEqual([]);
+  });
+});

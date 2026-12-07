@@ -42,8 +42,7 @@
   },
   "removal": {
     "success": "Removed from your watchlist.",
-    "error": "Couldn't remove the product. Try again.",
-    "partial": "{count, plural, one {# product wasn't removed. Try again.} other {# products weren't removed. Try again.}}"
+    "error": "Couldn't remove the product. Try again."
   },
   "createList": {
     "label": "Create list of deals",
