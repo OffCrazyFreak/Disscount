@@ -77,7 +77,7 @@ afterEach(() => {
 });
 
 describe("the sync sheet", () => {
-  it("opens from a refused chip and lists each change with its list and state", async () => {
+  it("opens from a refused chip and lists only the refused changes", async () => {
     renderWithProviders(
       <>
         <QueuedChangeChip status="failed" />
@@ -94,14 +94,19 @@ describe("the sync sheet", () => {
     expect(
       within(sheet).getByText("Promjene na ovom uređaju"),
     ).toBeInTheDocument();
-    expect(within(sheet).getByText("Dodano: Jaja (10)")).toBeInTheDocument();
-    expect(within(sheet).getByText("Označeno: Mlijeko")).toBeInTheDocument();
+    expect(within(sheet).getByText("Dodano: Sir (1)")).toBeInTheDocument();
     expect(
       within(sheet).getByText("Tjedna kupnja · nije spremljeno"),
     ).toBeInTheDocument();
+    expect(
+      within(sheet).queryByText("Dodano: Jaja (10)"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(sheet).queryByText("Označeno: Mlijeko"),
+    ).not.toBeInTheDocument();
   });
 
-  it("discards the change whose button was pressed", async () => {
+  it("discards the refused change", async () => {
     renderWithProviders(
       <>
         <QueuedChangeChip status="failed" />
@@ -113,14 +118,13 @@ describe("the sync sheet", () => {
       screen.getByRole("button", { name: "Nije spremljeno" }),
     );
 
-    const [, secondDiscard] = await screen.findAllByRole("button", {
-      name: "Odbaci promjenu",
-    });
-    await userEvent.click(secondDiscard);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Odbaci promjenu" }),
+    );
 
     expect(discardQueuedChange).toHaveBeenCalledWith(
       expect.any(QueryClient),
-      QUEUE[1],
+      QUEUE[2],
     );
   });
 });

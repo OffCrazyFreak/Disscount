@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { useIsMutating } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
@@ -13,7 +12,6 @@ import {
   getSyncUi,
   subscribeSyncUi,
 } from "@/lib/offline/sync/sync-ui-store";
-import { isOfflineMutationKey } from "@/lib/offline/writes/offline-mutation-keys";
 
 /** Opened from a red "Nije spremljeno" chip. */
 export default function SyncSheet() {
@@ -23,13 +21,10 @@ export default function SyncSheet() {
     getSyncUi,
     getServerSyncUi,
   );
-  const changes = useQueuedChanges();
-  // Card writes have their own "Čeka slanje" on the card, so here they are only counted.
-  const waitingCardWrites = useIsMutating({
-    predicate: (mutation) => isOfflineMutationKey(mutation.options.mutationKey),
-  });
-
-  const isEmpty = changes.length === 0 && waitingCardWrites === 0;
+  // Waiting changes send themselves; only a refused one needs the user to decide.
+  const refused = useQueuedChanges().filter(
+    (entry) => entry.status === "failed",
+  );
 
   return (
     <SheetShell
@@ -39,22 +34,16 @@ export default function SyncSheet() {
       description={t("description")}
       showCloseButton
     >
-      {isEmpty && (
+      {refused.length === 0 && (
         <p className="py-3 text-sm text-muted-foreground">{t("empty")}</p>
       )}
 
-      {changes.length > 0 && (
+      {refused.length > 0 && (
         <ul>
-          {changes.map((entry) => (
+          {refused.map((entry) => (
             <QueuedChangeRow key={entry.id} entry={entry} />
           ))}
         </ul>
-      )}
-
-      {waitingCardWrites > 0 && (
-        <p className="border-t pt-3 text-sm text-muted-foreground">
-          {t("cardWrites", { count: waitingCardWrites })}
-        </p>
       )}
     </SheetShell>
   );
