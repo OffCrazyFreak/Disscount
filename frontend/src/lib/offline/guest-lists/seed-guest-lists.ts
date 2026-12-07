@@ -24,8 +24,9 @@ async function seed(queryClient: QueryClient) {
     const key = SHOPPING_LIST_QUERY_KEYS.byId(list.id);
     if (queryClient.getQueryData(key) !== undefined) continue;
 
-    queryClient.setQueryData(key, list, { updatedAt: lastOpenedAt });
+    // Marked first, so a snapshot taken while the cache notifies already leaves the guest copy out.
     seededAt.set(list.id, lastOpenedAt);
+    queryClient.setQueryData(key, list, { updatedAt: lastOpenedAt });
   }
 }
 
