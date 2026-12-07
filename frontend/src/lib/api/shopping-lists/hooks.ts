@@ -65,7 +65,7 @@ async function fetchListWithQueue(id: string): Promise<ShoppingListDto> {
   }
 }
 
-function currentUserShoppingListsQueryOptions() {
+export function currentUserShoppingListsQueryOptions() {
   return queryOptions({
     queryKey: SHOPPING_LIST_QUERY_KEYS.me,
     queryFn: async () => {
