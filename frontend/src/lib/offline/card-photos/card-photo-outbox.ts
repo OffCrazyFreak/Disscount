@@ -177,6 +177,16 @@ export async function hasQueuedCardPhoto(cardId: string, slot: CardPhotoSlot) {
   return entry !== undefined && entry.op !== "delete";
 }
 
+/** Uploads and removals still waiting for the signed-in account, which a sign-out would delete. */
+export async function countQueuedCardPhotos() {
+  if (typeof indexedDB === "undefined") return 0;
+
+  const prefix = `${getCacheIdentity()}:`;
+  // A storage that cannot be read must never block a sign-out, like the purge after it.
+  const queued = await keys<string>(outboxStore()).catch(() => []);
+  return queued.filter((key) => String(key).startsWith(prefix)).length;
+}
+
 export async function deleteOutboxForIdentity(identity: string) {
   const prefix = `${identity}:`;
   for (const key of lastHandled.keys()) {

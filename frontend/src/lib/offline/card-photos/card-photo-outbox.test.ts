@@ -54,6 +54,7 @@ vi.mock("@/lib/offline/cache/cache-identity", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const {
+  countQueuedCardPhotos,
   discardPhotosOfRefusedSave,
   discardQueuedCardPhoto,
   enqueueCardPhoto,
@@ -206,6 +207,28 @@ describe("enqueueCardPhoto", () => {
 
     expect(await queued).toBeUndefined();
     expect(db.size).toBe(0);
+  });
+});
+
+describe("countQueuedCardPhotos", () => {
+  beforeEach(() => db.clear());
+
+  it("counts waiting uploads and removals of the signed-in account only", async () => {
+    vi.stubGlobal("indexedDB", {});
+    await enqueueCardPhoto("card", "front", photo("a"));
+    await enqueueCardPhotoRemoval("card", "back");
+    db.set("other:card:front", {});
+
+    expect(await countQueuedCardPhotos()).toBe(2);
+  });
+
+  it("counts nothing when the store cannot be read", async () => {
+    vi.stubGlobal("indexedDB", {});
+    await enqueueCardPhoto("card", "front", photo("a"));
+    const idb = await import("idb-keyval");
+    vi.spyOn(idb, "keys").mockRejectedValueOnce(new Error("blocked"));
+
+    expect(await countQueuedCardPhotos()).toBe(0);
   });
 });
 

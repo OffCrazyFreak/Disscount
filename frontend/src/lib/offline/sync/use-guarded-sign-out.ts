@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { askBeforeSignOut } from "@/lib/offline/sync/sync-ui-store";
 import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
 
@@ -11,12 +11,15 @@ export function useGuardedSignOut(signOut: () => Promise<void>) {
   const queryClient = useQueryClient();
 
   return async function requestSignOut() {
-    // Read from disk, so a queue not loaded yet or filled by another tab is not taken for empty.
-    await refreshQueuedChanges();
-    if (countUnsentChanges(queryClient) === 0) {
+    const askedFor = getCacheIdentity();
+    const unsentCount = await countUnsentChanges(queryClient);
+    // Another account took over while counting, so this sign-out and its count are stale.
+    if (getCacheIdentity() !== askedFor) return;
+
+    if (unsentCount === 0) {
       void signOut();
       return;
     }
-    askBeforeSignOut(signOut);
+    askBeforeSignOut(signOut, unsentCount);
   };
 }
