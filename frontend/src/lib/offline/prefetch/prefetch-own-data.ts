@@ -37,26 +37,37 @@ function seedListDetails(
   }
 }
 
+function isIndexStale(queryClient: QueryClient) {
+  const state = queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.me);
+  if (!state?.data || state.isInvalidated) return true;
+
+  return Date.now() - state.dataUpdatedAt >= LISTS_STALE_MS;
+}
+
 async function prefetchLists(queryClient: QueryClient, identity: string) {
-  const key = SHOPPING_LIST_QUERY_KEYS.me;
-  const savedAt = queryClient.getQueryState(key)?.dataUpdatedAt;
+  // Decided before fetching, because a local edit also moves the index's time and would pass for a refetch.
+  const willRefetch = isIndexStale(queryClient);
   const fetchStartedAt = Date.now();
 
-  await queryClient.prefetchQuery({
-    ...currentUserShoppingListsQueryOptions(),
-    staleTime: LISTS_STALE_MS,
-  });
+  if (willRefetch) {
+    await queryClient
+      .fetchQuery(currentUserShoppingListsQueryOptions())
+      .catch(() => undefined);
+  }
 
   // A sign-out while fetching purged this account's cache; its lists must not land in the next one's.
   if (getCacheIdentity() !== identity) return;
 
   // Read from the cache, which also holds any change queued after the answer arrived.
-  const index = queryClient.getQueryState<ShoppingListDto[]>(key);
+  const index = queryClient.getQueryState<ShoppingListDto[]>(
+    SHOPPING_LIST_QUERY_KEYS.me,
+  );
   if (!index?.data) return;
 
-  // A local edit also moves the index's time, so only a real refetch may replace older saved pages.
   const wasRefetched =
-    index.dataUpdatedAt !== savedAt && index.dataUpdatedAt >= fetchStartedAt;
+    willRefetch &&
+    index.status === "success" &&
+    index.dataUpdatedAt >= fetchStartedAt;
 
   seedListDetails(queryClient, index.data, wasRefetched ? fetchStartedAt : 0);
 }
