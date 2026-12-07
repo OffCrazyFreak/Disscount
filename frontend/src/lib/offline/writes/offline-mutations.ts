@@ -66,9 +66,9 @@ export function registerOfflineMutationDefaults(
     }) => saveDigitalCard(id, data),
     () => [DIGITAL_CARD_QUERY_KEYS.me],
     async (error, { id, submitId }) => {
+      cardWriteFailed(error, tCards);
       // Awaited, so the photo replay that follows the resumed saves no longer finds them.
       await discardPhotosOfRefusedSave(id, submitId).catch(() => undefined);
-      cardWriteFailed(error, tCards);
     },
     DIGITAL_CARD_MUTATION_SCOPE,
   );

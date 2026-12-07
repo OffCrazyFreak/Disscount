@@ -193,8 +193,10 @@ let replaying: Promise<void> | null = null;
 let replayRequested = false;
 
 /** The offline card reloads only after this, or the reload would cut a photo upload short. */
-export function whenCardPhotoReplayIdle(): Promise<void> {
-  return replaying ?? Promise.resolve();
+export async function whenCardPhotoReplayIdle(): Promise<void> {
+  // One task later, so a replay the same online event starts has begun before this looks.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await replaying;
 }
 
 async function send(entry: IOutboxEntry) {

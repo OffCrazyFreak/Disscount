@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
@@ -264,6 +264,25 @@ describe("discardPhotosOfRefusedSave", () => {
 
 describe("whenCardPhotoReplayIdle", () => {
   beforeEach(() => db.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("waits for a replay the same online event starts a moment later", async () => {
+    vi.stubGlobal("indexedDB", {});
+    let finishUpload = () => {};
+    upload.mockImplementationOnce(
+      () => new Promise((resolve) => (finishUpload = () => resolve(null))),
+    );
+    await enqueueCardPhoto("card-1", "front", photo("a"));
+
+    let idle = false;
+    void whenCardPhotoReplayIdle().then(() => (idle = true));
+    void replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    await vi.waitFor(() => expect(upload).toHaveBeenCalled());
+    expect(idle).toBe(false);
+
+    finishUpload();
+    await vi.waitFor(() => expect(idle).toBe(true));
+  });
 
   it("resolves only once a running replay has sent its photos", async () => {
     vi.stubGlobal("indexedDB", {});
