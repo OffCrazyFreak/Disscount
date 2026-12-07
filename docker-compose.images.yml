@@ -460,10 +460,11 @@ services:
         condition: service_healthy
       flyway:
         condition: service_completed_successfully
-    # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run.
+    # The downloaded archive and its CSV files (about 2 GB at the peak), deleted after every run, and the 1.8 GB DuckDB copy of
+    # the last known prices in /work/state, which stays.
     volumes:
       - prices-work:/work
-    # Only the internet: the worker reads no database yet.
+    # The internet and the db service.
     networks: [internal]
 
 networks:

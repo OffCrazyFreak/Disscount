@@ -48,7 +48,8 @@ The worker keeps the last known value of every store price in a DuckDB file on i
 - A chain missing from an archive is not compared at all, so its prices stay. A chain whose file has under half of its previous rows is partial: nothing of it is removed that day.
 - `available` follows the chain's own flag (`1` or `0`, required by NN 101/2026); empty means the chain does not publish one. cijene.dev's API leaves out prices flagged unavailable unless asked, so readers must too. On 2026-12-06, 8.8M of 45.9M rows were flagged unavailable, most of them Plodine, Bipa, Trgovina Krk and Gavranović.
 - Two versions of the same day: the change log keeps the day's first old price and its newest new one.
-- After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once.
+- After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once. The rebuild also dates every row as last seen on its chain's newest imported day, so a price already missing for some days gets its 7 days again.
+- A version older than the newest imported day is skipped: diffed against newer prices, it would overwrite them.
 
 ## 3. Where the data lives
 
