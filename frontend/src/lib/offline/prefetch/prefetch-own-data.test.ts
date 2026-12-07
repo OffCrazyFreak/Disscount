@@ -141,6 +141,33 @@ describe("prefetchOwnData", () => {
     expect(requested.lists).toBe(1);
   });
 
+  it("keeps an older saved list page when the list refresh fails", async () => {
+    setCacheIdentity(ACCOUNT_ID);
+    server.use(
+      http.get("*/api/shopping-lists/me", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+      http.get("*/api/digital-cards/me", () => HttpResponse.json([])),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const lastWeek = Date.now() - 7 * 24 * 60 * 60_000;
+    const opened = { ...WEEKLY, title: "Tjedna kupnja i mlijeko" };
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [WEEKLY], {
+      updatedAt: lastWeek,
+    });
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id), opened, {
+      updatedAt: lastWeek + 60_000,
+    });
+
+    await prefetchOwnData(queryClient);
+
+    expect(
+      queryClient.getQueryData(SHOPPING_LIST_QUERY_KEYS.byId(WEEKLY.id)),
+    ).toEqual(opened);
+  });
+
   it("downloads nothing for a guest", async () => {
     const requested = serveOwnData();
     const queryClient = new QueryClient();
