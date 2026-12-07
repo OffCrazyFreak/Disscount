@@ -15,6 +15,7 @@ const unsent = vi.hoisted(() => ({ total: 0 }));
 
 vi.mock("@/lib/offline/sync/unsent-changes", () => ({
   countUnsentChanges: () => unsent.total,
+  whenCardWritesLand: async () => undefined,
 }));
 vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
   ...(await importOriginal<
@@ -98,8 +99,8 @@ describe("signing out with unsent changes", () => {
     unsent.total = 0;
     await act(async () => finishSending());
 
-    expect(replayCardPhotoOutbox).toHaveBeenCalledOnce();
     await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    expect(replayCardPhotoOutbox).toHaveBeenCalledOnce();
   });
 
   it("stays when some changes could not be sent or were refused", async () => {

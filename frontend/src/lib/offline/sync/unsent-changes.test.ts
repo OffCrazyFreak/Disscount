@@ -1,7 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 
-import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
+import {
+  countUnsentChanges,
+  whenCardWritesLand,
+} from "@/lib/offline/sync/unsent-changes";
 import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
 
 vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
@@ -28,5 +31,27 @@ describe("countUnsentChanges", () => {
       .execute(undefined);
 
     expect(await countUnsentChanges(queryClient)).toBe(4);
+  });
+
+  it("waits for a card write on its way before the recount", async () => {
+    const queryClient = new QueryClient();
+    let finish = () => {};
+    const saving = queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationKey: OFFLINE_MUTATION_KEYS.digitalCardSave,
+        mutationFn: () => new Promise<void>((resolve) => (finish = resolve)),
+      })
+      .execute(undefined);
+    let landed = false;
+
+    const waiting = whenCardWritesLand(queryClient).then(() => (landed = true));
+    await Promise.resolve();
+    expect(landed).toBe(false);
+
+    finish();
+    await saving;
+    await waiting;
+    expect(landed).toBe(true);
   });
 });
