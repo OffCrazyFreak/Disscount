@@ -21,25 +21,30 @@ export async function openState(workDir: string) {
   });
   const duck = await instance.connect();
 
-  await duck.run(
-    `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, last_seen DATE)`,
-  );
-  await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
-  await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
-  await duck.run(
-    "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
-  );
+  function close() {
+    try {
+      duck.closeSync();
+    } finally {
+      instance.closeSync();
+    }
+  }
 
-  return {
-    duck,
-    close() {
-      try {
-        duck.closeSync();
-      } finally {
-        instance.closeSync();
-      }
-    },
-  };
+  // The next version in the same run opens this file again, which an instance left open would lock.
+  try {
+    await duck.run(
+      `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, last_seen DATE)`,
+    );
+    await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
+    await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
+    await duck.run(
+      "CREATE OR REPLACE TABLE codes (chain_id SMALLINT, kind VARCHAR, id INTEGER, code VARCHAR, key VARCHAR)",
+    );
+  } catch (error) {
+    close();
+    throw error;
+  }
+
+  return { duck, close };
 }
 
 export async function appliedVersion(
