@@ -20,6 +20,11 @@ function queueStore() {
 const memoryOnly = new Map<string, IQueuedChange>();
 // Sent or discarded while the disk delete failed, so a disk copy left behind is not sent again.
 const deletedIds = new Set<string>();
+// Status changes the disk refused, applied to its copy on every read, so a refused change stays refused.
+const pendingUpdates = new Map<
+  string,
+  (entry: IQueuedChange) => IQueuedChange
+>();
 let storageRefused = false;
 let hasLoggedFallback = false;
 
@@ -96,6 +101,7 @@ export async function isStillQueued(id: string): Promise<boolean> {
 
 export async function deleteQueuedChange(id: string): Promise<void> {
   memoryOnly.delete(id);
+  pendingUpdates.delete(id);
   await durably(
     () => del(id, queueStore()),
     () => void deletedIds.add(id),
@@ -113,12 +119,12 @@ export async function updateQueuedChange(
   // A failed disk update keeps the new state beside the disk, or a refused change would be sent again.
   await durably(
     () => updateIfPresent<IQueuedChange>(id, queueStore(), updater),
-    async () => {
+    () => {
       if (inMemory || !hasIndexedDb()) return;
-      const onDisk = await get<IQueuedChange>(id, queueStore()).catch(
-        () => undefined,
+      const earlier = pendingUpdates.get(id);
+      pendingUpdates.set(id, (entry) =>
+        updater(earlier ? earlier(entry) : entry),
       );
-      if (onDisk) memoryOnly.set(id, updater(onDisk));
     },
   );
 }
@@ -131,7 +137,7 @@ async function deleteFromDisk(ids: string[]) {
       await delMany([...ids, ...retried], queueStore());
       for (const id of retried) deletedIds.delete(id);
     },
-    () => undefined,
+    () => ids.forEach((id) => deletedIds.add(id)),
   );
 }
 
@@ -156,6 +162,10 @@ async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
     async () => {
       const byId = new Map(await readDisk());
       for (const id of deletedIds) byId.delete(id);
+      for (const [id, update] of pendingUpdates) {
+        const onDisk = byId.get(id);
+        if (onDisk) byId.set(id, update(onDisk));
+      }
       for (const [id, entry] of memoryOnly) byId.set(id, entry);
       return [...byId.values()];
     },
@@ -177,6 +187,7 @@ export async function deleteQueueExceptFor(identity: string) {
 export function resetQueueStoreForTests() {
   memoryOnly.clear();
   deletedIds.clear();
+  pendingUpdates.clear();
   hasLoggedFallback = false;
   storageRefused = false;
 }
