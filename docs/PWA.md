@@ -466,8 +466,8 @@ Read from `frontend/package.json`.
 - Load a shopping list / product while online, then toggle **Offline** in DevTools (Network) and navigate back: the data should still render from IndexedDB, with a "last synced" label.
 - Block `/api/cijene/products/*` in DevTools (Network request blocking) and reload a shopping list: unchecked items read "Cijene nisu dostupne" and one banner counts them; unblock and press Pokušaj ponovno to refetch only those.
 - Check off an item offline: the row shows the tick and no chip. Reload offline: the tick stays. IndexedDB `pingai-list-queue`, `changes`, holds one entry with `status: "pending"`. Go online: the entry goes and a `PATCH /api/shopping-lists/<id>/items/<id>` fires.
-- Tap the bar: the sheet "Promjene na ovom uređaju" lists the change with "Odbaci promjenu".
 - Refused change: set the entry's `queuedAt` to more than 7 days ago and go online. The entry becomes `failed`, the red "Nije spremljeno" chip shows, and the row shows the server's value.
+- Tap the red chip: the sheet "Promjene na ovom uređaju" lists only the refused change, with "Odbaci promjenu".
 - Sign-out with a waiting change: user menu, "Odjava" asks "Imaš 1 nespremljenu promjenu". "Prvo spremi, pa se odjavi" is disabled offline; "Odjavi se i odbaci promjene" empties the queue and signs out.
 - Log out with nothing unsent: in DevTools, Application, IndexedDB, `keyval-store`, `keyval`, the key `pingai-react-query-cache:<your user id>` is gone (an `:anon` key with public prices may appear).
 - With nothing unsent, log out offline: the lists page then asks to log in, and Application, Local Storage shows `pendingSignOut` (with `isServerEnded: false`) inside `pingai_app`. Go back online: a `POST /api/auth/sign-out` fires and the header stays signed out.
