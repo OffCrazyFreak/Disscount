@@ -19,7 +19,7 @@ class DependencyRulesTest {
     private static final Path MAIN = Path.of("src/main/java/pingai");
 
     private static final List<String> FEATURES = List.of(
-            "contact", "digitalcard", "preferences", "productimage", "shoppinglist", "storename", "user", "watchlist");
+            "contact", "digitalcard", "preferences", "price", "productimage", "shoppinglist", "storename", "user", "watchlist");
 
     // AdminAuditLog and AdminAction let other features record admin actions in their own transaction (#211).
     private static final List<String> USER_PUBLIC_API = List.of(
