@@ -93,7 +93,7 @@ class WatchlistItemOwnershipTest {
         String body = mvc.perform(delete("/api/watchlist/{id}", id).with(as(alice))).andExpect(status().isNotFound())
                 .andReturn().getResponse().getContentAsString();
         ObjectNode problem = (ObjectNode) json.readTree(body);
-        problem.remove(List.of("timestamp", "instance"));
+        problem.remove(List.of("timestamp"));
         return problem;
     }
 

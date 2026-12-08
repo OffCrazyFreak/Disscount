@@ -46,7 +46,8 @@ class ProblemResponseCharacterizationTest {
                 .andExpect(jsonPath("$.title").value("Provjeri unesene podatke"))
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.detail").value("Provjeri unesene podatke."))
-                .andExpect(jsonPath("$.instance").value("/api/contact"))
+                // Spring Framework 7.1 no longer copies the request path into instance (spring-framework#35969).
+                .andExpect(jsonPath("$.instance").doesNotExist())
                 .andExpect(jsonPath("$.timestamp").value(matchesPattern(ISO_INSTANT)))
                 .andExpect(jsonPath("$.fieldErrors", aMapWithSize(2)))
                 .andExpect(jsonPath("$.fieldErrors.subject").value("Upiši naslov."))

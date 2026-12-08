@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Pins the security chain's own 401 and 403 bodies, which lib/api/problem-details.ts parses like any problem. */
 class SecurityProblemWireFormatTest extends FullStackTest {
 
-    private static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "detail", "instance", "timestamp");
+    private static final Set<String> PROBLEM_FIELDS = Set.of("type", "title", "status", "detail", "timestamp");
 
     private JsonNode problem(ResultActions result, int status, String type) throws Exception {
         JsonNode body = body(result
@@ -43,7 +43,6 @@ class SecurityProblemWireFormatTest extends FullStackTest {
 
         assertThat(body.get("title").asString()).isEqualTo("Prijavi se za nastavak");
         assertThat(body.get("detail").asString()).isEqualTo("Za ovo se trebaš prijaviti.");
-        assertThat(body.get("instance").asString()).isEqualTo("/api/users/me");
     }
 
     @Test
@@ -61,7 +60,6 @@ class SecurityProblemWireFormatTest extends FullStackTest {
 
         assertThat(body.get("title").asString()).isEqualTo("You don't have access");
         assertThat(body.get("detail").asString()).isEqualTo("You don't have permission for this.");
-        assertThat(body.get("instance").asString()).isEqualTo("/api/admin/users");
     }
 
     @Test

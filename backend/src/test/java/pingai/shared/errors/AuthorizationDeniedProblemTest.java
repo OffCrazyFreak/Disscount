@@ -45,7 +45,6 @@ class AuthorizationDeniedProblemTest {
                 .andExpect(jsonPath("$.status").value(403))
                 .andExpect(jsonPath("$.title").value("Nemaš pristup"))
                 .andExpect(jsonPath("$.detail").value("Nemaš dopuštenje za ovo."))
-                .andExpect(jsonPath("$.instance").value("/denied"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
 }

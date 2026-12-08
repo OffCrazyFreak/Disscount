@@ -13,7 +13,7 @@ The layout and its rules come from #429 (Spring backend restructure), built in s
 | Thing        | Value                                                                                                                                                        |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Source       | `backend/src/main/java/pingai/`                                                                                                                              |
-| Framework    | Spring Boot 4.1 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                    |
+| Framework    | Spring Boot 4.2 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                    |
 | Database     | PostgreSQL 17 in every environment, H2 in most tests                                                                                                         |
 | Schema       | The `app` schema; Flyway SQL files in `src/main/resources/db/migration`, run by the one-shot `flyway` job as the migrator; Hibernate only validates          |
 | Checks       | `mvn -B verify` in `backend/` (needs Docker for the PostgreSQL tests)                                                                                        |
@@ -186,7 +186,6 @@ Every error is `application/problem+json` (RFC 9457), shaped in one place, `shar
   "title": "Spremanje nije uspjelo",
   "status": 409,
   "detail": "Ovo je jedini administratorski račun, pa ga ne možeš obrisati.",
-  "instance": "/api/users/me",
   "timestamp": "2026-11-11T12:00:00.000Z",
   "code": "error.user.lastAdminDelete"
 }
