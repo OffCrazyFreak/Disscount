@@ -92,6 +92,13 @@ export async function issueReauthCode(
     expiresAt: new Date(Date.now() + REAUTH_CODE_TTL_MINUTES * 60 * 1000),
   });
 
+  // better-auth 1.7.29 returns null when a hook vetoes the write; mailing that code could never verify.
+  if (!stored) {
+    throw new APIError("INTERNAL_SERVER_ERROR", {
+      message: "Failed to store the code",
+    });
+  }
+
   return { code, codeId: stored.id };
 }
 
