@@ -51,6 +51,20 @@ export type BackfillCounts = Record<keyof typeof STATEMENTS, number> & {
   before: string;
 };
 
+// A first load puts rows on days the live import also covers, so a second one could not find the boundary again.
+async function refuseRepeat(client: pg.PoolClient) {
+  const { rows } = await client.query<{ loaded: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM prices.chain_price_history
+       WHERE data_date < (SELECT min(data_date) FROM prices.archive_version)) AS loaded`,
+  );
+
+  if (rows[0]?.loaded) {
+    throw new Error(
+      "a backfill is already loaded here; delete its rows first (docs/PRICE-WORKER.md, History from before the first import)",
+    );
+  }
+}
+
 async function firstHistoryDay(client: pg.PoolClient) {
   const { rows } = await client.query<{ first: string | null }>(
     `SELECT to_char(min(data_date), 'YYYY-MM-DD') AS first FROM prices.chain_price_history
@@ -67,11 +81,13 @@ async function firstHistoryDay(client: pg.PoolClient) {
   return first;
 }
 
-// One transaction, safe to repeat: rows already there are kept.
+// One transaction, once per environment.
 export async function loadBackfill(
   client: pg.PoolClient,
   dir: string,
 ): Promise<BackfillCounts> {
+  await refuseRepeat(client);
+
   const before = await firstHistoryDay(client);
 
   await client.query("BEGIN");

@@ -122,6 +122,18 @@ describe("chain price history", { timeout: 30_000 }, () => {
     );
   });
 
+  it("marks a day whose every price is hidden as partial", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay(
+      "2026-12-02",
+      await alphaOnly(
+        `${HEADER}\nS1,P1,0.00,,,,,1,,\nS1,P2,0.00,,,,,1,,\nS2,P1,0.00,,,,,1,,\nS9,P1,0.00,,,,,,,\n`,
+      ),
+    );
+
+    expect(await chainDays()).toContain("12-02 alpha t");
+  });
+
   it("continues from Postgres's rows after the disk copy is lost", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await rm(join(workDir, "state"), { recursive: true, force: true });

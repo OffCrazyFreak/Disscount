@@ -92,10 +92,9 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
         ended: 0,
         days: 2,
       });
-      expect(await loadBackfill(loader, join(dir, "history"))).toMatchObject({
-        before: "2026-12-01",
-        history: 0,
-      });
+      await expect(loadBackfill(loader, join(dir, "history"))).rejects.toThrow(
+        "already loaded",
+      );
     } finally {
       loader.release();
     }

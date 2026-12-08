@@ -35,7 +35,7 @@ async function main() {
     const archives = (await fetchArchiveList()).sort((a, b) =>
       a.date.localeCompare(b.date),
     );
-    const done = new Set(await importedDates(pool));
+    const newestDone = (await importedDates(pool)).at(-1) ?? "";
     const deps = {
       store: createDirectoryStore(join(out, "r2")),
       pool,
@@ -45,7 +45,8 @@ async function main() {
       historyOnly: true,
     };
 
-    for (const version of archives.filter((day) => !done.has(day.date))) {
+    // Days go in order on one disk copy, so a day the list showed only after a later one was imported stays out.
+    for (const version of archives.filter((day) => day.date > newestDone)) {
       const started = Date.now();
 
       await importVersion(version, deps);

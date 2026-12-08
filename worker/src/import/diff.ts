@@ -55,10 +55,11 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
   );
 }
 
-// The chains whose file computeChanges judged partial.
+// The chains whose file computeChanges judged partial, or that kept no plausible price at all.
 export async function partialChains(duck: DuckDBConnection) {
   const rows = (
-    await duck.runAndReadAll("SELECT chain_id FROM partial_chain")
+    await duck.runAndReadAll(`SELECT chain_id FROM partial_chain
+      UNION SELECT chain_id FROM day GROUP BY chain_id HAVING bool_and(suspect)`)
   ).getRows();
 
   return new Set(rows.map(([chainId]) => Number(chainId)));
