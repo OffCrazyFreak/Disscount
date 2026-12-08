@@ -35,6 +35,29 @@ public final class PriceDtos {
                                 @Schema(nullable = true) String unit, @Schema(nullable = true) String quantity,
                                 MoneyDto minPrice, MoneyDto maxPrice, MoneyDto avgPrice, LocalDate priceDate) {}
 
+    /**
+     * A chain's price of a product over its stores from this day until the next point: the average, lowest and highest
+     * of each store's lower regular or special price. No prices and 0 stores means the chain stopped selling it.
+     */
+    public record HistoryPointDto(LocalDate date, @Schema(nullable = true) MoneyDto avgPrice,
+                                  @Schema(nullable = true) MoneyDto minPrice, @Schema(nullable = true) MoneyDto maxPrice,
+                                  int stores) {}
+
+    /** The first point is the chain's price on the range's first day, when it had one. */
+    public record ChainHistoryDto(String chain, List<HistoryPointDto> points) {}
+
+    public record ProductHistoryDto(String key, List<ChainHistoryDto> chains) {}
+
+    /** Days in the range, from the chain's first file on, with no file from the chain or only a partial one. */
+    public record ChainCoverageDto(String chain, List<LocalDate> missingDates) {}
+
+    /**
+     * Products with no history at all are left out; one whose chains all stopped selling before the range keeps a point
+     * without price. The range lies within the days any chain's file arrived.
+     */
+    public record PriceHistoryDto(LocalDate from, LocalDate to, List<ProductHistoryDto> items,
+                                  List<ChainCoverageDto> coverage, PriceMetaDto meta) {}
+
     /** Name and brand come from the chains' own names until the catalogue has its own (plan, step 5). */
     public record PriceProductDto(String key, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}

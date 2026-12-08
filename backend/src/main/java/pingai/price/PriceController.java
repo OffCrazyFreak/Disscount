@@ -1,10 +1,12 @@
 package pingai.price;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
 import pingai.price.PriceDtos.OffersDto;
+import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,13 +29,19 @@ class PriceController {
     // A whole shopping list fits, and 300 barcodes stay inside Tomcat's default 8 KB request line.
     static final int MAX_KEYS = 300;
 
+    // A shopping list of up to 100 products in one request; a longer one asks in pages.
+    static final int MAX_HISTORY_KEYS = 100;
+
     // Prices change at most every half hour, when the worker imports a new archive version.
     private static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
 
     private final PriceService prices;
 
-    PriceController(PriceService prices) {
+    private final PriceHistoryService history;
+
+    PriceController(PriceService prices, PriceHistoryService history) {
         this.prices = prices;
+        this.history = history;
     }
 
     @Operation(summary = "Each store's current price for the given products, optionally only some chains or one city")
@@ -57,6 +65,20 @@ class PriceController {
             @PathVariable String key,
             @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains) {
         return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(prices.product(key, commaList(chains)));
+    }
+
+    @Operation(summary = "Each chain's average, lowest and highest price of the given products from a day on, as change points")
+    @GetMapping("/price-history")
+    public ResponseEntity<PriceHistoryDto> priceHistory(
+            @Parameter(description = "Comma-separated product keys: barcodes or chain:code") @RequestParam String keys,
+            @Parameter(description = "The range's first day, Europe/Zagreb") @RequestParam LocalDate from) {
+        List<String> productKeys = commaList(keys);
+
+        if (productKeys.isEmpty() || productKeys.size() > MAX_HISTORY_KEYS) {
+            throw new BadRequestException("error.price.historyKeys");
+        }
+
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(history.history(productKeys, from));
     }
 
     private static List<String> commaList(String value) {
