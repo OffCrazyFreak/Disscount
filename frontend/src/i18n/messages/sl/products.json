@@ -221,8 +221,8 @@
     "unknown": "Neznana cena"
   },
   "historyPeriod": {
-    "week": "1T",
     "month": "1M",
+    "threeMonths": "3M",
     "year": "1L",
     "all": "Vse"
   },

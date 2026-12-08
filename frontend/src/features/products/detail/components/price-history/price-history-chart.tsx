@@ -7,12 +7,18 @@ import { ChartConfig, ChartTooltipContent } from "@/components/ui/chart";
 import { getChainLabel } from "@/utils/format/labels";
 import { formatPrice } from "@/utils/price/price";
 import { useUser } from "@/context/user-context";
-import { HistoryDataPoint } from "@/lib/cijene-api/history-data-point";
+import { IHistoryDay } from "@/lib/cijene-api/history-days";
 import { ChartDataPoint } from "@/typings/chart-data";
 import PriceHistoryChartShell from "@/components/custom/price/price-history-chart-shell";
+import {
+  stepLineProps,
+  storesKey,
+} from "@/components/custom/price/price-history-lines";
+
+const AVERAGE_KEY = "_average";
 
 interface IPriceHistoryChartProps {
-  priceHistoryData: HistoryDataPoint[];
+  priceHistoryData: IHistoryDay[];
   priceHistoryChains: string[];
   selectedChains: string[];
 }
@@ -44,25 +50,23 @@ const PriceHistoryChart = memo(function PriceHistoryChart({
   }, [priceHistoryChains, selectedChains]);
 
   const chartData = useMemo(() => {
-    return priceHistoryData.map((dataPoint): ChartDataPoint => {
-      const chartPoint: ChartDataPoint = { date: dataPoint.date };
+    return priceHistoryData.map((day): ChartDataPoint => {
+      const chartPoint: ChartDataPoint = { date: day.date };
+      const prices: number[] = [];
 
-      if (dataPoint.product?.chains) {
-        const prices: number[] = [];
+      Object.entries(day.chains).forEach(([chain, { price, stores }]) => {
+        chartPoint[chain] = price;
+        chartPoint[storesKey(chain)] = stores;
 
-        dataPoint.product.chains.forEach((chainData) => {
-          chartPoint[chainData.chain] = chainData.avg_price;
-
-          if (chainsToDisplay.includes(chainData.chain)) {
-            prices.push(chainData.avg_price);
-          }
-        });
-
-        if (prices.length > 0) {
-          const avgOfSelected =
-            prices.reduce((sum, price) => sum + price, 0) / prices.length;
-          chartPoint["_average"] = parseFloat(avgOfSelected.toFixed(2));
+        if (chainsToDisplay.includes(chain)) {
+          prices.push(price);
         }
+      });
+
+      if (prices.length > 0) {
+        const avgOfSelected =
+          prices.reduce((sum, price) => sum + price, 0) / prices.length;
+        chartPoint[AVERAGE_KEY] = parseFloat(avgOfSelected.toFixed(2));
       }
 
       return chartPoint;
@@ -74,7 +78,7 @@ const PriceHistoryChart = memo(function PriceHistoryChart({
     priceHistoryChains.forEach((chain) => {
       cfg[chain] = { label: getChainLabel(chain) };
     });
-    cfg["_average"] = { label: t("average") };
+    cfg[AVERAGE_KEY] = { label: t("average") };
     return cfg;
   }, [priceHistoryChains, t]);
 
@@ -82,7 +86,7 @@ const PriceHistoryChart = memo(function PriceHistoryChart({
     const padding = 0.05;
     const selectedValues = chartData.flatMap((d) =>
       Object.entries(d)
-        .filter(([k]) => k !== "date" && chainsToDisplay.includes(k))
+        .filter(([k]) => chainsToDisplay.includes(k))
         .map(([, v]) => (typeof v === "number" ? v : 0)),
     );
     const hasValues = chartData.length > 0 && chainsToDisplay.length > 0;
@@ -104,43 +108,57 @@ const PriceHistoryChart = memo(function PriceHistoryChart({
     return ticks;
   }, [chartData, chainsToDisplay]);
 
+  const recordedDays = chartData.filter((point) =>
+    chainsToDisplay.some((chain) => typeof point[chain] === "number"),
+  ).length;
+
   return (
-    <PriceHistoryChartShell
-      chartData={chartData}
-      chartConfig={chartConfig}
-      yAxisTicks={yAxisTicks}
-      tooltipContent={
-        <ChartTooltipContent
-          pinnedStoreIds={pinnedStoreIds}
-          valueFormatter={(value) => formatPrice(value, locale)}
-        />
-      }
-    >
-      {chainsToDisplay.map((chainCode, index) => {
-        const isPinned = pinnedStoreIds.includes(chainCode);
+    <>
+      <PriceHistoryChartShell
+        chartData={chartData}
+        chartConfig={chartConfig}
+        yAxisTicks={yAxisTicks}
+        tooltipContent={
+          <ChartTooltipContent
+            pinnedStoreIds={pinnedStoreIds}
+            valueFormatter={(value, item) => {
+              const stores = item.payload?.[storesKey(String(item.dataKey))];
 
-        return (
-          <Line
-            key={chainCode}
-            dataKey={chainCode}
-            type="bump"
-            stroke={`var(--chart-${(index % 13) + 1})`}
-            strokeWidth={pinnedStoreIds.length === 0 || isPinned ? 2 : 0.4}
-            dot={false}
+              return typeof stores === "number"
+                ? t("chainPrice", { price: formatPrice(value, locale), stores })
+                : formatPrice(value, locale);
+            }}
           />
-        );
-      })}
+        }
+      >
+        {chainsToDisplay.map((chainCode, index) => {
+          const isPinned = pinnedStoreIds.includes(chainCode);
 
-      <Line
-        key="_average"
-        dataKey="_average"
-        type="bump"
-        stroke="#999"
-        strokeWidth={1}
-        strokeDasharray="5 5"
-        dot={false}
-      />
-    </PriceHistoryChartShell>
+          return (
+            <Line
+              key={chainCode}
+              dataKey={chainCode}
+              {...stepLineProps(chartData, chainCode)}
+              stroke={`var(--chart-${(index % 13) + 1})`}
+              strokeWidth={pinnedStoreIds.length === 0 || isPinned ? 2 : 0.4}
+            />
+          );
+        })}
+
+        <Line
+          key={AVERAGE_KEY}
+          dataKey={AVERAGE_KEY}
+          {...stepLineProps(chartData, AVERAGE_KEY)}
+          stroke="#999"
+          strokeWidth={1}
+          strokeDasharray="5 5"
+        />
+      </PriceHistoryChartShell>
+
+      <p className="text-muted-foreground text-xs">
+        {t("caption", { recorded: recordedDays, days: chartData.length })}
+      </p>
+    </>
   );
 });
 

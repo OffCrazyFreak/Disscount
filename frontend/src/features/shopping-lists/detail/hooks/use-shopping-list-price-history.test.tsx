@@ -1,10 +1,9 @@
 import { waitFor } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { useShoppingListPriceHistory } from "@/features/shopping-lists/detail/hooks/use-shopping-list-price-history";
-import { getPriceHistoryDates } from "@/features/shopping-lists/detail/utils/price-history/price-history-series";
 import type { ShoppingListDto } from "@/lib/api/types";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { server } from "@/test/msw-server";
@@ -39,38 +38,56 @@ const LIST: ShoppingListDto = {
   ],
 };
 
-const PRODUCT = {
-  ean: EAN,
-  brand: null,
-  name: "Mlijeko",
-  quantity: null,
-  unit: null,
-  chains: [],
-};
+function historyAnswer(eans: string[]) {
+  return {
+    from: "2026-12-01",
+    to: "2026-12-02",
+    items: eans.map((key) => ({
+      key,
+      chains: [
+        {
+          chain: "konzum",
+          points: [
+            {
+              date: "2026-12-01",
+              avgPrice: { amountCents: 100, currency: "EUR" },
+              minPrice: { amountCents: 100, currency: "EUR" },
+              maxPrice: { amountCents: 100, currency: "EUR" },
+              stores: 1,
+            },
+          ],
+        },
+      ],
+    })),
+    coverage: [{ chain: "konzum", missingDates: [] }],
+    meta: { version: "2026-12-02|2026-12-02T14:07:32Z" },
+  };
+}
 
-afterEach(() => {
-  vi.useRealTimers();
-});
+function listOf(count: number): ShoppingListDto {
+  return {
+    ...LIST,
+    items: Array.from({ length: count }, (_, index) => ({
+      ...LIST.items[0],
+      id: `item-${index}`,
+      ean: String(3850104000000 + index),
+    })),
+  };
+}
 
 describe("useShoppingListPriceHistory", () => {
-  it("moves the chart window to the new Zagreb day when a mounted tab crosses midnight", async () => {
-    const requestedDates: string[] = [];
+  it("asks for a long list in pages of 100 products and charts every product", async () => {
+    const pages: string[][] = [];
     server.use(
-      http.get("*/api/cijene/products/*", ({ request }) => {
-        requestedDates.push(
-          new URL(request.url).searchParams.get("date") ?? "",
-        );
-        return HttpResponse.json(PRODUCT);
+      http.get("*/api/cijene/price-history", ({ request }) => {
+        const eans = new URL(request.url).searchParams.get("eans")!.split(",");
+        pages.push(eans);
+        return HttpResponse.json(historyAnswer(eans));
       }),
     );
-    // Only Date is faked, so React Query and MSW keep their real timers.
-    vi.useFakeTimers({
-      toFake: ["Date"],
-      now: new Date("2026-10-12T21:30:00Z"),
-    });
 
-    const { result, rerender } = renderHookWithProviders(
-      () => useShoppingListPriceHistory(LIST, "1W"),
+    const { result } = renderHookWithProviders(
+      () => useShoppingListPriceHistory(listOf(150), "3M"),
       {
         queryClient: new QueryClient({
           defaultOptions: { queries: { retry: false } },
@@ -78,55 +95,37 @@ describe("useShoppingListPriceHistory", () => {
       },
     );
 
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.chartData.at(-1)?.date).toBe("2026-10-12");
-
-    vi.setSystemTime(new Date("2026-10-12T22:30:00Z"));
-    rerender();
-
-    await waitFor(() =>
-      expect(result.current.chartData.at(-1)?.date).toBe("2026-10-13"),
-    );
-    expect(result.current.chartData[0].date).toBe("2026-10-07");
-    await waitFor(() => expect(requestedDates).toContain("2026-10-13"));
+    await waitFor(() => expect(result.current.chartData).toHaveLength(2));
+    expect(pages.map((page) => page.length).sort()).toEqual([100, 50]);
+    expect(Object.keys(result.current.chartData[0])).toHaveLength(151);
+    expect(result.current.availableChains).toEqual(["konzum"]);
   });
 
   it("keeps the chart when a background refetch of cached history fails", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    // Stale from the start, so mounting refetches every day of the window.
-    for (const date of getPriceHistoryDates(7)) {
-      queryClient.setQueryData(
-        CIJENE_QUERY_KEYS.priceHistory(EAN, date),
-        PRODUCT,
-        {
-          updatedAt: 0,
-        },
-      );
-    }
+    const key = CIJENE_QUERY_KEYS.priceHistory([EAN], "1M");
+    // Stale from the start, so mounting refetches.
+    queryClient.setQueryData(key, historyAnswer([EAN]), { updatedAt: 0 });
     server.use(
-      http.get("*/api/cijene/products/*", () =>
+      http.get("*/api/cijene/price-history", () =>
         HttpResponse.json({ error: "down" }, { status: 502 }),
       ),
     );
 
     const { result } = renderHookWithProviders(
-      () => useShoppingListPriceHistory(LIST, "1W"),
+      () => useShoppingListPriceHistory(LIST, "1M"),
       { queryClient },
     );
 
     await waitFor(() =>
       expect(
-        queryClient.getQueryCache().findAll({
-          queryKey: CIJENE_QUERY_KEYS.priceHistory(
-            EAN,
-            getPriceHistoryDates(7)[0],
-          ),
-        })[0]?.state.status,
+        queryClient.getQueryCache().find({ queryKey: key })?.state.status,
       ).toBe("error"),
     );
 
     expect(result.current.hasError).toBe(false);
+    expect(result.current.chartData).toHaveLength(2);
   });
 });

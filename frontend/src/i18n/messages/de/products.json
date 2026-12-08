@@ -221,8 +221,8 @@
     "unknown": "Unbekannter Preis"
   },
   "historyPeriod": {
-    "week": "1W",
     "month": "1M",
+    "threeMonths": "3M",
     "year": "1J",
     "all": "Alle"
   },

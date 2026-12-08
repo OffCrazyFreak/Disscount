@@ -26,12 +26,8 @@
   "priceHistory": {
     "empty": "Ancora nessuno storico prezzi.",
     "average": "Media",
-    "period": {
-      "week": "(ultimi 7 giorni)",
-      "month": "(ultimi 30 giorni)",
-      "year": "(ultimi 365 giorni)",
-      "all": "(dall'inizio)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# negozio} other {# negozi}}",
+    "caption": "Ogni linea è il prezzo medio di una catena nei suoi negozi. Prezzi registrati in {recorded, plural, one {# giorno} other {# giorni}} su {days}."
   },
   "storeItem": {
     "dataFrom": "Dati del {date}",

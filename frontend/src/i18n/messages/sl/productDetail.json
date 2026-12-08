@@ -26,12 +26,8 @@
   "priceHistory": {
     "empty": "Zgodovine cen še ni.",
     "average": "Povprečje",
-    "period": {
-      "week": "(zadnjih 7 dni)",
-      "month": "(zadnjih 30 dni)",
-      "year": "(zadnjih 365 dni)",
-      "all": "(od začetka)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# trgovina} two {# trgovini} few {# trgovine} other {# trgovin}}",
+    "caption": "Vsaka črta je povprečna cena verige v njenih trgovinah. Cene imamo za {recorded} od {days, plural, one {# dneva} two {# dni} few {# dni} other {# dni}}."
   },
   "storeItem": {
     "dataFrom": "Podatki od {date}",

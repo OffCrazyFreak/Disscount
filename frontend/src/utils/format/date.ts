@@ -1,26 +1,6 @@
 import { formatLocale } from "@/i18n/formatting";
-import {
-  addDays,
-  daysBetween,
-  zagrebClock,
-} from "@/lib/store-hours/zagreb-clock";
 
 export const MILLISECONDS_PER_DAY = 1000 * 60 * 60 * 24;
-
-/** -1 means every day since `earliest`; Croatian days, so zone must not pick the last; mounted callers pass `today`. */
-export function buildDateWindow(
-  daysToShow: number,
-  earliest: string,
-  today: string = zagrebClock(new Date()).date,
-): string[] {
-  const availableDays = Math.max(0, daysBetween(earliest, today) + 1);
-  const cappedDays =
-    daysToShow === -1 ? availableDays : Math.min(daysToShow, availableDays);
-
-  return Array.from({ length: cappedDays }, (_, index) =>
-    addDays(today, index - cappedDays + 1),
-  );
-}
 
 // A date and time carrying neither "Z" nor a numeric offset.
 const ZONELESS_DATE_TIME =

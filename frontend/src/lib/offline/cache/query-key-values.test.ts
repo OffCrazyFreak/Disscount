@@ -38,12 +38,12 @@ describe("query key factories", () => {
       '{"ean":"3850104"}',
     ]);
     expect(
-      CIJENE_QUERY_KEYS.product({ ean: "3850104", date: "2026-11-01" }),
+      CIJENE_QUERY_KEYS.product({ ean: "3850104", chains: "konzum" }),
     ).toStrictEqual([
       "cijene",
       "product",
       "ean",
-      '{"ean":"3850104","date":"2026-11-01"}',
+      '{"ean":"3850104","chains":"konzum"}',
     ]);
     expect(CIJENE_QUERY_KEYS.productSearch({ q: "mlijeko" })).toStrictEqual([
       "cijene",
@@ -52,8 +52,8 @@ describe("query key factories", () => {
       '{"q":"mlijeko"}',
     ]);
     expect(
-      CIJENE_QUERY_KEYS.priceHistory("3850104", "2026-11-01"),
-    ).toStrictEqual(["cijene", "product", "history", "3850104", "2026-11-01"]);
+      CIJENE_QUERY_KEYS.priceHistory(["3850104", "3850105"], "3M"),
+    ).toStrictEqual(["cijene", "price-history", "3M", "3850104,3850105"]);
     expect(
       CIJENE_QUERY_KEYS.locationPrices({
         eans: "1,2",

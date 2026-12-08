@@ -2,7 +2,11 @@ import "server-only";
 
 import { z } from "zod";
 
-import { offersSchema, priceProductSchema } from "@/lib/api/schemas";
+import {
+  offersSchema,
+  priceHistorySchema,
+  priceProductSchema,
+} from "@/lib/api/schemas";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
@@ -119,4 +123,14 @@ export async function fetchOwnProduct(ean: string, chains?: string) {
     },
     () => cijeneApiV1Client.get(path),
   );
+}
+
+/** Each chain's price history from a day on (plan #774, step 4); cijene.dev has no such call to fall back to. */
+export async function fetchOwnPriceHistory(eans: string, from: string) {
+  const history = await getFromBackend(
+    `/v1/price-history?${buildQueryString({ keys: eans, from })}`,
+    BACKEND_TIMEOUT_MS,
+  );
+
+  return { data: parseOrLog(priceHistorySchema, history, "price history") };
 }

@@ -1,7 +1,6 @@
 import PriceHistoryPeriodSelect from "@/components/custom/price/price-history-period-select";
 import StoreChainMultiSelect from "@/components/custom/store-chain/store-chain-multi-select";
 import PriceChangeDisplay from "@/components/custom/price/price-change-display";
-import { DISABLED_PERIODS } from "@/constants/price-history";
 
 interface IPriceHistoryControlsProps {
   priceChange: { difference: number; percentage: number | null } | null;
@@ -19,7 +18,7 @@ export default function PriceHistoryControls({
   return (
     <div className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-2">
       <div className="flex items-center gap-2 justify-between w-full">
-        <PriceHistoryPeriodSelect disabledPeriods={DISABLED_PERIODS} />
+        <PriceHistoryPeriodSelect />
 
         <PriceChangeDisplay priceChange={priceChange} />
       </div>

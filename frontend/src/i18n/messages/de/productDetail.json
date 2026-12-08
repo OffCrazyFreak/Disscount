@@ -26,12 +26,8 @@
   "priceHistory": {
     "empty": "Noch kein Preisverlauf.",
     "average": "Durchschnitt",
-    "period": {
-      "week": "(letzte 7 Tage)",
-      "month": "(letzte 30 Tage)",
-      "year": "(letzte 365 Tage)",
-      "all": "(seit Beginn)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# Filiale} other {# Filialen}}",
+    "caption": "Jede Linie ist der Durchschnittspreis einer Kette über ihre Filialen. Preise an {recorded} von {days, plural, one {# Tag} other {# Tagen}} erfasst."
   },
   "storeItem": {
     "dataFrom": "Stand: {date}",

@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
-import { HistoryDataPoint } from "@/lib/cijene-api/history-data-point";
+import { IHistoryDay } from "@/lib/cijene-api/history-days";
 
 function loadPriceHistoryChart() {
   return import("@/features/products/detail/components/price-history/price-history-chart");
@@ -17,7 +17,7 @@ const PriceHistoryChart = dynamic(loadPriceHistoryChart, {
 interface IPriceHistoryPanelProps {
   historyLoading: boolean;
   historyError: boolean;
-  priceHistoryData: HistoryDataPoint[];
+  priceHistoryData: IHistoryDay[];
   priceHistoryChains: string[];
   selectedChains: string[];
 }
@@ -45,7 +45,7 @@ export default function PriceHistoryPanel({
     );
   }
 
-  if (priceHistoryData.length === 0 || historyError) {
+  if (priceHistoryChains.length === 0 || historyError) {
     return (
       <div className="text-center py-8">
         <p className="text-gray-600">{t("empty")}</p>

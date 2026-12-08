@@ -3,6 +3,7 @@ import type {
   GetProductParams,
   SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
+import type { PeriodOption } from "@/typings/history-period-options";
 
 function canonicalizeCsv(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
@@ -49,8 +50,9 @@ export const CIJENE_QUERY_KEYS = {
   productByEan: (ean: string) => productKey({ ean }),
   productSearch: (params: SearchProductsParams) =>
     ["cijene", "products", "search", JSON.stringify(params)] as const,
-  priceHistory: (ean: string, date: string) =>
-    ["cijene", "product", "history", ean, date] as const,
+  // One entry per period and sorted set of products; the range moves with the day inside the query.
+  priceHistory: (eans: string[], period: PeriodOption) =>
+    ["cijene", "price-history", period, eans.join(",")] as const,
   // The server seeds the product page under this key.
   productStorePrices: (params: GetPricesParams) =>
     [

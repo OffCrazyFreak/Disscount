@@ -221,8 +221,8 @@
     "unknown": "Nepoznata cijena"
   },
   "historyPeriod": {
-    "week": "1T",
     "month": "1M",
+    "threeMonths": "3M",
     "year": "1G",
     "all": "Sve"
   },

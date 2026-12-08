@@ -3,15 +3,13 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { ShoppingListDto } from "@/lib/api/types";
 import { PeriodOption } from "@/typings/history-period-options";
-import { periodOptions } from "@/constants/price-history";
-import { priceHistoryQueries } from "@/lib/cijene-api/price-history-queries";
+import { priceHistoryQuery } from "@/lib/cijene-api/price-history-queries";
+import { historyDays, IHistoryDay } from "@/lib/cijene-api/history-days";
 import { useUser } from "@/context/user-context";
-import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { usePriceHistoryChains } from "@/features/shopping-lists/detail/hooks/use-price-history-chains";
 import {
-  getPriceHistoryDates,
-  groupPriceHistoriesByEan,
   getAvailableChains,
+  historyPages,
 } from "@/features/shopping-lists/detail/utils/price-history/price-history-series";
 import {
   buildChartData,
@@ -24,45 +22,40 @@ export function useShoppingListPriceHistory(
   shoppingList: ShoppingListDto,
   period: PeriodOption,
 ) {
-  "use no memo";
-  // The compiler caches `new Date()`, so a tab open past Zagreb midnight would keep yesterday without the opt-out.
-  const today = zagrebClock(new Date()).date;
   const { accountUser } = useUser();
-
-  const daysToShow = useMemo(() => {
-    return periodOptions[period]?.days || 7;
-  }, [period]);
 
   const eans = useMemo(
     () => catalogEans(shoppingList.items),
     [shoppingList.items],
   );
-
-  const dates = useMemo(
-    () => getPriceHistoryDates(daysToShow, today),
-    [daysToShow, today],
-  );
+  const pages = useMemo(() => historyPages(eans), [eans]);
 
   const queries = useQueries({
-    queries: eans.flatMap((ean) => priceHistoryQueries(ean, dates)),
+    queries: pages.map((page) => priceHistoryQuery(page, period)),
   });
 
   const isLoading = queries.some((q) => q.isLoading);
-  // Only a series with nothing cached is missing; a failed refetch keeps its last answer.
+  // Only a page with nothing cached is missing; a failed refetch keeps its last answer.
   const hasError = queries.some((q) => q.isError && q.data === undefined);
   const areChainsReady = queries.every((q) => q.isSuccess || q.isError);
 
-  const priceHistoriesByEan = useMemo(() => {
-    return groupPriceHistoriesByEan(
-      queries.map((q) => q.data),
-      eans,
-      dates.length,
-    );
-  }, [queries, eans, dates.length]);
+  const daysByEan = useMemo(() => {
+    const result: Record<string, IHistoryDay[]> = {};
+
+    pages.forEach((page, index) => {
+      const history = queries[index]?.data;
+
+      page.forEach((ean) => {
+        result[ean] = history ? historyDays(history, ean) : [];
+      });
+    });
+
+    return result;
+  }, [queries, pages]);
 
   const availableChains = useMemo(
-    () => getAvailableChains(priceHistoriesByEan),
-    [priceHistoriesByEan],
+    () => getAvailableChains(daysByEan),
+    [daysByEan],
   );
 
   const pinnedStoreIds = useMemo(
@@ -78,8 +71,8 @@ export function useShoppingListPriceHistory(
   );
 
   const chartData = useMemo(
-    () => buildChartData(priceHistoriesByEan, eans, dates, selectedChains),
-    [priceHistoriesByEan, eans, dates, selectedChains],
+    () => buildChartData(daysByEan, eans, selectedChains),
+    [daysByEan, eans, selectedChains],
   );
 
   const chartConfig = useMemo(
