@@ -50,7 +50,9 @@
         "cardPinned": "Card pinned: {name}",
         "cardUnpinned": "Card unpinned: {name}",
         "cardArchived": "Card archived: {name}",
-        "cardUnarchived": "Card restored from archive: {name}"
+        "cardUnarchived": "Card restored from archive: {name}",
+        "cardPhotoAdded": "Card photo: {name}",
+        "cardPhotoRemoved": "Card photo removed: {name}"
       },
       "cards": "Cards",
       "unknownCard": "card"

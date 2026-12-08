@@ -50,7 +50,9 @@
         "cardPinned": "Karte angeheftet: {name}",
         "cardUnpinned": "Karte nicht mehr angeheftet: {name}",
         "cardArchived": "Karte archiviert: {name}",
-        "cardUnarchived": "Karte aus dem Archiv geholt: {name}"
+        "cardUnarchived": "Karte aus dem Archiv geholt: {name}",
+        "cardPhotoAdded": "Kartenfoto: {name}",
+        "cardPhotoRemoved": "Kartenfoto entfernt: {name}"
       },
       "cards": "Karten",
       "unknownCard": "Karte"

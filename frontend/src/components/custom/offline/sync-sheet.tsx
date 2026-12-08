@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
 import QueuedChangeRow from "@/components/custom/offline/queued-change-row";
+import RefusedPhotoRow from "@/components/custom/offline/refused-photo-row";
+import { useRefusedPhotos } from "@/lib/offline/card-photos/use-refused-photos";
 import { useQueuedChanges } from "@/lib/offline/queue/use-queued-changes";
 import {
   closeSyncSheet,
@@ -25,7 +27,8 @@ export default function SyncSheet() {
   const refused = useQueuedChanges().filter(
     (entry) => entry.status === "failed",
   );
-  const hasRefused = refused.length > 0;
+  const refusedPhotos = useRefusedPhotos();
+  const hasRefused = refused.length > 0 || refusedPhotos.length > 0;
 
   // Once the last refused change is discarded, nothing here needs the user any more.
   useEffect(() => {
@@ -43,6 +46,9 @@ export default function SyncSheet() {
       <ul>
         {refused.map((entry) => (
           <QueuedChangeRow key={entry.id} entry={entry} />
+        ))}
+        {refusedPhotos.map((photo) => (
+          <RefusedPhotoRow key={photo.key} photo={photo} />
         ))}
       </ul>
     </SheetShell>

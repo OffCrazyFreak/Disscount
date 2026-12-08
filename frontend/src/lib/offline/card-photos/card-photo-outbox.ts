@@ -3,6 +3,7 @@ import { createStore, del, delMany, get, keys } from "idb-keyval";
 import { toast } from "sonner";
 
 import type { CardPhotoSlot } from "@/constants/card-codes";
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { setCardPhotoInCache } from "@/lib/api/digital-cards/photo-cache";
 import {
   deleteCardPhoto,
@@ -20,6 +21,10 @@ import {
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
 import { getQueuedChanges } from "@/lib/offline/queue/queue-state";
+import {
+  publishRefusedPhotos,
+  type IRefusedPhoto,
+} from "@/lib/offline/card-photos/refused-photos-state";
 import { isQueuedWriteExpired } from "@/lib/offline/writes/queued-write-expiry";
 import {
   photoSlotKey,
@@ -45,6 +50,8 @@ interface IOutboxEntry {
   submitId?: string;
   full?: IBytes;
   thumb?: IBytes;
+  /** Refused or waited too long: kept with the red chip until discarded, like a refused list change. */
+  status?: "failed";
 }
 
 let store: ReturnType<typeof createStore> | undefined;
@@ -197,6 +204,7 @@ export async function deleteOutboxForIdentity(identity: string) {
     String(key).startsWith(prefix),
   );
   await delMany(stale, outboxStore());
+  publishRefusedPhotos([]);
 }
 
 let replaying: Promise<void> | null = null;
@@ -243,6 +251,7 @@ function hasPendingCardSave(cardId: string) {
 async function readReplayable(key: string, identity: string) {
   const entry = await get<IOutboxEntry>(key, outboxStore());
   if (!entry || entry.identity !== identity) return undefined;
+  if (entry.status === "failed") return undefined;
   // Its open form sends or discards it once the save answers; a refused save's photo must not slip out first.
   if (entry.submitId && liveSubmits.has(entry.submitId)) return undefined;
 
@@ -346,8 +355,10 @@ async function sendEntry(
     return { outcome: "sent", nonce };
   }
 
+  if (entry.status === "failed") return { outcome: "dropped", nonce };
+
   if (entry.queuedAt !== undefined && isQueuedWriteExpired(entry.queuedAt)) {
-    await deleteIf<IOutboxEntry>(key, outboxStore(), finished);
+    await markRefused(key, entry);
     return { outcome: "dropped", nonce, error: new Error("Queued too long") };
   }
 
@@ -367,9 +378,54 @@ async function sendEntry(
       return { outcome: "kept", nonce, error };
     }
 
-    await deleteIf<IOutboxEntry>(key, outboxStore(), finished);
+    await markRefused(key, entry);
     return { outcome: "dropped", nonce, error };
   }
+}
+
+async function markRefused(key: string, entry: IOutboxEntry) {
+  await replaceIf<IOutboxEntry>(
+    key,
+    outboxStore(),
+    (current) => current?.nonce === entry.nonce,
+    { ...entry, status: "failed" },
+  );
+  await refreshRefusedPhotos();
+}
+
+/** Reads the signed-in account's refused photos for the chip and the sheet. */
+export async function refreshRefusedPhotos() {
+  if (typeof indexedDB === "undefined") return;
+
+  const prefix = `${getCacheIdentity()}:`;
+  const own = (await keys<string>(outboxStore()).catch(() => [])).filter(
+    (key) => String(key).startsWith(prefix),
+  );
+  const refused: IRefusedPhoto[] = [];
+  for (const key of own) {
+    const entry = await get<IOutboxEntry>(key, outboxStore()).catch(
+      () => undefined,
+    );
+    if (entry?.status !== "failed") continue;
+
+    const { cardId, slot, nonce, op = "put" } = entry;
+    refused.push({ key: String(key), cardId, slot, nonce, op });
+  }
+  publishRefusedPhotos(refused);
+}
+
+/** By nonce, so a newer photo chosen for the slot meanwhile stays. */
+export async function discardRefusedPhoto(
+  queryClient: QueryClient,
+  { key, nonce }: IRefusedPhoto,
+) {
+  await deleteIf<IOutboxEntry>(
+    key,
+    outboxStore(),
+    (entry) => entry?.nonce === nonce,
+  );
+  await refreshRefusedPhotos();
+  void queryClient.invalidateQueries({ queryKey: DIGITAL_CARD_QUERY_KEYS.me });
 }
 
 /** Call after paused card saves resume, or an upload for an unseen card answers 404. */

@@ -50,7 +50,9 @@
         "cardPinned": "Prikvačena kartica: {name}",
         "cardUnpinned": "Otkvačena kartica: {name}",
         "cardArchived": "Arhivirana kartica: {name}",
-        "cardUnarchived": "Vraćena iz arhive: {name}"
+        "cardUnarchived": "Vraćena iz arhive: {name}",
+        "cardPhotoAdded": "Slika kartice: {name}",
+        "cardPhotoRemoved": "Uklonjena slika kartice: {name}"
       },
       "cards": "Kartice",
       "unknownCard": "kartica"

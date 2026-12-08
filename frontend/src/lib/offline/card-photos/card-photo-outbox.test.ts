@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { getRefusedPhotos } from "@/lib/offline/card-photos/refused-photos-state";
 
 const db = new Map<string, unknown>();
 const queued = vi.hoisted((): IQueuedChange[] => []);
@@ -61,6 +62,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 const {
   countQueuedCardPhotos,
   discardPhotosOfRefusedSave,
+  discardRefusedPhoto,
   discardQueuedCardPhoto,
   enqueueCardPhoto,
   enqueueCardPhotoRemoval,
@@ -123,10 +125,13 @@ describe("sendQueuedCardPhoto", () => {
       nonce: replacement,
     });
     expect(setCache).not.toHaveBeenCalled();
-    expect(db.size).toBe(0);
+    expect(db.get("user:card:front")).toMatchObject({
+      nonce: replacement,
+      status: "failed",
+    });
   });
 
-  it("forgets a send result once no caller is waiting on the slot", async () => {
+  it("keeps a refused photo refused, without sending it again", async () => {
     upload.mockRejectedValueOnce(rejectWith(413));
 
     await enqueueCardPhoto("card", "front", photo("a"));
@@ -134,9 +139,10 @@ describe("sendQueuedCardPhoto", () => {
       "dropped",
     );
 
-    expect(await sendQueuedCardPhoto(client, "card", "front")).toEqual({
-      outcome: "sent",
-    });
+    expect((await sendQueuedCardPhoto(client, "card", "front")).outcome).toBe(
+      "dropped",
+    );
+    expect(upload).toHaveBeenCalledTimes(1);
   });
 
   it("puts the sent photo in the cache when no newer choice is waiting", async () => {
@@ -154,7 +160,7 @@ describe("sendQueuedCardPhoto", () => {
     });
   });
 
-  it("drops a photo queued more than a week ago without sending it", async () => {
+  it("keeps a photo queued more than a week ago as refused, without sending it", async () => {
     const queuedAt = Date.now();
     await enqueueCardPhoto("card", "front", photo("a"));
     vi.spyOn(Date, "now").mockReturnValue(queuedAt + EIGHT_DAYS_MS);
@@ -164,7 +170,7 @@ describe("sendQueuedCardPhoto", () => {
     vi.restoreAllMocks();
     expect(result.outcome).toBe("dropped");
     expect(upload).not.toHaveBeenCalled();
-    expect(db.size).toBe(0);
+    expect(db.get("user:card:front")).toMatchObject({ status: "failed" });
   });
 
   it("keeps a photo whose card has not reached the server when asked to", async () => {
@@ -348,5 +354,30 @@ describe("whenCardPhotoReplayIdle", () => {
 
     finishUpload();
     await vi.waitFor(() => expect(idle).toBe(true));
+  });
+});
+
+describe("a refused card photo", () => {
+  beforeEach(() => {
+    db.clear();
+    upload.mockReset();
+    vi.stubGlobal("indexedDB", {});
+  });
+
+  it("shows in the sheet, is skipped by the replay and goes once discarded", async () => {
+    upload.mockRejectedValueOnce(rejectWith(413));
+    await enqueueCardPhoto("card", "front", photo("a"));
+    await sendQueuedCardPhoto(client, "card", "front");
+
+    expect(getRefusedPhotos()).toMatchObject([
+      { cardId: "card", slot: "front", op: "put" },
+    ]);
+
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    await discardRefusedPhoto(new QueryClient(), getRefusedPhotos()[0]!);
+    expect(db.size).toBe(0);
+    expect(getRefusedPhotos()).toEqual([]);
   });
 });

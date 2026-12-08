@@ -15,6 +15,7 @@ import { createQueryClientConfig } from "@/lib/api/query-client-defaults";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { bindLastUsedQueryClient } from "@/lib/api/digital-cards/last-used";
 import {
+  refreshRefusedPhotos,
   replayCardPhotoOutbox,
   type PhotoToastTranslator,
 } from "@/lib/offline/card-photos/card-photo-outbox";
@@ -40,6 +41,7 @@ function replayQueuedWrites(
 ) {
   void sendQueuedChanges()
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
+    .then(refreshRefusedPhotos)
     .catch(() => undefined);
 }
 
