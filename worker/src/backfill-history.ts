@@ -22,6 +22,16 @@ async function main() {
   const pool = createPool();
 
   try {
+    const { rows } = await pool.query(
+      "SELECT 1 FROM prices.current_price LIMIT 1",
+    );
+
+    if (rows.length > 0) {
+      throw new Error(
+        "this database holds current prices; the backfill needs an empty, throwaway one",
+      );
+    }
+
     const archives = (await fetchArchiveList()).sort((a, b) =>
       a.date.localeCompare(b.date),
     );

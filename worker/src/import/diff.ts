@@ -87,11 +87,18 @@ export async function prepareNextState(
 // After Postgres committed the day, the prepared copy replaces the old one.
 export async function advanceState(duck: DuckDBConnection, version: string) {
   await duck.run("BEGIN");
-  await duck.run("DROP TABLE state");
-  await duck.run("ALTER TABLE state_next RENAME TO state");
-  await advanceChainPrices(duck);
-  await duck.run("DELETE FROM meta");
-  await duck.run("INSERT INTO meta VALUES ($1)", [version]);
-  await duck.run("COMMIT");
+
+  try {
+    await duck.run("DROP TABLE state");
+    await duck.run("ALTER TABLE state_next RENAME TO state");
+    await advanceChainPrices(duck);
+    await duck.run("DELETE FROM meta");
+    await duck.run("INSERT INTO meta VALUES ($1)", [version]);
+    await duck.run("COMMIT");
+  } catch (error) {
+    await duck.run("ROLLBACK");
+    throw error;
+  }
+
   await duck.run("CHECKPOINT");
 }

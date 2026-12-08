@@ -6,11 +6,21 @@ import { STORAGE_LIMIT_BYTES, type IObjectStore } from "../storage/r2.js";
 
 const PREFIXES = ["changes/v1", "rejects/v1"];
 
+// A backfill with no rejected rows has no rejects folder; any other read error stops the upload.
+async function daysIn(dir: string) {
+  try {
+    return await readdir(dir);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
 async function dayFiles(root: string, before: string) {
   const files: { key: string; path: string; size: number }[] = [];
 
   for (const prefix of PREFIXES) {
-    for (const day of await readdir(join(root, prefix)).catch(() => [])) {
+    for (const day of await daysIn(join(root, prefix))) {
       if (day >= before) continue;
 
       for (const name of await readdir(join(root, prefix, day))) {

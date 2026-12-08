@@ -135,7 +135,11 @@ async function importWithState(
     duck,
     input.tmpDir,
     input.entry,
-    days.map((day) => ({ ...day, partial: partial.has(day.chainId) })),
+    // A file whose every row was left out shows nothing, so charts break there too.
+    days.map((day) => ({
+      ...day,
+      partial: day.rows === 0 || partial.has(day.chainId),
+    })),
     input.historyOnly,
   );
   // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.

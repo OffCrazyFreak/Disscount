@@ -89,11 +89,13 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
         before: "2026-12-01",
         history: 2,
         unknownCodes: 1,
+        ended: 0,
         days: 2,
       });
-      expect((await loadBackfill(loader, join(dir, "history"))).history).toBe(
-        0,
-      );
+      expect(await loadBackfill(loader, join(dir, "history"))).toMatchObject({
+        before: "2026-12-01",
+        history: 0,
+      });
     } finally {
       loader.release();
     }
@@ -112,7 +114,7 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       "11-20 false",
       "11-25 true",
       "12-01 false",
-      "12-01 false",
+      "12-01 true",
     ]);
 
     const store = createMemoryStore();

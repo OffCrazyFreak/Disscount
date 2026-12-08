@@ -104,7 +104,7 @@ describe("chain price history", { timeout: 30_000 }, () => {
     ]);
     expect(await chainDays()).toEqual([
       "12-01 alpha f",
-      "12-01 beta f",
+      "12-01 beta t",
       "12-02 alpha f",
     ]);
   });
