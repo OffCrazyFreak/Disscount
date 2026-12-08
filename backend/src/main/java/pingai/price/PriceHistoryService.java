@@ -37,7 +37,8 @@ class PriceHistoryService {
                 join prices.chain c on c.id = cp.chain_id
                 where p.key = any(?)
             )
-            select codes.key, codes.chain, codes.id, h.data_date, h.avg_cents, h.min_cents, h.max_cents, h.stores
+            select codes.key, codes.chain, codes.id, h.data_date, h.avg_cents,
+                   coalesce(h.min_cents, h.avg_cents) as min_cents, coalesce(h.max_cents, h.avg_cents) as max_cents, h.stores
             from codes
             cross join lateral (
                 (select * from prices.chain_price_history a
@@ -55,11 +56,13 @@ class PriceHistoryService {
                 from prices.chain c join prices.chain_day d on d.chain_id = c.id
                 where c.code = any(?) group by c.id, c.code
             )
-            select chains.code, day::date as day
+            select chains.code, greatest(?::date, chains.first_day) + offset_days as day
             from chains
-            cross join generate_series(greatest(?::date, chains.first_day), ?::date, interval '1 day') as day
+            cross join generate_series(0, ?::date - greatest(?::date, chains.first_day)) as offset_days
             where not exists (
-                select 1 from prices.chain_day d where d.chain_id = chains.id and d.data_date = day::date and not d.partial)
+                select 1 from prices.chain_day d
+                where d.chain_id = chains.id and d.data_date = greatest(?::date, chains.first_day) + offset_days
+                  and not d.partial)
             order by chains.code, day
             """;
 
@@ -71,11 +74,13 @@ class PriceHistoryService {
 
     public PriceHistoryDto history(Collection<String> keys, LocalDate from) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
+        LocalDate first = jdbc.queryForObject("select min(data_date) from prices.chain_day", LocalDate.class);
         LocalDate to = jdbc.queryForObject("select max(data_date) from prices.chain_day", LocalDate.class);
 
-        if (to == null) return new PriceHistoryDto(from, from, List.of(), List.of(), meta);
+        if (first == null || to == null) return new PriceHistoryDto(from, from, List.of(), List.of(), meta);
 
-        LocalDate start = from.isAfter(to) ? to : from;
+        // Inside the days any chain published, which also keeps an absurd year out of Postgres's date range.
+        LocalDate start = from.isAfter(to) ? to : from.isBefore(first) ? first : from;
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Map<String, Map<String, List<ChainHistory.Row>>> rows = new LinkedHashMap<>();
 
@@ -103,7 +108,7 @@ class PriceHistoryService {
 
         jdbc.query(COVERAGE, (ResultSet rs) -> {
             missing.get(rs.getString("code")).add(rs.getObject("day", LocalDate.class));
-        }, chains, from, to);
+        }, chains, from, to, from, from);
 
         return missing.entrySet().stream().map(chain -> new ChainCoverageDto(chain.getKey(), chain.getValue())).toList();
     }

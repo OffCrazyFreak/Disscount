@@ -121,6 +121,25 @@ class PriceHistoryApiTest extends FullStackTest {
     }
 
     @Test
+    void twoCodesPricedBeforeTheRangeMeetOnItsFirstDay() throws Exception {
+        worker("insert into prices.chain_price_history values (932, '2026-11-25', 160, 160, 160, 2)");
+
+        JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-01"))
+                .andExpect(status().isOk()));
+
+        assertThat(points(history.path("items").get(0).path("chains").get(0)))
+                .startsWith("2026-12-01 130 90 160 4", "2026-12-02 110 90 130 3");
+    }
+
+    @Test
+    void aRangeBeforeTheFirstFileStartsOnIt() throws Exception {
+        JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "-5000-01-01"))
+                .andExpect(status().isOk()));
+
+        assertThat(history.path("from").asString()).isEqualTo("2026-12-01");
+    }
+
+    @Test
     void aRangeAfterTheNewestDayStartsOnIt() throws Exception {
         JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK + ",3850000000999")
                         .param("from", "2026-12-20"))

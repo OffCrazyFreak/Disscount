@@ -51,7 +51,10 @@ public final class PriceDtos {
     /** Days in the range, from the chain's first file on, with no file from the chain or only a partial one. */
     public record ChainCoverageDto(String chain, List<LocalDate> missingDates) {}
 
-    /** Products nobody sells are left out; the range ends on the newest day any chain's file arrived. */
+    /**
+     * Products with no history at all are left out; one whose chains all stopped selling before the range keeps a point
+     * without price. The range lies within the days any chain's file arrived.
+     */
     public record PriceHistoryDto(LocalDate from, LocalDate to, List<ProductHistoryDto> items,
                                   List<ChainCoverageDto> coverage, PriceMetaDto meta) {}
 
