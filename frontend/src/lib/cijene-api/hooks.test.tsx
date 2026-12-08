@@ -3,27 +3,42 @@ import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRICE_ARCHIVE_START } from "@/constants/price-history";
 import { useAllLocations, usePriceHistory } from "@/lib/cijene-api/hooks";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
-import { buildDateWindow } from "@/utils/format/date";
 
 const EAN = "3850104012345";
 
-const PRODUCT = {
-  ean: EAN,
-  brand: null,
-  name: "Mlijeko",
-  quantity: null,
-  unit: null,
-  chains: [],
+const HISTORY = {
+  from: "2026-09-14",
+  to: "2026-09-15",
+  items: [
+    {
+      key: EAN,
+      chains: [
+        {
+          chain: "konzum",
+          points: [
+            {
+              date: "2026-09-14",
+              avgPrice: { amountCents: 129, currency: "EUR" },
+              minPrice: { amountCents: 129, currency: "EUR" },
+              maxPrice: { amountCents: 129, currency: "EUR" },
+              stores: 3,
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  coverage: [{ chain: "konzum", missingDates: [] }],
+  meta: { version: "2026-09-15|2026-09-15T14:07:32Z" },
 };
 
-function failEveryDay() {
+function failHistory() {
   server.use(
-    http.get("*/api/cijene/products/*", () =>
+    http.get("*/api/cijene/price-history", () =>
       HttpResponse.json({ error: "down" }, { status: 502 }),
     ),
   );
@@ -38,101 +53,63 @@ afterEach(() => {
 });
 
 describe("usePriceHistory", () => {
-  it("moves the window to the new Zagreb day when a mounted tab crosses midnight", async () => {
-    const requestedDates: string[] = [];
+  it("asks once for the period's Zagreb days and hands the chart one row per day", async () => {
+    const requests: URLSearchParams[] = [];
     server.use(
-      http.get("*/api/cijene/products/*", ({ request }) => {
-        requestedDates.push(
-          new URL(request.url).searchParams.get("date") ?? "",
-        );
-        return HttpResponse.json(PRODUCT);
+      http.get("*/api/cijene/price-history", ({ request }) => {
+        requests.push(new URL(request.url).searchParams);
+        return HttpResponse.json(HISTORY);
       }),
     );
-    // Only Date is faked, so React Query and MSW keep their real timers.
+    // Only Date is faked, so React Query and MSW keep their real timers; 23:30 UTC is already the next day in Zagreb.
     vi.useFakeTimers({
       toFake: ["Date"],
-      now: new Date("2026-10-12T21:30:00Z"),
+      now: new Date("2026-12-12T23:30:00Z"),
     });
 
-    const { result, rerender } = renderHookWithProviders(
-      () => usePriceHistory({ ean: EAN, days: 3 }),
+    const { result } = renderHookWithProviders(
+      () => usePriceHistory(EAN, "3M"),
       { queryClient: newQueryClient() },
     );
 
-    await waitFor(() => expect(result.current.data).toHaveLength(3));
-    expect(result.current.data.map((row) => row.date)).toEqual([
-      "2026-10-10",
-      "2026-10-11",
-      "2026-10-12",
-    ]);
-
-    vi.setSystemTime(new Date("2026-10-12T22:30:00Z"));
-    rerender();
-
-    await waitFor(() =>
-      expect(result.current.data.map((row) => row.date)).toEqual([
-        "2026-10-11",
-        "2026-10-12",
-        "2026-10-13",
-      ]),
-    );
-    expect(requestedDates).toContain("2026-10-13");
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(requests).toHaveLength(1);
+    expect(requests[0].get("eans")).toBe(EAN);
+    expect(requests[0].get("from")).toBe("2026-09-15");
+    expect(result.current.chains).toEqual(["konzum"]);
+    expect(result.current.data[0].chains.konzum).toEqual({
+      price: 1.29,
+      stores: 3,
+    });
   });
 
   it("keeps the chart when a background refetch of cached history fails", async () => {
     const queryClient = newQueryClient();
-    const dates = buildDateWindow(7, PRICE_ARCHIVE_START);
-    // Stale from the start, so mounting refetches every day of the window.
-    for (const date of dates) {
-      queryClient.setQueryData(
-        CIJENE_QUERY_KEYS.priceHistory(EAN, date),
-        PRODUCT,
-        { updatedAt: 0 },
-      );
-    }
-    failEveryDay();
+    const key = CIJENE_QUERY_KEYS.priceHistory([EAN], "1M");
+    // Stale from the start, so mounting refetches.
+    queryClient.setQueryData(key, HISTORY, { updatedAt: 0 });
+    failHistory();
 
     const { result } = renderHookWithProviders(
-      () => usePriceHistory({ ean: EAN, days: 7 }),
+      () => usePriceHistory(EAN, "1M"),
       { queryClient },
     );
 
     await waitFor(() =>
       expect(
-        queryClient
-          .getQueryCache()
-          .find({ queryKey: CIJENE_QUERY_KEYS.priceHistory(EAN, dates[0]) })
-          ?.state.status,
+        queryClient.getQueryCache().find({ queryKey: key })?.state.status,
       ).toBe("error"),
     );
 
     expect(result.current.isError).toBe(false);
-    expect(result.current.data).toHaveLength(dates.length);
+    expect(result.current.data).toHaveLength(2);
   });
 
-  it("hands the chart raw dates, which the chart formats per locale", () => {
-    const queryClient = newQueryClient();
-    const dates = buildDateWindow(7, PRICE_ARCHIVE_START);
-    for (const date of dates) {
-      queryClient.setQueryData(
-        CIJENE_QUERY_KEYS.priceHistory(EAN, date),
-        PRODUCT,
-      );
-    }
+  it("reports an error when nothing is cached to fall back on", async () => {
+    failHistory();
 
     const { result } = renderHookWithProviders(
-      () => usePriceHistory({ ean: EAN, days: 7 }),
-      { queryClient },
-    );
-
-    expect(result.current.data.map((row) => row.date)).toEqual(dates);
-  });
-
-  it("reports an error when a day has nothing cached to fall back on", async () => {
-    failEveryDay();
-
-    const { result } = renderHookWithProviders(
-      () => usePriceHistory({ ean: EAN, days: 7 }),
+      () => usePriceHistory(EAN, "1Y"),
       { queryClient: newQueryClient() },
     );
 

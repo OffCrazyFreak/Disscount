@@ -300,14 +300,14 @@ The price range bar compares only chains that carry every item (`store-chain-com
 
 "Povijest cijena" (`shopping-list-price-history.tsx`, hook `use-shopping-list-price-history.ts`) charts each catalogue item's price over a chosen period, one line per product, using recharts through the shadcn chart wrapper.
 
-1. `getPriceHistoryDates` builds the list of days for the period, never before `PRICE_ARCHIVE_START` (2025-05-16), the first day the upstream archive has. The hook reads today's Zagreb date on every render and opts out of the React Compiler (`"use no memo"`), so a tab left open past midnight rebuilds the window for the new day on its next render, as `usePriceHistory` does ([PRODUCTS.md](PRODUCTS.md), price history).
-2. For every EAN and every day it runs one product lookup at that date, built by `priceHistoryQueries` (`lib/cijene-api/price-history-queries.ts`). The product page's chart uses the same builder, so the two share cache entries; the key and `staleTime` must stay identical.
-3. `buildChartData` (`detail/utils/price-history/price-history-chart-data.ts`) averages, per product and day, the average prices of the selected chains, rounded to cents. Results stay aligned with their dates by position, which is why missing days are kept as holes rather than filtered out. Each row keeps the raw `YYYY-MM-DD` date; the shared chart shell formats it for the axis and the tooltip ([PRODUCTS.md](PRODUCTS.md), price history).
+1. The list's EANs are split into pages of 100 (`historyPages`), the backend's limit, and each page is one request built by `priceHistoryQuery` (`lib/cijene-api/price-history-queries.ts`), from the period's first Zagreb day. The product page's chart uses the same builder, so a list of one product shares its cache entry ([PRODUCTS.md](PRODUCTS.md), price history).
+2. `historyDays` turns each answer into one row per day per product, each chain's average held until it changes and absent on a day its chain had no file or a partial one.
+3. `buildChartData` (`detail/utils/price-history/price-history-chart-data.ts`) averages, per product and day, the prices of the selected chains, rounded to cents. Lines are steps that break on a day no selected chain had a price. Each row keeps the raw `YYYY-MM-DD` date; the shared chart shell formats it for the axis and the tooltip.
 4. `calculateTotalPriceChange` compares the first and the last day, counting only products priced on both, so a product priced on one side only cannot show a price change no price made.
 
 The period and the selected chains are remembered per list in local storage (`priceHistoryPeriod`, `priceHistoryChains`). The first time, the chain selection is the user's pinned chains that appear in the data, else every chain; it waits until every lookup has settled, so a half loaded list cannot save a wrong default.
 
-**Only one week and one month are enabled.** `DISABLED_PERIODS` in `constants/price-history.ts` turns off one year and all time, and `getEnabledPeriod` maps a stored disabled period back to one week. The reason is cost: one month of a 20 item list is 600 requests, because the upstream API has no range endpoint (#45, batch price history requests; #62, longer periods).
+**Periods** are 1M, 3M, 1Y and ALL, 3M by default; a stored period that no longer exists, such as the old one week, reads as the default (`toPeriodOption`).
 
 The "Cijene po trgovinama" and "Povijest cijena" tabs only appear when the list has items (`shopping-list-sections.tsx`).
 
@@ -367,7 +367,7 @@ Fixed settings worth knowing, all in code:
 | Shared list polling                | 5 s, then 30 s                                                                                | `lib/api/shopping-lists/shared-list-polling.ts` |
 | Product lookup `staleTime`         | 6 h                                                                                           | `detail/utils/product-lookup-query.ts`          |
 | Quick add debounce, minimum, limit | 300 ms, 2 characters, 8                                                                       | `detail/hooks/use-quick-add-item.ts`            |
-| Enabled history periods            | 1 week, 1 month                                                                               | `constants/price-history.ts`                    |
+| History periods                    | 1M, 3M (default), 1Y, all                                                                     | `constants/price-history.ts`                    |
 | Service worker page cache          | none per list; offline every list address gets the stored list page                           | [PWA.md](PWA.md)                                |
 | Response headers                   | `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer` on `/shopping-lists/:path*` | `frontend/next.config.ts`                       |
 
@@ -395,7 +395,6 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 | Live updates on a shared list            | Automatic polling ([SHARING.md §5](SHARING.md#5-the-route))                                    |
 | Schema changes                           | A new Flyway file, applied by the `flyway` job on deploy; dropping a column takes two releases |
 | Cleaning up soft deleted lists and items | Nothing does it; the rows stay                                                                 |
-| Turning on longer history periods        | Manual: remove them from `DISABLED_PERIODS` once the API can serve them                        |
 
 ---
 
@@ -417,7 +416,7 @@ Not covered by an automated test: the info table maths against real prices, the 
 | **Every list change goes through the queue**                 | A write sent around `useListChanges` skips the per-list order, the chips and the layering on fetches, so a poll could hide it                                                                                                                 |
 | **Ticked items keep old prices**                             | By design: a tick is a receipt. Group subtotals and "Potrošeno" read the captured prices, unticked rows read today's                                                                                                                          |
 | **The totals' low and high ends are estimates**              | They are the average minus and plus 10 percent, not real chain prices                                                                                                                                                                         |
-| **History keys and `staleTime` must match the product page** | Build them only with `priceHistoryQueries`, or the two charts fetch the same days twice                                                                                                                                                       |
+| **History keys and `staleTime` must match the product page** | Build them only with `priceHistoryQuery`, or the two charts fetch the same history twice                                                                                                                                                      |
 | **Account deletion keeps the lists, not their links**        | `UserService.deleteAccount` anonymises the profile and keeps the lists (owner, 2026-11-11), and `ShoppingListService.onAccountErased` switches every link off, so a link visitor gets the 404 of an unknown list (`AccountErasureTest`)       |
 | **Deleting a list leaves its items**                         | Only the list gets `deleted_at`; the items stay live rows, but every route reaches them through their hidden list and answers 404 (`ShoppingListSoftDeleteTest`)                                                                              |
 | **The watchlist's discounted list is not transactional**     | It is a create plus one add per product from the browser, unlike the copy endpoint; it cleans up after a partial failure itself                                                                                                               |
@@ -429,7 +428,6 @@ Not covered by an automated test: the info table maths against real prices, the 
 - [ ] #182 (shared lists live updates): polling shipped in #358; the issue stays open for the push option, Server Sent Events from Spring turned into `invalidateQueries`, quiet when nothing changes.
 - [ ] #416 (plain item follow-ups): an optimistic row for quick add and one name matching rule shared by frontend and backend. The server side name length limit came with #703 (limits for long text and pins).
 - [ ] #277 (where a whole list is cheapest near you, and what a second store would save) and #270 (a store to store route for a list, in the app and in Google or Apple Maps).
-- [ ] #45 (batch price history requests) and #62 (periods longer than 30 days), which unblock the disabled history periods.
 - [ ] #168 (store select blank when price data fails): the price states in [§8](#8-prices-on-the-list-page) replace the blank select with a reason, which may resolve it; unverified in a browser.
 - [ ] #154 and #155 (personalise lists with images and colours), #61 (switchable, personalised list views).
 - [ ] Membership, adding through a link, attribution in the UI: see [SHARING.md §10](SHARING.md#10-not-built-yet).

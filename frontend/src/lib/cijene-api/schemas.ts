@@ -206,7 +206,6 @@ export const listArchivesResponseSchema = z.object({
 
 export const getProductParamsSchema = z.object({
   ean: z.string(),
-  date: z.iso.date().optional(),
   chains: z.string().optional(),
 });
 

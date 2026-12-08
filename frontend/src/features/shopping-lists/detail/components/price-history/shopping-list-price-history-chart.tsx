@@ -6,6 +6,7 @@ import { ChartConfig, ChartTooltipContent } from "@/components/ui/chart";
 import { ChartDataPoint } from "@/typings/chart-data";
 import { formatPrice } from "@/utils/price/price";
 import PriceHistoryChartShell from "@/components/custom/price/price-history-chart-shell";
+import { stepLineProps } from "@/components/custom/price/price-history-lines";
 
 interface IShoppingListPriceHistoryChartProps {
   chartData: ChartDataPoint[];
@@ -37,10 +38,9 @@ export default function ShoppingListPriceHistoryChart({
         <Line
           key={ean}
           dataKey={ean}
-          type="bump"
+          {...stepLineProps(chartData, ean)}
           stroke={`var(--chart-${(index % 13) + 1})`}
           strokeWidth={2}
-          dot={false}
         />
       ))}
     </PriceHistoryChartShell>

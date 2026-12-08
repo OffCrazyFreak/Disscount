@@ -1,6 +1,5 @@
-import { useMemo } from "react";
 import { ProductResponse } from "@/lib/cijene-api/schemas";
-import { HistoryDataPoint } from "@/lib/cijene-api/history-data-point";
+import { IHistoryDay } from "@/lib/cijene-api/history-days";
 import { useUser } from "@/context/user-context";
 import {
   updateProductPreferences,
@@ -8,32 +7,39 @@ import {
 } from "@/features/products/detail/hooks/use-product-preferences";
 import { usePriceHistory } from "@/lib/cijene-api/hooks";
 import { PeriodOption } from "@/typings/history-period-options";
-import { periodOptions, getEnabledPeriod } from "@/constants/price-history";
-import {
-  getAveragePrice,
-  calculatePriceChange,
-} from "@/features/products/utils/product-utils";
+import { toPeriodOption } from "@/constants/price-history";
+import { calculatePriceChange } from "@/features/products/utils/product-utils";
 
 interface IChartPrefs {
   period: PeriodOption;
   chains: string[];
 }
 
-function priceChangeAcross(priceHistoryData: HistoryDataPoint[]) {
-  if (priceHistoryData.length === 0) {
-    return null;
-  }
-
-  const currentAvgPrice = getAveragePrice(
-    priceHistoryData[priceHistoryData.length - 1].product,
+function meanPrice(day: IHistoryDay, chains: string[]): number {
+  return (
+    chains.reduce((sum, chain) => sum + day.chains[chain].price, 0) /
+    chains.length
   );
-  const historicalAvgPrice = getAveragePrice(priceHistoryData[0].product);
+}
 
-  if (currentAvgPrice == null || historicalAvgPrice == null) {
-    return null;
-  }
+// Only chains priced on both the first and the last priced day, so a chain joining or missing moves nothing.
+function priceChangeAcross(days: IHistoryDay[]) {
+  const priced = days.filter((day) => Object.keys(day.chains).length > 0);
+  const first = priced[0];
+  const last = priced.at(-1);
 
-  return calculatePriceChange(currentAvgPrice, historicalAvgPrice);
+  if (!first || !last) return null;
+
+  const common = Object.keys(first.chains).filter(
+    (chain) => last.chains[chain],
+  );
+
+  if (common.length === 0) return null;
+
+  return calculatePriceChange(
+    meanPrice(last, common),
+    meanPrice(first, common),
+  );
 }
 
 export function usePriceHistoryChart(product: ProductResponse) {
@@ -56,8 +62,8 @@ export function usePriceHistoryChart(product: ProductResponse) {
     : null;
 
   const chartPrefs: IChartPrefs = {
-    // A persisted period may since have been disabled, so coerce it back.
-    period: getEnabledPeriod((saved.period || "1W") as PeriodOption),
+    // A stored period may no longer exist, such as the old one week.
+    period: toPeriodOption(saved.period),
     chains: savedChains
       ? savedChains.length > 0
         ? savedChains
@@ -67,37 +73,20 @@ export function usePriceHistoryChart(product: ProductResponse) {
         : availableChains,
   };
 
-  // Saved on change, not in an effect: one during hydration would overwrite the saved state.
-  function savePreferences(prefs: IChartPrefs) {
-    updateProductPreferences(product.ean, {
-      period: prefs.period,
-      chains: prefs.chains,
-    });
-  }
-
-  const daysToShow: number = useMemo(() => {
-    return periodOptions[chartPrefs.period as PeriodOption]?.days || 7;
-  }, [chartPrefs.period]);
-
   const {
     data: priceHistoryData,
     chains: priceHistoryChains,
     isLoading: historyLoading,
     isError: historyError,
-  } = usePriceHistory({
-    ean: product.ean,
-    days: daysToShow,
-  });
+  } = usePriceHistory(product.ean, chartPrefs.period);
 
+  // Saved on change, not in an effect, and each only its own choice, so picking chains never stores a default period.
   function handlePeriodChange(period: string) {
-    savePreferences({
-      ...chartPrefs,
-      period: getEnabledPeriod(period as PeriodOption),
-    });
+    updateProductPreferences(product.ean, { period: toPeriodOption(period) });
   }
 
   function handleChainsChange(chains: string[]) {
-    if (chains.length > 0) savePreferences({ ...chartPrefs, chains });
+    if (chains.length > 0) updateProductPreferences(product.ean, { chains });
   }
 
   const priceChange = priceChangeAcross(priceHistoryData);

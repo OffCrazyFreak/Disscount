@@ -86,3 +86,4 @@ export const priceHistorySchema = z.object({
 export type Money = z.infer<typeof moneySchema>;
 export type Offers = z.infer<typeof offersSchema>;
 export type PriceProduct = z.infer<typeof priceProductSchema>;
+export type PriceHistory = z.infer<typeof priceHistorySchema>;

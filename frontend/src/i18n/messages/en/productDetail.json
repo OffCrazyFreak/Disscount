@@ -26,12 +26,7 @@
   "priceHistory": {
     "empty": "No price history yet.",
     "average": "Average",
-    "period": {
-      "week": "(last 7 days)",
-      "month": "(last 30 days)",
-      "year": "(last 365 days)",
-      "all": "(all time)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# store} other {# stores}}"
   },
   "storeItem": {
     "dataFrom": "Data from {date}",

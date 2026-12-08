@@ -23,6 +23,7 @@ import {
   getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
+import { priceHistorySchema, type PriceHistory } from "@/lib/api/schemas";
 import { buildQueryString } from "@/utils/format/generic";
 
 export async function listChains(): Promise<ListChainsResponse> {
@@ -45,7 +46,6 @@ export async function getProductByEan(
   const validatedParams = getProductParamsSchema.parse(params);
 
   const queryParams = new URLSearchParams();
-  if (validatedParams.date) queryParams.append("date", validatedParams.date);
   if (validatedParams.chains)
     queryParams.append("chains", validatedParams.chains);
 
@@ -53,6 +53,16 @@ export async function getProductByEan(
     `/api/cijene/products/${validatedParams.ean}?${queryParams.toString()}`,
   );
   return productResponseSchema.parse(response.data);
+}
+
+export async function getPriceHistory(
+  eans: string[],
+  from: string,
+): Promise<PriceHistory> {
+  const response = await cijeneRouteClient.get(
+    `/api/cijene/price-history?${buildQueryString({ eans: eans.join(","), from })}`,
+  );
+  return priceHistorySchema.parse(response.data);
 }
 
 export async function getProductByName(

@@ -9,7 +9,9 @@
     "title": "Prodotti",
     "description": "Cerca i prodotti e confronta i prezzi nei negozi di tutta la Croazia."
   },
-  "clearFilters": { "label": "Cancella i filtri" },
+  "clearFilters": {
+    "label": "Cancella i filtri"
+  },
   "addToList": {
     "title": "Aggiungi alla lista della spesa",
     "description": "Scegli la lista, la quantità e il negozio.",
@@ -30,7 +32,9 @@
       "removeFailed": "Non siamo riusciti a rimuovere il prodotto. Riprova."
     }
   },
-  "createListOption": { "label": "Crea «<name>{title}</name>»" },
+  "createListOption": {
+    "label": "Crea «<name>{title}</name>»"
+  },
   "markAsChecked": {
     "label": "Segna subito il prodotto come acquistato",
     "description": "Puoi cambiarlo più tardi nella lista."
@@ -41,7 +45,9 @@
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "L'intervallo comprende le località di cui siamo riusciti a ottenere i prezzi."
   },
-  "quantity": { "label": "Quantità" },
+  "quantity": {
+    "label": "Quantità"
+  },
   "listSelector": {
     "label": "Lista della spesa",
     "searchPlaceholder": "Cerca tra le tue liste o creane una nuova",
@@ -57,7 +63,9 @@
     "choose": "Scegli una lista",
     "createFirst": "Crea la prima lista"
   },
-  "storeChainField": { "label": "Negozio" },
+  "storeChainField": {
+    "label": "Negozio"
+  },
   "watchlistModal": {
     "title": "Segui questo prodotto",
     "description": "Scegli lo sconto minimo e ti avvisiamo quando il prodotto lo raggiunge.",
@@ -134,7 +142,9 @@
     },
     "count": "({count})"
   },
-  "filtersTrigger": { "label": "Filtri" },
+  "filtersTrigger": {
+    "label": "Filtri"
+  },
   "productInfo": {
     "back": "Indietro",
     "unknown": "Sconosciuto",
@@ -203,11 +213,16 @@
     "title": "Cerca prodotti",
     "description": "Scrivi il nome del prodotto o scansiona il codice a barre."
   },
-  "price": { "increase": "+{amount}", "percentage": "({percentage}%)" },
-  "productPrice": { "unknown": "Prezzo sconosciuto" },
+  "price": {
+    "increase": "+{amount}",
+    "percentage": "({percentage}%)"
+  },
+  "productPrice": {
+    "unknown": "Prezzo sconosciuto"
+  },
   "historyPeriod": {
-    "week": "1S",
     "month": "1M",
+    "threeMonths": "3M",
     "year": "1A",
     "all": "Tutto"
   },
@@ -221,5 +236,7 @@
       "quantityIncreased": "Quantità dell'articolo aumentata in «{name}»"
     }
   },
-  "storeChainSelect": { "multiPlaceholder": "Scegli le catene" }
+  "storeChainSelect": {
+    "multiPlaceholder": "Scegli le catene"
+  }
 }

@@ -1,41 +1,32 @@
 import type { ChartConfig } from "@/components/ui/chart";
 import { ChartDataPoint } from "@/typings/chart-data";
-import { ProductResponse } from "@/lib/cijene-api/schemas";
+import { IHistoryDay } from "@/lib/cijene-api/history-days";
 import { ShoppingListItemDto } from "@/lib/api/types";
 import { isCatalogItem } from "@/features/shopping-lists/utils/catalog-items";
 
+// Per day, each product's mean price over the selected chains that had one.
 export function buildChartData(
-  priceHistoriesByEan: Record<string, (ProductResponse | undefined)[]>,
+  daysByEan: Record<string, IHistoryDay[]>,
   eans: string[],
-  dates: string[],
   selectedChains: string[],
 ): ChartDataPoint[] {
-  if (eans.length === 0 || dates.length === 0) {
-    return [];
-  }
-
   const dateMap = new Map<string, ChartDataPoint>();
 
   eans.forEach((ean) => {
-    const products = priceHistoriesByEan[ean] || [];
-
-    products.forEach((product, dateIndex) => {
-      const date = dates[dateIndex];
-      if (!date) return;
-
-      if (!dateMap.has(date)) {
-        dateMap.set(date, { date });
+    (daysByEan[ean] ?? []).forEach((day) => {
+      if (!dateMap.has(day.date)) {
+        dateMap.set(day.date, { date: day.date });
       }
 
-      const prices = (product?.chains ?? [])
-        .filter((chain) => selectedChains.includes(chain.chain))
-        .map((chain) => chain.avg_price);
+      const prices = selectedChains.flatMap((chain) =>
+        day.chains[chain] ? [day.chains[chain].price] : [],
+      );
 
       if (prices.length === 0) return;
 
       const averagePrice =
         prices.reduce((sum, price) => sum + price, 0) / prices.length;
-      dateMap.get(date)![ean] = parseFloat(averagePrice.toFixed(2));
+      dateMap.get(day.date)![ean] = parseFloat(averagePrice.toFixed(2));
     });
   });
 

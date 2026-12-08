@@ -1,19 +1,26 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import { periodStart } from "@/constants/price-history";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
-import { getProductByEan } from "@/lib/cijene-api/queries";
+import { getPriceHistory } from "@/lib/cijene-api/queries";
+import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
+import { PeriodOption } from "@/typings/history-period-options";
 
-// Product and list charts share these entries, so both build them here for identical keys.
-export function priceHistoryQueries(ean: string, dates: string[]) {
-  return dates.map((date, index) =>
-    queryOptions({
-      queryKey: CIJENE_QUERY_KEYS.priceHistory(ean, date),
-      queryFn: () => getProductByEan({ ean, date }),
-      enabled: !!ean,
-      staleTime:
-        index === 0 || index === dates.length - 1
-          ? 60 * 1000
-          : 6 * 60 * 60 * 1000,
-    }),
-  );
+// Prices change at most every half hour, when the worker imports a new archive version.
+const HISTORY_STALE_MS = 30 * 60 * 1000;
+
+// Product and list charts build their queries here, so the same set of products and period shares one entry.
+export function priceHistoryQuery(eans: string[], period: PeriodOption) {
+  const sorted = [...eans].sort();
+
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.priceHistory(sorted, period),
+    queryFn: () =>
+      getPriceHistory(
+        sorted,
+        periodStart(period, zagrebClock(new Date()).date),
+      ),
+    enabled: eans.length > 0,
+    staleTime: HISTORY_STALE_MS,
+  });
 }

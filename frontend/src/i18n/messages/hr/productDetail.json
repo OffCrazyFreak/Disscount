@@ -26,12 +26,7 @@
   "priceHistory": {
     "empty": "Još nema povijesti cijena.",
     "average": "Prosjek",
-    "period": {
-      "week": "(posljednjih 7 dana)",
-      "month": "(posljednjih 30 dana)",
-      "year": "(posljednjih 365 dana)",
-      "all": "(od početka)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# trgovina} few {# trgovine} other {# trgovina}}"
   },
   "storeItem": {
     "dataFrom": "Podaci od {date}",

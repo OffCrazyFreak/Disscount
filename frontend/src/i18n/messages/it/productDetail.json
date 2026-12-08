@@ -26,12 +26,7 @@
   "priceHistory": {
     "empty": "Ancora nessuno storico prezzi.",
     "average": "Media",
-    "period": {
-      "week": "(ultimi 7 giorni)",
-      "month": "(ultimi 30 giorni)",
-      "year": "(ultimi 365 giorni)",
-      "all": "(dall'inizio)"
-    }
+    "chainPrice": "{price} · {stores, plural, one {# negozio} other {# negozi}}"
   },
   "storeItem": {
     "dataFrom": "Dati del {date}",

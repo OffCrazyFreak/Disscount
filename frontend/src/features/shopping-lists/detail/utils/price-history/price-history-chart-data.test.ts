@@ -7,36 +7,26 @@ import {
 import { UNSET_ITEM_FIELDS } from "@/test/backend/unset-item-fields";
 
 describe("buildChartData", () => {
-  it("keeps raw dates in chronological order, which the chart formats per locale", () => {
-    const product = (avgPrice: number) => ({
-      ean: "1",
-      brand: null,
-      name: "Mlijeko",
-      quantity: null,
-      unit: null,
-      chains: [
-        {
-          chain: "konzum",
-          code: "1",
-          name: "Mlijeko",
-          brand: null,
-          category: null,
-          unit: null,
-          quantity: null,
-          avg_price: avgPrice,
-          min_price: avgPrice,
-          max_price: avgPrice,
-          price_date: "2026-11-03",
-        },
-      ],
-    });
-
+  it("averages the selected chains per product and day, in date order", () => {
     expect(
       buildChartData(
-        { "1": [product(1.3), product(1.2)] },
+        {
+          "1": [
+            {
+              date: "2026-11-04",
+              chains: {
+                konzum: { price: 1.3, stores: 2 },
+                spar: { price: 1.5, stores: 1 },
+              },
+            },
+            {
+              date: "2026-11-03",
+              chains: { konzum: { price: 1.2, stores: 2 } },
+            },
+          ],
+        },
         ["1"],
-        ["2026-11-04", "2026-11-03"],
-        ["konzum"],
+        ["konzum", "lidl"],
       ),
     ).toEqual([
       { date: "2026-11-03", "1": 1.2 },

@@ -143,8 +143,11 @@ function ChartTooltipContent({
     nameKey?: string;
     labelKey?: string;
     pinnedStoreIds?: string[];
-    // Formats only the value, unlike `formatter`, which replaces the whole row.
-    valueFormatter?: (value: number) => string;
+    // Formats only the value, unlike `formatter`, which replaces the whole row; the item carries the data row.
+    valueFormatter?: (
+      value: number,
+      item: { dataKey?: unknown; payload?: Record<string, unknown> },
+    ) => string;
   } & Omit<
     RechartsPrimitive.DefaultTooltipContentProps<
       TooltipValueType,
@@ -291,7 +294,7 @@ function ChartTooltipContent({
                           )}
                         >
                           {typeof item.value === "number"
-                            ? (valueFormatter?.(item.value) ??
+                            ? (valueFormatter?.(item.value, item) ??
                               item.value.toLocaleString(locale))
                             : String(item.value)}
                         </span>

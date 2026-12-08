@@ -1,3 +1,4 @@
+import { toPeriodOption } from "@/constants/price-history";
 import { PeriodOption } from "@/typings/history-period-options";
 import { IShoppingListsPreferences } from "@/typings/local-storage";
 import { getAppStorage, setAppStorage } from "@/utils/browser/storage/core";
@@ -17,11 +18,11 @@ function setListPrefs(listId: string, partial: IShoppingListsPreferences) {
   });
 }
 
-/** Price history chart period; defaults to one week. */
+/** Price history chart period; the default when none is stored or the stored one no longer exists. */
 export function getShoppingListPriceHistoryPeriod(
   listId: string,
 ): PeriodOption {
-  return getListPrefs(listId).priceHistoryPeriod ?? "1W";
+  return toPeriodOption(getListPrefs(listId).priceHistoryPeriod);
 }
 
 export function setShoppingListPriceHistoryPeriod(

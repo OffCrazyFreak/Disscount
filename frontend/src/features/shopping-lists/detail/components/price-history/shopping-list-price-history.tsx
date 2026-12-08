@@ -11,7 +11,7 @@ import PriceChangeDisplay from "@/components/custom/price/price-change-display";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import { ShoppingListDto } from "@/lib/api/types";
 import { PeriodOption } from "@/typings/history-period-options";
-import { DISABLED_PERIODS, getEnabledPeriod } from "@/constants/price-history";
+import { toPeriodOption } from "@/constants/price-history";
 import {
   getShoppingListPriceHistoryPeriod,
   setShoppingListPriceHistoryPeriod,
@@ -44,7 +44,7 @@ export default function ShoppingListPriceHistory({
   }, []);
 
   const [period, setPeriod] = useState<PeriodOption>(() =>
-    getEnabledPeriod(getShoppingListPriceHistoryPeriod(shoppingList.id)),
+    getShoppingListPriceHistoryPeriod(shoppingList.id),
   );
 
   const {
@@ -61,7 +61,7 @@ export default function ShoppingListPriceHistory({
   } = useShoppingListPriceHistory(shoppingList, period);
 
   function handlePeriodChange(value: string) {
-    const newPeriod = value as PeriodOption;
+    const newPeriod = toPeriodOption(value);
     setPeriod(newPeriod);
     setShoppingListPriceHistoryPeriod(shoppingList.id, newPeriod);
   }
@@ -72,7 +72,7 @@ export default function ShoppingListPriceHistory({
         <Tabs value={period} onValueChange={handlePeriodChange}>
           <div className="flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center justify-between w-full gap-2">
-              <PriceHistoryPeriodSelect disabledPeriods={DISABLED_PERIODS} />
+              <PriceHistoryPeriodSelect />
 
               <PriceChangeDisplay priceChange={priceChange} />
             </div>
