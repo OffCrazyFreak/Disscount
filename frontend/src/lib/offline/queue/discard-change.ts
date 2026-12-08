@@ -128,11 +128,11 @@ export async function discardQueuedChange(
 
   if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
   // Photos picked with a discarded card save would otherwise land on the card without the save.
-  if (entry.change.kind === "cardPut") {
-    void discardPhotosOfRefusedSave(
-      entry.change.cardId,
-      entry.change.submitId,
-    ).catch(() => undefined);
+  for (const { change } of dropped) {
+    if (change.kind !== "cardPut") continue;
+    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+      () => undefined,
+    );
   }
 
   for (const queryKey of queryRootsOf(areaOf(entry.change))) {

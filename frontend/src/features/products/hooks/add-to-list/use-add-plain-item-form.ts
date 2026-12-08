@@ -10,6 +10,8 @@ import { toast } from "sonner";
 
 import { useUser } from "@/context/user-context";
 import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { wasDiscarded } from "@/lib/offline/queue/queue-state";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useRouter } from "@/i18n/navigation";
 import { shoppingListService } from "@/lib/api";
@@ -128,8 +130,11 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
     saveDraftFor(itemName);
     closeModalUrl();
 
+    let entries: IQueuedChange[] = [];
     try {
-      const { listId, entries } = await resolveList(data, itemName);
+      const resolved = await resolveList(data, itemName);
+      const { listId } = resolved;
+      entries = resolved.entries;
       const { merged, entry } = await changes.addItem(listId, {
         name: itemName,
         amount: Number.parseInt(data.amount, 10),
@@ -152,6 +157,12 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
         },
       );
     } catch (error) {
+      // A refused new list is gone, so the retry must create it again.
+      if (entries.some((entry) => wasDiscarded(entry.id))) {
+        form.setValue("shoppingListId", "new", { shouldDirty: true });
+        saveDraftFor(itemName);
+      }
+
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 

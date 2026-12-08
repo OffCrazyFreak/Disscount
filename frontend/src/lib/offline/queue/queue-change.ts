@@ -39,14 +39,19 @@ function nextOrder(clock: number) {
   const now = Math.max(clock, lastMillis);
   sameMillis = now === lastMillis ? sameMillis + 1 : 0;
   lastMillis = now;
-  return `${String(now).padStart(15, "0")}:${String(sameMillis).padStart(6, "0")}`;
+  return orderAt(now, sameMillis);
+}
+
+/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
+export function orderAt(millis: number, counter: number) {
+  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
 }
 
 /** Shown at once and on disk before this resolves, so a reload or a closed app keeps it. */
 export async function queueChange(
   queryClient: QueryClient,
   change: OfflineChange,
-  { queuedAt = Date.now() }: { queuedAt?: number } = {},
+  { queuedAt = Date.now(), order }: { queuedAt?: number; order?: string } = {},
 ): Promise<IQueuedChange> {
   // Captured before any await: the change belongs to the account that made it.
   const identity = getCacheIdentity();
@@ -60,7 +65,7 @@ export async function queueChange(
     id: crypto.randomUUID(),
     identity,
     lane: laneOf(change),
-    order: nextOrder(Date.now()),
+    order: order ?? nextOrder(Date.now()),
     queuedAt,
     status: "pending",
     change,

@@ -22,6 +22,7 @@ import {
 import {
   bindListQueue,
   sendQueuedChanges,
+  setAfterCardSaved,
 } from "@/lib/offline/queue/queue-sender";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
@@ -99,6 +100,12 @@ export default function ReactQueryProviderWrapper({
       void refreshQueuedChanges().then(replayWrites);
     }
 
+    setAfterCardSaved(() => {
+      void replayCardPhotoOutbox(queryClient, tCards)
+        .then(refreshRefusedPhotos)
+        .catch(() => undefined);
+    });
+
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
     const stopIdentity = subscribeToCacheIdentity(sendAfterSignIn);
@@ -106,6 +113,7 @@ export default function ReactQueryProviderWrapper({
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);
       stopIdentity();
+      setAfterCardSaved(undefined);
     };
   }, [queryClient, tCards]);
 

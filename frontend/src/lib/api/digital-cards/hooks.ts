@@ -14,14 +14,14 @@ import { pruneToCards } from "@/lib/offline/card-photos/card-photo-store";
 async function fetchCardsAndPrunePhotos(): Promise<DigitalCardDto[]> {
   const identity = getCacheIdentity();
   await queueReady();
-  const cards = await getMyDigitalCards();
+  const cards = withQueuedCards(await getMyDigitalCards());
 
   // Drops photos of deleted cards, but not after an account switch, where these cards would prune the next account's.
   if (getCacheIdentity() === identity) {
     void pruneToCards(identity, cards).catch(() => undefined);
   }
 
-  return withQueuedCards(cards);
+  return cards;
 }
 
 export function myDigitalCardsQueryOptions() {

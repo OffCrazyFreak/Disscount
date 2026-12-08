@@ -103,13 +103,15 @@ function applyToWatchlistCaches(
   }
 }
 
-// A first card needs no fetched list, unlike a list item: the wallet is the card list.
+// Only a new card may start the wallet from nothing; anything else on an unloaded wallet would show it empty.
 function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   if (areaOf(entry.change) !== "cards") return;
 
+  const startsWallet = isCreate(entry.change);
   queryClient.setQueryData<DigitalCardDto[] | undefined>(
     DIGITAL_CARD_QUERY_KEYS.me,
-    (cards) => applyToCards(cards ?? [], entry),
+    (cards) =>
+      cards || startsWallet ? applyToCards(cards ?? [], entry) : cards,
   );
 }
 

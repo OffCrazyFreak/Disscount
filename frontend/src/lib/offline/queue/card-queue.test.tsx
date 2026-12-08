@@ -9,6 +9,7 @@ import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
 import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import {
   bindListQueue,
   sendNow,
@@ -287,6 +288,34 @@ describe("card changes in the offline queue", () => {
     });
     expect(await readQueuedChanges()).toEqual([]);
     expect(cardsOf(queryClient)).toEqual([]);
+  });
+
+  it("moves an older version's card save before a change made since, as a new card", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    const queryClient = newClient([serverCard()]);
+    const legacy = queryClient
+      .getMutationCache()
+      .build<unknown, Error, unknown, unknown>(queryClient, {
+        mutationKey: ["digitalCards", "save"],
+        networkMode: "online",
+        mutationFn: () => new Promise(() => undefined),
+      });
+    void legacy.execute({ id: CARD_ID, data: DATA }).catch(() => undefined);
+    await vi.waitFor(() => expect(legacy.state.isPaused).toBe(true));
+    vi.setSystemTime(Date.now() + 60_000);
+    await cardChanges(queryClient).pinCard(CARD_ID, true);
+
+    await migrateCardMutations(queryClient);
+
+    const queued = [...(await readQueuedChanges())].sort((a, b) =>
+      a.order.localeCompare(b.order),
+    );
+    expect(queued.map(({ change }) => change.kind)).toEqual([
+      "cardPut",
+      "cardPin",
+    ]);
+    expect(queued[0]?.change).toMatchObject({ isNew: true });
+    expect(queryClient.getMutationCache().getAll()).toEqual([]);
   });
 
   it("does not bring back a card deleted elsewhere when an edit of it is layered", async () => {

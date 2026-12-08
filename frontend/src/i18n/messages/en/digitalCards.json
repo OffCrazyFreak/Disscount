@@ -83,82 +83,25 @@
     "unknown": "Number or text only"
   },
   "colors": {
-    "graphite": {
-      "name": "Graphite",
-      "hue": "gray"
-    },
-    "cherryBlossom": {
-      "name": "Cherry blossom",
-      "hue": "pink"
-    },
-    "flamingo": {
-      "name": "Flamingo",
-      "hue": "light red"
-    },
-    "mango": {
-      "name": "Mango",
-      "hue": "orange"
-    },
-    "avocado": {
-      "name": "Avocado",
-      "hue": "yellow-green"
-    },
-    "peacock": {
-      "name": "Peacock",
-      "hue": "light blue"
-    },
-    "lavender": {
-      "name": "Lavender",
-      "hue": "blue-violet"
-    },
-    "radicchio": {
-      "name": "Radicchio",
-      "hue": "dark pink"
-    },
-    "tomato": {
-      "name": "Tomato",
-      "hue": "red"
-    },
-    "tangerine": {
-      "name": "Tangerine",
-      "hue": "red-orange"
-    },
-    "banana": {
-      "name": "Banana",
-      "hue": "yellow"
-    },
-    "pistachio": {
-      "name": "Pistachio",
-      "hue": "light green"
-    },
-    "basil": {
-      "name": "Basil",
-      "hue": "dark green"
-    },
-    "sage": {
-      "name": "Sage",
-      "hue": "green"
-    },
-    "eucalyptus": {
-      "name": "Eucalyptus",
-      "hue": "turquoise"
-    },
-    "blueberry": {
-      "name": "Blueberry",
-      "hue": "dark blue"
-    },
-    "wisteria": {
-      "name": "Wisteria",
-      "hue": "light purple"
-    },
-    "amethyst": {
-      "name": "Amethyst",
-      "hue": "purple"
-    },
-    "grape": {
-      "name": "Grape",
-      "hue": "dark purple"
-    }
+    "graphite": { "name": "Graphite", "hue": "gray" },
+    "cherryBlossom": { "name": "Cherry blossom", "hue": "pink" },
+    "flamingo": { "name": "Flamingo", "hue": "light red" },
+    "mango": { "name": "Mango", "hue": "orange" },
+    "avocado": { "name": "Avocado", "hue": "yellow-green" },
+    "peacock": { "name": "Peacock", "hue": "light blue" },
+    "lavender": { "name": "Lavender", "hue": "blue-violet" },
+    "radicchio": { "name": "Radicchio", "hue": "dark pink" },
+    "tomato": { "name": "Tomato", "hue": "red" },
+    "tangerine": { "name": "Tangerine", "hue": "red-orange" },
+    "banana": { "name": "Banana", "hue": "yellow" },
+    "pistachio": { "name": "Pistachio", "hue": "light green" },
+    "basil": { "name": "Basil", "hue": "dark green" },
+    "sage": { "name": "Sage", "hue": "green" },
+    "eucalyptus": { "name": "Eucalyptus", "hue": "turquoise" },
+    "blueberry": { "name": "Blueberry", "hue": "dark blue" },
+    "wisteria": { "name": "Wisteria", "hue": "light purple" },
+    "amethyst": { "name": "Amethyst", "hue": "purple" },
+    "grape": { "name": "Grape", "hue": "dark purple" }
   },
   "photos": {
     "legend": "Photos",

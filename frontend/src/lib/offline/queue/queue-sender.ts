@@ -54,7 +54,8 @@ interface IRun {
   halted: boolean;
   lostNetwork: boolean;
   settledAreas: Set<ChangeArea>;
-  refusals: unknown[];
+  refusals: IRefusal[];
+  savedCard: boolean;
 }
 
 let bound: {
@@ -64,6 +65,13 @@ let bound: {
 } | null = null;
 let drain: Promise<void> | null = null;
 let drainRequested = false;
+
+let afterCardSaved: (() => void) | undefined;
+
+/** Card photos wait in their own outbox for their card's save, so the provider sends them after one lands. */
+export function setAfterCardSaved(listener: (() => void) | undefined) {
+  afterCardSaved = listener;
+}
 
 /** The provider binds once and again on a language change, so refusal toasts use the current language. */
 export function bindListQueue(
@@ -78,6 +86,14 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+interface IRefusal {
+  error: unknown;
+  area: ChangeArea;
+}
+
+// Changes a form waits for; the reopened form shows the refusal, so no toast repeats it.
+const confirming = new Set<string>();
+
 // This tab's refusals by change, so the form that made a change can show why the server refused it.
 const refusalErrors = new Map<string, unknown>();
 
@@ -87,7 +103,10 @@ async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
     ...stored,
     status: "failed",
   }));
-  run.refusals.push(error);
+  // The limit dialog still opens for a form's change, which then keeps its draft instead of reopening.
+  if (!confirming.has(entry.id) || limitReachedOf(error)) {
+    run.refusals.push({ error, area: areaOf(entry.change) });
+  }
   // Refetched like a sent lane, since the refused edit was on screen and the server never took it.
   run.settledAreas.add(areaOf(entry.change));
 }
@@ -97,6 +116,7 @@ async function markSent(entry: IQueuedChange, run: IRun) {
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
   afterCardSent(entry, run.identity);
+  if (entry.change.kind === "cardPut") run.savedCard = true;
 }
 
 function afterCardSent({ change }: IQueuedChange, identity: string) {
@@ -199,12 +219,14 @@ function lanesOf(changes: IQueuedChange[]) {
 }
 
 function reportRefusals(run: IRun) {
-  const limit = run.refusals.map(limitReachedOf).find(Boolean);
+  const limit = run.refusals
+    .map(({ error }) => limitReachedOf(error))
+    .find(Boolean);
   if (limit) showLimitReached(limit);
 
   // One toast per run, so a list refused with its ten items does not stack ten.
-  const other = run.refusals.find((error) => !limitReachedOf(error));
-  if (other) listWriteFailed(toError(other), run.t);
+  const other = run.refusals.find(({ error }) => !limitReachedOf(error));
+  if (other) listWriteFailed(toError(other.error), run.t, other.area);
 }
 
 function toError(error: unknown): Error {
@@ -246,6 +268,7 @@ async function drainOnce(identity: string) {
     lostNetwork: false,
     settledAreas: new Set(),
     refusals: [],
+    savedCard: false,
   };
   // Settled, not all: a lane that throws must not release the lock while the others still send.
   const lanes = await Promise.allSettled(
@@ -254,6 +277,8 @@ async function drainOnce(identity: string) {
   await refreshQueuedChanges();
 
   if (run.refusals.length > 0) reportRefusals(run);
+  // Its photos waited for the save, whichever trigger sent it.
+  if (run.savedCard) afterCardSaved?.();
   invalidateSettled(run);
   if (run.lostNetwork) retryLaterOnFlakySignal();
 
@@ -315,13 +340,19 @@ type SendNowOutcome =
 
 /** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
 export async function sendNow(entryId: string): Promise<SendNowOutcome> {
-  await sendQueuedChanges();
+  confirming.add(entryId);
+  try {
+    await sendQueuedChanges();
+  } finally {
+    confirming.delete(entryId);
+  }
 
   const entry = getQueuedChanges().find((queued) => queued.id === entryId);
   if (!entry) return { kind: "sent" };
   if (entry.status === "pending") return { kind: "waiting" };
 
-  const error = refusalErrors.get(entryId);
+  // Refused in another tab, which kept the reason to itself.
+  const error = refusalErrors.get(entryId) ?? new Error("Refused");
   refusalErrors.delete(entryId);
   return { kind: "refused", error };
 }

@@ -3,6 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
 import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { wasDiscarded } from "@/lib/offline/queue/queue-state";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -77,6 +79,7 @@ export function useAddToListSubmit({
     if (!product) return;
     closeModalUrl();
 
+    let entries: IQueuedChange[] = [];
     try {
       const target = await resolveTargetList(data);
 
@@ -86,6 +89,7 @@ export function useAddToListSubmit({
         return;
       }
 
+      entries = target.entries;
       const { merged, entry } = await changes.addItem(
         target.id,
         buildShoppingListItemRequest(product, data, pricing),
@@ -107,6 +111,11 @@ export function useAddToListSubmit({
         },
       );
     } catch (error) {
+      // A refused new list is gone, so the retry must create it again.
+      if (entries.some((queued) => wasDiscarded(queued.id))) {
+        onListCreated("new");
+      }
+
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 

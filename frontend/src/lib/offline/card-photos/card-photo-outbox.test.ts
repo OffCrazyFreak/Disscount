@@ -247,6 +247,7 @@ describe("replayCardPhotoOutbox", () => {
   beforeEach(() => {
     db.clear();
     upload.mockReset();
+    queued.length = 0;
   });
 
   it("leaves a photo for a card whose save is still on its way", async () => {
@@ -271,7 +272,6 @@ describe("replayCardPhotoOutbox", () => {
 
     expect(upload).not.toHaveBeenCalled();
     expect(db.has("user:card:front")).toBe(true);
-    queued.length = 0;
   });
 
   it("leaves a photo whose form is still open, even once its save was refused", async () => {
@@ -379,5 +379,21 @@ describe("a refused card photo", () => {
     await discardRefusedPhoto(new QueryClient(), getRefusedPhotos()[0]!);
     expect(db.size).toBe(0);
     expect(getRefusedPhotos()).toEqual([]);
+  });
+});
+
+describe("a card photo whose card is gone", () => {
+  beforeEach(() => {
+    db.clear();
+    upload.mockReset();
+  });
+
+  it("is deleted quietly instead of kept as refused", async () => {
+    upload.mockRejectedValueOnce(rejectWith(404));
+    await enqueueCardPhoto("card", "front", photo("a"));
+
+    await sendQueuedCardPhoto(client, "card", "front");
+
+    expect(db.size).toBe(0);
   });
 });
