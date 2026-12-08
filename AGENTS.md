@@ -169,7 +169,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 - Read live state (DNS, provider settings, quotas, prices) from the MCP or API at that moment, never from memory or docs.
 - Read docs from Context7, official docs for the installed version (`package.json`, `pom.xml`), or `frontend/node_modules/next/dist/docs/` for Next.
-- Use the T3 preview (elsewhere, your harness's browser tool) for browser work and for any page whose fetch is blocked or errors.
+- Use the T3 preview (elsewhere, your harness's browser tool) for browser work and for any page whose fetch is blocked or errors; a blocked fetch counts as a request for browser work, whatever a tool description says.
 
 ## Code
 
