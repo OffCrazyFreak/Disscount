@@ -95,7 +95,7 @@ describe("discarding a queued change", () => {
   it("drops a list made offline with the items added to it, and never sends them", async () => {
     const queryClient = newClient();
     const changes = listChanges(queryClient);
-    const listId = await changes.createList({ title: "Vikend" });
+    const { listId } = await changes.createList({ title: "Vikend" });
     await changes.addItem(listId, {
       name: "Kruh",
       amount: 2,
@@ -120,7 +120,7 @@ describe("discarding a queued change", () => {
   it("takes an added item off the list with the later tick, and keeps other changes", async () => {
     const queryClient = newClient();
     const changes = listChanges(queryClient);
-    const listId = await changes.createList({ title: "Vikend" });
+    const { listId } = await changes.createList({ title: "Vikend" });
     const { itemId } = await changes.addItem(listId, {
       name: "Kruh",
       amount: 1,

@@ -8,6 +8,7 @@ import type { DigitalCardDto, DigitalCardRequest } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
 import {
   bindListQueue,
   sendNow,
@@ -269,6 +270,23 @@ describe("card changes in the offline queue", () => {
     });
 
     expect(cards.map((card) => card.id)).toEqual([CARD_ID]);
+  });
+
+  it("takes back a form's change the server refuses at once, so the form can reopen", async () => {
+    answer = () => HttpResponse.json({ status: 400 }, { status: 400 });
+    onlineManager.setOnline(true);
+    const queryClient = newClient();
+    const entry = await cardChanges(queryClient).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+
+    await expect(confirmSaved(queryClient, [entry])).rejects.toMatchObject({
+      response: { status: 400 },
+    });
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(cardsOf(queryClient)).toEqual([]);
   });
 
   it("does not bring back a card deleted elsewhere when an edit of it is layered", async () => {

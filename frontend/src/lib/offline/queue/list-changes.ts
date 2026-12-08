@@ -14,11 +14,18 @@ import type {
   WatchlistItemRequest,
 } from "@/lib/api/types";
 import { queueChange } from "@/lib/offline/queue/queue-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 export interface IAddedItem {
   itemId: string;
   /** True when the add raised the amount of a row already on the list. */
   merged: boolean;
+  entry: IQueuedChange;
+}
+
+export interface ICreatedList {
+  listId: string;
+  entry: IQueuedChange;
 }
 
 function cachedItems(queryClient: QueryClient, listId: string) {
@@ -77,19 +84,19 @@ function mergePatch(
 /** Every list and watchlist change goes through the queue, online too, so there is one path to test. */
 export function listChanges(queryClient: QueryClient) {
   return {
-    async createList(data: ShoppingListRequest): Promise<string> {
+    async createList(data: ShoppingListRequest): Promise<ICreatedList> {
       const listId = crypto.randomUUID();
-      await queueChange(queryClient, {
+      const entry = await queueChange(queryClient, {
         kind: "listPut",
         listId,
         data,
         isNew: true,
       });
-      return listId;
+      return { listId, entry };
     },
 
-    async updateList(listId: string, data: ShoppingListRequest) {
-      await queueChange(queryClient, { kind: "listPut", listId, data });
+    updateList(listId: string, data: ShoppingListRequest) {
+      return queueChange(queryClient, { kind: "listPut", listId, data });
     },
 
     async deleteList(listId: string) {
@@ -104,18 +111,23 @@ export function listChanges(queryClient: QueryClient) {
       const existing = findMergeTarget(cachedItems(queryClient, listId), data);
 
       if (existing) {
-        await queueChange(queryClient, {
+        const entry = await queueChange(queryClient, {
           kind: "itemPatch",
           listId,
           itemId: existing.id,
           data: mergePatch(existing, data),
         });
-        return { itemId: existing.id, merged: true };
+        return { itemId: existing.id, merged: true, entry };
       }
 
       const itemId = crypto.randomUUID();
-      await queueChange(queryClient, { kind: "itemPut", listId, itemId, data });
-      return { itemId, merged: false };
+      const entry = await queueChange(queryClient, {
+        kind: "itemPut",
+        listId,
+        itemId,
+        data,
+      });
+      return { itemId, merged: false, entry };
     },
 
     async updateItem(
@@ -136,14 +148,14 @@ export function listChanges(queryClient: QueryClient) {
     },
 
     /** Reuses the id of the same product and type, so a change of threshold updates that row. */
-    async saveWatch(data: WatchlistItemRequest) {
+    saveWatch(data: WatchlistItemRequest) {
       const existing = cachedWatches(queryClient, data.productApiId).find(
         (watch) =>
           watch.productApiId === data.productApiId &&
           watch.watchType === data.watchType,
       );
       const watchId = existing?.id ?? crypto.randomUUID();
-      await queueChange(queryClient, { kind: "watchPut", watchId, data });
+      return queueChange(queryClient, { kind: "watchPut", watchId, data });
     },
 
     async removeWatch(watchId: string) {

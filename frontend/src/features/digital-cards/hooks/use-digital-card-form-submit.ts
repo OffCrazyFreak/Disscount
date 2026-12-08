@@ -11,8 +11,7 @@ import { digitalCardService } from "@/lib/api";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { trackLiveCardSubmit } from "@/lib/offline/card-photos/card-photo-outbox";
-import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
-import { sendNow, type SendNowOutcome } from "@/lib/offline/queue/queue-sender";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import {
@@ -92,7 +91,8 @@ export function useDigitalCardFormSubmit({
       return sending;
     }
 
-    let outcome: SendNowOutcome;
+    let outcome:
+      { kind: "sent" | "waiting" } | { kind: "refused"; error: unknown };
     try {
       const entry = await changes.saveCard({
         cardId,
@@ -100,9 +100,7 @@ export function useDigitalCardFormSubmit({
         isNew: !isEdit,
         submitId,
       });
-      outcome = await sendNow(entry.id);
-      if (outcome.kind === "refused")
-        await discardQueuedChange(queryClient, entry);
+      outcome = { kind: await confirmSaved(queryClient, [entry]) };
     } catch (error) {
       outcome = { kind: "refused", error };
     }

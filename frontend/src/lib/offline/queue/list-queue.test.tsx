@@ -241,7 +241,7 @@ describe("the list queue", () => {
     queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, []);
     const changes = listChanges(queryClient);
 
-    const listId = await changes.createList({ title: "Vikend" });
+    const { listId } = await changes.createList({ title: "Vikend" });
     const { itemId } = await changes.addItem(listId, {
       name: "Kruh",
       amount: 2,
@@ -288,7 +288,7 @@ describe("the list queue", () => {
       isChecked: false,
     });
 
-    expect(second).toEqual({ itemId: first.itemId, merged: true });
+    expect(second).toMatchObject({ itemId: first.itemId, merged: true });
     expect(
       queryClient.getQueryData<ShoppingListDto>(
         SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),

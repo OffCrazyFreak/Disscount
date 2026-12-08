@@ -310,7 +310,7 @@ export function sendQueuedChanges(): Promise<void> {
   return drain;
 }
 
-export type SendNowOutcome =
+type SendNowOutcome =
   { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
 
 /** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
