@@ -1,27 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
+  DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
 import {
+  applyToCards,
   applyToItems,
   applyToList,
   applyToLists,
   applyToWatchlist,
-} from "@/lib/offline/list-queue/apply-change";
+} from "@/lib/offline/queue/apply-change";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
   isCreate,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
-import {
-  getQueuedChanges,
-  queueReady,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queued-change";
+import { getQueuedChanges, queueReady } from "@/lib/offline/queue/queue-state";
 
 // A refused create stays layered to carry its red chip; a refused edit or delete would hide what the server has.
 function layered() {
@@ -56,6 +58,10 @@ export function withQueuedWatchlist(
     (current, entry) => applyToWatchlist(current, entry, productApiId),
     watches,
   );
+}
+
+export function withQueuedCards(cards: DigitalCardDto[]) {
+  return layered().reduce(applyToCards, cards);
 }
 
 function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
@@ -97,16 +103,31 @@ function applyToWatchlistCaches(
   }
 }
 
+// Only a new card may start the wallet from nothing; anything else on an unloaded wallet would show it empty.
+function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
+  if (areaOf(entry.change) !== "cards") return;
+
+  const startsWallet = isCreate(entry.change);
+  queryClient.setQueryData<DigitalCardDto[] | undefined>(
+    DIGITAL_CARD_QUERY_KEYS.me,
+    (cards) =>
+      cards || startsWallet ? applyToCards(cards ?? [], entry) : cards,
+  );
+}
+
+function applyToCaches(queryClient: QueryClient, entry: IQueuedChange) {
+  applyToListCaches(queryClient, entry);
+  applyToWatchlistCaches(queryClient, entry);
+  applyToCardCaches(queryClient, entry);
+}
+
 /** The optimistic edit; a later fetch layers the same change again, which changes nothing. */
 export async function applyChangeToCache(
   queryClient: QueryClient,
   entry: IQueuedChange,
   identity: string,
 ) {
-  const roots =
-    "listId" in entry.change
-      ? [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll]
-      : [WATCHLIST_QUERY_KEYS.all];
+  const roots = queryRootsOf(areaOf(entry.change));
   // A fetch started before this change would answer without it.
   await Promise.all(
     roots.map((queryKey) => queryClient.cancelQueries({ queryKey })),
@@ -114,8 +135,7 @@ export async function applyChangeToCache(
   // A sign-out while waiting purged this account's cache; its change must not reach the next one's.
   if (getCacheIdentity() !== identity) return;
 
-  applyToListCaches(queryClient, entry);
-  applyToWatchlistCaches(queryClient, entry);
+  applyToCaches(queryClient, entry);
 }
 
 /** A refused edit or delete may still sit in the saved snapshot, applied before the server refused it. */
@@ -123,20 +143,10 @@ function refetchRefusedEdits(queryClient: QueryClient) {
   const refused = getQueuedChanges().filter(
     (entry) => entry.status === "failed" && !isCreate(entry.change),
   );
-  const roots = new Set(
-    refused.map((entry) => ("listId" in entry.change ? "lists" : "watchlist")),
-  );
+  const areas = new Set(refused.map((entry) => areaOf(entry.change)));
 
-  if (roots.has("lists")) {
-    void queryClient.invalidateQueries({
-      queryKey: SHOPPING_LIST_QUERY_KEYS.all,
-    });
-    void queryClient.invalidateQueries({
-      queryKey: SHOPPING_LIST_QUERY_KEYS.itemsAll,
-    });
-  }
-  if (roots.has("watchlist")) {
-    void queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEYS.all });
+  for (const queryKey of [...areas].flatMap(queryRootsOf)) {
+    void queryClient.invalidateQueries({ queryKey });
   }
 }
 
@@ -144,8 +154,7 @@ function refetchRefusedEdits(queryClient: QueryClient) {
 export async function layerQueueOnCache(queryClient: QueryClient) {
   await queueReady();
   for (const entry of layered()) {
-    applyToListCaches(queryClient, entry);
-    applyToWatchlistCaches(queryClient, entry);
+    applyToCaches(queryClient, entry);
   }
   refetchRefusedEdits(queryClient);
 }

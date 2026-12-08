@@ -1,38 +1,37 @@
-import {
-  onlineManager,
-  type QueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
+import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
+  type ChangeArea,
   type IQueuedChange,
-  WATCHLIST_LANE,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   deleteQueuedChange,
   isStillQueued,
   readQueuedChanges,
   updateQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 import {
+  getQueuedChanges,
   refreshQueuedChanges,
   removeFromQueueState,
-} from "@/lib/offline/list-queue/queue-state";
-import { sendChange } from "@/lib/offline/list-queue/send-change";
+} from "@/lib/offline/queue/queue-state";
+import { sendChange } from "@/lib/offline/queue/send-change";
 import {
   checkSessionFor,
   type CheckSession,
-} from "@/lib/offline/list-queue/session-check";
+} from "@/lib/offline/queue/session-check";
 import {
   renameWatch,
   takeOverWatchId,
   withKeptWatchId,
-} from "@/lib/offline/list-queue/watch-id-takeover";
+} from "@/lib/offline/queue/watch-id-takeover";
 import {
   listWriteFailed,
   type OfflineToastTranslator,
@@ -54,8 +53,9 @@ interface IRun {
   /** Set when there is no network or no session, which stops every lane. */
   halted: boolean;
   lostNetwork: boolean;
-  settledLanes: Set<string>;
-  refusals: unknown[];
+  settledAreas: Set<ChangeArea>;
+  refusals: IRefusal[];
+  savedCard: boolean;
 }
 
 let bound: {
@@ -65,6 +65,13 @@ let bound: {
 } | null = null;
 let drain: Promise<void> | null = null;
 let drainRequested = false;
+
+let afterCardSaved: (() => void) | undefined;
+
+/** Card photos wait in their own outbox for their card's save, so the provider sends them after one lands. */
+export function setAfterCardSaved(listener: (() => void) | undefined) {
+  afterCardSaved = listener;
+}
 
 /** The provider binds once and again on a language change, so refusal toasts use the current language. */
 export function bindListQueue(
@@ -79,20 +86,45 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+interface IRefusal {
+  error: unknown;
+  area: ChangeArea;
+}
+
+// Changes a form waits for; the reopened form shows the refusal, so no toast repeats it.
+const confirming = new Set<string>();
+
+// This tab's refusals by change, so the form that made a change can show why the server refused it.
+const refusalErrors = new Map<string, unknown>();
+
 async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
+  refusalErrors.set(entry.id, error);
   await updateQueuedChange(entry.id, (stored) => ({
     ...stored,
     status: "failed",
   }));
-  run.refusals.push(error);
+  // The limit dialog still opens for a form's change, which then keeps its draft instead of reopening.
+  if (!confirming.has(entry.id) || limitReachedOf(error)) {
+    run.refusals.push({ error, area: areaOf(entry.change) });
+  }
   // Refetched like a sent lane, since the refused edit was on screen and the server never took it.
-  run.settledLanes.add(entry.lane);
+  run.settledAreas.add(areaOf(entry.change));
 }
 
 async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
-  run.settledLanes.add(entry.lane);
+  run.settledAreas.add(areaOf(entry.change));
+  afterCardSent(entry, run.identity);
+  if (entry.change.kind === "cardPut") run.savedCard = true;
+}
+
+function afterCardSent({ change }: IQueuedChange, identity: string) {
+  // A saved card is worth keeping, so ask the browser not to evict the app's storage.
+  if (change.kind === "cardPut") requestPersistentStorage();
+  if (change.kind === "cardDelete") {
+    void deleteForCard(identity, change.cardId).catch(() => undefined);
+  }
 }
 
 interface ISendResult {
@@ -187,12 +219,14 @@ function lanesOf(changes: IQueuedChange[]) {
 }
 
 function reportRefusals(run: IRun) {
-  const limit = run.refusals.map(limitReachedOf).find(Boolean);
+  const limit = run.refusals
+    .map(({ error }) => limitReachedOf(error))
+    .find(Boolean);
   if (limit) showLimitReached(limit);
 
   // One toast per run, so a list refused with its ten items does not stack ten.
-  const other = run.refusals.find((error) => !limitReachedOf(error));
-  if (other) listWriteFailed(toError(other), run.t);
+  const other = run.refusals.find(({ error }) => !limitReachedOf(error));
+  if (other) listWriteFailed(toError(other.error), run.t, other.area);
 }
 
 function toError(error: unknown): Error {
@@ -200,12 +234,7 @@ function toError(error: unknown): Error {
 }
 
 function invalidateSettled(run: IRun) {
-  const keys = [...run.settledLanes].flatMap((lane): QueryKey[] =>
-    lane === WATCHLIST_LANE
-      ? [WATCHLIST_QUERY_KEYS.all]
-      : [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll],
-  );
-  for (const queryKey of keys) {
+  for (const queryKey of [...run.settledAreas].flatMap(queryRootsOf)) {
     void run.queryClient.invalidateQueries({ queryKey });
   }
 }
@@ -237,8 +266,9 @@ async function drainOnce(identity: string) {
     identity,
     halted: false,
     lostNetwork: false,
-    settledLanes: new Set(),
+    settledAreas: new Set(),
     refusals: [],
+    savedCard: false,
   };
   // Settled, not all: a lane that throws must not release the lock while the others still send.
   const lanes = await Promise.allSettled(
@@ -247,6 +277,8 @@ async function drainOnce(identity: string) {
   await refreshQueuedChanges();
 
   if (run.refusals.length > 0) reportRefusals(run);
+  // Its photos waited for the save, whichever trigger sent it.
+  if (run.savedCard) afterCardSaved?.();
   invalidateSettled(run);
   if (run.lostNetwork) retryLaterOnFlakySignal();
 
@@ -301,4 +333,26 @@ export function sendQueuedChanges(): Promise<void> {
 
   drain = drainUntilSettled();
   return drain;
+}
+
+type SendNowOutcome =
+  { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
+
+/** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
+export async function sendNow(entryId: string): Promise<SendNowOutcome> {
+  confirming.add(entryId);
+  try {
+    await sendQueuedChanges();
+  } finally {
+    confirming.delete(entryId);
+  }
+
+  const entry = getQueuedChanges().find((queued) => queued.id === entryId);
+  if (!entry) return { kind: "sent" };
+  if (entry.status === "pending") return { kind: "waiting" };
+
+  // Refused in another tab, which kept the reason to itself.
+  const error = refusalErrors.get(entryId) ?? new Error("Refused");
+  refusalErrors.delete(entryId);
+  return { kind: "refused", error };
 }

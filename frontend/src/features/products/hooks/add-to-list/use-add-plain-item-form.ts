@@ -1,5 +1,7 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +9,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useUser } from "@/context/user-context";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { wasDiscarded } from "@/lib/offline/queue/queue-state";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useRouter } from "@/i18n/navigation";
 import { shoppingListService } from "@/lib/api";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
@@ -75,6 +81,7 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
   });
   // Same gate: restoring the draft resets the form, which would wipe an error shown earlier.
   useModalError(isFormReady, draftKey, form);
+  const queryClient = useQueryClient();
   const changes = shoppingListService.useListChanges();
 
   function resetForm() {
@@ -95,16 +102,18 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
     else removeFormDraft(submittedKey);
   }
 
-  async function resolveListId(data: AddToListFormData, itemName: string) {
-    if (data.shoppingListId !== "new") return data.shoppingListId;
+  async function resolveList(data: AddToListFormData, itemName: string) {
+    if (data.shoppingListId !== "new") {
+      return { listId: data.shoppingListId, entries: [] };
+    }
 
-    const listId = await changes.createList({
+    const created = await changes.createList({
       title: data.customListTitle.trim(),
     });
     // A failed item add retries into this list instead of creating another one.
-    form.setValue("shoppingListId", listId, { shouldDirty: true });
+    form.setValue("shoppingListId", created.listId, { shouldDirty: true });
     saveDraftFor(itemName);
-    return listId;
+    return { listId: created.listId, entries: [created.entry] };
   }
 
   async function onSubmit(data: AddToListFormData) {
@@ -121,13 +130,17 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
     saveDraftFor(itemName);
     closeModalUrl();
 
+    let entries: IQueuedChange[] = [];
     try {
-      const listId = await resolveListId(data, itemName);
-      const { merged } = await changes.addItem(listId, {
+      const resolved = await resolveList(data, itemName);
+      const { listId } = resolved;
+      entries = resolved.entries;
+      const { merged, entry } = await changes.addItem(listId, {
         name: itemName,
         amount: Number.parseInt(data.amount, 10),
         isChecked: false,
       });
+      await confirmSaved(queryClient, [...entries, entry]);
 
       clearDraft();
       removeFormDraft(draftKeyFor(itemName));
@@ -144,6 +157,15 @@ export function useAddPlainItemForm(open: boolean, initialName: string) {
         },
       );
     } catch (error) {
+      // A refused new list is gone, so the retry must create it again.
+      if (entries.some((entry) => wasDiscarded(entry.id))) {
+        form.setValue("shoppingListId", "new", { shouldDirty: true });
+        saveDraftFor(itemName);
+      }
+
+      // The limit dialog explains it; the draft stays for when there is room again.
+      if (isLimitReached(error)) return;
+
       // The close's cleanup flush already ran, so this removal is not written back over.
       const submittedKey = draftKeyFor(itemName);
       if (submittedKey !== draftKey) removeFormDraft(draftKey);

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ShoppingListUpdateStatus from "@/features/shopping-lists/detail/components/shopping-list-update-status";
 import type { ShoppingListDto } from "@/lib/api/types";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import { renderWithProviders } from "@/test/render";
 
 const queue = vi.hoisted(() => ({
@@ -11,7 +11,7 @@ const queue = vi.hoisted(() => ({
   lastSent: undefined as number | undefined,
 }));
 
-vi.mock("@/lib/offline/list-queue/queue-state", () => ({
+vi.mock("@/lib/offline/queue/queue-state", () => ({
   getQueuedChanges: () => queue.changes,
   lastSentToLane: () => queue.lastSent,
   resetQueueStateForTests: () => undefined,

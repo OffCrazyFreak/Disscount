@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   SAVED_PRODUCT_PAGE,
-  precachedPageUrls,
+  storedPageUrls,
   storedPageFor,
 } from "@/lib/pwa/precached-pages";
 
@@ -27,14 +27,14 @@ describe("storedPageFor", () => {
   );
 });
 
-describe("precachedPageUrls", () => {
+describe("storedPageUrls", () => {
   it("stores the landing page under the bare language address", () => {
-    expect(precachedPageUrls("")[0]).toBe("/");
-    expect(precachedPageUrls("/en")[0]).toBe("/en");
+    expect(storedPageUrls("")[0]).toBe("/");
+    expect(storedPageUrls("/en")[0]).toBe("/en");
   });
 
   it("prefixes every stored page with its language", () => {
-    expect(precachedPageUrls("/de")).toContain("/de/shopping-lists/saved");
+    expect(storedPageUrls("/de")).toContain("/de/shopping-lists/saved");
   });
 });
 
@@ -48,7 +48,7 @@ describe("SAVED_PRODUCT_PAGE", () => {
   });
 
   it("is precached in every language", () => {
-    expect(precachedPageUrls("/sl")).toContain("/sl/offline/product");
-    expect(precachedPageUrls("/it")).toContain("/it/map");
+    expect(storedPageUrls("/sl")).toContain("/sl/offline/product");
+    expect(storedPageUrls("/it")).toContain("/it/map");
   });
 });

@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 import CardFaceBack from "@/features/digital-cards/components/card-face-back";
 import CardFaceFront from "@/features/digital-cards/components/card-face-front";
 import PinToggleButton from "@/features/digital-cards/components/pin-toggle-button";
+import { useCardRefusal } from "@/features/digital-cards/hooks/use-card-refusal";
+import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
 import { useFinePointer } from "@/hooks/viewport/use-fine-pointer";
 import type { DigitalCardDto } from "@/lib/api/types";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
@@ -24,11 +26,13 @@ export default function DigitalCardTile({ card }: IDigitalCardTileProps) {
   const [visited, setVisited] = useState(false);
   const archived = Boolean(card.archivedAt);
   const ink = textColorFor(card.cardColor);
+  const { isRefused, isRefusedDelete } = useCardRefusal(card.id);
 
   return (
     <div
       className={cn(
         "group/tile relative aspect-[3/2] [perspective:1000px]",
+        isRefusedDelete && "opacity-60",
         finePointer &&
           "motion-safe:hover:[--tile-shadow:var(--tile-shadow-lift)]",
       )}
@@ -57,6 +61,12 @@ export default function DigitalCardTile({ card }: IDigitalCardTileProps) {
           openModalUrl({ name: "digital-card", action: "view", id: card.id })
         }
         className="absolute inset-0 z-[1] cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      />
+
+      <QueuedChangeChip
+        isRefused={isRefused}
+        onColor
+        className="absolute! right-2 bottom-2"
       />
 
       <PinToggleButton

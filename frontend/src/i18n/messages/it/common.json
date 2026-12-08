@@ -43,8 +43,19 @@
         "itemChanged": "Modificato: {name}",
         "itemRemoved": "Rimosso: {name}",
         "watchSaved": "Prodotto seguito: {name}",
-        "watchRemoved": "Non segui più: {name}"
-      }
+        "watchRemoved": "Non segui più: {name}",
+        "cardCreated": "Nuova carta: {name}",
+        "cardChanged": "Carta modificata: {name}",
+        "cardDeleted": "Carta eliminata: {name}",
+        "cardPinned": "Carta fissata: {name}",
+        "cardUnpinned": "Carta non più fissata: {name}",
+        "cardArchived": "Carta archiviata: {name}",
+        "cardUnarchived": "Carta ripristinata dall'archivio: {name}",
+        "cardPhotoAdded": "Foto della carta: {name}",
+        "cardPhotoRemoved": "Foto della carta rimossa: {name}"
+      },
+      "cards": "Carte",
+      "unknownCard": "carta"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Hai # modifica non salvata} other {Hai # modifiche non salvate}}",

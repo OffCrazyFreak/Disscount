@@ -12,15 +12,13 @@ import {
   setCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
-import { deleteQueueForIdentity } from "@/lib/offline/list-queue/queue-store";
+import { deleteQueueForIdentity } from "@/lib/offline/queue/queue-store";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 import { storedUser } from "@/test/fixtures/stored-user";
 
-vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/offline/list-queue/queue-store")
-  >()),
+vi.mock("@/lib/offline/queue/queue-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/offline/queue/queue-store")>()),
   deleteQueueForIdentity: vi.fn(async () => {}),
 }));
 

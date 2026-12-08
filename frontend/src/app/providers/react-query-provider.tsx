@@ -15,18 +15,18 @@ import { createQueryClientConfig } from "@/lib/api/query-client-defaults";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { bindLastUsedQueryClient } from "@/lib/api/digital-cards/last-used";
 import {
+  refreshRefusedPhotos,
   replayCardPhotoOutbox,
   type PhotoToastTranslator,
 } from "@/lib/offline/card-photos/card-photo-outbox";
-import type { CardToastTranslator } from "@/lib/offline/writes/card-write-failed";
-import { dropExpiredWrites } from "@/lib/offline/writes/drop-expired-writes";
-import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
 import {
   bindListQueue,
   sendQueuedChanges,
-} from "@/lib/offline/list-queue/queue-sender";
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
-import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
+  setAfterCardSaved,
+} from "@/lib/offline/queue/queue-sender";
+import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
+import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
+import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
@@ -35,16 +35,18 @@ import {
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 
-// Photos go after paused card saves, or an upload for a card the server has not seen answers 404 and is dropped.
+// Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
-  tCards: CardToastTranslator & PhotoToastTranslator,
+  tCards: PhotoToastTranslator,
 ) {
-  dropExpiredWrites(queryClient, tCards);
-  void queryClient
-    .resumePausedMutations()
-    .then(() => replayCardPhotoOutbox(queryClient, tCards));
-  void sendQueuedChanges();
+  // A move of older card writes that failed at start is tried again before each send.
+  void migrateCardMutations(queryClient)
+    .catch(() => undefined)
+    .then(sendQueuedChanges)
+    .then(() => replayCardPhotoOutbox(queryClient, tCards))
+    .then(refreshRefusedPhotos)
+    .catch(() => undefined);
 }
 
 interface IReactQueryProviderWrapperProps {
@@ -67,17 +69,15 @@ export default function ReactQueryProviderWrapper({
     // Cards and the snapshot stay however long the app runs without visiting the wallet, restored ones too.
     client.setQueryDefaults(DIGITAL_CARD_QUERY_KEYS.all, { gcTime: Infinity });
 
-    registerOfflineMutationDefaults(client, tCards);
     bindListQueue(client, t);
 
     return client;
   });
 
-  // A language switch keeps this provider mounted, so re-register the defaults to give replay toasts the new language.
+  // A language switch keeps this provider mounted, so rebind the queue to give its toasts the new language.
   useEffect(() => {
-    registerOfflineMutationDefaults(queryClient, tCards);
     bindListQueue(queryClient, t);
-  }, [queryClient, t, tCards]);
+  }, [queryClient, t]);
 
   useEffect(() => {
     // Blocked storage just leaves the old keys where they are.
@@ -94,14 +94,20 @@ export default function ReactQueryProviderWrapper({
     // iOS has no background sync, so a return to the app is the next chance to send.
     function sendOnReturn() {
       if (document.visibilityState !== "visible") return;
-      void refreshQueuedChanges().then(sendQueuedChanges);
+      void refreshQueuedChanges().then(replayWrites);
     }
 
     // A session that ended kept its changes; signing back in as that account sends them.
     function sendAfterSignIn() {
       if (getCacheIdentity() === ANONYMOUS_IDENTITY) return;
-      void refreshQueuedChanges().then(sendQueuedChanges);
+      void refreshQueuedChanges().then(replayWrites);
     }
+
+    setAfterCardSaved(() => {
+      void replayCardPhotoOutbox(queryClient, tCards)
+        .then(refreshRefusedPhotos)
+        .catch(() => undefined);
+    });
 
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
@@ -110,6 +116,7 @@ export default function ReactQueryProviderWrapper({
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);
       stopIdentity();
+      setAfterCardSaved(undefined);
     };
   }, [queryClient, tCards]);
 
@@ -118,8 +125,11 @@ export default function ReactQueryProviderWrapper({
       client={queryClient}
       persistOptions={persistOptions}
       onSuccess={() => {
-        void layerQueueOnCache(queryClient);
-        replayQueuedWrites(queryClient, tCards);
+        // Waiting card writes saved by an older version join the queue before it is layered and sent.
+        void migrateCardMutations(queryClient)
+          .catch(() => undefined)
+          .then(() => layerQueueOnCache(queryClient))
+          .then(() => replayQueuedWrites(queryClient, tCards));
         // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
         return seedGuestLists(queryClient);
       }}

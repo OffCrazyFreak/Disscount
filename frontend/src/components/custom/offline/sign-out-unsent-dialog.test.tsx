@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dialog";
 import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
-import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
+import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
 import { dismissSignOutQuestion } from "@/lib/offline/sync/sync-ui-store";
 import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -17,16 +17,14 @@ vi.mock("@/lib/offline/sync/unsent-changes", () => ({
   countUnsentChanges: () => unsent.total,
   whenCardWritesLand: async () => undefined,
 }));
-vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/offline/list-queue/queue-state")
-  >()),
+vi.mock("@/lib/offline/queue/queue-state", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/offline/queue/queue-state")>()),
   refreshQueuedChanges: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
   replayCardPhotoOutbox: vi.fn(async () => undefined),
 }));
-vi.mock("@/lib/offline/list-queue/queue-sender", () => ({
+vi.mock("@/lib/offline/queue/queue-sender", () => ({
   sendQueuedChanges: vi.fn(async () => undefined),
   bindListQueue: vi.fn(),
 }));

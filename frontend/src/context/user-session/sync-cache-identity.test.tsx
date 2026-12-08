@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
-import { deleteQueueExceptFor } from "@/lib/offline/list-queue/queue-store";
+import { deleteQueueExceptFor } from "@/lib/offline/queue/queue-store";
 import { peekFormDraft, setFormDraft } from "@/utils/browser/storage/drafts";
 
 // IndexedDB buckets have their own tests; this one covers the localStorage drafts.
@@ -17,10 +17,8 @@ vi.mock("@/lib/offline/card-photos/card-photo-store", () => ({
 vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
   deleteOutboxForIdentity: vi.fn(async () => {}),
 }));
-vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/offline/list-queue/queue-store")
-  >()),
+vi.mock("@/lib/offline/queue/queue-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/offline/queue/queue-store")>()),
   deleteQueueExceptFor: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/api/digital-cards/last-used", () => ({

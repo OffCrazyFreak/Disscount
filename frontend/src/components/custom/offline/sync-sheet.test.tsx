@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
 import SyncSheet from "@/components/custom/offline/sync-sheet";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import {
   closeSyncSheet,
   getSyncUi,
@@ -61,10 +61,10 @@ const QUEUE: IQueuedChange[] = [
 
 let currentQueue = QUEUE;
 
-vi.mock("@/lib/offline/list-queue/use-queued-changes", () => ({
+vi.mock("@/lib/offline/queue/use-queued-changes", () => ({
   useQueuedChanges: () => currentQueue,
 }));
-vi.mock("@/lib/offline/list-queue/discard-change", () => ({
+vi.mock("@/lib/offline/queue/discard-change", () => ({
   discardQueuedChange: vi.fn(async () => undefined),
 }));
 

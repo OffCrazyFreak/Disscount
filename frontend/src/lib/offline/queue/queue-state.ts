@@ -2,8 +2,8 @@ import {
   getCacheIdentity,
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
-import { readQueuedChanges } from "@/lib/offline/list-queue/queue-store";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
 
 /** The current account's queue in memory, so screens and query functions read it without awaiting disk. */
 let snapshot: readonly IQueuedChange[] = [];

@@ -39,6 +39,13 @@ export async function ensureStateMatches(
   await copyQueryOut(client, CURRENT_PRICES, path);
   await duck.run("BEGIN");
   await duck.run("DELETE FROM state");
+
+  // A copy that is only behind keeps its medians; an empty side means a restore or a new copy, where ids may differ.
+  if (!latest || !applied) {
+    await duck.run("DELETE FROM peer_median");
+    await duck.run("DELETE FROM chain_size");
+  }
+
   await duck.run(`INSERT INTO state
     SELECT chain_id::SMALLINT, chain_product_id::INTEGER, store_id::INTEGER, price_cents::INTEGER, special_cents::INTEGER,
            NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false,

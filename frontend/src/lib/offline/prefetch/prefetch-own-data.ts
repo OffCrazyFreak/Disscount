@@ -12,8 +12,6 @@ import {
 // Edits on this device update the cache themselves, so the wait only delays changes made on another device.
 const LISTS_STALE_MS = 5 * 60_000;
 
-const DIGITAL_CARD_MUTATION_ROOT = ["digitalCards"];
-
 // Cards change only when their owner edits them, which updates the cache on the spot.
 const CARDS_STALE_MS = 60 * 60_000;
 
@@ -86,10 +84,6 @@ async function prefetchLists(queryClient: QueryClient, identity: string) {
 }
 
 async function prefetchCards(queryClient: QueryClient) {
-  // The answer lacks an unsent card write and would wipe it from the wallet; the write refetches once it lands.
-  if (queryClient.isMutating({ mutationKey: DIGITAL_CARD_MUTATION_ROOT }) > 0)
-    return;
-
   await queryClient.prefetchQuery({
     ...myDigitalCardsQueryOptions(),
     staleTime: CARDS_STALE_MS,

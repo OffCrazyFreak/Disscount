@@ -4,19 +4,19 @@ import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type { WatchlistItemDto } from "@/lib/api/types";
 import type {
   IQueuedChange,
-  ListChange,
-} from "@/lib/offline/list-queue/queued-change";
+  OfflineChange,
+} from "@/lib/offline/queue/queued-change";
 import {
   readQueuedChanges,
   updateQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-store";
+import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 
 // Remembered for the session, so a removal queued while the takeover ran still reaches the kept row.
 const keptIds = new Map<string, string>();
 
 /** The id the server kept for a watch this device made, or the change as it is. */
-export function withKeptWatchId(change: ListChange): ListChange {
+export function withKeptWatchId(change: OfflineChange): OfflineChange {
   if (change.kind !== "watchPut" && change.kind !== "watchDelete") {
     return change;
   }
@@ -25,10 +25,10 @@ export function withKeptWatchId(change: ListChange): ListChange {
 }
 
 export function renameWatch(
-  change: ListChange,
+  change: OfflineChange,
   fromId: string,
   toId: string,
-): ListChange {
+): OfflineChange {
   return (change.kind === "watchPut" || change.kind === "watchDelete") &&
     change.watchId === fromId
     ? { ...change, watchId: toId }

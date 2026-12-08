@@ -7,7 +7,7 @@ import {
   setCacheIdentity,
   toCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
-import { deleteQueueExceptFor } from "@/lib/offline/list-queue/queue-store";
+import { deleteQueueExceptFor } from "@/lib/offline/queue/queue-store";
 import { adoptGuestFormDrafts } from "@/utils/browser/storage/drafts";
 
 /** A failed lookup is not a sign-out, the rule the cache purge follows too. */

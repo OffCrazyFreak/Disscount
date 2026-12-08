@@ -8,7 +8,10 @@ import WatchlistThresholdBadges from "@/features/watchlist/components/watchlist-
 import ProductCard from "@/components/custom/product/product-card";
 import { usePrimeProductNavigation } from "@/hooks/state/use-product-navigation";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import { useHasRefusedChange } from "@/lib/offline/list-queue/use-queued-changes";
+import {
+  useHasRefusedChange,
+  useHasRefusedDelete,
+} from "@/lib/offline/queue/use-queued-changes";
 
 interface IWatchlistItemProps {
   item: IWatchlistItemWithProduct;
@@ -47,12 +50,13 @@ export default function WatchlistItem({
   } = useWatchlistItem(item);
 
   const primeProductNavigation = usePrimeProductNavigation();
-  const hasRefusedChange = useHasRefusedChange(
-    watchlistItems.map((watch) => watch.id),
-  );
+  const watchIds = watchlistItems.map((watch) => watch.id);
+  const hasRefusedChange = useHasRefusedChange(watchIds);
+  const isRefusedDelete = useHasRefusedDelete(watchIds);
 
   return (
     <ProductCard
+      className={isRefusedDelete ? "opacity-60" : undefined}
       ean={productApiId}
       name={productName}
       brand={productBrand}

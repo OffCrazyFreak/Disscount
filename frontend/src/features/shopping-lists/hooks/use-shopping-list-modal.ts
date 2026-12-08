@@ -1,9 +1,11 @@
 import { useRef } from "react";
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { shoppingListService } from "@/lib/api";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import type { ShoppingListDto, ShoppingListRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
@@ -20,6 +22,7 @@ export function useShoppingListModal({
 }: IUseShoppingListModalProps) {
   const t = useTranslations("shoppingLists");
 
+  const queryClient = useQueryClient();
   const changes = shoppingListService.useListChanges();
 
   // Storing takes a moment, and a second Enter in it would create a second list.
@@ -38,16 +41,21 @@ export function useShoppingListModal({
 
     try {
       if (shoppingList) {
-        await changes.updateList(shoppingList.id, data);
+        const entry = await changes.updateList(shoppingList.id, data);
+        await confirmSaved(queryClient, [entry]);
         toast.success(t("listModal.updatedToast"));
       } else {
-        await changes.createList(data);
+        const { entry } = await changes.createList(data);
+        await confirmSaved(queryClient, [entry]);
         toast.success(t("listModal.createdToast"));
       }
 
       removeFormDraft(draftKey);
     } catch (error) {
-      // Only storing on the device can fail here; a refusal from the server shows later as a red chip.
+      // The limit dialog explains it; the draft stays for when there is room again.
+      if (isLimitReached(error)) return;
+
+      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
       stashModalError(draftKey, error);
       openModalUrl(
         shoppingList

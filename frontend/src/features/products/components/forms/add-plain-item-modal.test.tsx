@@ -23,11 +23,9 @@ vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const storage = vi.hoisted(() => ({
   refuses: (_change: { kind: string }): boolean => false,
 }));
-vi.mock("@/lib/offline/list-queue/queue-store", async (importOriginal) => {
+vi.mock("@/lib/offline/queue/queue-store", async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import("@/lib/offline/list-queue/queue-store")
-    >();
+    await importOriginal<typeof import("@/lib/offline/queue/queue-store")>();
   return {
     ...actual,
     writeQueuedChange: async (

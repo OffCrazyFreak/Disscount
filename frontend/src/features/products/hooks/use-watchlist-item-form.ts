@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { watchlistService, WatchType } from "@/lib/api";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useModalError } from "@/hooks/state/use-modal-error";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
@@ -32,6 +35,7 @@ export function useWatchlistItemForm(
   const draftKey = `watchlist.${ean}`;
   const openingWatchType = initialWatchType ?? WatchType.percentage;
 
+  const queryClient = useQueryClient();
   const changes = watchlistService.useWatchlistChanges();
   const { data: existingItems = [], isLoading: isCheckingWatchlist } =
     watchlistService.useGetWatchlistItemsByProductApiId(ean);
@@ -101,11 +105,12 @@ export function useWatchlistItemForm(
     );
 
     try {
-      await changes.saveWatch({
+      const entry = await changes.saveWatch({
         productApiId: ean,
         watchType: data.watchType,
         thresholdValue: value,
       });
+      await confirmSaved(queryClient, [entry]);
 
       removeFormDraftField(draftKey, field);
       toast.success(
@@ -117,7 +122,10 @@ export function useWatchlistItemForm(
           : t("watchlistModal.toast.added"),
       );
     } catch (error) {
-      // Only storing on the device can fail here; a refusal from the server shows later as a red chip.
+      // The limit dialog explains it; the draft stays for when there is room again.
+      if (isLimitReached(error)) return;
+
+      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
       stashModalError(draftKey, error);
       openModalUrl({
         name: "watchlist",

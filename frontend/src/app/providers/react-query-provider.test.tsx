@@ -13,8 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ReactQueryProviderWrapper from "@/app/providers/react-query-provider";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { persistOptions } from "@/lib/offline/cache/persister";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
-import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
+import {
+  getQueuedChanges,
+  resetQueueStateForTests,
+} from "@/lib/offline/queue/queue-state";
 import { renderWithProviders } from "@/test/render";
 import { server } from "@/test/msw-server";
 
@@ -24,6 +26,8 @@ vi.mock("idb-keyval", () => ({
   set: async (key: string, value: unknown) => void disk.set(key, value),
   del: async (key: string) => void disk.delete(key),
   keys: async () => [...disk.keys()],
+  entries: async () => [...disk.entries()],
+  createStore: () => "store",
   delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
 }));
 
@@ -37,10 +41,12 @@ async function saveQueuedPin() {
   onlineManager.setOnline(false);
 
   const before = new QueryClient();
-  registerOfflineMutationDefaults(before, (key) => key);
 
+  // Saved the way versions before the card queue saved a card write.
   const pin = before.getMutationCache().build(before, {
-    mutationKey: OFFLINE_MUTATION_KEYS.digitalCardPin,
+    mutationKey: ["digitalCards", "pin"],
+    networkMode: "online",
+    mutationFn: () => Promise.resolve(),
   });
   void pin.execute({ id: CARD_ID, pinned: true });
   await waitFor(() => expect(pin.state.isPaused).toBe(true));
@@ -59,9 +65,9 @@ async function saveQueuedPin() {
   onlineManager.setOnline(true);
 }
 
-function queuedWritesOnDisk(): number {
-  const snapshot = JSON.parse(String(disk.get(SNAPSHOT_KEY)));
-  return snapshot.clientState.mutations.length;
+function savedMutations(): number {
+  const saved = disk.get(SNAPSHOT_KEY);
+  return saved ? JSON.parse(String(saved)).clientState.mutations.length : 0;
 }
 
 function startApp() {
@@ -88,10 +94,16 @@ function setBrowserOnline(online: boolean) {
 let sentPins = 0;
 
 beforeEach(() => {
+  vi.stubGlobal("indexedDB", {});
   disk.clear();
+  resetQueueStateForTests();
   sentPins = 0;
   setCacheIdentity("user-a");
   server.use(
+    // The queue sends only for the account that made the change.
+    http.get("*/api/auth/get-session", () =>
+      HttpResponse.json({ user: { id: "user-a" }, session: {} }),
+    ),
     http.put(`*/api/digital-cards/${CARD_ID}/pin`, () => {
       sentPins += 1;
       return navigator.onLine ? HttpResponse.json({}) : HttpResponse.error();
@@ -105,22 +117,23 @@ afterEach(() => {
 });
 
 describe("a start with the browser offline", () => {
-  it("keeps a restored write queued and sends it once the browser is online", async () => {
+  it("moves a card write saved by an older version into the queue and sends it once online", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await saveQueuedPin();
     setBrowserOnline(false);
 
-    const client = startApp();
-    await waitFor(() =>
-      expect(client().getMutationCache().getAll()).toHaveLength(1),
-    );
-    // Past the snapshot's save throttle, so a dropped write would be gone from the disk too.
+    startApp();
+    await waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
+    // Past the snapshot's save throttle, so the moved write is gone from the old place on disk too.
     await act(() => vi.advanceTimersByTimeAsync(1500));
 
-    const [pin] = client().getMutationCache().getAll();
-    expect(pin.state.isPaused).toBe(true);
+    expect(getQueuedChanges()[0]?.change).toEqual({
+      kind: "cardPin",
+      cardId: CARD_ID,
+      pinned: true,
+    });
     expect(sentPins).toBe(0);
-    expect(queuedWritesOnDisk()).toBe(1);
+    expect(savedMutations()).toBe(0);
 
     setBrowserOnline(true);
     act(() => {
@@ -128,7 +141,7 @@ describe("a start with the browser offline", () => {
     });
 
     await waitFor(() => expect(sentPins).toBe(1));
-    expect(pin.state.isPaused).toBe(false);
+    await waitFor(() => expect(getQueuedChanges()).toHaveLength(0));
   });
 });
 

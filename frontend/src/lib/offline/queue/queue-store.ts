@@ -6,7 +6,7 @@ import {
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
 import { updateIfPresent } from "@/lib/offline/card-photos/idb-transactions";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 let store: ReturnType<typeof createStore> | undefined;
 

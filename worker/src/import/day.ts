@@ -9,13 +9,8 @@ function cents(column: string): string {
   return `TRY_CAST(round(TRY_CAST(nullif(trim(${column}), '') AS DECIMAL(18, 2)) * 100) AS INTEGER)`;
 }
 
-const COMPARED = [
-  "price",
-  "special_price",
-  "unit_price",
-  "best_price_30",
-  "anchor_price",
-];
+// Unit price is left out: copies that differ only there are pack variants under one code (Lidl), not conflicts.
+const COMPARED = ["price", "special_price", "best_price_30", "anchor_price"];
 
 function compared(alias: string): string {
   return COMPARED.map((column) => `${alias}.${column}`).join(", ");
@@ -36,7 +31,8 @@ async function recordRejected(duck: DuckDBConnection, chainId: number) {
 }
 
 // One chain's price rows in integer ids and cents. A store and product listed twice keeps its first row, as
-// cijene.dev's import does (senko/cijene-api#120); a row without a usable price, store or product is left out.
+// cijene.dev's import does (senko/cijene-api#120), with no unit price when the copies disagree on it (owner,
+// 2026-12-08: "No unit price"); a special price of 0 means none, as KTC and Eurospin sent it until 2026-11-17.
 export async function loadChainDay(
   duck: DuckDBConnection,
   csvDir: string,
@@ -49,7 +45,9 @@ export async function loadChainDay(
     `CREATE OR REPLACE TABLE raw AS SELECT * FROM ${readCsv(path)}`,
   );
   await duck.run(`CREATE OR REPLACE TABLE numbered AS
-    SELECT *, row_number() OVER (PARTITION BY store_id, product_id ORDER BY rowid) AS n
+    SELECT *, row_number() OVER (PARTITION BY store_id, product_id ORDER BY rowid) AS n,
+           min(${cents("unit_price")}) OVER (PARTITION BY store_id, product_id)
+             IS DISTINCT FROM max(${cents("unit_price")}) OVER (PARTITION BY store_id, product_id) AS unit_differs
     FROM (SELECT rowid, * FROM raw)`);
   await duck.run("DROP TABLE raw");
 
@@ -58,7 +56,8 @@ export async function loadChainDay(
   );
 
   await duck.run(`INSERT INTO day
-    SELECT ${chainId}::SMALLINT, p.id, s.id, ${cents("r.price")}, ${cents("r.special_price")}, ${cents("r.unit_price")},
+    SELECT ${chainId}::SMALLINT, p.id, s.id, ${cents("r.price")}, nullif(greatest(${cents("r.special_price")}, 0), 0),
+           CASE WHEN NOT r.unit_differs THEN ${cents("r.unit_price")} END,
            ${cents("r.best_price_30")}, ${cents("r.anchor_price")}, TRY_CAST(r.anchor_price_date AS DATE),
            CASE trim(r.available) WHEN '1' THEN true WHEN '0' THEN false END, nullif(trim(r.special_sale_type), ''), false
     FROM numbered r

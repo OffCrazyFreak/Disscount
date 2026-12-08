@@ -1,5 +1,3 @@
-// Imported by serwist.config.mjs through Node's type stripping, so only plain TypeScript and relative imports.
-
 export const OFFLINE_PAGE_PATH = "/offline";
 
 // A cashier asks for a card with no signal, so the wallet opens however long since its last visit.
@@ -40,8 +38,8 @@ export function storedPageFor(pathname: string): IStoredPage | undefined {
   return STORED_PAGES.find((page) => page.serves.test(pathname));
 }
 
-/** Every precached page in one language; the landing page is there because the installed app starts on it. */
-export function precachedPageUrls(localePrefix: string): string[] {
+/** Every stored page in one language; the landing page is there because the installed app starts on it. */
+export function storedPageUrls(localePrefix: string): string[] {
   return [
     localePrefix || "/",
     `${localePrefix}${OFFLINE_PAGE_PATH}`,

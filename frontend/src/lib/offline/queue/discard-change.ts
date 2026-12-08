@@ -1,22 +1,29 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
-import type { ShoppingListDto, ShoppingListItemDto } from "@/lib/api/types";
+import type {
+  DigitalCardDto,
+  ShoppingListDto,
+  ShoppingListItemDto,
+} from "@/lib/api/types";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
   isCreate,
   subjectOf,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   deleteQueuedChange,
   readQueuedChanges,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,
   markDiscarded,
   removeFromQueueState,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 
 // A watch PUT may only change the threshold of a watch the server has, so it never counts as a create here.
 function isSureCreate(entry: IQueuedChange) {
@@ -69,6 +76,14 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
     return;
   }
 
+  if (change.kind === "cardPut") {
+    queryClient.setQueryData<DigitalCardDto[] | undefined>(
+      DIGITAL_CARD_QUERY_KEYS.me,
+      (cards) => cards?.filter((card) => card.id !== change.cardId),
+    );
+    return;
+  }
+
   if (change.kind === "itemPut") {
     queryClient.setQueryData<ShoppingListDto | undefined>(
       SHOPPING_LIST_QUERY_KEYS.byId(change.listId),
@@ -112,12 +127,15 @@ export async function discardQueuedChange(
   }
 
   if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
+  // Photos picked with a discarded card save would otherwise land on the card without the save.
+  for (const { change } of dropped) {
+    if (change.kind !== "cardPut") continue;
+    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+      () => undefined,
+    );
+  }
 
-  const roots =
-    "listId" in entry.change
-      ? [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll]
-      : [WATCHLIST_QUERY_KEYS.all];
-  for (const queryKey of roots) {
+  for (const queryKey of queryRootsOf(areaOf(entry.change))) {
     void queryClient.invalidateQueries({ queryKey });
   }
 }

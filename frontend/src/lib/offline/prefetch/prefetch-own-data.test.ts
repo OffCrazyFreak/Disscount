@@ -122,25 +122,6 @@ describe("prefetchOwnData", () => {
     ).toEqual(polled);
   });
 
-  it("leaves the cards alone while a card write waits to be sent", async () => {
-    setCacheIdentity(ACCOUNT_ID);
-    const requested = serveOwnData();
-    const queryClient = new QueryClient();
-    queryClient
-      .getMutationCache()
-      .build(queryClient, {
-        mutationKey: ["digitalCards", "save"],
-        mutationFn: () => new Promise(() => undefined),
-      })
-      .execute(undefined)
-      .catch(() => undefined);
-
-    await prefetchOwnData(queryClient);
-
-    expect(requested.cards).toBe(0);
-    expect(requested.lists).toBe(1);
-  });
-
   it("keeps an older saved list page when the list refresh fails", async () => {
     setCacheIdentity(ACCOUNT_ID);
     server.use(
