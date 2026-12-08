@@ -2,24 +2,24 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
-import { applyChangeToCache } from "@/lib/offline/list-queue/queue-cache";
+import { applyChangeToCache } from "@/lib/offline/queue/queue-cache";
 import {
   laneOf,
   type IQueuedChange,
   type ListChange,
-} from "@/lib/offline/list-queue/queued-change";
-import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
+} from "@/lib/offline/queue/queued-change";
+import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
 import {
   addToQueueState,
   getQueuedChanges,
   queueReady,
   removeFromQueueState,
   wasDiscarded,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import {
   deleteQueuedChange,
   writeQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 
 let lastMillis = 0;
 let sameMillis = 0;

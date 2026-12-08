@@ -10,7 +10,7 @@ import ConfirmDialogHero from "@/components/custom/modal/confirm-dialog-hero";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
-import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
+import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
 import {
   dismissSignOutQuestion,
   getServerSyncUi,

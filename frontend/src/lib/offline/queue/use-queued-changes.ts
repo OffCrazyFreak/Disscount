@@ -6,11 +6,11 @@ import {
   laneOf,
   subjectOf,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   getQueuedChanges,
   subscribeToQueue,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 
 const NONE: readonly IQueuedChange[] = [];
 

@@ -4,7 +4,7 @@ import { countQueuedCardPhotos } from "@/lib/offline/card-photos/card-photo-outb
 import {
   getQueuedChanges,
   refreshQueuedChanges,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import { isOfflineMutationKey } from "@/lib/offline/writes/offline-mutation-keys";
 
 /** Card writes not yet answered, paused or in flight; list and watchlist changes wait in their own queue. */

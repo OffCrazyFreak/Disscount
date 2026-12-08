@@ -1,11 +1,11 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import {
   useHasRefusedChange,
   useListHasRefusedChange,
-} from "@/lib/offline/list-queue/use-queued-changes";
+} from "@/lib/offline/queue/use-queued-changes";
 
 const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
 const WAITING_ITEM = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
@@ -33,10 +33,8 @@ function itemTick(
 
 const queue = vi.hoisted(() => ({ entries: [] as IQueuedChange[] }));
 
-vi.mock("@/lib/offline/list-queue/queue-state", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("@/lib/offline/list-queue/queue-state")
-  >()),
+vi.mock("@/lib/offline/queue/queue-state", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/offline/queue/queue-state")>()),
   getQueuedChanges: () => queue.entries,
   subscribeToQueue: () => () => undefined,
 }));

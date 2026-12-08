@@ -11,26 +11,26 @@ import {
   type WatchlistItemDto,
 } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
-import { listChanges } from "@/lib/offline/list-queue/list-changes";
+import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
-} from "@/lib/offline/list-queue/queue-sender";
+} from "@/lib/offline/queue/queue-sender";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
   resetQueueStateForTests,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import {
   deleteQueueForIdentity,
   readQueuedChanges,
-} from "@/lib/offline/list-queue/queue-store";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/list-queue/send-change";
+} from "@/lib/offline/queue/queue-store";
+import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/send-change";
 import {
   layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
-} from "@/lib/offline/list-queue/queue-cache";
+} from "@/lib/offline/queue/queue-cache";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.

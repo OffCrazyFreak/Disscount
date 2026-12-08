@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
 import QueuedChangeRow from "@/components/custom/offline/queued-change-row";
-import { useQueuedChanges } from "@/lib/offline/list-queue/use-queued-changes";
+import { useQueuedChanges } from "@/lib/offline/queue/use-queued-changes";
 import {
   closeSyncSheet,
   getServerSyncUi,

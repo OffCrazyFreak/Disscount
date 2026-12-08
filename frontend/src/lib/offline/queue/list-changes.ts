@@ -13,7 +13,7 @@ import type {
   WatchlistItemDto,
   WatchlistItemRequest,
 } from "@/lib/api/types";
-import { queueChange } from "@/lib/offline/list-queue/queue-change";
+import { queueChange } from "@/lib/offline/queue/queue-change";
 
 export interface IAddedItem {
   itemId: string;

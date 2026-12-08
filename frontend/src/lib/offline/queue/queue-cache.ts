@@ -13,15 +13,12 @@ import {
   applyToList,
   applyToLists,
   applyToWatchlist,
-} from "@/lib/offline/list-queue/apply-change";
+} from "@/lib/offline/queue/apply-change";
 import {
   isCreate,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
-import {
-  getQueuedChanges,
-  queueReady,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queued-change";
+import { getQueuedChanges, queueReady } from "@/lib/offline/queue/queue-state";
 
 // A refused create stays layered to carry its red chip; a refused edit or delete would hide what the server has.
 function layered() {

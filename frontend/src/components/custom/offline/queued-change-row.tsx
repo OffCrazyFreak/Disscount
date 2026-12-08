@@ -9,8 +9,8 @@ import {
   describeQueuedChange,
   type QueuedChangeAction,
 } from "@/components/custom/offline/describe-queued-change";
-import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 function unknownNameKey(action: QueuedChangeAction) {
   if (action.startsWith("list")) return "unknownList";

@@ -12,27 +12,27 @@ import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
   type IQueuedChange,
   WATCHLIST_LANE,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   deleteQueuedChange,
   isStillQueued,
   readQueuedChanges,
   updateQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 import {
   refreshQueuedChanges,
   removeFromQueueState,
-} from "@/lib/offline/list-queue/queue-state";
-import { sendChange } from "@/lib/offline/list-queue/send-change";
+} from "@/lib/offline/queue/queue-state";
+import { sendChange } from "@/lib/offline/queue/send-change";
 import {
   checkSessionFor,
   type CheckSession,
-} from "@/lib/offline/list-queue/session-check";
+} from "@/lib/offline/queue/session-check";
 import {
   renameWatch,
   takeOverWatchId,
   withKeptWatchId,
-} from "@/lib/offline/list-queue/watch-id-takeover";
+} from "@/lib/offline/queue/watch-id-takeover";
 import {
   listWriteFailed,
   type OfflineToastTranslator,

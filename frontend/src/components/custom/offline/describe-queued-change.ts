@@ -7,7 +7,7 @@ import type {
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { ListChange } from "@/lib/offline/list-queue/queued-change";
+import type { ListChange } from "@/lib/offline/queue/queued-change";
 
 export type QueuedChangeAction =
   | "listCreated"

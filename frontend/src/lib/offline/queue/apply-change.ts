@@ -4,7 +4,7 @@ import type {
   ShoppingListItemRequest,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 // Pure and repeatable: the same change applied twice gives the same data, so the queue can be layered on any fetch.
 

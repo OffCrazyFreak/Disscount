@@ -24,9 +24,9 @@ import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mu
 import {
   bindListQueue,
   sendQueuedChanges,
-} from "@/lib/offline/list-queue/queue-sender";
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
-import { layerQueueOnCache } from "@/lib/offline/list-queue/queue-cache";
+} from "@/lib/offline/queue/queue-sender";
+import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
+import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {

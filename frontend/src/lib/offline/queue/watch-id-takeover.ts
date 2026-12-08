@@ -5,12 +5,12 @@ import type { WatchlistItemDto } from "@/lib/api/types";
 import type {
   IQueuedChange,
   ListChange,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   readQueuedChanges,
   updateQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
-import { refreshQueuedChanges } from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-store";
+import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 
 // Remembered for the session, so a removal queued while the takeover ran still reaches the kept row.
 const keptIds = new Map<string, string>();

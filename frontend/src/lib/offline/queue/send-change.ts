@@ -13,10 +13,7 @@ import { ZodError } from "zod";
 
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
-import {
-  isDelete,
-  type ListChange,
-} from "@/lib/offline/list-queue/queued-change";
+import { isDelete, type ListChange } from "@/lib/offline/queue/queued-change";
 
 /** Resending cannot help: a refused body, lost access, a deleted list, a full quota. */
 const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);

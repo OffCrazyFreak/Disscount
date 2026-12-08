@@ -142,7 +142,7 @@ Worth knowing before changing any of this:
 | Redaction     | `backend/.../shoppinglist/ShoppingListMapper.java`                   |
 | Optional auth | `backend/.../security/OptionalBearerAuthenticationFilter.java`       |
 | Route matcher | `backend/.../security/UuidScopedRequestMatcher.java`                 |
-| Change queue  | `frontend/src/lib/offline/list-queue/`                               |
+| Change queue  | `frontend/src/lib/offline/queue/`                                    |
 | Live polling  | `frontend/src/lib/api/shopping-lists/shared-list-polling.ts`         |
 | Cache purge   | `frontend/src/lib/offline/cache/purge.ts`                            |
 | Guest lists   | `frontend/src/lib/offline/guest-lists/`                              |

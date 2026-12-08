@@ -10,7 +10,7 @@ import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-key
 vi.mock("@/lib/offline/card-photos/card-photo-outbox", () => ({
   countQueuedCardPhotos: async () => 2,
 }));
-vi.mock("@/lib/offline/list-queue/queue-state", () => ({
+vi.mock("@/lib/offline/queue/queue-state", () => ({
   refreshQueuedChanges: async () => undefined,
   getQueuedChanges: () => [{}],
 }));

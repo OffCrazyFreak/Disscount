@@ -1,6 +1,6 @@
 import type { Mutation, MutationKey } from "@tanstack/react-query";
 
-// Each key also needs its hook and a replay function in offline-mutations.ts; lists use lib/offline/list-queue.
+// Each key also needs its hook and a replay function in offline-mutations.ts; lists use lib/offline/queue.
 export const OFFLINE_MUTATION_KEYS = {
   // Client-minted ids need no rewriting; DIGITAL_CARD_MUTATION_SCOPE runs these one at a time.
   digitalCardSave: ["digitalCards", "save"],

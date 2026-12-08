@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { checkSessionFor } from "@/lib/offline/list-queue/session-check";
+import { checkSessionFor } from "@/lib/offline/queue/session-check";
 
 const lookup = vi.hoisted(() => ({
   answer: undefined as unknown,

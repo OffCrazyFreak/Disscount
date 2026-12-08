@@ -10,7 +10,7 @@ import { shareOrCopy } from "@/utils/browser/share";
 import { useListShareText } from "@/features/shopping-lists/hooks/use-list-share-text";
 import { shareListUrl } from "@/features/shopping-lists/utils/shopping-list-links";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
-import { useListHasPendingChanges } from "@/lib/offline/list-queue/use-queued-changes";
+import { useListHasPendingChanges } from "@/lib/offline/queue/use-queued-changes";
 
 /** Saves on change because there is nothing to confirm: the URL exists either way. */
 export function useShareListModal(id: string) {

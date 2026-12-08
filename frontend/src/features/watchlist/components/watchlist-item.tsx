@@ -8,7 +8,7 @@ import WatchlistThresholdBadges from "@/features/watchlist/components/watchlist-
 import ProductCard from "@/components/custom/product/product-card";
 import { usePrimeProductNavigation } from "@/hooks/state/use-product-navigation";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import { useHasRefusedChange } from "@/lib/offline/list-queue/use-queued-changes";
+import { useHasRefusedChange } from "@/lib/offline/queue/use-queued-changes";
 
 interface IWatchlistItemProps {
   item: IWatchlistItemWithProduct;

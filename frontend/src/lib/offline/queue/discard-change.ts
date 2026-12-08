@@ -7,16 +7,16 @@ import {
   isCreate,
   subjectOf,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   deleteQueuedChange,
   readQueuedChanges,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,
   markDiscarded,
   removeFromQueueState,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 
 // A watch PUT may only change the threshold of a watch the server has, so it never counts as a create here.
 function isSureCreate(entry: IQueuedChange) {

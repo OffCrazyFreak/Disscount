@@ -13,7 +13,7 @@ import useCardLongPress from "@/hooks/gestures/use-card-long-press";
 import ShoppingListActionButtons from "@/features/shopping-lists/detail/components/actions/shopping-list-action-buttons";
 import ShoppingListVisibilityIndicator from "@/features/shopping-lists/components/shopping-list-visibility-indicator";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import { useListHasRefusedChange } from "@/lib/offline/list-queue/use-queued-changes";
+import { useListHasRefusedChange } from "@/lib/offline/queue/use-queued-changes";
 
 interface IShoppingListListItemProps {
   shoppingList: ShoppingListDto;

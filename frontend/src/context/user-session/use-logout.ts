@@ -10,7 +10,7 @@ import {
   setCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
-import { deleteQueueForIdentity } from "@/lib/offline/list-queue/queue-store";
+import { deleteQueueForIdentity } from "@/lib/offline/queue/queue-store";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
 
 export function useLogout(
