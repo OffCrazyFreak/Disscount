@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 
+import { readCsv } from "../import/sql.js";
+
 const FILES = ["stores", "products", "prices"] as const;
 
 export interface IChainFiles {
@@ -12,11 +14,6 @@ export interface IChainFiles {
   storesWithPrices: number;
   // Extra rows that repeat a (store, product) pair already listed (senko/cijene-api#120).
   duplicatePriceRows: number;
-}
-
-function csv(path: string) {
-  // Every column as text: this only counts, and upstream's columns differ in type from chain to chain.
-  return `read_csv('${path.replaceAll("'", "''")}', header = true, all_varchar = true)`;
 }
 
 async function count(connection: DuckDBConnection, sql: string) {
@@ -44,8 +41,8 @@ async function inspectChain(
 
     if (existsSync(path)) {
       rows[file] =
-        (await count(connection, `SELECT count(*) AS n FROM ${csv(path)}`)).n ??
-        0;
+        (await count(connection, `SELECT count(*) AS n FROM ${readCsv(path)}`))
+          .n ?? 0;
     }
   }
 
@@ -57,7 +54,7 @@ async function inspectChain(
     connection,
     `SELECT count(DISTINCT store_id) AS stores,
             count(*) - count(DISTINCT (store_id, product_id)) AS duplicates
-     FROM ${csv(join(dir, chain, "prices.csv"))}`,
+     FROM ${readCsv(join(dir, chain, "prices.csv"))}`,
   );
 
   return {
