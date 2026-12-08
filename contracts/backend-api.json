@@ -300,6 +300,35 @@
       },
       "type" : "object"
     },
+    "ChainCoverageDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "missingDates" : {
+          "items" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "ChainHistoryDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "points" : {
+          "items" : {
+            "$ref" : "#/components/schemas/HistoryPointDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "ChainPriceDto" : {
       "properties" : {
         "avgPrice" : {
@@ -647,6 +676,31 @@
       "required" : [ "storeKey" ],
       "type" : "object"
     },
+    "HistoryPointDto" : {
+      "properties" : {
+        "avgPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto",
+          "type" : "null"
+        },
+        "date" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "maxPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto",
+          "type" : "null"
+        },
+        "minPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto",
+          "type" : "null"
+        },
+        "stores" : {
+          "format" : "int32",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
     "ImageStatusRequest" : {
       "properties" : {
         "status" : {
@@ -843,6 +897,34 @@
       "required" : [ "storeApiId", "storeName" ],
       "type" : "object"
     },
+    "PriceHistoryDto" : {
+      "properties" : {
+        "coverage" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainCoverageDto"
+          },
+          "type" : "array"
+        },
+        "from" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ProductHistoryDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "to" : {
+          "format" : "date",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "PriceMetaDto" : {
       "properties" : {
         "version" : {
@@ -883,6 +965,20 @@
           "type" : [ "string", "null" ]
         },
         "ean" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "ProductHistoryDto" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainHistoryDto"
+          },
+          "type" : "array"
+        },
+        "key" : {
           "type" : "string"
         }
       },

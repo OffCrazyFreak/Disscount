@@ -52,6 +52,38 @@ export const priceProductSchema = z.object({
   meta: priceMetaSchema,
 });
 
+export const historyPointSchema = z.object({
+  date: z.iso.date(),
+  avgPrice: moneySchema.nullable(),
+  minPrice: moneySchema.nullable(),
+  maxPrice: moneySchema.nullable(),
+  stores: z.number().int(),
+});
+
+export const chainHistorySchema = z.object({
+  chain: z.string(),
+  points: z.array(historyPointSchema),
+});
+
+export const productHistorySchema = z.object({
+  key: z.string(),
+  chains: z.array(chainHistorySchema),
+});
+
+export const chainCoverageSchema = z.object({
+  chain: z.string(),
+  missingDates: z.array(z.iso.date()),
+});
+
+export const priceHistorySchema = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  items: z.array(productHistorySchema),
+  coverage: z.array(chainCoverageSchema),
+  meta: priceMetaSchema,
+});
+
 export type Money = z.infer<typeof moneySchema>;
 export type Offers = z.infer<typeof offersSchema>;
 export type PriceProduct = z.infer<typeof priceProductSchema>;
+export type PriceHistory = z.infer<typeof priceHistorySchema>;
