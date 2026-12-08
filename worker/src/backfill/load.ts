@@ -52,15 +52,29 @@ export type BackfillCounts = Record<keyof typeof STATEMENTS, number> & {
 };
 
 // A first load puts rows on days the live import also covers, so a second one could not find the boundary again.
+// Only a load writes chain days before the first imported day, and every load writes some (refuseEmpty).
 async function refuseRepeat(client: pg.PoolClient) {
   const { rows } = await client.query<{ loaded: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM prices.chain_price_history
+    `SELECT EXISTS (SELECT 1 FROM prices.chain_day
        WHERE data_date < (SELECT min(data_date) FROM prices.archive_version)) AS loaded`,
   );
 
   if (rows[0]?.loaded) {
     throw new Error(
       "a backfill is already loaded here; delete its rows first (docs/PRICE-WORKER.md, History from before the first import)",
+    );
+  }
+}
+
+async function refuseEmpty(client: pg.PoolClient) {
+  const { rows } = await client.query<{ earlier: boolean }>(
+    `SELECT EXISTS (SELECT 1 FROM stage_day
+       WHERE data_date < (SELECT min(data_date) FROM prices.archive_version)) AS earlier`,
+  );
+
+  if (!rows[0]?.earlier) {
+    throw new Error(
+      "the backfill holds no day before this database's first import",
     );
   }
 }
@@ -106,6 +120,7 @@ export async function loadBackfill(
       EXPORTS.days.columns,
       join(dir, EXPORTS.days.file),
     );
+    await refuseEmpty(client);
 
     const history = (await client.query(STATEMENTS.history, [before])).rowCount;
     const unknown = await client.query<{ count: string }>(

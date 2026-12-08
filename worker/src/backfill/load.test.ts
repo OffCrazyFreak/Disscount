@@ -82,9 +82,22 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       }),
     );
 
+    const late = join(dir, "late");
+
+    await mkdir(late, { recursive: true });
+    await writeFile(
+      join(late, "chain-price-history.csv"),
+      "chain,code,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,2026-12-01,140,140,140,1\n",
+    );
+    await writeFile(
+      join(late, "chain-day.csv"),
+      "chain,data_date,archive_updated,price_rows,stores,partial\nalpha,2026-12-01,2026-12-01T10:07:00Z,10,2,false\n",
+    );
+
     const loader = await pool.connect();
 
     try {
+      await expect(loadBackfill(loader, late)).rejects.toThrow("no day before");
       expect(await loadBackfill(loader, join(dir, "history"))).toEqual({
         before: "2026-12-01",
         history: 2,
