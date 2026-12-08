@@ -4,24 +4,26 @@ import type pg from "pg";
 
 import { copyQueryOut } from "../db/copy.js";
 
-// Named by chain and product code, which the target database maps to its own ids.
+// Named by chain, product code and product key, which the target database maps to its own ids.
 export const EXPORTS = {
   history: {
     file: "chain-price-history.csv",
     columns: [
       "chain",
       "code",
+      "key",
       "data_date",
       "avg_cents",
       "min_cents",
       "max_cents",
       "stores",
     ],
-    query: `SELECT c.code AS chain, cp.code, h.data_date, h.avg_cents, h.min_cents, h.max_cents, h.stores
+    query: `SELECT c.code AS chain, cp.code, p.key, h.data_date, h.avg_cents, h.min_cents, h.max_cents, h.stores
       FROM prices.chain_price_history h
       JOIN prices.chain_product cp ON cp.id = h.chain_product_id
       JOIN prices.chain c ON c.id = cp.chain_id
-      ORDER BY 1, 2, 3`,
+      JOIN prices.product p ON p.id = cp.product_id
+      ORDER BY 1, 2, 3, 4`,
   },
   days: {
     file: "chain-day.csv",

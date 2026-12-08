@@ -38,7 +38,7 @@ export async function uploadDayHistory(
       FROM changes c
       JOIN chains ch ON ch.id = c.chain_id
       JOIN codes st ON st.kind = 'store' AND st.id = c.store
-      JOIN codes pr ON pr.kind = 'product' AND pr.id = c.cp
+      JOIN codes pr ON pr.kind IN ('product', 'retired') AND pr.id = c.cp
       ORDER BY pr.key, st.code
     ) TO ${quote(path)} (FORMAT parquet, COMPRESSION zstd)`);
 

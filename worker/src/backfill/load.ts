@@ -7,26 +7,34 @@ import { copyFileIn } from "../db/copy.js";
 import { EXPORTS } from "./export.js";
 
 const STAGE = `
-  CREATE TEMP TABLE stage_history (chain text, code text, data_date date, avg_cents integer, min_cents integer,
+  CREATE TEMP TABLE stage_history (chain text, code text, key text, data_date date, avg_cents integer, min_cents integer,
     max_cents integer, stores integer) ON COMMIT DROP;
   CREATE TEMP TABLE stage_day (chain text, data_date date, archive_updated timestamptz, price_rows integer,
     stores integer, partial boolean) ON COMMIT DROP`;
 
 // Rows before $1, the live import's first history day (on or after its first imported day), which also wrote that
-// day's row for every chain product its chains sold.
-// Codes the first-barcode replay added (docs/PRICE-WORKER.md, section 2) are all known, so a miss is only counted.
+// day's row for every chain product its chains sold. A code and barcode pair the target never saw gets a retired row,
+// as the live import would have left it; only a chain the target lacks leaves rows out, and those are counted.
 const STATEMENTS = {
+  products: `INSERT INTO prices.product (key)
+    SELECT DISTINCT s.key FROM stage_history s JOIN prices.chain c ON c.code = s.chain
+    WHERE s.data_date < $1 AND NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,
+  chainProducts: `INSERT INTO prices.chain_product (chain_id, code, product_id, first_seen, replaced_on)
+    SELECT c.id, s.code, p.id, min(s.data_date), $1::date
+    FROM stage_history s JOIN prices.chain c ON c.code = s.chain JOIN prices.product p ON p.key = s.key
+    WHERE s.data_date < $1 AND NOT EXISTS (
+      SELECT 1 FROM prices.chain_product cp WHERE cp.chain_id = c.id AND cp.code = s.code AND cp.product_id = p.id)
+    GROUP BY c.id, s.code, p.id`,
   history: `INSERT INTO prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
     SELECT cp.id, s.data_date, s.avg_cents, s.min_cents, s.max_cents, s.stores
     FROM stage_history s
     JOIN prices.chain c ON c.code = s.chain
-    JOIN prices.chain_product cp ON cp.chain_id = c.id AND cp.code = s.code
+    JOIN prices.product p ON p.key = s.key
+    JOIN prices.chain_product cp ON cp.chain_id = c.id AND cp.code = s.code AND cp.product_id = p.id
     WHERE s.data_date < $1
     ON CONFLICT (chain_product_id, data_date) DO NOTHING`,
-  unknownCodes: `SELECT count(*) FROM stage_history s
-    WHERE s.data_date < $1 AND NOT EXISTS (
-      SELECT 1 FROM prices.chain c JOIN prices.chain_product cp ON cp.chain_id = c.id
-      WHERE c.code = s.chain AND cp.code = s.code)`,
+  unknownChains: `SELECT count(*) FROM stage_history s
+    WHERE s.data_date < $1 AND NOT EXISTS (SELECT 1 FROM prices.chain c WHERE c.code = s.chain)`,
   // A product the backfill still priced but that no store sold on its chain's first live day gets no live row, so it
   // ends there; without it a chart would carry the backfill's last price on.
   ended: `INSERT INTO prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
@@ -122,9 +130,14 @@ export async function loadBackfill(
     );
     await refuseEmpty(client);
 
+    const products = (await client.query(STATEMENTS.products, [before]))
+      .rowCount;
+    const chainProducts = (
+      await client.query(STATEMENTS.chainProducts, [before])
+    ).rowCount;
     const history = (await client.query(STATEMENTS.history, [before])).rowCount;
     const unknown = await client.query<{ count: string }>(
-      STATEMENTS.unknownCodes,
+      STATEMENTS.unknownChains,
       [before],
     );
     const ended = (await client.query(STATEMENTS.ended, [before])).rowCount;
@@ -134,8 +147,10 @@ export async function loadBackfill(
 
     return {
       before,
+      products: products ?? 0,
+      chainProducts: chainProducts ?? 0,
       history: history ?? 0,
-      unknownCodes: Number(unknown.rows[0]?.count ?? 0),
+      unknownChains: Number(unknown.rows[0]?.count ?? 0),
       ended: ended ?? 0,
       days: days ?? 0,
     };

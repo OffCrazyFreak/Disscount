@@ -131,6 +131,21 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aCodeMovedToAnotherBarcodeNeitherNamesNorPricesTheOldProduct() throws Exception {
+        // Konzum's code 100 moved to a new barcode before the next import cleared its old prices.
+        worker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).hasSize(2);
+        assertThat(product.path("chains").get(0).path("code").asString()).isEqualTo("101");
+
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("chains", "konzum"))
+                .andExpect(status().isOk()));
+        assertThat(offers.path("items")).hasSize(1);
+        assertThat(offers.path("items").get(0).path("regularPrice").path("amountCents").asLong()).isEqualTo(149);
+    }
+
+    @Test
     void beforeTheFirstImportBothAnswerUnavailableSoTheAppKeepsCijeneDev() throws Exception {
         worker("delete from prices.archive_version");
 

@@ -41,9 +41,9 @@ async function writeBackfill() {
   await mkdir(join(dir, "history"), { recursive: true });
   await writeFile(
     join(dir, "history", "chain-price-history.csv"),
-    "chain,code,data_date,avg_cents,min_cents,max_cents,stores\n" +
-      "alpha,P1,2026-11-20,140,140,140,1\nalpha,P1,2026-11-25,,,,0\n" +
-      "alpha,P1,2026-12-01,999,999,999,1\nalpha,GONE,2026-11-20,50,50,50,1\n",
+    "chain,code,key,data_date,avg_cents,min_cents,max_cents,stores\n" +
+      "alpha,P1,3850000000001,2026-11-20,140,140,140,1\nalpha,P1,3850000000001,2026-11-25,,,,0\n" +
+      "alpha,P1,3850000000001,2026-12-01,999,999,999,1\nalpha,GONE,alpha:GONE,2026-11-20,50,50,50,1\n",
   );
   await writeFile(
     join(dir, "history", "chain-day.csv"),
@@ -87,7 +87,7 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     await mkdir(late, { recursive: true });
     await writeFile(
       join(late, "chain-price-history.csv"),
-      "chain,code,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,2026-12-01,140,140,140,1\n",
+      "chain,code,key,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,3850000000001,2026-12-01,140,140,140,1\n",
     );
     await writeFile(
       join(late, "chain-day.csv"),
@@ -100,9 +100,11 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       await expect(loadBackfill(loader, late)).rejects.toThrow("no day before");
       expect(await loadBackfill(loader, join(dir, "history"))).toEqual({
         before: "2026-12-01",
-        history: 2,
-        unknownCodes: 1,
-        ended: 0,
+        products: 1,
+        chainProducts: 1,
+        history: 3,
+        unknownChains: 0,
+        ended: 1,
         days: 2,
       });
       await expect(loadBackfill(loader, join(dir, "history"))).rejects.toThrow(
@@ -113,8 +115,10 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     }
 
     expect(await history()).toEqual([
+      "11-20 GONE 50 1",
       "11-20 P1 140 1",
       "11-25 P1 - 0",
+      "12-01 GONE - 0",
       "12-01 P1 125 3",
       "12-01 P2 99 1",
     ]);

@@ -4,7 +4,8 @@ import { advanceChainPrices } from "./chain-prices.js";
 import { RECENT_DAYS } from "./peer-medians.js";
 import { quote } from "./sql.js";
 
-// A store price missing this long from a chain's file that is otherwise present counts as delisted.
+// A store price missing this long from a chain's file that is otherwise present counts as delisted; one whose code
+// moved to another barcode goes the same day.
 const DELIST_AFTER_DAYS = 7;
 
 // Compares the day's rows with the last known ones. A chain absent from the archive is not in `day`, so its prices
@@ -39,8 +40,9 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
              CASE WHEN o.suspect THEN o.shown_special ELSE o.special END AS old_special, o.last_seen,
              CASE
                WHEN o.cp IS NULL THEN CASE WHEN NOT d.suspect THEN 'new' END
-               WHEN d.cp IS NULL THEN CASE WHEN o.last_seen <= ${date} - ${DELIST_AFTER_DAYS}
-                                            AND o.chain_id NOT IN (SELECT chain_id FROM partial_chain)
+               WHEN d.cp IS NULL THEN CASE WHEN o.cp NOT IN (SELECT id FROM codes WHERE kind = 'product')
+                                              OR (o.last_seen <= ${date} - ${DELIST_AFTER_DAYS}
+                                                  AND o.chain_id NOT IN (SELECT chain_id FROM partial_chain))
                                        THEN CASE WHEN o.suspect THEN 'dropped' ELSE 'removed' END END
                WHEN d.suspect THEN CASE WHEN NOT o.suspect THEN 'hidden' END
                WHEN o.suspect THEN 'shown'

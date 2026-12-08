@@ -46,23 +46,24 @@ class PriceService {
             join prices.store st on st.id = a.store_id
             join prices.chain c on c.id = cp.chain_id
             join shown s on s.chain_id = c.id
-            where p.key = any(?) and a.available is distinct from false
+            where p.key = any(?) and cp.replaced_on is null and a.available is distinct from false
               and (cardinality(?::text[]) = 0 or c.code = any(?))
               and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
             order by p.key, c.code, st.code, cp.id
             """;
 
-    // One entry per chain product with prices; the chain's lowest-id product names them all, as cijene.dev keeps one.
+    // One entry per chain product with prices; the chain's lowest-id current code names them all, as cijene.dev keeps one.
+    // A code moved to another barcode (replaced_on) is left out, even before the next import clears its prices.
     private static final String CHAINS = SHOWN + """
             , priced as (
                 select cp.id, cp.chain_id,
                        least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
                 from prices.chain_product cp
                 join prices.current_price a on a.chain_product_id = cp.id
-                where cp.product_id = ? and a.available is distinct from false
+                where cp.product_id = ? and cp.replaced_on is null and a.available is distinct from false
             ), named as (
                 select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
-                from prices.chain_product where product_id = ? order by chain_id, id
+                from prices.chain_product where product_id = ? and replaced_on is null order by chain_id, id
             )
             select c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
                    min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents
