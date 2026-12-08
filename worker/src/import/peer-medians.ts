@@ -3,7 +3,8 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { quote } from "./sql.js";
 
 const CARRY_DAYS = 3;
-const RECENT_DAYS = 7;
+// The window both the weak-file rule here and the partial-file rule in diff.ts judge a chain's usual size by.
+export const RECENT_DAYS = 7;
 const USUAL_SHARE_PERCENT = 85;
 
 // The lower median of each chain product's shown price over its stores, counted once per distinct price so the
@@ -64,7 +65,7 @@ export async function rememberPeerMedians(
     `DELETE FROM chain_size WHERE data_date = ${date} OR data_date < ${date} - 30`,
   );
   await duck.run(
-    `INSERT INTO chain_size SELECT chain_id, ${date}, count(*) FROM day GROUP BY chain_id`,
+    `INSERT INTO chain_size SELECT chain_id, ${date}, count(*), count(DISTINCT store) FROM day GROUP BY chain_id`,
   );
   await duck.run(`DELETE FROM peer_median
     WHERE chain_id IN (SELECT DISTINCT chain_id FROM day WHERE chain_id NOT IN (SELECT chain_id FROM weak))`);

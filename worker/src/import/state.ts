@@ -66,6 +66,9 @@ export async function openState(workDir: string) {
       "CREATE TABLE IF NOT EXISTS chain_size (chain_id SMALLINT, data_date DATE, rows BIGINT)",
     );
     await duck.run(
+      "ALTER TABLE chain_size ADD COLUMN IF NOT EXISTS stores BIGINT",
+    );
+    await duck.run(
       "CREATE TABLE IF NOT EXISTS chain_price_last (chain_id SMALLINT, cp INTEGER, avg INTEGER, min INTEGER, max INTEGER, stores INTEGER)",
     );
     await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);

@@ -122,6 +122,20 @@ describe("chain price history", { timeout: 30_000 }, () => {
     );
   });
 
+  it("marks a second partial file in a row, judged against the chain's usual size", async () => {
+    await importDay("2026-12-01", await fixtureArchive("day1"));
+    await importDay(
+      "2026-12-02",
+      await alphaOnly(`${HEADER}\nS9,P1,1.30,,,,,,,\n`),
+    );
+    await importDay(
+      "2026-12-03",
+      await alphaOnly(`${HEADER}\nS9,P1,1.30,,,,,,,\n`),
+    );
+
+    expect(await chainDays()).toContain("12-03 alpha t");
+  });
+
   it("marks a day whose every price is hidden as partial", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await importDay(
