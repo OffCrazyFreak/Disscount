@@ -1,5 +1,6 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 
+import { advanceChainPrices } from "./chain-prices.js";
 import { quote } from "./sql.js";
 
 // A store price missing this long from a chain's file that is otherwise present counts as delisted.
@@ -11,17 +12,17 @@ const DELIST_AFTER_DAYS = 7;
 export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
   const date = `DATE ${quote(dataDate)}`;
 
-  await duck.run(`CREATE OR REPLACE TABLE changes AS
-    WITH today AS (SELECT DISTINCT chain_id FROM day),
-    known AS (SELECT DISTINCT chain_id FROM state),
-    last_day AS (SELECT chain_id, max(last_seen) AS last_seen FROM state GROUP BY chain_id),
+  await duck.run(`CREATE OR REPLACE TABLE partial_chain AS
+    WITH last_day AS (SELECT chain_id, max(last_seen) AS last_seen FROM state GROUP BY chain_id),
     previous AS (
       SELECT s.chain_id, count(*) AS n, count(DISTINCT s.store) AS stores
       FROM state s JOIN last_day l USING (chain_id, last_seen) GROUP BY s.chain_id),
-    current AS (SELECT chain_id, count(*) AS n, count(DISTINCT store) AS stores FROM day GROUP BY chain_id),
-    partial AS (
-      SELECT chain_id FROM current JOIN previous USING (chain_id)
-      WHERE current.n * 2 < previous.n OR current.stores * 10 < previous.stores * 6),
+    current AS (SELECT chain_id, count(*) AS n, count(DISTINCT store) AS stores FROM day GROUP BY chain_id)
+    SELECT chain_id FROM current JOIN previous USING (chain_id)
+    WHERE current.n * 2 < previous.n OR current.stores * 10 < previous.stores * 6`);
+  await duck.run(`CREATE OR REPLACE TABLE changes AS
+    WITH today AS (SELECT DISTINCT chain_id FROM day),
+    known AS (SELECT DISTINCT chain_id FROM state),
     old AS (SELECT * FROM state WHERE chain_id IN (SELECT chain_id FROM today)),
     joined AS (
       SELECT coalesce(d.chain_id, o.chain_id) AS chain_id, coalesce(d.cp, o.cp) AS cp, coalesce(d.store, o.store) AS store,
@@ -31,7 +32,7 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
              CASE
                WHEN o.cp IS NULL THEN CASE WHEN NOT d.suspect THEN 'new' END
                WHEN d.cp IS NULL THEN CASE WHEN o.last_seen <= ${date} - ${DELIST_AFTER_DAYS}
-                                            AND o.chain_id NOT IN (SELECT chain_id FROM partial)
+                                            AND o.chain_id NOT IN (SELECT chain_id FROM partial_chain)
                                        THEN CASE WHEN o.suspect THEN 'dropped' ELSE 'removed' END END
                WHEN d.suspect THEN CASE WHEN NOT o.suspect THEN 'hidden' END
                WHEN o.suspect THEN 'shown'
@@ -54,14 +55,21 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
   );
 }
 
-// After Postgres committed the day: seen rows take today's values, delisted ones go, unseen ones keep theirs. A
-// hidden price keeps the last price users saw, so the change log compares with that once it is shown again.
-export async function advanceState(
+// The chains whose file computeChanges judged partial.
+export async function partialChains(duck: DuckDBConnection) {
+  const rows = (
+    await duck.runAndReadAll("SELECT chain_id FROM partial_chain")
+  ).getRows();
+
+  return new Set(rows.map(([chainId]) => Number(chainId)));
+}
+
+// The disk copy as it will be once the day is applied: seen rows take today's values, delisted ones go, unseen ones
+// keep theirs. A hidden price keeps the last price users saw, so the change log compares with that once it is shown again.
+export async function prepareNextState(
   duck: DuckDBConnection,
   dataDate: string,
-  version: string,
 ) {
-  await duck.run("BEGIN");
   await duck.run(`CREATE OR REPLACE TABLE state_next AS
     SELECT * FROM state WHERE chain_id NOT IN (SELECT DISTINCT chain_id FROM day)
     UNION ALL BY NAME
@@ -74,8 +82,14 @@ export async function advanceState(
     WHERE s.chain_id IN (SELECT DISTINCT chain_id FROM day)
       AND NOT EXISTS (SELECT 1 FROM day d WHERE d.cp = s.cp AND d.store = s.store)
       AND NOT EXISTS (SELECT 1 FROM changes c WHERE c.kind IN ('removed', 'dropped') AND c.cp = s.cp AND c.store = s.store)`);
+}
+
+// After Postgres committed the day, the prepared copy replaces the old one.
+export async function advanceState(duck: DuckDBConnection, version: string) {
+  await duck.run("BEGIN");
   await duck.run("DROP TABLE state");
   await duck.run("ALTER TABLE state_next RENAME TO state");
+  await advanceChainPrices(duck);
   await duck.run("DELETE FROM meta");
   await duck.run("INSERT INTO meta VALUES ($1)", [version]);
   await duck.run("COMMIT");

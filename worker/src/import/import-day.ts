@@ -10,7 +10,13 @@ import type { IObjectStore } from "../storage/r2.js";
 import { applyDay, type IChainDay } from "./apply.js";
 import { syncChainCatalog } from "./catalog.js";
 import { loadChainDay } from "./day.js";
-import { advanceState, computeChanges } from "./diff.js";
+import {
+  advanceState,
+  computeChanges,
+  partialChains,
+  prepareNextState,
+} from "./diff.js";
+import { computeChainPrices } from "./chain-prices.js";
 import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
 import { ensureStateMatches } from "./rebuild-state.js";
 import { holdRenumberedStores } from "./store-codes.js";
@@ -25,6 +31,8 @@ export interface IImportDayInput {
   csvDir: string;
   tmpDir: string;
   entry: ILedgerEntry;
+  // The history backfill: no current prices or change log, and no rebuild of the disk copy from them.
+  historyOnly?: boolean;
 }
 
 async function loadChains(
@@ -32,7 +40,7 @@ async function loadChains(
   client: pg.PoolClient,
   duck: Awaited<ReturnType<typeof openState>>["duck"],
 ) {
-  const days: IChainDay[] = [];
+  const days: Omit<IChainDay, "partial">[] = [];
   const codes = new Map<number, string>();
 
   for (const { chain } of input.entry.chains) {
@@ -88,15 +96,18 @@ async function importWithState(
   client: pg.PoolClient,
   duck: Awaited<ReturnType<typeof openState>>["duck"],
 ) {
-  await ensureStateMatches(client, duck, input.tmpDir);
+  await ensureStateMatches(client, duck, input.tmpDir, input.historyOnly);
 
   const { days, codes } = await loadChains(input, client, duck);
 
   await markSuspectPrices(duck, input.entry.date);
 
   const counts = await computeChanges(duck, input.entry.date);
+  const partial = await partialChains(duck);
 
   log.info("price changes", { date: input.entry.date, ...counts });
+  await prepareNextState(duck, input.entry.date);
+  await computeChainPrices(duck);
 
   // History first: a failed upload then fails the version before Postgres records it, so the next run retries it.
   if (codes.size > 0) {
@@ -119,10 +130,17 @@ async function importWithState(
     );
   }
 
-  await applyDay(client, duck, input.tmpDir, input.entry, days);
+  await applyDay(
+    client,
+    duck,
+    input.tmpDir,
+    input.entry,
+    days.map((day) => ({ ...day, partial: partial.has(day.chainId) })),
+    input.historyOnly,
+  );
   // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.
   await rememberPeerMedians(duck, input.entry.date);
-  await advanceState(duck, input.entry.date, versionId(input.entry));
+  await advanceState(duck, versionId(input.entry));
 }
 
 // Imports one archive version: catalog, the day's diff, its R2 history, then Postgres in one transaction and the disk copy.

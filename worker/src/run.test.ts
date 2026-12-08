@@ -40,7 +40,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
+    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
   );
 });
 
