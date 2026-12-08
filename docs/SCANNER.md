@@ -10,18 +10,18 @@ Card-specific hardening (consensus counts, check digits, normalization, the conf
 
 ## 1. Quick reference
 
-| Thing               | Value                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Entry point         | `useCameraScanner()` from `context/scanner-context.tsx`; the provider is in `app/providers/providers.tsx` |
-| Dialog              | `components/scanner/camera-scanner.tsx`, content unmounts on close so each open starts fresh              |
-| Live decoding       | `@yudiel/react-qr-scanner` (`Scanner` component)                                                          |
-| Photo decoding      | `barcode-detector/ponyfill` (zxing compiled to WebAssembly), loaded on first use                          |
-| Product formats     | EAN-8, EAN-13, UPC-A, UPC-E                                                                               |
-| Card formats        | The four above plus QR, Aztec, Codabar, Code 39, 93, 128, Data Matrix, ITF, PDF417                        |
-| PWA shortcut        | The manifest's "Skeniraj" shortcut opens `/?scan=1`                                                       |
-| Remembered setting  | The camera the user picked by hand (`preferredCameraId` in localStorage)                                  |
-| Backend involvement | None. Scans never leave the device                                                                        |
-| Copy                | `frontend/src/i18n/messages/<locale>/scanner.json`                                                        |
+| Thing               | Value                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Entry point         | `useCameraScanner()` from `context/scanner-context.tsx`; the provider is in `app/providers/providers.tsx`         |
+| Dialog              | `components/scanner/camera-scanner.tsx`, content unmounts on close so each open starts fresh                      |
+| Live decoding       | `@yudiel/react-qr-scanner` (`Scanner` component)                                                                  |
+| Photo decoding      | `barcode-detector/ponyfill` (zxing compiled to WebAssembly), precached by the service worker (section on offline) |
+| Product formats     | EAN-8, EAN-13, UPC-A, UPC-E                                                                                       |
+| Card formats        | The four above plus QR, Aztec, Codabar, Code 39, 93, 128, Data Matrix, ITF, PDF417                                |
+| PWA shortcut        | The manifest's "Skeniraj" shortcut opens `/?scan=1`                                                               |
+| Remembered setting  | The camera the user picked by hand (`preferredCameraId` in localStorage)                                          |
+| Backend involvement | None. Scans never leave the device                                                                                |
+| Copy                | `frontend/src/i18n/messages/<locale>/scanner.json`                                                                |
 
 ---
 

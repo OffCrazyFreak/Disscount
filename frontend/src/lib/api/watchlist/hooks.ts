@@ -5,9 +5,9 @@ import {
   getCurrentUserWatchlist,
   getWatchlistItemsByProductApiId,
 } from "@/lib/api/watchlist/queries";
-import { listChanges } from "@/lib/offline/list-queue/list-changes";
-import { withQueuedWatchlist } from "@/lib/offline/list-queue/queue-cache";
-import { queueReady } from "@/lib/offline/list-queue/queue-state";
+import { listChanges } from "@/lib/offline/queue/list-changes";
+import { withQueuedWatchlist } from "@/lib/offline/queue/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
 
 /** Saves and removes watches through the offline queue; each call resolves once stored. */
 export function useWatchlistChanges() {

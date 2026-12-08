@@ -139,8 +139,8 @@ jobs:
         run: |
           test -s public/sw.js
           test "$(grep -o '/_next/static/[^"'"'"'` ]*' public/sw.js | sort -u | wc -l)" -ge 10
-          grep -q 'url:"/offline"' public/sw.js
-          grep -q 'url:"/digital-cards"' public/sw.js
+          grep -q 'stored-pages-' public/sw.js
+          grep -q '/manifest.webmanifest' public/sw.js
           grep -q 'zxing_reader.wasm' public/sw.js
 
       # A push is what seeds the cache: a pull request reads its base branch's copy but cannot write one
@@ -314,7 +314,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
@@ -586,7 +586,7 @@ jobs:
         with:
           driver-opts: image=${{ env.BUILDKIT_IMAGE }}
 
-      - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

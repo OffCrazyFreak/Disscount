@@ -1,13 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
+  DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { ListChange } from "@/lib/offline/list-queue/queued-change";
+import type { OfflineChange } from "@/lib/offline/queue/queued-change";
 
 export type QueuedChangeAction =
   | "listCreated"
@@ -19,7 +21,14 @@ export type QueuedChangeAction =
   | "itemChanged"
   | "itemRemoved"
   | "watchSaved"
-  | "watchRemoved";
+  | "watchRemoved"
+  | "cardCreated"
+  | "cardChanged"
+  | "cardDeleted"
+  | "cardPinned"
+  | "cardUnpinned"
+  | "cardArchived"
+  | "cardUnarchived";
 
 export interface IQueuedChangeDescription {
   action: QueuedChangeAction;
@@ -73,6 +82,39 @@ function cachedWatchProductName(queryClient: QueryClient, watchId: string) {
   return watch && cachedProductName(queryClient, watch.productApiId);
 }
 
+function cachedCardName(queryClient: QueryClient, cardId: string) {
+  return queryClient
+    .getQueryData<DigitalCardDto[]>(DIGITAL_CARD_QUERY_KEYS.me)
+    ?.find((card) => card.id === cardId)?.cardName;
+}
+
+type CardChange = Extract<OfflineChange, { cardId: string }>;
+
+function describeCardChange(
+  queryClient: QueryClient,
+  change: CardChange,
+): IQueuedChangeDescription {
+  if (change.kind === "cardPut") {
+    return {
+      action: change.isNew ? "cardCreated" : "cardChanged",
+      name: change.data.cardName,
+    };
+  }
+
+  const name = cachedCardName(queryClient, change.cardId);
+  switch (change.kind) {
+    case "cardDelete":
+      return { action: "cardDeleted", name };
+    case "cardPin":
+      return { action: change.pinned ? "cardPinned" : "cardUnpinned", name };
+    case "cardArchive":
+      return {
+        action: change.archived ? "cardArchived" : "cardUnarchived",
+        name,
+      };
+  }
+}
+
 function itemPatchAction(isChecked: boolean | undefined): QueuedChangeAction {
   if (isChecked === true) return "itemChecked";
   if (isChecked === false) return "itemUnchecked";
@@ -81,7 +123,7 @@ function itemPatchAction(isChecked: boolean | undefined): QueuedChangeAction {
 
 export function describeQueuedChange(
   queryClient: QueryClient,
-  change: ListChange,
+  change: OfflineChange,
 ): IQueuedChangeDescription {
   const listTitle =
     "listId" in change
@@ -128,5 +170,7 @@ export function describeQueuedChange(
         action: "watchRemoved",
         name: cachedWatchProductName(queryClient, change.watchId),
       };
+    default:
+      return describeCardChange(queryClient, change);
   }
 }

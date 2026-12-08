@@ -1,6 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { wasDiscarded } from "@/lib/offline/queue/queue-state";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -42,6 +47,7 @@ export function useAddToListSubmit({
 }: IUseAddToListSubmitProps) {
   const t = useTranslations("products");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const changes = shoppingListService.useListChanges();
 
   async function resolveTargetList(data: AddToListFormData) {
@@ -50,6 +56,7 @@ export function useAddToListSubmit({
       return {
         id: data.shoppingListId,
         name: selected?.title ?? t("addToList.toast.fallbackListName"),
+        entries: [],
       };
     }
 
@@ -59,12 +66,12 @@ export function useAddToListSubmit({
     if (!title) return null;
 
     // The list is queued first, so its item is sent after it even offline.
-    const listId = await changes.createList({ title });
+    const { listId, entry } = await changes.createList({ title });
 
     // Recorded before the add, so a retry after failure cannot create another empty list.
     onListCreated(listId);
 
-    return { id: listId, name: title };
+    return { id: listId, name: title, entries: [entry] };
   }
 
   // Optimistic close: the modal closes immediately and reopens only on failure.
@@ -72,6 +79,7 @@ export function useAddToListSubmit({
     if (!product) return;
     closeModalUrl();
 
+    let entries: IQueuedChange[] = [];
     try {
       const target = await resolveTargetList(data);
 
@@ -81,10 +89,12 @@ export function useAddToListSubmit({
         return;
       }
 
-      const { merged } = await changes.addItem(
+      entries = target.entries;
+      const { merged, entry } = await changes.addItem(
         target.id,
         buildShoppingListItemRequest(product, data, pricing),
       );
+      await confirmSaved(queryClient, [...target.entries, entry]);
 
       clearDraft();
       resetForm();
@@ -101,7 +111,15 @@ export function useAddToListSubmit({
         },
       );
     } catch (error) {
-      // Only storing on the device can fail here; a refusal from the server shows later as a red chip.
+      // A refused new list is gone, so the retry must create it again.
+      if (entries.some((queued) => wasDiscarded(queued.id))) {
+        onListCreated("new");
+      }
+
+      // The limit dialog explains it; the draft stays for when there is room again.
+      if (isLimitReached(error)) return;
+
+      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
       stashModalError(draftKey, error);
       openModalUrl({ name: "add-to-list", ean, listId: preferredListId });
     }

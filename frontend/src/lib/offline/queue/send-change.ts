@@ -9,14 +9,22 @@ import {
   putWatchlistItem,
   removeFromWatchlist,
 } from "@/lib/api/watchlist/queries";
+import {
+  deleteDigitalCard,
+  saveDigitalCard,
+  setDigitalCardArchived,
+  setDigitalCardPinned,
+} from "@/lib/api/digital-cards/queries";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import { ZodError } from "zod";
 
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
 import {
+  areaOf,
   isDelete,
-  type ListChange,
-} from "@/lib/offline/list-queue/queued-change";
+  type OfflineChange,
+} from "@/lib/offline/queue/queued-change";
 
 /** Resending cannot help: a refused body, lost access, a deleted list, a full quota. */
 const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);
@@ -34,7 +42,7 @@ export type SendOutcome =
   | { kind: "retry"; error: unknown }
   | { kind: "refused"; error: unknown };
 
-async function send(change: ListChange): Promise<string | undefined> {
+async function send(change: OfflineChange): Promise<string | undefined> {
   // Safari before 16 has no AbortSignal.timeout; there a hung request waits as before.
   const signal =
     typeof AbortSignal.timeout === "function"
@@ -72,11 +80,23 @@ async function send(change: ListChange): Promise<string | undefined> {
     case "watchDelete":
       await removeFromWatchlist(change.watchId, signal);
       return;
+    case "cardPut":
+      await saveDigitalCard(change.cardId, change.data, signal);
+      return;
+    case "cardDelete":
+      await deleteDigitalCard(change.cardId, signal);
+      return;
+    case "cardPin":
+      await setDigitalCardPinned(change.cardId, change.pinned, signal);
+      return;
+    case "cardArchive":
+      await setDigitalCardArchived(change.cardId, change.archived, signal);
+      return;
   }
 }
 
 export function classifyFailure(
-  change: ListChange,
+  change: OfflineChange,
   error: unknown,
 ): SendOutcome {
   if (isNetworkFailure(error)) return { kind: "offline" };
@@ -87,6 +107,10 @@ export function classifyFailure(
   // A delete whose row is already gone, or whose list went first, reached the state the user asked for.
   if (status === 404 && isDelete(change)) return { kind: "sent" };
   if (status === 401) return { kind: "signedOut" };
+  // A card conflict other than the card limit means an earlier send of this same write already landed.
+  if (status === 409 && areaOf(change) === "cards" && !isLimitReached(error)) {
+    return { kind: "sent" };
+  }
   if (status !== undefined && REFUSED_STATUSES.has(status)) {
     return { kind: "refused", error };
   }
@@ -94,7 +118,7 @@ export function classifyFailure(
   return { kind: "retry", error };
 }
 
-export async function sendChange(change: ListChange): Promise<SendOutcome> {
+export async function sendChange(change: OfflineChange): Promise<SendOutcome> {
   try {
     const keptId = await send(change);
     return change.kind === "watchPut" && keptId !== change.watchId

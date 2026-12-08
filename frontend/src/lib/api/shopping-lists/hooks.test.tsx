@@ -10,7 +10,7 @@ import {
   addToQueueState,
   refreshQueuedChanges,
   removeFromQueueState,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 

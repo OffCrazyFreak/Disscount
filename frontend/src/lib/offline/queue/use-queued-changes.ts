@@ -3,14 +3,15 @@
 import { useSyncExternalStore } from "react";
 
 import {
+  isDelete,
   laneOf,
   subjectOf,
   type IQueuedChange,
-} from "@/lib/offline/list-queue/queued-change";
+} from "@/lib/offline/queue/queued-change";
 import {
   getQueuedChanges,
   subscribeToQueue,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 
 const NONE: readonly IQueuedChange[] = [];
 
@@ -30,6 +31,19 @@ export function useHasRefusedChange(
   const ids = typeof subjectIds === "string" ? [subjectIds] : subjectIds;
   return useQueuedChanges().some(
     (entry) => isRefused(entry) && ids.includes(subjectOf(entry.change)),
+  );
+}
+
+/** A refused delete leaves the row on screen, faded, until the change is discarded. */
+export function useHasRefusedDelete(
+  subjectIds: string | readonly string[],
+): boolean {
+  const ids = typeof subjectIds === "string" ? [subjectIds] : subjectIds;
+  return useQueuedChanges().some(
+    (entry) =>
+      isRefused(entry) &&
+      isDelete(entry.change) &&
+      ids.includes(subjectOf(entry.change)),
   );
 }
 

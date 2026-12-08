@@ -7,11 +7,14 @@ import {
 } from "@/lib/api/digital-cards/queries";
 import type { DigitalCardDto } from "@/lib/api/types";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { withQueuedCards } from "@/lib/offline/queue/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
 import { pruneToCards } from "@/lib/offline/card-photos/card-photo-store";
 
 async function fetchCardsAndPrunePhotos(): Promise<DigitalCardDto[]> {
   const identity = getCacheIdentity();
-  const cards = await getMyDigitalCards();
+  await queueReady();
+  const cards = withQueuedCards(await getMyDigitalCards());
 
   // Drops photos of deleted cards, but not after an account switch, where these cards would prune the next account's.
   if (getCacheIdentity() === identity) {

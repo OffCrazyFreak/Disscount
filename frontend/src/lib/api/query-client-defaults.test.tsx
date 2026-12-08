@@ -21,8 +21,6 @@ import {
   isUnexpectedFailure,
   shouldRetryQuery,
 } from "@/lib/api/query-client-defaults";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
-import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
 import { httpError } from "@/test/backend/http-error";
 import { server } from "@/test/msw-server";
 
@@ -330,11 +328,10 @@ describe("writes made offline", () => {
   function offlineClient() {
     onlineManager.setOnline(false);
     const client = new QueryClient(createQueryClientConfig());
-    registerOfflineMutationDefaults(client, (key) => key);
     return client;
   }
 
-  it("fail at once when they are off the offline allowlist", async () => {
+  it("fail at once, since offline changes wait in the queue instead", async () => {
     const client = offlineClient();
     const write = client.getMutationCache().build(client, {
       mutationKey: ["settings", "save"],
@@ -343,16 +340,5 @@ describe("writes made offline", () => {
 
     await expect(write.execute(undefined)).rejects.toThrow("Network Error");
     expect(write.state.isPaused).toBe(false);
-  });
-
-  it("still wait for the network when they are on the allowlist", async () => {
-    const client = offlineClient();
-    const write = client.getMutationCache().build(client, {
-      mutationKey: OFFLINE_MUTATION_KEYS.digitalCardDelete,
-    });
-
-    void write.execute("card-id");
-
-    await vi.waitFor(() => expect(write.state.isPaused).toBe(true));
   });
 });

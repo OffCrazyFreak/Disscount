@@ -10,18 +10,23 @@ import {
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
+  Strategy,
 } from "serwist";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import {
   DEPLOYMENT_PARAM_PATTERN,
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
+import { storedPageUrls, storedPageFor } from "@/lib/pwa/precached-pages";
 import {
-  OFFLINE_PAGE_PATH,
-  SAVED_PRODUCT_PAGE,
-  STORED_PAGES,
-  storedPageFor,
-} from "@/lib/pwa/precached-pages";
+  deleteOtherBuildsPages,
+  installLocales,
+  storePages,
+  storePagesFor,
+  storedPageFallback,
+  storedPagesCacheName,
+} from "@/lib/pwa/stored-pages";
+import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
 import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
 import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
 import { skipNoStore } from "@/lib/pwa/skip-no-store";
@@ -53,7 +58,34 @@ function storedPageUrlFor(url: URL): string | undefined {
   return page && `${localePrefixOf(url.pathname)}${page.path}`;
 }
 
+// Named once: the build injects the whole list wherever this name appears.
+const PRECACHE_ENTRIES = self.__SW_MANIFEST;
+
+const STORED_PAGES_CACHE = storedPagesCacheName(PRECACHE_ENTRIES);
+
+const fromNetworkOrStoredPage = new NetworkOnly({
+  networkTimeoutSeconds: 3,
+  plugins: [storedPageFallback(STORED_PAGES_CACHE)],
+});
+
+const STORED_PAGE_URLS = new Set(
+  ["", ...LOCALE_PREFIXES.map((locale) => `/${locale}`)].flatMap(
+    storedPageUrls,
+  ),
+);
+
 const runtimeCaching: RuntimeCaching[] = [
+  // A bare stored address opens from this device even online, which is instant on a slow connection.
+  {
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      request.destination === "document" &&
+      STORED_PAGE_URLS.has(url.pathname),
+    handler: async (options) =>
+      (await (
+        await caches.open(STORED_PAGES_CACHE)
+      ).match(options.url.pathname)) ?? fromNetworkOrStoredPage.handle(options),
+  },
   // Public price/product data: serve fast from cache, refresh in the background.
   {
     matcher: ({ url, request, sameOrigin }) =>
@@ -98,17 +130,15 @@ const runtimeCaching: RuntimeCaching[] = [
   ...ignoreDeploymentParam(defaultCache),
 ];
 
-const PAGE_PREFIXES = ["", ...LOCALE_PREFIXES.map((locale) => `/${locale}`)];
-
-function isDocumentIn(request: Request, prefix: string): boolean {
-  return (
-    request.destination === "document" &&
-    localePrefixOf(new URL(request.url).pathname) === prefix
-  );
+// Serwist's own fallbacks read only the precache; every strategy falls back to a stored page instead.
+for (const rule of runtimeCaching) {
+  if (rule.handler instanceof Strategy) {
+    rule.handler.plugins.push(storedPageFallback(STORED_PAGES_CACHE));
+  }
 }
 
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: PRECACHE_ENTRIES,
   precacheOptions: {
     // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
     ignoreURLParametersMatching: [
@@ -122,30 +152,35 @@ const serwist = new Serwist({
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching,
-  fallbacks: {
-    // First match wins: each stored page takes its own addresses, and the offline page takes the rest.
-    entries: PAGE_PREFIXES.flatMap((prefix) => [
-      ...[...STORED_PAGES, SAVED_PRODUCT_PAGE].map((page) => ({
-        url: `${prefix}${page.path}`,
-        matcher({ request }: { request: Request }) {
-          return (
-            isDocumentIn(request, prefix) &&
-            page.serves.test(pathWithoutLocale(new URL(request.url)))
-          );
-        },
-      })),
-      {
-        url: `${prefix}${OFFLINE_PAGE_PATH}`,
-        matcher({ request }: { request: Request }) {
-          return isDocumentIn(request, prefix);
-        },
-      },
-    ]),
-  },
 });
 
 serwist.addEventListeners();
 
+// Installs only once the pages of the languages this device uses are stored, as the precache did for all five.
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    installLocales(self.clients).then((locales) =>
+      // Strict only when an older worker is there to keep serving its pages.
+      storePages(STORED_PAGES_CACHE, locales, {
+        mustStoreAll: self.registration.active !== null,
+      }),
+    ),
+  );
+});
+
 self.addEventListener("activate", (event) => {
-  event.waitUntil(deleteRetiredMapCaches());
+  event.waitUntil(
+    Promise.all([
+      deleteRetiredMapCaches(),
+      deleteOtherBuildsPages(STORED_PAGES_CACHE),
+    ]),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (!isStorePagesMessage(event.data)) return;
+
+  event.waitUntil(
+    storePagesFor(STORED_PAGES_CACHE, event.data.locale, self.registration),
+  );
 });

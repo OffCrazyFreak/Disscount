@@ -4,11 +4,11 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { isSharedList } from "@/lib/api/shopping-lists/shared-list-polling";
 import type { ShoppingListDto } from "@/lib/api/types";
-import { laneOf } from "@/lib/offline/list-queue/queued-change";
+import { laneOf } from "@/lib/offline/queue/queued-change";
 import {
   getQueuedChanges,
   lastSentToLane,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 
 function laneChanges(lane: string) {
   return getQueuedChanges().filter((entry) => entry.lane === lane);

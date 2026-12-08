@@ -43,8 +43,19 @@
         "itemChanged": "Changed: {name}",
         "itemRemoved": "Removed: {name}",
         "watchSaved": "Watching: {name}",
-        "watchRemoved": "No longer watching: {name}"
-      }
+        "watchRemoved": "No longer watching: {name}",
+        "cardCreated": "New card: {name}",
+        "cardChanged": "Card changed: {name}",
+        "cardDeleted": "Card deleted: {name}",
+        "cardPinned": "Card pinned: {name}",
+        "cardUnpinned": "Card unpinned: {name}",
+        "cardArchived": "Card archived: {name}",
+        "cardUnarchived": "Card restored from archive: {name}",
+        "cardPhotoAdded": "Card photo: {name}",
+        "cardPhotoRemoved": "Card photo removed: {name}"
+      },
+      "cards": "Cards",
+      "unknownCard": "card"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",
