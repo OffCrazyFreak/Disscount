@@ -171,7 +171,9 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   const lock = await tryRunLock(deps.pool);
 
   if (!lock) {
-    log.info("another import or replay is writing prices, skipping this run");
+    log.info(
+      "another import or history load is writing prices, skipping this run",
+    );
     return "busy";
   }
 

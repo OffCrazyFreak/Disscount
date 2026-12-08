@@ -10,7 +10,7 @@ import { log } from "./log.js";
 import { createR2Store } from "./storage/r2.js";
 
 // Adds a backfill's history to this environment, before its own first days: docs/PRICE-WORKER.md, "History from
-// before the first import". Run once per environment, after the first-barcode replay and a day of live history.
+// before the first import". Run once per environment, after a day of live history.
 async function main() {
   const dir = process.argv[2];
   const storage = loadConfig().storage;

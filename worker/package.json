@@ -7,7 +7,6 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "seed:first-barcodes": "node dist/seed-first-barcodes.js",
     "backfill:history": "node dist/backfill-history.js",
     "load:history": "node dist/load-history.js",
     "test": "vitest run",
