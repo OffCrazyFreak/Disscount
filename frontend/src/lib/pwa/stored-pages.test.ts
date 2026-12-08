@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   deleteOtherBuildsPages,
+  installLocales,
   rememberedLocales,
   storePages,
   storePagesFor,
@@ -136,5 +137,36 @@ describe("stored pages", () => {
     await expect(
       storePages("stored-pages-build2", ["hr"], { mustStoreAll: true }),
     ).rejects.toThrow("could not store");
+  });
+
+  it("stores the open pages' language for a device that remembers none yet", async () => {
+    const clients = {
+      matchAll: async () => [{ url: "https://pingai.test/de/watchlist" }],
+    } as unknown as Clients;
+
+    expect(await installLocales(clients)).toEqual(["de"]);
+    expect(await rememberedLocales()).toEqual(["de"]);
+  });
+
+  it("stores Croatian when no page is open and no language is remembered", async () => {
+    const clients = { matchAll: async () => [] } as unknown as Clients;
+
+    expect(await installLocales(clients)).toEqual(["hr"]);
+  });
+
+  it("remembers a language again after one write failed", async () => {
+    const working = globalThis.caches;
+    vi.stubGlobal("caches", {
+      ...working,
+      open: async () => {
+        throw new Error("storage full");
+      },
+    });
+    await expect(storePagesFor(CACHE, "it", idle)).rejects.toThrow();
+
+    vi.stubGlobal("caches", working);
+    await storePagesFor(CACHE, "sl", idle);
+
+    expect(await rememberedLocales()).toEqual(["sl"]);
   });
 });

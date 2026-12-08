@@ -17,9 +17,16 @@ export default function StorePagesForLocale() {
     if (!("serviceWorker" in navigator)) return;
 
     const message: IStorePagesMessage = { type: STORE_PAGES_MESSAGE, locale };
-    void navigator.serviceWorker.ready
-      .then((registration) => registration.active?.postMessage(message))
-      .catch(() => undefined);
+    function reportLocale() {
+      void navigator.serviceWorker.ready
+        .then((registration) => registration.active?.postMessage(message))
+        .catch(() => undefined);
+    }
+
+    reportLocale();
+    // A language first opened offline gets its pages once the internet is back.
+    window.addEventListener("online", reportLocale);
+    return () => window.removeEventListener("online", reportLocale);
   }, [locale]);
 
   return null;

@@ -41,15 +41,40 @@ export async function rememberedLocales(): Promise<AppLocale[]> {
 let remembering: Promise<void> = Promise.resolve();
 
 // One at a time, so two languages reported together are both kept.
-function rememberLocale(locale: AppLocale): Promise<void> {
-  remembering = remembering.then(async () => {
-    const locales = await rememberedLocales();
-    if (locales.includes(locale)) return;
+function rememberLocales(added: AppLocale[]): Promise<void> {
+  const next = remembering
+    .catch(() => undefined)
+    .then(async () => {
+      const locales = await rememberedLocales();
+      const missing = added.filter((locale) => !locales.includes(locale));
+      if (missing.length === 0) return;
 
-    const cache = await caches.open(STORED_PAGE_LOCALES_CACHE);
-    await cache.put(LOCALES_KEY, Response.json([...locales, locale]));
+      const cache = await caches.open(STORED_PAGE_LOCALES_CACHE);
+      await cache.put(LOCALES_KEY, Response.json([...locales, ...missing]));
+    });
+  remembering = next;
+  return next;
+}
+
+/** A device upgrading from the all-language build remembers none, so its open pages (or Croatian) stand in. */
+export async function installLocales(clients: Clients): Promise<AppLocale[]> {
+  const remembered = await rememberedLocales();
+  if (remembered.length > 0) return remembered;
+
+  const windows = await clients.matchAll({
+    type: "window",
+    includeUncontrolled: true,
   });
-  return remembering;
+  const open = windows.map(
+    (client) => splitLocale(new URL(client.url).pathname).locale,
+  );
+  const locales =
+    open.length > 0
+      ? LOCALES.filter((locale) => open.includes(locale))
+      : [DEFAULT_LOCALE];
+
+  await rememberLocales(locales).catch(() => undefined);
+  return locales;
 }
 
 /** Fetches each page fresh; at install a page that fails fails the install, so the previous worker keeps its pages. */
@@ -93,7 +118,7 @@ export async function storePagesFor(
   locale: AppLocale,
   registration: ServiceWorkerRegistration,
 ) {
-  await rememberLocale(locale);
+  await rememberLocales([locale]);
   if (await hasAllPages(cacheName, locale)) return;
 
   await registration.update().catch(() => undefined);

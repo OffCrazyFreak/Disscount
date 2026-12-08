@@ -20,7 +20,7 @@ import {
 import { storedPageUrls, storedPageFor } from "@/lib/pwa/precached-pages";
 import {
   deleteOtherBuildsPages,
-  rememberedLocales,
+  installLocales,
   storePages,
   storePagesFor,
   storedPageFallback,
@@ -159,8 +159,11 @@ serwist.addEventListeners();
 // Installs only once the pages of the languages this device uses are stored, as the precache did for all five.
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    rememberedLocales().then((locales) =>
-      storePages(STORED_PAGES_CACHE, locales, { mustStoreAll: true }),
+    installLocales(self.clients).then((locales) =>
+      // Strict only when an older worker is there to keep serving its pages.
+      storePages(STORED_PAGES_CACHE, locales, {
+        mustStoreAll: self.registration.active !== null,
+      }),
     ),
   );
 });
