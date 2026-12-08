@@ -133,14 +133,17 @@ const STAGE_TARGET = `
   WITH current AS (
     SELECT c.code, p.key FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
     WHERE c.chain_id = $1 AND c.replaced_on IS NULL),
+  listed AS (SELECT DISTINCT code, key FROM stage_product),
+  barcoded AS (SELECT code, bool_or(position(':' IN key) = 0) AS any FROM stage_product GROUP BY code),
   first AS (
     SELECT DISTINCT ON (code) code, key FROM stage_product ORDER BY code, position(':' IN key) > 0, n)
   SELECT f.code,
-         CASE WHEN EXISTS (SELECT 1 FROM stage_product s WHERE s.code = f.code AND s.key = cur.key
-                           AND (position(':' IN s.key) = 0 OR position(':' IN f.key) > 0))
-                OR NOT EXISTS (SELECT 1 FROM stage_product s WHERE s.code = f.code AND position(':' IN s.key) = 0)
+         CASE WHEN NOT b.any OR (l.key IS NOT NULL AND position(':' IN cur.key) = 0)
               THEN coalesce(cur.key, f.key) ELSE f.key END AS key
-  FROM first f LEFT JOIN current cur ON cur.code = f.code`;
+  FROM first f
+  JOIN barcoded b ON b.code = f.code
+  LEFT JOIN current cur ON cur.code = f.code
+  LEFT JOIN listed l ON l.code = f.code AND l.key = cur.key`;
 
 // The file row that describes each code's key, or its first row when the code keeps a key the file no longer lists.
 const STAGE_ROW = `
