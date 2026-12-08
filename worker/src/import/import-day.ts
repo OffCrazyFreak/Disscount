@@ -120,7 +120,7 @@ async function importWithState(
   }
 
   await applyDay(client, duck, input.tmpDir, input.entry, days);
-  // Before the version is marked applied, so a crash in between repeats the day instead of skipping its medians.
+  // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.
   await rememberPeerMedians(duck, input.entry.date);
   await advanceState(duck, input.entry.date, versionId(input.entry));
 }

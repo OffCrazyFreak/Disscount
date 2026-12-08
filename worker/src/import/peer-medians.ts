@@ -67,7 +67,7 @@ export async function rememberPeerMedians(
     `INSERT INTO chain_size SELECT chain_id, ${date}, count(*) FROM day GROUP BY chain_id`,
   );
   await duck.run(`DELETE FROM peer_median
-    WHERE chain_id IN (SELECT chain_id FROM today_median WHERE chain_id NOT IN (SELECT chain_id FROM weak))`);
+    WHERE chain_id IN (SELECT DISTINCT chain_id FROM day WHERE chain_id NOT IN (SELECT chain_id FROM weak))`);
   await duck.run(`INSERT INTO peer_median
     SELECT *, ${date} FROM today_median WHERE chain_id NOT IN (SELECT chain_id FROM weak)`);
   await duck.run("COMMIT");

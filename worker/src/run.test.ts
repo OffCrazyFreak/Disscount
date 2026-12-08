@@ -491,6 +491,29 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await rejects(store, "2026-12-05")).not.toContain(hidden);
   });
 
+  it("keeps the last medians when the disk copy only fell behind Postgres", async () => {
+    const store = createMemoryStore();
+
+    await importDay("2026-12-01", await crossChainArchive(3, ["alpha"]), store);
+
+    const duck = await (
+      await DuckDBInstance.create(join(workDir, "state", "prices.duckdb"))
+    ).connect();
+
+    await duck.run("UPDATE meta SET applied = 'behind'");
+    duck.closeSync();
+
+    await importDay(
+      "2026-12-02",
+      await crossChainArchive(3, ["alpha", "gamma"]),
+      store,
+    );
+
+    expect(await rejects(store, "2026-12-02")).toContain(
+      "delta delta1 X1 median_ratio 30 125",
+    );
+  });
+
   it("judges against a half-empty chain's last medians", async () => {
     const store = createMemoryStore();
 
