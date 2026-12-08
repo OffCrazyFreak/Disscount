@@ -64,7 +64,7 @@ export async function rememberPeerMedians(
     `DELETE FROM chain_size WHERE data_date = ${date} OR data_date < ${date} - 30`,
   );
   await duck.run(
-    `INSERT INTO chain_size SELECT chain_id, ${date}, count(*) FROM day GROUP BY chain_id`,
+    `INSERT INTO chain_size SELECT chain_id, ${date}, count(*), count(DISTINCT store) FROM day GROUP BY chain_id`,
   );
   await duck.run(`DELETE FROM peer_median
     WHERE chain_id IN (SELECT DISTINCT chain_id FROM day WHERE chain_id NOT IN (SELECT chain_id FROM weak))`);

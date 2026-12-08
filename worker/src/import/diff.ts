@@ -6,9 +6,12 @@ import { quote } from "./sql.js";
 // A store price missing this long from a chain's file that is otherwise present counts as delisted.
 const DELIST_AFTER_DAYS = 7;
 
+const USUAL_DAYS = 7;
+
 // Compares the day's rows with the last known ones. A chain absent from the archive is not in `day`, so its prices
-// stay. A chain whose file has under half of its previous rows or under 60% of its stores is partial: nothing of it
-// is delisted that day. A suspect price is hidden: Postgres loses the row until a plausible price returns.
+// stay. A chain whose file has under half of its usual rows or under 60% of its usual stores is partial: nothing of it
+// is delisted that day. Usual is the median of its last 7 days, so a run of bad days is caught (owner, 2026-12-08:
+// "Usual size"); a chain with no such days is held against its previous file. A suspect price is hidden.
 export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
   const date = `DATE ${quote(dataDate)}`;
 
@@ -17,9 +20,15 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
     previous AS (
       SELECT s.chain_id, count(*) AS n, count(DISTINCT s.store) AS stores
       FROM state s JOIN last_day l USING (chain_id, last_seen) GROUP BY s.chain_id),
+    usual AS (
+      SELECT chain_id, median(rows) AS n, median(stores) AS stores FROM chain_size
+      WHERE data_date < ${date} AND data_date >= ${date} - ${USUAL_DAYS} GROUP BY chain_id),
+    baseline AS (
+      SELECT p.chain_id, coalesce(u.n, p.n) AS n, coalesce(u.stores, p.stores) AS stores
+      FROM previous p LEFT JOIN usual u USING (chain_id)),
     current AS (SELECT chain_id, count(*) AS n, count(DISTINCT store) AS stores FROM day GROUP BY chain_id)
-    SELECT chain_id FROM current JOIN previous USING (chain_id)
-    WHERE current.n * 2 < previous.n OR current.stores * 10 < previous.stores * 6`);
+    SELECT chain_id FROM current JOIN baseline USING (chain_id)
+    WHERE current.n * 2 < baseline.n OR current.stores * 10 < baseline.stores * 6`);
   await duck.run(`CREATE OR REPLACE TABLE changes AS
     WITH today AS (SELECT DISTINCT chain_id FROM day),
     known AS (SELECT DISTINCT chain_id FROM state),
