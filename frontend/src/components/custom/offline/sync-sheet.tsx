@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
 import QueuedChangeRow from "@/components/custom/offline/queued-change-row";
 import RefusedPhotoRow from "@/components/custom/offline/refused-photo-row";
+import { refreshRefusedPhotos } from "@/lib/offline/card-photos/card-photo-outbox";
 import { useRefusedPhotos } from "@/lib/offline/card-photos/use-refused-photos";
 import { useQueuedChanges } from "@/lib/offline/queue/use-queued-changes";
 import {
@@ -29,6 +30,11 @@ export default function SyncSheet() {
   );
   const refusedPhotos = useRefusedPhotos();
   const hasRefused = refused.length > 0 || refusedPhotos.length > 0;
+
+  // Another tab may have refused a photo since the last replay here.
+  useEffect(() => {
+    if (isSheetOpen) void refreshRefusedPhotos().catch(() => undefined);
+  }, [isSheetOpen]);
 
   // Once the last refused change is discarded, nothing here needs the user any more.
   useEffect(() => {

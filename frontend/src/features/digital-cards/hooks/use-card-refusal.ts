@@ -12,9 +12,7 @@ export function useCardRefusal(cardId: string) {
   const hasRefusedPhoto = useRefusedPhotos().some(
     (photo) => photo.cardId === cardId,
   );
+  const isRefusedDelete = useHasRefusedDelete(cardId);
 
-  return {
-    isRefused: hasRefusedChange || hasRefusedPhoto,
-    isRefusedDelete: useHasRefusedDelete(cardId),
-  };
+  return { isRefused: hasRefusedChange || hasRefusedPhoto, isRefusedDelete };
 }

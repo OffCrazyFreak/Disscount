@@ -40,7 +40,10 @@ function replayQueuedWrites(
   queryClient: QueryClient,
   tCards: PhotoToastTranslator,
 ) {
-  void sendQueuedChanges()
+  // A move of older card writes that failed at start is tried again before each send.
+  void migrateCardMutations(queryClient)
+    .catch(() => undefined)
+    .then(sendQueuedChanges)
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
     .then(refreshRefusedPhotos)
     .catch(() => undefined);

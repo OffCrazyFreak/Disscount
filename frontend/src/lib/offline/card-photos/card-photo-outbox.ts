@@ -422,9 +422,10 @@ export async function refreshRefusedPhotos() {
 
   const identity = getCacheIdentity();
   const prefix = `${identity}:`;
-  const own = (await keys<string>(outboxStore()).catch(() => [])).filter(
-    (key) => String(key).startsWith(prefix),
-  );
+  // A read that fails keeps what is shown, rather than hiding refused photos.
+  const stored = await keys<string>(outboxStore()).catch(() => undefined);
+  if (!stored) return;
+  const own = stored.filter((key) => String(key).startsWith(prefix));
   const refused: IRefusedPhoto[] = [];
   for (const key of own) {
     const entry = await get<IOutboxEntry>(key, outboxStore()).catch(
