@@ -75,6 +75,7 @@ export default function DetailPopoverButton({
           id={id}
           aria-label={name}
           onPointerDown={(event) => (pointerType.current = event.pointerType)}
+          onPointerCancel={() => (pointerType.current = null)}
           onPointerEnter={(event) => hover(event, true)}
           onPointerLeave={(event) => hover(event, false)}
           onFocus={focus}
