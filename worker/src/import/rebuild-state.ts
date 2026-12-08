@@ -7,6 +7,7 @@ import { copyQueryOut } from "../db/copy.js";
 import { latestImportedVersion } from "../ledger.js";
 import { log } from "../log.js";
 
+import { rebuildChainPrices } from "./chain-prices.js";
 import { readCsv } from "./sql.js";
 import { appliedVersion } from "./state.js";
 
@@ -24,12 +25,20 @@ export async function ensureStateMatches(
   client: pg.PoolClient,
   duck: DuckDBConnection,
   tmpDir: string,
+  historyOnly = false,
 ) {
   const latest = await latestImportedVersion(client);
   const applied = await appliedVersion(duck);
 
   if (latest === applied) {
     return;
+  }
+
+  // The backfill keeps no current prices to rebuild from.
+  if (historyOnly) {
+    throw new Error(
+      `the backfill's disk copy (${applied}) no longer matches its database (${latest}); start again from empty ones`,
+    );
   }
 
   log.warn("rebuilding the price state from Postgres", { latest, applied });
@@ -51,6 +60,7 @@ export async function ensureStateMatches(
            NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false,
            price_cents::INTEGER, special_cents::INTEGER, data_date::DATE
     FROM ${readCsv(path)}`);
+  await rebuildChainPrices(client, duck, tmpDir);
   await duck.run("DELETE FROM meta");
 
   if (latest) {

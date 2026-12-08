@@ -19,6 +19,7 @@ export interface IImportDependencies {
   now: () => Date;
   fetchArchiveList: () => Promise<ArchiveVersion[]>;
   downloadArchive?: typeof downloadArchive;
+  historyOnly?: boolean;
 }
 
 // The download URL names a day, not a version, so a republish of the same size would pass the size check.

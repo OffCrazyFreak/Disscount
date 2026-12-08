@@ -1,0 +1,141 @@
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type pg from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { fixtureArchive } from "../../test/archive.js";
+import { createMemoryStore } from "../../test/memory-store.js";
+import { startPricesDatabase } from "../../test/postgres.js";
+import { archiveVersion, runDeps } from "../../test/run-deps.js";
+import { runOnce } from "../run.js";
+
+import { loadBackfill } from "./load.js";
+import { uploadBackfill } from "./upload.js";
+
+let container: StartedPostgreSqlContainer;
+let pool: pg.Pool;
+let dir: string;
+
+beforeAll(async () => {
+  ({ container, pool } = await startPricesDatabase());
+  dir = await mkdtemp(join(tmpdir(), "worker-backfill-"));
+}, 120_000);
+
+afterAll(async () => {
+  await pool?.end();
+  await container?.stop();
+}, 60_000);
+
+async function history() {
+  const result = await pool.query<{ row: string }>(`
+    SELECT concat_ws(' ', to_char(h.data_date, 'MM-DD'), c.code, coalesce(h.avg_cents::text, '-'), h.stores) AS row
+    FROM prices.chain_price_history h JOIN prices.chain_product c ON c.id = h.chain_product_id ORDER BY 1`);
+
+  return result.rows.map(({ row }) => row);
+}
+
+async function writeBackfill() {
+  await mkdir(join(dir, "history"), { recursive: true });
+  await writeFile(
+    join(dir, "history", "chain-price-history.csv"),
+    "chain,code,data_date,avg_cents,min_cents,max_cents,stores\n" +
+      "alpha,P1,2026-11-20,140,140,140,1\nalpha,P1,2026-11-25,,,,0\n" +
+      "alpha,P1,2026-12-01,999,999,999,1\nalpha,GONE,2026-11-20,50,50,50,1\n",
+  );
+  await writeFile(
+    join(dir, "history", "chain-day.csv"),
+    "chain,data_date,archive_updated,price_rows,stores,partial\n" +
+      "alpha,2026-11-20,2026-11-20T10:07:00Z,10,2,false\nalpha,2026-11-25,2026-11-25T10:07:00Z,3,1,true\n" +
+      "alpha,2026-12-01,2026-12-01T10:07:00Z,10,2,true\n",
+  );
+
+  for (const day of ["2026-11-20", "2026-12-01"]) {
+    await mkdir(join(dir, "r2", "changes", "v1", day), { recursive: true });
+    await writeFile(join(dir, "r2", "changes", "v1", day, "a.parquet"), "x");
+  }
+}
+
+describe("loading a history backfill", { timeout: 60_000 }, () => {
+  it("adds the rows before the first live day once, and the day files before the first import", async () => {
+    await writeBackfill();
+
+    const client = await pool.connect();
+
+    try {
+      await expect(loadBackfill(client, join(dir, "history"))).rejects.toThrow(
+        "no history of its own yet",
+      );
+    } finally {
+      client.release();
+    }
+
+    await runOnce(
+      runDeps({
+        pool,
+        workDir: await mkdtemp(join(tmpdir(), "worker-backfill-work-")),
+        today: "2026-12-01",
+        archives: [archiveVersion("2026-12-01")],
+        zip: await fixtureArchive("day1"),
+      }),
+    );
+
+    const late = join(dir, "late");
+
+    await mkdir(late, { recursive: true });
+    await writeFile(
+      join(late, "chain-price-history.csv"),
+      "chain,code,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,2026-12-01,140,140,140,1\n",
+    );
+    await writeFile(
+      join(late, "chain-day.csv"),
+      "chain,data_date,archive_updated,price_rows,stores,partial\nalpha,2026-12-01,2026-12-01T10:07:00Z,10,2,false\n",
+    );
+
+    const loader = await pool.connect();
+
+    try {
+      await expect(loadBackfill(loader, late)).rejects.toThrow("no day before");
+      expect(await loadBackfill(loader, join(dir, "history"))).toEqual({
+        before: "2026-12-01",
+        history: 2,
+        unknownCodes: 1,
+        ended: 0,
+        days: 2,
+      });
+      await expect(loadBackfill(loader, join(dir, "history"))).rejects.toThrow(
+        "already loaded",
+      );
+    } finally {
+      loader.release();
+    }
+
+    expect(await history()).toEqual([
+      "11-20 P1 140 1",
+      "11-25 P1 - 0",
+      "12-01 P1 125 3",
+      "12-01 P2 99 1",
+    ]);
+
+    const partial = await pool.query(
+      "SELECT to_char(data_date, 'MM-DD') AS day, partial FROM prices.chain_day ORDER BY 1",
+    );
+    expect(partial.rows.map((row) => `${row.day} ${row.partial}`)).toEqual([
+      "11-20 false",
+      "11-25 true",
+      "12-01 false",
+      "12-01 true",
+    ]);
+
+    const store = createMemoryStore();
+    expect(await uploadBackfill(store, join(dir, "r2"), "2026-12-01")).toEqual({
+      files: 1,
+      bytes: 1,
+    });
+    expect([...store.sizes.keys()]).toEqual([
+      "changes/v1/2026-11-20/a.parquet",
+    ]);
+  });
+});

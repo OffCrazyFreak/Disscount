@@ -6,12 +6,18 @@ import type pg from "pg";
 import { copyFileIn } from "../db/copy.js";
 import type { ILedgerEntry } from "../ledger.js";
 
+import {
+  CHAIN_PRICE_COLUMNS,
+  exportChainPrices,
+  writeChainPrices,
+} from "./chain-prices.js";
 import { quote } from "./sql.js";
 
 export interface IChainDay {
   chainId: number;
   rows: number;
   stores: number;
+  partial: boolean;
 }
 
 const STAGE_COLUMNS = [
@@ -78,11 +84,19 @@ async function writeLedger(
 ) {
   for (const chain of chains) {
     await client.query(
-      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial)
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (chain_id, data_date) DO UPDATE
-         SET archive_updated = EXCLUDED.archive_updated, price_rows = EXCLUDED.price_rows, stores = EXCLUDED.stores`,
-      [chain.chainId, entry.date, entry.updated, chain.rows, chain.stores],
+         SET archive_updated = EXCLUDED.archive_updated, price_rows = EXCLUDED.price_rows, stores = EXCLUDED.stores,
+             partial = EXCLUDED.partial`,
+      [
+        chain.chainId,
+        entry.date,
+        entry.updated,
+        chain.rows,
+        chain.stores,
+        chain.partial,
+      ],
     );
   }
 
@@ -100,27 +114,59 @@ async function writeLedger(
   );
 }
 
-// The whole day in one transaction, so readers see either the old day or the new one, never half of it.
+async function writeCurrentDay(
+  client: pg.PoolClient,
+  path: string,
+  dataDate: string,
+) {
+  await client.query(
+    `CREATE TEMP TABLE stage_change (cp integer, store integer, price integer, special integer, available boolean,
+     kind text, old_price integer, old_special integer, chain_known boolean) ON COMMIT DROP`,
+  );
+  await copyFileIn(client, "stage_change", STAGE_COLUMNS, path);
+  await writePrices(client, dataDate);
+  await writeChangeLog(client, dataDate);
+}
+
+async function writeHistory(
+  client: pg.PoolClient,
+  path: string,
+  dataDate: string,
+) {
+  await client.query(
+    `CREATE TEMP TABLE stage_chain_price (cp integer, avg integer, min integer, max integer, stores integer)
+     ON COMMIT DROP`,
+  );
+  await copyFileIn(client, "stage_chain_price", CHAIN_PRICE_COLUMNS, path);
+  await writeChainPrices(client, dataDate);
+}
+
+// The whole day in one transaction, so readers see either the old day or the new one, never half of it. The
+// history backfill keeps only the history and the ledger: current prices and the change log are the live import's.
 export async function applyDay(
   client: pg.PoolClient,
   duck: DuckDBConnection,
   tmpDir: string,
   entry: ILedgerEntry,
   chains: IChainDay[],
+  historyOnly = false,
 ) {
-  const path = join(tmpDir, "changes.csv");
+  const changesPath = join(tmpDir, "changes.csv");
+  const historyPath = join(tmpDir, "chain-prices.csv");
 
-  await exportChanges(duck, path);
+  if (!historyOnly) {
+    await exportChanges(duck, changesPath);
+  }
+
+  await exportChainPrices(duck, historyPath);
   await client.query("BEGIN");
 
   try {
-    await client.query(
-      `CREATE TEMP TABLE stage_change (cp integer, store integer, price integer, special integer, available boolean,
-       kind text, old_price integer, old_special integer, chain_known boolean) ON COMMIT DROP`,
-    );
-    await copyFileIn(client, "stage_change", STAGE_COLUMNS, path);
-    await writePrices(client, entry.date);
-    await writeChangeLog(client, entry.date);
+    if (!historyOnly) {
+      await writeCurrentDay(client, changesPath, entry.date);
+    }
+
+    await writeHistory(client, historyPath, entry.date);
     await writeLedger(client, entry, chains);
     await client.query("COMMIT");
   } catch (error) {

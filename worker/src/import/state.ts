@@ -54,6 +54,8 @@ export async function openState(workDir: string) {
   try {
     await duck.run("CREATE TABLE IF NOT EXISTS meta (applied VARCHAR)");
     await dropOutdatedState(duck);
+    // A day that failed after preparing the next copy left it behind; it is rebuilt from the current one.
+    await duck.run("DROP TABLE IF EXISTS state_next");
     await duck.run(
       `CREATE TABLE IF NOT EXISTS state (${PRICE_COLUMNS}, shown_price INTEGER, shown_special INTEGER, last_seen DATE)`,
     );
@@ -62,6 +64,9 @@ export async function openState(workDir: string) {
     );
     await duck.run(
       "CREATE TABLE IF NOT EXISTS chain_size (chain_id SMALLINT, data_date DATE, rows BIGINT)",
+    );
+    await duck.run(
+      "CREATE TABLE IF NOT EXISTS chain_price_last (chain_id SMALLINT, cp INTEGER, avg INTEGER, min INTEGER, max INTEGER, stores INTEGER)",
     );
     await duck.run(`CREATE OR REPLACE TABLE day (${PRICE_COLUMNS})`);
     await duck.run(
