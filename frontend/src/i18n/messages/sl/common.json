@@ -43,8 +43,17 @@
         "itemChanged": "Spremenjeno: {name}",
         "itemRemoved": "Odstranjeno: {name}",
         "watchSaved": "Spremljanje: {name}",
-        "watchRemoved": "Ne spremljaš več: {name}"
-      }
+        "watchRemoved": "Ne spremljaš več: {name}",
+        "cardCreated": "Nova kartica: {name}",
+        "cardChanged": "Spremenjena kartica: {name}",
+        "cardDeleted": "Izbrisana kartica: {name}",
+        "cardPinned": "Pripeta kartica: {name}",
+        "cardUnpinned": "Kartica ni več pripeta: {name}",
+        "cardArchived": "Arhivirana kartica: {name}",
+        "cardUnarchived": "Vrnjena iz arhiva: {name}"
+      },
+      "cards": "Kartice",
+      "unknownCard": "kartica"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Imaš # neshranjeno spremembo} two {Imaš # neshranjeni spremembi} few {Imaš # neshranjene spremembe} other {Imaš # neshranjenih sprememb}}",

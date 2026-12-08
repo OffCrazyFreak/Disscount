@@ -26,30 +26,37 @@ export async function getDigitalCardsConfig(): Promise<DigitalCardsConfig> {
 export async function saveDigitalCard(
   id: string,
   data: DigitalCardRequest,
+  signal?: AbortSignal,
 ): Promise<DigitalCardDto> {
   const response = await apiClient.put<unknown>(
     `${CARDS_PATH}/${id}`,
     digitalCardRequestSchema.parse(data),
+    { signal },
   );
   return digitalCardDtoSchema.parse(response.data);
 }
 
-export async function deleteDigitalCard(id: string): Promise<void> {
-  await apiClient.delete(`${CARDS_PATH}/${id}`);
+export async function deleteDigitalCard(
+  id: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.delete(`${CARDS_PATH}/${id}`, { signal });
 }
 
 export async function setDigitalCardPinned(
   id: string,
   pinned: boolean,
+  signal?: AbortSignal,
 ): Promise<void> {
-  await apiClient.put(`${CARDS_PATH}/${id}/pin`, { pinned });
+  await apiClient.put(`${CARDS_PATH}/${id}/pin`, { pinned }, { signal });
 }
 
 export async function setDigitalCardArchived(
   id: string,
   archived: boolean,
+  signal?: AbortSignal,
 ): Promise<void> {
-  await apiClient.put(`${CARDS_PATH}/${id}/archive`, { archived });
+  await apiClient.put(`${CARDS_PATH}/${id}/archive`, { archived }, { signal });
 }
 
 /** `keepalive` outlives a backgrounded tab; axios cannot set it and a beacon lacks the proxy's headers. */

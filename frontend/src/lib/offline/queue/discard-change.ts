@@ -1,7 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
 
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import type { ShoppingListDto, ShoppingListItemDto } from "@/lib/api/types";
+import type {
+  DigitalCardDto,
+  ShoppingListDto,
+  ShoppingListItemDto,
+} from "@/lib/api/types";
 import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
   areaOf,
@@ -66,6 +72,17 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
     queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
       SHOPPING_LIST_QUERY_KEYS.myItems,
       (items) => items?.filter((item) => item.shoppingListId !== change.listId),
+    );
+    return;
+  }
+
+  if (change.kind === "cardPut") {
+    queryClient.setQueryData<DigitalCardDto[] | undefined>(
+      DIGITAL_CARD_QUERY_KEYS.me,
+      (cards) => cards?.filter((card) => card.id !== change.cardId),
+    );
+    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+      () => undefined,
     );
     return;
   }

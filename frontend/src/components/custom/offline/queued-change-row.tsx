@@ -15,8 +15,11 @@ import { areaOf, type IQueuedChange } from "@/lib/offline/queue/queued-change";
 function unknownNameKey(action: QueuedChangeAction) {
   if (action.startsWith("list")) return "unknownList";
   if (action.startsWith("item")) return "unknownItem";
+  if (action.startsWith("card")) return "unknownCard";
   return "unknownProduct";
 }
+
+const PLACE_KEYS = { watchlist: "watchlist", cards: "cards" } as const;
 
 interface IQueuedChangeRowProps {
   entry: IQueuedChange;
@@ -31,7 +34,8 @@ export default function QueuedChangeRow({ entry }: IQueuedChangeRowProps) {
     queryClient,
     entry.change,
   );
-  const place = areaOf(entry.change) === "lists" ? listTitle : t("watchlist");
+  const area = areaOf(entry.change);
+  const place = area === "lists" ? listTitle : t(PLACE_KEYS[area]);
 
   async function discard() {
     setIsDiscarding(true);

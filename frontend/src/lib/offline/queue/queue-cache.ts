@@ -1,14 +1,17 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
+  DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
 import {
+  applyToCards,
   applyToItems,
   applyToList,
   applyToLists,
@@ -57,6 +60,10 @@ export function withQueuedWatchlist(
   );
 }
 
+export function withQueuedCards(cards: DigitalCardDto[]) {
+  return layered().reduce(applyToCards, cards);
+}
+
 function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
   const { change } = entry;
   if (!("listId" in change)) return;
@@ -96,6 +103,22 @@ function applyToWatchlistCaches(
   }
 }
 
+// A first card needs no fetched list, unlike a list item: the wallet is the card list.
+function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
+  if (areaOf(entry.change) !== "cards") return;
+
+  queryClient.setQueryData<DigitalCardDto[] | undefined>(
+    DIGITAL_CARD_QUERY_KEYS.me,
+    (cards) => applyToCards(cards ?? [], entry),
+  );
+}
+
+function applyToCaches(queryClient: QueryClient, entry: IQueuedChange) {
+  applyToListCaches(queryClient, entry);
+  applyToWatchlistCaches(queryClient, entry);
+  applyToCardCaches(queryClient, entry);
+}
+
 /** The optimistic edit; a later fetch layers the same change again, which changes nothing. */
 export async function applyChangeToCache(
   queryClient: QueryClient,
@@ -110,8 +133,7 @@ export async function applyChangeToCache(
   // A sign-out while waiting purged this account's cache; its change must not reach the next one's.
   if (getCacheIdentity() !== identity) return;
 
-  applyToListCaches(queryClient, entry);
-  applyToWatchlistCaches(queryClient, entry);
+  applyToCaches(queryClient, entry);
 }
 
 /** A refused edit or delete may still sit in the saved snapshot, applied before the server refused it. */
@@ -130,8 +152,7 @@ function refetchRefusedEdits(queryClient: QueryClient) {
 export async function layerQueueOnCache(queryClient: QueryClient) {
   await queueReady();
   for (const entry of layered()) {
-    applyToListCaches(queryClient, entry);
-    applyToWatchlistCaches(queryClient, entry);
+    applyToCaches(queryClient, entry);
   }
   refetchRefusedEdits(queryClient);
 }

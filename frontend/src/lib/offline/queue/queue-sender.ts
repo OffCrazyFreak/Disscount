@@ -3,6 +3,8 @@ import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
+import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
 import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
   areaOf,
@@ -89,6 +91,15 @@ async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
+  afterCardSent(entry, run.identity);
+}
+
+function afterCardSent({ change }: IQueuedChange, identity: string) {
+  // A saved card is worth keeping, so ask the browser not to evict the app's storage.
+  if (change.kind === "cardPut") requestPersistentStorage();
+  if (change.kind === "cardDelete") {
+    void deleteForCard(identity, change.cardId).catch(() => undefined);
+  }
 }
 
 interface ISendResult {

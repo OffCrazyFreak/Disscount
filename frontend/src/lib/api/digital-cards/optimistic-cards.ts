@@ -72,9 +72,8 @@ function cardFromRequest(
   id: string,
   data: DigitalCardRequest,
   existing: DigitalCardDto | undefined,
+  now: string,
 ): DigitalCardDto {
-  const now = zonelessNow();
-
   return {
     pinnedAt: null,
     lastUsedAt: null,
@@ -100,13 +99,15 @@ function cardFromRequest(
   };
 }
 
+/** `now` is fixed by the caller, so layering the same queued save twice gives the same card. */
 export function upsertCard(
   cards: DigitalCardDto[],
   id: string,
   data: DigitalCardRequest,
+  now: string = zonelessNow(),
 ): DigitalCardDto[] {
   const existing = cards.find((card) => card.id === id);
-  const next = cardFromRequest(id, data, existing);
+  const next = cardFromRequest(id, data, existing, now);
 
   return existing
     ? cards.map((card) => (card.id === id ? next : card))

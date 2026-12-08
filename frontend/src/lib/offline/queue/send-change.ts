@@ -9,11 +9,19 @@ import {
   putWatchlistItem,
   removeFromWatchlist,
 } from "@/lib/api/watchlist/queries";
+import {
+  deleteDigitalCard,
+  saveDigitalCard,
+  setDigitalCardArchived,
+  setDigitalCardPinned,
+} from "@/lib/api/digital-cards/queries";
+import { isLimitReached } from "@/lib/limits/limit-reached";
 import { ZodError } from "zod";
 
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
 import {
+  areaOf,
   isDelete,
   type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
@@ -72,6 +80,18 @@ async function send(change: OfflineChange): Promise<string | undefined> {
     case "watchDelete":
       await removeFromWatchlist(change.watchId, signal);
       return;
+    case "cardPut":
+      await saveDigitalCard(change.cardId, change.data, signal);
+      return;
+    case "cardDelete":
+      await deleteDigitalCard(change.cardId, signal);
+      return;
+    case "cardPin":
+      await setDigitalCardPinned(change.cardId, change.pinned, signal);
+      return;
+    case "cardArchive":
+      await setDigitalCardArchived(change.cardId, change.archived, signal);
+      return;
   }
 }
 
@@ -87,6 +107,10 @@ export function classifyFailure(
   // A delete whose row is already gone, or whose list went first, reached the state the user asked for.
   if (status === 404 && isDelete(change)) return { kind: "sent" };
   if (status === 401) return { kind: "signedOut" };
+  // A card conflict other than the card limit means an earlier send of this same write already landed.
+  if (status === 409 && areaOf(change) === "cards" && !isLimitReached(error)) {
+    return { kind: "sent" };
+  }
   if (status !== undefined && REFUSED_STATUSES.has(status)) {
     return { kind: "refused", error };
   }

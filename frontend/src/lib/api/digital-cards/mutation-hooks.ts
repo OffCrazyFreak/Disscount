@@ -84,7 +84,7 @@ export function useDeleteDigitalCard() {
     mutationKey: OFFLINE_MUTATION_KEYS.digitalCardDelete,
     scope: DIGITAL_CARD_MUTATION_SCOPE,
     ...CARD_WRITE_RETRY,
-    mutationFn: deleteDigitalCard,
+    mutationFn: (id) => deleteDigitalCard(id),
     onMutate: (id) =>
       patchCards(queryClient, id, (cards) => cards.filter((c) => c.id !== id)),
     onError: (error, _id, rollback) => {
