@@ -430,7 +430,7 @@ Read from `frontend/package.json`.
 | `@serwist/cli`                            | `^9.6.0` (dev)      | builds `public/sw.js` after `next build`                                                      |
 | `serwist`                                 | `^9.6.0` (dev)      | the service-worker toolkit (Workbox successor): strategies, plugins, precaching               |
 | `@tanstack/react-query`                   | `^5.108.4`          | data fetching + cache (the offline read/write engine)                                         |
-| `@tanstack/react-query-persist-client`    | `^5.101.1` (pinned) | persist/restore the query cache                                                               |
+| `@tanstack/react-query-persist-client`    | `^5.108.4` (pinned) | persist/restore the query cache                                                               |
 | `@tanstack/query-async-storage-persister` | `^5.108.4` (pinned) | async persister used with IndexedDB                                                           |
 | `idb-keyval`                              | `^6.2.5`            | tiny IndexedDB key-value wrapper backing the persister                                        |
 | `sharp`                                   | `^0.35.6`           | image generation for icons and splash screens; also encodes the product share card at runtime |
