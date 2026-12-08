@@ -11,13 +11,11 @@ import ItemName from "@/features/shopping-lists/detail/components/items/item/ite
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
 import { useHasRefusedChange } from "@/lib/offline/queue/use-queued-changes";
 import RenamePlainItemButton from "@/features/shopping-lists/detail/components/items/plain-item/rename-plain-item-button";
-import PlainItemStoreSelect from "@/features/shopping-lists/detail/components/items/plain-item/plain-item-store-select";
+import ItemStoreCell from "@/features/shopping-lists/detail/components/items/item/item-store-cell";
 import ItemPhoto from "@/features/shopping-lists/detail/components/items/item/item-photo";
 import type { IShoppingListItemUpdate } from "@/features/shopping-lists/detail/typings/shopping-list-item-types";
-import ItemStoreSelect from "@/features/shopping-lists/detail/components/items/item/item-store-select";
 import type { ItemPriceState } from "@/features/shopping-lists/detail/utils/item-price-state";
 import { useStoreSelectFocusHandoff } from "@/features/shopping-lists/detail/hooks/use-store-select-focus-handoff";
-import { STORE_SELECT_ITEM_ATTRIBUTE } from "@/features/shopping-lists/detail/utils/stores/store-select-focus";
 
 interface IShoppingListItemProps {
   item: ShoppingListItemDto;
@@ -102,30 +100,16 @@ export default function ShoppingListItem({
               />
             </div>
 
-            {/* A plain item has no prices, so its select offers every chain without suggesting one. */}
-            {item.ean ? (
-              <div
-                {...{ [STORE_SELECT_ITEM_ATTRIBUTE]: item.id }}
-                className="contents"
-              >
-                <ItemStoreSelect
-                  item={item}
-                  onUpdate={onUpdate}
-                  priceState={priceState}
-                  cheapestStore={cheapestStore}
-                  averagePrice={averagePrice}
-                  storePrices={storePrices}
-                  canCheck={canCheck}
-                  unavailableSelectRef={rememberFocusOnUnmount}
-                />
-              </div>
-            ) : (
-              <PlainItemStoreSelect
-                item={item}
-                onUpdate={onUpdate}
-                canCheck={canCheck}
-              />
-            )}
+            <ItemStoreCell
+              item={item}
+              onUpdate={onUpdate}
+              priceState={priceState}
+              cheapestStore={cheapestStore}
+              averagePrice={averagePrice}
+              storePrices={storePrices}
+              canCheck={canCheck}
+              unavailableSelectRef={rememberFocusOnUnmount}
+            />
           </div>
 
           {canEditItems && (
