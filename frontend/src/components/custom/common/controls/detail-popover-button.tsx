@@ -43,8 +43,18 @@ export default function DetailPopoverButton({
   }
 
   function focus(event: FocusEvent<HTMLButtonElement>) {
-    // A tap also focuses the button; only keyboard focus should open it here.
-    if (event.currentTarget.matches(":focus-visible")) setIsOpen(true);
+    // Only keyboard focus opens it; a pointer press rules focus-visible out, since engines (jsdom 31) disagree on taps.
+    if (
+      pointerType.current === null &&
+      event.currentTarget.matches(":focus-visible")
+    ) {
+      setIsOpen(true);
+    }
+  }
+
+  function blur() {
+    pointerType.current = null;
+    setIsOpen(false);
   }
 
   function click(event: MouseEvent) {
@@ -66,7 +76,7 @@ export default function DetailPopoverButton({
           onPointerEnter={(event) => hover(event, true)}
           onPointerLeave={(event) => hover(event, false)}
           onFocus={focus}
-          onBlur={() => setIsOpen(false)}
+          onBlur={blur}
           onClick={click}
           className="relative z-10 inline-flex cursor-pointer rounded-full after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
