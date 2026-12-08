@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import {
   useHasRefusedChange,
+  useHasRefusedDelete,
   useListHasRefusedChange,
 } from "@/lib/offline/queue/use-queued-changes";
 
@@ -66,5 +67,22 @@ describe("row chips", () => {
     expect(
       renderHook(() => useListHasRefusedChange(LIST_ID)).result.current,
     ).toBe(true);
+  });
+});
+
+describe("faded rows", () => {
+  it("fade only for a refused delete, not for a refused edit", () => {
+    const refusedDelete: IQueuedChange = {
+      ...itemTick(REFUSED_ITEM, "failed"),
+      change: { kind: "cardDelete", cardId: REFUSED_ITEM },
+    };
+    queue.entries = [itemTick(WAITING_ITEM, "failed"), refusedDelete];
+
+    expect(
+      renderHook(() => useHasRefusedDelete(REFUSED_ITEM)).result.current,
+    ).toBe(true);
+    expect(
+      renderHook(() => useHasRefusedDelete(WAITING_ITEM)).result.current,
+    ).toBe(false);
   });
 });
