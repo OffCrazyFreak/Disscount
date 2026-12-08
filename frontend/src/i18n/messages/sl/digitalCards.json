@@ -83,25 +83,82 @@
     "unknown": "Samo številka ali besedilo"
   },
   "colors": {
-    "graphite": { "name": "Grafit", "hue": "siva" },
-    "cherryBlossom": { "name": "Češnjev cvet", "hue": "roza" },
-    "flamingo": { "name": "Flamingo", "hue": "svetlordeča" },
-    "mango": { "name": "Mango", "hue": "oranžna" },
-    "avocado": { "name": "Avokado", "hue": "rumenozelena" },
-    "peacock": { "name": "Pav", "hue": "svetlomodra" },
-    "lavender": { "name": "Sivka", "hue": "modrovijolična" },
-    "radicchio": { "name": "Radič", "hue": "temnoroza" },
-    "tomato": { "name": "Paradižnik", "hue": "rdeča" },
-    "tangerine": { "name": "Mandarina", "hue": "rdečeoranžna" },
-    "banana": { "name": "Banana", "hue": "rumena" },
-    "pistachio": { "name": "Pistacija", "hue": "svetlozelena" },
-    "basil": { "name": "Bazilika", "hue": "temnozelena" },
-    "sage": { "name": "Žajbelj", "hue": "zelena" },
-    "eucalyptus": { "name": "Evkaliptus", "hue": "turkizna" },
-    "blueberry": { "name": "Borovnica", "hue": "temnomodra" },
-    "wisteria": { "name": "Glicinija", "hue": "svetlovijolična" },
-    "amethyst": { "name": "Ametist", "hue": "vijolična" },
-    "grape": { "name": "Grozdje", "hue": "temnovijolična" }
+    "graphite": {
+      "name": "Grafit",
+      "hue": "siva"
+    },
+    "cherryBlossom": {
+      "name": "Češnjev cvet",
+      "hue": "roza"
+    },
+    "flamingo": {
+      "name": "Flamingo",
+      "hue": "svetlordeča"
+    },
+    "mango": {
+      "name": "Mango",
+      "hue": "oranžna"
+    },
+    "avocado": {
+      "name": "Avokado",
+      "hue": "rumenozelena"
+    },
+    "peacock": {
+      "name": "Pav",
+      "hue": "svetlomodra"
+    },
+    "lavender": {
+      "name": "Sivka",
+      "hue": "modrovijolična"
+    },
+    "radicchio": {
+      "name": "Radič",
+      "hue": "temnoroza"
+    },
+    "tomato": {
+      "name": "Paradižnik",
+      "hue": "rdeča"
+    },
+    "tangerine": {
+      "name": "Mandarina",
+      "hue": "rdečeoranžna"
+    },
+    "banana": {
+      "name": "Banana",
+      "hue": "rumena"
+    },
+    "pistachio": {
+      "name": "Pistacija",
+      "hue": "svetlozelena"
+    },
+    "basil": {
+      "name": "Bazilika",
+      "hue": "temnozelena"
+    },
+    "sage": {
+      "name": "Žajbelj",
+      "hue": "zelena"
+    },
+    "eucalyptus": {
+      "name": "Evkaliptus",
+      "hue": "turkizna"
+    },
+    "blueberry": {
+      "name": "Borovnica",
+      "hue": "temnomodra"
+    },
+    "wisteria": {
+      "name": "Glicinija",
+      "hue": "svetlovijolična"
+    },
+    "amethyst": {
+      "name": "Ametist",
+      "hue": "vijolična"
+    },
+    "grape": {
+      "name": "Grozdje",
+      "hue": "temnovijolična"
+    }
   },
   "photos": {
     "legend": "Slike",
@@ -265,8 +322,6 @@
     }
   },
   "offline": {
-    "cardSaveFailed": "Kartice ni bilo mogoče shraniti. Poskusi znova.",
-    "cardDeleteFailed": "Kartice ni bilo mogoče izbrisati. Poskusi znova.",
     "photoDeleteFailed": "Slike ni bilo mogoče izbrisati. Poskusi znova.",
     "photoSendFailed": "Slika kartice ni shranjena. Dodaj jo znova."
   },

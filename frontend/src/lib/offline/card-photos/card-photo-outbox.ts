@@ -20,7 +20,6 @@ import {
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
 import { getQueuedChanges } from "@/lib/offline/queue/queue-state";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
 import { isQueuedWriteExpired } from "@/lib/offline/writes/queued-write-expiry";
 import {
   photoSlotKey,
@@ -235,36 +234,19 @@ export type PhotoToastTranslator = (
 ) => string;
 
 /** A replay before the card's save lands would answer 404 and drop them; a refused save holds them till discarded. */
-function hasPendingCardSave(queryClient: QueryClient, cardId: string) {
-  const queued = getQueuedChanges().some(
+function hasPendingCardSave(cardId: string) {
+  return getQueuedChanges().some(
     ({ change }) => change.kind === "cardPut" && change.cardId === cardId,
   );
-  return queued || hasPausedCardMutation(queryClient, cardId);
 }
 
-function hasPausedCardMutation(queryClient: QueryClient, cardId: string) {
-  return queryClient
-    .getMutationCache()
-    .findAll({ mutationKey: OFFLINE_MUTATION_KEYS.digitalCardSave })
-    .some(
-      (mutation) =>
-        mutation.state.status === "pending" &&
-        (mutation.state.variables as { id?: string } | undefined)?.id ===
-          cardId,
-    );
-}
-
-async function readReplayable(
-  queryClient: QueryClient,
-  key: string,
-  identity: string,
-) {
+async function readReplayable(key: string, identity: string) {
   const entry = await get<IOutboxEntry>(key, outboxStore());
   if (!entry || entry.identity !== identity) return undefined;
   // Its open form sends or discards it once the save answers; a refused save's photo must not slip out first.
   if (entry.submitId && liveSubmits.has(entry.submitId)) return undefined;
 
-  return hasPendingCardSave(queryClient, entry.cardId) ? undefined : entry;
+  return hasPendingCardSave(entry.cardId) ? undefined : entry;
 }
 
 function announceDropped(
@@ -294,7 +276,7 @@ async function replayOnce(queryClient: QueryClient, t: PhotoToastTranslator) {
     // The account or listing may have changed, so re-read rather than send a dequeued entry.
     if (getCacheIdentity() !== identity) return;
 
-    const entry = await readReplayable(queryClient, key, identity);
+    const entry = await readReplayable(key, identity);
     if (!entry) continue;
 
     const { outcome, error } = await sendQueuedCardPhoto(

@@ -2,6 +2,7 @@ import { QueryClient, onlineManager } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { myDigitalCardsQueryOptions } from "@/lib/api/digital-cards/hooks";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import type { DigitalCardDto, DigitalCardRequest } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -251,6 +252,23 @@ describe("card changes in the offline queue", () => {
       kind: "refused",
       error: { response: { status: 400 } },
     });
+  });
+
+  it("keeps a card still waiting on the card list a refetch brings", async () => {
+    const queryClient = newClient();
+    await cardChanges(queryClient).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    answer = () => HttpResponse.json([]);
+
+    const cards = await queryClient.fetchQuery({
+      ...myDigitalCardsQueryOptions(),
+      networkMode: "always",
+    });
+
+    expect(cards.map((card) => card.id)).toEqual([CARD_ID]);
   });
 
   it("does not bring back a card deleted elsewhere when an edit of it is layered", async () => {

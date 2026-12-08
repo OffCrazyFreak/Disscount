@@ -17,10 +17,7 @@ import {
   getSyncUi,
   subscribeSyncUi,
 } from "@/lib/offline/sync/sync-ui-store";
-import {
-  countUnsentChanges,
-  whenCardWritesLand,
-} from "@/lib/offline/sync/unsent-changes";
+import { countUnsentChanges } from "@/lib/offline/sync/unsent-changes";
 
 /** Asks before a sign-out would delete changes this device has not sent yet. */
 export default function SignOutUnsentDialog() {
@@ -53,18 +50,13 @@ export default function SignOutUnsentDialog() {
     const asked = pendingSignOut;
     setBusy("sync");
     try {
-      await Promise.all([
-        sendQueuedChanges(),
-        // Photos after their card saves, or an upload for a card the server has not seen is dropped.
-        queryClient
-          .resumePausedMutations()
-          .then(() => whenCardWritesLand(queryClient))
-          .then(() => replayCardPhotoOutbox(queryClient, tCards))
-          // The recount below decides; a photo store that fails must not leave the dialog stuck.
-          .catch(() => undefined),
-      ]);
+      // Photos after their card saves, or an upload for a card the server has not seen is dropped.
+      await sendQueuedChanges()
+        .then(() => replayCardPhotoOutbox(queryClient, tCards))
+        // The recount below decides; a photo store that fails must not leave the dialog stuck.
+        .catch(() => undefined);
       // Refused changes cannot be saved, so they too wait for the person to choose discarding.
-      if ((await countUnsentChanges(queryClient)) > 0) {
+      if ((await countUnsentChanges()) > 0) {
         setIsStillUnsent(true);
         return;
       }

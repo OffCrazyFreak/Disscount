@@ -3,9 +3,14 @@ import { AxiosError, type AxiosResponse } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
+import type { DigitalCardRequest } from "@/lib/api/types";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 const db = new Map<string, unknown>();
+const queued = vi.hoisted((): IQueuedChange[] => []);
+vi.mock("@/lib/offline/queue/queue-state", () => ({
+  getQueuedChanges: () => queued,
+}));
 const upload = vi.fn();
 const setCache = vi.fn();
 
@@ -241,19 +246,26 @@ describe("replayCardPhotoOutbox", () => {
   it("leaves a photo for a card whose save is still on its way", async () => {
     // The replay skips a browser without IndexedDB, and idb-keyval is mocked here.
     vi.stubGlobal("indexedDB", {});
-    const queryClient = new QueryClient();
-    const saving = queryClient.getMutationCache().build(queryClient, {
-      mutationKey: OFFLINE_MUTATION_KEYS.digitalCardSave,
-      mutationFn: () => new Promise(() => undefined),
+    queued.push({
+      id: "save",
+      identity: "user",
+      lane: "cards",
+      order: "1",
+      queuedAt: Date.now(),
+      status: "pending",
+      change: {
+        kind: "cardPut",
+        cardId: "card",
+        data: {} as DigitalCardRequest,
+      },
     });
-    void saving.execute({ id: "card", data: {} });
-    await vi.waitFor(() => expect(saving.state.status).toBe("pending"));
 
     await enqueueCardPhoto("card", "front", photo("a"));
-    await replayCardPhotoOutbox(queryClient, (key) => key);
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
 
     expect(upload).not.toHaveBeenCalled();
     expect(db.has("user:card:front")).toBe(true);
+    queued.length = 0;
   });
 
   it("leaves a photo whose form is still open, even once its save was refused", async () => {

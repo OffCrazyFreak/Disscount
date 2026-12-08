@@ -83,25 +83,82 @@
     "unknown": "Solo numero/testo"
   },
   "colors": {
-    "graphite": { "name": "Grafite", "hue": "grigio" },
-    "cherryBlossom": { "name": "Fiore di ciliegio", "hue": "rosa" },
-    "flamingo": { "name": "Fenicottero", "hue": "rosso chiaro" },
-    "mango": { "name": "Mango", "hue": "arancione" },
-    "avocado": { "name": "Avocado", "hue": "giallo verde" },
-    "peacock": { "name": "Pavone", "hue": "azzurro" },
-    "lavender": { "name": "Lavanda", "hue": "blu violaceo" },
-    "radicchio": { "name": "Radicchio", "hue": "rosa scuro" },
-    "tomato": { "name": "Pomodoro", "hue": "rosso" },
-    "tangerine": { "name": "Mandarino", "hue": "rosso arancio" },
-    "banana": { "name": "Banana", "hue": "giallo" },
-    "pistachio": { "name": "Pistacchio", "hue": "verde chiaro" },
-    "basil": { "name": "Basilico", "hue": "verde scuro" },
-    "sage": { "name": "Salvia", "hue": "verde" },
-    "eucalyptus": { "name": "Eucalipto", "hue": "turchese" },
-    "blueberry": { "name": "Mirtillo", "hue": "blu scuro" },
-    "wisteria": { "name": "Glicine", "hue": "viola chiaro" },
-    "amethyst": { "name": "Ametista", "hue": "viola" },
-    "grape": { "name": "Uva", "hue": "viola scuro" }
+    "graphite": {
+      "name": "Grafite",
+      "hue": "grigio"
+    },
+    "cherryBlossom": {
+      "name": "Fiore di ciliegio",
+      "hue": "rosa"
+    },
+    "flamingo": {
+      "name": "Fenicottero",
+      "hue": "rosso chiaro"
+    },
+    "mango": {
+      "name": "Mango",
+      "hue": "arancione"
+    },
+    "avocado": {
+      "name": "Avocado",
+      "hue": "giallo verde"
+    },
+    "peacock": {
+      "name": "Pavone",
+      "hue": "azzurro"
+    },
+    "lavender": {
+      "name": "Lavanda",
+      "hue": "blu violaceo"
+    },
+    "radicchio": {
+      "name": "Radicchio",
+      "hue": "rosa scuro"
+    },
+    "tomato": {
+      "name": "Pomodoro",
+      "hue": "rosso"
+    },
+    "tangerine": {
+      "name": "Mandarino",
+      "hue": "rosso arancio"
+    },
+    "banana": {
+      "name": "Banana",
+      "hue": "giallo"
+    },
+    "pistachio": {
+      "name": "Pistacchio",
+      "hue": "verde chiaro"
+    },
+    "basil": {
+      "name": "Basilico",
+      "hue": "verde scuro"
+    },
+    "sage": {
+      "name": "Salvia",
+      "hue": "verde"
+    },
+    "eucalyptus": {
+      "name": "Eucalipto",
+      "hue": "turchese"
+    },
+    "blueberry": {
+      "name": "Mirtillo",
+      "hue": "blu scuro"
+    },
+    "wisteria": {
+      "name": "Glicine",
+      "hue": "viola chiaro"
+    },
+    "amethyst": {
+      "name": "Ametista",
+      "hue": "viola"
+    },
+    "grape": {
+      "name": "Uva",
+      "hue": "viola scuro"
+    }
   },
   "photos": {
     "legend": "Immagini",
@@ -265,8 +322,6 @@
     }
   },
   "offline": {
-    "cardSaveFailed": "Carta non salvata. Riprova.",
-    "cardDeleteFailed": "Carta non eliminata. Riprova.",
     "photoDeleteFailed": "Immagine non eliminata. Riprova.",
     "photoSendFailed": "L'immagine della carta non è stata salvata. Aggiungila di nuovo."
   },

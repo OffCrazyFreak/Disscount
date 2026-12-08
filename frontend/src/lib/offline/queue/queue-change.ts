@@ -46,6 +46,7 @@ function nextOrder(clock: number) {
 export async function queueChange(
   queryClient: QueryClient,
   change: OfflineChange,
+  { queuedAt = Date.now() }: { queuedAt?: number } = {},
 ): Promise<IQueuedChange> {
   // Captured before any await: the change belongs to the account that made it.
   const identity = getCacheIdentity();
@@ -55,13 +56,12 @@ export async function queueChange(
     throw new Error("The account changed before the change was stored");
   }
 
-  const now = Date.now();
   const entry: IQueuedChange = {
     id: crypto.randomUUID(),
     identity,
     lane: laneOf(change),
-    order: nextOrder(now),
-    queuedAt: now,
+    order: nextOrder(Date.now()),
+    queuedAt,
     status: "pending",
     change,
   };

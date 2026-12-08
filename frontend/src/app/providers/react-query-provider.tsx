@@ -18,15 +18,13 @@ import {
   replayCardPhotoOutbox,
   type PhotoToastTranslator,
 } from "@/lib/offline/card-photos/card-photo-outbox";
-import type { CardToastTranslator } from "@/lib/offline/writes/card-write-failed";
-import { dropExpiredWrites } from "@/lib/offline/writes/drop-expired-writes";
-import { registerOfflineMutationDefaults } from "@/lib/offline/writes/offline-mutations";
 import {
   bindListQueue,
   sendQueuedChanges,
 } from "@/lib/offline/queue/queue-sender";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
+import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
@@ -38,10 +36,9 @@ import {
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
-  tCards: CardToastTranslator & PhotoToastTranslator,
+  tCards: PhotoToastTranslator,
 ) {
-  dropExpiredWrites(queryClient, tCards);
-  void Promise.all([queryClient.resumePausedMutations(), sendQueuedChanges()])
+  void sendQueuedChanges()
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
     .catch(() => undefined);
 }
@@ -66,17 +63,15 @@ export default function ReactQueryProviderWrapper({
     // Cards and the snapshot stay however long the app runs without visiting the wallet, restored ones too.
     client.setQueryDefaults(DIGITAL_CARD_QUERY_KEYS.all, { gcTime: Infinity });
 
-    registerOfflineMutationDefaults(client, tCards);
     bindListQueue(client, t);
 
     return client;
   });
 
-  // A language switch keeps this provider mounted, so re-register the defaults to give replay toasts the new language.
+  // A language switch keeps this provider mounted, so rebind the queue to give its toasts the new language.
   useEffect(() => {
-    registerOfflineMutationDefaults(queryClient, tCards);
     bindListQueue(queryClient, t);
-  }, [queryClient, t, tCards]);
+  }, [queryClient, t]);
 
   useEffect(() => {
     // Blocked storage just leaves the old keys where they are.
@@ -117,8 +112,11 @@ export default function ReactQueryProviderWrapper({
       client={queryClient}
       persistOptions={persistOptions}
       onSuccess={() => {
-        void layerQueueOnCache(queryClient);
-        replayQueuedWrites(queryClient, tCards);
+        // Waiting card writes saved by an older version join the queue before it is layered and sent.
+        void migrateCardMutations(queryClient)
+          .catch(() => undefined)
+          .then(() => layerQueueOnCache(queryClient))
+          .then(() => replayQueuedWrites(queryClient, tCards));
         // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
         return seedGuestLists(queryClient);
       }}
