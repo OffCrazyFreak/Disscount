@@ -2,24 +2,24 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
-import { applyChangeToCache } from "@/lib/offline/list-queue/queue-cache";
+import { applyChangeToCache } from "@/lib/offline/queue/queue-cache";
 import {
   laneOf,
   type IQueuedChange,
-  type ListChange,
-} from "@/lib/offline/list-queue/queued-change";
-import { sendQueuedChanges } from "@/lib/offline/list-queue/queue-sender";
+  type OfflineChange,
+} from "@/lib/offline/queue/queued-change";
+import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
 import {
   addToQueueState,
   getQueuedChanges,
   queueReady,
   removeFromQueueState,
   wasDiscarded,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import {
   deleteQueuedChange,
   writeQueuedChange,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 
 let lastMillis = 0;
 let sameMillis = 0;
@@ -39,13 +39,19 @@ function nextOrder(clock: number) {
   const now = Math.max(clock, lastMillis);
   sameMillis = now === lastMillis ? sameMillis + 1 : 0;
   lastMillis = now;
-  return `${String(now).padStart(15, "0")}:${String(sameMillis).padStart(6, "0")}`;
+  return orderAt(now, sameMillis);
+}
+
+/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
+export function orderAt(millis: number, counter: number) {
+  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
 }
 
 /** Shown at once and on disk before this resolves, so a reload or a closed app keeps it. */
 export async function queueChange(
   queryClient: QueryClient,
-  change: ListChange,
+  change: OfflineChange,
+  { queuedAt = Date.now(), order }: { queuedAt?: number; order?: string } = {},
 ): Promise<IQueuedChange> {
   // Captured before any await: the change belongs to the account that made it.
   const identity = getCacheIdentity();
@@ -55,13 +61,12 @@ export async function queueChange(
     throw new Error("The account changed before the change was stored");
   }
 
-  const now = Date.now();
   const entry: IQueuedChange = {
     id: crypto.randomUUID(),
     identity,
     lane: laneOf(change),
-    order: nextOrder(now),
-    queuedAt: now,
+    order: order ?? nextOrder(Date.now()),
+    queuedAt,
     status: "pending",
     change,
   };

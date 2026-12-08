@@ -218,7 +218,7 @@ Three browser layers and one server layer keep product data fast and available. 
 What that means offline:
 
 - A product, its store prices and its history days that were seen before load from IndexedDB with no network. A product never seen has nothing to show offline.
-- Watchlist add and remove and adding to a shopping list go through the durable list queue (`lib/offline/list-queue/`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)): they show at once and are sent on reconnect. Adding a product already on the list raises its amount.
+- Watchlist add and remove and adding to a shopping list go through the durable list queue (`lib/offline/queue/`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)): they show at once and are sent on reconnect. Adding a product already on the list raises its amount.
 - Photo uploads, reports and admin actions are not queued and fail offline.
 
 **Query keys are a contract.** `CIJENE_QUERY_KEYS` (`lib/cijene-api/keys.ts`) are stored as they are in every user's IndexedDB, so renaming one strands every offline copy. `canonicalizeStorePricesParams` sorts and dedupes the CSV parameters, so the same set of products and chains always lands on one entry, whatever order a caller used.

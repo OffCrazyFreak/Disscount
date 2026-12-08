@@ -192,7 +192,7 @@ A plain item has no prices to choose between, so its row offers every chain the 
 
 ## 7. Optimistic updates and the offline queue
 
-"Optimistic" means the screen changes before the server answers. "The offline queue" is the durable queue in `lib/offline/list-queue/`: every change is stored in its own IndexedDB database the moment it is made and sent in order when the connection allows. The general machinery is in [PWA.md §5](PWA.md#5-offline-reads-caching-and-persistence); this section is what shopping lists add to it.
+"Optimistic" means the screen changes before the server answers. "The offline queue" is the durable queue in `lib/offline/queue/`: every change is stored in its own IndexedDB database the moment it is made and sent in order when the connection allows. The general machinery is in [PWA.md §5](PWA.md#5-offline-reads-caching-and-persistence); this section is what shopping lists add to it.
 
 ### Reads
 
@@ -208,7 +208,7 @@ The query roots `shoppingLists` and `shoppingListItems` (`lib/api/shopping-lists
 
 ### Writes
 
-Every list and item change goes through the durable queue in `lib/offline/list-queue/` ([PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), online too. The screens call `useListChanges()` from `lib/api/shopping-lists/hooks.ts`; each call applies the change to the cache, stores it on the device and resolves, then the queue sends it:
+Every list and item change goes through the durable queue in `lib/offline/queue/` ([PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), online too. The screens call `useListChanges()` from `lib/api/shopping-lists/hooks.ts`; each call applies the change to the cache, stores it on the device and resolves, then the queue sends it:
 
 | Change              | Sent as                                      | Note                                                                                    |
 | ------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -348,7 +348,7 @@ Frontend paths are under `frontend/src/`. `shopping-lists/` means `features/shop
 | `shoppinglist/ShoppingListMapper.java`           | The one place lists and items become DTOs, with the owner only redaction          |
 | `shoppinglist/item/ShoppingListItemMatcher.java` | The merge rule                                                                    |
 | `lib/api/shopping-lists/hooks.ts`                | React Query hooks; attaches the mutation keys and the optimism                    |
-| `lib/offline/list-queue/`                        | The durable queue for list, item and watch changes                                |
+| `lib/offline/queue/`                             | The durable queue for list, item and watch changes                                |
 | `constants/shopping-list.ts`                     | `MAX_SHOPPING_LIST_ITEM_AMOUNT` (999), `MAX_SHOPPING_LIST_ITEM_NAME_LENGTH` (255) |
 | `lib/api/shopping-lists/item-merge.ts`           | The device's copy of the merge rule, applied before a queued add                  |
 | `shopping-lists/utils/shopping-list-access.ts`   | Client mirror of `ListAccess`                                                     |

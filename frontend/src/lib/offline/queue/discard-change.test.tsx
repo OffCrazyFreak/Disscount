@@ -6,21 +6,21 @@ import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WatchType, type ShoppingListDto } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
-import { discardQueuedChange } from "@/lib/offline/list-queue/discard-change";
-import { listChanges } from "@/lib/offline/list-queue/list-changes";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   bindListQueue,
   sendQueuedChanges,
-} from "@/lib/offline/list-queue/queue-sender";
+} from "@/lib/offline/queue/queue-sender";
 import {
   deleteQueueExceptFor,
   readQueuedChanges,
-} from "@/lib/offline/list-queue/queue-store";
+} from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
   resetQueueStateForTests,
-} from "@/lib/offline/list-queue/queue-state";
+} from "@/lib/offline/queue/queue-state";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project, like the queue's own test.
@@ -95,7 +95,7 @@ describe("discarding a queued change", () => {
   it("drops a list made offline with the items added to it, and never sends them", async () => {
     const queryClient = newClient();
     const changes = listChanges(queryClient);
-    const listId = await changes.createList({ title: "Vikend" });
+    const { listId } = await changes.createList({ title: "Vikend" });
     await changes.addItem(listId, {
       name: "Kruh",
       amount: 2,
@@ -120,7 +120,7 @@ describe("discarding a queued change", () => {
   it("takes an added item off the list with the later tick, and keeps other changes", async () => {
     const queryClient = newClient();
     const changes = listChanges(queryClient);
-    const listId = await changes.createList({ title: "Vikend" });
+    const { listId } = await changes.createList({ title: "Vikend" });
     const { itemId } = await changes.addItem(listId, {
       name: "Kruh",
       amount: 1,

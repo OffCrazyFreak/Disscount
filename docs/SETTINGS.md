@@ -102,7 +102,7 @@ Favourite stores (`/api/favorite-stores`) are a different thing, set on the map,
 | `places` | Pinned places changed                | `PUT /api/pinned-places/bulk`                      |
 
 1. The modal closes at once (optimistic close). With nothing dirty, that is the whole save.
-2. Offline, a toast warns first. None of these mutations is on the offline mutation allowlist (`lib/offline/writes/offline-mutation-keys.ts`), so they are not queued for replay; what the user sees after that was not checked in a browser (unverified).
+2. Offline, a toast warns first. None of these changes goes through the offline queue (`lib/offline/queue`), so they are not queued for replay; what the user sees after that was not checked in a browser (unverified).
 3. The jobs run in parallel with `Promise.allSettled`, so one failure does not undo the others.
 4. **All succeed:** the draft is cleared, the form takes the saved values as its new baseline, and a toast confirms.
 5. **Some fail:** `settings-save-recovery.ts` re-baselines only the sections that saved, reopens the modal on the first failed tab, and puts the server's problem response on the form (field errors where it has them, otherwise a per-job message).

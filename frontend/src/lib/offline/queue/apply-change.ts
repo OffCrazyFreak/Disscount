@@ -1,10 +1,15 @@
+import {
+  updateCard,
+  upsertCard,
+} from "@/lib/api/digital-cards/optimistic-cards";
 import type {
+  DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
   ShoppingListItemRequest,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { IQueuedChange } from "@/lib/offline/list-queue/queued-change";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 // Pure and repeatable: the same change applied twice gives the same data, so the queue can be layered on any fetch.
 
@@ -170,4 +175,37 @@ export function applyToWatchlist(
       updatedAt: null,
     },
   ];
+}
+
+/** Zone-less like the server's card dates, so parseServerDate reads it back. */
+function cardStamp(entry: IQueuedChange) {
+  return stamp(entry).replace("Z", "");
+}
+
+export function applyToCards(
+  cards: DigitalCardDto[],
+  entry: IQueuedChange,
+): DigitalCardDto[] {
+  const { change } = entry;
+
+  switch (change.kind) {
+    case "cardPut":
+      // An edit of a card this device no longer has would bring back one deleted elsewhere.
+      if (!change.isNew && !cards.some((card) => card.id === change.cardId)) {
+        return cards;
+      }
+      return upsertCard(cards, change.cardId, change.data, cardStamp(entry));
+    case "cardDelete":
+      return cards.filter((card) => card.id !== change.cardId);
+    case "cardPin":
+      return updateCard(cards, change.cardId, {
+        pinnedAt: change.pinned ? cardStamp(entry) : null,
+      });
+    case "cardArchive":
+      return updateCard(cards, change.cardId, {
+        archivedAt: change.archived ? cardStamp(entry) : null,
+      });
+    default:
+      return cards;
+  }
 }

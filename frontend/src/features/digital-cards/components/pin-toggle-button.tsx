@@ -27,7 +27,7 @@ export default function PinToggleButton({
   pinned,
 }: IPinToggleButtonProps) {
   const t = useTranslations("digitalCards");
-  const pinMutation = digitalCardService.usePinDigitalCard();
+  const changes = digitalCardService.useCardChanges();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   // Pinning remounts the tile in the other grid, so this fresh mount must pick focus back up.
@@ -46,7 +46,7 @@ export default function PinToggleButton({
         event.stopPropagation();
         requestPinFocus(cardId);
         announceCard(t(pinAnnouncementKey(!pinned)));
-        pinMutation.mutate({ id: cardId, pinned: !pinned });
+        void changes.pinCard(cardId, !pinned);
       }}
       className={cn(
         "absolute right-2 top-2 z-10 grid size-[26px] place-items-center rounded-full bg-[var(--ink)] text-[var(--opp)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--opp)_18%,transparent),0_1px_1px_rgb(0_0_0/0.16)] transition-opacity",

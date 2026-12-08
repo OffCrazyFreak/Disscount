@@ -1,4 +1,5 @@
 import type {
+  DigitalCardRequest,
   ShoppingListItemPatchRequest,
   ShoppingListItemRequest,
   ShoppingListRequest,
@@ -6,7 +7,7 @@ import type {
 } from "@/lib/api/types";
 
 /** Each is safe to send twice, because the server keeps the id the device made. */
-export type ListChange =
+export type OfflineChange =
   | {
       kind: "listPut";
       listId: string;
@@ -29,7 +30,18 @@ export type ListChange =
     }
   | { kind: "itemDelete"; listId: string; itemId: string }
   | { kind: "watchPut"; watchId: string; data: WatchlistItemRequest }
-  | { kind: "watchDelete"; watchId: string };
+  | { kind: "watchDelete"; watchId: string }
+  | {
+      kind: "cardPut";
+      cardId: string;
+      data: DigitalCardRequest;
+      isNew?: boolean;
+      /** Ties the photos picked in the same form to this save. */
+      submitId?: string;
+    }
+  | { kind: "cardDelete"; cardId: string }
+  | { kind: "cardPin"; cardId: string; pinned: boolean }
+  | { kind: "cardArchive"; cardId: string; archived: boolean };
 
 export type QueuedChangeStatus = "pending" | "failed";
 
@@ -43,17 +55,28 @@ export interface IQueuedChange {
   order: string;
   queuedAt: number;
   status: QueuedChangeStatus;
-  change: ListChange;
+  change: OfflineChange;
 }
 
-export const WATCHLIST_LANE = "watchlist";
+const WATCHLIST_LANE = "watchlist";
+// One lane for every card, since a pin or archive must follow the save that creates the card.
+const CARDS_LANE = "cards";
 
-export function laneOf(change: ListChange): string {
-  return "listId" in change ? `list:${change.listId}` : WATCHLIST_LANE;
+export type ChangeArea = "lists" | "watchlist" | "cards";
+
+/** Which screens and caches a change belongs to. */
+export function areaOf(change: OfflineChange): ChangeArea {
+  if ("listId" in change) return "lists";
+  return "cardId" in change ? "cards" : "watchlist";
+}
+
+export function laneOf(change: OfflineChange): string {
+  if ("listId" in change) return `list:${change.listId}`;
+  return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
 /** The list, item or watch whose row shows this change's chip. */
-export function subjectOf(change: ListChange): string {
+export function subjectOf(change: OfflineChange): string {
   switch (change.kind) {
     case "listPut":
     case "listDelete":
@@ -65,22 +88,29 @@ export function subjectOf(change: ListChange): string {
     case "watchPut":
     case "watchDelete":
       return change.watchId;
+    case "cardPut":
+    case "cardDelete":
+    case "cardPin":
+    case "cardArchive":
+      return change.cardId;
   }
 }
 
 /** A watch PUT counts, as it cannot tell a new watch from a new threshold; a refused threshold stays shown. */
-export function isCreate(change: ListChange) {
+export function isCreate(change: OfflineChange) {
   return (
     (change.kind === "listPut" && change.isNew === true) ||
     change.kind === "itemPut" ||
-    change.kind === "watchPut"
+    change.kind === "watchPut" ||
+    (change.kind === "cardPut" && change.isNew === true)
   );
 }
 
-export function isDelete(change: ListChange) {
+export function isDelete(change: OfflineChange) {
   return (
     change.kind === "listDelete" ||
     change.kind === "itemDelete" ||
-    change.kind === "watchDelete"
+    change.kind === "watchDelete" ||
+    change.kind === "cardDelete"
   );
 }

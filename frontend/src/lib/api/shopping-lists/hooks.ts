@@ -24,14 +24,14 @@ import {
   rememberGuestList,
 } from "@/lib/offline/guest-lists/guest-list-store";
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
-import { listChanges } from "@/lib/offline/list-queue/list-changes";
+import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   withQueuedItems,
   withQueuedList,
   withQueuedLists,
-} from "@/lib/offline/list-queue/queue-cache";
-import { queueReady } from "@/lib/offline/list-queue/queue-state";
-import { useListHasPendingChanges } from "@/lib/offline/list-queue/use-queued-changes";
+} from "@/lib/offline/queue/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
+import { useListHasPendingChanges } from "@/lib/offline/queue/use-queued-changes";
 
 /** Creates, edits and deletes lists and items through the offline queue; each call resolves once stored. */
 export function useListChanges() {

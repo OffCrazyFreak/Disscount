@@ -10,7 +10,7 @@ import en from "@/i18n/messages/en";
 import hr from "@/i18n/messages/hr";
 import it from "@/i18n/messages/it";
 import sl from "@/i18n/messages/sl";
-import { bindListQueue } from "@/lib/offline/list-queue/queue-sender";
+import { bindListQueue } from "@/lib/offline/queue/queue-sender";
 
 const CATALOGS: Record<AppLocale, typeof hr> = { hr, en, it, sl, de };
 

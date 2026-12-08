@@ -265,8 +265,6 @@
     }
   },
   "offline": {
-    "cardSaveFailed": "Couldn't save the card. Try again.",
-    "cardDeleteFailed": "Couldn't delete the card. Try again.",
     "photoDeleteFailed": "Couldn't delete the photo. Try again.",
     "photoSendFailed": "The card photo wasn't saved. Add it again."
   },

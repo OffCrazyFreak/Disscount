@@ -35,8 +35,8 @@ afterEach(async () => {
   // Imported late so a test's idb-keyval mock still reaches the store; one test's queue must not reach the next.
   const [{ resetQueueStoreForTests }, { resetQueueStateForTests }] =
     await Promise.all([
-      import("@/lib/offline/list-queue/queue-store"),
-      import("@/lib/offline/list-queue/queue-state"),
+      import("@/lib/offline/queue/queue-store"),
+      import("@/lib/offline/queue/queue-state"),
     ]);
   resetQueueStoreForTests();
   resetQueueStateForTests();

@@ -12,7 +12,7 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
-vi.mock("@/lib/offline/list-queue/list-changes", () => ({
+vi.mock("@/lib/offline/queue/list-changes", () => ({
   listChanges: () => ({ deleteList }),
 }));
 

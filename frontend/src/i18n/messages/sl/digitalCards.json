@@ -265,8 +265,6 @@
     }
   },
   "offline": {
-    "cardSaveFailed": "Kartice ni bilo mogoče shraniti. Poskusi znova.",
-    "cardDeleteFailed": "Kartice ni bilo mogoče izbrisati. Poskusi znova.",
     "photoDeleteFailed": "Slike ni bilo mogoče izbrisati. Poskusi znova.",
     "photoSendFailed": "Slika kartice ni shranjena. Dodaj jo znova."
   },

@@ -35,16 +35,14 @@ export default function CardViewActions({
 }: ICardViewActionsProps) {
   const t = useTranslations("digitalCards");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { mutate: pin } = digitalCardService.usePinDigitalCard();
-  const { mutate: archive } = digitalCardService.useArchiveDigitalCard();
-  const { mutate: remove } = digitalCardService.useDeleteDigitalCard();
+  const changes = digitalCardService.useCardChanges();
 
   const pinned = !!card.pinnedAt;
   const archived = !!card.archivedAt;
 
   function handleDelete() {
-    // Optimistic: the card leaves the list at once and comes back if the server refuses.
-    remove(card.id);
+    // The card leaves the list at once; a refusal brings it back faded, with the red chip.
+    void changes.deleteCard(card.id);
     setConfirmingDelete(false);
     onDeleted();
   }
@@ -70,7 +68,7 @@ export default function CardViewActions({
         iconPlacement="left"
         onClick={() => {
           announceCard(t(pinAnnouncementKey(!pinned)));
-          pin({ id: card.id, pinned: !pinned });
+          void changes.pinCard(card.id, !pinned);
         }}
       >
         {t(pinned ? "view.actions.unpin" : "view.actions.pin")}
@@ -83,7 +81,7 @@ export default function CardViewActions({
         iconPlacement="left"
         onClick={() => {
           announceCard(t(archiveAnnouncementKey(!archived)));
-          archive({ id: card.id, archived: !archived });
+          void changes.archiveCard(card.id, !archived);
         }}
       >
         {t(archived ? "view.actions.unarchive" : "view.actions.archive")}

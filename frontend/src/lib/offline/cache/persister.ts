@@ -27,9 +27,9 @@ import {
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
 import {
-  isOfflineMutationKey,
+  isLegacyCardWrite,
   shouldPersistMutation,
-} from "@/lib/offline/writes/offline-mutation-keys";
+} from "@/lib/offline/queue/migrate-card-mutations";
 
 const IDB_CACHE_KEY = "pingai-react-query-cache";
 
@@ -113,7 +113,7 @@ function withoutRetiredListWrites(client: PersistedClient): PersistedClient {
   if (client.buster !== LIST_QUEUE_BUSTER) return client;
 
   const mutations = client.clientState.mutations.filter((mutation) =>
-    isOfflineMutationKey(mutation.mutationKey),
+    isLegacyCardWrite(mutation.mutationKey),
   );
   const queries = client.clientState.queries.filter(
     (query) => !RETIRED_WRITE_ROOTS.has(String(query.queryKey[0])),
@@ -255,7 +255,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
       (defaultShouldDehydrateQuery(query) || keepsLastGoodCopy(query)) &&
       !isGuestList(query) &&
       shouldPersistQuery(query.queryKey),
-    // Only allowlisted writes persist, so only they replay on reconnect.
+    // Changes wait in the offline queue; only card writes from an older version stay until they move there.
     shouldDehydrateMutation: shouldPersistMutation,
   },
 };
