@@ -18,6 +18,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixtureArchive } from "../test/archive.js";
 import { createMemoryStore } from "../test/memory-store.js";
 import { startPricesDatabase } from "../test/postgres.js";
+import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
 import { waitForRunLock } from "./db/run-lock.js";
@@ -43,14 +44,7 @@ beforeEach(async () => {
   );
 });
 
-function version(date: string, hour = "11:07"): ArchiveVersion {
-  return {
-    date,
-    url: `https://example.test/${date}.zip`,
-    size: 1,
-    updated: `${date}T${hour}:00+01:00`,
-  };
-}
+const version = archiveVersion;
 
 function deps(
   today: string,
@@ -58,17 +52,7 @@ function deps(
   zip: string,
   store = createMemoryStore(),
 ): IRunDependencies {
-  return {
-    store,
-    pool,
-    workDir,
-    now: () => new Date(`${today}T10:30:00Z`),
-    fetchArchiveList: async () => archives,
-    downloadArchive: async (_: ArchiveVersion, path: string) => {
-      await copyFile(zip, path);
-      return { path, etag: '"fixture"' };
-    },
-  };
+  return runDeps({ pool, workDir, today, archives, zip, store });
 }
 
 async function importDay(
