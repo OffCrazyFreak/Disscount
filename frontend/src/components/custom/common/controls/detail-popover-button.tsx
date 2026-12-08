@@ -43,7 +43,7 @@ export default function DetailPopoverButton({
   }
 
   function focus(event: FocusEvent<HTMLButtonElement>) {
-    // Only keyboard focus opens it; a pointer press rules focus-visible out, since engines (jsdom 31) disagree on taps.
+    // Only keyboard focus opens it; after a pointer press jsdom 31 still matches focus-visible, unlike browsers.
     if (
       pointerType.current === null &&
       event.currentTarget.matches(":focus-visible")
@@ -62,6 +62,8 @@ export default function DetailPopoverButton({
     event.stopPropagation();
     // Hover already opened it, so a mouse click must not toggle it shut.
     if (pointerType.current === "mouse") event.preventDefault();
+    // Safari and iOS do not focus a clicked button, so no blur would clear it before a later keyboard visit.
+    pointerType.current = null;
   }
 
   return (
