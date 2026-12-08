@@ -19,6 +19,7 @@ import {
   canWriteAfterPurges,
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
+import { getQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/writes/offline-mutation-keys";
 import { isQueuedWriteExpired } from "@/lib/offline/writes/queued-write-expiry";
 import {
@@ -233,8 +234,15 @@ export type PhotoToastTranslator = (
   key: "offline.photoDeleteFailed" | "offline.photoSendFailed",
 ) => string;
 
-/** Its photos wait for the submit that queued them, or a replay now would answer 404 and drop them. */
+/** A replay before the card's save lands would answer 404 and drop them; a refused save holds them till discarded. */
 function hasPendingCardSave(queryClient: QueryClient, cardId: string) {
+  const queued = getQueuedChanges().some(
+    ({ change }) => change.kind === "cardPut" && change.cardId === cardId,
+  );
+  return queued || hasPausedCardMutation(queryClient, cardId);
+}
+
+function hasPausedCardMutation(queryClient: QueryClient, cardId: string) {
   return queryClient
     .getMutationCache()
     .findAll({ mutationKey: OFFLINE_MUTATION_KEYS.digitalCardSave })

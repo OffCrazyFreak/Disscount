@@ -1,5 +1,5 @@
 import { act, waitFor } from "@testing-library/react";
-import { delay, http, HttpResponse } from "msw";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCardPhotoActions } from "@/features/digital-cards/hooks/use-card-photo-actions";
@@ -120,17 +120,22 @@ beforeEach(() => {
 
 describe("card photos picked with the card", () => {
   it("are queued on the device while the card save still hangs", async () => {
+    let answerSave = () => undefined as void;
     server.use(
       http.put(`*/api/digital-cards/${CARD_ID}`, async () => {
-        await delay("infinite");
+        await new Promise<void>((resolve) => (answerSave = resolve));
         return HttpResponse.json(SAVED_CARD);
       }),
     );
 
-    void renderSubmit()();
+    const submitting = renderSubmit()();
 
     await waitFor(() => expect(db.has(FRONT_ENTRY)).toBe(true));
     expect(order).toEqual([]);
+
+    // Answered, so the queue is free for the next test.
+    answerSave();
+    await act(() => submitting);
   });
 
   it("are discarded and handed back to the form when the card is refused", async () => {

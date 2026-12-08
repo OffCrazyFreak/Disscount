@@ -35,16 +35,15 @@ import {
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 
-// Photos go after paused card saves, or an upload for a card the server has not seen answers 404 and is dropped.
+// Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
   tCards: CardToastTranslator & PhotoToastTranslator,
 ) {
   dropExpiredWrites(queryClient, tCards);
-  void queryClient
-    .resumePausedMutations()
-    .then(() => replayCardPhotoOutbox(queryClient, tCards));
-  void sendQueuedChanges();
+  void Promise.all([queryClient.resumePausedMutations(), sendQueuedChanges()])
+    .then(() => replayCardPhotoOutbox(queryClient, tCards))
+    .catch(() => undefined);
 }
 
 interface IReactQueryProviderWrapperProps {
@@ -94,13 +93,13 @@ export default function ReactQueryProviderWrapper({
     // iOS has no background sync, so a return to the app is the next chance to send.
     function sendOnReturn() {
       if (document.visibilityState !== "visible") return;
-      void refreshQueuedChanges().then(sendQueuedChanges);
+      void refreshQueuedChanges().then(replayWrites);
     }
 
     // A session that ended kept its changes; signing back in as that account sends them.
     function sendAfterSignIn() {
       if (getCacheIdentity() === ANONYMOUS_IDENTITY) return;
-      void refreshQueuedChanges().then(sendQueuedChanges);
+      void refreshQueuedChanges().then(replayWrites);
     }
 
     window.addEventListener("online", replayWrites);

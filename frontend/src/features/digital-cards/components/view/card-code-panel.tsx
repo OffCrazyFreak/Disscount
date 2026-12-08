@@ -29,8 +29,7 @@ export default function CardCodePanel({ card }: ICardCodePanelProps) {
   const t = useTranslations("digitalCards");
   const [override, setOverride] = useState<CodeType | null>(null);
   const [rotatedRequested, setRotated] = useState(false);
-  const { mutate: saveCard, isPending: isSaving } =
-    digitalCardService.useSaveDigitalCard();
+  const changes = digitalCardService.useCardChanges();
 
   // The bars may encode a different string than the printed number.
   const drawnValue = card.barcodeValue || card.codeValue;
@@ -42,10 +41,13 @@ export default function CardCodePanel({ card }: ICardCodePanelProps) {
 
   function handleSave() {
     if (!override) return;
-    saveCard(
-      { id: card.id, data: cardRequestFromDto(card, { codeType: override }) },
-      { onSuccess: () => setOverride(null) },
-    );
+    // Shown as saved at once, like every queued change; the chip tells if the server refuses it.
+    void changes.saveCard({
+      cardId: card.id,
+      data: cardRequestFromDto(card, { codeType: override }),
+      isNew: false,
+    });
+    setOverride(null);
   }
 
   return (
@@ -82,7 +84,6 @@ export default function CardCodePanel({ card }: ICardCodePanelProps) {
           shownType={shownType}
           savedType={card.codeType}
           canSwitch={alternatives.length > 0}
-          isSaving={isSaving}
           onNext={() => setOverride(alternatives[0])}
           onSave={handleSave}
         />

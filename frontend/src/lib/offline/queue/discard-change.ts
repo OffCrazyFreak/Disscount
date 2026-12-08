@@ -81,9 +81,6 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
       DIGITAL_CARD_QUERY_KEYS.me,
       (cards) => cards?.filter((card) => card.id !== change.cardId),
     );
-    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
-      () => undefined,
-    );
     return;
   }
 
@@ -130,6 +127,13 @@ export async function discardQueuedChange(
   }
 
   if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
+  // Photos picked with a discarded card save would otherwise land on the card without the save.
+  if (entry.change.kind === "cardPut") {
+    void discardPhotosOfRefusedSave(
+      entry.change.cardId,
+      entry.change.submitId,
+    ).catch(() => undefined);
+  }
 
   for (const queryKey of queryRootsOf(areaOf(entry.change))) {
     void queryClient.invalidateQueries({ queryKey });

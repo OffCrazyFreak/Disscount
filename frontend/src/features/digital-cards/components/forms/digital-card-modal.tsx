@@ -60,7 +60,7 @@ export default function DigitalCardModal({
   const hasPhotoChanges = Object.keys(photoChanges).length > 0;
   const photoActions = useCardPhotoActions(cardId);
 
-  const { onSubmit, isLoading } = useDigitalCardFormSubmit({
+  const { onSubmit } = useDigitalCardFormSubmit({
     cardId,
     isEdit,
     draftKey,
@@ -98,7 +98,6 @@ export default function DigitalCardModal({
       formId="digital-card-form"
       submitLabel={t("save")}
       submitIcon={Save}
-      submitLoading={isLoading}
       submitDisabled={isSubmitBlocked(loadState, isEdit && !changed)}
       submitIncomplete={!isValid}
       cancelLabel={t("cancel")}

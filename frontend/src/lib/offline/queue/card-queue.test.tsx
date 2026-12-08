@@ -9,6 +9,7 @@ import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
 import {
   bindListQueue,
+  sendNow,
   sendQueuedChanges,
 } from "@/lib/offline/queue/queue-sender";
 import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
@@ -202,6 +203,54 @@ describe("card changes in the offline queue", () => {
 
     expect(sent).toEqual([]);
     expect(getQueuedChanges()[0]?.status).toBe("failed");
+  });
+
+  it("keeps a card save waiting after five tries while the server answers 502", async () => {
+    vi.useFakeTimers();
+    let attempts = 0;
+    answer = () => {
+      attempts += 1;
+      return HttpResponse.json(null, { status: 502 });
+    };
+    const queryClient = newClient();
+    await cardChanges(queryClient).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+
+    onlineManager.setOnline(true);
+    const sending = sendQueuedChanges();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await sending;
+
+    expect(attempts).toBe(5);
+    expect(getQueuedChanges()[0]?.status).toBe("pending");
+  });
+
+  it("tells a form whether its own change was sent, refused or still waits", async () => {
+    const queryClient = newClient();
+    const changes = cardChanges(queryClient);
+    const offline = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    expect(await sendNow(offline.id)).toEqual({ kind: "waiting" });
+
+    onlineManager.setOnline(true);
+    expect(await sendNow(offline.id)).toEqual({ kind: "sent" });
+
+    answer = () => HttpResponse.json({ status: 400 }, { status: 400 });
+    const refused = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: false,
+    });
+    expect(await sendNow(refused.id)).toMatchObject({
+      kind: "refused",
+      error: { response: { status: 400 } },
+    });
   });
 
   it("does not bring back a card deleted elsewhere when an edit of it is layered", async () => {

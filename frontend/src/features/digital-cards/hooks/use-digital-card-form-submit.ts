@@ -1,4 +1,4 @@
-import { onlineManager } from "@tanstack/react-query";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -11,6 +11,8 @@ import { digitalCardService } from "@/lib/api";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { trackLiveCardSubmit } from "@/lib/offline/card-photos/card-photo-outbox";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import { sendNow, type SendNowOutcome } from "@/lib/offline/queue/queue-sender";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import {
@@ -48,7 +50,8 @@ export function useDigitalCardFormSubmit({
   photoActions,
 }: IUseDigitalCardFormSubmitProps) {
   const t = useTranslations("digitalCards.form");
-  const saveMutation = digitalCardService.useSaveDigitalCard();
+  const queryClient = useQueryClient();
+  const changes = digitalCardService.useCardChanges();
 
   // Optimistic close: the modal closes immediately and reopens only on failure.
   async function onSubmit(data: DigitalCardRequest, photos: CardPhotoChanges) {
@@ -89,18 +92,22 @@ export function useDigitalCardFormSubmit({
       return sending;
     }
 
+    let outcome: SendNowOutcome;
     try {
-      const saving = saveMutation.mutateAsync({
-        id: cardId,
+      const entry = await changes.saveCard({
+        cardId,
         data: toCardRequest(data),
+        isNew: !isEdit,
         submitId,
       });
-
-      // A paused save may outlive the tab; the outbox sends these after it, so here they only show as queued.
-      if (offline) void sendQueuedPhotos();
-
-      await saving;
+      outcome = await sendNow(entry.id);
+      if (outcome.kind === "refused")
+        await discardQueuedChange(queryClient, entry);
     } catch (error) {
+      outcome = { kind: "refused", error };
+    }
+
+    if (outcome.kind === "refused") {
       if (draft) setFormDraft(draftKey, draft.values, draft.savedAt);
 
       // Still live until they are gone, so a replay cannot send a refused card's photo; the reopened form gets them.
@@ -112,9 +119,9 @@ export function useDigitalCardFormSubmit({
       }
 
       // The limit dialog explains it; the draft stays for when there is room again.
-      if (isLimitReached(error)) return;
+      if (isLimitReached(outcome.error)) return;
 
-      stashModalError(draftKey, error);
+      stashModalError(draftKey, outcome.error);
       stashPendingCard(draftKey, {
         id: cardId,
         codeValue: data.codeValue,
@@ -130,12 +137,18 @@ export function useDigitalCardFormSubmit({
     }
 
     endLiveSubmit();
-    toast.success(t("saved"));
     onSaved();
 
+    // A waiting save sends later from the queue and its photos follow from the outbox; offline this only shows them.
+    if (outcome.kind === "waiting") {
+      if (offline) void sendQueuedPhotos();
+      return;
+    }
+
+    toast.success(t("saved"));
     // The card exists server-side only now, so photos can follow; failures report and stay queued themselves.
     await sendQueuedPhotos();
   }
 
-  return { onSubmit, isLoading: saveMutation.isPending };
+  return { onSubmit };
 }

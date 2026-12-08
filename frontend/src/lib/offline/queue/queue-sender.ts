@@ -18,6 +18,7 @@ import {
   updateQueuedChange,
 } from "@/lib/offline/queue/queue-store";
 import {
+  getQueuedChanges,
   refreshQueuedChanges,
   removeFromQueueState,
 } from "@/lib/offline/queue/queue-state";
@@ -77,7 +78,11 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// This tab's refusals by change, so the form that made a change can show why the server refused it.
+const refusalErrors = new Map<string, unknown>();
+
 async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
+  refusalErrors.set(entry.id, error);
   await updateQueuedChange(entry.id, (stored) => ({
     ...stored,
     status: "failed",
@@ -303,4 +308,20 @@ export function sendQueuedChanges(): Promise<void> {
 
   drain = drainUntilSettled();
   return drain;
+}
+
+export type SendNowOutcome =
+  { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
+
+/** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
+export async function sendNow(entryId: string): Promise<SendNowOutcome> {
+  await sendQueuedChanges();
+
+  const entry = getQueuedChanges().find((queued) => queued.id === entryId);
+  if (!entry) return { kind: "sent" };
+  if (entry.status === "pending") return { kind: "waiting" };
+
+  const error = refusalErrors.get(entryId);
+  refusalErrors.delete(entryId);
+  return { kind: "refused", error };
 }

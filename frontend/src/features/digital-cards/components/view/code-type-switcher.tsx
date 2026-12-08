@@ -10,7 +10,6 @@ interface ICodeTypeSwitcherProps {
   shownType: CodeType;
   savedType: CodeType;
   canSwitch: boolean;
-  isSaving: boolean;
   onNext: () => void;
   onSave: () => void;
 }
@@ -19,7 +18,6 @@ export default function CodeTypeSwitcher({
   shownType,
   savedType,
   canSwitch,
-  isSaving,
   onNext,
   onSave,
 }: ICodeTypeSwitcherProps) {
@@ -54,7 +52,6 @@ export default function CodeTypeSwitcher({
             size="sm"
             icon={Save}
             iconPlacement="left"
-            loading={isSaving}
             onClick={onSave}
           >
             {t("view.switcher.saveDefault")}
