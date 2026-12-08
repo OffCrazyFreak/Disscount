@@ -16,11 +16,7 @@ import {
   countValues,
 } from "@/features/products/utils/facets/facet-counters";
 
-export type {
-  IFacetOption,
-  IFacetSelections,
-  IProductFacets,
-} from "@/features/products/utils/facets/facet-types";
+export type { IFacetOption } from "@/features/products/utils/facets/facet-types";
 
 /** Counted against all other active facets, so a facet never narrows its own dropdown. */
 export function computeProductFacets(

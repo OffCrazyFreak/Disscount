@@ -43,8 +43,18 @@ export default function DetailPopoverButton({
   }
 
   function focus(event: FocusEvent<HTMLButtonElement>) {
-    // A tap also focuses the button; only keyboard focus should open it here.
-    if (event.currentTarget.matches(":focus-visible")) setIsOpen(true);
+    // Only keyboard focus opens it; after a pointer press jsdom 31 still matches focus-visible, unlike browsers.
+    if (
+      pointerType.current === null &&
+      event.currentTarget.matches(":focus-visible")
+    ) {
+      setIsOpen(true);
+    }
+  }
+
+  function blur() {
+    pointerType.current = null;
+    setIsOpen(false);
   }
 
   function click(event: MouseEvent) {
@@ -52,6 +62,8 @@ export default function DetailPopoverButton({
     event.stopPropagation();
     // Hover already opened it, so a mouse click must not toggle it shut.
     if (pointerType.current === "mouse") event.preventDefault();
+    // Safari and iOS do not focus a clicked button, so no blur would clear it before a later keyboard visit.
+    pointerType.current = null;
   }
 
   return (
@@ -63,10 +75,11 @@ export default function DetailPopoverButton({
           id={id}
           aria-label={name}
           onPointerDown={(event) => (pointerType.current = event.pointerType)}
+          onPointerCancel={() => (pointerType.current = null)}
           onPointerEnter={(event) => hover(event, true)}
           onPointerLeave={(event) => hover(event, false)}
           onFocus={focus}
-          onBlur={() => setIsOpen(false)}
+          onBlur={blur}
           onClick={click}
           className="relative z-10 inline-flex cursor-pointer rounded-full after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >

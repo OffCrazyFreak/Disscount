@@ -183,7 +183,7 @@ Swagger lists them all at `/api/swagger-ui/index.html`.
 
 ## 11. Config, env vars and libraries
 
-No admin-specific environment variables or feature flags. The page uses the shadcn `Tabs`, `Table` and dialog primitives, `sonner` (`^2.0.7`) for toasts and `@tanstack/react-query` (`^5.90.12`) for data; the backend is `spring-boot-starter-parent` `4.2.0`.
+No admin-specific environment variables or feature flags. The page uses the shadcn `Tabs`, `Table` and dialog primitives, `sonner` (`^2.0.7`) for toasts and `@tanstack/react-query` (`^5.108.4`) for data; the backend is `spring-boot-starter-parent` `4.2.0`.
 
 ---
 

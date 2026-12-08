@@ -76,20 +76,23 @@ async function sendRecoveryLinkOncePerWindow(
   const expiresAt = new Date(Date.now() + resetTtlSeconds * 1000);
   const token = randomBytes(32).toString("base64url");
 
-  await adapter.createVerificationValue({
+  // better-auth 1.7.29 returns null when a hook vetoes the write; without the claim the window cannot hold.
+  const claimed = await adapter.createVerificationValue({
     identifier: markerId,
     value: userId,
     expiresAt,
   });
+  if (!claimed) return;
 
   // Awaited since the password is proven, so timing leaks nothing and a failure can release the claim.
   try {
     // Same row shape requestPasswordReset writes, so the stock /reset-password consumes it.
-    await adapter.createVerificationValue({
+    const stored = await adapter.createVerificationValue({
       identifier: `reset-password:${token}`,
       value: userId,
       expiresAt,
     });
+    if (!stored) throw new Error("The reset link was not stored");
 
     const callbackURL = encodeURIComponent(
       `${appUrl()}${localePath(userLocale(user), "/reset-password")}`,
