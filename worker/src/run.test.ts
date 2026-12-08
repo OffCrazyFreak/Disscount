@@ -317,14 +317,18 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await prices()).toContain("S1 P4 30 t 12-01");
   });
 
-  it("hides a price far under the median of the chains that sell the same product", async () => {
-    const store = createMemoryStore();
-    const zip = await fixtureArchive("day1", async (dir) => {
+  function crossChainArchive(stores: number) {
+    return fixtureArchive("day1", async (dir) => {
       for (const [chain, price] of [
         ["beta", "1.25"],
         ["gamma", "1.30"],
         ["delta", "0.30"],
       ] as const) {
+        const rows = Array.from(
+          { length: stores },
+          (_, i) => `${chain}${i + 1},X1,${price},,,,,1,,`,
+        );
+
         await mkdir(join(dir, chain), { recursive: true });
         await writeFile(
           join(dir, chain, "products.csv"),
@@ -332,16 +336,61 @@ describe("runOnce", { timeout: 30_000 }, () => {
         );
         await writeFile(
           join(dir, chain, "prices.csv"),
-          `${HEADER}\n${chain}1,X1,${price},,,,,1,,\n`,
+          [HEADER, ...rows].join("\n") + "\n",
         );
       }
     });
+  }
 
-    await importDay("2026-12-01", zip, store);
+  it("hides a price far under the median of the chains that sell the same product", async () => {
+    const store = createMemoryStore();
+
+    await importDay("2026-12-01", await crossChainArchive(3), store);
 
     expect(await rejects(store)).toContain(
       "delta delta1 X1 median_ratio 30 125",
     );
+  });
+
+  it("does not count a chain that sells the product in under 3 stores", async () => {
+    const store = createMemoryStore();
+
+    await importDay("2026-12-01", await crossChainArchive(2), store);
+
+    expect(
+      (await rejects(store)).filter((row) => row.includes("median_ratio")),
+    ).toEqual([]);
+  });
+
+  it("trusts a declared sale and an unavailable price, but never a zero one", async () => {
+    const store = createMemoryStore();
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,1.20,,,,,1,,",
+        "S1,P2,0.00,,,,,1,Rasprodaja,",
+        "S2,P1,0.10,,,5.00,,1,Rasprodaja,",
+        "S2,P2,0.99,,,,,1,,",
+        "S3,P2,0.99,,,,,1,,",
+        "S4,P2,0.20,,,,,1,Akcija,",
+        "S5,P2,0.20,,,,,0,,",
+      ]),
+      store,
+    );
+
+    expect(await prices()).toEqual([
+      "S1 P1 120 t 12-01",
+      "S2 P1 10 t 12-01",
+      "S2 P2 99 t 12-01",
+      "S3 P2 99 t 12-01",
+      "S4 P2 20 t 12-01",
+      "S5 P2 20 f 12-01",
+    ]);
+    expect(await rejects(store)).toEqual([
+      "alpha S1 P2 zero_price 0 99",
+      "beta B1 Q1 unknown_code 200",
+    ]);
   });
 
   it("treats a file with under 60% of the chain's stores as partial", async () => {
