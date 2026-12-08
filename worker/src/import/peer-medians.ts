@@ -3,7 +3,8 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { quote } from "./sql.js";
 
 const CARRY_DAYS = 3;
-const RECENT_DAYS = 7;
+// The window both the weak-file rule here and the partial-file rule in diff.ts judge a chain's usual size by.
+export const RECENT_DAYS = 7;
 const USUAL_SHARE_PERCENT = 85;
 
 // The lower median of each chain product's shown price over its stores, counted once per distinct price so the

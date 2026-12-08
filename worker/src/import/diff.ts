@@ -1,12 +1,11 @@
 import type { DuckDBConnection } from "@duckdb/node-api";
 
 import { advanceChainPrices } from "./chain-prices.js";
+import { RECENT_DAYS } from "./peer-medians.js";
 import { quote } from "./sql.js";
 
 // A store price missing this long from a chain's file that is otherwise present counts as delisted.
 const DELIST_AFTER_DAYS = 7;
-
-const USUAL_DAYS = 7;
 
 // Compares the day's rows with the last known ones. A chain absent from the archive is not in `day`, so its prices
 // stay. A chain whose file has under half of its usual rows or under 60% of its usual stores is partial: nothing of it
@@ -22,7 +21,7 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
       FROM state s JOIN last_day l USING (chain_id, last_seen) GROUP BY s.chain_id),
     usual AS (
       SELECT chain_id, median(rows) AS n, median(stores) AS stores FROM chain_size
-      WHERE data_date < ${date} AND data_date >= ${date} - ${USUAL_DAYS} GROUP BY chain_id),
+      WHERE data_date < ${date} AND data_date >= ${date} - ${RECENT_DAYS} GROUP BY chain_id),
     baseline AS (
       SELECT p.chain_id, coalesce(u.n, p.n) AS n, coalesce(u.stores, p.stores) AS stores
       FROM previous p LEFT JOIN usual u USING (chain_id)),
