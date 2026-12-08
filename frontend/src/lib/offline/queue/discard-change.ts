@@ -1,9 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type { ShoppingListDto, ShoppingListItemDto } from "@/lib/api/types";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
   isCreate,
   subjectOf,
   type IQueuedChange,
@@ -113,11 +114,7 @@ export async function discardQueuedChange(
 
   if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
 
-  const roots =
-    "listId" in entry.change
-      ? [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll]
-      : [WATCHLIST_QUERY_KEYS.all];
-  for (const queryKey of roots) {
+  for (const queryKey of queryRootsOf(areaOf(entry.change))) {
     void queryClient.invalidateQueries({ queryKey });
   }
 }

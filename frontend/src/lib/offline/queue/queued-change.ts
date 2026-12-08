@@ -6,7 +6,7 @@ import type {
 } from "@/lib/api/types";
 
 /** Each is safe to send twice, because the server keeps the id the device made. */
-export type ListChange =
+export type OfflineChange =
   | {
       kind: "listPut";
       listId: string;
@@ -43,17 +43,24 @@ export interface IQueuedChange {
   order: string;
   queuedAt: number;
   status: QueuedChangeStatus;
-  change: ListChange;
+  change: OfflineChange;
 }
 
 export const WATCHLIST_LANE = "watchlist";
 
-export function laneOf(change: ListChange): string {
+export type ChangeArea = "lists" | "watchlist";
+
+/** Which screens and caches a change belongs to. */
+export function areaOf(change: OfflineChange): ChangeArea {
+  return "listId" in change ? "lists" : "watchlist";
+}
+
+export function laneOf(change: OfflineChange): string {
   return "listId" in change ? `list:${change.listId}` : WATCHLIST_LANE;
 }
 
 /** The list, item or watch whose row shows this change's chip. */
-export function subjectOf(change: ListChange): string {
+export function subjectOf(change: OfflineChange): string {
   switch (change.kind) {
     case "listPut":
     case "listDelete":
@@ -69,7 +76,7 @@ export function subjectOf(change: ListChange): string {
 }
 
 /** A watch PUT counts, as it cannot tell a new watch from a new threshold; a refused threshold stays shown. */
-export function isCreate(change: ListChange) {
+export function isCreate(change: OfflineChange) {
   return (
     (change.kind === "listPut" && change.isNew === true) ||
     change.kind === "itemPut" ||
@@ -77,7 +84,7 @@ export function isCreate(change: ListChange) {
   );
 }
 
-export function isDelete(change: ListChange) {
+export function isDelete(change: OfflineChange) {
   return (
     change.kind === "listDelete" ||
     change.kind === "itemDelete" ||

@@ -7,7 +7,7 @@ import type {
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { ListChange } from "@/lib/offline/queue/queued-change";
+import type { OfflineChange } from "@/lib/offline/queue/queued-change";
 
 export type QueuedChangeAction =
   | "listCreated"
@@ -81,7 +81,7 @@ function itemPatchAction(isChecked: boolean | undefined): QueuedChangeAction {
 
 export function describeQueuedChange(
   queryClient: QueryClient,
-  change: ListChange,
+  change: OfflineChange,
 ): IQueuedChangeDescription {
   const listTitle =
     "listId" in change

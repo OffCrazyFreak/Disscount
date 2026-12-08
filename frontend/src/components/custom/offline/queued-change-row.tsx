@@ -10,7 +10,7 @@ import {
   type QueuedChangeAction,
 } from "@/components/custom/offline/describe-queued-change";
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
-import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { areaOf, type IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 function unknownNameKey(action: QueuedChangeAction) {
   if (action.startsWith("list")) return "unknownList";
@@ -31,7 +31,7 @@ export default function QueuedChangeRow({ entry }: IQueuedChangeRowProps) {
     queryClient,
     entry.change,
   );
-  const place = "listId" in entry.change ? listTitle : t("watchlist");
+  const place = areaOf(entry.change) === "lists" ? listTitle : t("watchlist");
 
   async function discard() {
     setIsDiscarding(true);

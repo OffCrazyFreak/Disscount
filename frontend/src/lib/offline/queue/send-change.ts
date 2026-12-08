@@ -13,7 +13,10 @@ import { ZodError } from "zod";
 
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
-import { isDelete, type ListChange } from "@/lib/offline/queue/queued-change";
+import {
+  isDelete,
+  type OfflineChange,
+} from "@/lib/offline/queue/queued-change";
 
 /** Resending cannot help: a refused body, lost access, a deleted list, a full quota. */
 const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);
@@ -31,7 +34,7 @@ export type SendOutcome =
   | { kind: "retry"; error: unknown }
   | { kind: "refused"; error: unknown };
 
-async function send(change: ListChange): Promise<string | undefined> {
+async function send(change: OfflineChange): Promise<string | undefined> {
   // Safari before 16 has no AbortSignal.timeout; there a hung request waits as before.
   const signal =
     typeof AbortSignal.timeout === "function"
@@ -73,7 +76,7 @@ async function send(change: ListChange): Promise<string | undefined> {
 }
 
 export function classifyFailure(
-  change: ListChange,
+  change: OfflineChange,
   error: unknown,
 ): SendOutcome {
   if (isNetworkFailure(error)) return { kind: "offline" };
@@ -91,7 +94,7 @@ export function classifyFailure(
   return { kind: "retry", error };
 }
 
-export async function sendChange(change: ListChange): Promise<SendOutcome> {
+export async function sendChange(change: OfflineChange): Promise<SendOutcome> {
   try {
     const keptId = await send(change);
     return change.kind === "watchPut" && keptId !== change.watchId

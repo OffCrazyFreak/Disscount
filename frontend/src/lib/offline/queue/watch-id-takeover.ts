@@ -4,7 +4,7 @@ import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type { WatchlistItemDto } from "@/lib/api/types";
 import type {
   IQueuedChange,
-  ListChange,
+  OfflineChange,
 } from "@/lib/offline/queue/queued-change";
 import {
   readQueuedChanges,
@@ -16,7 +16,7 @@ import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 const keptIds = new Map<string, string>();
 
 /** The id the server kept for a watch this device made, or the change as it is. */
-export function withKeptWatchId(change: ListChange): ListChange {
+export function withKeptWatchId(change: OfflineChange): OfflineChange {
   if (change.kind !== "watchPut" && change.kind !== "watchDelete") {
     return change;
   }
@@ -25,10 +25,10 @@ export function withKeptWatchId(change: ListChange): ListChange {
 }
 
 export function renameWatch(
-  change: ListChange,
+  change: OfflineChange,
   fromId: string,
   toId: string,
-): ListChange {
+): OfflineChange {
   return (change.kind === "watchPut" || change.kind === "watchDelete") &&
     change.watchId === fromId
     ? { ...change, watchId: toId }

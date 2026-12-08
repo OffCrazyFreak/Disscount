@@ -14,7 +14,9 @@ import {
   applyToLists,
   applyToWatchlist,
 } from "@/lib/offline/queue/apply-change";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
   isCreate,
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
@@ -100,10 +102,7 @@ export async function applyChangeToCache(
   entry: IQueuedChange,
   identity: string,
 ) {
-  const roots =
-    "listId" in entry.change
-      ? [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll]
-      : [WATCHLIST_QUERY_KEYS.all];
+  const roots = queryRootsOf(areaOf(entry.change));
   // A fetch started before this change would answer without it.
   await Promise.all(
     roots.map((queryKey) => queryClient.cancelQueries({ queryKey })),
@@ -120,20 +119,10 @@ function refetchRefusedEdits(queryClient: QueryClient) {
   const refused = getQueuedChanges().filter(
     (entry) => entry.status === "failed" && !isCreate(entry.change),
   );
-  const roots = new Set(
-    refused.map((entry) => ("listId" in entry.change ? "lists" : "watchlist")),
-  );
+  const areas = new Set(refused.map((entry) => areaOf(entry.change)));
 
-  if (roots.has("lists")) {
-    void queryClient.invalidateQueries({
-      queryKey: SHOPPING_LIST_QUERY_KEYS.all,
-    });
-    void queryClient.invalidateQueries({
-      queryKey: SHOPPING_LIST_QUERY_KEYS.itemsAll,
-    });
-  }
-  if (roots.has("watchlist")) {
-    void queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEYS.all });
+  for (const queryKey of [...areas].flatMap(queryRootsOf)) {
+    void queryClient.invalidateQueries({ queryKey });
   }
 }
 

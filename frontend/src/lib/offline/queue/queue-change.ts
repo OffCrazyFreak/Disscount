@@ -6,7 +6,7 @@ import { applyChangeToCache } from "@/lib/offline/queue/queue-cache";
 import {
   laneOf,
   type IQueuedChange,
-  type ListChange,
+  type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
 import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
 import {
@@ -45,7 +45,7 @@ function nextOrder(clock: number) {
 /** Shown at once and on disk before this resolves, so a reload or a closed app keeps it. */
 export async function queueChange(
   queryClient: QueryClient,
-  change: ListChange,
+  change: OfflineChange,
 ): Promise<IQueuedChange> {
   // Captured before any await: the change belongs to the account that made it.
   const identity = getCacheIdentity();

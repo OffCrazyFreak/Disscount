@@ -1,17 +1,13 @@
-import {
-  onlineManager,
-  type QueryClient,
-  type QueryKey,
-} from "@tanstack/react-query";
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
-import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
+  areaOf,
+  type ChangeArea,
   type IQueuedChange,
-  WATCHLIST_LANE,
 } from "@/lib/offline/queue/queued-change";
 import {
   deleteQueuedChange,
@@ -54,7 +50,7 @@ interface IRun {
   /** Set when there is no network or no session, which stops every lane. */
   halted: boolean;
   lostNetwork: boolean;
-  settledLanes: Set<string>;
+  settledAreas: Set<ChangeArea>;
   refusals: unknown[];
 }
 
@@ -86,13 +82,13 @@ async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
   }));
   run.refusals.push(error);
   // Refetched like a sent lane, since the refused edit was on screen and the server never took it.
-  run.settledLanes.add(entry.lane);
+  run.settledAreas.add(areaOf(entry.change));
 }
 
 async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
-  run.settledLanes.add(entry.lane);
+  run.settledAreas.add(areaOf(entry.change));
 }
 
 interface ISendResult {
@@ -200,12 +196,7 @@ function toError(error: unknown): Error {
 }
 
 function invalidateSettled(run: IRun) {
-  const keys = [...run.settledLanes].flatMap((lane): QueryKey[] =>
-    lane === WATCHLIST_LANE
-      ? [WATCHLIST_QUERY_KEYS.all]
-      : [SHOPPING_LIST_QUERY_KEYS.all, SHOPPING_LIST_QUERY_KEYS.itemsAll],
-  );
-  for (const queryKey of keys) {
+  for (const queryKey of [...run.settledAreas].flatMap(queryRootsOf)) {
     void run.queryClient.invalidateQueries({ queryKey });
   }
 }
@@ -237,7 +228,7 @@ async function drainOnce(identity: string) {
     identity,
     halted: false,
     lostNetwork: false,
-    settledLanes: new Set(),
+    settledAreas: new Set(),
     refusals: [],
   };
   // Settled, not all: a lane that throws must not release the lock while the others still send.
