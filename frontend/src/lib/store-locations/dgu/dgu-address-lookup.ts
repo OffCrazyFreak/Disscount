@@ -28,7 +28,6 @@ import type {
   IDguTarget,
 } from "@/lib/store-locations/dgu/dgu-types";
 
-export type { IDguTarget } from "@/lib/store-locations/dgu/dgu-types";
 export { DGU_ATTRIBUTION } from "@/lib/store-locations/dgu/dgu-attribution";
 
 const DGU_ZIP_URL =
