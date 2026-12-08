@@ -26,8 +26,7 @@
   "priceHistory": {
     "empty": "No price history yet.",
     "average": "Average",
-    "chainPrice": "{price} · {stores, plural, one {# store} other {# stores}}",
-    "caption": "Each line is a chain's average price across its stores. Prices recorded on {recorded} of {days, plural, one {# day} other {# days}}."
+    "chainPrice": "{price} · {stores, plural, one {# store} other {# stores}}"
   },
   "storeItem": {
     "dataFrom": "Data from {date}",

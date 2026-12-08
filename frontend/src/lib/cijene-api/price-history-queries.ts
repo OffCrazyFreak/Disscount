@@ -9,7 +9,7 @@ import { PeriodOption } from "@/typings/history-period-options";
 // Prices change at most every half hour, when the worker imports a new archive version.
 const HISTORY_STALE_MS = 30 * 60 * 1000;
 
-// Product and list charts share these entries, so both build them here for identical keys.
+// Product and list charts build their queries here, so the same set of products and period shares one entry.
 export function priceHistoryQuery(eans: string[], period: PeriodOption) {
   const sorted = [...eans].sort();
 

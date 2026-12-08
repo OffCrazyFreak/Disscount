@@ -108,57 +108,47 @@ const PriceHistoryChart = memo(function PriceHistoryChart({
     return ticks;
   }, [chartData, chainsToDisplay]);
 
-  const recordedDays = chartData.filter((point) =>
-    chainsToDisplay.some((chain) => typeof point[chain] === "number"),
-  ).length;
-
   return (
-    <>
-      <PriceHistoryChartShell
-        chartData={chartData}
-        chartConfig={chartConfig}
-        yAxisTicks={yAxisTicks}
-        tooltipContent={
-          <ChartTooltipContent
-            pinnedStoreIds={pinnedStoreIds}
-            valueFormatter={(value, item) => {
-              const stores = item.payload?.[storesKey(String(item.dataKey))];
+    <PriceHistoryChartShell
+      chartData={chartData}
+      chartConfig={chartConfig}
+      yAxisTicks={yAxisTicks}
+      tooltipContent={
+        <ChartTooltipContent
+          pinnedStoreIds={pinnedStoreIds}
+          valueFormatter={(value, item) => {
+            const stores = item.payload?.[storesKey(String(item.dataKey))];
 
-              return typeof stores === "number"
-                ? t("chainPrice", { price: formatPrice(value, locale), stores })
-                : formatPrice(value, locale);
-            }}
-          />
-        }
-      >
-        {chainsToDisplay.map((chainCode, index) => {
-          const isPinned = pinnedStoreIds.includes(chainCode);
-
-          return (
-            <Line
-              key={chainCode}
-              dataKey={chainCode}
-              {...stepLineProps(chartData, chainCode)}
-              stroke={`var(--chart-${(index % 13) + 1})`}
-              strokeWidth={pinnedStoreIds.length === 0 || isPinned ? 2 : 0.4}
-            />
-          );
-        })}
-
-        <Line
-          key={AVERAGE_KEY}
-          dataKey={AVERAGE_KEY}
-          {...stepLineProps(chartData, AVERAGE_KEY)}
-          stroke="#999"
-          strokeWidth={1}
-          strokeDasharray="5 5"
+            return typeof stores === "number"
+              ? t("chainPrice", { price: formatPrice(value, locale), stores })
+              : formatPrice(value, locale);
+          }}
         />
-      </PriceHistoryChartShell>
+      }
+    >
+      {chainsToDisplay.map((chainCode, index) => {
+        const isPinned = pinnedStoreIds.includes(chainCode);
 
-      <p className="text-muted-foreground text-xs">
-        {t("caption", { recorded: recordedDays, days: chartData.length })}
-      </p>
-    </>
+        return (
+          <Line
+            key={chainCode}
+            dataKey={chainCode}
+            {...stepLineProps(chartData, chainCode)}
+            stroke={`var(--chart-${(index % 13) + 1})`}
+            strokeWidth={pinnedStoreIds.length === 0 || isPinned ? 2 : 0.4}
+          />
+        );
+      })}
+
+      <Line
+        key={AVERAGE_KEY}
+        dataKey={AVERAGE_KEY}
+        {...stepLineProps(chartData, AVERAGE_KEY)}
+        stroke="#999"
+        strokeWidth={1}
+        strokeDasharray="5 5"
+      />
+    </PriceHistoryChartShell>
   );
 });
 

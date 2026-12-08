@@ -15,25 +15,31 @@ interface IChartPrefs {
   chains: string[];
 }
 
-function meanPrice(day: IHistoryDay | undefined): number | null {
-  const prices = Object.values(day?.chains ?? {}).map((chain) => chain.price);
-
-  return prices.length > 0
-    ? prices.reduce((sum, price) => sum + price, 0) / prices.length
-    : null;
+function meanPrice(day: IHistoryDay, chains: string[]): number {
+  return (
+    chains.reduce((sum, chain) => sum + day.chains[chain].price, 0) /
+    chains.length
+  );
 }
 
-// The first and last day with any price, so a range that opens before the first file still compares.
+// Only chains priced on both the first and the last priced day, so a chain joining or missing moves nothing.
 function priceChangeAcross(days: IHistoryDay[]) {
-  const priced = days.filter((day) => meanPrice(day) !== null);
-  const historicalAvgPrice = meanPrice(priced[0]);
-  const currentAvgPrice = meanPrice(priced.at(-1));
+  const priced = days.filter((day) => Object.keys(day.chains).length > 0);
+  const first = priced[0];
+  const last = priced.at(-1);
 
-  if (currentAvgPrice == null || historicalAvgPrice == null) {
-    return null;
-  }
+  if (!first || !last) return null;
 
-  return calculatePriceChange(currentAvgPrice, historicalAvgPrice);
+  const common = Object.keys(first.chains).filter(
+    (chain) => last.chains[chain],
+  );
+
+  if (common.length === 0) return null;
+
+  return calculatePriceChange(
+    meanPrice(last, common),
+    meanPrice(first, common),
+  );
 }
 
 export function usePriceHistoryChart(product: ProductResponse) {

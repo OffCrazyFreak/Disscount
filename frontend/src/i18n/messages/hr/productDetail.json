@@ -26,8 +26,7 @@
   "priceHistory": {
     "empty": "Još nema povijesti cijena.",
     "average": "Prosjek",
-    "chainPrice": "{price} · {stores, plural, one {# trgovina} few {# trgovine} other {# trgovina}}",
-    "caption": "Svaka linija je prosjek cijena u trgovinama jednog lanca. Cijene imamo za {recorded} od {days} dana."
+    "chainPrice": "{price} · {stores, plural, one {# trgovina} few {# trgovine} other {# trgovina}}"
   },
   "storeItem": {
     "dataFrom": "Podaci od {date}",

@@ -26,8 +26,7 @@
   "priceHistory": {
     "empty": "Noch kein Preisverlauf.",
     "average": "Durchschnitt",
-    "chainPrice": "{price} · {stores, plural, one {# Filiale} other {# Filialen}}",
-    "caption": "Jede Linie ist der Durchschnittspreis einer Kette über ihre Filialen. Preise an {recorded} von {days, plural, one {# Tag} other {# Tagen}} erfasst."
+    "chainPrice": "{price} · {stores, plural, one {# Filiale} other {# Filialen}}"
   },
   "storeItem": {
     "dataFrom": "Stand: {date}",
