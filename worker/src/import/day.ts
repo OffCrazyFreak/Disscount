@@ -12,6 +12,15 @@ function cents(column: string): string {
 // Unit price is left out: copies that differ only there are pack variants under one code (Lidl), not conflicts.
 const COMPARED = ["price", "special_price", "best_price_30", "anchor_price"];
 
+// Archives before 2026-11-16 have no availability, sale type or anchor date, and those before about 2025-05-20 no
+// special price; the backfill reads them as empty.
+const LATER_COLUMNS = [
+  "special_price",
+  "available",
+  "special_sale_type",
+  "anchor_price_date",
+];
+
 function compared(alias: string): string {
   return COMPARED.map((column) => `${alias}.${column}`).join(", ");
 }
@@ -44,6 +53,13 @@ export async function loadChainDay(
   await duck.run(
     `CREATE OR REPLACE TABLE raw AS SELECT * FROM ${readCsv(path)}`,
   );
+
+  for (const column of LATER_COLUMNS) {
+    await duck.run(
+      `ALTER TABLE raw ADD COLUMN IF NOT EXISTS ${column} VARCHAR`,
+    );
+  }
+
   await duck.run(`CREATE OR REPLACE TABLE numbered AS
     SELECT *, row_number() OVER (PARTITION BY store_id, product_id ORDER BY rowid) AS n,
            min(${cents("unit_price")}) OVER (PARTITION BY store_id, product_id)
