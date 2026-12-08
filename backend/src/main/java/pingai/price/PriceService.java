@@ -52,7 +52,9 @@ class PriceService {
             order by p.key, c.code, st.code, cp.id
             """;
 
-    // One entry per chain product with prices; the chain's lowest-id product names them all, as cijene.dev keeps one.
+    // One entry per chain product with prices; the chain's lowest-id current code names them all, as cijene.dev keeps one.
+    // A code moved to another barcode keeps its prices until the day's import commits and clears them, so readers see
+    // the last published day whole.
     private static final String CHAINS = SHOWN + """
             , priced as (
                 select cp.id, cp.chain_id,
@@ -62,7 +64,7 @@ class PriceService {
                 where cp.product_id = ? and a.available is distinct from false
             ), named as (
                 select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
-                from prices.chain_product where product_id = ? order by chain_id, id
+                from prices.chain_product where product_id = ? order by chain_id, replaced_on is not null, id
             )
             select c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
                    min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents

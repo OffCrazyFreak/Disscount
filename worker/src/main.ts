@@ -70,7 +70,7 @@ async function main() {
       await pool.end();
     }
 
-    // No ping while a replay holds the lock: if it never ends, healthchecks.io alerts on the missing pings.
+    // No ping while a history load holds the lock: if it never ends, healthchecks.io alerts on the missing pings.
     if (outcome !== "busy") {
       await ping(pingKey, "success");
     }

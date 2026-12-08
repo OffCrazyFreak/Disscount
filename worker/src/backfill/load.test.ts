@@ -31,8 +31,10 @@ afterAll(async () => {
 
 async function history() {
   const result = await pool.query<{ row: string }>(`
-    SELECT concat_ws(' ', to_char(h.data_date, 'MM-DD'), c.code, coalesce(h.avg_cents::text, '-'), h.stores) AS row
-    FROM prices.chain_price_history h JOIN prices.chain_product c ON c.id = h.chain_product_id ORDER BY 1`);
+    SELECT concat_ws(' ', to_char(h.data_date, 'MM-DD'), c.code, p.key, CASE WHEN c.replaced_on IS NULL THEN 'current' ELSE 'retired' END,
+                     coalesce(h.avg_cents::text, '-'), h.stores) AS row
+    FROM prices.chain_price_history h JOIN prices.chain_product c ON c.id = h.chain_product_id
+    JOIN prices.product p ON p.id = c.product_id ORDER BY 1`);
 
   return result.rows.map(({ row }) => row);
 }
@@ -41,9 +43,10 @@ async function writeBackfill() {
   await mkdir(join(dir, "history"), { recursive: true });
   await writeFile(
     join(dir, "history", "chain-price-history.csv"),
-    "chain,code,data_date,avg_cents,min_cents,max_cents,stores\n" +
-      "alpha,P1,2026-11-20,140,140,140,1\nalpha,P1,2026-11-25,,,,0\n" +
-      "alpha,P1,2026-12-01,999,999,999,1\nalpha,GONE,2026-11-20,50,50,50,1\n",
+    "chain,code,key,data_date,avg_cents,min_cents,max_cents,stores\n" +
+      "alpha,P1,3850000000001,2026-11-20,140,140,140,1\nalpha,P1,3850000000001,2026-11-25,,,,0\n" +
+      "alpha,P1,3850000000001,2026-12-01,999,999,999,1\nalpha,GONE,alpha:GONE,2026-11-20,50,50,50,1\n" +
+      "alpha,P1,3850000000099,2026-11-10,120,120,120,1\n",
   );
   await writeFile(
     join(dir, "history", "chain-day.csv"),
@@ -87,7 +90,7 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     await mkdir(late, { recursive: true });
     await writeFile(
       join(late, "chain-price-history.csv"),
-      "chain,code,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,2026-12-01,140,140,140,1\n",
+      "chain,code,key,data_date,avg_cents,min_cents,max_cents,stores\nalpha,P1,3850000000001,2026-12-01,140,140,140,1\n",
     );
     await writeFile(
       join(late, "chain-day.csv"),
@@ -100,9 +103,11 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       await expect(loadBackfill(loader, late)).rejects.toThrow("no day before");
       expect(await loadBackfill(loader, join(dir, "history"))).toEqual({
         before: "2026-12-01",
-        history: 2,
-        unknownCodes: 1,
-        ended: 0,
+        products: 2,
+        chainProducts: 2,
+        history: 4,
+        unknownChains: 0,
+        ended: 2,
         days: 2,
       });
       await expect(loadBackfill(loader, join(dir, "history"))).rejects.toThrow(
@@ -112,11 +117,16 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       loader.release();
     }
 
+    // P1's older barcode gets a retired row of its own, so its history never lands on today's barcode.
     expect(await history()).toEqual([
-      "11-20 P1 140 1",
-      "11-25 P1 - 0",
-      "12-01 P1 125 3",
-      "12-01 P2 99 1",
+      "11-10 P1 3850000000099 retired 120 1",
+      "11-20 GONE alpha:GONE retired 50 1",
+      "11-20 P1 3850000000001 current 140 1",
+      "11-25 P1 3850000000001 current - 0",
+      "12-01 GONE alpha:GONE retired - 0",
+      "12-01 P1 3850000000001 current 125 3",
+      "12-01 P1 3850000000099 retired - 0",
+      "12-01 P2 alpha:P2 current 99 1",
     ]);
 
     const partial = await pool.query(

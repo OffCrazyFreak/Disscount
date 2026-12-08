@@ -9,6 +9,7 @@ import pg from "pg";
 const MIGRATIONS = [
   "V15__prices_schema.sql",
   "V16__chain_price_history.sql",
+  "V17__chain_codes_follow_their_barcode.sql",
 ].map(
   (name) =>
     new URL(

@@ -667,7 +667,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await prices()).toEqual([]);
   });
 
-  it("skips the run while a replay or another import holds the lock", async () => {
+  it("skips the run while a history load or another import holds the lock", async () => {
     const lock = await waitForRunLock(pool);
 
     try {

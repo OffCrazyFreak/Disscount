@@ -56,7 +56,7 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
   };
 }
 
-// Null while another import or replay holds it, so a scheduled run skips instead of queueing behind a long one.
+// Null while another import or history load holds it, so a scheduled run skips instead of queueing behind a long one.
 export function tryRunLock(pool: pg.Pool) {
   return acquire(pool, "SELECT pg_try_advisory_lock($1) AS locked");
 }

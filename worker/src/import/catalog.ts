@@ -124,8 +124,37 @@ async function stageProducts(ctx: IChainContext): Promise<string | null> {
   return stagePath;
 }
 
-// A chain's code keeps the product key and the details it was first seen with, as cijene.dev's import does;
-// an empty detail is filled from a later file, and the barcode follows the file.
+// The key each code sells under today: its current one while the file still lists it (a `chain:code` key only until a
+// barcode appears), or while the file gives the code no barcode at all (Roto's file lost them on 2026-11-19); otherwise
+// the file's first barcode. Sticking to a listed key
+// keeps codes with several barcodes in one file (Lidl, senko/cijene-api#119) from moving with row order.
+const STAGE_TARGET = `
+  CREATE TEMP TABLE stage_target ON COMMIT DROP AS
+  WITH current AS (
+    SELECT c.code, p.key FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
+    WHERE c.chain_id = $1 AND c.replaced_on IS NULL),
+  listed AS (SELECT DISTINCT code, key FROM stage_product),
+  barcoded AS (SELECT code, bool_or(position(':' IN key) = 0) AS any FROM stage_product GROUP BY code),
+  first AS (
+    SELECT DISTINCT ON (code) code, key FROM stage_product ORDER BY code, position(':' IN key) > 0, n)
+  SELECT f.code,
+         CASE WHEN NOT b.any OR (l.key IS NOT NULL AND position(':' IN cur.key) = 0)
+              THEN coalesce(cur.key, f.key) ELSE f.key END AS key
+  FROM first f
+  JOIN barcoded b ON b.code = f.code
+  LEFT JOIN current cur ON cur.code = f.code
+  LEFT JOIN listed l ON l.code = f.code AND l.key = cur.key`;
+
+// The file row that describes each code's key, or its first row when the code keeps a key the file no longer lists.
+const STAGE_ROW = `
+  CREATE TEMP TABLE stage_row ON COMMIT DROP AS
+  SELECT DISTINCT ON (s.code) s.code, t.key, s.barcode, s.name, s.brand, s.category, s.unit, s.quantity
+  FROM stage_product s JOIN stage_target t ON t.code = s.code
+  ORDER BY s.code, s.key = t.key DESC, s.n`;
+
+// A chain's code follows its current barcode (price platform plan, step 5): a switch retires the code's row on the old
+// product and adds or revives one on the new product. A row keeps the details it was first seen with; an empty detail
+// is filled from a later file, and the barcode follows the file.
 async function syncProducts(ctx: IChainContext, id: number) {
   const stagePath = await stageProducts(ctx);
 
@@ -148,39 +177,44 @@ async function syncProducts(ctx: IChainContext, id: number) {
     `CREATE TEMP TABLE stage_product (n bigint GENERATED ALWAYS AS IDENTITY, ${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
   );
   await copyFileIn(ctx.pg, "stage_product", columns, stagePath);
+  await ctx.pg.query(STAGE_TARGET, [id]);
+  await ctx.pg.query(STAGE_ROW);
+
+  // Only new keys reach the insert, so known products draw no ids.
   await ctx.pg.query(
-    "CREATE TEMP TABLE stage_product_first ON COMMIT DROP AS SELECT DISTINCT ON (code) * FROM stage_product ORDER BY code, n",
+    `INSERT INTO prices.product (key)
+     SELECT DISTINCT r.key FROM stage_row r
+     WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = r.key)`,
+  );
+  await ctx.pg.query(
+    `UPDATE prices.chain_product c SET replaced_on = $2::date
+     FROM stage_row r JOIN prices.product p ON p.key = r.key
+     WHERE c.chain_id = $1 AND c.code = r.code AND c.replaced_on IS NULL AND c.product_id <> p.id`,
+    [id, ctx.dataDate],
   );
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET barcode = f.barcode, name = coalesce(c.name, f.name), brand = coalesce(c.brand, f.brand),
-         category = coalesce(c.category, f.category), unit = coalesce(c.unit, f.unit), quantity = coalesce(c.quantity, f.quantity)
-     FROM stage_product_first f
-     WHERE c.chain_id = $1 AND c.code = f.code
-       AND (c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (f.barcode, coalesce(c.name, f.name), coalesce(c.brand, f.brand), coalesce(c.category, f.category),
-            coalesce(c.unit, f.unit), coalesce(c.quantity, f.quantity))`,
+     SET replaced_on = NULL, barcode = r.barcode, name = coalesce(c.name, r.name), brand = coalesce(c.brand, r.brand),
+         category = coalesce(c.category, r.category), unit = coalesce(c.unit, r.unit), quantity = coalesce(c.quantity, r.quantity)
+     FROM stage_row r JOIN prices.product p ON p.key = r.key
+     WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id
+       AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
+           (NULL::date, r.barcode, coalesce(c.name, r.name), coalesce(c.brand, r.brand), coalesce(c.category, r.category),
+            coalesce(c.unit, r.unit), coalesce(c.quantity, r.quantity))`,
     [id],
   );
-  // Known codes keep their first key, so only new codes add product keys, and known rows draw no ids.
-  await ctx.pg.query(
-    "DELETE FROM stage_product_first f USING prices.chain_product c WHERE c.chain_id = $1 AND c.code = f.code",
-    [id],
-  );
-  await ctx.pg.query(
-    `INSERT INTO prices.product (key)
-     SELECT DISTINCT f.key FROM stage_product_first f
-     WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = f.key)`,
-  );
+  // Only new code and product pairs reach the insert, so known rows draw no ids.
   await ctx.pg.query(
     `INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen)
-     SELECT $1::smallint, f.code, p.id, f.barcode, f.name, f.brand, f.category, f.unit, f.quantity, $2::date
-     FROM stage_product_first f JOIN prices.product p ON p.key = f.key`,
+     SELECT $1::smallint, r.code, p.id, r.barcode, r.name, r.brand, r.category, r.unit, r.quantity, $2::date
+     FROM stage_row r JOIN prices.product p ON p.key = r.key
+     WHERE NOT EXISTS (SELECT 1 FROM prices.chain_product c WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id)`,
     [id, ctx.dataDate],
   );
 }
 
-// The chain's code-to-id maps, which the day's price rows are joined with in DuckDB.
+// The chain's code-to-id maps, which the day's price rows are joined with in DuckDB. Retired rows ('retired' in codes)
+// are not joined with prices, but name the removals of their last store prices in the day's history file.
 async function loadMaps(ctx: IChainContext, id: number) {
   const storeMap = join(ctx.tmpDir, "store-map.csv");
   const productMap = join(ctx.tmpDir, "product-map.csv");
@@ -192,7 +226,8 @@ async function loadMaps(ctx: IChainContext, id: number) {
   );
   await copyQueryOut(
     ctx.pg,
-    `SELECT c.code, c.id, p.key FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id WHERE c.chain_id = ${id}`,
+    `SELECT c.code, c.id, p.key, (c.replaced_on IS NULL)::int AS current
+     FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id WHERE c.chain_id = ${id}`,
     productMap,
   );
 
@@ -200,11 +235,15 @@ async function loadMaps(ctx: IChainContext, id: number) {
     `CREATE OR REPLACE TEMP TABLE map_store AS SELECT code, id::INTEGER AS id FROM ${readCsv(storeMap)}`,
   );
   await ctx.duck.run(
-    `CREATE OR REPLACE TEMP TABLE map_product AS SELECT code, id::INTEGER AS id, key FROM ${readCsv(productMap)}`,
+    `CREATE OR REPLACE TEMP TABLE map_all AS SELECT code, id::INTEGER AS id, key, current::INTEGER = 1 AS current
+     FROM ${readCsv(productMap)}`,
+  );
+  await ctx.duck.run(
+    "CREATE OR REPLACE TEMP TABLE map_product AS SELECT code, id, key FROM map_all WHERE current",
   );
   await ctx.duck.run(
     `INSERT INTO codes SELECT ${id}::SMALLINT, 'store', id, code, NULL FROM map_store
-     UNION ALL SELECT ${id}::SMALLINT, 'product', id, code, key FROM map_product`,
+     UNION ALL SELECT ${id}::SMALLINT, CASE WHEN current THEN 'product' ELSE 'retired' END, id, code, key FROM map_all`,
   );
 }
 
