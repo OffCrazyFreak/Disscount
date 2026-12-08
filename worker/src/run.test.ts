@@ -134,19 +134,22 @@ function alphaPrices(rows: string[]) {
   });
 }
 
-async function rejects(store: ReturnType<typeof createMemoryStore>) {
+async function parquetRows(
+  store: ReturnType<typeof createMemoryStore>,
+  prefix: string,
+  columns: string,
+) {
   const [key] = [...store.files.keys()].filter((name) =>
-    name.startsWith("rejects/"),
+    name.startsWith(prefix),
   );
-  const path = join(workDir, "rejects.parquet");
+  const path = join(workDir, "read.parquet");
 
   await writeFile(path, store.files.get(key!)!);
 
   const duck = await (await DuckDBInstance.create(":memory:")).connect();
   const rows = (
     await duck.runAndReadAll(
-      `SELECT concat_ws(' ', chain, store_code, product_code, reason, price_cents, median_cents)
-       FROM '${path}' ORDER BY ALL`,
+      `SELECT concat_ws(' ', ${columns}) FROM '${path}' ORDER BY ALL`,
     )
   ).getRows();
 
@@ -154,6 +157,14 @@ async function rejects(store: ReturnType<typeof createMemoryStore>) {
   await rm(path);
 
   return rows.map(([row]) => String(row));
+}
+
+function rejects(store: ReturnType<typeof createMemoryStore>, date = "") {
+  return parquetRows(
+    store,
+    `rejects/v1/${date}`,
+    "chain, store_code, product_code, reason, price_cents, median_cents",
+  );
 }
 
 // Imports into a real Postgres and DuckDB, which a busy machine slows past the 5 second default.
@@ -317,15 +328,27 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await prices()).toContain("S1 P4 30 t 12-01");
   });
 
-  function crossChainArchive(stores: number) {
+  function crossChainArchive(
+    stores: number,
+    missing: string[] = [],
+    partial: string[] = [],
+  ) {
     return fixtureArchive("day1", async (dir) => {
+      if (missing.includes("alpha")) {
+        await rm(join(dir, "alpha"), { recursive: true });
+      }
+
       for (const [chain, price] of [
         ["beta", "1.25"],
         ["gamma", "1.30"],
         ["delta", "0.30"],
       ] as const) {
+        if (missing.includes(chain)) {
+          continue;
+        }
+
         const rows = Array.from(
-          { length: stores },
+          { length: partial.includes(chain) ? 1 : stores },
           (_, i) => `${chain}${i + 1},X1,${price},,,,,1,,`,
         );
 
@@ -391,6 +414,96 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "alpha S1 P2 zero_price 0 99",
       "beta B1 Q1 unknown_code 200",
     ]);
+  });
+
+  it("hides a declared sale at 0.01, trusts a special price as declared and ignores a zero special", async () => {
+    const store = createMemoryStore();
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P2,0.99,,,,,1,,",
+        "S2,P2,0.99,,,,,1,,",
+        "S3,P2,0.99,,,,,1,,",
+        "S4,P2,0.99,,,,0.01,1,Akcija,",
+        "S5,P2,0.99,,,,0.20,1,,",
+        "S6,P2,0.99,,,,0.00,1,,",
+        "S7,P2,0.20,,,,0.20,1,,",
+      ]),
+      store,
+    );
+
+    expect(await prices()).toEqual([
+      "S1 P2 99 t 12-01",
+      "S2 P2 99 t 12-01",
+      "S3 P2 99 t 12-01",
+      "S5 P2 99 20 t 12-01",
+      "S6 P2 99 t 12-01",
+      "S7 P2 20 20 t 12-01",
+    ]);
+    expect(await rejects(store)).toEqual([
+      "alpha S4 P2 cent_sale 99 99",
+      "beta B1 Q1 unknown_code 200",
+    ]);
+  });
+
+  it("keeps no unit price when a store's copies of a product disagree on it", async () => {
+    const store = createMemoryStore();
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,1.20,10.00,,,,1,,",
+        "S1,P1,1.20,12.00,,,,1,,",
+        "S2,P1,1.20,10.00,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(
+      await parquetRows(
+        store,
+        "changes/v1/",
+        "store_code, product_code, coalesce(unit_price_cents::VARCHAR, '-')",
+      ),
+    ).toEqual(["S1 P1 -", "S2 P1 1000"]);
+    expect(await rejects(store)).toEqual(["beta B1 Q1 unknown_code 200"]);
+  });
+
+  it("judges against a missing chain's last medians for 3 days, then without them", async () => {
+    const store = createMemoryStore();
+    const hidden = "delta delta1 X1 median_ratio 30 125";
+
+    await importDay("2026-12-01", await crossChainArchive(3, ["alpha"]), store);
+    await importDay(
+      "2026-12-02",
+      await crossChainArchive(3, ["alpha", "gamma"]),
+      store,
+    );
+    await importDay(
+      "2026-12-05",
+      await crossChainArchive(3, ["alpha", "gamma"]),
+      store,
+    );
+
+    expect(await rejects(store, "2026-12-01")).toContain(hidden);
+    expect(await rejects(store, "2026-12-02")).toContain(hidden);
+    expect(await rejects(store, "2026-12-05")).not.toContain(hidden);
+  });
+
+  it("judges against a half-empty chain's last medians", async () => {
+    const store = createMemoryStore();
+
+    await importDay("2026-12-01", await crossChainArchive(3, ["alpha"]), store);
+    await importDay(
+      "2026-12-02",
+      await crossChainArchive(3, ["alpha"], ["gamma"]),
+      store,
+    );
+
+    expect(await rejects(store, "2026-12-02")).toContain(
+      "delta delta1 X1 median_ratio 30 125",
+    );
   });
 
   it("treats a file with under 60% of the chain's stores as partial", async () => {

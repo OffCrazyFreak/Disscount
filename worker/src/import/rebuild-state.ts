@@ -39,6 +39,9 @@ export async function ensureStateMatches(
   await copyQueryOut(client, CURRENT_PRICES, path);
   await duck.run("BEGIN");
   await duck.run("DELETE FROM state");
+  // Product ids may be new after a restore, so medians kept under the old ones must go.
+  await duck.run("DELETE FROM peer_median");
+  await duck.run("DELETE FROM chain_size");
   await duck.run(`INSERT INTO state
     SELECT chain_id::SMALLINT, chain_product_id::INTEGER, store_id::INTEGER, price_cents::INTEGER, special_cents::INTEGER,
            NULL, NULL, NULL, NULL, CASE available WHEN 't' THEN true WHEN 'f' THEN false END, NULL, false,

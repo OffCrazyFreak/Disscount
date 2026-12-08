@@ -15,6 +15,7 @@ import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
 import { ensureStateMatches } from "./rebuild-state.js";
 import { holdRenumberedStores } from "./store-codes.js";
 import { openState } from "./state.js";
+import { rememberPeerMedians } from "./peer-medians.js";
 import { markSuspectPrices } from "./suspect.js";
 
 export interface IImportDayInput {
@@ -91,7 +92,7 @@ async function importWithState(
 
   const { days, codes } = await loadChains(input, client, duck);
 
-  await markSuspectPrices(duck);
+  await markSuspectPrices(duck, input.entry.date);
 
   const counts = await computeChanges(duck, input.entry.date);
 
@@ -119,6 +120,8 @@ async function importWithState(
   }
 
   await applyDay(client, duck, input.tmpDir, input.entry, days);
+  // Before the version is marked applied, so a crash in between repeats the day instead of skipping its medians.
+  await rememberPeerMedians(duck, input.entry.date);
   await advanceState(duck, input.entry.date, versionId(input.entry));
 }
 
