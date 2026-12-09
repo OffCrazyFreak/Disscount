@@ -35,8 +35,12 @@ export async function markSuspectPrices(
     repeated AS (
       SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
       WHERE s.suspect AND s.price = d.price AND s.last_seen < DATE ${quote(dataDate)} AND s.cp IN (SELECT cp FROM spiked)),
-    -- The regular price coming back after a deep sale is no spike, though the last average held the sale price.
-    on_sale AS (SELECT DISTINCT cp FROM state WHERE special IS NOT NULL AND cp IN (SELECT cp FROM spiked)),
+    -- The regular price coming back after a deep sale is no spike, though the last average held the sale price: a store
+    -- that declared a sale last time now charges no more than its regular price then.
+    on_sale AS (
+      SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
+      WHERE (s.special IS NOT NULL OR s.sale_type IS NOT NULL) AND s.cp IN (SELECT cp FROM spiked)
+        AND least(d.price, coalesce(d.special, d.price)) <= s.price),
     checked AS (
       SELECT d.chain_id, d.cp, d.store, d.price, d.special, d.anchor, d.available,
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,

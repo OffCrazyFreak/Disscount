@@ -388,6 +388,22 @@ describe("runOnce", { timeout: 30_000 }, () => {
     ]);
   });
 
+  it("does not hold the regular price coming back after a deep sale", async () => {
+    const at = (price: string, special: string) => [
+      `S1,P1,${price},,,,${special},1,,`,
+      `S2,P1,${price},,,,${special},1,,`,
+      "S1,P2,0.99,,,,,1,,",
+    ];
+
+    await importDay("2026-12-01", await alphaPrices(at("10.00", "1.50")));
+    await importDay("2026-12-02", await alphaPrices(at("10.00", "")));
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+    ]);
+  });
+
   it("does not count a chain that sells the product in under 3 stores", async () => {
     const store = createMemoryStore();
 

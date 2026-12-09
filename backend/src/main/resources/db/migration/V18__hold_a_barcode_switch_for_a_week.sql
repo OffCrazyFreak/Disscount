@@ -4,3 +4,6 @@
 -- missing_on, the data date counted last, keeps a retried or republished day from counting twice.
 ALTER TABLE prices.chain_product ADD COLUMN missing_files smallint NOT NULL DEFAULT 0;
 ALTER TABLE prices.chain_product ADD COLUMN missing_on date;
+
+-- Codes in the chain's last products file, so a cut-off file (under half of them) counts no code as left out.
+ALTER TABLE prices.chain ADD COLUMN product_codes integer;

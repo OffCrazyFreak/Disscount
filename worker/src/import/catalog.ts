@@ -231,16 +231,20 @@ async function syncProducts(ctx: IChainContext, id: number) {
            (CASE WHEN t.listed THEN 0 ELSE ${missed} END, CASE WHEN t.listed THEN NULL ELSE $2::date END)`,
     [id, ctx.dataDate],
   );
-  // Codes the file leaves out altogether, unless it lists under half of the codes the last file listed (a cut-off file).
+  // Codes the file leaves out altogether, unless it lists under half of the codes the chain's last file listed (a cut-off
+  // file); the file's own count becomes the next day's baseline.
   await ctx.pg.query(
     `UPDATE prices.chain_product c SET missing_files = c.missing_files + 1, missing_on = $2::date
      FROM prices.product p
      WHERE p.id = c.product_id AND c.chain_id = $1 AND c.replaced_on IS NULL AND c.missing_files < ${SWITCH_AFTER_FILES}
        AND c.missing_on IS DISTINCT FROM $2::date AND position(':' IN p.key) = 0
        AND NOT EXISTS (SELECT 1 FROM stage_target t WHERE t.code = c.code)
-       AND (SELECT count(*) FROM stage_target) * 2 >=
-           (SELECT count(*) FROM prices.chain_product l WHERE l.chain_id = $1 AND l.replaced_on IS NULL AND l.missing_files = 0)`,
+       AND (SELECT count(*) FROM stage_target) * 2 >= (SELECT coalesce(product_codes, 0) FROM prices.chain WHERE id = $1)`,
     [id, ctx.dataDate],
+  );
+  await ctx.pg.query(
+    "UPDATE prices.chain SET product_codes = (SELECT count(*) FROM stage_target) WHERE id = $1",
+    [id],
   );
   // Only new code and product pairs reach the insert, so known rows draw no ids.
   await ctx.pg.query(
