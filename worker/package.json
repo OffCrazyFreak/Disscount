@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "backfill:history": "node dist/backfill-history.js",
+    "backfill:scan": "node dist/backfill-scan.js",
     "load:history": "node dist/load-history.js",
     "test": "vitest run",
     "check": "tsc --noEmit && prettier --check . && fallow dead-code --unused-exports --unused-types --unused-files --quiet && vitest run"
