@@ -542,7 +542,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
     );
   });
 
-  it("treats a file with under 60% of the chain's stores as partial", async () => {
+  it("treats a file with under 80% of the chain's stores as partial", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await importDay(
       "2026-12-08",
