@@ -2,11 +2,19 @@ import { join } from "node:path";
 
 import type { DuckDBConnection } from "@duckdb/node-api";
 
+import { PRICE_CAP_CENTS } from "./peer-medians.js";
 import { readCsv } from "./sql.js";
 
 // A value too large for an integer of cents (Metro's unit price of 29,625,000.00 on 2026-12-06) becomes empty instead of failing the day.
 function cents(column: string): string {
   return `TRY_CAST(round(TRY_CAST(nullif(trim(${column}), '') AS DECIMAL(18, 2)) * 100) AS INTEGER)`;
+}
+
+// A special price too large for an integer of cents is kept at the cap, so the suspect check hides the row instead
+// of showing its regular price as if no special were set.
+function specialCents(column: string): string {
+  return `CASE WHEN TRY_CAST(nullif(trim(${column}), '') AS DECIMAL(18, 2)) * 100 >= ${PRICE_CAP_CENTS}
+               THEN ${PRICE_CAP_CENTS} ELSE nullif(greatest(${cents(column)}, 0), 0) END`;
 }
 
 // Unit price is left out: copies that differ only there are pack variants under one code (Lidl), not conflicts.
@@ -72,7 +80,7 @@ export async function loadChainDay(
   );
 
   await duck.run(`INSERT INTO day
-    SELECT ${chainId}::SMALLINT, p.id, s.id, ${cents("r.price")}, nullif(greatest(${cents("r.special_price")}, 0), 0),
+    SELECT ${chainId}::SMALLINT, p.id, s.id, ${cents("r.price")}, ${specialCents("r.special_price")},
            CASE WHEN NOT r.unit_differs THEN ${cents("r.unit_price")} END,
            ${cents("r.best_price_30")}, ${cents("r.anchor_price")}, TRY_CAST(r.anchor_price_date AS DATE),
            CASE trim(r.available) WHEN '1' THEN true WHEN '0' THEN false END, nullif(trim(r.special_sale_type), ''), false

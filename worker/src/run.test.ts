@@ -289,6 +289,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
         "S7,P2,0.95,,,,,1,,",
         "S8,P2,20745288.00,,,,,1,,",
         "S9,P2,20745288.00,,,,,1,,",
+        "S2,P1,1.00,,,,30000000.00,1,,",
         "S1,P1,99999.99,,,,,1,,",
       ]),
       store,
@@ -305,6 +306,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
       (await rejects(store)).filter((row) => row.includes("over_cap")),
     ).toEqual([
       "alpha S1 P2 over_cap 2074528800 99",
+      "alpha S2 P1 over_cap 100",
       "alpha S4 P2 over_cap 2074528800 99",
       "alpha S5 P2 over_cap 10000000 99",
       "alpha S6 P2 over_cap 2074528800 99",

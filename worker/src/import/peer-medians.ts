@@ -48,7 +48,8 @@ export async function buildMedians(
   await duck.run(`CREATE OR REPLACE TEMP TABLE chain_median AS
     WITH carried AS (
       SELECT chain_id, cp, key, median, stores FROM peer_median
-      WHERE chain_id IN (SELECT chain_id FROM weak) AND data_date >= ${date} - ${CARRY_DAYS})
+      WHERE chain_id IN (SELECT chain_id FROM weak) AND data_date >= ${date} - ${CARRY_DAYS}
+        AND median < ${PRICE_CAP_CENTS})
     SELECT * FROM carried
     UNION ALL
     SELECT * FROM today_median
