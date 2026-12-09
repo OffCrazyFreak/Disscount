@@ -331,6 +331,31 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await changes()).toEqual(["12-03 S2 P1 125 100"]);
   });
 
+  it("drops NUL bytes from product and store text", async () => {
+    const zip = await fixtureArchive("day1", async (dir) => {
+      await writeFile(
+        join(dir, "alpha", "products.csv"),
+        "product_id,barcode,name,brand,category,unit,quantity\nP1,0003850000000001,KRUH\0,\0\0\0,,kom,1\n",
+      );
+      await writeFile(
+        join(dir, "alpha", "stores.csv"),
+        "store_id,type,address,city,zipcode\nS1,mali,Ulica\0 1,Zagreb,10000\n",
+      );
+    });
+
+    await importDay("2026-12-01", zip);
+
+    const product = await pool.query(
+      "SELECT name, brand FROM prices.chain_product WHERE code = 'P1'",
+    );
+    const store = await pool.query(
+      "SELECT address FROM prices.store WHERE code = 'S1'",
+    );
+
+    expect(product.rows).toEqual([{ name: "KRUH", brand: null }]);
+    expect(store.rows).toEqual([{ address: "Ulica 1" }]);
+  });
+
   it("does not count a chain's own codes for one barcode as several chains", async () => {
     const store = createMemoryStore();
     const zip = await fixtureArchive("day1", async (dir) => {

@@ -54,6 +54,7 @@ The worker keeps the last known value of every store price in a DuckDB file on i
 - Two versions of the same day: the change log keeps the day's first old price and its newest new one.
 - After a crash between the Postgres commit and the disk copy, or a lost volume, the copy no longer names the version Postgres last committed, and the next run rebuilds it from Postgres. Postgres holds no detail columns, so the R2 history then marks every row's details as changed once. The rebuild also dates every row as last seen on its chain's newest imported day, so a price already missing for some days gets its 7 days again.
 - A version older than the newest imported day is skipped: diffed against newer prices, it would overwrite them.
+- NUL bytes are dropped from every file copied into Postgres, whose text cannot hold them: KTC filled its product brands with NUL bytes on 2026-06-10, which failed the whole day.
 
 ### Suspect prices
 
