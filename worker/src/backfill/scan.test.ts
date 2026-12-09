@@ -55,6 +55,8 @@ describe("scanChain", () => {
           "S1,P1,20745288.00,4.99,,,,1,,",
           "S1,P2,1.00,,,,30000000.00,1,,",
           "S1,P3,abc,,,,,1,,",
+          "S1,P4,1.00,,30000000.00,,,1,,",
+          "S1,P5,1.00,,,,10000000000000000000.00,1,,",
         ].join("\n") + "\n",
     });
 
@@ -64,8 +66,8 @@ describe("scanChain", () => {
       findings.map(({ file, kind, rows }) => `${file} ${kind} ${rows}`),
     ).toEqual([
       "products nul_bytes 1",
-      "prices price_not_a_number 1",
-      "prices over_integer_cents 1",
+      "prices price_not_a_number 2",
+      "prices over_integer_cents 2",
       "prices over_cap 2",
       "products name_is_a_number 1",
     ]);

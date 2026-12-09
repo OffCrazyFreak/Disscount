@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { appendFile, mkdir, rm } from "node:fs/promises";
+import { appendFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { DuckDBInstance } from "@duckdb/node-api";
@@ -53,13 +53,29 @@ async function scanDay(
   }
 }
 
-// Each finished day is listed in done.txt, so a stopped scan resumes without repeating its findings.
-function doneDays(path: string) {
-  return new Set(
-    existsSync(path)
-      ? readFileSync(path, "utf8").split("\n").filter(Boolean)
-      : [],
-  );
+function versionKey(version: ArchiveVersion) {
+  return `${version.date} ${version.updated}`;
+}
+
+function readLines(path: string) {
+  return existsSync(path)
+    ? readFileSync(path, "utf8").split("\n").filter(Boolean)
+    : [];
+}
+
+// Each finished version is listed in done.txt, so a stopped scan resumes and a republished day is scanned again.
+// Findings a stopped run wrote for a version it did not finish are dropped before the scan goes on.
+async function finishedVersions(findingsPath: string, donePath: string) {
+  const done = new Set(readLines(donePath));
+  const kept = readLines(findingsPath).filter((line) => {
+    const finding = JSON.parse(line) as { date: string; updated: string };
+
+    return done.has(`${finding.date} ${finding.updated}`);
+  });
+
+  await writeFile(findingsPath, kept.map((line) => line + "\n").join(""));
+
+  return done;
 }
 
 // Reads every archive day in a range for rows that would fail, hide or skew a day, one JSON line per finding, so a
@@ -77,9 +93,11 @@ async function main() {
 
   const findingsPath = join(out, "findings.jsonl");
   const donePath = join(out, "done.txt");
-  const done = doneDays(donePath);
+  const done = await finishedVersions(findingsPath, donePath);
   const archives = (await fetchArchiveList())
-    .filter((day) => day.date >= from && day.date <= to && !done.has(day.date))
+    .filter(
+      (day) => day.date >= from && day.date <= to && !done.has(versionKey(day)),
+    )
     .sort((a, b) => a.date.localeCompare(b.date));
 
   for (const version of archives) {
@@ -102,11 +120,16 @@ async function main() {
     }
 
     const lines = findings.map(
-      (finding) => JSON.stringify({ date: version.date, ...finding }) + "\n",
+      (finding) =>
+        JSON.stringify({
+          date: version.date,
+          updated: version.updated,
+          ...finding,
+        }) + "\n",
     );
 
     await appendFile(findingsPath, lines.join(""));
-    await appendFile(donePath, version.date + "\n");
+    await appendFile(donePath, versionKey(version) + "\n");
     log.info("scanned", {
       date: version.date,
       findings: findings.length,

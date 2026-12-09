@@ -8,6 +8,14 @@ import { quote } from "../import/sql.js";
 
 const INTEGER_CENTS_MAX = 2_147_483_647;
 const EXAMPLES = 3;
+// Every price column the import turns into cents.
+const MONEY = [
+  "price",
+  "special_price",
+  "unit_price",
+  "best_price_30",
+  "anchor_price",
+];
 
 export interface IScanFinding {
   chain: string;
@@ -57,14 +65,16 @@ const CHECKS: ICheck[] = [
     kind: "price_not_a_number",
     needs: ["price"],
     where: ({ text, decimal }) =>
-      `${text("price")} IS NOT NULL AND ${decimal("price")} IS NULL`,
+      MONEY.map(
+        (name) => `(${text(name)} IS NOT NULL AND ${decimal(name)} IS NULL)`,
+      ).join(" OR "),
   },
   {
     file: "prices",
     kind: "over_integer_cents",
     needs: ["price"],
     where: ({ decimal }) =>
-      `greatest(${decimal("price")}, ${decimal("special_price")}, ${decimal("unit_price")}, ${decimal("anchor_price")}) * 100 > ${INTEGER_CENTS_MAX}`,
+      `greatest(${MONEY.map(decimal).join(", ")}) * 100 > ${INTEGER_CENTS_MAX}`,
   },
   {
     file: "prices",
@@ -102,16 +112,19 @@ async function runCheck(
     return { rows: 0, examples: [] };
   }
 
-  const reader = await connection.runAndReadAll(
-    `SELECT count(*) AS n, list(replace(r::VARCHAR, chr(0), '\\0'))[1:${EXAMPLES}] AS examples
-     FROM ${rawCsv(path)} r WHERE ${check.where(columnSql(columns))}`,
-  );
-  const row = reader.getRowObjectsJson()[0] as {
-    n: string;
-    examples: string[] | null;
-  };
+  const matching = `FROM ${rawCsv(path)} r WHERE ${check.where(columnSql(columns))}`;
+  const counted = await connection.runAndReadAll(`SELECT count(*) ${matching}`);
+  const rows = Number(counted.getRows()[0]![0]);
 
-  return { rows: Number(row.n), examples: row.examples ?? [] };
+  if (rows === 0) {
+    return { rows, examples: [] };
+  }
+
+  const sampled = await connection.runAndReadAll(
+    `SELECT replace(r::VARCHAR, chr(0), '\\0') ${matching} LIMIT ${EXAMPLES}`,
+  );
+
+  return { rows, examples: sampled.getRows().map((row) => String(row[0])) };
 }
 
 export async function scanChain(
