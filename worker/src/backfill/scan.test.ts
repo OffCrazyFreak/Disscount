@@ -85,6 +85,26 @@ describe("scanChain", () => {
     ]);
   });
 
+  it("reads headers in any case, skips checks a file lacks the column for and counts a NUL byte once", async () => {
+    await chainFiles("odd", {
+      stores:
+        "store_id,type,address,city,zipcode\nS1,mali,Ulica\0 1,Zagreb,10000\n",
+      products: "product_id,barcode,brand\nP1,3850000000001,X\n",
+      prices:
+        "STORE_ID,PRODUCT_ID,Price,Special_Price\nS1,P1,1.20\0,150000.00\nS1,P2,7,\n",
+    });
+
+    const findings = await scanChain(connection, dir, "odd");
+
+    expect(
+      findings.map(({ file, kind, rows }) => `${file} ${kind} ${rows}`),
+    ).toEqual([
+      "stores nul_bytes 1",
+      "prices nul_bytes 1",
+      "prices over_cap 1",
+    ]);
+  });
+
   it("reports a file DuckDB cannot read once", async () => {
     await chainFiles("unreadable", { prices: `${PRICES}\nS1,"P1,1.20\n` });
 

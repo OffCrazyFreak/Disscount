@@ -20,16 +20,27 @@ export interface IScanFinding {
 interface ICheck {
   file: "stores" | "products" | "prices";
   kind: string;
-  // A condition on the raw text row `r`, read with every column as text and nothing cleaned; `column` gives a column
-  // as a decimal, or NULL in an older archive that lacks it (special_price before about 2025-05-20).
-  where: (column: (name: string) => string) => string;
+  // Columns the check cannot run without; an older archive may lack some (special_price before about 2025-05-20).
+  needs: string[];
+  where: (sql: IColumnSql) => string;
 }
 
-function decimalOf(columns: Set<string>) {
-  return (name: string) =>
+interface IColumnSql {
+  // The column as the import sees it, NUL bytes dropped, or NULL when the file lacks it.
+  text: (name: string) => string;
+  decimal: (name: string) => string;
+}
+
+function columnSql(columns: Set<string>): IColumnSql {
+  const text = (name: string) =>
     columns.has(name)
-      ? `TRY_CAST(nullif(trim(r.${name}), '') AS DECIMAL(18, 2))`
+      ? `nullif(trim(replace(r.${name}, chr(0), '')), '')`
       : "NULL";
+
+  return {
+    text,
+    decimal: (name) => `TRY_CAST(${text(name)} AS DECIMAL(18, 2))`,
+  };
 }
 
 // What made a day fail or a price wrong in the past: NUL bytes (KTC, 2026-06-10), prices of millions (Kaufland store
@@ -38,30 +49,35 @@ const CHECKS: ICheck[] = [
   ...(["stores", "products", "prices"] as const).map((file) => ({
     file,
     kind: "nul_bytes",
+    needs: [],
     where: () => "contains(r::VARCHAR, chr(0))",
   })),
   {
     file: "prices",
     kind: "price_not_a_number",
-    where: (d) =>
-      `nullif(trim(r.price), '') IS NOT NULL AND ${d("price")} IS NULL`,
+    needs: ["price"],
+    where: ({ text, decimal }) =>
+      `${text("price")} IS NOT NULL AND ${decimal("price")} IS NULL`,
   },
   {
     file: "prices",
     kind: "over_integer_cents",
-    where: (d) =>
-      `greatest(${d("price")}, ${d("special_price")}, ${d("unit_price")}, ${d("anchor_price")}) * 100 > ${INTEGER_CENTS_MAX}`,
+    needs: ["price"],
+    where: ({ decimal }) =>
+      `greatest(${decimal("price")}, ${decimal("special_price")}, ${decimal("unit_price")}, ${decimal("anchor_price")}) * 100 > ${INTEGER_CENTS_MAX}`,
   },
   {
     file: "prices",
     kind: "over_cap",
-    where: (d) =>
-      `greatest(${d("price")}, ${d("special_price")}) * 100 >= ${PRICE_CAP_CENTS}`,
+    needs: ["price"],
+    where: ({ decimal }) =>
+      `greatest(${decimal("price")}, ${decimal("special_price")}) * 100 >= ${PRICE_CAP_CENTS}`,
   },
   {
     file: "products",
     kind: "name_is_a_number",
-    where: () => "regexp_matches(trim(r.name), '^[0-9 .,]+$')",
+    needs: ["name"],
+    where: ({ text }) => `regexp_matches(${text("name")}, '^[0-9 .,]+$')`,
   },
 ];
 
@@ -77,10 +93,18 @@ async function runCheck(
   const described = await connection.runAndReadAll(
     `DESCRIBE SELECT * FROM ${rawCsv(path)}`,
   );
-  const columns = new Set(described.getRows().map((row) => String(row[0])));
+  // DuckDB resolves column names regardless of case, as the import's reads do.
+  const columns = new Set(
+    described.getRows().map((row) => String(row[0]).toLowerCase()),
+  );
+
+  if (!check.needs.every((name) => columns.has(name))) {
+    return { rows: 0, examples: [] };
+  }
+
   const reader = await connection.runAndReadAll(
     `SELECT count(*) AS n, list(replace(r::VARCHAR, chr(0), '\\0'))[1:${EXAMPLES}] AS examples
-     FROM ${rawCsv(path)} r WHERE ${check.where(decimalOf(columns))}`,
+     FROM ${rawCsv(path)} r WHERE ${check.where(columnSql(columns))}`,
   );
   const row = reader.getRowObjectsJson()[0] as {
     n: string;
@@ -90,8 +114,6 @@ async function runCheck(
   return { rows: Number(row.n), examples: row.examples ?? [] };
 }
 
-// Lists the rows of one chain's files that the import would fail on, hide or keep wrongly, so a long backfill learns
-// about them before it reaches their day.
 export async function scanChain(
   connection: DuckDBConnection,
   csvDir: string,
