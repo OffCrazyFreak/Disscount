@@ -48,7 +48,7 @@ export async function markSuspectPrices(
     checked AS (
       SELECT d.chain_id, d.cp, d.store, d.price, d.special, d.anchor, d.available,
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
-             -- BIGINT, since Kaufland's 20,745,288.00 EUR on 2026-01-03 times the median ratio overflows an integer.
+             -- BIGINT, since Kaufland's 20,745,288.00 EUR on 2026-01-03 times either ratio overflows an integer.
              least(d.price, coalesce(d.special, d.price))::BIGINT AS shown,
              greatest(coalesce(cm.median, 0), coalesce(pm.median, 0)) AS median,
              d.cp IN (SELECT cp FROM spiked) AND r.cp IS NULL AND o.cp IS NULL AS spike

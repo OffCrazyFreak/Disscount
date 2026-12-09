@@ -283,11 +283,13 @@ describe("runOnce", { timeout: 30_000 }, () => {
         "S1,P2,20745288.00,,,,,1,,",
         "S2,P2,0.99,,,,,1,,",
         "S3,P2,0.99,,,,,1,,",
+        "S4,P2,20745288.00,,,5.00,,1,,",
       ]),
       store,
     );
 
     expect(await prices()).toContain("S1 P2 2074528800 t 12-01");
+    expect(await prices()).toContain("S4 P2 2074528800 t 12-01");
   });
 
   it("logs a price shown again against the last price users saw", async () => {
