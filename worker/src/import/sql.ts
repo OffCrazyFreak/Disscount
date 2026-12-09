@@ -4,6 +4,9 @@ export function quote(text: string): string {
 }
 
 // The format is set, not sniffed: a quoted field after the sniffer's sample would otherwise split the row.
+// NUL bytes are dropped at the read, since Postgres text cannot hold them (KTC filled its product brands with them on
+// 2026-06-10) and codes must match on both sides; a field of only NUL bytes is empty.
 export function readCsv(path: string): string {
-  return `read_csv(${quote(path)}, header = true, all_varchar = true, delim = ',', quote = '"', escape = '"')`;
+  return `(SELECT nullif(replace(COLUMNS(*), chr(0), ''), '')
+    FROM read_csv(${quote(path)}, header = true, all_varchar = true, delim = ',', quote = '"', escape = '"'))`;
 }
