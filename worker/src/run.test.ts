@@ -339,7 +339,11 @@ describe("runOnce", { timeout: 30_000 }, () => {
       );
       await writeFile(
         join(dir, "alpha", "stores.csv"),
-        "store_id,type,address,city,zipcode\nS1,mali,Ulica\0 1,Zagreb,10000\n",
+        "store_id,type,address,city,zipcode\nS1\0,mali,Ulica\0 1,Zagreb,10000\n",
+      );
+      await writeFile(
+        join(dir, "alpha", "prices.csv"),
+        [HEADER, "S1\0,P1,1.20,,,,,1,,"].join("\n") + "\n",
       );
     });
 
@@ -354,6 +358,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
 
     expect(product.rows).toEqual([{ name: "KRUH", brand: null }]);
     expect(store.rows).toEqual([{ address: "Ulica 1" }]);
+    expect(await prices()).toEqual(["S1 P1 120 t 12-01"]);
   });
 
   it("does not count a chain's own codes for one barcode as several chains", async () => {

@@ -1,5 +1,4 @@
 import { createReadStream } from "node:fs";
-import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 import type pg from "pg";
@@ -36,19 +35,7 @@ export async function copyFileIn(
     ),
   );
 
-  await pipeline(createReadStream(path), withoutNulBytes(), stream);
-}
-
-// Postgres text cannot hold a NUL byte, and chains send them: KTC filled product brands with NUL bytes on 2026-06-10.
-function withoutNulBytes() {
-  return new Transform({
-    transform(chunk: Buffer, _encoding, done) {
-      done(
-        null,
-        chunk.includes(0) ? chunk.filter((byte) => byte !== 0) : chunk,
-      );
-    },
-  });
+  await pipeline(createReadStream(path), stream);
 }
 
 export async function copyQueryOut(
