@@ -3,6 +3,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import { log } from "../log.js";
 
 import { buildMedians } from "./peer-medians.js";
+import { quote } from "./sql.js";
 
 // Owner's rules (price platform plan, step 3): under a tenth of the chain's own anchor price of at least 1 EUR, or
 // under a third of the product's median across at least 3 of the chain's stores or at least 3 chains that each sell
@@ -33,7 +34,9 @@ export async function markSuspectPrices(
          AND bool_and(d.sale_type IS NULL AND d.special IS NULL)),
     repeated AS (
       SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
-      WHERE s.suspect AND s.price = d.price AND s.cp IN (SELECT cp FROM spiked)),
+      WHERE s.suspect AND s.price = d.price AND s.last_seen < DATE ${quote(dataDate)} AND s.cp IN (SELECT cp FROM spiked)),
+    -- The regular price coming back after a deep sale is no spike, though the last average held the sale price.
+    on_sale AS (SELECT DISTINCT cp FROM state WHERE special IS NOT NULL AND cp IN (SELECT cp FROM spiked)),
     checked AS (
       SELECT d.chain_id, d.cp, d.store, d.price, d.special, d.anchor, d.available,
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
@@ -50,7 +53,8 @@ export async function markSuspectPrices(
                 WHEN anchor >= ${ANCHOR_MIN_CENTS} AND shown * ${ANCHOR_RATIO} < anchor THEN 'anchor_ratio'
                 -- The medians leave out unavailable stores, so an unavailable price is not judged against them.
                 WHEN available IS NOT false AND shown * ${MEDIAN_RATIO} < median THEN 'median_ratio'
-                WHEN cp IN (SELECT cp FROM spiked) AND cp NOT IN (SELECT cp FROM repeated) THEN 'price_spike'
+                WHEN cp IN (SELECT cp FROM spiked) AND cp NOT IN (SELECT cp FROM repeated) AND cp NOT IN (SELECT cp FROM on_sale)
+                  THEN 'price_spike'
               END AS reason
     FROM checked WHERE reason IS NOT NULL`);
 

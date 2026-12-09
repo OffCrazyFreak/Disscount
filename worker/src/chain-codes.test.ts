@@ -176,6 +176,28 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("count a republished day once", async () => {
+    await importDays(1, 1, OLD);
+    await importDays(2, 7, NEW);
+
+    for (const hour of ["15:07", "20:07"]) {
+      await runOnce(
+        runDeps({
+          pool,
+          workDir,
+          today: december(7),
+          archives: [archiveVersion(december(7), hour)],
+          zip: await alphaProducts(NEW),
+        }),
+      );
+    }
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+  });
+
   it("end the old barcode's store prices in the day's history file", async () => {
     const store = createMemoryStore();
 

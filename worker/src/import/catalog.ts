@@ -136,7 +136,7 @@ const SWITCH_AFTER_FILES = 7;
 const STAGE_TARGET = `
   CREATE TEMP TABLE stage_target ON COMMIT DROP AS
   WITH current AS (
-    SELECT c.code, p.key, c.missing_files FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
+    SELECT c.code, p.key, c.missing_files, c.missing_on FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
     WHERE c.chain_id = $1 AND c.replaced_on IS NULL),
   listed AS (SELECT DISTINCT code, key FROM stage_product),
   barcoded AS (SELECT code, bool_or(position(':' IN key) = 0) AS any FROM stage_product GROUP BY code),
@@ -146,7 +146,8 @@ const STAGE_TARGET = `
     SELECT f.code,
            CASE WHEN NOT b.any
                   OR (position(':' IN cur.key) = 0
-                      AND (l.key IS NOT NULL OR cur.missing_files + 1 < ${SWITCH_AFTER_FILES}))
+                      AND (l.key IS NOT NULL
+                           OR cur.missing_files + (cur.missing_on IS DISTINCT FROM $2::date)::int < ${SWITCH_AFTER_FILES}))
                 THEN coalesce(cur.key, f.key) ELSE f.key END AS key
     FROM first f
     JOIN barcoded b ON b.code = f.code
@@ -155,10 +156,11 @@ const STAGE_TARGET = `
   SELECT t.code, t.key, l.key IS NOT NULL AS listed, b.any AS barcoded
   FROM target t JOIN barcoded b ON b.code = t.code LEFT JOIN listed l ON l.code = t.code AND l.key = t.key`;
 
-// The file row that describes each code's key, or its first row when the code keeps a key the file no longer lists.
+// The file row that describes each code's key, or its first row (`own` false) when the code keeps a key the file no
+// longer lists, whose barcode then stays as it was.
 const STAGE_ROW = `
   CREATE TEMP TABLE stage_row ON COMMIT DROP AS
-  SELECT DISTINCT ON (s.code) s.code, t.key, s.barcode, s.name, s.brand, s.category, s.unit, s.quantity
+  SELECT DISTINCT ON (s.code) s.code, t.key, s.key = t.key AS own, s.barcode, s.name, s.brand, s.category, s.unit, s.quantity
   FROM stage_product s JOIN stage_target t ON t.code = s.code
   ORDER BY s.code, s.key = t.key DESC, s.n`;
 
@@ -187,7 +189,7 @@ async function syncProducts(ctx: IChainContext, id: number) {
     `CREATE TEMP TABLE stage_product (n bigint GENERATED ALWAYS AS IDENTITY, ${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
   );
   await copyFileIn(ctx.pg, "stage_product", columns, stagePath);
-  await ctx.pg.query(STAGE_TARGET, [id]);
+  await ctx.pg.query(STAGE_TARGET, [id, ctx.dataDate]);
   await ctx.pg.query(STAGE_ROW);
 
   // Only new keys reach the insert, so known products draw no ids.
@@ -204,31 +206,41 @@ async function syncProducts(ctx: IChainContext, id: number) {
   );
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET replaced_on = NULL, barcode = r.barcode, name = coalesce(c.name, r.name), brand = coalesce(c.brand, r.brand),
+     SET replaced_on = NULL, barcode = CASE WHEN r.own THEN r.barcode ELSE c.barcode END, name = coalesce(c.name, r.name), brand = coalesce(c.brand, r.brand),
          category = coalesce(c.category, r.category), unit = coalesce(c.unit, r.unit), quantity = coalesce(c.quantity, r.quantity)
      FROM stage_row r JOIN prices.product p ON p.key = r.key
      WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id
        AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (NULL::date, r.barcode, coalesce(c.name, r.name), coalesce(c.brand, r.brand), coalesce(c.category, r.category),
+           (NULL::date, CASE WHEN r.own THEN r.barcode ELSE c.barcode END, coalesce(c.name, r.name), coalesce(c.brand, r.brand), coalesce(c.category, r.category),
             coalesce(c.unit, r.unit), coalesce(c.quantity, r.quantity))`,
     [id],
   );
   // A file that lists a code's current barcode starts its count over; one that leaves it out, or the whole code, adds a
-  // file, up to the 7 a switch needs, so a code gone for good is written 7 times at most. A file that gives the code no barcode at all changes nothing, so a barcode returning after it still waits.
+  // file once per data date (`missing_on`), so a retried or republished day counts once. The count stops at the 7 a
+  // switch needs, so a code gone for good is written 7 times at most. A file that gives the code no barcode at all
+  // changes nothing, so a barcode returning after it still waits.
+  const missed = `CASE WHEN c.missing_on = $2::date THEN c.missing_files ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`;
+
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET missing_files = CASE WHEN t.listed THEN 0 ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END
+     SET missing_files = CASE WHEN t.listed THEN 0 ELSE ${missed} END,
+         missing_on = CASE WHEN t.listed THEN NULL ELSE $2::date END
      FROM stage_target t JOIN prices.product p ON p.key = t.key
      WHERE c.chain_id = $1 AND c.code = t.code AND c.product_id = p.id AND c.replaced_on IS NULL AND t.barcoded
-       AND c.missing_files IS DISTINCT FROM CASE WHEN t.listed THEN 0 ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`,
-    [id],
+       AND (c.missing_files, c.missing_on) IS DISTINCT FROM
+           (CASE WHEN t.listed THEN 0 ELSE ${missed} END, CASE WHEN t.listed THEN NULL ELSE $2::date END)`,
+    [id, ctx.dataDate],
   );
+  // Codes the file leaves out altogether, unless it lists under half of the codes the last file listed (a cut-off file).
   await ctx.pg.query(
-    `UPDATE prices.chain_product c SET missing_files = c.missing_files + 1
+    `UPDATE prices.chain_product c SET missing_files = c.missing_files + 1, missing_on = $2::date
      FROM prices.product p
      WHERE p.id = c.product_id AND c.chain_id = $1 AND c.replaced_on IS NULL AND c.missing_files < ${SWITCH_AFTER_FILES}
-       AND position(':' IN p.key) = 0 AND NOT EXISTS (SELECT 1 FROM stage_target t WHERE t.code = c.code)`,
-    [id],
+       AND c.missing_on IS DISTINCT FROM $2::date AND position(':' IN p.key) = 0
+       AND NOT EXISTS (SELECT 1 FROM stage_target t WHERE t.code = c.code)
+       AND (SELECT count(*) FROM stage_target) * 2 >=
+           (SELECT count(*) FROM prices.chain_product l WHERE l.chain_id = $1 AND l.replaced_on IS NULL AND l.missing_files = 0)`,
+    [id, ctx.dataDate],
   );
   // Only new code and product pairs reach the insert, so known rows draw no ids.
   await ctx.pg.query(
