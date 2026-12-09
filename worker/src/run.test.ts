@@ -274,6 +274,22 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
   });
 
+  it("judges a price of millions without failing the day", async () => {
+    const store = createMemoryStore();
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P2,20745288.00,,,,,1,,",
+        "S2,P2,0.99,,,,,1,,",
+        "S3,P2,0.99,,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(await prices()).toContain("S1 P2 2074528800 t 12-01");
+  });
+
   it("logs a price shown again against the last price users saw", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await importDay(
