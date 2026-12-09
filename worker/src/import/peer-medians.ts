@@ -7,12 +7,18 @@ const CARRY_DAYS = 3;
 export const RECENT_DAYS = 7;
 const USUAL_SHARE_PERCENT = 85;
 
+// No shelf price in the 29-day archive reached 50,000 EUR (Metro's 29,625 EUR oven was the highest), so anything at
+// 100,000 EUR or more is a typo, sale or not (owner, 2026-12-09: "Only over 100,000 EUR (Recommended)").
+export const PRICE_CAP_CENTS = 10_000_000;
+
 // The lower median of each chain product's shown price over its stores, counted once per distinct price so the
 // window sorts a few million rows instead of every store price.
 const TODAY_MEDIANS = `
   WITH counted AS (
     SELECT chain_id, cp, least(price, coalesce(special, price)) AS shown, count(*) AS n FROM day
-    WHERE available IS NOT false AND least(price, coalesce(special, price)) > 0 GROUP BY ALL),
+    WHERE available IS NOT false AND least(price, coalesce(special, price)) > 0
+      AND greatest(price, coalesce(special, 0)) < ${PRICE_CAP_CENTS}
+    GROUP BY ALL),
   running AS (
     SELECT *, sum(n) OVER (PARTITION BY cp ORDER BY shown) AS below, sum(n) OVER (PARTITION BY cp) AS total
     FROM counted)
@@ -42,7 +48,8 @@ export async function buildMedians(
   await duck.run(`CREATE OR REPLACE TEMP TABLE chain_median AS
     WITH carried AS (
       SELECT chain_id, cp, key, median, stores FROM peer_median
-      WHERE chain_id IN (SELECT chain_id FROM weak) AND data_date >= ${date} - ${CARRY_DAYS})
+      WHERE chain_id IN (SELECT chain_id FROM weak) AND data_date >= ${date} - ${CARRY_DAYS}
+        AND median < ${PRICE_CAP_CENTS})
     SELECT * FROM carried
     UNION ALL
     SELECT * FROM today_median

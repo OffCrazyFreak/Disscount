@@ -2,7 +2,7 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 
 import { log } from "../log.js";
 
-import { buildMedians } from "./peer-medians.js";
+import { buildMedians, PRICE_CAP_CENTS } from "./peer-medians.js";
 import { quote } from "./sql.js";
 
 // Owner's rules (price platform plan, step 3): under a tenth of the chain's own anchor price of at least 1 EUR, or
@@ -60,6 +60,7 @@ export async function markSuspectPrices(
       LEFT JOIN product_median pm ON pm.key = p.key)
     SELECT *, CASE
                 WHEN shown <= 0 THEN 'zero_price'
+                WHEN greatest(price, coalesce(special, 0)) >= ${PRICE_CAP_CENTS} THEN 'over_cap'
                 WHEN declared AND shown <= ${PLACEHOLDER_CENTS} THEN 'cent_sale'
                 WHEN declared THEN NULL
                 WHEN anchor >= ${ANCHOR_MIN_CENTS} AND shown * ${ANCHOR_RATIO} < anchor THEN 'anchor_ratio'
