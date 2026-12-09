@@ -147,7 +147,7 @@ const STAGE_TARGET = `
            CASE WHEN NOT b.any
                   OR (position(':' IN cur.key) = 0
                       AND (l.key IS NOT NULL
-                           OR cur.missing_files + (cur.missing_on IS DISTINCT FROM $2::date)::int < ${SWITCH_AFTER_FILES}))
+                           OR cur.missing_files + (cur.missing_on IS NULL OR cur.missing_on < $2::date)::int < ${SWITCH_AFTER_FILES}))
                 THEN coalesce(cur.key, f.key) ELSE f.key END AS key
     FROM first f
     JOIN barcoded b ON b.code = f.code
@@ -216,19 +216,20 @@ async function syncProducts(ctx: IChainContext, id: number) {
     [id],
   );
   // A file that lists a code's current barcode starts its count over; one that leaves it out, or the whole code, adds a
-  // file once per data date (`missing_on`), so a retried or republished day counts once. The count stops at the 7 a
+  // file once per data date newer than the last one counted (`missing_on`), so a retried, republished or older pending
+  // day counts once. The count stops at the 7 a
   // switch needs, so a code gone for good is written 7 times at most. A file that gives the code no barcode at all
   // changes nothing, so a barcode returning after it still waits.
-  const missed = `CASE WHEN c.missing_on = $2::date THEN c.missing_files ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`;
+  const missed = `CASE WHEN c.missing_on >= $2::date THEN c.missing_files ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`;
 
   await ctx.pg.query(
     `UPDATE prices.chain_product c
      SET missing_files = CASE WHEN t.listed THEN 0 ELSE ${missed} END,
-         missing_on = CASE WHEN t.listed THEN NULL ELSE $2::date END
+         missing_on = CASE WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END
      FROM stage_target t JOIN prices.product p ON p.key = t.key
      WHERE c.chain_id = $1 AND c.code = t.code AND c.product_id = p.id AND c.replaced_on IS NULL AND t.barcoded
        AND (c.missing_files, c.missing_on) IS DISTINCT FROM
-           (CASE WHEN t.listed THEN 0 ELSE ${missed} END, CASE WHEN t.listed THEN NULL ELSE $2::date END)`,
+           (CASE WHEN t.listed THEN 0 ELSE ${missed} END, CASE WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END)`,
     [id, ctx.dataDate],
   );
   // Codes the file leaves out altogether, unless it lists under half of the codes the chain's last file listed (a cut-off
@@ -237,7 +238,7 @@ async function syncProducts(ctx: IChainContext, id: number) {
     `UPDATE prices.chain_product c SET missing_files = c.missing_files + 1, missing_on = $2::date
      FROM prices.product p
      WHERE p.id = c.product_id AND c.chain_id = $1 AND c.replaced_on IS NULL AND c.missing_files < ${SWITCH_AFTER_FILES}
-       AND c.missing_on IS DISTINCT FROM $2::date AND position(':' IN p.key) = 0
+       AND (c.missing_on IS NULL OR c.missing_on < $2::date) AND position(':' IN p.key) = 0
        AND NOT EXISTS (SELECT 1 FROM stage_target t WHERE t.code = c.code)
        AND (SELECT count(*) FROM stage_target) * 2 >= (SELECT coalesce(product_codes, 0) FROM prices.chain WHERE id = $1)`,
     [id, ctx.dataDate],

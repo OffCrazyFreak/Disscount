@@ -15,7 +15,8 @@ const MEDIAN_RATIO = 3;
 const MIN_PEERS = 3;
 const PLACEHOLDER_CENTS = 1;
 
-// A chain product whose every store jumps to at least this many times its last published average is held for a day
+// A chain product whose every store jumps to at least this many times the average of the prices users last saw in its
+// stores (kept in the disk copy across hidden days and republished files) is held for a day
 // (owner, 2026-12-09: "Narrow rule (Recommended)"): Tommy priced Dove soap at 15.44 EUR in all 79 stores for one day
 // between days at 1.85. The same price the next day is believed, since a real new price stays.
 const SPIKE_RATIO = 5;
@@ -27,10 +28,13 @@ export async function markSuspectPrices(
 ) {
   await buildMedians(duck, dataDate, MIN_PEERS);
   await duck.run(`CREATE OR REPLACE TEMP TABLE suspect AS
-    WITH spiked AS (
-      SELECT d.cp FROM day d JOIN chain_price_last l ON l.cp = d.cp AND l.stores > 0
-      GROUP BY d.cp, l.avg
-      HAVING min(least(d.price, coalesce(d.special, d.price))) >= l.avg * ${SPIKE_RATIO}
+    WITH shown AS (
+      SELECT cp, avg(least(shown_price, coalesce(shown_special, shown_price))) AS base FROM state
+      WHERE shown_price IS NOT NULL GROUP BY cp),
+    spiked AS (
+      SELECT d.cp FROM day d JOIN shown b ON b.cp = d.cp
+      GROUP BY d.cp, b.base
+      HAVING min(least(d.price, coalesce(d.special, d.price))) >= b.base * ${SPIKE_RATIO}
          AND bool_and(d.sale_type IS NULL AND d.special IS NULL)),
     repeated AS (
       SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
