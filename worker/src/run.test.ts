@@ -359,6 +359,86 @@ describe("runOnce", { timeout: 30_000 }, () => {
     );
   });
 
+  it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {
+    const at = (price: string) => [
+      `S1,P1,${price},,,,,1,,`,
+      `S2,P1,${price},,,,,1,,`,
+      `S9,P1,${price},,,,,,,`,
+      "S1,P2,0.99,,,,,1,,",
+    ];
+    const store = createMemoryStore();
+    const p1 = async () =>
+      (await prices()).filter((row) => row.includes(" P1 "));
+
+    await importDay("2026-12-01", await alphaPrices(at("1.20")));
+    await importDay("2026-12-02", await alphaPrices(at("9.00")), store);
+
+    // Hidden like any suspect price: the app shows no price for the day rather than a wrong one.
+    expect(await p1()).toEqual([]);
+    expect(
+      (await rejects(store)).filter((row) => row.includes("price_spike")),
+    ).toHaveLength(3);
+
+    // A republished file of the same day is still the first day of the jump.
+    await runOnce(
+      deps(
+        "2026-12-02",
+        [version("2026-12-02", "20:07")],
+        await alphaPrices(at("9.00")),
+      ),
+    );
+
+    expect(await p1()).toEqual([]);
+
+    await importDay("2026-12-03", await alphaPrices(at("9.00")));
+
+    expect(await p1()).toEqual([
+      "S1 P1 900 t 12-03",
+      "S2 P1 900 t 12-03",
+      "S9 P1 900 12-03",
+    ]);
+  });
+
+  it("holds a different jump the next day again", async () => {
+    const at = (price: string) => [
+      `S1,P1,${price},,,,,1,,`,
+      `S2,P1,${price},,,,,1,,`,
+      "S1,P2,0.99,,,,,1,,",
+    ];
+
+    await importDay("2026-12-01", await alphaPrices(at("1.20")));
+    await importDay("2026-12-02", await alphaPrices(at("9.00")));
+    await importDay(
+      "2026-12-03",
+      await alphaPrices([
+        "S1,P1,9.00,,,,,1,,",
+        "S2,P1,15.00,,,,,1,,",
+        "S1,P2,0.99,,,,,1,,",
+      ]),
+    );
+
+    // Judged per store: S1 repeats its jump and is believed, S2 jumps again and stays hidden.
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 900 t 12-03",
+    ]);
+  });
+
+  it("does not hold the regular price coming back after a deep sale", async () => {
+    const at = (price: string, special: string) => [
+      `S1,P1,${price},,,,${special},1,,`,
+      `S2,P1,${price},,,,${special},1,,`,
+      "S1,P2,0.99,,,,,1,,",
+    ];
+
+    await importDay("2026-12-01", await alphaPrices(at("10.00", "1.50")));
+    await importDay("2026-12-02", await alphaPrices(at("10.00", "")));
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+    ]);
+  });
+
   it("does not count a chain that sells the product in under 3 stores", async () => {
     const store = createMemoryStore();
 
@@ -513,18 +593,19 @@ describe("runOnce", { timeout: 30_000 }, () => {
     );
   });
 
-  it("treats a file with under 60% of the chain's stores as partial", async () => {
+  it("treats a file with under 80% of the chain's stores as partial", async () => {
     await importDay("2026-12-01", await fixtureArchive("day1"));
     await importDay(
       "2026-12-08",
       await alphaPrices([
         "S1,P1,1.20,,,,,1,,",
+        "S2,P1,1.25,,,,,1,,",
         "S1,P2,0.99,,,,,1,,",
-        "S1,P3,0.50,,,,,1,,",
       ]),
     );
 
-    expect(await prices()).toContain("S2 P1 125 t 12-01");
+    // Two of three stores passed the old 60% check; a week later S9's price would have been delisted.
+    expect(await prices()).toContain("S9 P1 130 12-01");
   });
 
   it("holds a chain whose store codes were replaced, then links the stores by address when the codes repeat", async () => {

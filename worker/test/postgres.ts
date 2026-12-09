@@ -10,6 +10,7 @@ const MIGRATIONS = [
   "V15__prices_schema.sql",
   "V16__chain_price_history.sql",
   "V17__chain_codes_follow_their_barcode.sql",
+  "V18__hold_a_barcode_switch_for_a_week.sql",
 ].map(
   (name) =>
     new URL(
