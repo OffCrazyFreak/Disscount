@@ -37,20 +37,23 @@ export async function markSuspectPrices(
       HAVING min(least(d.price, coalesce(d.special, d.price))) >= b.base * ${SPIKE_RATIO}
          AND bool_and(d.sale_type IS NULL AND d.special IS NULL)),
     repeated AS (
-      SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
+      SELECT DISTINCT s.cp, s.store FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
       WHERE s.suspect AND s.price = d.price AND s.last_seen < DATE ${quote(dataDate)} AND s.cp IN (SELECT cp FROM spiked)),
     -- The regular price coming back after a deep sale is no spike, though the last average held the sale price: a store
     -- that declared a sale last time now charges no more than its regular price then.
     on_sale AS (
-      SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
+      SELECT DISTINCT s.cp, s.store FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
       WHERE (s.special IS NOT NULL OR s.sale_type IS NOT NULL) AND s.cp IN (SELECT cp FROM spiked)
         AND least(d.price, coalesce(d.special, d.price)) <= s.price),
     checked AS (
       SELECT d.chain_id, d.cp, d.store, d.price, d.special, d.anchor, d.available,
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
              least(d.price, coalesce(d.special, d.price)) AS shown,
-             greatest(coalesce(cm.median, 0), coalesce(pm.median, 0)) AS median
+             greatest(coalesce(cm.median, 0), coalesce(pm.median, 0)) AS median,
+             d.cp IN (SELECT cp FROM spiked) AND r.cp IS NULL AND o.cp IS NULL AS spike
       FROM day d
+      LEFT JOIN repeated r ON r.cp = d.cp AND r.store = d.store
+      LEFT JOIN on_sale o ON o.cp = d.cp AND o.store = d.store
       LEFT JOIN chain_median cm ON cm.cp = d.cp AND cm.stores >= ${MIN_PEERS}
       LEFT JOIN codes p ON p.kind = 'product' AND p.id = d.cp
       LEFT JOIN product_median pm ON pm.key = p.key)
@@ -61,8 +64,8 @@ export async function markSuspectPrices(
                 WHEN anchor >= ${ANCHOR_MIN_CENTS} AND shown * ${ANCHOR_RATIO} < anchor THEN 'anchor_ratio'
                 -- The medians leave out unavailable stores, so an unavailable price is not judged against them.
                 WHEN available IS NOT false AND shown * ${MEDIAN_RATIO} < median THEN 'median_ratio'
-                WHEN cp IN (SELECT cp FROM spiked) AND cp NOT IN (SELECT cp FROM repeated) AND cp NOT IN (SELECT cp FROM on_sale)
-                  THEN 'price_spike'
+                -- Judged per store: a store repeating yesterday's price or ending its sale is believed, the others not.
+                WHEN spike THEN 'price_spike'
               END AS reason
     FROM checked WHERE reason IS NOT NULL`);
 

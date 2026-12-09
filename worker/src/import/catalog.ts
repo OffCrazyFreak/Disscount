@@ -164,6 +164,12 @@ const STAGE_ROW = `
   FROM stage_product s JOIN stage_target t ON t.code = s.code
   ORDER BY s.code, s.key = t.key DESC, s.n`;
 
+// A detail of the code's row: filled from the file only from a row for the row's own barcode, never from the other
+// barcode a held code's file lists.
+function own(column: string, value = `coalesce(c.${column}, r.${column})`) {
+  return `CASE WHEN r.own THEN ${value} ELSE c.${column} END`;
+}
+
 // A chain's code follows its current barcode (price platform plan, step 5): a switch retires the code's row on the old
 // product and adds or revives one on the new product. A row keeps the details it was first seen with; an empty detail
 // is filled from a later file, and the barcode follows the file.
@@ -206,13 +212,13 @@ async function syncProducts(ctx: IChainContext, id: number) {
   );
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET replaced_on = NULL, barcode = CASE WHEN r.own THEN r.barcode ELSE c.barcode END, name = coalesce(c.name, r.name), brand = coalesce(c.brand, r.brand),
-         category = coalesce(c.category, r.category), unit = coalesce(c.unit, r.unit), quantity = coalesce(c.quantity, r.quantity)
+     SET replaced_on = NULL, barcode = ${own("barcode", "r.barcode")}, name = ${own("name")}, brand = ${own("brand")},
+         category = ${own("category")}, unit = ${own("unit")}, quantity = ${own("quantity")}
      FROM stage_row r JOIN prices.product p ON p.key = r.key
      WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id
        AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (NULL::date, CASE WHEN r.own THEN r.barcode ELSE c.barcode END, coalesce(c.name, r.name), coalesce(c.brand, r.brand), coalesce(c.category, r.category),
-            coalesce(c.unit, r.unit), coalesce(c.quantity, r.quantity))`,
+           (NULL::date, ${own("barcode", "r.barcode")}, ${own("name")}, ${own("brand")}, ${own("category")}, ${own("unit")},
+            ${own("quantity")})`,
     [id],
   );
   // A file that lists a code's current barcode starts its count over; one that leaves it out, or the whole code, adds a

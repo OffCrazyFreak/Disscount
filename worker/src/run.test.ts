@@ -408,9 +408,19 @@ describe("runOnce", { timeout: 30_000 }, () => {
 
     await importDay("2026-12-01", await alphaPrices(at("1.20")));
     await importDay("2026-12-02", await alphaPrices(at("9.00")));
-    await importDay("2026-12-03", await alphaPrices(at("15.00")));
+    await importDay(
+      "2026-12-03",
+      await alphaPrices([
+        "S1,P1,9.00,,,,,1,,",
+        "S2,P1,15.00,,,,,1,,",
+        "S1,P2,0.99,,,,,1,,",
+      ]),
+    );
 
-    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([]);
+    // Judged per store: S1 repeats its jump and is believed, S2 jumps again and stays hidden.
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 900 t 12-03",
+    ]);
   });
 
   it("does not hold the regular price coming back after a deep sale", async () => {
