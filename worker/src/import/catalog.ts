@@ -227,15 +227,19 @@ async function syncProducts(ctx: IChainContext, id: number) {
   // switch needs, so a code gone for good is written 7 times at most. A file that gives the code no barcode at all
   // changes nothing, so a barcode returning after it still waits.
   const missed = `CASE WHEN c.missing_on >= $2::date THEN c.missing_files ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`;
+  // A listing resets the count only from a date the count has not passed, so a retried older day erases nothing newer.
+  const stale = "c.missing_on > $2::date";
+  const counted = `CASE WHEN t.listed AND ${stale} THEN c.missing_files WHEN t.listed THEN 0 ELSE ${missed} END`;
+  const countedOn = `CASE WHEN t.listed AND ${stale} THEN c.missing_on WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END`;
 
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET missing_files = CASE WHEN t.listed THEN 0 ELSE ${missed} END,
-         missing_on = CASE WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END
+     SET missing_files = ${counted},
+         missing_on = ${countedOn}
      FROM stage_target t JOIN prices.product p ON p.key = t.key
      WHERE c.chain_id = $1 AND c.code = t.code AND c.product_id = p.id AND c.replaced_on IS NULL AND t.barcoded
        AND (c.missing_files, c.missing_on) IS DISTINCT FROM
-           (CASE WHEN t.listed THEN 0 ELSE ${missed} END, CASE WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END)`,
+           (${counted}, ${countedOn})`,
     [id, ctx.dataDate],
   );
   // Codes the file leaves out altogether, unless it lists under half of the codes the chain's last file listed (a cut-off
