@@ -230,7 +230,9 @@ async function syncProducts(ctx: IChainContext, id: number) {
   // A listing resets the count only from a date the count has not passed, so a retried older day erases nothing newer.
   const stale = "c.missing_on > $2::date";
   const counted = `CASE WHEN t.listed AND ${stale} THEN c.missing_files WHEN t.listed THEN 0 ELSE ${missed} END`;
-  const countedOn = `CASE WHEN t.listed AND ${stale} THEN c.missing_on WHEN t.listed THEN NULL ELSE greatest(c.missing_on, $2::date) END`;
+  // A reset keeps the listing's date, so an older day retried after it cannot count again; a code already at 0 keeps
+  // an empty date, which spares a daily write for every listed code.
+  const countedOn = `CASE WHEN t.listed AND (${stale} OR c.missing_files = 0) THEN c.missing_on ELSE greatest(c.missing_on, $2::date) END`;
 
   await ctx.pg.query(
     `UPDATE prices.chain_product c
