@@ -124,26 +124,36 @@ async function stageProducts(ctx: IChainContext): Promise<string | null> {
   return stagePath;
 }
 
-// The key each code sells under today: its current one while the file still lists it (a `chain:code` key only until a
-// barcode appears), or while the file gives the code no barcode at all (Roto's file lost them on 2026-11-19); otherwise
-// the file's first barcode. Sticking to a listed key
-// keeps codes with several barcodes in one file (Lidl, senko/cijene-api#119) from moving with row order.
+// A code moves to another barcode once this many of the chain's files in a row left its current one out, as a store
+// price is delisted after a week: Lidl and Spar list some codes with a different barcode on alternate days (a 29-day
+// archive replay: 9,168 switches and 5,266 returns at once, 1,847 and 60 after a week).
+const SWITCH_AFTER_FILES = 7;
+
+// The key each code sells under today: its current one while the file lists it, lists no barcode for the code at all
+// (Roto's file lost them on 2026-11-19), or has left it out of under 7 files in a row; otherwise the file's first barcode. A
+// `chain:code` key moves as soon as a barcode appears. Listing several barcodes in one file (Lidl, senko/cijene-api#119)
+// keeps the current one whatever the row order.
 const STAGE_TARGET = `
   CREATE TEMP TABLE stage_target ON COMMIT DROP AS
   WITH current AS (
-    SELECT c.code, p.key FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
+    SELECT c.code, p.key, c.missing_files FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
     WHERE c.chain_id = $1 AND c.replaced_on IS NULL),
   listed AS (SELECT DISTINCT code, key FROM stage_product),
   barcoded AS (SELECT code, bool_or(position(':' IN key) = 0) AS any FROM stage_product GROUP BY code),
   first AS (
-    SELECT DISTINCT ON (code) code, key FROM stage_product ORDER BY code, position(':' IN key) > 0, n)
-  SELECT f.code,
-         CASE WHEN NOT b.any OR (l.key IS NOT NULL AND position(':' IN cur.key) = 0)
-              THEN coalesce(cur.key, f.key) ELSE f.key END AS key
-  FROM first f
-  JOIN barcoded b ON b.code = f.code
-  LEFT JOIN current cur ON cur.code = f.code
-  LEFT JOIN listed l ON l.code = f.code AND l.key = cur.key`;
+    SELECT DISTINCT ON (code) code, key FROM stage_product ORDER BY code, position(':' IN key) > 0, n),
+  target AS (
+    SELECT f.code,
+           CASE WHEN NOT b.any
+                  OR (position(':' IN cur.key) = 0
+                      AND (l.key IS NOT NULL OR cur.missing_files + 1 < ${SWITCH_AFTER_FILES}))
+                THEN coalesce(cur.key, f.key) ELSE f.key END AS key
+    FROM first f
+    JOIN barcoded b ON b.code = f.code
+    LEFT JOIN current cur ON cur.code = f.code
+    LEFT JOIN listed l ON l.code = f.code AND l.key = cur.key)
+  SELECT t.code, t.key, l.key IS NOT NULL AS listed, b.any AS barcoded
+  FROM target t JOIN barcoded b ON b.code = t.code LEFT JOIN listed l ON l.code = t.code AND l.key = t.key`;
 
 // The file row that describes each code's key, or its first row when the code keeps a key the file no longer lists.
 const STAGE_ROW = `
@@ -201,6 +211,23 @@ async function syncProducts(ctx: IChainContext, id: number) {
        AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
            (NULL::date, r.barcode, coalesce(c.name, r.name), coalesce(c.brand, r.brand), coalesce(c.category, r.category),
             coalesce(c.unit, r.unit), coalesce(c.quantity, r.quantity))`,
+    [id],
+  );
+  // A file that lists a code's current barcode starts its count over; one that leaves it out, or the whole code, adds a
+  // file, up to the 7 a switch needs, so a code gone for good is written 7 times at most. A file that gives the code no barcode at all changes nothing, so a barcode returning after it still waits.
+  await ctx.pg.query(
+    `UPDATE prices.chain_product c
+     SET missing_files = CASE WHEN t.listed THEN 0 ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END
+     FROM stage_target t JOIN prices.product p ON p.key = t.key
+     WHERE c.chain_id = $1 AND c.code = t.code AND c.product_id = p.id AND c.replaced_on IS NULL AND t.barcoded
+       AND c.missing_files IS DISTINCT FROM CASE WHEN t.listed THEN 0 ELSE least(c.missing_files + 1, ${SWITCH_AFTER_FILES}) END`,
+    [id],
+  );
+  await ctx.pg.query(
+    `UPDATE prices.chain_product c SET missing_files = c.missing_files + 1
+     FROM prices.product p
+     WHERE p.id = c.product_id AND c.chain_id = $1 AND c.replaced_on IS NULL AND c.missing_files < ${SWITCH_AFTER_FILES}
+       AND position(':' IN p.key) = 0 AND NOT EXISTS (SELECT 1 FROM stage_target t WHERE t.code = c.code)`,
     [id],
   );
   // Only new code and product pairs reach the insert, so known rows draw no ids.

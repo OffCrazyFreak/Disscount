@@ -99,14 +99,34 @@ async function codes() {
 }
 
 const P2 = "P2,,MLIJEKO,Y,,l,1\n";
+const OLD = `P1,3850000000001,KRUH,X,,kom,1\n${P2}`;
+const NEW = `P1,3850000000002,KRUH,X,,kom,1\n${P2}`;
 
-describe("a chain's product codes", { timeout: 30_000 }, () => {
-  it("move to their new barcode, taking prices along and leaving the old row's history", async () => {
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
-    await importDay("2026-12-02", `P1,3850000000002,KRUH,X,,kom,1\n${P2}`);
+function december(day: number) {
+  return `2026-12-${String(day).padStart(2, "0")}`;
+}
+
+// Imports the same products file on each day from `first` to `last` of December 2026.
+async function importDays(first: number, last: number, rows: string) {
+  for (let day = first; day <= last; day++) {
+    await importDay(december(day), rows);
+  }
+}
+
+describe("a chain's product codes", { timeout: 120_000 }, () => {
+  it("move to their new barcode once the old one is missing for a week, taking prices and leaving history", async () => {
+    await importDays(1, 1, OLD);
+    await importDays(2, 7, NEW);
 
     expect(await codes()).toEqual([
-      "P1 3850000000001 12-02 0",
+      "P1 3850000000001 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+
+    await importDays(8, 8, NEW);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 12-08 0",
       "P1 3850000000002 current 3",
       "P2 alpha:P2 current 1",
     ]);
@@ -119,22 +139,51 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
 
     expect(history.rows.map(({ row }) => row)).toEqual([
       "12-01 3850000000001 3",
-      "12-02 3850000000001 0",
-      "12-02 3850000000002 3",
+      "12-08 3850000000001 0",
+      "12-08 3850000000002 3",
+    ]);
+  });
+
+  it("stay on their barcode while the file lists it again within the week", async () => {
+    await importDays(1, 1, OLD);
+    await importDays(2, 4, NEW);
+    await importDays(5, 5, OLD);
+    await importDays(6, 11, NEW);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+  });
+
+  it("count files that leave the code out altogether, but not files without a barcode for it", async () => {
+    await importDays(1, 1, OLD);
+    await importDays(2, 4, P2);
+    await importDays(5, 9, `P1,,KRUH,X,,kom,1\n${P2}`);
+    await importDays(10, 12, NEW);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+
+    await importDays(13, 13, NEW);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 12-13 0",
+      "P1 3850000000002 current 3",
+      "P2 alpha:P2 current 1",
     ]);
   });
 
   it("end the old barcode's store prices in the day's history file", async () => {
     const store = createMemoryStore();
 
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
-    await importDay(
-      "2026-12-02",
-      `P1,3850000000002,KRUH,X,,kom,1\n${P2}`,
-      store,
-    );
+    await importDays(1, 1, OLD);
+    await importDays(2, 7, NEW);
+    await importDay(december(8), NEW, store);
 
-    expect(await changeRows(store, "2026-12-02")).toEqual([
+    expect(await changeRows(store, december(8))).toEqual([
       "new S1 3850000000002",
       "new S2 3850000000002",
       "new S9 3850000000002",
@@ -146,11 +195,11 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
 
   it("keep a barcode the file still lists, whatever the row order", async () => {
     await importDay(
-      "2026-12-01",
+      december(1),
       `P1,3850000000001,KRUH,X,,kom,1\nP1,3850000000002,KRUH,X,,kom,1\n${P2}`,
     );
     await importDay(
-      "2026-12-02",
+      december(2),
       `P1,3850000000002,KRUH,X,,kom,1\nP1,3850000000001,KRUH,X,,kom,1\n${P2}`,
     );
 
@@ -161,8 +210,8 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
   });
 
   it("keep their last barcode when the file drops it", async () => {
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
-    await importDay("2026-12-02", `P1,,KRUH,X,,kom,1\n${P2}`);
+    await importDays(1, 1, OLD);
+    await importDays(2, 9, `P1,,KRUH,X,,kom,1\n${P2}`);
 
     expect(await codes()).toEqual([
       "P1 3850000000001 current 3",
@@ -170,10 +219,10 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
     ]);
   });
 
-  it("move from no barcode to their first one", async () => {
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
+  it("move from no barcode to their first one at once", async () => {
+    await importDays(1, 1, OLD);
     await importDay(
-      "2026-12-02",
+      december(2),
       `P1,3850000000001,KRUH,X,,kom,1\nP2,3850000000009,MLIJEKO,Y,,l,1\n`,
     );
 
@@ -185,9 +234,9 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
   });
 
   it("leave a code without a barcode once the file lists one next to the empty row", async () => {
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
+    await importDays(1, 1, OLD);
     await importDay(
-      "2026-12-02",
+      december(2),
       `P1,3850000000001,KRUH,X,,kom,1\nP2,,MLIJEKO,Y,,l,1\nP2,3850000000009,MLIJEKO,Y,,l,1\n`,
     );
 
@@ -198,14 +247,14 @@ describe("a chain's product codes", { timeout: 30_000 }, () => {
     ]);
   });
 
-  it("revive their old row when the barcode switches back", async () => {
-    await importDay("2026-12-01", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
-    await importDay("2026-12-02", `P1,3850000000002,KRUH,X,,kom,1\n${P2}`);
-    await importDay("2026-12-03", `P1,3850000000001,KRUH,X,,kom,1\n${P2}`);
+  it("revive their old row when the barcode switches back for a week", async () => {
+    await importDays(1, 1, OLD);
+    await importDays(2, 8, NEW);
+    await importDays(9, 15, OLD);
 
     expect(await codes()).toEqual([
       "P1 3850000000001 current 3",
-      "P1 3850000000002 12-03 0",
+      "P1 3850000000002 12-15 0",
       "P2 alpha:P2 current 1",
     ]);
   });
