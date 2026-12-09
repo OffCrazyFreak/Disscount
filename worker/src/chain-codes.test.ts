@@ -198,6 +198,32 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("count no code as left out of a cut-off file, also when its day is republished", async () => {
+    const full = `${OLD}P3,3850000000003,SOL,Z,,kg,1\nP4,3850000000004,ŠEĆER,Z,,kg,1\n`;
+
+    await importDays(1, 1, full);
+
+    for (const hour of ["11:07", "20:07"]) {
+      await runOnce(
+        runDeps({
+          pool,
+          workDir,
+          today: december(2),
+          archives: [archiveVersion(december(2), hour)],
+          zip: await alphaProducts(P2),
+        }),
+      );
+    }
+
+    const missed = await pool.query<{ code: string; missing_files: number }>(
+      "SELECT code, missing_files FROM prices.chain_product WHERE replaced_on IS NULL ORDER BY code",
+    );
+
+    expect(
+      missed.rows.map((row) => `${row.code} ${row.missing_files}`),
+    ).toEqual(["P1 0", "P2 0", "P3 0", "P4 0"]);
+  });
+
   it("end the old barcode's store prices in the day's history file", async () => {
     const store = createMemoryStore();
 

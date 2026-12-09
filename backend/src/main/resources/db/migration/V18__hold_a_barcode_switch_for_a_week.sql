@@ -5,5 +5,8 @@
 ALTER TABLE prices.chain_product ADD COLUMN missing_files smallint NOT NULL DEFAULT 0;
 ALTER TABLE prices.chain_product ADD COLUMN missing_on date;
 
--- Codes in the chain's last products file, so a cut-off file (under half of them) counts no code as left out.
+-- Codes in the chain's products file of product_codes_on, and in its file of the date before, so a cut-off file (under
+-- half of the earlier date's codes) counts no code as left out, also when the same date is retried.
 ALTER TABLE prices.chain ADD COLUMN product_codes integer;
+ALTER TABLE prices.chain ADD COLUMN product_codes_on date;
+ALTER TABLE prices.chain ADD COLUMN product_codes_before integer;
