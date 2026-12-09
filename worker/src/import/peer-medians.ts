@@ -16,7 +16,8 @@ export const PRICE_CAP_CENTS = 10_000_000;
 const TODAY_MEDIANS = `
   WITH counted AS (
     SELECT chain_id, cp, least(price, coalesce(special, price)) AS shown, count(*) AS n FROM day
-    WHERE available IS NOT false AND least(price, coalesce(special, price)) BETWEEN 1 AND ${PRICE_CAP_CENTS - 1}
+    WHERE available IS NOT false AND least(price, coalesce(special, price)) > 0
+      AND greatest(price, coalesce(special, 0)) < ${PRICE_CAP_CENTS}
     GROUP BY ALL),
   running AS (
     SELECT *, sum(n) OVER (PARTITION BY cp ORDER BY shown) AS below, sum(n) OVER (PARTITION BY cp) AS total

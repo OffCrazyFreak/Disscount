@@ -60,7 +60,7 @@ export async function markSuspectPrices(
       LEFT JOIN product_median pm ON pm.key = p.key)
     SELECT *, CASE
                 WHEN shown <= 0 THEN 'zero_price'
-                WHEN shown >= ${PRICE_CAP_CENTS} THEN 'over_cap'
+                WHEN greatest(price, coalesce(special, 0)) >= ${PRICE_CAP_CENTS} THEN 'over_cap'
                 WHEN declared AND shown <= ${PLACEHOLDER_CENTS} THEN 'cent_sale'
                 WHEN declared THEN NULL
                 WHEN anchor >= ${ANCHOR_MIN_CENTS} AND shown * ${ANCHOR_RATIO} < anchor THEN 'anchor_ratio'

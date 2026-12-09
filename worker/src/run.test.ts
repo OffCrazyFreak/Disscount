@@ -285,22 +285,31 @@ describe("runOnce", { timeout: 30_000 }, () => {
         "S3,P2,0.99,,,,,1,,",
         "S4,P2,20745288.00,,,5.00,,1,,",
         "S5,P2,100000.00,,,,,1,Akcija,",
+        "S6,P2,20745288.00,,,,0.89,1,,",
+        "S7,P2,0.95,,,,,1,,",
+        "S8,P2,20745288.00,,,,,1,,",
+        "S9,P2,20745288.00,,,,,1,,",
         "S1,P1,99999.99,,,,,1,,",
       ]),
       store,
     );
 
+    // The five prices at the cap are most of P2's stores, so they must stay out of its median for 0.99 to stand.
     expect(await prices()).toEqual([
       "S1 P1 9999999 t 12-01",
       "S2 P2 99 t 12-01",
       "S3 P2 99 t 12-01",
+      "S7 P2 95 t 12-01",
     ]);
     expect(
       (await rejects(store)).filter((row) => row.includes("over_cap")),
     ).toEqual([
-      "alpha S1 P2 over_cap 2074528800",
-      "alpha S4 P2 over_cap 2074528800",
-      "alpha S5 P2 over_cap 10000000",
+      "alpha S1 P2 over_cap 2074528800 99",
+      "alpha S4 P2 over_cap 2074528800 99",
+      "alpha S5 P2 over_cap 10000000 99",
+      "alpha S6 P2 over_cap 2074528800 99",
+      "alpha S8 P2 over_cap 2074528800 99",
+      "alpha S9 P2 over_cap 2074528800 99",
     ]);
   });
 
