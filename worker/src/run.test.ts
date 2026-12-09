@@ -359,6 +359,35 @@ describe("runOnce", { timeout: 30_000 }, () => {
     );
   });
 
+  it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {
+    const at = (price: string) => [
+      `S1,P1,${price},,,,,1,,`,
+      `S2,P1,${price},,,,,1,,`,
+      `S9,P1,${price},,,,,,,`,
+      "S1,P2,0.99,,,,,1,,",
+    ];
+    const store = createMemoryStore();
+    const p1 = async () =>
+      (await prices()).filter((row) => row.includes(" P1 "));
+
+    await importDay("2026-12-01", await alphaPrices(at("1.20")));
+    await importDay("2026-12-02", await alphaPrices(at("9.00")), store);
+
+    // Hidden like any suspect price: the app shows no price for the day rather than a wrong one.
+    expect(await p1()).toEqual([]);
+    expect(
+      (await rejects(store)).filter((row) => row.includes("price_spike")),
+    ).toHaveLength(3);
+
+    await importDay("2026-12-03", await alphaPrices(at("9.00")));
+
+    expect(await p1()).toEqual([
+      "S1 P1 900 t 12-03",
+      "S2 P1 900 t 12-03",
+      "S9 P1 900 12-03",
+    ]);
+  });
+
   it("does not count a chain that sells the product in under 3 stores", async () => {
     const store = createMemoryStore();
 

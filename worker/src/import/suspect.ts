@@ -14,6 +14,11 @@ const MEDIAN_RATIO = 3;
 const MIN_PEERS = 3;
 const PLACEHOLDER_CENTS = 1;
 
+// A chain product whose every store jumps to at least this many times its last published average is held for a day
+// (owner, 2026-12-09: "Narrow rule (Recommended)"): Tommy priced Dove soap at 15.44 EUR in all 79 stores for one day
+// between days at 1.85. The same price the next day is believed, since a real new price stays.
+const SPIKE_RATIO = 5;
+
 // Marks the day's implausible prices, which the import then keeps out of Postgres, and lists them as rejected.
 export async function markSuspectPrices(
   duck: DuckDBConnection,
@@ -21,7 +26,15 @@ export async function markSuspectPrices(
 ) {
   await buildMedians(duck, dataDate, MIN_PEERS);
   await duck.run(`CREATE OR REPLACE TEMP TABLE suspect AS
-    WITH checked AS (
+    WITH spiked AS (
+      SELECT d.cp FROM day d JOIN chain_price_last l ON l.cp = d.cp AND l.stores > 0
+      GROUP BY d.cp, l.avg
+      HAVING min(least(d.price, coalesce(d.special, d.price))) >= l.avg * ${SPIKE_RATIO}
+         AND bool_and(d.sale_type IS NULL AND d.special IS NULL)),
+    repeated AS (
+      SELECT DISTINCT s.cp FROM state s JOIN day d ON d.cp = s.cp AND d.store = s.store
+      WHERE s.suspect AND s.price = d.price AND s.cp IN (SELECT cp FROM spiked)),
+    checked AS (
       SELECT d.chain_id, d.cp, d.store, d.price, d.special, d.anchor, d.available,
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
              least(d.price, coalesce(d.special, d.price)) AS shown,
@@ -37,6 +50,7 @@ export async function markSuspectPrices(
                 WHEN anchor >= ${ANCHOR_MIN_CENTS} AND shown * ${ANCHOR_RATIO} < anchor THEN 'anchor_ratio'
                 -- The medians leave out unavailable stores, so an unavailable price is not judged against them.
                 WHEN available IS NOT false AND shown * ${MEDIAN_RATIO} < median THEN 'median_ratio'
+                WHEN cp IN (SELECT cp FROM spiked) AND cp NOT IN (SELECT cp FROM repeated) THEN 'price_spike'
               END AS reason
     FROM checked WHERE reason IS NOT NULL`);
 
