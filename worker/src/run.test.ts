@@ -274,7 +274,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
   });
 
-  it("judges a price of millions without failing the day", async () => {
+  it("hides a price of 100,000 EUR or more, sale or not, without failing the day", async () => {
     const store = createMemoryStore();
 
     await importDay(
@@ -284,12 +284,24 @@ describe("runOnce", { timeout: 30_000 }, () => {
         "S2,P2,0.99,,,,,1,,",
         "S3,P2,0.99,,,,,1,,",
         "S4,P2,20745288.00,,,5.00,,1,,",
+        "S5,P2,100000.00,,,,,1,Akcija,",
+        "S1,P1,99999.99,,,,,1,,",
       ]),
       store,
     );
 
-    expect(await prices()).toContain("S1 P2 2074528800 t 12-01");
-    expect(await prices()).toContain("S4 P2 2074528800 t 12-01");
+    expect(await prices()).toEqual([
+      "S1 P1 9999999 t 12-01",
+      "S2 P2 99 t 12-01",
+      "S3 P2 99 t 12-01",
+    ]);
+    expect(
+      (await rejects(store)).filter((row) => row.includes("over_cap")),
+    ).toEqual([
+      "alpha S1 P2 over_cap 2074528800",
+      "alpha S4 P2 over_cap 2074528800",
+      "alpha S5 P2 over_cap 10000000",
+    ]);
   });
 
   it("logs a price shown again against the last price users saw", async () => {
