@@ -103,7 +103,7 @@ describe("prefetchOwnData", () => {
     ).toEqual(WEEKLY);
   });
 
-  it("keeps a newer list page when only a local edit moved the index's time", async () => {
+  it("keeps a newer list page when a write that is no fetch moved the index's time", async () => {
     setCacheIdentity(ACCOUNT_ID);
     const requested = serveOwnData();
     const queryClient = new QueryClient();
@@ -111,7 +111,7 @@ describe("prefetchOwnData", () => {
     queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.byId(PARTY.id), polled, {
       updatedAt: Date.now() - 60_000,
     });
-    // The index answer is older than the page, but an edit to another list just stamped it.
+    // The index answer is older than the page, but a cache write that is no fetch just stamped it.
     queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [WEEKLY, PARTY]);
 
     await prefetchOwnData(queryClient);

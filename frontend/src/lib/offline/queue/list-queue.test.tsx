@@ -226,7 +226,27 @@ describe("the list queue", () => {
       1,
     );
     expect(queryClient.getQueryState(key)?.dataUpdatedAt).toBe(fetchedAt);
-    vi.useRealTimers();
+  });
+
+  it("keeps the time the watchlist last came from the server when a watch is saved offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, []);
+    const fetchedAt = queryClient.getQueryState(
+      WATCHLIST_QUERY_KEYS.me,
+    )?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).saveWatch({
+      productApiId: "3850000000000",
+      watchType: WatchType.percentage,
+      thresholdValue: 10,
+    });
+
+    expect(
+      queryClient.getQueryState(WATCHLIST_QUERY_KEYS.me)?.dataUpdatedAt,
+    ).toBe(fetchedAt);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {

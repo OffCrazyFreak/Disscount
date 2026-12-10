@@ -125,13 +125,16 @@ export default function ReactQueryProviderWrapper({
       client={queryClient}
       persistOptions={persistOptions}
       onSuccess={() => {
-        // Waiting card writes saved by an older version join the queue before it is layered and sent.
-        void migrateCardMutations(queryClient)
-          .catch(() => undefined)
+        // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
+        const seeded = seedGuestLists(queryClient);
+        // Layered after the guest copies too, which carry no queued change of their own.
+        void Promise.all([
+          seeded,
+          migrateCardMutations(queryClient).catch(() => undefined),
+        ])
           .then(() => layerQueueOnCache(queryClient))
           .then(() => replayQueuedWrites(queryClient, tCards));
-        // Awaited by the provider, so the offline list page never says "not saved" before the guest copy lands.
-        return seedGuestLists(queryClient);
+        return seeded;
       }}
       onError={() => {
         // A half-applied restore could show some saved data and not the rest, so start from nothing.
