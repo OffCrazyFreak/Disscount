@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import type {
@@ -65,11 +66,13 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
       queryKey: SHOPPING_LIST_QUERY_KEYS.byId(change.listId),
       exact: true,
     });
-    queryClient.setQueryData<ShoppingListDto[] | undefined>(
+    editCachedData<ShoppingListDto[]>(
+      queryClient,
       SHOPPING_LIST_QUERY_KEYS.me,
       (lists) => lists?.filter((list) => list.id !== change.listId),
     );
-    queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
+    editCachedData<ShoppingListItemDto[]>(
+      queryClient,
       SHOPPING_LIST_QUERY_KEYS.myItems,
       (items) => items?.filter((item) => item.shoppingListId !== change.listId),
     );
@@ -77,7 +80,8 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
   }
 
   if (change.kind === "cardPut") {
-    queryClient.setQueryData<DigitalCardDto[] | undefined>(
+    editCachedData<DigitalCardDto[]>(
+      queryClient,
       DIGITAL_CARD_QUERY_KEYS.me,
       (cards) => cards?.filter((card) => card.id !== change.cardId),
     );
@@ -85,7 +89,8 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
   }
 
   if (change.kind === "itemPut") {
-    queryClient.setQueryData<ShoppingListDto | undefined>(
+    editCachedData<ShoppingListDto>(
+      queryClient,
       SHOPPING_LIST_QUERY_KEYS.byId(change.listId),
       (list) =>
         list && {
@@ -94,7 +99,8 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
         },
     );
     // The lists overview keeps each list's items too, for its progress count.
-    queryClient.setQueryData<ShoppingListDto[] | undefined>(
+    editCachedData<ShoppingListDto[]>(
+      queryClient,
       SHOPPING_LIST_QUERY_KEYS.me,
       (lists) =>
         lists?.map((list) =>
@@ -106,7 +112,8 @@ function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
             : list,
         ),
     );
-    queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
+    editCachedData<ShoppingListItemDto[]>(
+      queryClient,
       SHOPPING_LIST_QUERY_KEYS.myItems,
       (items) => items?.filter((item) => item.id !== change.itemId),
     );

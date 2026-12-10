@@ -15,7 +15,7 @@ const LISTS_STALE_MS = 5 * 60_000;
 // Cards change only when their owner edits them, which updates the cache on the spot.
 const CARDS_STALE_MS = 60 * 60_000;
 
-// A detail entry written after the fetch began came from its own fetch or a local edit, so it stays.
+// A detail entry fetched after the index fetch began is at least as new, so it stays; a local edit is in the index too.
 function seedListDetails(
   queryClient: QueryClient,
   lists: ShoppingListDto[],
@@ -51,7 +51,7 @@ function isIndexStale(queryClient: QueryClient) {
 }
 
 async function prefetchLists(queryClient: QueryClient, identity: string) {
-  // Decided before fetching, because a local edit also moves the index's time and would pass for a refetch.
+  // Decided before fetching, because a cache write that is no fetch could also move the index's time.
   const willRefetch = isIndexStale(queryClient);
   const fetchStartedAt = Date.now();
 

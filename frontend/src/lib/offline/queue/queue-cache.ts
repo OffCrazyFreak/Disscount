@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
@@ -68,15 +69,18 @@ function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
   const { change } = entry;
   if (!("listId" in change)) return;
 
-  queryClient.setQueryData<ShoppingListDto | undefined>(
+  editCachedData<ShoppingListDto>(
+    queryClient,
     SHOPPING_LIST_QUERY_KEYS.byId(change.listId),
     (list) => applyToList(list, entry),
   );
-  queryClient.setQueryData<ShoppingListDto[] | undefined>(
+  editCachedData<ShoppingListDto[]>(
+    queryClient,
     SHOPPING_LIST_QUERY_KEYS.me,
     (lists) => lists && applyToLists(lists, entry),
   );
-  queryClient.setQueryData<ShoppingListItemDto[] | undefined>(
+  editCachedData<ShoppingListItemDto[]>(
+    queryClient,
     SHOPPING_LIST_QUERY_KEYS.myItems,
     (items) => items && applyToItems(items, entry),
   );
@@ -86,7 +90,8 @@ function applyToWatchlistCaches(
   queryClient: QueryClient,
   entry: IQueuedChange,
 ) {
-  queryClient.setQueryData<WatchlistItemDto[] | undefined>(
+  editCachedData<WatchlistItemDto[]>(
+    queryClient,
     WATCHLIST_QUERY_KEYS.me,
     (watches) => watches && applyToWatchlist(watches, entry),
   );
@@ -96,7 +101,8 @@ function applyToWatchlistCaches(
     .findAll({ queryKey: [...WATCHLIST_QUERY_KEYS.all, "product"] });
   for (const query of byProduct) {
     const productApiId = String(query.queryKey[2]);
-    queryClient.setQueryData<WatchlistItemDto[] | undefined>(
+    editCachedData<WatchlistItemDto[]>(
+      queryClient,
       query.queryKey,
       (watches) => watches && applyToWatchlist(watches, entry, productApiId),
     );
@@ -108,7 +114,8 @@ function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   if (areaOf(entry.change) !== "cards") return;
 
   const startsWallet = isCreate(entry.change);
-  queryClient.setQueryData<DigitalCardDto[] | undefined>(
+  editCachedData<DigitalCardDto[]>(
+    queryClient,
     DIGITAL_CARD_QUERY_KEYS.me,
     (cards) =>
       cards || startsWallet ? applyToCards(cards ?? [], entry) : cards,

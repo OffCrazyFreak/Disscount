@@ -207,6 +207,48 @@ afterEach(() => {
 });
 
 describe("the list queue", () => {
+  it("keeps the time the list last came from the server when a change is made offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const key = SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID);
+    const fetchedAt = queryClient.getQueryState(key)?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).addItem(LIST_ID, {
+      name: "Kruh",
+      amount: 1,
+      isChecked: false,
+    });
+
+    expect(queryClient.getQueryData<ShoppingListDto>(key)?.items).toHaveLength(
+      1,
+    );
+    expect(queryClient.getQueryState(key)?.dataUpdatedAt).toBe(fetchedAt);
+  });
+
+  it("keeps the time the watchlist last came from the server when a watch is saved offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, []);
+    const fetchedAt = queryClient.getQueryState(
+      WATCHLIST_QUERY_KEYS.me,
+    )?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).saveWatch({
+      productApiId: "3850000000000",
+      watchType: WatchType.percentage,
+      thresholdValue: 10,
+    });
+
+    expect(
+      queryClient.getQueryState(WATCHLIST_QUERY_KEYS.me)?.dataUpdatedAt,
+    ).toBe(fetchedAt);
+  });
+
   it("sends a list's changes one at a time, in the order they were made", async () => {
     record();
     onlineManager.setOnline(false);

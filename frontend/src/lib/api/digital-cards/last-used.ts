@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createStore, delMany, getMany, keys, set } from "idb-keyval";
 
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import {
   updateCard,
   zonelessNow,
@@ -124,10 +125,13 @@ export function recordCardUsed(id: string): void {
 
   const usedAt = zonelessNow();
 
-  boundClient?.setQueryData<DigitalCardDto[] | undefined>(
-    DIGITAL_CARD_QUERY_KEYS.me,
-    (old) => old && updateCard(old, id, { lastUsedAt: usedAt }),
-  );
+  if (boundClient) {
+    editCachedData<DigitalCardDto[]>(
+      boundClient,
+      DIGITAL_CARD_QUERY_KEYS.me,
+      (old) => old && updateCard(old, id, { lastUsedAt: usedAt }),
+    );
+  }
 
   // The backend reads usedAt as an Instant, so the queue keeps the offset-bearing form.
   const entry: IQueuedUse = { id, usedAt: new Date().toISOString() };
