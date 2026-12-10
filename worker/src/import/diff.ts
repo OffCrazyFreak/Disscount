@@ -29,10 +29,37 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
     current AS (SELECT chain_id, count(*) AS n, count(DISTINCT store) AS stores FROM day GROUP BY chain_id)
     SELECT chain_id FROM current JOIN baseline USING (chain_id)
     WHERE current.n * 2 < baseline.n OR current.stores * 10 < baseline.stores * 8`);
-  await duck.run(`CREATE OR REPLACE TABLE changes AS
-    WITH today AS (SELECT DISTINCT chain_id FROM day),
-    known AS (SELECT DISTINCT chain_id FROM state),
-    old AS (SELECT * FROM state WHERE chain_id IN (SELECT chain_id FROM today)),
+  // One chain at a time: the whole day's join (46M rows on each side) ran out of the 384 MB on 2026-12-09.
+  await duck.run(
+    `CREATE OR REPLACE TABLE changes AS ${changesOfChain(date, null)}`,
+  );
+
+  const chains = (
+    await duck.runAndReadAll("SELECT DISTINCT chain_id FROM day")
+  ).getRows();
+
+  for (const [chainId] of chains) {
+    await duck.run(
+      `INSERT INTO changes ${changesOfChain(date, Number(chainId))}`,
+    );
+  }
+
+  const rows = (
+    await duck.runAndReadAll(
+      "SELECT kind, count(*) FROM changes GROUP BY kind ORDER BY kind",
+    )
+  ).getRows();
+
+  return Object.fromEntries(
+    rows.map(([kind, count]) => [String(kind), Number(count)]),
+  );
+}
+
+// The day's changes of one chain (or of none, for an empty table with the right columns).
+function changesOfChain(date: string, chain: number | null) {
+  return `WITH known AS (SELECT DISTINCT chain_id FROM state),
+    new_rows AS (SELECT * FROM day WHERE chain_id = ${chain ?? "NULL"}),
+    old AS (SELECT * FROM state WHERE chain_id = ${chain ?? "NULL"}),
     joined AS (
       SELECT coalesce(d.chain_id, o.chain_id) AS chain_id, coalesce(d.cp, o.cp) AS cp, coalesce(d.store, o.store) AS store,
              d.price, d.special, d.unit, d.best30, d.anchor, d.anchor_date, d.available, d.sale_type,
@@ -51,18 +78,8 @@ export async function computeChanges(duck: DuckDBConnection, dataDate: string) {
                WHEN d.unit IS DISTINCT FROM o.unit OR d.best30 IS DISTINCT FROM o.best30 OR d.anchor IS DISTINCT FROM o.anchor
                  OR d.anchor_date IS DISTINCT FROM o.anchor_date OR d.sale_type IS DISTINCT FROM o.sale_type THEN 'detail'
              END AS kind
-      FROM day d FULL JOIN old o ON d.cp = o.cp AND d.store = o.store)
-    SELECT *, chain_id IN (SELECT chain_id FROM known) AS chain_known FROM joined WHERE kind IS NOT NULL`);
-
-  const rows = (
-    await duck.runAndReadAll(
-      "SELECT kind, count(*) FROM changes GROUP BY kind ORDER BY kind",
-    )
-  ).getRows();
-
-  return Object.fromEntries(
-    rows.map(([kind, count]) => [String(kind), Number(count)]),
-  );
+      FROM new_rows d FULL JOIN old o ON d.cp = o.cp AND d.store = o.store)
+    SELECT *, chain_id IN (SELECT chain_id FROM known) AS chain_known FROM joined WHERE kind IS NOT NULL`;
 }
 
 // The chains whose file computeChanges judged partial, or that kept no plausible price at all.
@@ -81,18 +98,31 @@ export async function prepareNextState(
   duck: DuckDBConnection,
   dataDate: string,
 ) {
+  const date = `DATE ${quote(dataDate)}`;
+
   await duck.run(`CREATE OR REPLACE TABLE state_next AS
-    SELECT * FROM state WHERE chain_id NOT IN (SELECT DISTINCT chain_id FROM day)
-    UNION ALL BY NAME
-    SELECT *, price AS shown_price, special AS shown_special, DATE ${quote(dataDate)} AS last_seen FROM day WHERE NOT suspect
-    UNION ALL BY NAME
-    SELECT d.*, s.shown_price, s.shown_special, DATE ${quote(dataDate)} AS last_seen
-    FROM (SELECT * FROM day WHERE suspect) d LEFT JOIN state s ON s.cp = d.cp AND s.store = d.store
-    UNION ALL BY NAME
-    SELECT s.* FROM state s
-    WHERE s.chain_id IN (SELECT DISTINCT chain_id FROM day)
-      AND NOT EXISTS (SELECT 1 FROM day d WHERE d.cp = s.cp AND d.store = s.store)
-      AND NOT EXISTS (SELECT 1 FROM changes c WHERE c.kind IN ('removed', 'dropped') AND c.cp = s.cp AND c.store = s.store)`);
+    SELECT * FROM state WHERE chain_id NOT IN (SELECT DISTINCT chain_id FROM day)`);
+
+  // One chain at a time, for the same memory reason as computeChanges.
+  const chains = (
+    await duck.runAndReadAll("SELECT DISTINCT chain_id FROM day")
+  ).getRows();
+
+  for (const [chainId] of chains) {
+    const chain = Number(chainId);
+
+    await duck.run(`INSERT INTO state_next BY NAME
+      WITH new_rows AS (SELECT * FROM day WHERE chain_id = ${chain}),
+      old AS (SELECT * FROM state WHERE chain_id = ${chain})
+      SELECT *, price AS shown_price, special AS shown_special, ${date} AS last_seen FROM new_rows WHERE NOT suspect
+      UNION ALL BY NAME
+      SELECT d.*, s.shown_price, s.shown_special, ${date} AS last_seen
+      FROM (SELECT * FROM new_rows WHERE suspect) d LEFT JOIN old s ON s.cp = d.cp AND s.store = d.store
+      UNION ALL BY NAME
+      SELECT s.* FROM old s
+      WHERE NOT EXISTS (SELECT 1 FROM new_rows d WHERE d.cp = s.cp AND d.store = s.store)
+        AND NOT EXISTS (SELECT 1 FROM changes c WHERE c.kind IN ('removed', 'dropped') AND c.cp = s.cp AND c.store = s.store)`);
+  }
 }
 
 // After Postgres committed the day, the prepared copy replaces the old one.
