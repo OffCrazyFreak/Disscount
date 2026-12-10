@@ -207,6 +207,28 @@ afterEach(() => {
 });
 
 describe("the list queue", () => {
+  it("keeps the time the list last came from the server when a change is made offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const key = SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID);
+    const fetchedAt = queryClient.getQueryState(key)?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).addItem(LIST_ID, {
+      name: "Kruh",
+      amount: 1,
+      isChecked: false,
+    });
+
+    expect(queryClient.getQueryData<ShoppingListDto>(key)?.items).toHaveLength(
+      1,
+    );
+    expect(queryClient.getQueryState(key)?.dataUpdatedAt).toBe(fetchedAt);
+    vi.useRealTimers();
+  });
+
   it("sends a list's changes one at a time, in the order they were made", async () => {
     record();
     onlineManager.setOnline(false);
