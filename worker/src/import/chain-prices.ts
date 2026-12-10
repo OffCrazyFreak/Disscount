@@ -9,24 +9,42 @@ import { quote, readCsv } from "./sql.js";
 
 // What Postgres holds for today's chains once the day is applied: the next disk copy without its hidden prices.
 // Averaged as /v1/products/{key} averages current prices.
-const AFTER_DAY = `
+function afterDay(chain: number | null) {
+  return `
   SELECT chain_id, cp, round(avg(cents))::INTEGER AS avg, min(cents) AS min, max(cents) AS max, count(*)::INTEGER AS stores
   FROM (
     SELECT chain_id, cp, least(price, coalesce(nullif(special, 0), price)) AS cents FROM state_next
-    WHERE chain_id IN (SELECT DISTINCT chain_id FROM day) AND NOT suspect AND available IS DISTINCT FROM false)
+    WHERE chain_id = ${chain ?? "NULL"} AND NOT suspect AND available IS DISTINCT FROM false)
   GROUP BY chain_id, cp`;
+}
 
 // Each chain product of today's chains whose average, range or store count moved since its last row, and a row with
 // no price for one no store sells any more. A chain missing from the archive gets no row; charts break there.
+// One chain at a time, for the same memory reason as computeChanges.
 export async function computeChainPrices(duck: DuckDBConnection) {
-  await duck.run(`CREATE OR REPLACE TABLE chain_price_changes AS
-    WITH now AS (${AFTER_DAY}),
-    last AS (SELECT * FROM chain_price_last WHERE chain_id IN (SELECT DISTINCT chain_id FROM day))
+  await duck.run(
+    `CREATE OR REPLACE TABLE chain_price_changes AS ${chainPriceChanges(null)}`,
+  );
+
+  const chains = (
+    await duck.runAndReadAll("SELECT DISTINCT chain_id FROM day")
+  ).getRows();
+
+  for (const [chainId] of chains) {
+    await duck.run(
+      `INSERT INTO chain_price_changes ${chainPriceChanges(Number(chainId))}`,
+    );
+  }
+}
+
+function chainPriceChanges(chain: number | null) {
+  return `WITH now AS (${afterDay(chain)}),
+    last AS (SELECT * FROM chain_price_last WHERE chain_id = ${chain ?? "NULL"})
     SELECT coalesce(n.chain_id, l.chain_id) AS chain_id, coalesce(n.cp, l.cp) AS cp, n.avg, n.min, n.max,
            coalesce(n.stores, 0) AS stores
     FROM now n FULL JOIN last l ON l.cp = n.cp
     WHERE n.avg IS DISTINCT FROM l.avg OR n.min IS DISTINCT FROM l.min OR n.max IS DISTINCT FROM l.max
-       OR coalesce(n.stores, 0) IS DISTINCT FROM l.stores`);
+       OR coalesce(n.stores, 0) IS DISTINCT FROM l.stores`;
 }
 
 // Runs inside the disk copy's own advance, after Postgres committed the rows.
