@@ -26,6 +26,12 @@ function renderChart(locale: AppLocale) {
   );
 }
 
+function priceTickLabels(container: HTMLElement) {
+  return Array.from(
+    container.querySelectorAll(".recharts-yAxis-tick-labels text"),
+  ).map((tick) => tick.textContent?.replace(/\s/g, " "));
+}
+
 function axisTickLabels(container: HTMLElement) {
   return Array.from(
     container.querySelectorAll(".recharts-xAxis-tick-labels text"),
@@ -63,5 +69,44 @@ describe("PriceHistoryChartShell", () => {
     });
 
     expect(await screen.findByText(label)).toBeInTheDocument();
+  });
+
+  it("keeps every price tick inside the plot when the prices sit between ticks", async () => {
+    const { container } = renderWithProviders(
+      <PriceHistoryChartShell
+        chartData={[
+          { date: "2026-11-03", milk: 0.85 },
+          { date: "2026-11-04", milk: 1.92 },
+        ]}
+        chartConfig={{ milk: { label: "Mlijeko" } }}
+        yAxisTicks={[0.75, 1, 1.25, 1.5, 1.75, 2, 2.25]}
+        tooltipContent={<ChartTooltipContent />}
+      >
+        <Line dataKey="milk" isAnimationActive={false} />
+      </PriceHistoryChartShell>,
+      { locale: "hr" },
+    );
+
+    await waitFor(() =>
+      expect(priceTickLabels(container)).toEqual([
+        "0,75 €",
+        "1,00 €",
+        "1,25 €",
+        "1,50 €",
+        "1,75 €",
+        "2,00 €",
+        "2,25 €",
+      ]),
+    );
+
+    const labelHeights = Array.from(
+      container.querySelectorAll(".recharts-yAxis-tick-labels text"),
+    ).map((tick) => Number(tick.getAttribute("y")));
+    const gridHeights = Array.from(
+      container.querySelectorAll(".recharts-cartesian-grid-horizontal line"),
+    ).map((line) => Number(line.getAttribute("y1")));
+
+    // A tick outside the plot lands above or below it, where the browser hides a neighbouring label.
+    expect(labelHeights).toEqual(gridHeights);
   });
 });
