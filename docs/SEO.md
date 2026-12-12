@@ -12,8 +12,8 @@ How search engines and AI crawlers find, fetch and index PingAI: real status cod
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Sitemap index        | `/sitemap-index.xml` (`frontend/src/app/sitemap-index.xml/route.ts`), the one URL to give Search Console and Bing |
 | robots.txt           | `frontend/src/app/robots.ts`                                                                                      |
+| Category taxonomy    | `worker/src/catalogue/taxonomy-v2.json`, loaded by the price worker                                               |
 | Catalogue import     | `backend/.../productimage/catalog/` and `productimage/jobs/ProductImageJobs.java`                                 |
-| Category rules       | `backend/src/main/resources/catalog/taxonomy.yaml`                                                                |
 | IndexNow key file    | `/<INDEXNOW_KEY>.txt`, rewritten to `frontend/src/app/indexnow-key/[key]/route.ts`                                |
 | Crawler check script | `frontend/scripts/seo-check.sh <base-url>`                                                                        |
 | Indexable origin     | only `https://pingai.eu`; every other origin (dev, local) is `noindex` everywhere                                 |
@@ -147,7 +147,7 @@ The tree and its counts are cached in the backend until the worker's next search
 - **Croatian only.** Translated hubs are `noindex, follow` and carry no hreflang, as with product pages: Google ignores a hreflang set whose other members are noindex.
 - **Links in.** The sidebar ("Kategorije"), the `/products` landing and the product breadcrumbs.
 
-The old taxonomy (`backend/src/main/resources/catalog/taxonomy.yaml`, `ProductClassifier`, `GET /api/products/categories` and the category columns on `product_image_set`) still runs in the photo catalogue but no page reads it any more.
+The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/categories` and the `department`, `category` and `taxonomy_version` columns on `product_image_set`) were removed with V27 (owner, 2026-12-12: "Remove in this PR").
 
 ---
 
@@ -252,16 +252,15 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 13. What is automatic vs manual
 
-| Task                                                       | Automatic? | Who and where                                              |
-| ---------------------------------------------------------- | ---------- | ---------------------------------------------------------- |
-| Catalogue import, categories, listing window               | Auto       | backend job, daily                                         |
-| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                           |
-| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set     |
-| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml`  |
-| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                                |
-| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                   |
-| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                             |
-| Making another category indexable                          | Manual     | review its rules, set `indexable: true` in `taxonomy.yaml` |
+| Task                                                       | Automatic? | Who and where                                             |
+| ---------------------------------------------------------- | ---------- | --------------------------------------------------------- |
+| Catalogue import, categories, listing window               | Auto       | backend job, daily                                        |
+| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                          |
+| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set    |
+| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml` |
+| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                               |
+| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                  |
+| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                            |
 
 ---
 

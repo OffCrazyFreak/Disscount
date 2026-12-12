@@ -240,53 +240,6 @@
       "required" : [ "id", "usedAt" ],
       "type" : "object"
     },
-    "CatalogCategoriesDto" : {
-      "properties" : {
-        "categories" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CatalogCategoryDto"
-          },
-          "type" : "array"
-        },
-        "departments" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CatalogDepartmentDto"
-          },
-          "type" : "array"
-        }
-      },
-      "type" : "object"
-    },
-    "CatalogCategoryDto" : {
-      "properties" : {
-        "department" : {
-          "type" : "string"
-        },
-        "indexable" : {
-          "type" : "boolean"
-        },
-        "productCount" : {
-          "format" : "int64",
-          "type" : "integer"
-        },
-        "slug" : {
-          "type" : "string"
-        }
-      },
-      "type" : "object"
-    },
-    "CatalogDepartmentDto" : {
-      "properties" : {
-        "productCount" : {
-          "format" : "int64",
-          "type" : "integer"
-        },
-        "slug" : {
-          "type" : "string"
-        }
-      },
-      "type" : "object"
-    },
     "CategoriesDto" : {
       "properties" : {
         "aisles" : {
@@ -324,20 +277,6 @@
             "$ref" : "#/components/schemas/CategoryTypeDto"
           },
           "type" : "array"
-        }
-      },
-      "type" : "object"
-    },
-    "CategoryProductDto" : {
-      "properties" : {
-        "brand" : {
-          "type" : [ "string", "null" ]
-        },
-        "ean" : {
-          "type" : "string"
-        },
-        "name" : {
-          "type" : [ "string", "null" ]
         }
       },
       "type" : "object"
@@ -876,20 +815,6 @@
       },
       "type" : "object"
     },
-    "PageDtoCategoryProductDto" : {
-      "properties" : {
-        "items" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CategoryProductDto"
-          },
-          "type" : "array"
-        },
-        "page" : {
-          "$ref" : "#/components/schemas/PageInfoDto"
-        }
-      },
-      "type" : "object"
-    },
     "PageInfoDto" : {
       "properties" : {
         "number" : {
@@ -1039,20 +964,6 @@
         },
         "name" : {
           "type" : [ "string", "null" ]
-        }
-      },
-      "type" : "object"
-    },
-    "ProductCategoryDto" : {
-      "properties" : {
-        "category" : {
-          "type" : [ "string", "null" ]
-        },
-        "department" : {
-          "type" : [ "string", "null" ]
-        },
-        "ean" : {
-          "type" : "string"
         }
       },
       "type" : "object"

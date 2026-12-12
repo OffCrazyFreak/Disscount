@@ -55,20 +55,10 @@ public class ProductImageSet {
     @Column(name = "last_seen_on")
     private LocalDate lastSeenOn;
 
-    /** Whether a store offers it now, which the sitemap and category pages require; refreshed after each price import. */
+    /** Whether a store offers it now, which the sitemap requires; refreshed after each price import. */
     @Builder.Default
     @Column(name = "has_price", nullable = false)
     private boolean hasPrice = true;
-
-    /** Slugs from catalog/taxonomy.yaml, written by the catalogue import. */
-    @Column(length = 32)
-    private String department;
-
-    @Column(length = 40)
-    private String category;
-
-    @Column(name = "taxonomy_version", length = 16)
-    private String taxonomyVersion;
 
     @Builder.Default
     @Column(name = "list_uses", nullable = false)
