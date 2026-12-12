@@ -7,6 +7,9 @@ import type pg from "pg";
 
 import { copyFileIn, copyQueryOut, toCsv } from "../db/copy.js";
 
+import { log } from "../log.js";
+
+import { moveChainScopedCodes } from "./chain-scoped-codes.js";
 import { productKey } from "./product-key.js";
 import { quote, readCsv } from "./sql.js";
 
@@ -316,6 +319,18 @@ export async function syncChainCatalog(ctx: IChainContext): Promise<number> {
     const id = await chainId(ctx);
 
     await syncStores(ctx, id);
+
+    const moved = await moveChainScopedCodes(
+      ctx.pg,
+      ctx.chain,
+      id,
+      ctx.dataDate,
+    );
+
+    if (moved > 0) {
+      log.info("codes moved to chain keys", { chain: ctx.chain, moved });
+    }
+
     await syncProducts(ctx, id);
     await ctx.pg.query("COMMIT");
     await loadMaps(ctx, id);

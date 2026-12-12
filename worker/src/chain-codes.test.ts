@@ -114,6 +114,47 @@ async function importDays(first: number, last: number, rows: string) {
 }
 
 describe("a chain's product codes", { timeout: 120_000 }, () => {
+  it("on an in-store barcode move to their chain key at once, with their prices and history", async () => {
+    const IN_STORE = `P1,2012345678901,KRUH,X,,kom,1\n${P2}`;
+
+    await importDays(1, 1, IN_STORE);
+    // As the import keyed them before the chain key rule: P1 on its in-store barcode.
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('2012345678901');
+      UPDATE prices.chain_product SET product_id = (SELECT id FROM prices.product WHERE key = '2012345678901')
+      WHERE code = 'P1'`);
+    await importDays(2, 2, IN_STORE);
+
+    expect(await codes()).toEqual([
+      "P1 alpha:P1 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+
+    const history = await pool.query<{ days: string }>(`
+      SELECT string_agg(to_char(h.data_date, 'MM-DD'), ',' ORDER BY h.data_date) AS days
+      FROM prices.chain_price_history h JOIN prices.chain_product c ON c.id = h.chain_product_id WHERE c.code = 'P1'`);
+
+    expect(history.rows[0]!.days).toBe("12-01");
+  });
+
+  it("on an in-store barcode switch back to the chain key row they had before", async () => {
+    await importDays(1, 1, `P1,,KRUH,X,,kom,1\n${P2}`);
+    // As the import keyed a later in-store barcode before the chain key rule: a switch away from alpha:P1.
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('2012345678901');
+      UPDATE prices.chain_product SET replaced_on = '2026-12-01' WHERE code = 'P1';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, first_seen)
+      SELECT chain_id, code, (SELECT id FROM prices.product WHERE key = '2012345678901'), '2012345678901', '2026-12-01'
+      FROM prices.chain_product WHERE code = 'P1'`);
+    await importDays(2, 2, `P1,2012345678901,KRUH,X,,kom,1\n${P2}`);
+
+    expect(await codes()).toEqual([
+      "P1 alpha:P1 current 3",
+      "P1 2012345678901 12-02 0",
+      "P2 alpha:P2 current 1",
+    ]);
+  });
+
   it("move to their new barcode once the old one is missing for a week, taking prices and leaving history", async () => {
     await importDays(1, 1, OLD);
     await importDays(2, 7, NEW);

@@ -35,7 +35,24 @@ export function canonicalBarcode(barcode: string): string {
   return stripped === "" || isRestrictedCirculation(stripped) ? code : stripped;
 }
 
-// The app's product key, built the way cijene.dev's import builds its product ids.
+// Barcodes several chains put on unrelated products: a code one chain uses for products without a barcode.
+const PLACEHOLDER_BARCODES = new Set(["9999999999994"]);
+
+/**
+ * An in-store number (GS1 prefixes 02, 04 and 20 to 29) or a placeholder names a different product in every chain, so
+ * its product goes by the chain's own code (owner, 2026-12-08: "Chain-scoped keys").
+ */
+export function isChainScopedBarcode(barcode: string): boolean {
+  const code = barcode.trim();
+
+  return (
+    /^[0-9]{8,}$/.test(code) &&
+    (PLACEHOLDER_BARCODES.has(code) || isRestrictedCirculation(code))
+  );
+}
+
+// The app's product key: the canonical barcode, or the chain and its own code for a product without a barcode that is
+// the same product in every chain.
 export function productKey(
   chain: string,
   code: string,
@@ -47,7 +64,7 @@ export function productKey(
 
   if (trimmed.includes(":")) {
     key = trimmed;
-  } else if (/^[0-9]{8,}$/.test(trimmed)) {
+  } else if (/^[0-9]{8,}$/.test(trimmed) && !isChainScopedBarcode(trimmed)) {
     key = canonicalBarcode(trimmed);
   } else if (code.trim() !== "") {
     key = `${chain}:${code.trim()}`;

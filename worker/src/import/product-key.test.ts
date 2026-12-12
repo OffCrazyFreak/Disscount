@@ -30,6 +30,16 @@ describe("productKey", () => {
     expect(productKey("lidl", "123", "A101202")).toBe("lidl:123");
   });
 
+  it("gives in-store numbers and placeholder barcodes the chain's own code", () => {
+    expect(productKey("konzum", "77", "2012345678901")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "0212345678901")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "20123956")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "02012345678901")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "9999999999994")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "00000000")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "024000011859")).toBe("24000011859");
+  });
+
   it("keeps a barcode that is already a chain code", () => {
     expect(productKey("spar", "9", "spar:385864")).toBe("spar:385864");
   });
