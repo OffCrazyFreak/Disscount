@@ -3,6 +3,7 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { clientEnv } from "@/lib/env";
+import { sampleServerTrace } from "@/lib/sentry/server-trace-sampler";
 import { sentryScrubbingOptions } from "@/lib/sentry/scrub-sensitive-data";
 
 Sentry.init({
@@ -10,7 +11,7 @@ Sentry.init({
 
   environment: clientEnv.SENTRY_ENVIRONMENT,
 
-  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
+  tracesSampler: sampleServerTrace,
 
   ...sentryScrubbingOptions,
 });
