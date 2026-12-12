@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The sitemap and the category pages may only name products whose page opens, or crawlers spend visits on 404s. */
+/** The sitemap and the category pages name only products some store offers now, so crawlers find a price on each. */
 @MigratedPostgres
 class CatalogPriceRefreshTest extends FullStackTest {
 
@@ -45,7 +45,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     @Test
     @Transactional
-    void onlyProductsWithAPageStayListed() throws Exception {
+    void onlyProductsAStoreOffersNowStayListed() throws Exception {
         importCatalogue();
         assertThat(listedEans()).contains(SOLD, UNAVAILABLE, DELISTED, UNKNOWN);
 
@@ -57,10 +57,11 @@ class CatalogPriceRefreshTest extends FullStackTest {
         assertThat(listedEans()).contains(SOLD).doesNotContain(UNAVAILABLE, DELISTED, UNKNOWN);
         assertThat(categoryEans()).contains(SOLD).doesNotContain(UNAVAILABLE, DELISTED, UNKNOWN);
 
-        mvc.perform(get("/v1/products/" + SOLD)).andExpect(status().isOk());
-        for (String gone : List.of(UNAVAILABLE, DELISTED, UNKNOWN)) {
-            mvc.perform(get("/v1/products/" + gone)).andExpect(status().isNotFound());
+        assertThat(body(mvc.perform(get("/v1/products/" + SOLD))).path("chains")).hasSize(1);
+        for (String gone : List.of(UNAVAILABLE, DELISTED)) {
+            assertThat(body(mvc.perform(get("/v1/products/" + gone))).path("chains")).isEmpty();
         }
+        mvc.perform(get("/v1/products/" + UNKNOWN)).andExpect(status().isNotFound());
     }
 
     @Test

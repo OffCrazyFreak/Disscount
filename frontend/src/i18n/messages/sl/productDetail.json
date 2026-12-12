@@ -3,11 +3,17 @@
     "title": "Podrobnosti izdelka",
     "description": "Primerjava cen izdelka.",
     "productTitle": "{name}: primerjaj cene",
-    "productDescription": "Primerjaj cene za {name} v {chains, plural, one {# trgovski verigi} two {# trgovskih verigah} few {# trgovskih verigah} other {# trgovskih verigah}}. Najnižja cena: {price}."
+    "productDescription": "Primerjaj cene za {name} v {chains, plural, one {# trgovski verigi} two {# trgovskih verigah} few {# trgovskih verigah} other {# trgovskih verigah}}. Najnižja cena: {price}.",
+    "notOfferedTitle": "{name}: trenutno ni v ponudbi",
+    "notOfferedDescription": "Nobena trgovina, ki jo spremljamo, trenutno ne ponuja izdelka {name}. Poglej, kako se je cena spreminjala."
   },
   "notFound": {
     "title": "Izdelek ni najden",
     "description": "Tega izdelka ne moremo naložiti. Poskusi ga znova poiskati."
+  },
+  "notOffered": {
+    "title": "Trenutno ni v ponudbi",
+    "description": "Nobena trgovina, ki jo spremljamo, zdaj ne ponuja tega izdelka. Cene se bodo pojavile tukaj, ko ga bo katera spet ponudila."
   },
   "sort": {
     "label": "Razvrsti po:",

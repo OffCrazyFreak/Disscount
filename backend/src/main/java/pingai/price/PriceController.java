@@ -59,7 +59,7 @@ class PriceController {
         return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(prices.offers(productKeys, commaList(chains), place));
     }
 
-    @Operation(summary = "A product with each chain's lowest, highest and average current price")
+    @Operation(summary = "A product with each chain's lowest, highest and average current price, and no chains when no store offers it now")
     @GetMapping("/products/{key}")
     public ResponseEntity<PriceProductDto> product(
             @PathVariable String key,

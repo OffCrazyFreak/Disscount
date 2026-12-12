@@ -3,11 +3,17 @@
     "title": "Product details",
     "description": "Compare product prices.",
     "productTitle": "{name}: compare prices",
-    "productDescription": "Compare prices for {name} across {chains, plural, one {# supermarket chain} other {# supermarket chains}}. Lowest price: {price}."
+    "productDescription": "Compare prices for {name} across {chains, plural, one {# supermarket chain} other {# supermarket chains}}. Lowest price: {price}.",
+    "notOfferedTitle": "{name}: not on sale right now",
+    "notOfferedDescription": "No store we track sells {name} right now. See how its price changed."
   },
   "notFound": {
     "title": "Product not found",
     "description": "We can't load this product. Try searching for it again."
+  },
+  "notOffered": {
+    "title": "Not on sale right now",
+    "description": "No store we track sells this product at the moment. Prices will show up here as soon as one does again."
   },
   "sort": {
     "label": "Sort by:",

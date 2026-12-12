@@ -4,10 +4,10 @@ import { livePricedProducts } from "@/app/[locale]/categories/utils/live-priced-
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import type { ServerProductResult } from "@/lib/cijene-api/server/get-product";
 
-function found(ean: string): ServerProductResult {
+function found(ean: string, chains = [{}]): ServerProductResult {
   return {
     status: "found",
-    product: { ean } as ProductResponse,
+    product: { ean, chains } as ProductResponse,
     fetchedAt: 0,
   };
 }
@@ -25,6 +25,16 @@ describe("livePricedProducts", () => {
     const result = await livePricedProducts(["1", "2", "3"], lookUp);
 
     expect([...(result?.keys() ?? [])]).toEqual(["1", "3"]);
+  });
+
+  it("leaves out a product no store offers now", async () => {
+    const lookUp = vi.fn(async (ean: string) =>
+      found(ean, ean === "2" ? [] : undefined),
+    );
+
+    const result = await livePricedProducts(["1", "2"], lookUp);
+
+    expect([...(result?.keys() ?? [])]).toEqual(["1"]);
   });
 
   it("answers null when every lookup failed, so the page can answer 500", async () => {

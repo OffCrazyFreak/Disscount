@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Which products have a page: those {@link PriceService#product} finds a current price for. */
+/** Which products the lists may link to: those {@link PriceService#product} finds a current price for. */
 @Component
 @Transactional(readOnly = true)
 public class PricedProducts {

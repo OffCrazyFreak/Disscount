@@ -31,7 +31,9 @@ export async function livePricedProducts(
       const result = await lookUp(eans[next++]);
 
       if (result.status === "found") {
-        found.set(result.product.ean, result.product);
+        if (result.product.chains.length > 0) {
+          found.set(result.product.ean, result.product);
+        }
       } else if (result.status === "unavailable") {
         failed = true;
       }

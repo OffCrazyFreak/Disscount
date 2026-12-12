@@ -57,20 +57,23 @@ export async function generateMetadata(
   const { product } = result;
   const name = product.name || product.ean;
   const lowPrice = getMinPrice(product);
+  const isOffered = lowPrice !== null;
 
   // Upstream strips leading zeros, so its EAN is the one canonical form of the URL.
   return productMetadata({
     ean: product.ean,
     locale,
-    title: t("meta.productTitle", { name }),
-    description:
-      lowPrice === null
-        ? t("meta.description")
-        : t("meta.productDescription", {
-            name,
-            chains: product.chains.length,
-            price: formatPrice(lowPrice, locale),
-          }),
+    title: t(isOffered ? "meta.productTitle" : "meta.notOfferedTitle", {
+      name,
+    }),
+    description: isOffered
+      ? t("meta.productDescription", {
+          name,
+          chains: product.chains.length,
+          price: formatPrice(lowPrice, locale),
+        })
+      : t("meta.notOfferedDescription", { name }),
+    isOffered,
     photoUrl: await getVerifiedMainPhotoUrl(product.ean),
     parent: await parent,
   });
@@ -153,11 +156,13 @@ export default async function ProductDetailsPage(
         locale={locale}
       />
 
-      <ProductJsonLd
-        product={product}
-        url={productPageUrl(product.ean, locale)}
-        image={photoUrl}
-      />
+      {product.chains.length > 0 && (
+        <ProductJsonLd
+          product={product}
+          url={productPageUrl(product.ean, locale)}
+          image={photoUrl}
+        />
+      )}
 
       <HydrationBoundary
         state={productCacheState(

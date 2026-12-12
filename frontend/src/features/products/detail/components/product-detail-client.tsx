@@ -4,6 +4,7 @@ import { useIsRestoring } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import ProductInfoDisplay from "@/features/products/components/info/product-info-display";
 import PriceHistory from "@/features/products/detail/components/price-history/price-history-base";
+import ProductNotOffered from "@/features/products/detail/components/product-not-offered";
 import ProductChainsSection from "@/features/products/detail/components/product-chains-section";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
@@ -68,30 +69,34 @@ export default function ProductDetailClient({
         <ProductInfoDisplay product={product} />
       </section>
 
-      <SectionTabs
-        label={t("sectionNav.label")}
-        tabs={[
-          {
-            id: "stores",
-            label: tSections("stores"),
-            shortLabel: tSections("storesShort"),
-            count: detail.sortedChains.length,
-            content: (
-              <ProductChainsSection
-                product={product}
-                detail={detail}
-                today={today}
-              />
-            ),
-          },
-          {
-            id: "price-history",
-            label: tSections("priceHistory"),
-            shortLabel: tSections("priceHistoryShort"),
-            content: <PriceHistory key={product.ean} product={product} />,
-          },
-        ]}
-      />
+      {product.chains.length === 0 ? (
+        <ProductNotOffered product={product} />
+      ) : (
+        <SectionTabs
+          label={t("sectionNav.label")}
+          tabs={[
+            {
+              id: "stores",
+              label: tSections("stores"),
+              shortLabel: tSections("storesShort"),
+              count: detail.sortedChains.length,
+              content: (
+                <ProductChainsSection
+                  product={product}
+                  detail={detail}
+                  today={today}
+                />
+              ),
+            },
+            {
+              id: "price-history",
+              label: tSections("priceHistory"),
+              shortLabel: tSections("priceHistoryShort"),
+              content: <PriceHistory key={product.ean} product={product} />,
+            },
+          ]}
+        />
+      )}
     </div>
   );
 }

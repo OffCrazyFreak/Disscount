@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 /**
  * Which products count as on sale: priced in one of the last 14 daily archives, the newest one included, and still
- * offered by a store, as a product without a current price has no page to link to.
+ * offered by a store, as a page without a current price is kept out of search engines.
  */
 public final class CatalogListing {
 

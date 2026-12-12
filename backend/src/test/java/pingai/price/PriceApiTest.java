@@ -183,9 +183,23 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aNamedProductNoStoreOffersNowAnswersWithoutChains() throws Exception {
+        JsonNode product = body(mvc.perform(get("/v1/products/spar:999")).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+
+        assertThat(product.path("key").asString()).isEqualTo("spar:999");
+        assertThat(product.path("name").asString()).isEqualTo("Vrećica");
+        assertThat(product.path("brand").isNull()).isTrue();
+        assertThat(product.path("chains")).isEmpty();
+
+        runAsWorker("update prices.chain_product set name = null where id = 934");
+        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aProductWithoutPricesInTheAskedChainsIsNotFound() throws Exception {
         mvc.perform(get("/v1/products/" + MILK).param("chains", "lidl")).andExpect(status().isNotFound());
-        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products/spar:999").param("chains", "spar")).andExpect(status().isNotFound());
         mvc.perform(get("/v1/products/3850000000999")).andExpect(status().isNotFound());
     }
 }
