@@ -2,6 +2,7 @@ package pingai.productimage;
 
 import java.time.LocalDate;
 import java.util.List;
+import pingai.shared.errors.BadRequestException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
@@ -125,6 +127,28 @@ class ProductImageServiceTest {
         assertThat(cardPhotos.objects).isEmpty();
         // The full file and the small list file.
         assertThat(publicStore.objects).hasSize(2);
+    }
+
+    @Test
+    void aChainKeyGetsPhotosInAFolderNamedByItsHashAndNeverAsksOpenFoodFacts() {
+        String key = "branka:3544/341 200";
+        ProductImagesDto shown = writes.upload(ana, key, jpeg());
+
+        assertThat(shown.ean()).isEqualTo(key);
+        assertThat(queries.forProduct(key).images()).hasSize(1);
+        assertThat(queries.thumbnails(List.of(key)).thumbnails()).containsKey(key);
+        assertThat(originals.objects.keySet()).allSatisfy(stored -> assertThat(stored).doesNotContain("branka", " ")
+                .matches("[a-z-]+/key-[0-9a-f]{32}/[0-9a-f-]+\\.jpg"));
+        assertThat(publicStore.objects.keySet()).allSatisfy(stored -> assertThat(stored).contains("/key-"));
+
+        admin.refreshFromOpenFoodFacts(adminId, key);
+        verifyNoInteractions(off);
+    }
+
+    @Test
+    void refusesAKeyThatIsNeitherABarcodeNorAChainKey() {
+        assertThatThrownBy(() -> queries.forProduct("not a key")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> queries.forProduct("konzum:" + "1".repeat(44))).isInstanceOf(BadRequestException.class);
     }
 
     @Test
