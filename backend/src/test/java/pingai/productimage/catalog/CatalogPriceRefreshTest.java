@@ -59,7 +59,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
         assertThat(body(mvc.perform(get("/v1/products/" + SOLD))).path("chains")).hasSize(1);
         for (String gone : List.of(UNAVAILABLE, DELISTED)) {
-            assertThat(body(mvc.perform(get("/v1/products/" + gone))).path("chains")).isEmpty();
+            assertThat(body(mvc.perform(get("/v1/products/" + gone)).andExpect(status().isOk())).path("chains")).isEmpty();
         }
         mvc.perform(get("/v1/products/" + UNKNOWN)).andExpect(status().isNotFound());
     }

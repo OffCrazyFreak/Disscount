@@ -46,4 +46,17 @@ describe("usePriceHistoryChart", () => {
       chains: ["konzum", "spar"],
     });
   });
+
+  it("ignores a saved period that no longer exists once no store sells the product", () => {
+    localStorage.setItem(
+      "pingai_app",
+      JSON.stringify({
+        productsPreferences: { "5449000000996": { period: "1W" } },
+      }),
+    );
+
+    const { result } = renderHook(() => usePriceHistoryChart(productSoldIn()));
+
+    expect(result.current.chartPrefs.period).toBe("ALL");
+  });
 });
