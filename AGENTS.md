@@ -14,6 +14,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 - Run `pnpm exec fallow audit` and `pnpm exec fallow dead-code --unused-exports --unused-types --unused-files` until they pass.
 - When a failure is unrelated to your change, report the command and the error, say it looks pre-existing, and ask whether to raise it or leave it.
+- Start throwaway test databases with `docker run --rm`, memory capped, and their data on a size-limited tmpfs, never a lasting volume.
 
 ## Boundaries
 
@@ -123,13 +124,16 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Before asking
 
+- Never leave out, redact, drop or remove anything (notes, imports, files, code or data) without asking me in a question card first; list exactly what and why.
+
 - Search past session transcripts, docs, PRs, issues, and commit histories and the related thread before asking me to repeat context.
 
 ### Question cards
 
-- Use the question card for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else, small reversible calls included, and name it in the reply; a change to behaviour, scope, cost or look always goes to me.
-- Look up what you can, finish independent work, then ask once; ask nothing settled, routine or "what next".
-- When nothing blocks, end with the plain reply; when I ask for a question round, ask everything.
+- Before you finish, ask me everything you need from me in question cards, one precise question per item, never as text: decisions, manual steps, unfixed problems and suggestions.
+- While working, stop to ask only when you are blocked or a rule here says to ask first.
+- Decide small, reversible things yourself and never ask what is settled or what you can look up; a change to behaviour, scope, cost or look always goes to me.
+- When an option adds work beyond my request, state its rough size.
 - In an unattended run, do not ask; state the open question in the final message.
 
 - Make every question readable alone: what you found, the items by name and what each option does, never "above".
@@ -149,7 +153,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Scope and end of task
 
-- At the end, name extras (features, tests, files, refactors or small improvements) with a one-line recommendation each, and list out-of-task findings once, with file:line and one sentence each.
+- At the end, bring extras (features, tests, files, refactors or small improvements) and out-of-task findings to me in question cards, each with a recommendation, and findings with file:line.
 - When I call work a test or throwaway, build the least that runs it, do one review round, and write other findings down.
 - Prefer the better long-term solution over a quick fix; when it needs a bigger change, propose it with the `big-change` skill in a card and build nothing until I approve.
 - Propose one too when the requested change would copy a pattern you judge wrong, or when a bigger change would remove a cause seen three or more times or make the requested change easy.
