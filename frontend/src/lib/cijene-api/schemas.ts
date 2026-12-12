@@ -72,6 +72,8 @@ export const upstreamProductResponseSchema = z.object({
   name: z.string().nullable(),
   quantity: z.string().nullable(),
   unit: z.string().nullable(),
+  // Our backend's main key when this key is linked to another product (plan #774, step 5); cijene.dev never sends it.
+  canonical_ean: z.string().optional(),
   // An unreadable price is dropped, because it would be NaN in every total and sort; a shape change still fails loudly.
   chains: z
     .array(upstreamChainProductResponseSchema)
