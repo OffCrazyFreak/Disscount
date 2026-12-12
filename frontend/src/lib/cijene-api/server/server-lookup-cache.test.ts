@@ -51,8 +51,24 @@ const product = {
   name: "Coca-Cola Limenka",
   quantity: null,
   unit: null,
-  chains: [],
+  chains: [
+    {
+      chain: "konzum",
+      code: "100",
+      name: "COCA-COLA",
+      brand: null,
+      category: null,
+      unit: null,
+      quantity: null,
+      min_price: 0.99,
+      max_price: 0.99,
+      avg_price: 0.99,
+      price_date: "2026-12-07",
+    },
+  ],
 };
+
+const price = { amountCents: 99, currency: "EUR" };
 
 // Our backend's answer for the same product; the lookup turns it into the hosted shape above.
 const ownProduct = {
@@ -60,7 +76,21 @@ const ownProduct = {
   canonicalKey: EAN,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
-  chains: [],
+  chains: [
+    {
+      chain: "konzum",
+      code: "100",
+      name: "COCA-COLA",
+      brand: null,
+      category: null,
+      unit: null,
+      quantity: null,
+      minPrice: price,
+      maxPrice: price,
+      avgPrice: price,
+      priceDate: "2026-12-07",
+    },
+  ],
   meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
 };
 
@@ -123,6 +153,24 @@ describe("server product lookups", () => {
     expect(calls()).toBe(1);
   });
 
+  it("asks again for a product no store offered, so its return shows at once", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(200, { ...ownProduct, chains: [] });
+
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product: { name: "Coca-Cola Limenka", chains: [] },
+    });
+    expect(nextCache.stored.size).toBe(0);
+
+    upstreamProduct(200);
+
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product,
+    });
+  });
+
   it("remembers a missing product for ten minutes, outside the hourly cache", async () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(404);
@@ -159,8 +207,17 @@ describe("server product lookups", () => {
         `http://localhost:8080/v1/products/${EAN}`,
         () => new HttpResponse(null, { status: 503 }),
       ),
+      // Upstream sends prices as text.
       http.get(`https://api.cijene.dev/v1/products/${EAN}`, () =>
-        HttpResponse.json(product),
+        HttpResponse.json({
+          ...product,
+          chains: product.chains.map((chain) => ({
+            ...chain,
+            min_price: "0.99",
+            max_price: "0.99",
+            avg_price: "0.99",
+          })),
+        }),
       ),
     );
 

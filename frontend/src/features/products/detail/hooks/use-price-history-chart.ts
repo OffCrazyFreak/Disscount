@@ -49,8 +49,9 @@ export function usePriceHistoryChart(product: ProductResponse) {
 
   const isOffered = product.chains.length > 0;
   // A stored period may no longer exist, such as the old one week; a product no longer sold may have no recent days.
-  const period =
-    saved.period || isOffered ? toPeriodOption(saved.period) : "ALL";
+  const period = toPeriodOption(
+    saved.period ?? (isOffered ? undefined : "ALL"),
+  );
 
   const {
     data: priceHistoryData,

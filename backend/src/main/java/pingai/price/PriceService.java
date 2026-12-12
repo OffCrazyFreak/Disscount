@@ -80,9 +80,13 @@ class PriceService {
             order by c.code, v.id
             """;
 
-    // Current codes first, as a code that moved to another barcode may carry that product's name.
+    // A code that moved to another barcode names this one only when no current code does.
     private static final String NAMES = """
-            select name, brand from prices.chain_product where product_id = any(?) order by replaced_on is not null, id
+            select name, brand from prices.chain_product
+            where product_id = any(?) and name is not null and (replaced_on is null) = exists (
+                select 1 from prices.chain_product c
+                where c.product_id = any(?) and c.name is not null and c.replaced_on is null)
+            order by id
             """;
 
     private final JdbcTemplate jdbc;
@@ -143,7 +147,7 @@ class PriceService {
             jdbc.query(NAMES, (RowCallbackHandler) rs -> {
                 names.add(rs.getString("name"));
                 brands.add(rs.getString("brand"));
-            }, (Object) ids);
+            }, ids, ids);
         }
 
         String name = ProductTitle.longestName(names);

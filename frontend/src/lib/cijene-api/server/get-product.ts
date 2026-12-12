@@ -25,16 +25,24 @@ export type ServerProductResult = ServerLookup<ProductResponse>;
 // A miss may be a product upstream adds soon, so it is trusted for minutes rather than the hour a find is.
 const missingProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
 
-// A 404, an outage or a bad shape throws, and a rejected lookup is never stored for the hour.
+/** Thrown with its answer, so a product that returns to a store is not called unavailable for an hour. */
+class ProductNotOfferedError extends Error {
+  constructor(readonly product: UpstreamProductResponse) {
+    super("No store offers this product now");
+  }
+}
+
+// A 404, an outage, a bad shape or a product no store offers throws, and a rejected lookup is never stored.
 const lookUpCachedProduct = unstable_cache(
   async (ean: string): Promise<FetchedLookup<UpstreamProductResponse>> => {
     const response = await fetchOwnProduct(ean);
 
     // The wire shape keeps prices as text, so the cache stores plain JSON and barcode search can reuse it.
-    return {
-      data: upstreamProductResponseSchema.parse(response.data),
-      fetchedAt: Date.now(),
-    };
+    const data = upstreamProductResponseSchema.parse(response.data);
+
+    if (data.chains.length === 0) throw new ProductNotOfferedError(data);
+
+    return { data, fetchedAt: Date.now() };
   },
   ["cijene-server-product"],
   { revalidate: SERVER_LOOKUP_REVALIDATE_SECONDS },
@@ -50,6 +58,14 @@ export const getServerProductData = cache(
 
       return { status: "found", product: data, fetchedAt };
     } catch (error) {
+      if (error instanceof ProductNotOfferedError) {
+        return {
+          status: "found",
+          product: error.product,
+          fetchedAt: Date.now(),
+        };
+      }
+
       if (error instanceof CijeneApiError && error.status === 404) {
         missingProducts.add(ean);
         return { status: "missing" };
