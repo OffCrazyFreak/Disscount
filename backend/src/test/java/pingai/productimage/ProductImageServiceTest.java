@@ -150,6 +150,7 @@ class ProductImageServiceTest {
         assertThatThrownBy(() -> queries.forProduct("not a key")).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> queries.forProduct("konzum:" + "1".repeat(44))).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> queries.forProduct("konzum:\u202Eabc")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> queries.forProduct("konzum:12\u0085")).isInstanceOf(BadRequestException.class);
         assertThat(queries.forProduct("1234567890123456").ean()).isEqualTo("1234567890123456");
     }
 
