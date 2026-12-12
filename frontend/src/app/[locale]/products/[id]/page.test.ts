@@ -73,6 +73,7 @@ describe("product page", () => {
   beforeEach(() => {
     vi.mocked(getServerProduct).mockReset();
     vi.mocked(productPlacement).mockResolvedValue({
+      key: EAN,
       aisle: { ...categoryType("dairy-eggs", "mlijecni", 2), types: [] },
       type: categoryType("milk", "mlijeko", 2),
     });
@@ -107,6 +108,21 @@ describe("product page", () => {
     expect(
       similarProductsIn(page)?.props.products.map((item) => item.ean),
     ).toEqual(["385001"]);
+  });
+
+  it("leaves out the main product when the page is a linked barcode's", async () => {
+    found();
+    vi.mocked(productPlacement).mockResolvedValue({
+      key: "385001",
+      aisle: { ...categoryType("dairy-eggs", "mlijecni", 2), types: [] },
+      type: categoryType("milk", "mlijeko", 2),
+    });
+
+    const page = await ProductDetailsPage(PROPS);
+
+    expect(
+      similarProductsIn(page)?.props.products.map((item) => item.ean),
+    ).toEqual([EAN]);
   });
 
   it("shows no similar products for a product without a category", async () => {

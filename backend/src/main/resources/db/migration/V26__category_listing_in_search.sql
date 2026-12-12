@@ -5,3 +5,6 @@ ALTER TABLE prices.search_product ADD COLUMN type_sure boolean NOT NULL DEFAULT 
 
 CREATE INDEX ix_search_product_sure_aisle ON prices.search_product (aisle_id) WHERE type_sure;
 CREATE INDEX ix_search_product_sure_type ON prices.search_product (type_id) WHERE type_sure;
+
+-- Every row reads false until a rebuild, so the worker rebuilds on its next run even without a new archive, as after V23.
+UPDATE prices.search_state SET rebuilt_at = '-infinity';

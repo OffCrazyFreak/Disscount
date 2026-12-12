@@ -138,7 +138,7 @@ export default async function ProductDetailsPage(
   ]);
   const similar = similarProducts(
     await categoryNeighbours(placement),
-    product.ean,
+    placement?.key ?? product.ean,
   );
 
   const [t, tShell, tProduct] = await Promise.all([

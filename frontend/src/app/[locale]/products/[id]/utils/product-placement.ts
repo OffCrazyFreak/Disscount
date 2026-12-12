@@ -8,6 +8,8 @@ import {
 import type { CategoryAisle, CategoryType } from "@/lib/api/types";
 
 export interface IProductPlacement {
+  /** The main key the category pages list the product under, which a linked barcode's page differs from. */
+  key: string;
   aisle: CategoryAisle;
   type: CategoryType;
 }
@@ -27,7 +29,7 @@ export async function productPlacement(
       (candidate) => candidate.id === taxonomy.typeId,
     );
 
-    return aisle && type ? { aisle, type } : null;
+    return aisle && type ? { key: taxonomy.key, aisle, type } : null;
   } catch (error) {
     console.warn("[catalog] category tree lookup failed", error);
 
