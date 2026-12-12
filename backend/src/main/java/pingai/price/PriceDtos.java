@@ -64,4 +64,16 @@ public final class PriceDtos {
     /** Name and brand come from the chains' own names until the catalogue has its own (plan, step 5). */
     public record PriceProductDto(String key, String canonicalKey, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}
+
+    /** A product found by a search, under its main key, with each chain's prices as on its product page. */
+    public record SearchHitDto(String key, String name, @Schema(nullable = true) String brand,
+                               @Schema(nullable = true) String typeId, @Schema(nullable = true) String aisleId,
+                               List<ChainPriceDto> chains) {}
+
+    /** How many of all the search's matches have this type or aisle. */
+    public record SearchFacetDto(String id, long count) {}
+
+    /** One page of matches, best first, with the count and facets over every match. */
+    public record SearchResultDto(List<SearchHitDto> items, long total, List<SearchFacetDto> aisles,
+                                  List<SearchFacetDto> types, PriceMetaDto meta) {}
 }

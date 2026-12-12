@@ -3,6 +3,7 @@ import { loadLabels } from "./catalogue/labels.js";
 import { createPool } from "./db/pool.js";
 import { waitForRunLock } from "./db/run-lock.js";
 import { log } from "./log.js";
+import { refreshSearch } from "./search/rebuild.js";
 
 // Loads a labelling run's export of product type labels: docs/PRICE-WORKER.md, "Product types and labels".
 async function main() {
@@ -25,6 +26,8 @@ async function main() {
     } finally {
       client.release();
     }
+
+    await refreshSearch(pool);
   } finally {
     await lock.release();
     await pool.end();
