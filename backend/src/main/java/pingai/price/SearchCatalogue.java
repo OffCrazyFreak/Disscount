@@ -23,17 +23,25 @@ class SearchCatalogue {
                     Map<String, String> aisleByType) {
 
         /**
-         * Types a query names: by a name of several words it holds, as "biljno mlijeko" in "biljno mlijeko 1l", or else by
-         * one of its words.
+         * Types a query names: by its whole text, else by the longest names of several words it holds, as "biljno mlijeko"
+         * in "biljno mlijeko 1l", else by one of its words.
          */
         Set<String> typesFor(List<String> words, String folded) {
-            Set<String> types = new HashSet<>();
+            Set<String> types = new HashSet<>(typesByWord.getOrDefault(folded, Set.of()));
+
+            if (!types.isEmpty()) return types;
+
             String padded = " " + folded + " ";
+            int longest = 0;
 
             for (Map.Entry<String, Set<String>> name : typesByWord.entrySet()) {
-                boolean held = name.getKey().contains(" ") && padded.contains(" " + name.getKey() + " ");
+                int length = name.getKey().split(" ").length;
 
-                if (held) types.addAll(name.getValue());
+                if (length < 2 || length < longest || !padded.contains(" " + name.getKey() + " ")) continue;
+                if (length > longest) types.clear();
+
+                longest = length;
+                types.addAll(name.getValue());
             }
 
             if (types.isEmpty()) {
