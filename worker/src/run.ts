@@ -218,6 +218,12 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       if (links.linked + links.ended > 0) {
         log.info("product links synced", { ...links });
       }
+
+      if (links.blocked.length > 0) {
+        log.warn("product links waiting on a chain", {
+          blocked: links.blocked,
+        });
+      }
     } catch (error) {
       log.warn("product links not synced", { error: String(error) });
     } finally {

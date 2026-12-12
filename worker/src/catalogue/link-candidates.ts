@@ -4,7 +4,8 @@ import { pairKey, reviewedPairs, VERDICTS } from "./links.js";
 
 // A chain code that moved to a new barcode while no chain lists the old one any more: the likeliest same product.
 const SWITCHES = `
-  SELECT ch.code AS chain, o.code, po.key AS member, coalesce(l.product_key, pn.key) AS product, o.replaced_on::text AS switched_on,
+  SELECT ch.code AS chain, o.code, po.key AS member, coalesce(l.product_key, pn.key) AS product, pn.key AS barcode_key,
+         o.replaced_on::text AS switched_on,
          o.name AS member_name, n.name AS product_name
   FROM prices.chain_product o
   JOIN prices.chain_product n ON n.chain_id = o.chain_id AND n.code = o.code AND n.replaced_on IS NULL
@@ -14,7 +15,8 @@ const SWITCHES = `
   LEFT JOIN catalogue.current_link l ON l.member_key = pn.key
   WHERE o.replaced_on IS NOT NULL AND po.id <> pn.id
     AND NOT EXISTS (SELECT 1 FROM prices.chain_product c WHERE c.product_id = po.id AND c.replaced_on IS NULL)
-    AND NOT EXISTS (SELECT 1 FROM catalogue.current_link m WHERE m.member_key = po.key)`;
+    AND NOT EXISTS (SELECT 1 FROM catalogue.current_link m WHERE m.member_key = po.key OR m.product_key = po.key)
+  ORDER BY o.replaced_on DESC, ch.code, o.code`;
 
 interface ICandidate {
   chain: string;
@@ -60,6 +62,7 @@ export async function linkCandidates(
     code: string;
     member: string;
     product: string;
+    barcode_key: string;
     switched_on: string;
     member_name: string | null;
     product_name: string | null;
@@ -70,7 +73,12 @@ export async function linkCandidates(
     .filter((row) => {
       const pair = pairKey(row.member, row.product);
 
-      if (reviewed.has(pair) || seen.has(pair) || row.member === row.product) {
+      if (
+        reviewed.has(pair) ||
+        reviewed.has(pairKey(row.member, row.barcode_key)) ||
+        seen.has(pair) ||
+        row.member === row.product
+      ) {
         return false;
       }
 

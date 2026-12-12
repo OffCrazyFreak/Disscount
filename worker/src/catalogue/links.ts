@@ -23,6 +23,7 @@ type Verdict = z.infer<typeof verdictSchema>;
 interface ISynced {
   linked: number;
   ended: number;
+  blocked: string[];
 }
 
 // The reviewed verdicts the worker ships with (price platform plan, step 5 A), one line each so a PR shows every link.
@@ -73,11 +74,7 @@ function desiredLinks(verdicts: Verdict[]): Map<string, Verdict> {
   return links;
 }
 
-/**
- * Writes what the verdict file adds to catalogue.current_link: a link it names, and the end of a link it calls apart or
- * moves. The table is append-only, so an end is a row pointing the member at itself, written before the new links
- * that the chain trigger checks. A link the file never named stays, so an empty file changes nothing.
- */
+/** Writes the links the verdict file adds and ends those it calls apart; a link it never named stays. */
 export async function syncLinks(
   client: pg.PoolClient,
   verdicts: Verdict[] = VERDICTS,
@@ -95,23 +92,35 @@ export async function syncLinks(
     const now = new Map(
       current.rows.map((row) => [row.member_key, row.product_key]),
     );
-    const moved = [...desired.values()]
-      .filter((v) => now.has(v.member) && now.get(v.member) !== v.product)
-      .map((v) => v.member);
-    const parted = apart.flatMap((v) =>
+    const ends = apart.flatMap((v) =>
       [v.member, v.product].filter(
         (key) => now.get(key) === (key === v.member ? v.product : v.member),
       ),
     );
-    const ends = [...new Set([...moved, ...parted])];
-    const links = [...desired.values()].filter(
+
+    for (const member of ends) {
+      now.delete(member);
+    }
+
+    const changes = [...desired.values()].filter(
       (v) => now.get(v.member) !== v.product,
     );
+
+    for (const v of changes) {
+      now.set(v.member, v.product);
+    }
+
+    // A link the database already holds can make a verdict chain; that verdict waits and the rest still go in.
+    const mains = new Set(now.values());
+    const blocked = changes.filter(
+      (v) => now.has(v.product) || mains.has(v.member),
+    );
+    const links = changes.filter((v) => !blocked.includes(v));
 
     if (ends.length > 0) {
       await client.query(
         `INSERT INTO catalogue.product_link (member_key, product_key, method, from_day, note)
-         SELECT m, m, 'builder', current_date, 'verdict file ended this link' FROM unnest($1::text[]) AS m`,
+         SELECT m, m, 'builder', current_date, 'verdict file calls this pair apart' FROM unnest($1::text[]) AS m`,
         [ends],
       );
     }
@@ -126,7 +135,11 @@ export async function syncLinks(
 
     await client.query("COMMIT");
 
-    return { linked: links.length, ended: ends.length };
+    return {
+      linked: links.length,
+      ended: ends.length,
+      blocked: blocked.map((v) => `${v.member} -> ${v.product}`),
+    };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

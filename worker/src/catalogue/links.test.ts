@@ -65,10 +65,12 @@ describe("the verdict file", () => {
     expect(await withClient((c) => syncLinks(c, first))).toEqual({
       linked: 2,
       ended: 0,
+      blocked: [],
     });
     expect(await withClient((c) => syncLinks(c, first))).toEqual({
       linked: 0,
       ended: 0,
+      blocked: [],
     });
     expect(await links()).toEqual([
       "3850000000001 3850000000002",
@@ -82,14 +84,33 @@ describe("the verdict file", () => {
 
     expect(await withClient((c) => syncLinks(c, moved))).toEqual({
       linked: 1,
-      ended: 2,
+      ended: 1,
+      blocked: [],
     });
     expect(await links()).toEqual(["3850000000001 3850000000003"]);
     expect(await withClient((c) => syncLinks(c, []))).toEqual({
       linked: 0,
       ended: 0,
+      blocked: [],
     });
     expect(await links()).toEqual(["3850000000001 3850000000003"]);
+  });
+
+  it("lets a verdict that would chain with a link already in the database wait, and writes the others", async () => {
+    await withClient((c) => syncLinks(c, [same("b:1", "d:1")]));
+
+    expect(
+      await withClient((c) =>
+        syncLinks(c, [same("a:1", "b:1"), same("e:1", "f:1")]),
+      ),
+    ).toEqual({ linked: 1, ended: 0, blocked: ["a:1 -> b:1"] });
+    expect(await links()).toEqual(["b:1 d:1", "e:1 f:1"]);
+  });
+
+  it("accepts the shipped verdict file", async () => {
+    await expect(withClient((c) => syncLinks(c))).resolves.toMatchObject({
+      blocked: [],
+    });
   });
 
   it("refuses a file that chains links or calls one pair both same and apart, and writes nothing", async () => {
