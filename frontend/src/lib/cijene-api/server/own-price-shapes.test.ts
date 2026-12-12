@@ -94,6 +94,19 @@ describe("toHostedProduct", () => {
     ).not.toHaveProperty("canonical_ean");
   });
 
+  it("names no other key for a search hit, which is always under its main key", () => {
+    const hit = {
+      key: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      typeId: "bread",
+      aisleId: "bakery",
+      chains: [],
+    };
+
+    expect(toHostedProduct(hit)).not.toHaveProperty("canonical_ean");
+  });
+
   it("answers empty quantity and unit, and an empty name when no chain names one, as cijene.dev does", () => {
     const hosted = toHostedProduct({
       key: "3850000000001",
