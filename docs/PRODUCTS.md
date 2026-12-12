@@ -143,7 +143,7 @@ Issue #230 (product page SEO) asked for real titles, server rendered data, sitem
 
 **Sitemaps.**
 
-- `app/products/sitemap.ts` uses `generateSitemaps` to write eight files, `/products/sitemap/0.xml` to `7.xml` (`utils/product-sitemap.ts`). Eight files leave room for 400,000 products under Google's 50,000 URLs per file.
+- `app/products/sitemap.ts` uses `generateSitemaps` to write 20 files, `/products/sitemap/0.xml` to `19.xml` (`utils/product-sitemap.ts`). The sitemap protocol allows 50,000 URLs per file, so 20 files have room for about 950,000 products; dev listed 542,367 on 2026-12-12.
 - Each EAN goes to the file chosen by a stable hash of the EAN, so it stays in the same file from one daily import to the next.
 - The EANs come from the backend (`GET /api/products/catalog/eans`: every EAN some chain priced in any of the last 14 daily archives, see [SEO.md §12](SEO.md#12-indexnow-and-the-catalogue-import)), fetched with `next: { revalidate: 3600 }` and a 15 second timeout. A failed fetch throws, so the sitemap answers 500, which crawlers retry, instead of an empty list.
 - The product sitemaps call `connection()`, so they render per request: the backend is not reachable while the Docker image builds.
