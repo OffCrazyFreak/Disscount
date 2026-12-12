@@ -6,6 +6,7 @@ import {
   offersSchema,
   priceHistorySchema,
   priceProductSchema,
+  searchResultSchema,
 } from "@/lib/api/schemas";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
@@ -133,4 +134,21 @@ export async function fetchOwnPriceHistory(eans: string, from: string) {
   );
 
   return { data: parseOrLog(priceHistorySchema, history, "price history") };
+}
+
+/** Products matching a search, best first, from our own catalogue (plan #774, step 5), in cijene.dev's search shape. */
+export async function fetchOwnSearch(
+  { q, chains, limit }: { q: string; chains?: string; limit?: number },
+  hosted: () => Promise<{ data: unknown }>,
+) {
+  return beforeFirstImport(async () => {
+    const query = buildQueryString({ q, chains, size: limit });
+    const result = parseOrLog(
+      searchResultSchema,
+      await getFromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),
+      "search",
+    );
+
+    return { data: { products: result.items.map(toHostedProduct) } };
+  }, hosted);
 }

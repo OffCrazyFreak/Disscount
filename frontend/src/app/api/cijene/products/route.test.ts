@@ -12,14 +12,24 @@ vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
 const { GET } = await import("@/app/api/cijene/products/route");
 
 const BARCODE = "3850102127252";
-const product = {
-  ean: BARCODE,
-  brand: "Kraš",
-  name: "Bananko",
-  quantity: null,
-  unit: null,
-  chains: [],
-};
+const META = { version: "2026-12-07|2026-12-07T14:07:32Z" };
+
+// Our backend's search answer (pingai.price.PriceDtos.SearchResultDto).
+function searchResult(items: { key: string; name: string }[]) {
+  return {
+    items: items.map((item) => ({
+      ...item,
+      brand: "Kraš",
+      typeId: null,
+      aisleId: null,
+      chains: [],
+    })),
+    total: items.length,
+    aisles: [],
+    types: [],
+    meta: META,
+  };
+}
 
 function search(q: string) {
   return GET(
@@ -58,7 +68,7 @@ describe("GET /api/cijene/products", () => {
           name: "Bananko",
           brand: "Kraš",
           chains: [],
-          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
+          meta: META,
         }),
       ),
     );
@@ -76,7 +86,7 @@ describe("GET /api/cijene/products", () => {
       http.get(`*/v1/products/${unknownNumber}`, () =>
         HttpResponse.json({ detail: "Not found" }, { status: 404 }),
       ),
-      http.get("*/v1/products", () => HttpResponse.json({ products: [] })),
+      http.get("*/v1/search", () => HttpResponse.json(searchResult([]))),
     );
 
     const response = await search(unknownNumber);
@@ -90,8 +100,8 @@ describe("GET /api/cijene/products", () => {
       http.get(`*/v1/products/${BARCODE}`, () =>
         HttpResponse.json(null, { status: 500 }),
       ),
-      http.get("*/v1/products", () =>
-        HttpResponse.json({ products: [product] }),
+      http.get("*/v1/search", () =>
+        HttpResponse.json(searchResult([{ key: BARCODE, name: "Bananko" }])),
       ),
     );
 
@@ -108,8 +118,8 @@ describe("GET /api/cijene/products", () => {
       http.get(`*/v1/products/${BARCODE}`, () =>
         HttpResponse.json({ ean: BARCODE }),
       ),
-      http.get("*/v1/products", () =>
-        HttpResponse.json({ products: [product] }),
+      http.get("*/v1/search", () =>
+        HttpResponse.json(searchResult([{ key: BARCODE, name: "Bananko" }])),
       ),
     );
 
@@ -121,11 +131,39 @@ describe("GET /api/cijene/products", () => {
     });
   });
 
+  it("asks cijene.dev while our backend has not imported a day yet", async () => {
+    server.use(
+      http.get("*/v1/search", () =>
+        HttpResponse.json({ detail: "No import yet" }, { status: 503 }),
+      ),
+      http.get("*/v1/products", () =>
+        HttpResponse.json({
+          products: [
+            {
+              ean: BARCODE,
+              brand: "Kraš",
+              name: "Bananko",
+              quantity: null,
+              unit: null,
+              chains: [],
+            },
+          ],
+        }),
+      ),
+    );
+
+    const response = await search("bananko");
+
+    expect(await response.json()).toMatchObject({
+      products: [{ ean: BARCODE, name: "Bananko" }],
+    });
+  });
+
   // MSW fails any request a test did not declare, so a lookup here would fail the test.
   it("does not spend a barcode lookup on an ordinary search", async () => {
     server.use(
-      http.get("*/v1/products", () =>
-        HttpResponse.json({ products: [product] }),
+      http.get("*/v1/search", () =>
+        HttpResponse.json(searchResult([{ key: BARCODE, name: "Bananko" }])),
       ),
     );
 

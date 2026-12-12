@@ -90,3 +90,27 @@ export type Money = z.infer<typeof moneySchema>;
 export type Offers = z.infer<typeof offersSchema>;
 export type PriceProduct = z.infer<typeof priceProductSchema>;
 export type PriceHistory = z.infer<typeof priceHistorySchema>;
+
+export const searchHitSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  brand: z.string().nullable(),
+  typeId: z.string().nullable(),
+  aisleId: z.string().nullable(),
+  chains: z.array(chainPriceSchema),
+});
+
+export const searchFacetSchema = z.object({
+  id: z.string(),
+  count: z.number().int(),
+});
+
+export const searchResultSchema = z.object({
+  items: z.array(searchHitSchema),
+  total: z.number().int(),
+  aisles: z.array(searchFacetSchema),
+  types: z.array(searchFacetSchema),
+  meta: priceMetaSchema,
+});
+
+export type SearchHit = z.infer<typeof searchHitSchema>;

@@ -18,8 +18,3 @@ export function chainComparators<T>(
 export function byDesc<T>(pick: (item: T) => number): Comparator<T> {
   return (a, b) => pick(b) - pick(a);
 }
-
-/** Lowest first. Use for match position, price and anything where smaller wins. */
-export function byAsc<T>(pick: (item: T) => number): Comparator<T> {
-  return (a, b) => pick(a) - pick(b);
-}
