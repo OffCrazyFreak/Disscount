@@ -119,7 +119,7 @@
         },
         {
           "id": "salad-leaves",
-          "hr": "Salata i listnato povrće",
+          "hr": "Salata i lisnato povrće",
           "en": "Lettuce and leafy greens",
           "coicop": "01.1.7.1",
           "off": "en:lettuces",
@@ -3518,7 +3518,7 @@
         },
         {
           "id": "outerwear-jackets",
-          "hr": "Jakne, kapute i zaštitna odjeća",
+          "hr": "Jakne, kaputi i zaštitna odjeća",
           "en": "Jackets and coats",
           "coicop": "03.1.2.2",
           "off": null,
