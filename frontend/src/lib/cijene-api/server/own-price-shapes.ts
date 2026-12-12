@@ -70,9 +70,11 @@ export function toHostedProduct(
     brand: product.brand ?? "",
     quantity: null,
     unit: null,
-    ...(product.canonicalKey !== product.key && {
-      canonical_ean: product.canonicalKey,
-    }),
+    // A search hit is always under its main key, so only a product lookup can name another.
+    ...("canonicalKey" in product &&
+      product.canonicalKey !== product.key && {
+        canonical_ean: product.canonicalKey,
+      }),
     chains: product.chains.map((chain) => ({
       chain: chain.chain,
       code: chain.code,
