@@ -173,6 +173,24 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("on their chain key take a new barcode the file gives at once, not their last one", async () => {
+    await importDays(1, 1, OLD);
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('alpha:P1');
+      UPDATE prices.chain_product SET replaced_on = '2026-12-01' WHERE code = 'P1';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, first_seen)
+      SELECT chain_id, code, (SELECT id FROM prices.product WHERE key = 'alpha:P1'), 'alpha:P1', '2026-12-01'
+      FROM prices.chain_product WHERE code = 'P1'`);
+    await importDays(2, 2, NEW);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 12-01 0",
+      "P1 alpha:P1 12-02 0",
+      "P1 3850000000002 current 3",
+      "P2 alpha:P2 current 1",
+    ]);
+  });
+
   it("move to their new barcode once the old one is missing for a week, taking prices and leaving history", async () => {
     await importDays(1, 1, OLD);
     await importDays(2, 7, NEW);
