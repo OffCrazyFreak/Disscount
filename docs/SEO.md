@@ -31,7 +31,7 @@ flowchart TD
     R --> SI[/sitemap-index.xml/]
     SI --> SM[/sitemap.xml: static pages, updates, chain hubs/]
     SI --> SC[/categories/sitemap.xml: indexable category hubs/]
-    SI --> SP[/products/sitemap/0..7.xml: listed products/]
+    SI --> SP[/products/sitemap/0..19.xml: listed products/]
     SP -->|EANs| BE[(Backend: product_image_set<br/>listed in the last 14 archives)]
     SC -->|counts| BE
     C -->|GET a page| PX[proxy.ts: malformed product id?]
@@ -173,18 +173,18 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 `robots.txt` names one file, `/sitemap-index.xml`, a hand-written route because Next writes no index for `generateSitemaps`. It lists:
 
-| File                                 | Contents                                                                                                                                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/sitemap.xml` (`app/sitemap.ts`)    | `/`, `/products`, `/updates`, `/suggestions`, `/map` with hreflang alternates; update posts; the legal pages, `/chains` and the chain hubs with content, Croatian only |
-| `/categories/sitemap.xml`            | `/categories` and page 1 of each indexable, non-empty category hub, Croatian only                                                                                      |
-| `/products/sitemap/0.xml` to `7.xml` | every listed product, Croatian only, split by a stable hash of the EAN so a product stays in the same file                                                             |
+| File                                  | Contents                                                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sitemap.xml` (`app/sitemap.ts`)     | `/`, `/products`, `/updates`, `/suggestions`, `/map` with hreflang alternates; update posts; the legal pages, `/chains` and the chain hubs with content, Croatian only |
+| `/categories/sitemap.xml`             | `/categories` and page 1 of each indexable, non-empty category hub, Croatian only                                                                                      |
+| `/products/sitemap/0.xml` to `19.xml` | every listed product, Croatian only, split by a stable hash of the EAN so a product stays in the same file                                                             |
 
 - **No `priority` or `changefreq`.** Google ignores both.
 - **`lastmod` only where it is true.** Update posts carry their publish date. Products and hubs carry none: the catalogue has no honest per-product change date, and Google uses `lastmod` only when it is "consistently and verifiably accurate".
 - **Per request, never at build.** Each sitemap calls `connection()`, because the backend and upstream are not reachable while the Docker image builds.
 - **500, never empty.** A failed EAN or category fetch throws, so crawlers retry instead of reading an empty list. The chain part falls back to every mapped chain when the store directory fails.
 - `/statistics` stays out until its server HTML has more than a heading.
-- Eight product files leave room for 400,000 URLs under Google's 50,000 per file.
+- **20 product files.** The protocol allows 50,000 URLs per file, so 20 have room for about 950,000 products. Eight files were too few once the catalogue passed 400,000: on 2026-12-12 dev listed 542,367 products, 67,263 to 68,257 per file. `seo-check.sh` fails when a file goes over the limit; raise the length of `PRODUCT_SITEMAP_IDS` before that.
 
 ---
 
@@ -192,7 +192,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 `app/robots.ts` allows everything except the protected routes (watchlist, digital cards, spending, dashboard), `/reset-password`, `/offline` and `/api/`, each repeated for every locale prefix. Shopping lists are left crawlable on purpose: a disallowed URL is never fetched, so its `X-Robots-Tag: noindex, nofollow` header from `next.config.ts` would never be seen.
 
-On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed.
+On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed. `noindex` does not stop a crawler from downloading pages, so Cloudflare also blocks AI crawlers on dev ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#ai-crawlers-on-dev)).
 
 | Route                                                | Croatian                            | Other languages     | In sitemap          |
 | ---------------------------------------------------- | ----------------------------------- | ------------------- | ------------------- |
@@ -265,7 +265,7 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 14. Checking it: `seo-check.sh`
 
-`frontend/scripts/seo-check.sh` fetches pages the way a crawler does and checks status codes and `<head>` tags: robots.txt names the index, every sitemap in the index answers 200, the first product and the first hub are indexable (200, one `<title>`, one canonical, at most one robots tag, no `noindex`), an unknown EAN, an unknown route and an unknown update are 404 with one `noindex` and no canonical, a hub past its last page is 404, a hub outside the sitemap is `noindex`, and the Konzum chain hub is indexable.
+`frontend/scripts/seo-check.sh` fetches pages the way a crawler does and checks status codes and `<head>` tags: robots.txt names the index, every sitemap in the index answers 200 with at most 50,000 URLs, the first product and the first hub are indexable (200, one `<title>`, one canonical, at most one robots tag, no `noindex`), an unknown EAN, an unknown route and an unknown update are 404 with one `noindex` and no canonical, a hub past its last page is 404, a hub outside the sitemap is `noindex`, and the Konzum chain hub is indexable.
 
 It sends a Googlebot user agent, because Next streams metadata into the body for browsers and keeps it in `<head>` only for known bots.
 

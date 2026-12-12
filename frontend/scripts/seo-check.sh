@@ -12,6 +12,9 @@ BOT_AGENT="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.ht
 # A well-formed GTIN-13 with a valid check digit that no chain sold on 2026-11-23.
 UNKNOWN_EAN="3850000000002"
 
+# The sitemap protocol allows this many URLs in one file.
+MAX_SITEMAP_URLS=50000
+
 failures=0
 body_file="$(mktemp)"
 trap 'rm -f "$body_file"' EXIT
@@ -100,6 +103,8 @@ product_sitemap=""
 category_sitemap=""
 for sitemap in "${sitemaps[@]}"; do
   expect_status "$(path_of "$sitemap")" 200
+  url_count="$(grep -o '<loc>' "$body_file" | wc -l | tr -d ' ')"
+  [[ "$url_count" -le "$MAX_SITEMAP_URLS" ]] || fail "$(path_of "$sitemap") lists $url_count URLs, over $MAX_SITEMAP_URLS"
   [[ "$sitemap" == */products/sitemap/* && -z "$product_sitemap" ]] && product_sitemap="$sitemap"
   [[ "$sitemap" == */categories/sitemap.xml ]] && category_sitemap="$sitemap"
 done

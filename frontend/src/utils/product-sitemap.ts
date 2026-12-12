@@ -1,7 +1,7 @@
 import { appUrl } from "@/lib/env";
 
-/** Fixed so robots.txt names every file without the backend; eight files hold 400,000 under Google's limit. */
-export const PRODUCT_SITEMAP_IDS = [0, 1, 2, 3, 4, 5, 6, 7];
+/** Fixed so the index names every file without the backend; add files before one nears 50,000 URLs. */
+export const PRODUCT_SITEMAP_IDS = Array.from({ length: 20 }, (_, id) => id);
 
 /** Hashing keeps each EAN in the same file from one daily import to the next. */
 export function productSitemapId(ean: string): number {
