@@ -15,6 +15,7 @@ const HISTORY: PriceHistory = {
   items: [
     {
       key: "3850000000001",
+      canonicalKey: "3850000000001",
       chains: [
         {
           chain: "konzum",

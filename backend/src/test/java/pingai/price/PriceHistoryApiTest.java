@@ -50,6 +50,7 @@ class PriceHistoryApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
+                delete from catalogue.product_link;
                 delete from prices.chain_price_history; delete from prices.chain_product; delete from prices.product;
                 delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -95,6 +96,34 @@ class PriceHistoryApiTest extends FullStackTest {
         assertThat(history.path("coverage").get(0).path("missingDates").toString())
                 .isEqualTo("[\"2026-12-03\",\"2026-12-04\"]");
         assertThat(history.path("coverage").get(1).path("missingDates")).isEmpty();
+    }
+
+    @Test
+    void aLinkedKeyCarriesTheHistoryOfEveryKeyOfItsProduct() throws Exception {
+        // Spar sold the milk under an older barcode until 12-03; the two are linked by an owner verdict.
+        runAsWorker("""
+                insert into prices.product (id, key) overriding system value values (922, '3850000000002');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, first_seen, replaced_on)
+                overriding system value values (934, 902, '200', 922, '3850000000002', '2026-01-01', '2026-12-03');
+                insert into prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
+                values (934, '2026-11-28', 140, 140, 140, 1), (934, '2026-12-03', null, null, null, 0);
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
+                """);
+
+        JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-01"))
+                .andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceHistoryDto", history);
+
+        JsonNode milk = history.path("items").get(0);
+        assertThat(milk.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(points(milk.path("chains").get(1))).containsExactly("2026-12-01 140 140 140 1", "2026-12-03 150 150 150 1");
+
+        JsonNode older = body(mvc.perform(get("/v1/price-history").param("keys", "3850000000002").param("from", "2026-12-01"))
+                .andExpect(status().isOk())).path("items").get(0);
+        assertThat(older.path("key").asString()).isEqualTo("3850000000002");
+        assertThat(older.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(older.path("chains")).hasSize(2);
     }
 
     @Test

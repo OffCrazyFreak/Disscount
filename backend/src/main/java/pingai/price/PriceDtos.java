@@ -23,8 +23,11 @@ public final class PriceDtos {
     public record OfferStoreDto(String code, @Schema(nullable = true) String type, @Schema(nullable = true) String address,
                                 @Schema(nullable = true) String city, @Schema(nullable = true) String zipcode) {}
 
-    /** One store's price for one product; priceDate is the newest day its chain's file arrived. */
-    public record OfferDto(String productKey, String chain, OfferStoreDto store, LocalDate priceDate, MoneyDto regularPrice,
+    /**
+     * One store's price for one product, under the key it was asked for; canonicalKey is the main key of the product the
+     * key is linked to, the key itself when it has no link. priceDate is the newest day its chain's file arrived.
+     */
+    public record OfferDto(String productKey, String canonicalKey, String chain, OfferStoreDto store, LocalDate priceDate, MoneyDto regularPrice,
                            @Schema(nullable = true) MoneyDto specialPrice) {}
 
     public record OffersDto(List<OfferDto> items, PriceMetaDto meta) {}
@@ -46,7 +49,7 @@ public final class PriceDtos {
     /** The first point is the chain's price on the range's first day, when it had one. */
     public record ChainHistoryDto(String chain, List<HistoryPointDto> points) {}
 
-    public record ProductHistoryDto(String key, List<ChainHistoryDto> chains) {}
+    public record ProductHistoryDto(String key, String canonicalKey, List<ChainHistoryDto> chains) {}
 
     /** Days in the range, from the chain's first file on, with no file from the chain or only a partial one. */
     public record ChainCoverageDto(String chain, List<LocalDate> missingDates) {}
@@ -59,6 +62,6 @@ public final class PriceDtos {
                                   List<ChainCoverageDto> coverage, PriceMetaDto meta) {}
 
     /** Name and brand come from the chains' own names until the catalogue has its own (plan, step 5). */
-    public record PriceProductDto(String key, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
+    public record PriceProductDto(String key, String canonicalKey, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}
 }

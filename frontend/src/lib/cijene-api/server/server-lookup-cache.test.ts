@@ -57,6 +57,7 @@ const product = {
 // Our backend's answer for the same product; the lookup turns it into the hosted shape above.
 const ownProduct = {
   key: EAN,
+  canonicalKey: EAN,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
   chains: [],

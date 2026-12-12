@@ -1,10 +1,10 @@
 -- The four database logins and what each may touch (#429 R11, docs/INFRASTRUCTURE.md, Database roles).
 --
---   migrator  owns the app, auth, web, drizzle and prices schemas and every table in them; Flyway and drizzle run as it
---   backend   the Spring runtime: reads and writes app, reads prices, reads the few better-auth columns it shows or
+--   migrator  owns the app, auth, web, drizzle, prices and catalogue schemas and every table in them; Flyway and drizzle run as it
+--   backend   the Spring runtime: reads and writes app, reads prices and catalogue, reads the few better-auth columns it shows or
 --             cleans, runs the two audit purge functions
 --   web       the Next.js runtime: reads and writes auth and web, reads app.erasure_ledger's user ids
---   worker    the price worker: reads and writes prices, keeps its change partitions, reaches nothing else
+--   worker    the price worker: reads and writes prices and catalogue, keeps its change partitions, reaches nothing else
 --   Neither runtime login may update, delete or truncate app.admin_audit or web.security_event.
 --
 -- Run it as the database owner (POSTGRES_USER) with psql 15 or newer. It is idempotent: it creates what is missing,
@@ -121,12 +121,14 @@ CREATE SCHEMA IF NOT EXISTS auth AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS web AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS drizzle AUTHORIZATION :"migrator";
 CREATE SCHEMA IF NOT EXISTS prices AUTHORIZATION :"migrator";
+CREATE SCHEMA IF NOT EXISTS catalogue AUTHORIZATION :"migrator";
 
 ALTER SCHEMA app OWNER TO :"migrator";
 ALTER SCHEMA auth OWNER TO :"migrator";
 ALTER SCHEMA web OWNER TO :"migrator";
 ALTER SCHEMA drizzle OWNER TO :"migrator";
 ALTER SCHEMA prices OWNER TO :"migrator";
+ALTER SCHEMA catalogue OWNER TO :"migrator";
 
 -- Tables made before the migrator existed, or by a migration run as another login, belong to it from now on,
 -- because only a table's owner may alter it. A table's own sequences follow it.
@@ -135,7 +137,7 @@ SELECT format('ALTER %s %I.%I OWNER TO %I',
               n.nspname, c.relname, :'migrator')
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle', 'prices') OR (n.nspname = 'public' AND c.relname = 'flyway_schema_history'))
+WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle', 'prices', 'catalogue') OR (n.nspname = 'public' AND c.relname = 'flyway_schema_history'))
   AND c.relkind IN ('r', 'p', 'v', 'S')
   AND pg_get_userbyid(c.relowner) <> :'migrator'
   AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = c.oid AND d.deptype IN ('a', 'i'))
@@ -145,7 +147,7 @@ WHERE (n.nspname IN ('app', 'auth', 'web', 'drizzle', 'prices') OR (n.nspname = 
 SELECT format('ALTER FUNCTION %s OWNER TO %I', p.oid::regprocedure, :'migrator')
 FROM pg_proc p
 JOIN pg_namespace n ON n.oid = p.pronamespace
-WHERE n.nspname IN ('app', 'auth', 'web', 'prices')
+WHERE n.nspname IN ('app', 'auth', 'web', 'prices', 'catalogue')
   AND pg_get_userbyid(p.proowner) <> :'migrator'
   AND NOT EXISTS (SELECT FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e')
 \gexec
@@ -153,14 +155,14 @@ WHERE n.nspname IN ('app', 'auth', 'web', 'prices')
 
 -- Start the runtime logins from nothing, so a grant removed from this file is removed from the database too.
 
-REVOKE ALL ON SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
-REVOKE ALL ON ALL TABLES IN SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA app, auth, web, drizzle, prices, public FROM :"backend", :"web", :"worker";
+REVOKE ALL ON SCHEMA app, auth, web, drizzle, prices, catalogue, public FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL TABLES IN SCHEMA app, auth, web, drizzle, prices, catalogue, public FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA app, auth, web, drizzle, prices, catalogue, public FROM :"backend", :"web", :"worker";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON TABLES FROM :"backend", :"web", :"worker";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE ALL ON SEQUENCES FROM :"backend", :"web", :"worker";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices REVOKE ALL ON TABLES FROM :"backend", :"web", :"worker";
-ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices REVOKE ALL ON SEQUENCES FROM :"backend", :"web", :"worker";
-REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app, auth, web, prices FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices, catalogue REVOKE ALL ON TABLES FROM :"backend", :"web", :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app, auth, web, prices, catalogue REVOKE ALL ON SEQUENCES FROM :"backend", :"web", :"worker";
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app, auth, web, prices, catalogue FROM :"backend", :"web", :"worker";
 
 -- Postgres lets everyone run a new function; here only the logins granted below may run one.
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
@@ -228,6 +230,17 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA prices GRANT SELECT ON T
 SELECT format('GRANT EXECUTE ON FUNCTION %s TO %I', 'prices.keep_price_change_partitions(date)', :'worker')
 WHERE to_regprocedure('prices.keep_price_change_partitions(date)') IS NOT NULL
 \gexec
+
+-- catalogue: product links, which nothing can rebuild, so the backup keeps them (docs/PRICE-WORKER.md).
+-- Same split as prices: the worker writes, the backend reads. Run before the release that creates the schema's
+-- tables, so they get these grants as Flyway makes them.
+GRANT USAGE ON SCHEMA catalogue TO :"worker", :"backend";
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA catalogue TO :"worker";
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA catalogue TO :"worker";
+GRANT SELECT ON ALL TABLES IN SCHEMA catalogue TO :"backend";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT USAGE, SELECT ON SEQUENCES TO :"worker";
+ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT ON TABLES TO :"backend";
 
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
 GRANT USAGE ON SCHEMA web TO :"backend";
