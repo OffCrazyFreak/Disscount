@@ -1,5 +1,6 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { syncLinks } from "./catalogue/links.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
@@ -204,11 +205,27 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   try {
     const client = await deps.pool.connect();
 
-    // The taxonomy must never hold up prices, for example before Flyway has made its tables.
+    // The taxonomy and the links must never hold up prices, for example before Flyway has made their tables.
     try {
       await syncTaxonomy(client);
     } catch (error) {
       log.warn("taxonomy not synced", { error: String(error) });
+    }
+
+    try {
+      const links = await syncLinks(client);
+
+      if (links.linked + links.ended > 0) {
+        log.info("product links synced", { ...links });
+      }
+
+      if (links.blocked.length > 0) {
+        log.warn("product links waiting on a chain", {
+          blocked: links.blocked,
+        });
+      }
+    } catch (error) {
+      log.warn("product links not synced", { error: String(error) });
     } finally {
       client.release();
     }
