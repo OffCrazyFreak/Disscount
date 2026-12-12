@@ -304,6 +304,12 @@ The app check works on its own, but these owner steps finish the job. Steps 1 an
 
 > ⚠️ **Since step 1, a certificate can only be issued through Cloudflare.** Let's Encrypt's HTTP-01 check from its own servers is refused, so a new subdomain must be Proxied before Dokploy asks for its certificate ([§6](#6-domains-dns--https)); through the proxy it works, as `images-dev.pingai.eu` showed. Renewals take the same path.
 
+### AI crawlers on dev
+
+A Cloudflare custom rule on the `pingai.eu` zone ("Dev: block AI crawlers that used up the Sentry span quota", Security rules) answers 403 on `dev.pingai.eu` and `images-dev.pingai.eu` to any user agent containing `gptbot`, `claudebot`, `reflectionbot`, `meta-externalagent` or `meta-webindexer`. Production hosts are not in the rule, and Googlebot is not blocked.
+
+It exists because these crawlers walked dev's product pages after the move to `dev.pingai.eu`. From 2026-12-06 to 2026-12-10 Sentry stored about 4.7 million spans (timed steps of a request), nearly all from dev, of the 5 million included per month, at a 10% sample rate. Sentry keeps recording errors when spans run out, but drops traces until the next billing period. To find a new crawler, group the zone's requests by user agent in Cloudflare analytics, then add its name to the rule.
+
 ### Container privileges
 
 Every service in `docker-compose.images.yml` merges the `x-hardened` block at the top of the file: `cap_drop: [ALL]` removes every Linux capability (the root powers the kernel hands out one by one), and `no-new-privileges` stops a process from gaining more through a setuid binary such as `su`. A service then adds back only the capabilities its own startup or job uses, and `pids_limit` caps how many processes and threads it can start, so a runaway fork or thread leak stops at the container ([#365](https://github.com/OffCrazyFreak/Disscount/issues/365)). `docker-compose.prod.yml` stays unhardened until it is deleted.
