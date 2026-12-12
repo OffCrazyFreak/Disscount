@@ -142,7 +142,8 @@ export async function fetchOwnSearch(
   hosted: () => Promise<{ data: unknown }>,
 ) {
   return beforeFirstImport(async () => {
-    const query = buildQueryString({ q, chains, size: limit });
+    // The backend refuses a query over 100 characters; the words past that rarely change the top matches.
+    const query = buildQueryString({ q: q.slice(0, 100), chains, size: limit });
     const result = parseOrLog(
       searchResultSchema,
       await getFromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),
