@@ -2,11 +2,12 @@ import type pg from "pg";
 
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { log } from "../log.js";
+import { foldSql } from "./fold.js";
+import { rankCategories } from "./ranks.js";
+import { variantPattern } from "./variants.js";
 
-// Lower case without diacritics, as the backend folds a query (pingai.price.SearchFolding).
-function foldSql(column: string): string {
-  return `translate(lower(${column}), 'čćđšžäöüßéèêëáàâíìîóòôúùûñ', 'ccdszaouseeeeaaaiiiooouuun')`;
-}
+// Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
+const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
 
 // A local model's guess this sure lists a product on its type's category page; checked labels always do (owner,
 // 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
@@ -41,12 +42,11 @@ const REBUILD = `
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key)
   INSERT INTO prices.search_product
-    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+    (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document)
   SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id,
          t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real),
-         p.chain_ids, s.stores, p.min_cents,
-         -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
-         btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
+         ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m),
+         p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME},
          -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
          -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
          to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
@@ -78,6 +78,7 @@ async function rebuildSearch(
     await client.query("DELETE FROM prices.search_word");
 
     const products = await client.query(REBUILD, [TAXONOMY.version]);
+    await rankCategories(client);
     const words = await client.query(WORDS);
 
     // The backend reloads its words and type names when this changes.

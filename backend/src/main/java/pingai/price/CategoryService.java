@@ -22,7 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Category pages from the search table (price platform plan, step 5, PR 7): our taxonomy's aisles and types, each listing
- * the products whose label is checked or a sure guess, which the worker marks type_sure when it rebuilds the table.
+ * the products whose label is checked or a sure guess, which the worker marks type_sure when it rebuilds the table. The
+ * best order is the worker's type_rank and aisle_rank (worker/src/search/ranks.ts).
  */
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -70,8 +71,9 @@ class CategoryService {
 
         String where = typeId == null ? "type_sure and aisle_id = ?" : "type_sure and type_id = ?";
         String id = typeId == null ? aisleId : typeId;
+        String order = sort != SearchSort.BEST ? sort.order : typeId == null ? "aisle_rank" : "type_rank";
         List<String> keys = jdbc.queryForList(
-                "select key from prices.search_product where " + where + " order by " + sort.order + ", key limit ? offset ?",
+                "select key from prices.search_product where " + where + " order by " + order + ", key limit ? offset ?",
                 String.class, id, size, (long) page * size);
         Long total = jdbc.queryForObject("select count(*) from prices.search_product where " + where, Long.class, id);
 

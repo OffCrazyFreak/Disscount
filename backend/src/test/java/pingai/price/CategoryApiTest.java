@@ -46,14 +46,15 @@ class CategoryApiTest extends FullStackTest {
                     ('flavoured-milk', 'dairy', 1, 'Mliječni napitci', 'Flavoured milk', '{}', '2'),
                     ('jugs', 'kitchen', 0, 'Vrčevi', 'Jugs', '{}', '2');
                 insert into prices.search_product
-                    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document) values
-                    ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', true, '{901,902}', 2, 129,
+                    (key, name, brand, type_id, aisle_id, type_sure, type_rank, aisle_rank, chain_ids, stores, min_cents,
+                     folded_name, document) values
+                    ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', true, 2, 3, '{901,902}', 2, 129,
                      'mlijeko trajno 2 8 1l', ''),
-                    ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', true, '{901}', 1, 99,
+                    ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', true, 1, 2, '{901}', 1, 99,
                      'cokoladno mlijeko 0 5l', ''),
-                    ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', true, '{901}', 3, 89,
+                    ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', true, 1, 1, '{901}', 3, 89,
                      'mlijeko svjeze 0 5l', ''),
-                    ('3850000000005', 'MLIJEKO ZA KAVU', null, 'milk', 'dairy', false, '{901,902}', 9, 59,
+                    ('3850000000005', 'MLIJEKO ZA KAVU', null, 'milk', 'dairy', false, null, null, '{901,902}', 9, 59,
                      'mlijeko za kavu', '');
                 insert into prices.search_state values (now());
                 """);
@@ -91,14 +92,14 @@ class CategoryApiTest extends FullStackTest {
     }
 
     @Test
-    void listsAnAisleOrATypeSoldInMostChainsFirst() throws Exception {
+    void listsAnAisleOrATypeInTheWorkersOrder() throws Exception {
         JsonNode aisle = body(mvc.perform(get("/v1/categories/dairy/products")).andExpect(status().isOk()));
         ApiContract.assertMatches("CategoryProductsDto", aisle);
 
         // The coffee milk is only a guess under 70%, so no page lists it.
-        assertThat(keys(aisle)).containsExactly("3850000000001", "3850000000004", "3850000000003");
+        assertThat(keys(aisle)).containsExactly("3850000000004", "3850000000003", "3850000000001");
         assertThat(aisle.path("total").asLong()).isEqualTo(3);
-        assertThat(aisle.path("items").get(0).path("chains")).hasSize(2);
+        assertThat(aisle.path("items").get(2).path("chains")).hasSize(2);
 
         JsonNode milk = body(mvc.perform(get("/v1/categories/dairy/products").param("type", "milk").param("sort", "price_asc"))
                 .andExpect(status().isOk()));

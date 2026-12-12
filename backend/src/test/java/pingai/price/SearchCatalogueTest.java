@@ -14,7 +14,7 @@ class SearchCatalogueTest {
             new SearchVocabulary(Map.of()),
             Map.of("mlijeko", Set.of("milk"), "biljno mlijeko", Set.of("plant-milk"), "hrana za pse",
                     Set.of("dog-food-wet", "dog-food-dry"), "vlazna hrana za pse", Set.of("dog-food-wet")),
-            Map.of("milk", "dairy", "plant-milk", "dairy"));
+            Map.of("milk", "dairy", "plant-milk", "dairy"), new SearchVariants(List.of()));
 
     @Test
     void aNameOfSeveralWordsInTheQueryWinsOverItsWords() {

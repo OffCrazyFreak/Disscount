@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -103,11 +102,11 @@ class ProductSearchService {
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
 
-            Optional<String> unasked = catalogue.variants().unasked(typeWords);
+            List<String> unasked = snapshot.variants().unasked(typeWords);
 
-            if (unasked.isPresent()) {
-                order += "folded_name ~ ?, ";
-                arguments.add(unasked.get());
+            if (!unasked.isEmpty()) {
+                order += "variants && ?::text[], ";
+                arguments.add(unasked.toArray(String[]::new));
             }
 
             order += sort.order + ", key";
