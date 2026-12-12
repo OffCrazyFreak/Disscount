@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -96,10 +97,18 @@ class ProductSearchService {
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, "
-                    + ORDER.get(sort) + ", key";
+            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
+
+            Optional<String> unasked = catalogue.variants().unasked(typeWords);
+
+            if (unasked.isPresent()) {
+                order += "folded_name ~ ?, ";
+                arguments.add(unasked.get());
+            }
+
+            order += ORDER.get(sort) + ", key";
         }
 
         arguments.add(size);
