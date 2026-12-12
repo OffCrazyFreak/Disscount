@@ -1,17 +1,21 @@
 -- A product link cannot carry a slash or a space in a key (owner, 2026-12-12: "Safe key at import"), and the worker
 -- now turns each run of them in a chain's own code into a dash, so keys made before move to that spelling here.
+-- The character class is JavaScript's \s, which the worker uses, as [[:space:]] depends on the database locale.
 CREATE FUNCTION pg_temp.safe_key(key text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
     SELECT split_part(key, ':', 1) || ':' || regexp_replace(
-        regexp_replace(substr(key, strpos(key, ':') + 1), '^[[:space:]]+|[[:space:]]+$', '', 'g'),
-        '[[:space:]/]+', '-', 'g')
+        regexp_replace(substr(key, strpos(key, ':') + 1), '^[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$', '', 'g'),
+        '[\s/\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+', '-', 'g')
 $$;
 
--- A safe spelling some other product already holds keeps its old key rather than merge two products here.
+-- A safe spelling another product holds, or two old keys share, renames at most one key, so no two products merge.
 CREATE TEMP TABLE renamed ON COMMIT DROP AS
-SELECT p.key AS old_key, pg_temp.safe_key(p.key) AS new_key
-FROM prices.product p
-WHERE p.key LIKE '%:%' AND p.key ~ '[[:space:]/]'
-  AND NOT EXISTS (SELECT 1 FROM prices.product o WHERE o.key = pg_temp.safe_key(p.key));
+SELECT old_key, new_key FROM (
+    SELECT p.key AS old_key, pg_temp.safe_key(p.key) AS new_key,
+           row_number() OVER (PARTITION BY pg_temp.safe_key(p.key) ORDER BY p.key) AS nth
+    FROM prices.product p
+    WHERE p.key LIKE '%:%' AND p.key <> pg_temp.safe_key(p.key)
+      AND NOT EXISTS (SELECT 1 FROM prices.product o WHERE o.key = pg_temp.safe_key(p.key))) candidates
+WHERE nth = 1;
 
 UPDATE prices.product p SET key = r.new_key FROM renamed r WHERE p.key = r.old_key;
 UPDATE prices.search_product s SET key = r.new_key FROM renamed r WHERE s.key = r.old_key;

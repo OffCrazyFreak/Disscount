@@ -47,8 +47,12 @@ describe("productKey", () => {
   });
 
   it("turns slashes and spaces in a chain's own code into one dash each run, so a link can carry the key", () => {
-    expect(productKey("branka", "3544/341200", null)).toBe("branka:3544-341200");
-    expect(productKey("zoocity", " Hunter oprsnica  M / L ", "")).toBe("zoocity:Hunter-oprsnica-M-L");
+    expect(productKey("branka", "3544/341200", null)).toBe(
+      "branka:3544-341200",
+    );
+    expect(productKey("zoocity", " Hunter oprsnica  M / L ", "")).toBe(
+      "zoocity:Hunter-oprsnica-M-L",
+    );
     expect(productKey("ribola", "7", "ribola: 112851")).toBe("ribola:112851");
   });
 

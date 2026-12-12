@@ -140,7 +140,7 @@ class MigrationPathsTest {
     }
 
     @Test
-    void chainKeysLoseSlashesAndSpacesUnlessAnotherProductHoldsTheSafeSpelling() throws Exception {
+    void chainKeysLoseSlashesAndSpacesUnlessAnotherProductHoldsOrSharesTheSafeSpelling() throws Exception {
         String database = createDatabase();
         flyway(database).target("23").load().migrate();
 
@@ -150,7 +150,7 @@ class MigrationPathsTest {
             statement.execute("""
                     insert into prices.product (key) values
                         ('branka:3544/341200'), ('zoocity:Hunter oprsnica  M / L'), ('konzum:1/2'), ('konzum:1-2'),
-                        ('3850000000001')
+                        ('spar:7 8'), ('spar:7/8'), ('ribola:5\u00a06'), ('3850000000001')
                     """);
             statement.execute("insert into app_user (id, account_type, created_at) values ('%s', 'CONSUMER', now())".formatted(user));
             statement.execute("""
@@ -163,7 +163,8 @@ class MigrationPathsTest {
 
         try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
             assertThat(strings(statement, "select key from prices.product")).containsExactlyInAnyOrder(
-                    "branka:3544-341200", "zoocity:Hunter-oprsnica-M-L", "konzum:1/2", "konzum:1-2", "3850000000001");
+                    "branka:3544-341200", "zoocity:Hunter-oprsnica-M-L", "konzum:1/2", "konzum:1-2", "spar:7-8", "spar:7/8",
+                    "ribola:5-6", "3850000000001");
             assertThat(strings(statement, "select product_api_id from watchlist_item")).containsExactly("branka:3544-341200");
         }
     }
