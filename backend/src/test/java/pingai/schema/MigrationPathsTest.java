@@ -140,6 +140,35 @@ class MigrationPathsTest {
     }
 
     @Test
+    void chainKeysLoseSlashesAndSpacesUnlessAnotherProductHoldsTheSafeSpelling() throws Exception {
+        String database = createDatabase();
+        flyway(database).target("23").load().migrate();
+
+        UUID user = UUID.randomUUID();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    insert into prices.product (key) values
+                        ('branka:3544/341200'), ('zoocity:Hunter oprsnica  M / L'), ('konzum:1/2'), ('konzum:1-2'),
+                        ('3850000000001')
+                    """);
+            statement.execute("insert into app_user (id, account_type, created_at) values ('%s', 'CONSUMER', now())".formatted(user));
+            statement.execute("""
+                    insert into watchlist_item (id, user_id, product_api_id, watch_type, threshold_value, created_at, updated_at)
+                    values ('%s', '%s', 'branka:3544/341200', 'PERCENTAGE', 5, now(), now())
+                    """.formatted(UUID.randomUUID(), user));
+        }
+
+        flyway(database).load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            assertThat(strings(statement, "select key from prices.product")).containsExactlyInAnyOrder(
+                    "branka:3544-341200", "zoocity:Hunter-oprsnica-M-L", "konzum:1/2", "konzum:1-2", "3850000000001");
+            assertThat(strings(statement, "select product_api_id from watchlist_item")).containsExactly("branka:3544-341200");
+        }
+    }
+
+    @Test
     void savedListsAreNumberedPerUserInTheOrderTheyWereStored() throws Exception {
         String database = createDatabase();
         flyway(database).target("10").load().migrate();

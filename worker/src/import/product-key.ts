@@ -52,6 +52,11 @@ export function isChainScopedBarcode(barcode: string): boolean {
   );
 }
 
+// A product link cannot carry a slash or a space (owner, 2026-12-12: "Safe key at import"), so each run becomes a dash.
+function chainScopedKey(chain: string, code: string): string {
+  return `${chain}:${code.trim().replace(/[\s/]+/g, "-")}`;
+}
+
 // The app's product key: the canonical barcode, or the chain and its own code for a product without a barcode that is
 // the same product in every chain.
 export function productKey(
@@ -64,11 +69,13 @@ export function productKey(
   let key: string;
 
   if (trimmed.includes(":")) {
-    key = trimmed;
+    const colon = trimmed.indexOf(":");
+
+    key = chainScopedKey(trimmed.slice(0, colon), trimmed.slice(colon + 1));
   } else if (/^[0-9]{8,}$/.test(trimmed) && !isChainScopedBarcode(trimmed)) {
     key = canonicalBarcode(trimmed);
   } else if (code.trim() !== "") {
-    key = `${chain}:${code.trim()}`;
+    key = chainScopedKey(chain, code);
   } else {
     return null;
   }
