@@ -99,6 +99,23 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void putsASpecialVariantBelowThePlainProductUnlessTheQueryAsksForIt() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
+                    ('3850000000005', 'MLIJEKO BEZ LAKTOZE 1L', null, 'milk', 'dairy', '{901,902}', 9, 159,
+                     'mlijeko bez laktoze 1l', to_tsvector('prices.hr', 'mlijeko bez laktoze 1l mlijeko'));
+                """);
+
+        // Sold in more stores than either plain milk, yet below both, since "mlijeko" does not ask for lactose-free.
+        JsonNode plain = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(keys(plain)).startsWith("3850000000001", "3850000000004", "3850000000005");
+
+        JsonNode asked = body(mvc.perform(get("/v1/search").param("q", "mlijeko bez laktoze")).andExpect(status().isOk()));
+        assertThat(keys(asked)).first().isEqualTo("3850000000005");
+    }
+
+    @Test
     void fixesATypoAndSortsByPriceInsideTheTiers() throws Exception {
         JsonNode cheapest = body(mvc.perform(get("/v1/search").param("q", "mlieko").param("sort", "price_asc"))
                 .andExpect(status().isOk()));

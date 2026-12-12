@@ -145,7 +145,7 @@ Our own taxonomy (price platform plan, step 5 B): 29 aisles and 294 product type
 
 ### Search table (`V22__product_search.sql`)
 
-After every import that brought a new archive version, after every label load, and on the first run that finds the table empty, the worker rebuilds `prices.search_product` and `prices.search_word` in one transaction (`worker/src/search/rebuild.ts`), so searches read the old rows until it commits. A failed rebuild is logged and never fails the import. The table is derived data in `prices`, so the backup skips it and the first import after a restore rebuilds it. What it holds and how the backend ranks it is in [SEARCH.md §9](SEARCH.md#9-product-search-on-the-backend). On dev (2026-12-12) the rebuild took about 2 minutes, mostly the group over 46M current prices.
+After every import that brought a new archive version, after every label load, and on the first run that finds the table empty, the worker rebuilds `prices.search_product` and `prices.search_word` in one transaction (`worker/src/search/rebuild.ts`), so searches read the old rows until it commits. A failed rebuild is logged and never fails the import. The table is derived data in `prices`, so the backup skips it and the first import after a restore rebuilds it. What it holds and how the backend ranks it is in [SEARCH.md §9](SEARCH.md#9-product-search-on-the-backend). On dev (2026-12-12) the rebuild took 300 seconds, mostly the group over 46M current prices and the lemmas of every name.
 
 ### R2
 

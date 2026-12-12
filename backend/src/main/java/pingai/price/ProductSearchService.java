@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -90,16 +91,25 @@ class ProductSearchService {
         if (wanted.isEmpty()) wanted = votedType(match);
 
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
-        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
-        // over the products with every word, then over the rest.
+        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko", then plain products before
+        // special variants the query did not ask for. A name sort is alphabetical over the products with every word,
+        // then over the rest.
         List<Object> arguments = new ArrayList<>(List.of(match));
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, "
-                    + ORDER.get(sort) + ", key";
+            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
+
+            Optional<String> unasked = catalogue.variants().unasked(typeWords);
+
+            if (unasked.isPresent()) {
+                order += "folded_name ~ ?, ";
+                arguments.add(unasked.get());
+            }
+
+            order += ORDER.get(sort) + ", key";
         }
 
         arguments.add(size);

@@ -64,6 +64,7 @@ class SearchCatalogue {
 
     private final JdbcTemplate jdbc;
     private final SearchSynonyms synonyms = SearchSynonyms.load();
+    private final SearchVariants variants = SearchVariants.load();
     private volatile Snapshot snapshot;
 
     SearchCatalogue(JdbcTemplate jdbc) {
@@ -72,6 +73,10 @@ class SearchCatalogue {
 
     SearchSynonyms synonyms() {
         return synonyms;
+    }
+
+    SearchVariants variants() {
+        return variants;
     }
 
     Snapshot current() {
