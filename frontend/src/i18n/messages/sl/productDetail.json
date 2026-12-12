@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "title": "Podrobnosti izdelka",
+    "productTitle": "{name}: primerjaj cene",
+    "productDescription": "Primerjaj cene za {name} v {chains, plural, one {# trgovski verigi} two {# trgovskih verigah} few {# trgovskih verigah} other {# trgovskih verigah}}. Najnižja cena: {price}.",
+    "notOfferedTitle": "{name}: trenutno ni v ponudbi",
+    "notOfferedDescription": "Nobena trgovina, ki jo spremljamo, trenutno ne ponuja izdelka {name}. Poglej, kako se je cena spreminjala."
+  },
+  "notFound": {
+    "title": "Izdelek ni najden",
+    "description": "Tega izdelka ne moremo naložiti. Poskusi ga znova poiskati."
+  },
+  "notOffered": {
+    "title": "Trenutno ni v ponudbi",
+    "description": "Nobena trgovina, ki jo spremljamo, zdaj ne ponuja tega izdelka. Cene se bodo pojavile tukaj, ko ga bo katera spet ponudila."
+  },
+  "sort": {
+    "label": "Razvrsti po:",
+    "stores": "Trgovinah",
+    "price": "Ceni",
+    "distance": "Razdalji"
+  },
+  "chains": {
+    "refreshed": "Cene posodobljene {time}",
+    "publishedOn": "Cene objavljene {date}",
+    "loadError": "Cen ni bilo mogoče naložiti. Poskusi znova.",
+    "offline": "Cene niso shranjene za uporabo brez povezave",
+    "empty": "Za ta izdelek ni cen.",
+    "whereToBuy": "Kje kupiti"
+  },
+  "priceHistory": {
+    "empty": "Zgodovine cen še ni.",
+    "average": "Povprečje",
+    "chainPrice": "{price} · {stores, plural, one {# trgovina} two {# trgovini} few {# trgovine} other {# trgovin}}"
+  },
+  "storeItem": {
+    "dataFrom": "Podatki od {date}",
+    "min": "Najnižja: {price}",
+    "average": "Povprečje: {price}",
+    "max": "Najvišja: {price}",
+    "pricesByLocation": "Cene po lokacijah"
+  },
+  "pricesTable": {
+    "empty": "Za tega trgovca ni cen",
+    "location": "Lokacija",
+    "address": "Naslov",
+    "price": "Cena",
+    "unknown": "Neznano",
+    "notAvailable": "Ni",
+    "showOnMap": ", prikaži na zemljevidu"
+  },
+  "sectionNav": {
+    "label": "Razdelki izdelka"
+  },
+  "similarProducts": {
+    "heading": "Podobni izdelki"
+  }
+}

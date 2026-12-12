@@ -1,0 +1,12 @@
+# Variants listed below plain products unless asked for (owner, 2026-12-12); one folded word start per line, see SEARCH.md §9.
+bez glu
+gluten
+protein
+vegan
+bez laktoz
+lactose free
+sugar free
+sugarfree
+keto
+low carb
+bez secer

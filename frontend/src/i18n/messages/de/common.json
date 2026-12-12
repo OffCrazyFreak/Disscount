@@ -1,0 +1,261 @@
+{
+  "notFound": {
+    "meta": {
+      "title": "404: Seite nicht gefunden",
+      "description": "Die Seite, die du suchst, gibt es nicht."
+    },
+    "heading": "Hmm… das ist peinlich. 😅",
+    "description": "Die Seite <path></path> scheint es nicht zu geben.",
+    "hint": "Geh zurück zur Startseite oder melde einen Fehler!",
+    "backHome": "Zur Startseite"
+  },
+  "offline": {
+    "meta": {
+      "title": "Keine Internetverbindung",
+      "description": "Du bist gerade offline."
+    },
+    "title": "Keine Internetverbindung",
+    "storedPagesIntro": "Diese Seite ist nicht gespeichert, aber das hier geht auch ohne Internet:",
+    "links": {
+      "shoppingLists": "Meine Listen",
+      "digitalCards": "Karten",
+      "watchlist": "Merkliste"
+    },
+    "retry": "Erneut versuchen",
+    "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
+    "changeRefused": "Nicht gespeichert",
+    "syncSheet": {
+      "title": "Änderungen auf diesem Gerät",
+      "description": "Änderungen, die wir noch nicht gespeichert haben.",
+      "refused": "nicht gespeichert",
+      "discard": "Änderung verwerfen",
+      "watchlist": "Beobachtete Produkte",
+      "unknownItem": "Artikel",
+      "unknownList": "Liste",
+      "unknownProduct": "Produkt",
+      "action": {
+        "listCreated": "Neue Liste: {name}",
+        "listRenamed": "Liste umbenannt: {name}",
+        "listDeleted": "Liste gelöscht: {name}",
+        "itemAdded": "Hinzugefügt: {name} ({amount})",
+        "itemChecked": "Abgehakt: {name}",
+        "itemUnchecked": "Haken entfernt: {name}",
+        "itemChanged": "Geändert: {name}",
+        "itemRemoved": "Entfernt: {name}",
+        "watchSaved": "Beobachtet: {name}",
+        "watchRemoved": "Nicht mehr beobachtet: {name}",
+        "cardCreated": "Neue Karte: {name}",
+        "cardChanged": "Karte geändert: {name}",
+        "cardDeleted": "Karte gelöscht: {name}",
+        "cardPinned": "Karte angeheftet: {name}",
+        "cardUnpinned": "Karte nicht mehr angeheftet: {name}",
+        "cardArchived": "Karte archiviert: {name}",
+        "cardUnarchived": "Karte aus dem Archiv geholt: {name}",
+        "cardPhotoAdded": "Kartenfoto: {name}",
+        "cardPhotoRemoved": "Kartenfoto entfernt: {name}"
+      },
+      "cards": "Karten",
+      "unknownCard": "Karte"
+    },
+    "signOutUnsent": {
+      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
+      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
+      "syncFirst": "Erst speichern, dann abmelden",
+      "discard": "Abmelden und Änderungen verwerfen",
+      "cancel": "Abbrechen",
+      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
+      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+    }
+  },
+  "lastSynced": {
+    "refreshed": "{time} aktualisiert"
+  },
+  "comingSoon": {
+    "badge": "BALD",
+    "description": "Wir arbeiten daran. Kommt bald!",
+    "notifyMe": "Benachrichtige mich"
+  },
+  "copyButton": {
+    "error": "Kopieren hat nicht geklappt."
+  },
+  "footer": {
+    "copyright": "© {year} Jakov Jakovac",
+    "comingSoonLabel": "{label} (bald verfügbar)",
+    "comingSoonTitle": "Kommt bald"
+  },
+  "inboxNotice": {
+    "spamHint": "Schau auch im Spam-Ordner nach."
+  },
+  "loginRequired": {
+    "description": "Dafür musst du dich anmelden.",
+    "action": "Anmelden"
+  },
+  "noResults": {
+    "title": "Keine Ergebnisse",
+    "description": "Versuch es mit einem anderen Begriff."
+  },
+  "oauthError": {
+    "emailNotFound": "Dein Facebook-Konto hat keine E-Mail-Adresse geteilt. Melde dich mit deiner E-Mail-Adresse an oder nutze ein Facebook-Konto mit E-Mail-Adresse.",
+    "emailMismatch": "Dieses Konto nutzt eine andere E-Mail-Adresse. Du kannst nur Konten mit derselben Adresse verknüpfen.",
+    "alreadyLinked": "Dieses Konto ist schon mit einem anderen PingAI-Konto verknüpft.",
+    "notLinked": "Diese Anmeldung können wir nicht selbst mit deinem Konto verknüpfen. Melde dich wie gewohnt an und verknüpfe sie dann in den Sicherheitseinstellungen.",
+    "restart": "Die Anmeldung ist abgelaufen oder wurde abgebrochen. Versuche es erneut.",
+    "default": "Die Anmeldung hat nicht geklappt. Versuch es noch mal."
+  },
+  "userAvatar": {
+    "alt": "Profilbild"
+  },
+  "contact": {
+    "channels": {
+      "intro": "Schreib uns über das Formular unten, direkt an <email></email> oder per <linkedin>LinkedIn</linkedin>.",
+      "copyEmailLabel": "E-Mail-Adresse kopieren",
+      "copyEmailSuccess": "E-Mail-Adresse kopiert!",
+      "copyEmailError": "Kopieren hat nicht geklappt.",
+      "suggestIdea": "Idee vorschlagen",
+      "openSuggestions": "Ideen und Vorschläge öffnen",
+      "reportBug": "Fehler melden",
+      "openBugReport": "Fehlermeldung öffnen"
+    },
+    "form": {
+      "email": "E-Mail",
+      "emailPlaceholder": "du@beispiel.de",
+      "fullName": "Name",
+      "fullNamePlaceholder": "Dein Name",
+      "subject": "Betreff",
+      "subjectPlaceholder": "z. B. Frage zu PingAI",
+      "message": "Nachricht",
+      "messagePlaceholder": "Schreib uns, wie wir dir helfen können",
+      "charactersLeft": "{count, plural, one {# Zeichen übrig} other {# Zeichen übrig}}"
+    },
+    "modal": {
+      "title": "Schreib uns",
+      "description": "Schreib uns über das Formular unten oder melde dich direkt bei uns.",
+      "submit": "Nachricht senden",
+      "cancel": "Abbrechen",
+      "reset": "Zurücksetzen",
+      "sent": "Nachricht gesendet. Danke, dass du dich gemeldet hast!",
+      "sentWithEmail": "Nachricht gesendet. Danke, dass du dich gemeldet hast! Falls nötig, antworten wir dir an diese Adresse.",
+      "sourceAvailable": "PingAI ist source-available. <link>Projekt auf GitHub ansehen</link>."
+    }
+  },
+  "donation": {
+    "title": "PingAI unterstützen",
+    "intro": "PingAI ist kostenlos und bleibt es auch. Wenn dir die App das Einkaufen leichter macht, freuen wir uns über jede Unterstützung.",
+    "usage": "Alles fließt in Betrieb und Weiterentwicklung von PingAI.",
+    "kofi": "Auf Ko-fi unterstützen"
+  },
+  "forgotPassword": {
+    "link": "Passwort vergessen?",
+    "sending": "Senden..."
+  },
+  "multiSelect": {
+    "optionsList": "Optionen",
+    "selectAll": "Alle auswählen",
+    "clearAll": "Alle entfernen",
+    "selected": "{count} ausgewählt"
+  },
+  "passwordInput": {
+    "show": "Passwort anzeigen",
+    "hide": "Passwort ausblenden"
+  },
+  "stepper": {
+    "increase": "Um {amount, number} erhöhen",
+    "decrease": "Um {amount, number} verringern"
+  },
+  "notifications": {
+    "label": "Benachrichtigungen",
+    "labelWithCount": "Benachrichtigungen ({count})",
+    "loading": "Wird geladen...",
+    "emptyWatching": "Heute ist nichts auf deiner Merkliste reduziert.",
+    "emptyNotWatching": "Füge Produkte deiner Merkliste hinzu, wir sagen dir Bescheid, sobald sie bei deinen Händlern reduziert sind.",
+    "addProducts": "Produkte hinzufügen",
+    "totalSavings": "Heute gespart:",
+    "savingsDetail": "(≥ {amount} bei {count, plural, one {# Produkt} other {# Produkten}})"
+  },
+  "install": {
+    "actionDesktop": "App installieren",
+    "actionMobile": "Zum Startbildschirm hinzufügen",
+    "pitchDesktop": "Installiere PingAI für schnelleren Zugriff.",
+    "pitchMobile": "Füge PingAI zum Startbildschirm hinzu für schnelleren Zugriff.",
+    "close": "Schließen",
+    "unsupportedTitle": "Dieser Browser unterstützt keine Installation",
+    "unsupportedText": "Öffne PingAI in einem anderen Browser, z. B. Google Chrome, um die App auf deinem Gerät zu installieren.",
+    "perkTitle": "Als App installieren",
+    "perkDesktop": "Kein App Store nötig: Installiere PingAI direkt aus dem Browser.",
+    "perkMobile": "Kein App Store nötig: Füge PingAI direkt aus dem Browser zum Startbildschirm hinzu.",
+    "sheetDescriptionDesktop": "Installiere PingAI in wenigen Schritten auf deinem Computer.",
+    "sheetDescriptionMobile": "Füge PingAI in wenigen Schritten zum Startbildschirm hinzu.",
+    "steps": {
+      "iosMenu": "Tippe neben der Adressleiste auf <ellipsis></ellipsis>, dann auf <share></share> <b>Teilen</b>. Bei älteren iPhones ist <b>Teilen</b> direkt in der Symbolleiste.",
+      "iosAdd": "Scrolle im Menü nach unten und wähle <plus></plus> <b>Zum Home-Bildschirm</b>.",
+      "confirmAdd": "Bestätige mit <b>Hinzufügen</b>.",
+      "macFile": "Öffne in der Menüleiste oben am Bildschirm das Menü <b>Ablage</b>.",
+      "macDock": "Wähle <dock></dock> <b>Zum Dock hinzufügen</b>.",
+      "androidMenu": "Tippe auf <vdots></vdots>, um das Browsermenü zu öffnen.",
+      "androidChoose": "Wähle <download></download> <b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b>, je nach Browser.",
+      "confirmInstall": "Bestätige mit <b>Installieren</b>.",
+      "desktopIcon": "Klicke rechts in der Adressleiste auf <monitor></monitor>.",
+      "desktopMenu": "Falls das Symbol fehlt, öffne das Menü <vdots></vdots> und wähle <b>Speichern und teilen</b> › <b>Seite als App installieren</b>."
+    }
+  },
+  "appUpdate": {
+    "message": "Eine neue Version von PingAI ist da.",
+    "reload": "Neu laden"
+  },
+  "validation": {
+    "fullNameMax": "Der Name darf höchstens 255 Zeichen lang sein",
+    "subjectRequired": "Gib einen Betreff ein",
+    "subjectMax": "Der Betreff darf höchstens 255 Zeichen lang sein",
+    "messageRequired": "Schreib eine Nachricht",
+    "messageMax": "Die Nachricht darf höchstens 5000 Zeichen lang sein"
+  },
+  "distanceSort": {
+    "locating": "Wir suchen deinen Standort, um nach Entfernung zu sortieren…",
+    "ready": "Nach Entfernung von deinem Standort sortiert. Wir speichern und senden ihn nicht.",
+    "readyFromTown": "Sortiert von {town} aus.",
+    "readyFromSavedPlace": "Ohne Standort: sortiert von {town} aus.",
+    "denied": "Wir haben keinen Standortzugriff, daher bleibt die Standardreihenfolge. Erlaube ihn in deinen Browsereinstellungen und wähle die Entfernung erneut.",
+    "unavailable": "Dein Standort ist gerade nicht verfügbar, daher bleibt die Standardreihenfolge. Wähle die Entfernung erneut, um es nochmal zu versuchen.",
+    "timeout": "Wir finden deinen Standort nicht, daher bleibt die Standardreihenfolge. Prüfe, ob die Ortung auf deinem Gerät an ist, und wähle die Entfernung erneut.",
+    "noStores": "Die Standorte der Märkte sind gerade nicht verfügbar, daher bleibt die Standardreihenfolge.",
+    "nearestName": "Nächster Markt, {distance}: {store}",
+    "pickTown": "Ort wählen",
+    "changeTown": "Ändern",
+    "changeTownLabel": "Ort ändern",
+    "townSearch": "Ort oder Postleitzahl suchen",
+    "townList": "Orte mit Geschäften",
+    "townEmpty": "Kein Ort mit Geschäften passt dazu."
+  },
+  "towns": {
+    "withCounty": "{town} ({county})",
+    "counties": {
+      "cityOfZagreb": "Stadt Zagreb",
+      "zagrebCounty": "Gespanschaft Zagreb",
+      "krapinaZagorje": "Krapina-Zagorje",
+      "sisakMoslavina": "Sisak-Moslavina",
+      "karlovac": "Karlovac",
+      "varazdin": "Varaždin",
+      "koprivnicaKrizevci": "Koprivnica-Križevci",
+      "bjelovarBilogora": "Bjelovar-Bilogora",
+      "primorjeGorskiKotar": "Primorje-Gorski kotar",
+      "likaSenj": "Lika-Senj",
+      "viroviticaPodravina": "Virovitica-Podravina",
+      "pozegaSlavonia": "Požega-Slawonien",
+      "brodPosavina": "Brod-Posavina",
+      "zadar": "Zadar",
+      "osijekBaranja": "Osijek-Baranja",
+      "sibenikKnin": "Šibenik-Knin",
+      "vukovarSrijem": "Vukovar-Srijem",
+      "splitDalmatia": "Split-Dalmatien",
+      "istria": "Istrien",
+      "dubrovnikNeretva": "Dubrovnik-Neretva",
+      "medimurje": "Međimurje"
+    }
+  },
+  "sectionNav": {
+    "stores": "Preise nach Händlern",
+    "storesShort": "Händler",
+    "priceHistory": "Preisverlauf",
+    "priceHistoryShort": "Verlauf"
+  }
+}

@@ -1,30 +1,23 @@
+import { useTranslations } from "next-intl";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PeriodOption } from "@/typings/history-period-options";
+import { PERIODS } from "@/constants/price-history";
+
+const PERIOD_LABELS = {
+  "1M": "month",
+  "3M": "threeMonths",
+  "1Y": "year",
+  ALL: "all",
+} as const;
 
 // Selection lives in the parent Radix Tabs context; each trigger carries its value.
-interface IPriceHistoryPeriodSelectProps {
-  disabledPeriods?: PeriodOption[];
-}
-
-export default function PriceHistoryPeriodSelect({
-  disabledPeriods = [],
-}: IPriceHistoryPeriodSelectProps) {
-  const periods: { value: PeriodOption; label: string }[] = [
-    { value: "1W", label: "1T" },
-    { value: "1M", label: "1M" },
-    { value: "1Y", label: "1G" },
-    { value: "ALL", label: "Sve" },
-  ];
+export default function PriceHistoryPeriodSelect() {
+  const t = useTranslations("products");
 
   return (
     <TabsList>
-      {periods.map((period) => (
-        <TabsTrigger
-          key={period.value}
-          value={period.value}
-          disabled={disabledPeriods.includes(period.value)}
-        >
-          {period.label}
+      {PERIODS.map((period) => (
+        <TabsTrigger key={period} value={period}>
+          {t(`historyPeriod.${PERIOD_LABELS[period]}`)}
         </TabsTrigger>
       ))}
     </TabsList>

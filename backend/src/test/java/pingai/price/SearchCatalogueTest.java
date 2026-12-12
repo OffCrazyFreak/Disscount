@@ -1,0 +1,32 @@
+package pingai.price;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SearchCatalogueTest {
+
+    private static final SearchCatalogue.Snapshot SNAPSHOT = new SearchCatalogue.Snapshot("test",
+            new SearchVocabulary(Map.of()),
+            Map.of("mlijeko", Set.of("milk"), "biljno mlijeko", Set.of("plant-milk"), "hrana za pse",
+                    Set.of("dog-food-wet", "dog-food-dry"), "vlazna hrana za pse", Set.of("dog-food-wet")),
+            Map.of("milk", "dairy", "plant-milk", "dairy"));
+
+    @Test
+    void aNameOfSeveralWordsInTheQueryWinsOverItsWords() {
+        assertThat(SNAPSHOT.typesFor(List.of("biljno", "mlijeko", "1l"), "biljno mlijeko 1l")).containsExactly("plant-milk");
+        assertThat(SNAPSHOT.typesFor(List.of("mlijeko", "1l"), "mlijeko 1l")).containsExactly("milk");
+    }
+
+    @Test
+    void theWholeQueryAndThenTheLongestNameInsideItWin() {
+        assertThat(SNAPSHOT.typesFor(List.of("vlazna", "hrana", "za", "pse"), "vlazna hrana za pse"))
+                .containsExactly("dog-food-wet");
+        assertThat(SNAPSHOT.typesFor(List.of("vlazna", "hrana", "za", "pse", "1kg"), "vlazna hrana za pse 1kg"))
+                .containsExactly("dog-food-wet");
+    }
+}

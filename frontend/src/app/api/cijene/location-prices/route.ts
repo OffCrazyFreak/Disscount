@@ -1,0 +1,65 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
+import {
+  locationPricesResponseSchema,
+  storePricesResponseSchema,
+} from "@/lib/cijene-api/schemas";
+import { createPriceCache } from "@/lib/cijene-api/location-prices/price-cache";
+import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
+import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
+import { readListParam } from "@/utils/format/generic";
+
+// The worker imports at most every half hour, so an hour old is still current.
+const priceCache = createPriceCache({
+  ttlMs: 60 * 60 * 1000,
+  maxEntries: 5_000,
+});
+
+const paramsSchema = z.object({
+  eans: z.string().min(1),
+  chains: z.string().min(1),
+  cities: z.array(z.string()).min(1).max(1000),
+});
+
+/** The price backend takes one city per request, so this route decides how to spend requests on it. */
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+
+  // Sorted, so the same search always lands on the same cache entries.
+  const parsed = paramsSchema.safeParse({
+    eans: readListParam(searchParams, "eans", { legacyCsv: true })
+      .sort()
+      .join(","),
+    chains: readListParam(searchParams, "chains", { legacyCsv: true })
+      .sort()
+      .join(","),
+    cities: readListParam(searchParams, "city"),
+  });
+
+  if (!parsed.success) {
+    return proxyProblem("bad_request", request);
+  }
+
+  const { eans, chains, cities } = parsed.data;
+
+  async function fetchStorePrices(city?: string) {
+    const response = await fetchOwnStorePrices({ eans, chains, city });
+
+    return storePricesResponseSchema.parse(response.data).store_prices;
+  }
+
+  return withCijeneRoute(
+    request,
+    "location prices",
+    locationPricesResponseSchema,
+    async () => ({
+      data: await loadLocationPrices(
+        { eans, chains, cities },
+        fetchStorePrices,
+        priceCache,
+      ),
+    }),
+  );
+}

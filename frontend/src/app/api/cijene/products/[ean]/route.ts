@@ -1,13 +1,11 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
+import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import {
   getProductParamsSchema,
-  productResponseSchema,
+  upstreamProductResponseSchema,
 } from "@/lib/cijene-api/schemas";
-import { createApiError } from "@/lib/cijene-api/utils/response-utils";
+import { fetchOwnProduct } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
-import { buildQueryString } from "@/utils/generic";
 
 export async function GET(
   request: NextRequest,
@@ -18,25 +16,20 @@ export async function GET(
 
   const parsed = getProductParamsSchema.safeParse({
     ean: ean.trim(),
-    date: searchParams.get("date") || undefined,
     chains: searchParams.get("chains") || undefined,
   });
 
   if (!parsed.success) {
-    return createApiError("Invalid parameters for product", {
-      status: 400,
-      details: z.treeifyError(parsed.error),
-    });
+    return proxyProblem("bad_request", request);
   }
 
-  const { ean: validEan, ...filters } = parsed.data;
-  const queryString = buildQueryString(filters);
+  const { ean: validEan, chains } = parsed.data;
 
-  return withCijeneRoute("product", productResponseSchema, () =>
-    cijeneApiV1Client.get(
-      `/products/${encodeURIComponent(validEan)}${
-        queryString && `?${queryString}`
-      }`,
-    ),
+  // Today's prices from our own import; history has its own route, /api/cijene/price-history.
+  return withCijeneRoute(
+    request,
+    "product",
+    upstreamProductResponseSchema,
+    () => fetchOwnProduct(validEan, chains),
   );
 }

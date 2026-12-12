@@ -1,0 +1,760 @@
+import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw/http";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
+import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
+import {
+  WatchType,
+  type ShoppingListDto,
+  type WatchlistItemDto,
+} from "@/lib/api/types";
+import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { listChanges } from "@/lib/offline/queue/list-changes";
+import {
+  sendQueuedChanges,
+  bindListQueue,
+} from "@/lib/offline/queue/queue-sender";
+import {
+  getQueuedChanges,
+  refreshQueuedChanges,
+  resetQueueStateForTests,
+} from "@/lib/offline/queue/queue-state";
+import {
+  deleteQueueForIdentity,
+  readQueuedChanges,
+} from "@/lib/offline/queue/queue-store";
+import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/send-change";
+import {
+  layerQueueOnCache,
+  withQueuedList,
+  withQueuedLists,
+} from "@/lib/offline/queue/queue-cache";
+import { server } from "@/test/msw-server";
+
+// Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
+
+const disk = vi.hoisted(() => new Map<string, unknown>());
+const browser = vi.hoisted(() => ({
+  refusesStorage: false,
+  failedWrites: 0,
+  failedDeletes: 0,
+  failedUpdates: 0,
+}));
+vi.mock("idb-keyval", () => ({
+  createStore: () => "store",
+  get: async (key: string) => disk.get(key),
+  set: async (key: string, value: unknown) => {
+    if (browser.refusesStorage)
+      throw new DOMException("denied", "SecurityError");
+    if (browser.failedWrites > 0) {
+      browser.failedWrites -= 1;
+      throw new DOMException("full", "QuotaExceededError");
+    }
+    disk.set(key, value);
+  },
+  del: async (key: string) => {
+    if (browser.failedDeletes > 0) {
+      browser.failedDeletes -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
+    disk.delete(key);
+  },
+  delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
+  entries: async () => [...disk.entries()],
+}));
+vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
+  updateIfPresent: async (
+    key: string,
+    _store: unknown,
+    updater: (value: unknown) => unknown,
+  ) => {
+    if (browser.failedUpdates > 0) {
+      browser.failedUpdates -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
+    if (disk.has(key)) disk.set(key, updater(disk.get(key)));
+  },
+}));
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+
+const LIST_ID = "5b0e6c1a-7d2f-4e8a-9c3b-1f4d6a8e2c70";
+
+interface ISent {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+let sent: ISent[] = [];
+
+function record(
+  answer: (request: ISent) => Response | undefined = () => undefined,
+) {
+  server.use(
+    http.all("*/api/*", async ({ request }) => {
+      const text = await request.text();
+      const entry = {
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: text ? JSON.parse(text) : undefined,
+      };
+      sent.push(entry);
+      return answer(entry) ?? HttpResponse.json(echo(entry));
+    }),
+  );
+}
+
+// Answers in the DTO shape the query functions parse.
+function echo({ method, path, body }: ISent) {
+  if (method === "DELETE") return null;
+  const parts = path.split("/");
+  const id = parts.at(-1);
+  const stamp = "2026-12-06T10:00:00";
+
+  if (path.startsWith("/api/watchlist/")) {
+    return {
+      id,
+      userId: "user-a",
+      createdAt: stamp,
+      updatedAt: null,
+      ...(body as object),
+    };
+  }
+  if (path.includes("/items/")) {
+    return {
+      id,
+      shoppingListId: parts[3],
+      name: "x",
+      amount: 1,
+      isChecked: false,
+      ean: null,
+      brand: null,
+      quantity: null,
+      unit: null,
+      chainCode: null,
+      avgPrice: null,
+      storePrice: null,
+      createdAt: stamp,
+      updatedAt: stamp,
+      updatedByUserId: null,
+      ...(body as object),
+    };
+  }
+  return {
+    id,
+    title: "x",
+    ownerId: "user-a",
+    linkAccess: "NONE",
+    myAccess: "OWNER",
+    createdAt: stamp,
+    updatedAt: stamp,
+    items: [],
+    ...(body as object),
+  };
+}
+
+function problem(status: number) {
+  return HttpResponse.json({ status }, { status });
+}
+
+function seedList(queryClient: QueryClient) {
+  queryClient.setQueryData<ShoppingListDto>(
+    SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
+    {
+      id: LIST_ID,
+      title: "Tjedna kupnja",
+      ownerId: "user-a",
+      linkAccess: "NONE",
+      myAccess: "OWNER",
+      createdAt: "2026-12-01T10:00:00",
+      updatedAt: "2026-12-01T10:00:00",
+      items: [],
+    },
+  );
+}
+
+function newClient() {
+  const queryClient = new QueryClient();
+  bindListQueue(
+    queryClient,
+    (key) => key,
+    async () => "same",
+  );
+  return queryClient;
+}
+
+beforeEach(async () => {
+  // The store falls back to memory without IndexedDB, so the tests pretend it exists and read the mocked map.
+  vi.stubGlobal("indexedDB", {});
+  disk.clear();
+  browser.refusesStorage = false;
+  browser.failedWrites = 0;
+  browser.failedDeletes = 0;
+  browser.failedUpdates = 0;
+  sent = [];
+  resetQueueStateForTests();
+  vi.mocked(toast.error).mockClear();
+  setCacheIdentity("user-a");
+  onlineManager.setOnline(true);
+  await refreshQueuedChanges();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  onlineManager.setOnline(true);
+});
+
+describe("the list queue", () => {
+  it("keeps the time the list last came from the server when a change is made offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const key = SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID);
+    const fetchedAt = queryClient.getQueryState(key)?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).addItem(LIST_ID, {
+      name: "Kruh",
+      amount: 1,
+      isChecked: false,
+    });
+
+    expect(queryClient.getQueryData<ShoppingListDto>(key)?.items).toHaveLength(
+      1,
+    );
+    expect(queryClient.getQueryState(key)?.dataUpdatedAt).toBe(fetchedAt);
+  });
+
+  it("keeps the time the watchlist last came from the server when a watch is saved offline", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, []);
+    const fetchedAt = queryClient.getQueryState(
+      WATCHLIST_QUERY_KEYS.me,
+    )?.dataUpdatedAt;
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await listChanges(queryClient).saveWatch({
+      productApiId: "3850000000000",
+      watchType: WatchType.percentage,
+      thresholdValue: 10,
+    });
+
+    expect(
+      queryClient.getQueryState(WATCHLIST_QUERY_KEYS.me)?.dataUpdatedAt,
+    ).toBe(fetchedAt);
+  });
+
+  it("sends a list's changes one at a time, in the order they were made", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+
+    await changes.updateList(LIST_ID, { title: "Tjedna kupnja" });
+    const { itemId } = await changes.addItem(LIST_ID, {
+      name: "Mlijeko",
+      amount: 1,
+      isChecked: false,
+    });
+    await changes.updateItem(LIST_ID, itemId, { isChecked: true });
+    await changes.deleteItem(LIST_ID, itemId);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PUT /api/shopping-lists/${LIST_ID}`,
+      `PUT /api/shopping-lists/${LIST_ID}/items/${itemId}`,
+      `PATCH /api/shopping-lists/${LIST_ID}/items/${itemId}`,
+      `DELETE /api/shopping-lists/${LIST_ID}/items/${itemId}`,
+    ]);
+    expect(sent[2].body).toEqual({ isChecked: true });
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("shows a list created offline with its item at once, then sends the list before the item", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, []);
+    const changes = listChanges(queryClient);
+
+    const { listId } = await changes.createList({ title: "Vikend" });
+    const { itemId } = await changes.addItem(listId, {
+      name: "Kruh",
+      amount: 2,
+      isChecked: false,
+    });
+
+    expect(sent).toEqual([]);
+    const lists = queryClient.getQueryData<ShoppingListDto[]>(
+      SHOPPING_LIST_QUERY_KEYS.me,
+    );
+    expect(lists?.[0]).toMatchObject({ id: listId, title: "Vikend" });
+    expect(
+      queryClient.getQueryData<ShoppingListDto>(
+        SHOPPING_LIST_QUERY_KEYS.byId(listId),
+      )?.items,
+    ).toMatchObject([{ id: itemId, name: "Kruh", amount: 2 }]);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ path }) => path)).toEqual([
+      `/api/shopping-lists/${listId}`,
+      `/api/shopping-lists/${listId}/items/${itemId}`,
+    ]);
+  });
+
+  it("raises the amount of a product already on the list instead of adding a row", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const changes = listChanges(queryClient);
+    const first = await changes.addItem(LIST_ID, {
+      name: "Mlijeko",
+      ean: "3850123456789",
+      amount: 2,
+      isChecked: false,
+    });
+
+    const second = await changes.addItem(LIST_ID, {
+      name: "Mlijeko 1L",
+      ean: "3850123456789",
+      amount: 3,
+      isChecked: false,
+    });
+
+    expect(second).toMatchObject({ itemId: first.itemId, merged: true });
+    expect(
+      queryClient.getQueryData<ShoppingListDto>(
+        SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
+      )?.items,
+    ).toMatchObject([{ id: first.itemId, amount: 5 }]);
+    expect(getQueuedChanges().at(-1)?.change).toEqual({
+      kind: "itemPatch",
+      listId: LIST_ID,
+      itemId: first.itemId,
+      data: { amount: 5, ean: "3850123456789", name: "Mlijeko 1L" },
+    });
+  });
+
+  it("retries a temporary error with a growing delay until it lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let answers = [503, 502];
+    record(() => {
+      const status = answers[0];
+      answers = answers.slice(1);
+      return status ? problem(status) : undefined;
+    });
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    onlineManager.setOnline(true);
+    const settled = sendQueuedChanges();
+    await vi.advanceTimersByTimeAsync(1000 + 2000);
+    await settled;
+
+    expect(sent).toHaveLength(3);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a change that never lands as waiting, for the next reconnect", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    record(() => problem(503));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    onlineManager.setOnline(true);
+    const settled = sendQueuedChanges();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settled;
+
+    expect(sent).toHaveLength(5);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
+  });
+
+  it("keeps a refused change as not saved and still sends the ones after it", async () => {
+    record(({ method }) => (method === "PUT" ? problem(422) : undefined));
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    await changes.updateList(LIST_ID, { title: "Popis" });
+    await changes.deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT", "DELETE"]);
+    expect(await readQueuedChanges()).toMatchObject([
+      { status: "failed", change: { kind: "listPut" } },
+    ]);
+    expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
+    expect(toast.error).toHaveBeenCalledWith("offline.writeFailed");
+
+    // Sent again on the next trigger? No: a refused change waits for the user.
+    sent = [];
+    await sendQueuedChanges();
+    expect(sent).toEqual([]);
+  });
+
+  it("keeps a change waiting over a week as not saved, so the user decides", async () => {
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-01T10:00:00Z"),
+    });
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    vi.setSystemTime(new Date("2026-12-08T10:00:01Z"));
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toEqual([]);
+    expect(getQueuedChanges()).toMatchObject([
+      { status: "failed", change: { kind: "listPut" } },
+    ]);
+  });
+
+  it("refetches a list whose edit was refused, so the screen drops the refused value", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    await listChanges(queryClient).updateList(LIST_ID, { title: "Odbijeno" });
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(
+      queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
+  it("refetches at start when a refused edit may still be in the saved snapshot", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    // The next start restores a snapshot saved while the edit was still waiting.
+    const restarted = newClient();
+    seedList(restarted);
+    await layerQueueOnCache(restarted);
+
+    expect(
+      restarted.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
+
+  it("holds the queue while the session has ended, and sends nothing as a guest", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const queryClient = new QueryClient();
+    bindListQueue(
+      queryClient,
+      (key) => key,
+      async () => "other",
+    );
+    await listChanges(queryClient).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toEqual([]);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
+  });
+
+  it("counts a delete of something already gone as done", async () => {
+    record(() => problem(404));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).deleteItem(LIST_ID, "gone-item");
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("stops at a missing network and keeps everything queued", async () => {
+    server.use(http.all("*/api/*", () => HttpResponse.error()));
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    await changes.updateList(LIST_ID, { title: "Popis" });
+    await changes.deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(await readQueuedChanges()).toMatchObject([
+      { status: "pending" },
+      { status: "pending" },
+    ]);
+  });
+
+  it("gives up on a request that never answers and keeps the change waiting", async () => {
+    const timeout = new AbortController();
+    const timeoutSpy = vi
+      .spyOn(AbortSignal, "timeout")
+      .mockReturnValue(timeout.signal);
+    server.use(http.all("*/api/*", () => new Promise<Response>(() => {})));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    onlineManager.setOnline(true);
+    const run = sendQueuedChanges();
+    await vi.waitFor(() => expect(timeoutSpy).toHaveBeenCalled());
+    timeout.abort(new DOMException("timed out", "TimeoutError"));
+    await run;
+
+    expect(timeoutSpy).toHaveBeenCalledWith(SEND_TIMEOUT_MS);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
+    timeoutSpy.mockRestore();
+  });
+
+  it("keeps the queue through a reload and layers it on the next fetch", async () => {
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    await changes.updateList(LIST_ID, { title: "Novi naziv" });
+
+    // A reload: memory is gone, only the disk is left.
+    resetQueueStateForTests();
+    await refreshQueuedChanges();
+
+    expect(getQueuedChanges()).toHaveLength(1);
+    expect(
+      withQueuedList(
+        {
+          id: LIST_ID,
+          title: "Stari naziv",
+          ownerId: "user-a",
+          linkAccess: "NONE",
+          myAccess: "OWNER",
+          createdAt: "2026-12-01T10:00:00",
+          updatedAt: "2026-12-01T10:00:00",
+          items: [],
+        },
+        LIST_ID,
+      )?.title,
+    ).toBe("Novi naziv");
+  });
+
+  it("never sends another account's changes", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    setCacheIdentity("user-b");
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent).toEqual([]);
+    expect(await readQueuedChanges("user-a")).toHaveLength(1);
+    expect(getQueuedChanges()).toEqual([]);
+  });
+
+  it("takes over the watch id the server kept, so a later removal hits that row", async () => {
+    const keptId = "a1b2c3d4-0000-4000-8000-000000000001";
+    record(({ method, body }) =>
+      method === "PUT"
+        ? HttpResponse.json({
+            id: keptId,
+            userId: "user-a",
+            createdAt: "2026-12-01T10:00:00",
+            updatedAt: null,
+            ...(body as object),
+          })
+        : undefined,
+    );
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    queryClient.setQueryData<WatchlistItemDto[]>(WATCHLIST_QUERY_KEYS.me, []);
+    const changes = listChanges(queryClient);
+
+    await changes.saveWatch({
+      productApiId: "3850123456789",
+      watchType: WatchType.percentage,
+      thresholdValue: 10,
+    });
+    const [madeWatch] =
+      queryClient.getQueryData<WatchlistItemDto[]>(WATCHLIST_QUERY_KEYS.me) ??
+      [];
+    await changes.removeWatch(madeWatch.id);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PUT /api/watchlist/${madeWatch.id}`,
+      `DELETE /api/watchlist/${keptId}`,
+    ]);
+  });
+
+  it("never builds a list from a rename of one this device has not loaded", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+
+    await listChanges(queryClient).updateList(LIST_ID, { title: "Novo" });
+
+    expect(
+      queryClient.getQueryData(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID)),
+    ).toBeUndefined();
+  });
+
+  it("shows a row again when the server refused its delete", async () => {
+    record(() => problem(403));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    const serverList: ShoppingListDto = {
+      id: LIST_ID,
+      title: "Tuđi popis",
+      ownerId: "user-z",
+      linkAccess: null,
+      myAccess: "EDIT",
+      createdAt: "2026-12-01T10:00:00",
+      updatedAt: "2026-12-01T10:00:00",
+      items: [],
+    };
+    expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
+    expect(withQueuedLists([serverList])).toEqual([serverList]);
+  });
+
+  it("links a plain row to the product added onto it, as the server's old merge did", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const changes = listChanges(queryClient);
+    const plain = await changes.addItem(LIST_ID, {
+      name: "Mlijeko",
+      amount: 1,
+      isChecked: false,
+    });
+
+    await changes.addItem(LIST_ID, {
+      name: "mlijeko",
+      ean: "3850123456789",
+      brand: "Dukat",
+      amount: 1,
+      isChecked: false,
+    });
+
+    expect(getQueuedChanges().at(-1)?.change).toEqual({
+      kind: "itemPatch",
+      listId: LIST_ID,
+      itemId: plain.itemId,
+      data: {
+        amount: 2,
+        ean: "3850123456789",
+        name: "mlijeko",
+        brand: "Dukat",
+      },
+    });
+  });
+
+  it("keeps the order of changes when the clock is set back", async () => {
+    record();
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    vi.useFakeTimers({ now: new Date("2026-12-06T12:00:00Z") });
+    await changes.updateList(LIST_ID, { title: "Prvi" });
+    vi.setSystemTime(new Date("2026-12-06T11:59:00Z"));
+    await changes.updateList(LIST_ID, { title: "Drugi" });
+    vi.useRealTimers();
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ body }) => body)).toEqual([
+      { title: "Prvi" },
+      { title: "Drugi" },
+    ]);
+  });
+
+  it("keeps working in memory when the browser refuses its storage", async () => {
+    record();
+    browser.refusesStorage = true;
+    onlineManager.setOnline(false);
+
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT"]);
+    expect(disk.size).toBe(0);
+  });
+
+  it("keeps using its storage after one write fails, and still sends that change", async () => {
+    record();
+    browser.failedWrites = 1;
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+
+    await changes.updateList(LIST_ID, { title: "Popis" });
+    await changes.updateList(LIST_ID, { title: "Tjedni popis" });
+
+    expect(disk.size).toBe(1);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method }) => method)).toEqual(["PUT", "PUT"]);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("does not send a change again when deleting it after the send failed", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a refused change as not saved when marking it on disk failed", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedUpdates = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+
+    expect(sent).toHaveLength(1);
+    expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
+  });
+
+  it("deletes a sent change whose delete failed once the queue is emptied", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+    browser.failedDeletes = 1;
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(disk.size).toBe(1);
+
+    await deleteQueueForIdentity("user-a");
+
+    expect(disk.size).toBe(0);
+  });
+});

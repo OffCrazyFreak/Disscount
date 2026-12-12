@@ -1,0 +1,79 @@
+package pingai.price;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+
+/** The /v1 price shapes: money in cents with its currency, lists as objects, dates as Europe/Zagreb days. */
+public final class PriceDtos {
+
+    private PriceDtos() {}
+
+    public record MoneyDto(long amountCents, String currency) {
+
+        static MoneyDto euro(long cents) {
+            return new MoneyDto(cents, "EUR");
+        }
+    }
+
+    /** The archive version the answer comes from, as `<data date>|<updated, UTC>`. */
+    public record PriceMetaDto(String version) {}
+
+    public record OfferStoreDto(String code, @Schema(nullable = true) String type, @Schema(nullable = true) String address,
+                                @Schema(nullable = true) String city, @Schema(nullable = true) String zipcode) {}
+
+    /**
+     * One store's price for one product, under the key it was asked for; canonicalKey is the main key of the product the
+     * key is linked to, the key itself when it has no link. priceDate is the newest day its chain's file arrived.
+     */
+    public record OfferDto(String productKey, String canonicalKey, String chain, OfferStoreDto store, LocalDate priceDate, MoneyDto regularPrice,
+                           @Schema(nullable = true) MoneyDto specialPrice) {}
+
+    public record OffersDto(List<OfferDto> items, PriceMetaDto meta) {}
+
+    /** One chain product's prices over the chain's stores: the lower of the regular and the special price per store. */
+    public record ChainPriceDto(String chain, String code, @Schema(nullable = true) String name,
+                                @Schema(nullable = true) String brand, @Schema(nullable = true) String category,
+                                @Schema(nullable = true) String unit, @Schema(nullable = true) String quantity,
+                                MoneyDto minPrice, MoneyDto maxPrice, MoneyDto avgPrice, LocalDate priceDate) {}
+
+    /**
+     * A chain's price of a product over its stores from this day until the next point: the average, lowest and highest
+     * of each store's lower regular or special price. No prices and 0 stores means the chain stopped selling it.
+     */
+    public record HistoryPointDto(LocalDate date, @Schema(nullable = true) MoneyDto avgPrice,
+                                  @Schema(nullable = true) MoneyDto minPrice, @Schema(nullable = true) MoneyDto maxPrice,
+                                  int stores) {}
+
+    /** The first point is the chain's price on the range's first day, when it had one. */
+    public record ChainHistoryDto(String chain, List<HistoryPointDto> points) {}
+
+    public record ProductHistoryDto(String key, String canonicalKey, List<ChainHistoryDto> chains) {}
+
+    /** Days in the range, from the chain's first file on, with no file from the chain or only a partial one. */
+    public record ChainCoverageDto(String chain, List<LocalDate> missingDates) {}
+
+    /**
+     * Products with no history at all are left out; one whose chains all stopped selling before the range keeps a point
+     * without price. The range lies within the days any chain's file arrived.
+     */
+    public record PriceHistoryDto(LocalDate from, LocalDate to, List<ProductHistoryDto> items,
+                                  List<ChainCoverageDto> coverage, PriceMetaDto meta) {}
+
+    /** Name and brand come from the chains' own names until the catalogue has its own (plan, step 5). */
+    public record PriceProductDto(String key, String canonicalKey, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
+                                  List<ChainPriceDto> chains, PriceMetaDto meta) {}
+
+    /** A product found by a search, under its main key, with each chain's prices as on its product page. */
+    public record SearchHitDto(String key, String name, @Schema(nullable = true) String brand,
+                               @Schema(nullable = true) String typeId, @Schema(nullable = true) String aisleId,
+                               List<ChainPriceDto> chains) {}
+
+    /** How many of all the search's matches have this type or aisle. */
+    public record SearchFacetDto(String id, long count) {}
+
+    /** One page of matches, best first, with the count and facets over every match. */
+    public record SearchResultDto(List<SearchHitDto> items, long total, List<SearchFacetDto> aisles,
+                                  List<SearchFacetDto> types, PriceMetaDto meta) {}
+}
