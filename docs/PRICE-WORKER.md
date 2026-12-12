@@ -137,6 +137,12 @@ Product links: product keys that are one product, such as a barcode a chain repl
 
 `/v1/offers`, `/v1/products/{key}` and `/v1/price-history` answer each asked key with the prices of every key of its product, under the asked key, and name the product's main key in `canonicalKey` (`ProductLinks.java`).
 
+### Product types and labels (`V21__product_types_and_labels.sql`)
+
+Our own taxonomy (price platform plan, step 5 B): 29 aisles and 294 product types in `worker/src/catalogue/taxonomy-v2.json`, made from the owner-reviewed taxonomy file outside the repo, with each type's COICOP 2018 subclass where one fits (16 types have none yet), its Open Food Facts category and the Croatian words that name it. Every import run first makes `catalogue.aisle` and `catalogue.product_type` match the bundled file, so a new taxonomy ships with the worker image.
+
+`catalogue.product_label` holds one type per product key and taxonomy version, with its source (`owner`, `builder`, `haiku`, `decision1`, `pair` for Decision 1 and our model agreeing, `local`), a Haiku labeller's 1 to 3 sureness or a model's probability, the model and the day. A label of the same or a higher source rank replaces the stored one (owner over builder over any model). The labels come from the labelling run of #844 (label every product with a type for free), outside the repo: `export_labels.py` there writes one JSON line per label (`key`, `type`, `source`, `level`, `probability`, `model`, `labelledOn`), and `node dist/load-labels.js <file>` in the worker container loads it. A label whose key no product uses any more moves to the one current product whose chain lists that barcode, which is how labels on in-store numbers reach their `<chain>:<code>` key; a type the bundled taxonomy lacks is counted and skipped. The taxonomy tables hold only the bundled version, so readers use labels of that version; a label on a type a later file drops stays, without a type row. Labels that name a key no product uses are kept and counted (`withoutProduct`). A failed taxonomy sync is logged and never stops a price import. Nothing reads the labels yet: category pages, list grouping and search come next in step 5.
+
 ### R2
 
 | Key                                        | What it holds                                                                                                                                          |
