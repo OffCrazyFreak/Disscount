@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,9 +22,19 @@ class SearchCatalogue {
     record Snapshot(String version, SearchVocabulary vocabulary, Map<String, Set<String>> typesByWord,
                     Map<String, String> aisleByType) {
 
-        /** Types a query names: by its whole text, as "kisela voda", or by one of its words. */
+        /**
+         * Types a query names: by a name of several words it holds, as "biljno mlijeko" in "biljno mlijeko 1l", or else by
+         * one of its words.
+         */
         Set<String> typesFor(List<String> words, String folded) {
-            Set<String> types = new HashSet<>(typesByWord.getOrDefault(folded, Set.of()));
+            Set<String> types = new HashSet<>();
+            String padded = " " + folded + " ";
+
+            for (Map.Entry<String, Set<String>> name : typesByWord.entrySet()) {
+                boolean held = name.getKey().contains(" ") && padded.contains(" " + name.getKey() + " ");
+
+                if (held) types.addAll(name.getValue());
+            }
 
             if (types.isEmpty()) {
                 for (String word : words) types.addAll(typesByWord.getOrDefault(word, Set.of()));
@@ -56,7 +67,9 @@ class SearchCatalogue {
     }
 
     Snapshot current() {
-        String version = jdbc.queryForObject("select rebuilt_at::text from prices.search_state", String.class);
+        // A restore empties prices, this table included, until the worker's next rebuild.
+        String version = jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
+                .stream().filter(Objects::nonNull).findFirst().orElse("none");
         Snapshot current = snapshot;
 
         if (current != null && current.version().equals(version)) return current;

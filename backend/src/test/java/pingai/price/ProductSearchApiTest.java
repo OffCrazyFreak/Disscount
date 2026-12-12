@@ -33,16 +33,18 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.store (id, chain_id, code, first_seen) overriding system value values
                     (911, 901, 'K1', '2026-01-01'), (912, 902, 'S1', '2026-01-01');
                 insert into prices.product (id, key) overriding system value values
-                    (921, '3850000000001'), (922, '3850000000002'), (923, '3850000000003');
+                    (921, '3850000000001'), (922, '3850000000002'), (923, '3850000000003'), (924, '3850000000004');
                 insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
                 overriding system value values
                     (931, 901, '1', 921, '3850000000001', 'MLIJEKO TRAJNO 2,8% 1L', '2026-01-01'),
                     (932, 902, '2', 921, '3850000000001', 'Mlijeko trajno 1 l', '2026-01-01'),
                     (933, 901, '3', 922, '3850000000002', 'VRČ ZA MLIJEKO STAKLENI', '2026-01-01'),
-                    (934, 901, '4', 923, '3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', '2026-01-01');
+                    (934, 901, '4', 923, '3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', '2026-01-01'),
+                    (935, 901, '5', 924, '3850000000004', 'MLIJEKO SVJEŽE 0,5L', '2026-01-01');
                 insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
                 values (931, 911, 129, null, true, '2026-12-07'), (932, 912, 135, null, true, '2026-12-07'),
-                       (933, 911, 899, null, true, '2026-12-07'), (934, 911, 99, null, true, '2026-12-07');
+                       (933, 911, 899, null, true, '2026-12-07'), (934, 911, 99, null, true, '2026-12-07'),
+                       (935, 911, 89, null, true, '2026-12-07');
                 insert into catalogue.aisle (id, position, name_hr, name_en, taxonomy_version) values
                     ('dairy', 0, 'Mliječni proizvodi', 'Dairy', '2'), ('kitchen', 1, 'Kuhinja', 'Kitchen', '2');
                 insert into catalogue.product_type (id, aisle_id, position, name_hr, name_en, terms_hr, taxonomy_version) values
@@ -56,7 +58,9 @@ class ProductSearchApiTest extends FullStackTest {
                     ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', '{901}', 1, 899,
                      'vrc za mlijeko stakleni', to_tsvector('simple', 'vrc za mlijeko stakleni vrcevi')),
                     ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', '{901}', 1, 99,
-                     'cokoladno mlijeko 0,5l', to_tsvector('simple', 'cokoladno mlijeko 0 5l mlijecni napitci'));
+                     'cokoladno mlijeko 0 5l', to_tsvector('simple', 'cokoladno mlijeko 0 5l mlijecni napitci')),
+                    ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', '{901}', 1, 89,
+                     'mlijeko svjeze 0 5l', to_tsvector('simple', 'mlijeko svjeze 0 5l mlijeko'));
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
@@ -86,12 +90,12 @@ class ProductSearchApiTest extends FullStackTest {
         ApiContract.assertMatches("SearchResultDto", result);
 
         // All three start with or contain the word; milk is the type "mlijeko" names, then the most chains.
-        assertThat(keys(result)).containsExactly("3850000000001", "3850000000003", "3850000000002");
-        assertThat(result.path("total").asLong()).isEqualTo(3);
+        assertThat(keys(result)).containsExactly("3850000000001", "3850000000004", "3850000000003", "3850000000002");
+        assertThat(result.path("total").asLong()).isEqualTo(4);
         assertThat(result.path("items").get(0).path("typeId").asString()).isEqualTo("milk");
         assertThat(result.path("items").get(0).path("chains")).hasSize(2);
         assertThat(result.path("aisles").get(0).path("id").asString()).isEqualTo("dairy");
-        assertThat(result.path("aisles").get(0).path("count").asLong()).isEqualTo(2);
+        assertThat(result.path("aisles").get(0).path("count").asLong()).isEqualTo(3);
     }
 
     @Test
@@ -99,7 +103,8 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode cheapest = body(mvc.perform(get("/v1/search").param("q", "mlieko").param("sort", "price_asc"))
                 .andExpect(status().isOk()));
 
-        assertThat(keys(cheapest)).containsExactly("3850000000001", "3850000000003", "3850000000002");
+        // The cheaper fresh milk, in one chain, comes before the milk sold in two; both are milk, so both lead.
+        assertThat(keys(cheapest)).containsExactly("3850000000004", "3850000000001", "3850000000003", "3850000000002");
 
         JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "vrč za mlijeko stakleni")).andExpect(status().isOk()));
         assertThat(keys(exact)).first().isEqualTo("3850000000002");
@@ -126,7 +131,7 @@ class ProductSearchApiTest extends FullStackTest {
 
         JsonNode byName = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "name"))
                 .andExpect(status().isOk()));
-        assertThat(keys(byName)).containsExactly("3850000000003", "3850000000001", "3850000000002");
+        assertThat(keys(byName)).containsExactly("3850000000003", "3850000000004", "3850000000001", "3850000000002");
     }
 
     @Test
