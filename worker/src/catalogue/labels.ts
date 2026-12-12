@@ -28,6 +28,7 @@ interface ILoaded {
   read: number;
   unknownType: number;
   rekeyed: number;
+  withoutProduct: number;
   written: number;
 }
 
@@ -49,7 +50,15 @@ async function readLabels(
 
     if (text.trim() === "") continue;
 
-    const label = labelSchema.safeParse(JSON.parse(text));
+    let parsed: unknown;
+
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new Error(`line ${line}: ${String(error)}`);
+    }
+
+    const label = labelSchema.safeParse(parsed);
 
     if (!label.success) {
       throw new Error(`line ${line}: ${label.error.message}`);
@@ -111,11 +120,15 @@ export async function loadLabels(
        FROM (
          SELECT s.key AS old_key, min(p.key) AS new_key
          FROM stage_label s
-         JOIN prices.chain_product cp ON cp.barcode = s.key AND cp.replaced_on IS NULL
+         JOIN prices.chain_product cp ON btrim(cp.barcode) = s.key AND cp.replaced_on IS NULL
          JOIN prices.product p ON p.id = cp.product_id
          WHERE NOT EXISTS (SELECT 1 FROM prices.product x WHERE x.key = s.key)
          GROUP BY s.key HAVING count(DISTINCT p.key) = 1) m
        WHERE s.key = m.old_key`,
+    );
+    // Kept, since a product can come back, but counted, so a load that matched few keys shows in the log.
+    const withoutProduct = await client.query<{ count: string }>(
+      `SELECT count(DISTINCT key) FROM stage_label s WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,
     );
     const written = await client.query(
       `INSERT INTO catalogue.product_label
@@ -139,6 +152,7 @@ export async function loadLabels(
       read: labels.length + unknownType,
       unknownType,
       rekeyed: rekeyed.rowCount ?? 0,
+      withoutProduct: Number(withoutProduct.rows[0]!.count),
       written: written.rowCount ?? 0,
     };
   } catch (error) {

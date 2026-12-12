@@ -111,18 +111,26 @@ describe("product types and labels", { timeout: 120_000 }, () => {
       INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (1, 'konzum', '2026-01-01');
       INSERT INTO prices.product (id, key) OVERRIDING SYSTEM VALUE VALUES (1, '3850000000001'), (2, 'konzum:77');
       INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, first_seen)
-      VALUES (1, '1', 1, '3850000000001', '2026-01-01'), (1, '77', 2, '2012345678901', '2026-01-01');
+      VALUES (1, '1', 1, '3850000000001', '2026-01-01'), (1, '77', 2, ' 2012345678901 ', '2026-01-01');
     `);
 
     const first = await load([
       label("3850000000001", "apples"),
       label("2012345678901", "bread"),
       label("3850000000002", "no-such-type"),
+      label("3850000000009", "pears"),
     ]);
 
-    expect(first).toEqual({ read: 3, unknownType: 1, rekeyed: 1, written: 2 });
+    expect(first).toEqual({
+      read: 4,
+      unknownType: 1,
+      rekeyed: 1,
+      withoutProduct: 1,
+      written: 3,
+    });
     expect(await labels()).toEqual([
       "3850000000001 apples haiku",
+      "3850000000009 pears haiku",
       "konzum:77 bread haiku",
     ]);
 
@@ -131,6 +139,7 @@ describe("product types and labels", { timeout: 120_000 }, () => {
 
     expect(await labels()).toEqual([
       "3850000000001 pears owner",
+      "3850000000009 pears haiku",
       "konzum:77 bread haiku",
     ]);
   });
