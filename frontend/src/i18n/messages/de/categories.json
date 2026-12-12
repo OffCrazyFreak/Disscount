@@ -13,7 +13,8 @@
   },
   "index": {
     "heading": "Produktkategorien",
-    "productCount": "{count, plural, one {# Produkt} other {# Produkte}}"
+    "productCount": "{count, plural, one {# Produkt} other {# Produkte}}",
+    "allTypes": "Alle Arten ({count})"
   },
   "intro": {
     "count": "Wir haben {count, plural, one {# Produkt} other {# Produkte}} in dieser Kategorie gefunden.",

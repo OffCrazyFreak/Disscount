@@ -13,7 +13,8 @@
   },
   "index": {
     "heading": "Kategorije proizvoda",
-    "productCount": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}"
+    "productCount": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}",
+    "allTypes": "Sve vrste ({count})"
   },
   "intro": {
     "count": "Pronašli smo {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}} u ovoj kategoriji.",
