@@ -2,7 +2,6 @@ package pingai.productimage;
 
 import java.time.LocalDate;
 import java.util.List;
-import pingai.shared.errors.BadRequestException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +17,7 @@ import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRendering;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.photo.PhotoDecodeLimiter;
+import pingai.shared.errors.BadRequestException;
 import pingai.shared.photo.PhotoStoreConfig;
 import pingai.shared.photo.PhotoValidator;
 import pingai.shared.errors.ServiceUnavailableException;
@@ -149,6 +149,8 @@ class ProductImageServiceTest {
     void refusesAKeyThatIsNeitherABarcodeNorAChainKey() {
         assertThatThrownBy(() -> queries.forProduct("not a key")).isInstanceOf(BadRequestException.class);
         assertThatThrownBy(() -> queries.forProduct("konzum:" + "1".repeat(44))).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> queries.forProduct("konzum:\u202Eabc")).isInstanceOf(BadRequestException.class);
+        assertThat(queries.forProduct("1234567890123456").ean()).isEqualTo("1234567890123456");
     }
 
     @Test

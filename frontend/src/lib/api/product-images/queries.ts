@@ -29,7 +29,7 @@ export async function uploadProductImage(
   photo: Blob,
 ): Promise<ProductImagesResponse> {
   const body = new FormData();
-  body.append("photo", photo, "photo.jpg");
+  body.append("photo", photo, `${ean}.jpg`);
   const response = await apiClient.post<unknown>(
     `/api/products/${encodeURIComponent(ean)}/images`,
     body,

@@ -9,23 +9,21 @@ import pingai.shared.CanonicalBarcode;
 
 public final class Barcodes {
 
-    // The worker's keys for products without a usable barcode: the chain's code and its own product code, as typed.
-    private static final Pattern CHAIN_KEY = Pattern.compile("[a-z0-9_-]+:[^\\p{Cntrl}]*\\S[^\\p{Cntrl}]*");
+    // The worker's keys as prices.product holds them: a barcode of any length, or the chain's code and its own code.
+    private static final Pattern PRODUCT_KEY =
+            Pattern.compile("[0-9]{8,50}|[a-z0-9_-]+:(?=.*\\S)[^\\p{Cntrl}\\p{Zl}\\p{Zp}\\p{Cf}]+");
     private static final int MAX_KEY_LENGTH = 50;
 
     private Barcodes() {}
 
     /** A product key as prices.product holds it: a barcode, or a chain-scoped key such as konzum:12345. */
     public static boolean isProductKey(String key) {
-        return isEanShape(key) || (key != null && key.length() <= MAX_KEY_LENGTH && CHAIN_KEY.matcher(key).matches());
+        return key != null && key.length() <= MAX_KEY_LENGTH && PRODUCT_KEY.matcher(key).matches();
     }
 
-    /**
-     * The folder a product's photo files go in: the barcode itself, or a hash for a chain key, whose code may hold a
-     * slash, a space or a colon that a storage path or a public URL would read differently.
-     */
+    /** A barcode names its own photo folder; a chain key's code may hold a slash or a space, so a hash names its folder. */
     public static String storageFolder(String key) {
-        if (isEanShape(key)) return key;
+        if (key.chars().allMatch(c -> c >= '0' && c <= '9')) return key;
 
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
