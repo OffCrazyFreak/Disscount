@@ -1,14 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import CategoryPage, {
+import AislePage, {
   generateMetadata,
 } from "@/app/[locale]/categories/[slug]/page";
+import TypePage from "@/app/[locale]/categories/[slug]/[type]/page";
 import {
-  getCatalogCategories,
+  getCategories,
   getCategoryProducts,
 } from "@/lib/api/catalog-categories/server";
-import { getServerProduct } from "@/lib/cijene-api/server/get-product";
 import { appUrl } from "@/lib/env";
+import {
+  categoryAisles,
+  categoryType,
+} from "@/test/fixtures/category-fixtures";
 
 vi.mock("server-only", () => ({}));
 
@@ -27,14 +31,17 @@ vi.mock("next/navigation", async (importOriginal) => ({
   },
 }));
 
-vi.mock("@/lib/api/catalog-categories/server", () => ({
-  CATEGORY_PAGE_SIZE: 24,
-  getCatalogCategories: vi.fn(),
-  getCategoryProducts: vi.fn(),
+vi.mock("@/i18n/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/i18n/navigation")>()),
+  permanentRedirect: ({ href }: { href: string }) => {
+    throw new Error(`NEXT_REDIRECT ${href}`);
+  },
 }));
 
-vi.mock("@/lib/cijene-api/server/get-product", () => ({
-  getServerProduct: vi.fn(),
+vi.mock("@/lib/api/catalog-categories/server", () => ({
+  CATEGORY_PAGE_SIZE: 24,
+  getCategories: vi.fn(),
+  getCategoryProducts: vi.fn(),
 }));
 
 function props(slug: string, page?: string) {
@@ -44,63 +51,90 @@ function props(slug: string, page?: string) {
   } as PageProps<"/[locale]/categories/[slug]">;
 }
 
+function typeProps(slug: string, type: string) {
+  return {
+    params: Promise.resolve({ locale: locale.current, slug, type }),
+    searchParams: Promise.resolve({}),
+  } as PageProps<"/[locale]/categories/[slug]/[type]">;
+}
+
 // The layout resolves no share image in these tests.
 const parent = Promise.resolve({ openGraph: null, twitter: null }) as never;
 
-describe("category page", () => {
+describe("aisle and type pages", () => {
   beforeEach(() => {
     locale.current = "hr";
-    vi.mocked(getServerProduct).mockReset();
-    vi.mocked(getCatalogCategories).mockResolvedValue({
-      departments: [{ slug: "hrana", productCount: 30 }],
-      categories: [
-        {
-          slug: "mlijeko",
-          department: "hrana",
-          indexable: true,
-          productCount: 30,
-        },
-        { slug: "vino", department: "pice", indexable: false, productCount: 5 },
-      ],
+    vi.mocked(getCategories).mockResolvedValue(categoryAisles());
+    vi.mocked(getCategoryProducts).mockResolvedValue({
+      products: [],
+      total: 30,
     });
-    vi.mocked(getCategoryProducts).mockImplementation(async (_, page) => ({
-      items: [{ ean: `${page}`, name: "Mlijeko", brand: null }],
-      page: { number: page - 1, size: 24, totalItems: 30, totalPages: 2 },
-    }));
   });
 
-  it("canonicalises a later page to itself and keeps an indexable hub indexable", async () => {
-    const metadata = await generateMetadata(props("mlijeko", "2"), parent);
+  it("canonicalises a later page to itself and keeps an aisle with products indexable", async () => {
+    const metadata = await generateMetadata(
+      props("pekarski-proizvodi", "2"),
+      parent,
+    );
 
     expect(metadata.alternates?.canonical).toBe(
-      `${appUrl()}/categories/mlijeko?page=2`,
+      `${appUrl()}/categories/pekarski-proizvodi?page=2`,
     );
     expect(metadata.robots).toBeUndefined();
   });
 
-  it("keeps a category outside the ten out of the index", async () => {
-    const metadata = await generateMetadata(props("vino"), parent);
-
-    expect(metadata.robots).toMatchObject({ index: false });
-  });
-
-  it("keeps translated hubs out of the index", async () => {
+  it("keeps translated pages out of the index under the Croatian slug", async () => {
     locale.current = "en";
 
-    const metadata = await generateMetadata(props("mlijeko"), parent);
+    const metadata = await generateMetadata(
+      props("pekarski-proizvodi"),
+      parent,
+    );
 
     expect(metadata.alternates?.canonical).toBe(
-      `${appUrl()}/en/categories/mlijeko`,
+      `${appUrl()}/en/categories/pekarski-proizvodi`,
     );
     expect(metadata.robots).toMatchObject({ index: false });
   });
 
+  it("keeps an empty aisle out of the index", async () => {
+    vi.mocked(getCategoryProducts).mockResolvedValue({
+      products: [],
+      total: 0,
+    });
+
+    const metadata = await generateMetadata(props("smrznuto"), parent);
+
+    expect(metadata.robots).toMatchObject({ index: false });
+  });
+
+  it("moves an English id to the Croatian slug for good, keeping the page", async () => {
+    await expect(AislePage(props("bakery", "2"))).rejects.toThrow(
+      "NEXT_REDIRECT /categories/pekarski-proizvodi?page=2",
+    );
+    await expect(
+      TypePage(typeProps("pekarski-proizvodi", "bread")),
+    ).rejects.toThrow("NEXT_REDIRECT /categories/pekarski-proizvodi/kruh");
+  });
+
+  it("lists a type within its aisle", async () => {
+    await TypePage(typeProps("pekarski-proizvodi", "kruh"));
+
+    expect(getCategoryProducts).toHaveBeenCalledWith("bakery", "bread", 1);
+  });
+
   it.each([
-    ["an unknown slug", "nope", undefined],
-    ["page 0", "mlijeko", "0"],
-    ["a page past the end", "mlijeko", "3"],
+    ["an unknown aisle", "nope", undefined],
+    ["page 0", "pekarski-proizvodi", "0"],
+    ["a page past the end", "pekarski-proizvodi", "3"],
   ])("answers 404 for %s", async (_, slug, page) => {
-    await expect(CategoryPage(props(slug, page))).rejects.toThrow(
+    await expect(AislePage(props(slug, page))).rejects.toThrow(
+      "NEXT_NOT_FOUND",
+    );
+  });
+
+  it("answers 404 for a type outside the aisle", async () => {
+    await expect(TypePage(typeProps("smrznuto", "kruh"))).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
   });
@@ -108,7 +142,7 @@ describe("category page", () => {
   it("asks the backend for no page far past the product count", async () => {
     vi.mocked(getCategoryProducts).mockClear();
 
-    await expect(CategoryPage(props("mlijeko", "5"))).rejects.toThrow(
+    await expect(AislePage(props("pekarski-proizvodi", "5"))).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
     expect(getCategoryProducts).not.toHaveBeenCalled();
@@ -117,66 +151,19 @@ describe("category page", () => {
   it("lets the backend decide a page just past a count that may lag an import", async () => {
     vi.mocked(getCategoryProducts).mockClear();
 
-    await expect(CategoryPage(props("mlijeko", "3"))).rejects.toThrow(
+    await expect(AislePage(props("pekarski-proizvodi", "3"))).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
-    expect(getCategoryProducts).toHaveBeenCalledWith("mlijeko", 3);
+    expect(getCategoryProducts).toHaveBeenCalledWith("bakery", null, 3);
   });
 
   it("still answers 404 when the backend has fewer pages than the count says", async () => {
-    vi.mocked(getCatalogCategories).mockResolvedValue({
-      departments: [],
-      categories: [
-        {
-          slug: "mlijeko",
-          department: "hrana",
-          indexable: true,
-          productCount: 200,
-        },
-      ],
-    });
+    vi.mocked(getCategories).mockResolvedValue([
+      { ...categoryType("bakery", "pekarski-proizvodi", 200), types: [] },
+    ]);
 
-    await expect(CategoryPage(props("mlijeko", "3"))).rejects.toThrow(
+    await expect(AislePage(props("pekarski-proizvodi", "3"))).rejects.toThrow(
       "NEXT_NOT_FOUND",
     );
-  });
-
-  it("asks upstream for prices on page 1 only", async () => {
-    vi.mocked(getServerProduct).mockResolvedValue({
-      status: "found",
-      product: { ean: "1", chains: [] } as never,
-      fetchedAt: 0,
-    });
-
-    await CategoryPage(props("mlijeko"));
-    expect(getServerProduct).toHaveBeenCalledWith("1");
-
-    vi.mocked(getServerProduct).mockClear();
-    await CategoryPage(props("mlijeko", "2"));
-    expect(getServerProduct).not.toHaveBeenCalled();
-  });
-
-  it("fails page 1 when the price API answers no product, so it is not indexed unpriced", async () => {
-    vi.mocked(getServerProduct).mockResolvedValue({ status: "unavailable" });
-
-    await expect(CategoryPage(props("mlijeko"))).rejects.toThrow("unavailable");
-  });
-
-  it("keeps an empty indexable category out of the index", async () => {
-    vi.mocked(getCatalogCategories).mockResolvedValue({
-      departments: [],
-      categories: [
-        {
-          slug: "mlijeko",
-          department: "hrana",
-          indexable: true,
-          productCount: 0,
-        },
-      ],
-    });
-
-    const metadata = await generateMetadata(props("mlijeko"), parent);
-
-    expect(metadata.robots).toMatchObject({ index: false });
   });
 });

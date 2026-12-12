@@ -4,8 +4,8 @@ import { connection } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import {
-  categoryName,
-  departmentName,
+  aisleName,
+  typeName,
 } from "@/app/[locale]/categories/utils/category-names";
 import {
   hubRobots,
@@ -14,8 +14,12 @@ import {
 import PageBreadcrumbs from "@/components/custom/common/display/page-breadcrumbs";
 import { Link } from "@/i18n/navigation";
 import { localizedUrl } from "@/i18n/alternates";
-import { getCatalogCategories } from "@/lib/api/catalog-categories/server";
-import { CATEGORIES_PATH, categoryPath } from "@/utils/links/category-links";
+import { getCategories } from "@/lib/api/catalog-categories/server";
+import {
+  CATEGORIES_PATH,
+  aislePath,
+  typePath,
+} from "@/utils/links/category-links";
 
 export async function generateMetadata(
   _props: PageProps<"/[locale]/categories">,
@@ -40,16 +44,7 @@ export default async function CategoriesPage() {
   await connection();
   const locale = await getLocale();
   const t = await getTranslations("categories");
-  const { departments, categories } = await getCatalogCategories();
-
-  const groups = departments
-    .map((department) => ({
-      department,
-      categories: categories.filter(
-        (category) => category.department === department.slug,
-      ),
-    }))
-    .filter((group) => group.categories.length > 0);
+  const aisles = (await getCategories()).filter((aisle) => aisle.products > 0);
 
   return (
     <div className="space-y-6">
@@ -64,29 +59,39 @@ export default async function CategoriesPage() {
 
       <h1 className="text-3xl font-bold text-pretty">{t("index.heading")}</h1>
 
-      {groups.map(({ department, categories: inDepartment }) => (
-        <section key={department.slug} className="space-y-3">
+      {aisles.map((aisle) => (
+        <section key={aisle.id} className="space-y-3">
           <h2 className="text-lg font-semibold">
-            {departmentName(t, department.slug)}
+            <Link
+              href={aislePath(aisle.slug)}
+              className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {aisleName(t, aisle, locale)}
+            </Link>{" "}
+            <span className="text-sm font-normal text-muted-foreground whitespace-nowrap">
+              {t("index.productCount", { count: aisle.products })}
+            </span>
           </h2>
 
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {inDepartment.map((category) => (
-              <li key={category.slug}>
-                <Link
-                  href={categoryPath(category.slug)}
-                  className="flex h-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="font-medium">
-                    {categoryName(t, category.slug)}
-                  </span>
+            {aisle.types
+              .filter((type) => type.products > 0)
+              .map((type) => (
+                <li key={type.id}>
+                  <Link
+                    href={typePath(aisle.slug, type.slug)}
+                    className="flex h-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="font-medium">
+                      {typeName(t, type, locale)}
+                    </span>
 
-                  <span className="text-sm text-muted-foreground whitespace-nowrap">
-                    {t("index.productCount", { count: category.productCount })}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <span className="text-sm text-muted-foreground whitespace-nowrap">
+                      {t("index.productCount", { count: type.products })}
+                    </span>
+                  </Link>
+                </li>
+              ))}
           </ul>
         </section>
       ))}

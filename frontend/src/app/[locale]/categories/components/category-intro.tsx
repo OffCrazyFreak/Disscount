@@ -6,7 +6,7 @@ import { formatPrice } from "@/utils/price/price";
 
 interface ICategoryIntroProps {
   productCount: number;
-  /** Only page 1 carries prices, so later pages state the count alone. */
+  /** Null when no shown product has a price, so the intro states the count alone. */
   facts: ICategoryPriceFacts | null;
 }
 

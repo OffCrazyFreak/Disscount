@@ -1,59 +1,60 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { isHubIndexable } from "@/app/[locale]/categories/utils/category-page";
-import { categoryName } from "@/app/[locale]/categories/utils/category-names";
+import { aisleName } from "@/app/[locale]/categories/utils/category-names";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   OPTIONAL_LOOKUP_TIMEOUT_MS,
-  getCatalogCategories,
+  getCategories,
   getCategoryProducts,
 } from "@/lib/api/catalog-categories/server";
-import type { CatalogCategories, CategoryProduct } from "@/lib/api/types";
-import { CATEGORIES_PATH, categoryPath } from "@/utils/links/category-links";
+import type { CategoryAisle } from "@/lib/api/types";
+import { CATEGORIES_PATH, aislePath } from "@/utils/links/category-links";
 
-// Enough to give each hub a few links in without the list outgrowing the search above it.
-const POPULAR_PER_CATEGORY = 2;
+// Enough to give each aisle a few links in without the list outgrowing the search above it.
+const POPULAR_PER_AISLE = 2;
 
-type NamedProduct = CategoryProduct & { name: string };
+interface INamedProduct {
+  ean: string;
+  name: string;
+  brand: string | null;
+}
 
 async function popularProducts(
-  categories: CatalogCategories["categories"],
-): Promise<NamedProduct[]> {
-  const pages = await Promise.all(
-    // One slow hub costs only its own links.
-    categories.map((category) =>
-      getCategoryProducts(category.slug, 1, OPTIONAL_LOOKUP_TIMEOUT_MS).catch(
+  aisles: CategoryAisle[],
+): Promise<INamedProduct[]> {
+  const listings = await Promise.all(
+    // One slow aisle costs only its own links.
+    aisles.map((aisle) =>
+      getCategoryProducts(aisle.id, null, 1, OPTIONAL_LOOKUP_TIMEOUT_MS).catch(
         () => null,
       ),
     ),
   );
 
-  return pages.flatMap((page) =>
-    (page?.items ?? [])
-      .filter((item): item is NamedProduct => Boolean(item.name))
-      .slice(0, POPULAR_PER_CATEGORY),
+  return listings.flatMap((listing) =>
+    (listing?.products ?? [])
+      .flatMap(({ ean, name, brand }) =>
+        name ? [{ ean, name, brand: brand ?? null }] : [],
+      )
+      .slice(0, POPULAR_PER_AISLE),
   );
 }
 
 /** Null on a backend outage, because the search above must still render. */
 async function loadLandingLinks() {
   try {
-    const { categories } = await getCatalogCategories(
-      OPTIONAL_LOOKUP_TIMEOUT_MS,
-    );
-    // The same hubs the sitemap lists, so links and sitemap agree on what to crawl.
-    const hubs = categories.filter((category) =>
-      isHubIndexable(DEFAULT_LOCALE, category),
+    const aisles = await getCategories(OPTIONAL_LOOKUP_TIMEOUT_MS);
+    // The same aisles the sitemap lists, so links and sitemap agree on what to crawl.
+    const hubs = aisles.filter((aisle) =>
+      isHubIndexable(DEFAULT_LOCALE, aisle),
     );
 
     return {
-      categoryCount: categories.length,
-      productCount: categories.reduce(
-        (sum, category) => sum + category.productCount,
-        0,
-      ),
+      categoryCount: hubs.length,
+      productCount: hubs.reduce((sum, aisle) => sum + aisle.products, 0),
       hubs,
       popular: await popularProducts(hubs),
     };
@@ -66,6 +67,7 @@ async function loadLandingLinks() {
 
 /** Server HTML under the browser-rendered search, so crawlers reach the hubs and products. */
 export default async function ProductsLandingLinks() {
+  const locale = await getLocale();
   const t = await getTranslations("products");
   const tCategories = await getTranslations("categories");
   const links = await loadLandingLinks();
@@ -97,12 +99,12 @@ export default async function ProductsLandingLinks() {
         {links.hubs.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {links.hubs.map((hub) => (
-              <li key={hub.slug}>
+              <li key={hub.id}>
                 <Link
-                  href={categoryPath(hub.slug)}
+                  href={aislePath(hub.slug)}
                   className="inline-flex rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {categoryName(tCategories, hub.slug)}
+                  {aisleName(tCategories, hub, locale)}
                 </Link>
               </li>
             ))}
