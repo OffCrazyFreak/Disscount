@@ -10,11 +10,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import pingai.price.PricedProducts;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -32,6 +35,7 @@ public class CatalogImportService {
     static final Duration RETRY_FAILED_AFTER = Duration.ofHours(6);
 
     private final CatalogStore store;
+    private final PricedProducts prices;
     private final TransactionTemplate tx;
     private final ObjectMapper json;
     private final IndexNowClient indexNow;
@@ -44,14 +48,15 @@ public class CatalogImportService {
             .build();
 
     @Autowired
-    CatalogImportService(CatalogStore store, TransactionTemplate tx, ObjectMapper json, IndexNowClient indexNow,
-                         CatalogProperties properties) {
-        this(store, tx, json, indexNow, properties, Clock.systemUTC());
+    CatalogImportService(CatalogStore store, PricedProducts prices, TransactionTemplate tx, ObjectMapper json,
+                         IndexNowClient indexNow, CatalogProperties properties) {
+        this(store, prices, tx, json, indexNow, properties, Clock.systemUTC());
     }
 
-    CatalogImportService(CatalogStore store, TransactionTemplate tx, ObjectMapper json, IndexNowClient indexNow,
-                         CatalogProperties properties, Clock clock) {
+    CatalogImportService(CatalogStore store, PricedProducts prices, TransactionTemplate tx, ObjectMapper json,
+                         IndexNowClient indexNow, CatalogProperties properties, Clock clock) {
         this.store = store;
+        this.prices = prices;
         this.tx = tx;
         this.json = json;
         this.indexNow = indexNow;
@@ -78,9 +83,21 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
+    /** Empty while the prices were last imported at the given time (UTC), or never. */
+    public Optional<PriceRefreshResult> refreshPricesNewerThan(LocalDateTime lastRead) {
+        Optional<LocalDateTime> importedAt = prices.lastImportedAt()
+                .filter(imported -> lastRead == null || imported.isAfter(lastRead));
+        if (importedAt.isEmpty()) return Optional.empty();
+
+        PriceRefreshResult result = tx.execute(status -> store.refreshPrices(importedAt.get()));
+        log.info("Listed products follow the prices imported at {}: {} newly listed, {} dropped out",
+                result.pricesImportedAt(), result.newlyListed().size(), result.droppedOut().size());
+        return Optional.of(result);
+    }
+
     /** Gone pages are pinged too: IndexNow asks for 404s, so the engines drop them sooner. Never throws. */
-    public void announce(CatalogImportResult result) {
-        indexNow.submit(Stream.concat(result.newlyListed().stream(), result.droppedOut().stream()).toList());
+    public void announce(List<String> newlyListed, List<String> droppedOut) {
+        indexNow.submit(Stream.concat(newlyListed.stream(), droppedOut.stream()).toList());
     }
 
     private record Archive(String url, LocalDate date) {}

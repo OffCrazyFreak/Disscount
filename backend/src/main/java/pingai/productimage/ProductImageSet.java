@@ -55,6 +55,11 @@ public class ProductImageSet {
     @Column(name = "last_seen_on")
     private LocalDate lastSeenOn;
 
+    /** Whether a store offers it now, so its page opens; refreshed after each price import. */
+    @Builder.Default
+    @Column(name = "has_price", nullable = false)
+    private boolean hasPrice = true;
+
     /** Slugs from catalog/taxonomy.yaml, written by the catalogue import. */
     @Column(length = 32)
     private String department;

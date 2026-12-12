@@ -53,14 +53,14 @@ class CatalogCategoryService {
 
         LocalDate since = listedSince();
         long total = jdbc.queryForObject(
-                "select count(*) from app.product_image_set where category = ? and last_seen_on >= ?",
+                "select count(*) from app.product_image_set where category = ? and " + CatalogListing.LISTED,
                 Long.class, slug, since);
         List<CategoryProductDto> items = jdbc.query("""
                         select ean, name, brand from app.product_image_set
-                        where category = ? and last_seen_on >= ?
+                        where category = ? and %s
                         order by chain_count + list_uses desc, store_listings desc, ean
                         limit ? offset ?
-                        """,
+                        """.formatted(CatalogListing.LISTED),
                 (row, i) -> new CategoryProductDto(row.getString("ean"), row.getString("name"), row.getString("brand")),
                 slug, since, page.getPageSize(), page.getOffset());
         return PageDto.from(new PageImpl<>(items, page, total));
@@ -89,7 +89,7 @@ class CatalogCategoryService {
     private Map<String, Long> counts(String column, LocalDate since) {
         Map<String, Long> counts = new HashMap<>();
         jdbc.query("select " + column + " as slug, count(*) as products from app.product_image_set "
-                        + "where last_seen_on >= ? and " + column + " is not null group by " + column,
+                        + "where " + CatalogListing.LISTED + " and " + column + " is not null group by " + column,
                 (RowCallbackHandler) row -> counts.put(row.getString("slug"), row.getLong("products")),
                 since);
         return counts;
