@@ -11,7 +11,7 @@ public final class Barcodes {
 
     // The worker's keys as prices.product holds them: a barcode of any length, or the chain's code and its own code.
     private static final Pattern PRODUCT_KEY =
-            Pattern.compile("[0-9]{8,50}|[a-z0-9_-]+:(?=.*\\S)[^\\p{Cc}\\p{Zl}\\p{Zp}\\p{Cf}]+");
+            Pattern.compile("[0-9]{8,50}|[a-z0-9_-]+:(?=.*[^\\s\\p{Z}\\x{FEFF}])[^\\p{Cc}\\p{Zl}\\p{Zp}\\p{Cf}]+");
     private static final int MAX_KEY_LENGTH = 50;
 
     private Barcodes() {}
