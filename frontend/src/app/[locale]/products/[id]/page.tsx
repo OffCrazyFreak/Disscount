@@ -58,11 +58,12 @@ export async function generateMetadata(
   const name = product.name || product.ean;
   const lowPrice = getMinPrice(product);
   const isOffered = lowPrice !== null;
+  // A replaced barcode's page points search engines and share cards at the main key, as both show the same prices.
+  const mainEan = product.canonical_ean ?? product.ean;
 
   // Upstream strips leading zeros, so its EAN is the one canonical form of the URL.
   return productMetadata({
-    // A replaced barcode's page points search engines at the product's main key, as both show the same prices.
-    ean: product.canonical_ean ?? product.ean,
+    ean: mainEan,
     locale,
     title: t(isOffered ? "meta.productTitle" : "meta.notOfferedTitle", {
       name,
@@ -75,7 +76,7 @@ export async function generateMetadata(
         })
       : t("meta.notOfferedDescription", { name }),
     isOffered,
-    photoUrl: await getVerifiedMainPhotoUrl(product.ean),
+    photoUrl: await getVerifiedMainPhotoUrl(mainEan),
     parent: await parent,
   });
 }
@@ -160,7 +161,7 @@ export default async function ProductDetailsPage(
       {product.chains.length > 0 && (
         <ProductJsonLd
           product={product}
-          url={productPageUrl(product.ean, locale)}
+          url={productPageUrl(product.canonical_ean ?? product.ean, locale)}
           image={photoUrl}
         />
       )}
