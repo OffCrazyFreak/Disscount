@@ -76,4 +76,20 @@ public final class PriceDtos {
     /** One page of matches, best first, with the count and facets over every match. */
     public record SearchResultDto(List<SearchHitDto> items, long total, List<SearchFacetDto> aisles,
                                   List<SearchFacetDto> types, PriceMetaDto meta) {}
+
+    /** A product type and how many products its category page lists: checked labels and sure guesses only. */
+    public record CategoryTypeDto(String id, String slug, String nameHr, String nameEn, long products) {}
+
+    /** An aisle, its products the sum of its types', with its types in shop order. */
+    public record CategoryAisleDto(String id, String slug, String nameHr, String nameEn, long products,
+                                   List<CategoryTypeDto> types) {}
+
+    /** Every aisle in shop order; the slug is the Croatian name in lower case without diacritics, hyphenated. */
+    public record CategoriesDto(List<CategoryAisleDto> aisles, PriceMetaDto meta) {}
+
+    /** One page of an aisle's or type's products, sold in most chains first, with the count over all of them. */
+    public record CategoryProductsDto(List<SearchHitDto> items, long total, PriceMetaDto meta) {}
+
+    /** The aisle and type whose category page lists a product, under its main key. */
+    public record ProductTaxonomyDto(String key, String aisleId, String typeId) {}
 }

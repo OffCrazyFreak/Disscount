@@ -79,10 +79,15 @@ class SearchCatalogue {
         return variants;
     }
 
-    Snapshot current() {
+    /** When the worker last rebuilt the search table, which changes whatever is cached from it. */
+    static String rebuildVersion(JdbcTemplate jdbc) {
         // A restore empties prices, this table included, until the worker's next rebuild.
-        String version = jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
+        return jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
                 .stream().filter(Objects::nonNull).findFirst().orElse("none");
+    }
+
+    Snapshot current() {
+        String version = rebuildVersion(jdbc);
         Snapshot current = snapshot;
 
         if (current != null && current.version().equals(version)) return current;

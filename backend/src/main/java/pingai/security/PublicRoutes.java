@@ -60,7 +60,10 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/v1/offers"),
             new Route(HttpMethod.GET, "/v1/products/*"),
             new Route(HttpMethod.GET, "/v1/price-history"),
-            new Route(HttpMethod.GET, "/v1/search"));
+            new Route(HttpMethod.GET, "/v1/search"),
+            new Route(HttpMethod.GET, "/v1/categories"),
+            new Route(HttpMethod.GET, "/v1/categories/*/products"),
+            new Route(HttpMethod.GET, "/v1/products/*/category"));
 
     /** A list is shared at its own URL, so these take an optional token and ShoppingListService decides access. */
     static final List<Route> SHARED_LIST = List.of(

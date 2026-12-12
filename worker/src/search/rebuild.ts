@@ -8,6 +8,10 @@ function foldSql(column: string): string {
   return `translate(lower(${column}), 'čćđšžäöüßéèêëáàâíìîóòôúùûñ', 'ccdszaouseeeeaaaiiiooouuun')`;
 }
 
+// A local model's guess this sure lists a product on its type's category page; checked labels always do (owner,
+// 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
+const SURE_LOCAL_PROBABILITY = 0.7;
+
 const REBUILD = `
   WITH priced AS (
     SELECT cp.product_id, cp.chain_id, cp.name, cp.brand,
@@ -37,8 +41,10 @@ const REBUILD = `
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key)
   INSERT INTO prices.search_product
-    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document)
-  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, s.stores, p.min_cents,
+    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id,
+         t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real),
+         p.chain_ids, s.stores, p.min_cents,
          -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
          btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
          -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as

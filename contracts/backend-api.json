@@ -287,6 +287,47 @@
       },
       "type" : "object"
     },
+    "CategoriesDto" : {
+      "properties" : {
+        "aisles" : {
+          "items" : {
+            "$ref" : "#/components/schemas/CategoryAisleDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        }
+      },
+      "type" : "object"
+    },
+    "CategoryAisleDto" : {
+      "properties" : {
+        "id" : {
+          "type" : "string"
+        },
+        "nameEn" : {
+          "type" : "string"
+        },
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "slug" : {
+          "type" : "string"
+        },
+        "types" : {
+          "items" : {
+            "$ref" : "#/components/schemas/CategoryTypeDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "CategoryProductDto" : {
       "properties" : {
         "brand" : {
@@ -297,6 +338,45 @@
         },
         "name" : {
           "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "CategoryProductsDto" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchHitDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "total" : {
+          "format" : "int64",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "CategoryTypeDto" : {
+      "properties" : {
+        "id" : {
+          "type" : "string"
+        },
+        "nameEn" : {
+          "type" : "string"
+        },
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "slug" : {
+          "type" : "string"
         }
       },
       "type" : "object"
@@ -1033,6 +1113,20 @@
             "$ref" : "#/components/schemas/ProductImageDto"
           },
           "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "ProductTaxonomyDto" : {
+      "properties" : {
+        "aisleId" : {
+          "type" : "string"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "typeId" : {
+          "type" : "string"
         }
       },
       "type" : "object"

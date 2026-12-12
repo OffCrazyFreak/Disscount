@@ -18,6 +18,7 @@ const MIGRATIONS = [
   "V21__product_types_and_labels.sql",
   "V22__product_search.sql",
   "V23__croatian_search_dictionary.sql",
+  "V26__category_listing_in_search.sql",
 ].map(
   (name) =>
     new URL(
