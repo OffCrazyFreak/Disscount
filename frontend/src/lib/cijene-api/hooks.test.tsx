@@ -16,6 +16,7 @@ const HISTORY = {
   items: [
     {
       key: EAN,
+      canonicalKey: EAN,
       chains: [
         {
           chain: "konzum",

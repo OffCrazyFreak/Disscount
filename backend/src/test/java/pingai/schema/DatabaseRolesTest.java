@@ -116,6 +116,24 @@ class DatabaseRolesTest {
     }
 
     @Test
+    void theWorkerWritesTheProductLinksAndTheBackendOnlyReadsThem() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('1', '1', 'owner', current_date)");
+        allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('3', '1', 'owner', current_date)");
+        assertThatThrownBy(() -> allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link "
+                + "(member_key, product_key, method, from_day) values ('1', '4', 'owner', current_date)"))
+                .hasMessageContaining("would chain two links");
+        allowed(DatabaseRoles.WORKER, "delete from catalogue.product_link where member_key in ('1', '3')");
+        allowed(DatabaseRoles.BACKEND, "select count(*) from catalogue.current_link");
+
+        refused(DatabaseRoles.BACKEND, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('2', '2', 'owner', current_date)");
+        refused(DatabaseRoles.WEB, "select * from catalogue.product_link");
+        refused(DatabaseRoles.WORKER, "create table catalogue.not_yours (id int)");
+    }
+
+    @Test
     void thePartitionFunctionKeepsNinetyDaysOfMonths() throws SQLException {
         allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions('2026-01-15')");
         allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions('2026-05-10')");
@@ -227,7 +245,7 @@ class DatabaseRolesTest {
 
         assertThat(single("""
                 select count(*) from pg_tables
-                where schemaname in ('app', 'auth', 'web', 'drizzle', 'prices') and tableowner <> '%s'
+                where schemaname in ('app', 'auth', 'web', 'drizzle', 'prices', 'catalogue') and tableowner <> '%s'
                 """.formatted(DatabaseRoles.MIGRATOR))).isEqualTo("0");
     }
 
@@ -285,9 +303,9 @@ class DatabaseRolesTest {
                        || (select string_agg(d.defaclacl::text, ';' order by d.defaclacl::text) from pg_default_acl d)
                        || (select string_agg(format('%s %s %s', p.oid::regprocedure, pg_get_userbyid(p.proowner), p.proacl), ';'
                                              order by p.oid::regprocedure::text)
-                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web', 'prices'))
+                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web', 'prices', 'catalogue'))
                 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                where n.nspname in ('app', 'auth', 'web', 'drizzle', 'prices')
+                where n.nspname in ('app', 'auth', 'web', 'drizzle', 'prices', 'catalogue')
                 """);
     }
 

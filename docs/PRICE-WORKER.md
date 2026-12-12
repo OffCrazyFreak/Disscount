@@ -131,6 +131,12 @@ Measured on dev, 2026-12-10: the backfill replayed 574 archive days (2025-05-15 
 
 The `disscount_worker` login reads and writes `prices` and nothing else; Spring's login may only read it (`db/database-roles.sql`, [INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles)). Only the migrator owns the change log, so the worker adds and drops its monthly partitions through the function, which runs as the migrator.
 
+### Postgres, schema `catalogue` (`V20__product_links.sql`)
+
+Product links: product keys that are one product, such as a barcode a chain replaced (price platform plan, step 5). `product_link` is append-only, one row per verdict (member key, the product's main key, who decided, a score, the day it starts); the newest row per member key wins, and a row pointing a key at itself ends its link. `current_link` is that newest link per key. The main key is never itself a member. The rows key on the product key text, never on `prices` ids, because those differ per environment and change when the prices are rebuilt, and the schema is backed up with its rows, because a verdict cannot be rebuilt from the archives. The worker writes it and Spring only reads it; nothing writes links yet (the verdict file and its loader come next in step 5).
+
+`/v1/offers`, `/v1/products/{key}` and `/v1/price-history` answer each asked key with the prices of every key of its product, under the asked key, and name the product's main key in `canonicalKey` (`ProductLinks.java`).
+
 ### R2
 
 | Key                                        | What it holds                                                                                                                                          |

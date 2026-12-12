@@ -53,6 +53,7 @@ class PriceApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
+                delete from catalogue.product_link;
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -130,6 +131,47 @@ class PriceApiTest extends FullStackTest {
         JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("chains", "konzum"))
                 .andExpect(status().isOk()));
         assertThat(offers.path("items")).hasSize(3);
+    }
+
+    @Test
+    void aLinkedKeyAnswersWithEveryPriceOfItsProductUnderItsOwnKey() throws Exception {
+        // Spar sold the milk under an older barcode, now linked to the main one.
+        String older = "3850000000002";
+        runAsWorker("""
+                insert into prices.product (id, key) overriding system value values (923, '3850000000002');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
+                overriding system value values (935, 902, '201', 923, '3850000000002', 'Mlijeko 1 l', '2026-01-01');
+                insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+                values (935, 913, 140, null, true, '2026-12-06');
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + older)).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+        assertThat(product.path("key").asString()).isEqualTo(older);
+        assertThat(product.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(product.path("chains")).hasSize(4);
+
+        JsonNode main = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(main.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(main.path("chains")).hasSize(4);
+
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", older).param("chains", "spar"))
+                .andExpect(status().isOk()));
+        assertThat(offers.path("items")).hasSize(2);
+        assertThat(offers.path("items").get(0).path("productKey").asString()).isEqualTo(older);
+        assertThat(offers.path("items").get(0).path("canonicalKey").asString()).isEqualTo(MILK);
+
+        // A newer row pointing the key at itself ends the link.
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000002', 'owner', '2026-12-13');
+                """);
+
+        JsonNode apart = body(mvc.perform(get("/v1/products/" + older)).andExpect(status().isOk()));
+        assertThat(apart.path("canonicalKey").asString()).isEqualTo(older);
+        assertThat(apart.path("chains")).hasSize(1);
     }
 
     @Test

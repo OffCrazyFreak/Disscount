@@ -18,6 +18,7 @@ export const offerStoreSchema = z.object({
 
 export const offerSchema = z.object({
   productKey: z.string(),
+  canonicalKey: z.string(),
   chain: z.string(),
   store: offerStoreSchema,
   priceDate: z.iso.date(),
@@ -46,6 +47,7 @@ export const chainPriceSchema = z.object({
 
 export const priceProductSchema = z.object({
   key: z.string(),
+  canonicalKey: z.string(),
   name: z.string().nullable(),
   brand: z.string().nullable(),
   chains: z.array(chainPriceSchema),
@@ -67,6 +69,7 @@ export const chainHistorySchema = z.object({
 
 export const productHistorySchema = z.object({
   key: z.string(),
+  canonicalKey: z.string(),
   chains: z.array(chainHistorySchema),
 });
 

@@ -14,13 +14,13 @@ The jobs only ever add files to the bucket. Deleting old backups is left to R2 l
 
 Times are UTC.
 
-| Job               | When         | What                                                                                                                                         | Kept in R2              |
-| ----------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `db-hourly`       | minute 17    | `pg_dump` of the app database without the rows of the `prices` schema ([PRICE-WORKER.md](PRICE-WORKER.md)), age-encrypted                    | 2 days (about 48 dumps) |
-| `db-nightly`      | 01:47        | the same dump plus role globals, uploaded only after a scratch restore checks the user count; a failed restore leaves that night without one | 30 days                 |
-| `photos`          | minute 37    | new card photos, product originals and public product photos, through rclone crypt                                                           | 30 days per file        |
-| `dokploy`         | 02:27        | Dokploy's own database and `/etc/dokploy` (without cloned repositories and deploy logs)                                                      | 30 days                 |
-| `erasure-markers` | every minute | one marker per account erased in the last 30 days, see [Erasure replay](#erasure-replay)                                                     | 30 days                 |
+| Job               | When         | What                                                                                                                                                  | Kept in R2              |
+| ----------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| `db-hourly`       | minute 17    | `pg_dump` of the app database without the rows of the `prices` schema ([PRICE-WORKER.md](PRICE-WORKER.md)); `catalogue` keeps its rows, age-encrypted | 2 days (about 48 dumps) |
+| `db-nightly`      | 01:47        | the same dump plus role globals, uploaded only after a scratch restore checks the user count; a failed restore leaves that night without one          | 30 days                 |
+| `photos`          | minute 37    | new card photos, product originals and public product photos, through rclone crypt                                                                    | 30 days per file        |
+| `dokploy`         | 02:27        | Dokploy's own database and `/etc/dokploy` (without cloned repositories and deploy logs)                                                               | 30 days                 |
+| `erasure-markers` | every minute | one marker per account erased in the last 30 days, see [Erasure replay](#erasure-replay)                                                              | 30 days                 |
 
 Every upload is checked: after each age file and each erasure marker the job compares the stored object's size and MD5 with the local file, and after each photo run `rclone cryptcheck` compares every newly copied photo with its local file through the crypt remote. Neither check downloads or decrypts anything (cryptcheck reads only the stored file's nonce, encrypts the local file with it and compares hashes). A mismatch fails the job, which healthchecks.io reports like any other failure. A bad upload stays in the bucket until its lock ends; the next run uploads a new dump, but a photo that failed its check is not copied again in the same generation. A run cut off between copying and checking (a deploy) leaves those photos unchecked, because the next run sees them as stored.
 
