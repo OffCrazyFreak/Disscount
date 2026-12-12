@@ -7,7 +7,6 @@ import {
   hasMatchOutsideLocations,
   productMatchesFilters,
 } from "@/features/products/utils/product-filters";
-import sortProductsByRelevance from "@/features/products/utils/product-relevance";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
@@ -83,19 +82,13 @@ export default function useInfiniteProducts(
     );
   }, [allProducts, allowedChains]);
 
-  // The API returns hits in its own order, so the best match can land anywhere.
-  const rankedProducts = useMemo(
-    () => sortProductsByRelevance(chainProducts, q),
-    [chainProducts, q],
-  );
-
   const {
     items: pricedItems,
     isLoading: pricesLoading,
     error: pricesError,
     hasPartialError,
   } = useFilteredProductPrices({
-    products: rankedProducts,
+    products: chainProducts,
     allowedChains,
     selectedLocations,
     selectedSourceCities,

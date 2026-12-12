@@ -935,7 +935,7 @@ Together those are the general rule: a measured-overflow container can only meas
 
 ### Still open
 
-- **Relevance ranking only ever sorts one page.** `sortProductsByRelevance` can reorder only what the capped request returned, so a better match beyond the limit cannot surface. Blocked on the price API: raised upstream on [senko/cijene-api#65](https://github.com/senko/cijene-api/issues/65#issuecomment-5083698321), asking for relevance-ordered results before the limit, plus `offset` and `total` so a client can rank across the whole set.
+- **Search shows one page of 100.** Our backend ranks every match (step 5 of the price platform plan, [SEARCH.md §9](SEARCH.md#9-product-search-on-the-backend)), but the search page still asks for the first 100 and filters them in the browser, until paging comes with the search page's redesign.
 - **`viewportFit: "cover"` beyond the bottom inset.** The bar now consumes the horizontal insets, which are 0 except on a notched device in landscape, but the fixed header and side controls have not been checked on real hardware.
 
 ---

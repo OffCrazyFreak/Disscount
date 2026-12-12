@@ -1,4 +1,4 @@
-import type { Money, Offers, PriceProduct } from "@/lib/api/schemas";
+import type { Money, Offers, PriceProduct, SearchHit } from "@/lib/api/schemas";
 import type {
   UpstreamProductResponse,
   UpstreamStorePricesResponse,
@@ -61,7 +61,7 @@ export function toHostedStorePrices(
 
 /** Our product in the /v1/products/{ean} shape; quantity and unit stay empty until our catalogue has them. */
 export function toHostedProduct(
-  product: PriceProduct,
+  product: PriceProduct | SearchHit,
 ): UpstreamProductResponse {
   return {
     ean: product.key,

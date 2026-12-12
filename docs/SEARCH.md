@@ -65,19 +65,7 @@ Inside a tier, an earlier match position wins, but never by enough to reach the 
 
 Ranking is a **priority list, not one arithmetic score**. `chainComparators` runs comparators in order and takes the first non-zero verdict.
 
-Product search is the worked example (`features/products/utils/product-relevance.ts`):
-
-```ts
-chainComparators(
-  byDesc((r) => r.matchedTokens),
-  byAsc((r) => r.tier),
-  byAsc((r) => r.position),
-  byDesc((r) => r.chainCount),
-  byAsc((r) => r.nameLength),
-);
-```
-
-Text relevance first, then how widely stocked the product is, then the shorter name, which is usually the plain product rather than a bundle. This is the same shape Typesense uses: text match score, then user-defined numeric fields.
+Product search ranked this way in the browser until step 5 of the price platform plan (#774) moved it to the backend ([§9](#9-product-search-on-the-backend)), which ranks by tier, type fit, aisle fit, then the most chains and stores. The watchlist suggestions below still rank in the browser.
 
 ## 6. Collation: sorting Croatian
 
@@ -103,7 +91,7 @@ Calling `localeCompare` with no locale collates them as plain `c`, `s`, `z`, whi
 | Watchlist                                              | `features/watchlist/hooks/use-watchlist-data.ts`                                     | product name, brand                                                                                      |
 | Watchlist suggestions                                  | `features/watchlist/hooks/use-watchlist-suggestions.ts`                              | product name, brand                                                                                      |
 | Admin contact inbox                                    | `app/[locale]/dashboard/components/admin-contact-table.tsx`                          | name, email, subject, message                                                                            |
-| Products text search                                   | `features/products/hooks/filters/use-infinite-products.ts`                           | server-side, then re-ranked locally                                                                      |
+| Products text search                                   | `features/products/hooks/filters/use-infinite-products.ts`                           | server-side on our backend (`/v1/search`), kept in its order                                             |
 
 Every multiselect also offers "Odaberi sve" and "Ukloni sve" above its list (`components/custom/form/multi-select/multi-select-bulk-actions.tsx`). With a search typed, "Odaberi sve" takes only the options this same matcher keeps, skipping disabled ones; "Ukloni sve" always clears everything.
 
@@ -125,7 +113,7 @@ The seven `filterByFields` callers gained tokenized, ranked, abbreviation-tolera
 
 ## 9. Product search on the backend
 
-Since step 5 of the price platform plan (#774), `GET /v1/search?q=&chains=&sort=&page=&size=` searches our own products (`ProductSearchService`). The app still calls cijene.dev's search until the frontend moves (step 5 E).
+Since step 5 of the price platform plan (#774), `GET /v1/search?q=&chains=&sort=&page=&size=` searches our own products (`ProductSearchService`). The search page calls it through `/api/cijene/products` (`fetchOwnSearch`), asking for the first 100 matches in its best order, with the query cut to the backend's 100 characters; the browser no longer re-sorts them. Its results carry no product-level size or unit, as on the product page since step 2, so a card shows no unit price for the about 6% of products cijene.dev's enrichment file sized; sizes come with the catalogue's names and sizes (plan step 5 A). A typed barcode still takes the product lookup first, which also finds a product no store offers now, and a dated or fuzzy search, or a backend that has not imported a day yet (503), still goes to cijene.dev.
 
 - **The table.** The price worker rebuilds `prices.search_product` after every import and every label load (`worker/src/search/rebuild.ts`). It holds one row per product some store prices now, with keys linked in `catalogue.product_link` merged under the main key. Each row has the display name (the longest chain name with diacritics), the most common brand, the type label and its aisle, the chains, the stores, the lowest price and a `tsvector` of every chain name, brand and the type's Croatian name, lower case and without diacritics. `prices.search_word` lists the catalogue's words with how many products use each, and `prices.search_state` holds the time of the last rebuild, when the backend reloads its copy of the words and type names (`SearchCatalogue`). On dev on 2026-12-12 the rebuild took about 2 minutes for 586,717 products (252 MB with its index) and 103,954 words with `simple` alone, and 300 seconds for 587,440 products and 112,933 words once each word was stored as its lemma and as written (#854, Croatian word forms). A failed rebuild is logged and leaves the last one.
 - **Folding.** `SearchFolding` folds the query letter for letter as the worker folds names (`translate(lower(...))`), so both sides must list the same letters.
@@ -164,7 +152,7 @@ The only other server-side search is the store-name suggestion lookup (`GET /api
 
 **Watchlist suggestions add tie-breakers after relevance.** `use-watchlist-suggestions.ts` sorts by the match score first, then by how many shopping list rows carry the product, then by discount. Scores tie readily, so the tie-breakers still decide much of the order.
 
-**Client ranking cannot fix a truncated server response.** Products come back capped at 100 rows chosen by the upstream API's own opaque ranking, so `sortProductsByRelevance` only reorders what already arrived. A better match beyond the cap cannot surface.
+**The search page still shows at most 100 products.** The backend pages through every match, but the page asks for one page of 100 and filters chains, cities, categories and brands in the browser; paging and a sort control come with the search page's redesign.
 
 **Never `reset()` a search field's form.** `SearchBar` uses `register`, and `reset` also resets react-hook-form's field references. The input only registers again if `register("query")` runs again, which the React Compiler's memoization prevents, so the old text stays and typing is ignored until a reload. `use-search-bar-query.ts` pushes the draft into the form with `setValue` instead.
 
