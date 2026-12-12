@@ -1,0 +1,107 @@
+import type pg from "pg";
+
+import { TAXONOMY } from "../catalogue/taxonomy.js";
+import { log } from "../log.js";
+
+// Lower case without diacritics, as the backend folds a query (pingai.price.SearchFolding).
+function foldSql(column: string): string {
+  return `translate(lower(${column}), 'čćđšžäöüßéèêëáàâíìîóòôúùûñ', 'ccdszaouseeeeaaaiiiooouuun')`;
+}
+
+const REBUILD = `
+  WITH priced AS (
+    SELECT cp.product_id, cp.chain_id, cp.name, cp.brand,
+           min(least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents))) AS cents, count(*) AS stores
+    FROM prices.chain_product cp
+    JOIN prices.current_price a ON a.chain_product_id = cp.id
+    WHERE cp.replaced_on IS NULL AND a.available IS DISTINCT FROM false
+    GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand),
+  keyed AS (
+    SELECT coalesce(l.product_key, p.key) AS key, priced.*
+    FROM priced
+    JOIN prices.product p ON p.id = priced.product_id
+    LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  products AS (
+    SELECT key,
+           -- The longest chain name with diacritics, since Spar cuts names at 30 characters and Plodine drops them.
+           (array_agg(name ORDER BY name ~ '[čćđšžČĆĐŠŽ]' DESC, length(name) DESC, name) FILTER (WHERE name IS NOT NULL))[1]
+             AS name,
+           mode() WITHIN GROUP (ORDER BY brand) AS brand,
+           array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
+           min(cents) AS min_cents,
+           string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
+    FROM keyed GROUP BY key),
+  -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
+  stores AS (
+    SELECT key, sum(widest)::integer AS stores
+    FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
+    GROUP BY key)
+  INSERT INTO prices.search_product
+    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document)
+  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, s.stores, p.min_cents,
+         -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
+         btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
+         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5.
+         to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+  FROM products p
+  JOIN stores s ON s.key = p.key
+  LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
+  LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
+
+// Words of 3 or more letters, so the typo fix never maps a query word onto a size or a code.
+const WORDS = `
+  INSERT INTO prices.search_word (word, products)
+  SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')
+  WHERE word ~ '^[a-z]{3,}$'`;
+
+/**
+ * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
+ * transaction, so searches read the old rows until it commits.
+ */
+async function rebuildSearch(
+  client: pg.PoolClient,
+): Promise<{ products: number; words: number }> {
+  await client.query("BEGIN");
+
+  try {
+    await client.query("SET LOCAL statement_timeout = '15min'");
+    await client.query("DELETE FROM prices.search_product");
+    await client.query("DELETE FROM prices.search_word");
+
+    const products = await client.query(REBUILD, [TAXONOMY.version]);
+    const words = await client.query(WORDS);
+
+    // The backend reloads its words and type names when this changes.
+    // Replaced, never updated: a restore leaves prices tables empty, this one included.
+    await client.query("DELETE FROM prices.search_state");
+    await client.query("INSERT INTO prices.search_state VALUES (now())");
+
+    await client.query("COMMIT");
+
+    return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Rebuilds the search table after new prices; a failure is logged, since the prices are already in. */
+export async function refreshSearch(pool: pg.Pool): Promise<void> {
+  const started = Date.now();
+  let client: pg.PoolClient | undefined;
+  let failure: unknown;
+
+  try {
+    client = await pool.connect();
+    log.info("search rebuilt", {
+      ...(await rebuildSearch(client)),
+      seconds: Math.round((Date.now() - started) / 1000),
+    });
+  } catch (error) {
+    failure = error;
+    log.error("search not rebuilt", { error: String(error) });
+  } finally {
+    // A client that failed mid-transaction is closed, not handed back to the pool.
+    client?.release(failure instanceof Error ? failure : undefined);
+  }
+}

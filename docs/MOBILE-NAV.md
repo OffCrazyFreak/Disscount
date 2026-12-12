@@ -248,7 +248,7 @@ Five deliberate choices:
 
 Its bottom `--sheet-bottom-clearance` is the shell's, 92px at 360x740, so whatever the sheet's height its last control ends 8px above the `<nav>`.
 
-The sheet reuses `SearchBar`, through `ProductSearchBar`, rather than adding a second search field. `SearchBar` gained `inputRef` for the focus and `formId` so the footer button can own its form. That button reads the shared product draft to tell a real search from a no-op, and the field and the page's own search box mirror the same text ([SEARCH.md §10](SEARCH.md#10-gotchas--lessons-learned)).
+The sheet reuses `SearchBar`, through `ProductSearchBar`, rather than adding a second search field. `SearchBar` gained `inputRef` for the focus and `formId` so the footer button can own its form. That button reads the shared product draft to tell a real search from a no-op, and the field and the page's own search box mirror the same text ([SEARCH.md §11](SEARCH.md#11-gotchas--lessons-learned)).
 
 ### The `/products` exception
 

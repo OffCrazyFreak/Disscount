@@ -1,6 +1,7 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
   importedVersions,
@@ -134,6 +135,23 @@ async function importAll(
   return { imported, failures };
 }
 
+// Older than the newest imported archive version, or never built: read from the database, so a version that committed
+// in a run that then failed, a restore and a new environment all get a rebuild.
+async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
+  const result = await pool.query<{ stale: boolean }>(
+    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state) <
+                     (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
+  );
+
+  return result.rows[0]!.stale;
+}
+
+async function refreshStaleSearch(pool: IRunDependencies["pool"]) {
+  if (await searchIsStale(pool)) {
+    await refreshSearch(pool);
+  }
+}
+
 async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
@@ -144,10 +162,15 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   if (pending.length === 0) {
     log.info("no new archive version", { today });
+
+    await refreshStaleSearch(deps.pool);
+
     return "idle";
   }
 
   const { imported, failures } = await importAll(pending, history, deps);
+
+  await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
     "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",

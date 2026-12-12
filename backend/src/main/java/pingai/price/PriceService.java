@@ -147,7 +147,7 @@ class PriceService {
                 MoneyDto.euro(rs.getLong("price_cents")), specialPrice);
     }
 
-    private static ChainPriceDto chainPrice(ResultSet rs) throws SQLException {
+    static ChainPriceDto chainPrice(ResultSet rs) throws SQLException {
         return new ChainPriceDto(rs.getString("chain"), rs.getString("code"), rs.getString("name"), rs.getString("brand"),
                 rs.getString("category"), rs.getString("unit"), rs.getString("quantity"),
                 MoneyDto.euro(rs.getLong("min_cents")), MoneyDto.euro(rs.getLong("max_cents")),
