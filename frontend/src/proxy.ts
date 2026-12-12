@@ -11,13 +11,10 @@ import {
 import {
   decodeProductId,
   isWellFormedProductId,
+  PRODUCT_PAGE_PATH,
 } from "@/utils/links/product-id";
 
 const intlMiddleware = createMiddleware(routing);
-
-const PRODUCT_PATH = new RegExp(
-  `^(?:/(${LOCALES.join("|")}))?/products/([^/]+)/?$`,
-);
 
 // Next advertises share images with the locale prefix, and preview bots may drop one behind a redirect.
 const PREFIXED_SHARE_IMAGE_PATH = new RegExp(
@@ -60,7 +57,7 @@ function hasValidEscapes(segment: string): boolean {
 
 /** Ids that can never be a product get their 404 here, without spending an upstream call on them. */
 function malformedProductResponse(request: NextRequest): NextResponse | null {
-  const match = PRODUCT_PATH.exec(request.nextUrl.pathname);
+  const match = PRODUCT_PAGE_PATH.exec(request.nextUrl.pathname);
   if (!match) return null;
 
   // Next cannot route a broken percent escape at all, so it gets a bare 404.
