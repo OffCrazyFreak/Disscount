@@ -69,7 +69,7 @@ class ProductSearchApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_word; delete from catalogue.product_type;
+                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
@@ -102,9 +102,12 @@ class ProductSearchApiTest extends FullStackTest {
     void putsASpecialVariantBelowThePlainProductUnlessTheQueryAsksForIt() throws Exception {
         runAsWorker("""
                 insert into prices.search_product
-                    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
-                    ('3850000000005', 'MLIJEKO BEZ LAKTOZE 1L', null, 'milk', 'dairy', '{901,902}', 9, 159,
+                    (key, name, brand, type_id, aisle_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                values
+                    ('3850000000005', 'MLIJEKO BEZ LAKTOZE 1L', null, 'milk', 'dairy', '{bez laktoz}', '{901,902}', 9, 159,
                      'mlijeko bez laktoze 1l', to_tsvector('prices.hr', 'mlijeko bez laktoze 1l mlijeko'));
+                delete from prices.search_state;
+                insert into prices.search_state values (clock_timestamp());
                 """);
 
         // Sold in more stores than either plain milk, yet below both, since "mlijeko" does not ask for lactose-free.

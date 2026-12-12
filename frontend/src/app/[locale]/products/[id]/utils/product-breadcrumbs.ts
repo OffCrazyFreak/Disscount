@@ -1,14 +1,19 @@
 import type { IBreadcrumbStep } from "@/utils/seo/breadcrumb-json-ld";
-import { categoryPath } from "@/utils/links/category-links";
+import { aislePath, typePath } from "@/utils/links/category-links";
 import { productPath } from "@/utils/links/product-links";
+
+interface ICategoryStep {
+  slug: string;
+  name: string;
+}
 
 interface IProductBreadcrumbInput {
   ean: string;
   productName: string;
   homeLabel: string;
   productsLabel: string;
-  /** Null when no category placed the product or the backend failed, which drops that step. */
-  category: { slug: string; name: string } | null;
+  /** Null when no category lists the product or the backend failed, which drops both steps. */
+  category: { aisle: ICategoryStep; type: ICategoryStep } | null;
 }
 
 export function productBreadcrumbSteps({
@@ -22,7 +27,13 @@ export function productBreadcrumbSteps({
     { label: homeLabel, path: "/" },
     { label: productsLabel, path: "/products" },
     ...(category
-      ? [{ label: category.name, path: categoryPath(category.slug) }]
+      ? [
+          { label: category.aisle.name, path: aislePath(category.aisle.slug) },
+          {
+            label: category.type.name,
+            path: typePath(category.aisle.slug, category.type.slug),
+          },
+        ]
       : []),
     { label: productName, path: productPath(ean) },
   ];

@@ -37,7 +37,7 @@ class CatalogListingWindowTest extends FullStackTest {
     final LocalDate today = LocalDate.now(ZoneOffset.UTC).plusYears(10);
 
     static CatalogArchiveReader.Entry priced(String name, Map<String, Integer> pricesByChain) {
-        return new CatalogArchiveReader.Entry(name, null, pricesByChain, null, null);
+        return new CatalogArchiveReader.Entry(name, null, pricesByChain);
     }
 
     @Test
@@ -125,45 +125,17 @@ class CatalogListingWindowTest extends FullStackTest {
 
     @Test
     @Transactional
-    void aDayWithoutSignalKeepsThePlaceButNewRulesReplaceIt() {
-        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("spar", 3), "hrana", "mlijeko")),
-                today);
-        store.store(Map.of(MILK, priced("ML.", Map.of("spar", 3))), today);
-
-        assertThat(place(MILK)).containsExactly("hrana", "mlijeko");
-
-        jdbc.update("update app.product_image_set set taxonomy_version = 'older-rules' where ean = ?", MILK);
-        store.store(Map.of(MILK, priced("ML.", Map.of("spar", 3))), today);
-
-        assertThat(place(MILK)).containsExactly(null, null);
-    }
-
-    @Test
-    @Transactional
-    void aNewDepartmentKeepsTheStoredCategoryOnlyWhereTheCategoryAllowsIt() {
-        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("spar", 3), "hrana", "mlijeko")),
-                today);
-
-        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("ML.", null, Map.of("spar", 3), "pice", null)), today);
-        assertThat(place(MILK)).containsExactly("pice", "mlijeko");
-
-        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("ML.", null, Map.of("spar", 3), "kozmetika", null)), today);
-        assertThat(place(MILK)).containsExactly("kozmetika", null);
-    }
-
-    @Test
-    @Transactional
     void aPhotoOrAdminSaveOfARowLoadedBeforeTheImportKeepsWhatTheImportWrote() {
         store.store(Map.of(MILK, priced("MLIJEKO", Map.of("spar", 3))), today.minusDays(1));
         ProductImageSet stale = sets.findById(MILK).orElseThrow();
 
-        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("spar", 3, "lidl", 4), "hrana",
-                "mlijeko")), today);
+        store.store(Map.of(MILK, new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("spar", 3, "lidl", 4))), today);
         stale.setNeedsReview(true);
         sets.saveAndFlush(stale);
 
         assertThat(counts(MILK)).containsExactly(2, 7);
-        assertThat(place(MILK)).containsExactly("hrana", "mlijeko");
+        assertThat(jdbc.queryForObject("select name from app.product_image_set where ean = ?", String.class, MILK))
+                .isEqualTo("MLIJEKO");
         assertThat(jdbc.queryForObject("select last_seen_on from app.product_image_set where ean = ?", LocalDate.class, MILK))
                 .isEqualTo(today);
         assertThat(jdbc.queryForObject("select needs_review from app.product_image_set where ean = ?", Boolean.class, MILK))
@@ -178,11 +150,6 @@ class CatalogListingWindowTest extends FullStackTest {
     private List<Integer> counts(String ean) {
         return jdbc.queryForObject("select chain_count, store_listings from app.product_image_set where ean = ?",
                 (row, i) -> List.of(row.getInt(1), row.getInt(2)), ean);
-    }
-
-    private List<String> place(String ean) {
-        return jdbc.queryForObject("select department, category from app.product_image_set where ean = ?",
-                (row, i) -> Arrays.asList(row.getString(1), row.getString(2)), ean);
     }
 
     private List<String> listedEans() throws Exception {

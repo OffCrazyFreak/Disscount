@@ -1,19 +1,13 @@
 package pingai.price;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
-/** The hand-kept special variants (resources/search/variants.txt), such as gluten-free, that rank below plain products. */
+/**
+ * The special variants, such as gluten-free, that rank below plain products unless the query asks for them. The worker
+ * keeps the list (worker/src/search/variants.ts) and stores the ones each product holds in prices.search_product.
+ */
 final class SearchVariants {
-
-    private static final Pattern FOLDED = Pattern.compile("[a-z]+( [a-z]+)*");
 
     // "bez secer" is asked only with "bez", so a search for plain sugar still pushes sugar-free products down.
     private static final Set<String> CONNECTORS = Set.of("bez", "free", "low");
@@ -22,35 +16,14 @@ final class SearchVariants {
 
     private final List<String> variants;
 
-    private SearchVariants(List<String> variants) {
-        this.variants = variants;
+    SearchVariants(List<String> variants) {
+        this.variants = List.copyOf(variants);
     }
 
-    static SearchVariants load() {
-        try (var stream = SearchVariants.class.getResourceAsStream("/search/variants.txt");
-                var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-            List<String> variants = reader.lines().map(String::strip)
-                    .filter(line -> !line.isEmpty() && !line.startsWith("#")).toList();
-
-            for (String variant : variants) {
-                if (!FOLDED.matcher(variant).matches()) throw new IllegalStateException("Not folded: " + variant);
-            }
-
-            return new SearchVariants(variants);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    /** The variants the query does not ask for, which put a product holding any of them below the rest. */
+    List<String> unasked(List<String> queryWords) {
+        return variants.stream().filter(variant -> !asks(queryWords, variant)).toList();
     }
-
-    /** A PostgreSQL regular expression for a folded name with a variant the query does not ask for, if any is left. */
-    Optional<String> unasked(List<String> queryWords) {
-        List<String> unasked = variants.stream().filter(variant -> !asks(queryWords, variant)).toList();
-
-        if (unasked.isEmpty()) return Optional.empty();
-
-        return Optional.of("\\m(" + String.join("|", unasked) + ")");
-    }
-
     private static boolean asks(List<String> queryWords, String variant) {
         String[] parts = variant.split(" ");
 

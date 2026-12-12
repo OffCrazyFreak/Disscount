@@ -8,17 +8,17 @@ import {
   PAGE_WINDOW,
   paginationPages,
 } from "@/app/[locale]/categories/utils/category-page";
-import { categoryPath } from "@/utils/links/category-links";
 
 interface ICategoryPaginationProps {
-  slug: string;
+  /** The listing's own path at a page number. */
+  pathAt: (page: number) => string;
   page: number;
   totalPages: number;
 }
 
 /** Plain links, so crawlers without JavaScript reach every page of the hub. */
 export default async function CategoryPagination({
-  slug,
+  pathAt,
   page,
   totalPages,
 }: ICategoryPaginationProps) {
@@ -54,7 +54,7 @@ export default async function CategoryPagination({
           ) : (
             <li key={item}>
               <Link
-                href={categoryPath(slug, item)}
+                href={pathAt(item)}
                 aria-current={item === page ? "page" : undefined}
                 aria-label={t("pagination.pageLabel", { page: item })}
                 className={buttonVariants({
@@ -77,11 +77,7 @@ export default async function CategoryPagination({
       className="flex items-center justify-between gap-2"
     >
       {page > 1 ? (
-        <Link
-          href={categoryPath(slug, page - 1)}
-          rel="prev"
-          className={arrowClassName}
-        >
+        <Link href={pathAt(page - 1)} rel="prev" className={arrowClassName}>
           <ChevronLeft aria-hidden="true" />
           <span className="max-sm:sr-only">{t("pagination.previous")}</span>
         </Link>
@@ -93,11 +89,7 @@ export default async function CategoryPagination({
       {pageNumbers(false)}
 
       {page < totalPages ? (
-        <Link
-          href={categoryPath(slug, page + 1)}
-          rel="next"
-          className={arrowClassName}
-        >
+        <Link href={pathAt(page + 1)} rel="next" className={arrowClassName}>
           <span className="max-sm:sr-only">{t("pagination.next")}</span>
           <ChevronRight aria-hidden="true" />
         </Link>

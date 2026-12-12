@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** The sitemap and the category pages name only products some store offers now, so crawlers find a price on each. */
+/** The sitemap names only products some store offers now, so crawlers find a price on each. */
 @MigratedPostgres
 class CatalogPriceRefreshTest extends FullStackTest {
 
@@ -55,7 +55,6 @@ class CatalogPriceRefreshTest extends FullStackTest {
         assertThat(result.pricesImportedAt()).isEqualTo(IMPORTED);
         assertThat(result.droppedOut()).contains(UNAVAILABLE, DELISTED, UNKNOWN).doesNotContain(SOLD);
         assertThat(listedEans()).contains(SOLD).doesNotContain(UNAVAILABLE, DELISTED, UNKNOWN);
-        assertThat(categoryEans()).contains(SOLD).doesNotContain(UNAVAILABLE, DELISTED, UNKNOWN);
 
         assertThat(body(mvc.perform(get("/v1/products/" + SOLD))).path("chains")).hasSize(1);
         for (String gone : List.of(UNAVAILABLE, DELISTED)) {
@@ -101,7 +100,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     private CatalogImportResult importCatalogue() {
         CatalogArchiveReader.Entry milk =
-                new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("konzum", 1), "hrana", "mlijeko");
+                new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("konzum", 1));
         return store.store(Map.of(SOLD, milk, UNAVAILABLE, milk, DELISTED, milk, UNKNOWN, milk), today);
     }
 
@@ -124,10 +123,5 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     private List<String> listedEans() throws Exception {
         return json.readerForListOf(String.class).readValue(body(mvc.perform(get("/api/products/catalog/eans"))).path("eans"));
-    }
-
-    private List<String> categoryEans() throws Exception {
-        return body(mvc.perform(get("/api/products/categories/mlijeko/products").param("size", "100"))).path("items")
-                .findValuesAsString("ean");
     }
 }

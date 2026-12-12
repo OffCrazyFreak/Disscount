@@ -240,63 +240,82 @@
       "required" : [ "id", "usedAt" ],
       "type" : "object"
     },
-    "CatalogCategoriesDto" : {
+    "CategoriesDto" : {
       "properties" : {
-        "categories" : {
+        "aisles" : {
           "items" : {
-            "$ref" : "#/components/schemas/CatalogCategoryDto"
+            "$ref" : "#/components/schemas/CategoryAisleDto"
           },
           "type" : "array"
         },
-        "departments" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CatalogDepartmentDto"
-          },
-          "type" : "array"
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
         }
       },
       "type" : "object"
     },
-    "CatalogCategoryDto" : {
+    "CategoryAisleDto" : {
       "properties" : {
-        "department" : {
+        "id" : {
           "type" : "string"
         },
-        "indexable" : {
-          "type" : "boolean"
+        "nameEn" : {
+          "type" : "string"
         },
-        "productCount" : {
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
           "format" : "int64",
           "type" : "integer"
         },
         "slug" : {
           "type" : "string"
+        },
+        "types" : {
+          "items" : {
+            "$ref" : "#/components/schemas/CategoryTypeDto"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
     },
-    "CatalogDepartmentDto" : {
+    "CategoryProductsDto" : {
       "properties" : {
-        "productCount" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchHitDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "total" : {
+          "format" : "int64",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "CategoryTypeDto" : {
+      "properties" : {
+        "id" : {
+          "type" : "string"
+        },
+        "nameEn" : {
+          "type" : "string"
+        },
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
           "format" : "int64",
           "type" : "integer"
         },
         "slug" : {
           "type" : "string"
-        }
-      },
-      "type" : "object"
-    },
-    "CategoryProductDto" : {
-      "properties" : {
-        "brand" : {
-          "type" : [ "string", "null" ]
-        },
-        "ean" : {
-          "type" : "string"
-        },
-        "name" : {
-          "type" : [ "string", "null" ]
         }
       },
       "type" : "object"
@@ -796,20 +815,6 @@
       },
       "type" : "object"
     },
-    "PageDtoCategoryProductDto" : {
-      "properties" : {
-        "items" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CategoryProductDto"
-          },
-          "type" : "array"
-        },
-        "page" : {
-          "$ref" : "#/components/schemas/PageInfoDto"
-        }
-      },
-      "type" : "object"
-    },
     "PageInfoDto" : {
       "properties" : {
         "number" : {
@@ -963,20 +968,6 @@
       },
       "type" : "object"
     },
-    "ProductCategoryDto" : {
-      "properties" : {
-        "category" : {
-          "type" : [ "string", "null" ]
-        },
-        "department" : {
-          "type" : [ "string", "null" ]
-        },
-        "ean" : {
-          "type" : "string"
-        }
-      },
-      "type" : "object"
-    },
     "ProductHistoryDto" : {
       "properties" : {
         "canonicalKey" : {
@@ -1033,6 +1024,20 @@
             "$ref" : "#/components/schemas/ProductImageDto"
           },
           "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "ProductTaxonomyDto" : {
+      "properties" : {
+        "aisleId" : {
+          "type" : "string"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "typeId" : {
+          "type" : "string"
         }
       },
       "type" : "object"

@@ -28,7 +28,7 @@ class ProductSearchController {
     static final int MAX_PAGE = 50;
 
     // The search table changes only when the worker imports a new archive version.
-    private static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
+    static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
 
     private final ProductSearchService search;
 
@@ -51,7 +51,7 @@ class ProductSearchController {
                 .body(search.search(q, commaList(chains), sort(sort), page, size));
     }
 
-    private static ProductSearchService.SearchSort sort(String value) {
+    static ProductSearchService.SearchSort sort(String value) {
         try {
             return ProductSearchService.SearchSort.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException unknown) {

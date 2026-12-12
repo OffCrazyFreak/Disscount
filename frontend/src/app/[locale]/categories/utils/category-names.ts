@@ -1,29 +1,41 @@
 import type { getTranslations } from "next-intl/server";
 
 import type categories from "@/i18n/messages/hr/categories.json";
+import type { CategoryType } from "@/lib/api/types";
 
 type CategoriesTranslator = Awaited<
   ReturnType<typeof getTranslations<"categories">>
 >;
 
 type NameKey =
-  | `names.${keyof typeof categories.names}`
-  | `departments.${keyof typeof categories.departments}`;
+  | `aisles.${keyof typeof categories.aisles}`
+  | `types.${keyof typeof categories.types}`;
 
-// The cast is checked at runtime by t.has, since slugs come from the backend.
-function translatedOrSlug(
+// The cast is checked at runtime by t.has, since ids come from the backend.
+function translatedOrOwn(
   t: CategoriesTranslator,
   key: string,
-  slug: string,
+  category: CategoryType,
+  locale: string,
 ): string {
-  return t.has(key as NameKey) ? t(key as NameKey) : slug;
+  if (t.has(key as NameKey)) return t(key as NameKey);
+
+  return locale === "hr" ? category.nameHr : category.nameEn;
 }
 
-/** A category the backend adds before its translations ship shows its slug rather than failing the page. */
-export function categoryName(t: CategoriesTranslator, slug: string): string {
-  return translatedOrSlug(t, `names.${slug}`, slug);
+/** An aisle or type the taxonomy adds before its translations ship shows the taxonomy's own name. */
+export function aisleName(
+  t: CategoriesTranslator,
+  aisle: CategoryType,
+  locale: string,
+): string {
+  return translatedOrOwn(t, `aisles.${aisle.id}`, aisle, locale);
 }
 
-export function departmentName(t: CategoriesTranslator, slug: string): string {
-  return translatedOrSlug(t, `departments.${slug}`, slug);
+export function typeName(
+  t: CategoriesTranslator,
+  type: CategoryType,
+  locale: string,
+): string {
+  return translatedOrOwn(t, `types.${type.id}`, type, locale);
 }

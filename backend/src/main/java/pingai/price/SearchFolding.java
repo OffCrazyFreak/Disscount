@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** Lower case without diacritics, letter for letter as the worker folds names (worker/src/search/rebuild.ts, foldSql). */
+/** Lower case without diacritics, letter for letter as the worker folds names (worker/src/search/fold.ts). */
 final class SearchFolding {
 
     private static final String FROM = "čćđšžäöüßéèêëáàâíìîóòôúùûñ";

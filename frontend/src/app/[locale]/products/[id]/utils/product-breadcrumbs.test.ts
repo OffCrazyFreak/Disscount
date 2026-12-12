@@ -10,21 +10,34 @@ const INPUT = {
 };
 
 describe("productBreadcrumbSteps", () => {
-  it("leads through the product's category to the product", () => {
+  it("leads through the product's aisle and type to the product", () => {
     expect(
       productBreadcrumbSteps({
         ...INPUT,
-        category: { slug: "mlijeko", name: "Mlijeko" },
+        category: {
+          aisle: {
+            slug: "mlijecni-proizvodi-sirevi-i-jaja",
+            name: "Mliječni proizvodi, sirevi i jaja",
+          },
+          type: { slug: "mlijeko", name: "Mlijeko" },
+        },
       }),
     ).toEqual([
       { label: "Početna", path: "/" },
       { label: "Proizvodi", path: "/products" },
-      { label: "Mlijeko", path: "/categories/mlijeko" },
+      {
+        label: "Mliječni proizvodi, sirevi i jaja",
+        path: "/categories/mlijecni-proizvodi-sirevi-i-jaja",
+      },
+      {
+        label: "Mlijeko",
+        path: "/categories/mlijecni-proizvodi-sirevi-i-jaja/mlijeko",
+      },
       { label: INPUT.productName, path: "/products/3850102123456" },
     ]);
   });
 
-  it("skips the category step when the product has none", () => {
+  it("skips the category steps when the product has none", () => {
     const steps = productBreadcrumbSteps({ ...INPUT, category: null });
 
     expect(steps.map((step) => step.path)).toEqual([

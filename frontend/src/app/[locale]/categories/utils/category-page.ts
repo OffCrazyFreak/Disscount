@@ -37,12 +37,12 @@ export function pageGuard(knownPages: number): number {
 /** Only Croatian, as with product pages, and never an empty hub, which is thin content until an import fills it. */
 export function isHubIndexable(
   locale: AppLocale,
-  category?: { indexable: boolean; productCount: number },
+  category?: { products: number },
 ): boolean {
   if (locale !== DEFAULT_LOCALE) return false;
   if (!category) return true;
 
-  return category.indexable && category.productCount > 0;
+  return category.products > 0;
 }
 
 /** Following stays on, so a hub kept out of the index still leads crawlers to its products. */

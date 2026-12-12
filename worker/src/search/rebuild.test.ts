@@ -11,6 +11,7 @@ import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
+import { refreshSearch } from "./rebuild.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -32,7 +33,7 @@ afterEach(async () => {
 
 async function rows() {
   const result = await pool.query<{ row: string }>(`
-    SELECT concat_ws(' | ', key, name, coalesce(type_id, '-'), coalesce(aisle_id, '-'), cardinality(chain_ids),
+    SELECT concat_ws(' | ', key, name, coalesce(type_id, '-'), coalesce(aisle_id, '-'), type_sure, cardinality(chain_ids),
                      min_cents, document::text) AS row
     FROM prices.search_product ORDER BY key`);
 
@@ -63,7 +64,7 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     // The linked milk joins the bread's row, whose label gives the type and aisle.
     expect(searched).toEqual([
-      "3850000000001 | MLIJEKO | bread | bakery | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
+      "3850000000001 | MLIJEKO | bread | bakery | t | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
     ]);
 
     const words = await pool.query<{ word: string }>(
@@ -71,5 +72,24 @@ describe("the search table", { timeout: 120_000 }, () => {
     );
 
     expect(words.rows.map(({ word }) => word)).toContain("mlijeko");
+  });
+
+  it("lists a local model's guess on its category page only when at least 70% sure", async () => {
+    async function sureAt(probability: number) {
+      await pool.query(
+        `UPDATE catalogue.product_label SET source = 'local', probability = $1 WHERE product_key = '3850000000001'`,
+        [probability],
+      );
+      await refreshSearch(pool);
+
+      const result = await pool.query<{ type_sure: boolean }>(
+        "SELECT type_sure FROM prices.search_product WHERE key = '3850000000001'",
+      );
+
+      return result.rows[0]?.type_sure;
+    }
+
+    expect(await sureAt(0.69)).toBe(false);
+    expect(await sureAt(0.7)).toBe(true);
   });
 });

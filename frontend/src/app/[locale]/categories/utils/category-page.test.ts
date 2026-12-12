@@ -42,25 +42,13 @@ describe("isPageInRange", () => {
 });
 
 describe("isHubIndexable", () => {
-  it("indexes an indexable category in Croatian only", () => {
-    expect(isHubIndexable("hr", { indexable: true, productCount: 3 })).toBe(
-      true,
-    );
-    expect(isHubIndexable("en", { indexable: true, productCount: 3 })).toBe(
-      false,
-    );
+  it("indexes a category with products in Croatian only", () => {
+    expect(isHubIndexable("hr", { products: 3 })).toBe(true);
+    expect(isHubIndexable("en", { products: 3 })).toBe(false);
   });
 
-  it("keeps a category the taxonomy does not mark indexable out", () => {
-    expect(isHubIndexable("hr", { indexable: false, productCount: 3 })).toBe(
-      false,
-    );
-  });
-
-  it("keeps an empty indexable category out", () => {
-    expect(isHubIndexable("hr", { indexable: true, productCount: 0 })).toBe(
-      false,
-    );
+  it("keeps an empty category out", () => {
+    expect(isHubIndexable("hr", { products: 0 })).toBe(false);
   });
 
   it("indexes the Croatian index page", () => {

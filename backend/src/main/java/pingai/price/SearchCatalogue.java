@@ -13,14 +13,15 @@ import org.springframework.stereotype.Component;
 
 /**
  * What a search reads besides the products, cached until the worker's next rebuild of the search table
- * (prices.search_state): the catalogue's words for the typo fix, and the words that name each product type.
+ * (prices.search_state): the catalogue's words for the typo fix, the words that name each product type, and the special
+ * variants products hold.
  */
 @Component
 class SearchCatalogue {
 
     /** The words and type names of one archive version. */
     record Snapshot(String version, SearchVocabulary vocabulary, Map<String, Set<String>> typesByWord,
-                    Map<String, String> aisleByType) {
+                    Map<String, String> aisleByType, SearchVariants variants) {
 
         /**
          * Types a query names: by its whole text, else by the longest names of several words it holds, as "biljno mlijeko"
@@ -64,7 +65,6 @@ class SearchCatalogue {
 
     private final JdbcTemplate jdbc;
     private final SearchSynonyms synonyms = SearchSynonyms.load();
-    private final SearchVariants variants = SearchVariants.load();
     private volatile Snapshot snapshot;
 
     SearchCatalogue(JdbcTemplate jdbc) {
@@ -75,14 +75,15 @@ class SearchCatalogue {
         return synonyms;
     }
 
-    SearchVariants variants() {
-        return variants;
+    /** When the worker last rebuilt the search table, which changes whatever is cached from it. */
+    static String rebuildVersion(JdbcTemplate jdbc) {
+        // A restore empties prices, this table included, until the worker's next rebuild.
+        return jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
+                .stream().filter(Objects::nonNull).findFirst().orElse("none");
     }
 
     Snapshot current() {
-        // A restore empties prices, this table included, until the worker's next rebuild.
-        String version = jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
-                .stream().filter(Objects::nonNull).findFirst().orElse("none");
+        String version = rebuildVersion(jdbc);
         Snapshot current = snapshot;
 
         if (current != null && current.version().equals(version)) return current;
@@ -98,7 +99,9 @@ class SearchCatalogue {
 
         Map<String, String> aisleByType = new HashMap<>();
         Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
-        Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType);
+        Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType,
+                new SearchVariants(jdbc.queryForList(
+                        "select distinct unnest(variants) from prices.search_product order by 1", String.class)));
         snapshot = loaded;
 
         return loaded;

@@ -1,18 +1,22 @@
 package pingai.price;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import pingai.price.PriceDtos.ChainPriceDto;
+import pingai.price.PriceDtos.SearchHitDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Each chain's lowest, highest and average price for a page of search hits, in one query, as PriceService gives one: a
- * code moved to another barcode keeps its prices until the day's import clears them, and current codes name the chain.
+ * A page of products from the search table, with each chain's lowest, highest and average price in one query, as
+ * PriceService gives one: a code moved to another barcode keeps its prices until the day's import clears them, and
+ * current codes name the chain.
  */
-final class SearchChainPrices {
+final class SearchHits {
 
     private static final String CHAINS = """
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id),
@@ -43,9 +47,26 @@ final class SearchChainPrices {
             order by v.key, c.code, v.id
             """;
 
-    private SearchChainPrices() {}
+    private SearchHits() {}
 
-    static Map<String, List<ChainPriceDto>> read(JdbcTemplate jdbc, List<String> keys) {
+    /** The products under these main keys, in their order. */
+    static List<SearchHitDto> read(JdbcTemplate jdbc, List<String> keys) {
+        if (keys.isEmpty()) return List.of();
+
+        Map<String, SearchHitDto> byKey = new HashMap<>();
+        Map<String, List<ChainPriceDto>> chains = chainPrices(jdbc, keys);
+
+        jdbc.query("select key, name, brand, type_id, aisle_id from prices.search_product where key = any(?)", rs -> {
+            String key = rs.getString("key");
+
+            byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),
+                    rs.getString("aisle_id"), chains.getOrDefault(key, List.of())));
+        }, (Object) keys.toArray(String[]::new));
+
+        return keys.stream().map(byKey::get).filter(Objects::nonNull).toList();
+    }
+
+    private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
         ProductLinks.Pairs pairs = ProductLinks.pairs(ProductLinks.resolve(jdbc, keys.toArray(String[]::new)));
         Map<String, List<ChainPriceDto>> chains = new LinkedHashMap<>();
 

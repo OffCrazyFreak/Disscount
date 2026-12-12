@@ -1,23 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { categoryPageUrl, categoryPath } from "@/utils/links/category-links";
-import { appUrl } from "@/lib/env";
+import { aislePath, typePath } from "@/utils/links/category-links";
 
-describe("categoryPath", () => {
+describe("category links", () => {
   it("leaves the page out on page 1", () => {
-    expect(categoryPath("mlijeko")).toBe("/categories/mlijeko");
-    expect(categoryPath("mlijeko", 1)).toBe("/categories/mlijeko");
+    expect(aislePath("pekarski-proizvodi")).toBe(
+      "/categories/pekarski-proizvodi",
+    );
+    expect(typePath("pekarski-proizvodi", "kruh", 1)).toBe(
+      "/categories/pekarski-proizvodi/kruh",
+    );
   });
 
   it("keeps later pages in the query", () => {
-    expect(categoryPath("mlijeko", 3)).toBe("/categories/mlijeko?page=3");
-  });
-});
-
-describe("categoryPageUrl", () => {
-  it("prefixes translated locales and keeps the page", () => {
-    expect(categoryPageUrl("mlijeko", "en", 2)).toBe(
-      `${appUrl()}/en/categories/mlijeko?page=2`,
+    expect(aislePath("pekarski-proizvodi", 3)).toBe(
+      "/categories/pekarski-proizvodi?page=3",
+    );
+    expect(typePath("pekarski-proizvodi", "kruh", 2)).toBe(
+      "/categories/pekarski-proizvodi/kruh?page=2",
     );
   });
 });
