@@ -37,7 +37,7 @@ public class ProductImage {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, length = 14)
+    @Column(nullable = false, length = 50)
     private String ean;
 
     @Convert(converter = ImageSource.Column.class)

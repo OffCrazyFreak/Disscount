@@ -33,7 +33,7 @@ import org.hibernate.annotations.DynamicUpdate;
 public class ProductImageSet {
 
     @Id
-    @Column(length = 14)
+    @Column(length = 50)
     private String ean;
 
     @Column(length = 200)

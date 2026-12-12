@@ -67,7 +67,7 @@ class CatalogCategoryService {
     }
 
     public ProductCategoryDto categoryOf(String requestedEan) {
-        if (!Barcodes.isEanShape(requestedEan)) throw new BadRequestException("error.productImage.invalidEan");
+        if (!Barcodes.isProductKey(requestedEan)) throw new BadRequestException("error.productImage.invalidEan");
 
         String ean = CanonicalBarcode.of(requestedEan);
         return jdbc.query("select department, category from app.product_image_set where ean = ?",

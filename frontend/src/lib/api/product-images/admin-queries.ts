@@ -27,14 +27,18 @@ export async function getPhotoQueue(
 export async function getAdminProductPhotos(
   ean: string,
 ): Promise<AdminProductPhotos> {
-  const response = await apiClient.get<unknown>(`${BASE}/${ean}`);
+  const response = await apiClient.get<unknown>(
+    `${BASE}/${encodeURIComponent(ean)}`,
+  );
   return adminProductPhotosSchema.parse(response.data);
 }
 
 export async function refreshFromOpenFoodFacts(
   ean: string,
 ): Promise<AdminProductPhotos> {
-  const response = await apiClient.post<unknown>(`${BASE}/${ean}/refresh`);
+  const response = await apiClient.post<unknown>(
+    `${BASE}/${encodeURIComponent(ean)}/refresh`,
+  );
   return adminProductPhotosSchema.parse(response.data);
 }
 
@@ -42,9 +46,12 @@ export async function setMainPhoto(
   ean: string,
   imageId: string,
 ): Promise<AdminProductPhotos> {
-  const response = await apiClient.put<unknown>(`${BASE}/${ean}/main`, {
-    imageId,
-  });
+  const response = await apiClient.put<unknown>(
+    `${BASE}/${encodeURIComponent(ean)}/main`,
+    {
+      imageId,
+    },
+  );
   return adminProductPhotosSchema.parse(response.data);
 }
 
@@ -88,7 +95,9 @@ export async function cropPhoto(
 export async function markProductReviewed(
   ean: string,
 ): Promise<AdminProductPhotos> {
-  const response = await apiClient.post<unknown>(`${BASE}/${ean}/reviewed`);
+  const response = await apiClient.post<unknown>(
+    `${BASE}/${encodeURIComponent(ean)}/reviewed`,
+  );
   return adminProductPhotosSchema.parse(response.data);
 }
 
