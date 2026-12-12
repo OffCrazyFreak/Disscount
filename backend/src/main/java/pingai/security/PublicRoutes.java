@@ -59,7 +59,8 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/api/products/*/category"),
             new Route(HttpMethod.GET, "/v1/offers"),
             new Route(HttpMethod.GET, "/v1/products/*"),
-            new Route(HttpMethod.GET, "/v1/price-history"));
+            new Route(HttpMethod.GET, "/v1/price-history"),
+            new Route(HttpMethod.GET, "/v1/search"));
 
     /** A list is shared at its own URL, so these take an optional token and ShoppingListService decides access. */
     static final List<Route> SHARED_LIST = List.of(

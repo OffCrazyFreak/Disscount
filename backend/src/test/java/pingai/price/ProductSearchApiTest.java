@@ -1,0 +1,128 @@
+package pingai.price;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+import pingai.support.ApiContract;
+import pingai.support.FullStackTest;
+import pingai.support.MigratedPostgres;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// The worker writes the search table after an import; here the rows go in as the worker would leave them.
+@MigratedPostgres
+class ProductSearchApiTest extends FullStackTest {
+
+    @BeforeEach
+    void buildTheSearchTable() throws SQLException {
+        runAsWorker("""
+                insert into prices.chain (id, code, first_seen) overriding system value values
+                    (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
+                insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
+                    (901, '2026-12-07', now(), 3, 1), (902, '2026-12-07', now(), 1, 1);
+                insert into prices.archive_version (data_date, updated, size, etag, imported_at, chains) values
+                    ('2026-12-07', '2026-12-07T14:07:32Z', 1, null, now(), '[]');
+                insert into prices.store (id, chain_id, code, first_seen) overriding system value values
+                    (911, 901, 'K1', '2026-01-01'), (912, 902, 'S1', '2026-01-01');
+                insert into prices.product (id, key) overriding system value values
+                    (921, '3850000000001'), (922, '3850000000002'), (923, '3850000000003');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
+                overriding system value values
+                    (931, 901, '1', 921, '3850000000001', 'MLIJEKO TRAJNO 2,8% 1L', '2026-01-01'),
+                    (932, 902, '2', 921, '3850000000001', 'Mlijeko trajno 1 l', '2026-01-01'),
+                    (933, 901, '3', 922, '3850000000002', 'VRČ ZA MLIJEKO STAKLENI', '2026-01-01'),
+                    (934, 901, '4', 923, '3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', '2026-01-01');
+                insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+                values (931, 911, 129, null, true, '2026-12-07'), (932, 912, 135, null, true, '2026-12-07'),
+                       (933, 911, 899, null, true, '2026-12-07'), (934, 911, 99, null, true, '2026-12-07');
+                insert into catalogue.aisle (id, position, name_hr, name_en, taxonomy_version) values
+                    ('dairy', 0, 'Mliječni proizvodi', 'Dairy', '2'), ('kitchen', 1, 'Kuhinja', 'Kitchen', '2');
+                insert into catalogue.product_type (id, aisle_id, position, name_hr, name_en, terms_hr, taxonomy_version) values
+                    ('milk', 'dairy', 0, 'Mlijeko', 'Milk', '{mlijeko}', '2'),
+                    ('flavoured-milk', 'dairy', 1, 'Mliječni napitci', 'Flavoured milk', '{}', '2'),
+                    ('jugs', 'kitchen', 0, 'Vrčevi', 'Jugs', '{vrc}', '2');
+                insert into prices.search_product
+                    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
+                    ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', '{901,902}', 2, 129,
+                     'mlijeko trajno 2,8% 1l', to_tsvector('simple', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
+                    ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', '{901}', 1, 899,
+                     'vrc za mlijeko stakleni', to_tsvector('simple', 'vrc za mlijeko stakleni vrcevi')),
+                    ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', '{901}', 1, 99,
+                     'cokoladno mlijeko 0,5l', to_tsvector('simple', 'cokoladno mlijeko 0 5l mlijecni napitci'));
+                insert into prices.search_word (word, products) values
+                    ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
+                """);
+    }
+
+    @AfterEach
+    void removeTheImport() throws SQLException {
+        runAsWorker("""
+                delete from prices.search_product; delete from prices.search_word; delete from catalogue.product_type;
+                delete from catalogue.aisle; delete from prices.current_price; delete from prices.chain_product;
+                delete from prices.product; delete from prices.store; delete from prices.chain_day;
+                delete from prices.archive_version; delete from prices.chain;
+                """);
+    }
+
+    private List<String> keys(JsonNode result) {
+        List<String> keys = new ArrayList<>();
+
+        for (JsonNode hit : result.path("items")) keys.add(hit.path("key").asString());
+
+        return keys;
+    }
+
+    @Test
+    void putsTheProductTypeTheQueryNamesBeforeAnAccessoryWithTheSameWord() throws Exception {
+        JsonNode result = body(mvc.perform(get("/v1/search").param("q", "MLIJEKO")).andExpect(status().isOk()));
+        ApiContract.assertMatches("SearchResultDto", result);
+
+        // All three start with or contain the word; milk is the type "mlijeko" names, then the most chains.
+        assertThat(keys(result)).containsExactly("3850000000001", "3850000000003", "3850000000002");
+        assertThat(result.path("total").asLong()).isEqualTo(3);
+        assertThat(result.path("items").get(0).path("typeId").asString()).isEqualTo("milk");
+        assertThat(result.path("items").get(0).path("chains")).hasSize(2);
+        assertThat(result.path("aisles").get(0).path("id").asString()).isEqualTo("dairy");
+        assertThat(result.path("aisles").get(0).path("count").asLong()).isEqualTo(2);
+    }
+
+    @Test
+    void fixesATypoAndSortsByPriceInsideTheTiers() throws Exception {
+        JsonNode cheapest = body(mvc.perform(get("/v1/search").param("q", "mlieko").param("sort", "price_asc"))
+                .andExpect(status().isOk()));
+
+        assertThat(keys(cheapest)).containsExactly("3850000000001", "3850000000003", "3850000000002");
+
+        JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "vrč za mlijeko stakleni")).andExpect(status().isOk()));
+        assertThat(keys(exact)).first().isEqualTo("3850000000002");
+    }
+
+    @Test
+    void findsABarcodeAndKeepsToTheAskedChains() throws Exception {
+        JsonNode barcode = body(mvc.perform(get("/v1/search").param("q", "0003850000000003")).andExpect(status().isOk()));
+        assertThat(keys(barcode)).containsExactly("3850000000003");
+
+        JsonNode spar = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("chains", "SPAR"))
+                .andExpect(status().isOk()));
+        assertThat(keys(spar)).containsExactly("3850000000001");
+
+        JsonNode none = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("chains", "nobody"))
+                .andExpect(status().isOk()));
+        assertThat(keys(none)).isEmpty();
+    }
+
+    @Test
+    void refusesAnEmptyQueryAnUnknownSortAndATooLargePage() throws Exception {
+        mvc.perform(get("/v1/search").param("q", " ")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "random")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/search").param("q", "mlijeko").param("size", "101")).andExpect(status().isBadRequest());
+    }
+}

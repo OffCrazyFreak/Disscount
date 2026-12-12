@@ -1,0 +1,98 @@
+package pingai.price;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+/**
+ * What a search reads besides the products, cached per imported archive version, since the worker rebuilds both after
+ * an import: the catalogue's words for the typo fix, and the words that name each product type.
+ */
+@Component
+class SearchCatalogue {
+
+    /** The words and type names of one archive version. */
+    record Snapshot(String version, SearchVocabulary vocabulary, Map<String, Set<String>> typesByWord,
+                    Map<String, String> aisleByType) {
+
+        /** Types a query names: by its whole text, as "kisela voda", or by one of its words. */
+        Set<String> typesFor(List<String> words, String folded) {
+            Set<String> types = new HashSet<>(typesByWord.getOrDefault(folded, Set.of()));
+
+            if (types.isEmpty()) {
+                for (String word : words) types.addAll(typesByWord.getOrDefault(word, Set.of()));
+            }
+
+            return types;
+        }
+
+        Set<String> aislesOf(Set<String> types) {
+            Set<String> aisles = new HashSet<>();
+
+            for (String type : types) {
+                if (aisleByType.containsKey(type)) aisles.add(aisleByType.get(type));
+            }
+
+            return aisles;
+        }
+    }
+
+    private final JdbcTemplate jdbc;
+    private final SearchSynonyms synonyms = SearchSynonyms.load();
+    private volatile Snapshot snapshot;
+
+    SearchCatalogue(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    SearchSynonyms synonyms() {
+        return synonyms;
+    }
+
+    Snapshot at(String version) {
+        Snapshot current = snapshot;
+
+        if (current != null && current.version().equals(version)) return current;
+
+        Map<String, String> aisleByType = new HashMap<>();
+        Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
+        Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType);
+        snapshot = loaded;
+
+        return loaded;
+    }
+
+    private Map<String, Integer> words() {
+        Map<String, Integer> words = new HashMap<>();
+
+        jdbc.query("select word, products from prices.search_word",
+                rs -> { words.put(rs.getString("word"), rs.getInt("products")); });
+
+        return words;
+    }
+
+    // Each type's name and its own terms, folded; a term of one word or the whole name of several.
+    private Map<String, Set<String>> typesByWord(Map<String, String> aisleByType) {
+        Map<String, Set<String>> types = new HashMap<>();
+
+        jdbc.query("select id, aisle_id, name_hr, terms_hr from catalogue.product_type", rs -> {
+            String id = rs.getString("id");
+            aisleByType.put(id, rs.getString("aisle_id"));
+            List<String> names = new ArrayList<>(List.of((String[]) rs.getArray("terms_hr").getArray()));
+            names.add(rs.getString("name_hr"));
+
+            for (String name : names) {
+                types.computeIfAbsent(String.join(" ", SearchFolding.words(SearchFolding.fold(name))),
+                        word -> new HashSet<>()).add(id);
+            }
+        });
+
+        return types;
+    }
+}

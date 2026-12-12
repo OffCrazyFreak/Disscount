@@ -1,0 +1,51 @@
+package pingai.price;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class SearchQueryTest {
+
+    private static final SearchVocabulary VOCABULARY = new SearchVocabulary(Map.of(
+            "mlijeko", 1500, "mlijko", 1, "cokolada", 2500, "coca", 900, "cola", 1000, "deo", 300, "dezodorans", 2000));
+
+    private static SearchQuery parse(String text) {
+        return SearchQuery.parse(text, VOCABULARY, SearchSynonyms.load());
+    }
+
+    @Test
+    void foldsDiacriticsAndCaseAsTheWorkerDoes() {
+        assertThat(parse("  ČOKOLADA  ").folded()).isEqualTo("cokolada");
+        assertThat(SearchFolding.fold("Đumbir ŠŽĆ")).isEqualTo("dumbir szc");
+    }
+
+    @Test
+    void mapsATypoAndARareSpellingToTheCommonWordWithItsFirstLetter() {
+        assertThat(parse("mlieko").words()).containsExactly("mlijeko");
+        assertThat(parse("mlijko").words()).containsExactly("mlijeko");
+        assertThat(parse("cokolda").words()).containsExactly("cokolada");
+        assertThat(parse("xlijeko").words()).containsExactly("xlijeko");
+    }
+
+    @Test
+    void leavesAWordStillBeingTypedForItsPrefixMatch() {
+        assertThat(parse("mlije").words()).containsExactly("mlije");
+        assertThat(parse("mlije").allWords()).isEqualTo("(mlije:*)");
+    }
+
+    @Test
+    void replacesAPhraseAndAddsAWordsSynonyms() {
+        assertThat(parse("Koka kola").folded()).isEqualTo("coca cola");
+        assertThat(parse("dezodorans").allWords()).isEqualTo("(dezodorans:* | deo:*)");
+        assertThat(parse("dezodorans muski").anyWord()).isEqualTo("(dezodorans | deo) | (muski:*)");
+    }
+
+    @Test
+    void readsABarcodeAsAProductKey() {
+        assertThat(parse("003850000000001").key()).isEqualTo("3850000000001");
+        assertThat(parse("konzum:123").key()).isEqualTo("konzum:123");
+        assertThat(parse("kruh").key()).isNull();
+    }
+}

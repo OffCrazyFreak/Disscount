@@ -133,6 +133,10 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
+  // Product search: the frontend reads it once the search page moves off cijene.dev (price platform plan, step 5 E).
+  "SearchFacetDto",
+  "SearchHitDto",
+  "SearchResultDto",
   "SetMainRequest",
   "UpdateAccountTypeRequest",
 ];
@@ -185,8 +189,14 @@ const MIRRORED_ENUMS: Record<string, string[]> = {
   WatchType: enumValues(watchlistItemDtoSchema.shape.watchType),
 };
 
-// Hidden photo reasons and admin audit actions never reach a response; a file's visibility only sets disk permissions.
-const BACKEND_ONLY_ENUMS = ["AdminAction", "HiddenReason", "Visibility"];
+// Hidden photo reasons and admin audit actions never reach a response; a file's visibility only sets disk permissions;
+// a search sort travels as a lowercase query parameter.
+const BACKEND_ONLY_ENUMS = [
+  "AdminAction",
+  "HiddenReason",
+  "SearchSort",
+  "Visibility",
+];
 
 function enumValues(schema: z.ZodType): string[] {
   const described = describeZodSchema(schema);

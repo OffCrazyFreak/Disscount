@@ -1,6 +1,7 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
   importedVersions,
@@ -134,6 +135,15 @@ async function importAll(
   return { imported, failures };
 }
 
+// A new environment, or one just given the search table, gets it without waiting for the next archive.
+async function searchIsEmpty(pool: IRunDependencies["pool"]): Promise<boolean> {
+  const result = await pool.query(
+    "SELECT 1 FROM prices.search_product LIMIT 1",
+  );
+
+  return result.rowCount === 0;
+}
+
 async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
@@ -144,10 +154,19 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   if (pending.length === 0) {
     log.info("no new archive version", { today });
+
+    if (await searchIsEmpty(deps.pool)) {
+      await refreshSearch(deps.pool);
+    }
+
     return "idle";
   }
 
   const { imported, failures } = await importAll(pending, history, deps);
+
+  if (imported.length > 0) {
+    await refreshSearch(deps.pool);
+  }
 
   await deps.pool.query(
     "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",
