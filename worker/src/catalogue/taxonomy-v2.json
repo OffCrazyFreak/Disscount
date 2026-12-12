@@ -2363,12 +2363,7 @@
           "en": "Cotton wool, pads and buds",
           "coicop": "13.1.2.0",
           "off": null,
-          "termsHr": [
-            "vata",
-            "štapići za uši",
-            "vlažne maramice",
-            "jastučići za šminku"
-          ]
+          "termsHr": ["vata", "štapići za uši", "jastučići za šminku"]
         },
         {
           "id": "hair-removal",
