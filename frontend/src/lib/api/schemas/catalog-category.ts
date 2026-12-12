@@ -1,3 +1,4 @@
+// The old photo catalogue's category shapes, mirrored only for the contract test until its endpoints go.
 import { z } from "zod";
 
 import { pageSchema } from "@/lib/api/schemas/page";
@@ -32,7 +33,3 @@ export const productCategorySchema = z.object({
   department: z.string().nullable(),
   category: z.string().nullable(),
 });
-
-export type CatalogCategories = z.infer<typeof catalogCategoriesSchema>;
-export type CategoryProduct = z.infer<typeof categoryProductSchema>;
-export type CategoryProductsPage = z.infer<typeof categoryProductsPageSchema>;
