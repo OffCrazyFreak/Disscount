@@ -108,6 +108,12 @@ describe("aisle and type pages", () => {
     expect(metadata.robots).toMatchObject({ index: false });
   });
 
+  it("indexes an aisle whose listing has products while the tree's count still says none", async () => {
+    const metadata = await generateMetadata(props("smrznuto"), parent);
+
+    expect(metadata.robots).toBeUndefined();
+  });
+
   it("moves an English id to the Croatian slug for good, keeping the page", async () => {
     await expect(AislePage(props("bakery", "2"))).rejects.toThrow(
       "NEXT_REDIRECT /categories/pekarski-proizvodi?page=2",

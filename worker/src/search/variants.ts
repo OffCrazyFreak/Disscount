@@ -1,5 +1,6 @@
 // Special variants listed below plain products unless a search asks for them (owner, 2026-12-12): one folded word start
 // each, matched at a word start of the folded name; the backend reads the ones a product holds from the search table.
+// A change applies at the next search rebuild; set prices.search_state.rebuilt_at to -infinity to force one sooner.
 const SPECIAL_VARIANTS = [
   "bez glu",
   "gluten",

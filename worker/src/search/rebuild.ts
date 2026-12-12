@@ -3,7 +3,7 @@ import type pg from "pg";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
-import { rankCategories } from "./ranks.js";
+import { RANKS, typeNamePatterns } from "./ranks.js";
 import { variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
@@ -40,21 +40,28 @@ const REBUILD = `
   stores AS (
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
-    GROUP BY key)
-  INSERT INTO prices.search_product
-    (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document)
-  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id,
-         t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real),
-         ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m),
-         p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME},
+    GROUP BY key),
+  built AS (
+    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id,
+         t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
+         ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
+         p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
          -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
          -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
          to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
-           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
-  FROM products p
-  JOIN stores s ON s.key = p.key
-  LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
-  LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
+           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')) AS document
+    FROM products p
+    JOIN stores s ON s.key = p.key
+    LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
+    LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
+  ${RANKS}
+  INSERT INTO prices.search_product
+    (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
+     type_rank, aisle_rank)
+  SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
+         b.folded_name, b.document, r.type_rank, r.aisle_rank
+  FROM built b
+  LEFT JOIN aisled r ON r.key = b.key`;
 
 // Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
 // typo fix never maps a query word onto a size or a code.
@@ -77,8 +84,12 @@ async function rebuildSearch(
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
 
-    const products = await client.query(REBUILD, [TAXONOMY.version]);
-    await rankCategories(client);
+    const { types, patterns } = typeNamePatterns();
+    const products = await client.query(REBUILD, [
+      TAXONOMY.version,
+      types,
+      patterns,
+    ]);
     const words = await client.query(WORDS);
 
     // The backend reloads its words and type names when this changes.

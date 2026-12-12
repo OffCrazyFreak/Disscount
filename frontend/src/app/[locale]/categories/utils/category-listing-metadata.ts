@@ -15,13 +15,14 @@ import { withSharePreview } from "@/utils/seo/share-metadata";
 
 /** The title, description and canonical of an aisle's or type's page. */
 export async function categoryListingMetadata(
-  { aisle, type, page, pathAt }: ICategoryListingPage,
+  { aisle, type, page, pathAt, listing }: ICategoryListingPage,
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const locale = await getLocale();
   const t = await getTranslations("categories");
   const name = type ? typeName(t, type, locale) : aisleName(t, aisle, locale);
-  const category = type ?? aisle;
+  // The listing's own total, since the tree's counts can lag it for minutes after an import.
+  const products = listing.total;
 
   return withSharePreview(
     {
@@ -31,11 +32,11 @@ export async function categoryListingMetadata(
           : t("meta.categoryTitle", { name }),
       description: t("meta.categoryDescription", {
         name,
-        count: category.products,
+        count: products,
       }),
       // No hreflang: only the Croatian hub can be indexed, and Google ignores a set whose other members are noindex.
       alternates: { canonical: localizedUrl(pathAt(page), locale) },
-      ...hubRobots(isHubIndexable(locale, category)),
+      ...hubRobots(isHubIndexable(locale, { products })),
     },
     parent,
   );
