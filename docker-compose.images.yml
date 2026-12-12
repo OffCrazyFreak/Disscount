@@ -26,8 +26,12 @@ services:
     tmpfs:
       - /tmp:size=16m
       - /run/postgresql:uid=70,gid=70,size=1m
-    # Postgres 17 with the Croatian search dictionary (db/Dockerfile); a cached build gives the same image, so no restart.
-    build: ./db
+    # Postgres 17 with the Croatian search dictionary (db/Dockerfile), built to the same image every time (fixed times, no build record), so no restart.
+    build:
+      context: ./db
+      args:
+        SOURCE_DATE_EPOCH: "0"
+      provenance: false
     image: pingai-db:17-hr
     pull_policy: build
     restart: unless-stopped
