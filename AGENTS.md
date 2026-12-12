@@ -83,7 +83,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 ## Board
 
 - When you finish work, address the related issues (by commenting or closing...), then set its card on project board 8 (owner `OffCrazyFreak`), because closing moves it to Done: merged user-facing work back to For review with screenshots (`ui-handover` skill), invisible work stays in Done.
-- Put owner-only steps (logins, payments, phone) as a draft at the top of board 8's In progress column, with exact links and numbered steps.
+- Ask for owner-only steps (logins, payments, phone) in a question card first; when I can't do one right away, put it as a draft at the top of board 8's In progress column, with exact links and numbered steps.
 
 ## Releases
 
@@ -93,7 +93,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Replies
 
-- Write the finished reply (what changed and why, what is left, what waits on me - I am still learning, so the explanation and understanding is the point.)
+- Write the finished reply (what changed and why, what is left - I am still learning, so the explanation and understanding is the point.)
 - Before a question card, send that reply through your message tool (`send_to_user` in T3), or earlier text may be hidden.
 - Reply in plain words, in at most 25 lines unless I ask for the full version. Say what each technical term, nickname or issue number means where you first use it; on a card, say how it works today and what changes for a user.
 - Answer a question in a few sentences, never a bare verdict.
