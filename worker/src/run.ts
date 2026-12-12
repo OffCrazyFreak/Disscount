@@ -1,5 +1,6 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { syncTaxonomy } from "./catalogue/taxonomy.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
   importedVersions,
@@ -178,6 +179,14 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   }
 
   try {
+    const client = await deps.pool.connect();
+
+    try {
+      await syncTaxonomy(client);
+    } finally {
+      client.release();
+    }
+
     return await importPending(deps);
   } finally {
     await lock.release();

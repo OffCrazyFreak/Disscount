@@ -1,0 +1,35 @@
+import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { loadLabels } from "./catalogue/labels.js";
+import { createPool } from "./db/pool.js";
+import { log } from "./log.js";
+
+// Loads a labelling run's export of product type labels: docs/PRICE-WORKER.md, "Product types and labels".
+async function main() {
+  const path = process.argv[2];
+
+  if (!path) {
+    throw new Error("usage: node dist/load-labels.js <labels.jsonl>");
+  }
+
+  const pool = createPool();
+
+  try {
+    const client = await pool.connect();
+
+    try {
+      await syncTaxonomy(client);
+      log.info("labels loaded", { ...(await loadLabels(client, path)) });
+    } finally {
+      client.release();
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
+try {
+  await main();
+} catch (error) {
+  log.error("labels load failed", { error: String(error) });
+  process.exitCode = 1;
+}
