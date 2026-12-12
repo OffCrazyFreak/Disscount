@@ -105,7 +105,7 @@ describe("product types and labels", { timeout: 120_000 }, () => {
     expect(gone.rowCount).toBe(0);
   });
 
-  it("keeps a reviewed label over a model's and a pair over one model, moves an in-store number to its chain key and skips unknown types", async () => {
+  it("keeps a reviewed label over a model's, a pair over one model and any checked label over a local guess, moves an in-store number to its chain key and skips unknown types", async () => {
     await withClient((client) => syncTaxonomy(client));
     await pool.query(`
       INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (1, 'konzum', '2026-01-01');
@@ -135,12 +135,33 @@ describe("product types and labels", { timeout: 120_000 }, () => {
     ]);
 
     await load([label("3850000000009", "apples", "pair")]);
+    await load([
+      label("3850000000009", "pears", "local"),
+      label("3850000000001", "pears", "local"),
+      label("3850000000005", "pears", "local"),
+    ]);
+
+    expect(await labels()).toEqual([
+      "3850000000001 apples haiku",
+      "3850000000005 pears local",
+      "3850000000009 apples pair",
+      "konzum:77 bread haiku",
+    ]);
     await load([label("3850000000009", "pears", "haiku")]);
+    await load([
+      label("3850000000006", "pears", "local"),
+      label("3850000000006", "apples", "haiku"),
+      label("3850000000007", "pears", "local"),
+    ]);
+    await load([label("3850000000007", "apples", "decision1")]);
     await load([label("3850000000001", "pears", "owner")]);
     await load([label("3850000000001", "apples", "haiku")]);
 
     expect(await labels()).toEqual([
       "3850000000001 pears owner",
+      "3850000000005 pears local",
+      "3850000000006 apples haiku",
+      "3850000000007 apples decision1",
       "3850000000009 apples pair",
       "konzum:77 bread haiku",
     ]);

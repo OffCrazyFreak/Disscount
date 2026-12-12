@@ -23,8 +23,9 @@ const BATCH = 10_000;
 
 // A reviewed label beats a model's, whatever the order the runs are loaded in.
 // Decision 1 and our model agreeing were right on 99.2% of checked products, so a pair outranks a single model (owner, 2026-12-12).
+// Our model's unchecked first guess only fills a gap until a checked label arrives (#844, 2026-12-12).
 const RANK =
-  "CASE %s WHEN 'owner' THEN 4 WHEN 'builder' THEN 3 WHEN 'pair' THEN 2 ELSE 1 END";
+  "CASE %s WHEN 'owner' THEN 4 WHEN 'builder' THEN 3 WHEN 'pair' THEN 2 WHEN 'local' THEN 0 ELSE 1 END";
 
 interface ILoaded {
   read: number;
