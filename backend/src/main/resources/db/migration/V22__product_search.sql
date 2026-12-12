@@ -10,7 +10,7 @@ CREATE TABLE prices.search_product (
     chain_ids smallint[] NOT NULL,
     stores integer NOT NULL,
     min_cents integer NOT NULL,
-    -- The display name lower case and without diacritics, for the exact-name tier.
+    -- The display name in lower case without diacritics, its words one space apart, for the exact-name tier.
     folded_name text NOT NULL,
     -- Every chain name, brand and the type's names, folded the same way, as simple lexemes.
     document tsvector NOT NULL
@@ -18,6 +18,13 @@ CREATE TABLE prices.search_product (
 
 CREATE INDEX ix_search_product_document ON prices.search_product USING gin (document);
 CREATE INDEX ix_search_product_folded_name ON prices.search_product (folded_name text_pattern_ops);
+
+-- When the worker last rebuilt the two tables, so the backend knows to reload its copy of the words and type names.
+CREATE TABLE prices.search_state (
+    rebuilt_at timestamptz NOT NULL
+);
+
+INSERT INTO prices.search_state VALUES ('-infinity');
 
 -- The catalogue's own words and how many products use each, for the query's typo fix.
 CREATE TABLE prices.search_word (

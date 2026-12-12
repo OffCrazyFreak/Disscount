@@ -189,8 +189,7 @@ const MIRRORED_ENUMS: Record<string, string[]> = {
   WatchType: enumValues(watchlistItemDtoSchema.shape.watchType),
 };
 
-// Hidden photo reasons and admin audit actions never reach a response; a file's visibility only sets disk permissions;
-// a search sort travels as a lowercase query parameter.
+// Never in a response: hidden photo reasons, audit actions, file visibility and the lowercase search sort parameter.
 const BACKEND_ONLY_ENUMS = [
   "AdminAction",
   "HiddenReason",

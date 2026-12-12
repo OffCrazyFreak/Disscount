@@ -8,7 +8,7 @@ import java.util.Locale;
 final class SearchFolding {
 
     private static final String FROM = "čćđšžäöüßéèêëáàâíìîóòôúùûñ";
-    private static final String TO = "ccdszaousseeeeaaaiiiooouuun";
+    private static final String TO = "ccdszaouseeeeaaaiiiooouuun";
 
     private SearchFolding() {}
 

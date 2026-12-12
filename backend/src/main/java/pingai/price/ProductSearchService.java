@@ -65,7 +65,7 @@ class ProductSearchService {
 
     public SearchResultDto search(String text, Collection<String> chains, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
-        SearchCatalogue.Snapshot snapshot = catalogue.at(meta.version());
+        SearchCatalogue.Snapshot snapshot = catalogue.current();
         SearchQuery query = SearchQuery.parse(text, snapshot.vocabulary(), catalogue.synonyms());
 
         if (query.isEmpty()) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
@@ -73,33 +73,70 @@ class ProductSearchService {
         Short[] chainIds = chainIds(chains);
 
         if (!chains.isEmpty() && chainIds.length == 0) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
-        Object[] match = matchArguments(query, chainIds);
+
+        Object[] match = matchArguments(query, mainKey(query.key()), chainIds);
         Set<String> wanted = snapshot.typesFor(query.words(), query.folded());
 
         if (wanted.isEmpty()) wanted = votedType(match);
 
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
-        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko".
-        String order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, "
-                + ORDER.get(sort) + ", key";
+        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
+        // over the products with every word, then over the rest.
         List<Object> arguments = new ArrayList<>(List.of(match));
+        String order = "tier = 3, folded_name, key";
 
-        arguments.add(wanted.toArray(String[]::new));
-        arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
+        if (sort != SearchSort.NAME) {
+            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, "
+                    + ORDER.get(sort) + ", key";
+            arguments.add(wanted.toArray(String[]::new));
+            arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
+        }
 
         arguments.add(size);
         arguments.add((long) page * size);
 
         List<String> keys = jdbc.queryForList(MATCHES + "select key from hits order by " + order + " limit ? offset ?",
                 String.class, arguments.toArray());
-        Long total = jdbc.queryForObject(MATCHES + "select count(*) from hits", Long.class, match);
+        Facets facets = facets(match);
 
-        return new SearchResultDto(hits(keys), total == null ? 0 : total, facet("aisle_id", match),
-                facet("type_id", match), meta);
+        return new SearchResultDto(hits(keys), facets.total, facets.aisles, facets.types, meta);
     }
 
-    private Object[] matchArguments(SearchQuery query, Short[] chainIds) {
-        String key = query.key() == null ? "" : query.key();
+    private record Facets(long total, List<SearchFacetDto> aisles, List<SearchFacetDto> types) {}
+
+    // The count and both facets in one pass over the matches.
+    private Facets facets(Object[] match) {
+        long[] total = {0};
+        List<SearchFacetDto> aisles = new ArrayList<>();
+        List<SearchFacetDto> types = new ArrayList<>();
+
+        jdbc.query(MATCHES + """
+                select grouping(aisle_id) as no_aisle, grouping(type_id) as no_type, aisle_id, type_id, count(*) as n
+                from hits group by grouping sets ((aisle_id), (type_id), ()) order by n desc, aisle_id, type_id
+                """, rs -> {
+            boolean byAisle = rs.getInt("no_aisle") == 0;
+            boolean byType = rs.getInt("no_type") == 0;
+            long count = rs.getLong("n");
+
+            String aisle = rs.getString("aisle_id");
+            String type = rs.getString("type_id");
+
+            if (byAisle && aisle != null) aisles.add(new SearchFacetDto(aisle, count));
+            if (byType && type != null) types.add(new SearchFacetDto(type, count));
+            if (!byAisle && !byType) total[0] = count;
+        }, match);
+
+        return new Facets(total[0], aisles, types);
+    }
+
+    // A barcode linked under another product finds that product.
+    private String mainKey(String key) {
+        if (key == null) return "";
+
+        return ProductLinks.resolve(jdbc, new String[] {key}).get(key).canonicalKey();
+    }
+
+    private Object[] matchArguments(SearchQuery query, String key, Short[] chainIds) {
         String like = query.folded().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %";
         String all = query.words().isEmpty() ? "" : query.allWords();
         String any = query.words().isEmpty() ? "" : query.anyWord();
@@ -120,12 +157,6 @@ class ProductSearchService {
         return votes.entrySet().stream()
                 .filter(vote -> types.size() >= VOTE_MIN && vote.getValue() >= VOTE_SHARE * types.size())
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
-    }
-
-    private List<SearchFacetDto> facet(String column, Object[] match) {
-        return jdbc.query(MATCHES + """
-                select %1$s as id, count(*) as n from hits where %1$s is not null group by %1$s order by n desc, id
-                """.formatted(column), (rs, row) -> new SearchFacetDto(rs.getString("id"), rs.getLong("n")), match);
     }
 
     private List<SearchHitDto> hits(List<String> keys) {

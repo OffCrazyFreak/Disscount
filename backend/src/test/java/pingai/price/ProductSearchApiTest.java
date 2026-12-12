@@ -52,7 +52,7 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_product
                     (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
                     ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', '{901,902}', 2, 129,
-                     'mlijeko trajno 2,8% 1l', to_tsvector('simple', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
+                     'mlijeko trajno 2 8 1l', to_tsvector('simple', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
                     ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', '{901}', 1, 899,
                      'vrc za mlijeko stakleni', to_tsvector('simple', 'vrc za mlijeko stakleni vrcevi')),
                     ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', '{901}', 1, 99,
@@ -65,7 +65,7 @@ class ProductSearchApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from prices.search_product; delete from prices.search_word; delete from catalogue.product_type;
+                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_word; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
@@ -117,6 +117,27 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode none = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("chains", "nobody"))
                 .andExpect(status().isOk()));
         assertThat(keys(none)).isEmpty();
+    }
+
+    @Test
+    void findsTheExactNameDespiteItsPunctuationAndSortsByName() throws Exception {
+        JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "Mlijeko trajno 2,8% 1L")).andExpect(status().isOk()));
+        assertThat(keys(exact)).first().isEqualTo("3850000000001");
+
+        JsonNode byName = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "name"))
+                .andExpect(status().isOk()));
+        assertThat(keys(byName)).containsExactly("3850000000003", "3850000000001", "3850000000002");
+    }
+
+    @Test
+    void findsALinkedBarcodeUnderItsMainProduct() throws Exception {
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000009', '3850000000001', 'owner', '2026-12-12')
+                """);
+
+        JsonNode linked = body(mvc.perform(get("/v1/search").param("q", "3850000000009")).andExpect(status().isOk()));
+        assertThat(keys(linked)).containsExactly("3850000000001");
     }
 
     @Test

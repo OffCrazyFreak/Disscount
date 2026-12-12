@@ -10,6 +10,8 @@ import pingai.shared.CanonicalBarcode;
 record SearchQuery(String key, String folded, List<String> words, String allWords, String anyWord) {
 
     // A barcode, or a chain code key such as konzum:123, is looked up as a product key first.
+    private static final int MIN_LETTERS = 2;
+
     private static final Pattern KEY = Pattern.compile("^(\\d{8,50}|[a-z0-9_-]+:\\S{1,64})$");
 
     static SearchQuery parse(String text, SearchVocabulary vocabulary, SearchSynonyms synonyms) {
@@ -27,8 +29,9 @@ record SearchQuery(String key, String folded, List<String> words, String allWord
                 tsQuery(words, synonyms, " | "));
     }
 
+    // A single letter would match most of the catalogue by prefix.
     boolean isEmpty() {
-        return words.isEmpty() && key == null;
+        return key == null && String.join("", words).length() < MIN_LETTERS;
     }
 
     // The last word matches as a prefix, as the user may still be typing it. Words hold only a to z and 0 to 9.

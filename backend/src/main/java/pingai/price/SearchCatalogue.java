@@ -11,8 +11,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * What a search reads besides the products, cached per imported archive version, since the worker rebuilds both after
- * an import: the catalogue's words for the typo fix, and the words that name each product type.
+ * What a search reads besides the products, cached until the worker's next rebuild of the search table
+ * (prices.search_state): the catalogue's words for the typo fix, and the words that name each product type.
  */
 @Component
 class SearchCatalogue {
@@ -55,7 +55,17 @@ class SearchCatalogue {
         return synonyms;
     }
 
-    Snapshot at(String version) {
+    Snapshot current() {
+        String version = jdbc.queryForObject("select rebuilt_at::text from prices.search_state", String.class);
+        Snapshot current = snapshot;
+
+        if (current != null && current.version().equals(version)) return current;
+
+        return load(version);
+    }
+
+    // One request loads a new rebuild's words while the others wait, instead of each loading them.
+    private synchronized Snapshot load(String version) {
         Snapshot current = snapshot;
 
         if (current != null && current.version().equals(version)) return current;

@@ -35,8 +35,12 @@ final class SearchSynonyms {
         String from = String.join(" ", SearchFolding.words(SearchFolding.fold(parts[0])));
         List<String> to = List.of(parts[1].split("\\|"));
 
-        if (from.contains(" ")) phrases.put(from, to.getFirst());
-        else words.put(from, to);
+        List<String> folded = to.stream().map(word -> String.join(" ", SearchFolding.words(SearchFolding.fold(word))))
+                .toList();
+
+        // A word that stands for several words is a phrase rule, since a full-text alternative is one word.
+        if (from.contains(" ") || folded.getFirst().contains(" ")) phrases.put(from, folded.getFirst());
+        else words.put(from, folded);
     }
 
     /** The folded query with each known phrase replaced. */

@@ -1,5 +1,6 @@
 package pingai.price;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,30 @@ class SearchQueryTest {
     void foldsDiacriticsAndCaseAsTheWorkerDoes() {
         assertThat(parse("  ČOKOLADA  ").folded()).isEqualTo("cokolada");
         assertThat(SearchFolding.fold("Đumbir ŠŽĆ")).isEqualTo("dumbir szc");
+    }
+
+    @Test
+    void foldsEveryListedLetterToOneLetter() {
+        assertThat(SearchFolding.fold("ČĆĐŠŽÄÖÜßÉÈÊËÁÀÂÍÌÎÓÒÔÚÙÛÑ")).isEqualTo("ccdszaouseeeeaaaiiiooouuun");
+        assertThat(SearchFolding.fold("Nescafé")).isEqualTo("nescafe");
+    }
+
+    @Test
+    void parsesEverySynonymIntoValidFullTextWords() {
+        for (String query : List.of("kokakola", "koka kola", "dezodorans", "kondicioner")) {
+            SearchQuery parsed = parse(query);
+
+            assertThat(parsed.allWords()).matches("[a-z0-9:*()| &]+");
+        }
+
+        assertThat(parse("kokakola").folded()).isEqualTo("coca cola");
+    }
+
+    @Test
+    void readsOneLetterAsNothingToSearch() {
+        assertThat(parse("a").isEmpty()).isTrue();
+        assertThat(parse("%%").isEmpty()).isTrue();
+        assertThat(parse("ab").isEmpty()).isFalse();
     }
 
     @Test

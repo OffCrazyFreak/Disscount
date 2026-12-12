@@ -5,7 +5,7 @@ import { log } from "../log.js";
 
 // Lower case without diacritics, as the backend folds a query (pingai.price.SearchFolding).
 function foldSql(column: string): string {
-  return `translate(lower(${column}), 'čćđšžäöüßéèêëáàâíìîóòôúùûñ', 'ccdszaousseeeeaaaiiiooouuun')`;
+  return `translate(lower(${column}), 'čćđšžäöüßéèêëáàâíìîóòôúùûñ', 'ccdszaouseeeeaaaiiiooouuun')`;
 }
 
 const REBUILD = `
@@ -34,12 +34,13 @@ const REBUILD = `
     FROM keyed GROUP BY key)
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document)
-  SELECT p.key, p.name, p.brand, l.type_id, t.aisle_id, p.chain_ids, p.stores, p.min_cents, ${foldSql("p.name")},
+  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, p.stores, p.min_cents,
+         -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
+         btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
          to_tsvector('simple', ${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")})
   FROM products p
   LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
-  LEFT JOIN catalogue.product_type t ON t.id = l.type_id
-  WHERE p.name IS NOT NULL`;
+  LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
 
 // Words of 3 or more letters, so the typo fix never maps a query word onto a size or a code.
 const WORDS = `
@@ -57,34 +58,42 @@ async function rebuildSearch(
   await client.query("BEGIN");
 
   try {
+    await client.query("SET LOCAL statement_timeout = '15min'");
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
 
     const products = await client.query(REBUILD, [TAXONOMY.version]);
     const words = await client.query(WORDS);
 
+    // The backend reloads its words and type names when this changes.
+    await client.query("UPDATE prices.search_state SET rebuilt_at = now()");
+
     await client.query("COMMIT");
 
     return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => undefined);
     throw error;
   }
 }
 
 /** Rebuilds the search table after new prices; a failure is logged, since the prices are already in. */
 export async function refreshSearch(pool: pg.Pool): Promise<void> {
-  const client = await pool.connect();
   const started = Date.now();
+  let client: pg.PoolClient | undefined;
+  let failure: unknown;
 
   try {
+    client = await pool.connect();
     log.info("search rebuilt", {
       ...(await rebuildSearch(client)),
       seconds: Math.round((Date.now() - started) / 1000),
     });
   } catch (error) {
+    failure = error;
     log.error("search not rebuilt", { error: String(error) });
   } finally {
-    client.release();
+    // A client that failed mid-transaction is closed, not handed back to the pool.
+    client?.release(failure instanceof Error ? failure : undefined);
   }
 }
