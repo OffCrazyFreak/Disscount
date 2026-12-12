@@ -183,9 +183,33 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aNamedProductNoStoreOffersNowAnswersWithoutChains() throws Exception {
+        JsonNode product = body(mvc.perform(get("/v1/products/spar:999")).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+
+        assertThat(product.path("key").asString()).isEqualTo("spar:999");
+        assertThat(product.path("name").asString()).isEqualTo("Vrećica");
+        assertThat(product.path("brand").isNull()).isTrue();
+        assertThat(product.path("chains")).isEmpty();
+
+        // A longer name on a code that moved to another barcode does not win over the current code's.
+        runAsWorker("""
+                insert into prices.chain_product (id, chain_id, code, product_id, name, first_seen, replaced_on)
+                overriding system value values (935, 901, '998', 922, 'Stara vrećica za kupnju', '2026-01-01', '2026-12-01')
+                """);
+        assertThat(body(mvc.perform(get("/v1/products/spar:999"))).path("name").asString()).isEqualTo("Vrećica");
+
+        runAsWorker("update prices.chain_product set name = null where id = 934");
+        assertThat(body(mvc.perform(get("/v1/products/spar:999"))).path("name").asString()).isEqualTo("Stara vrećica za kupnju");
+
+        runAsWorker("update prices.chain_product set name = null where id = 935");
+        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aProductWithoutPricesInTheAskedChainsIsNotFound() throws Exception {
         mvc.perform(get("/v1/products/" + MILK).param("chains", "lidl")).andExpect(status().isNotFound());
-        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products/spar:999").param("chains", "spar")).andExpect(status().isNotFound());
         mvc.perform(get("/v1/products/3850000000999")).andExpect(status().isNotFound());
     }
 }

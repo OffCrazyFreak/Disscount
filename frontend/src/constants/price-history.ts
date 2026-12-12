@@ -20,10 +20,13 @@ const PERIOD_DAYS: Record<PeriodOption, number | null> = {
 export const PERIODS = Object.keys(PERIOD_DAYS) as PeriodOption[];
 
 // A stored choice can be one that no longer exists, such as the old one week.
-export function toPeriodOption(value: unknown): PeriodOption {
+export function toPeriodOption(
+  value: unknown,
+  fallback: PeriodOption = DEFAULT_PERIOD,
+): PeriodOption {
   return PERIODS.includes(value as PeriodOption)
     ? (value as PeriodOption)
-    : DEFAULT_PERIOD;
+    : fallback;
 }
 
 /** The period's first Zagreb day, never before the first archive. */

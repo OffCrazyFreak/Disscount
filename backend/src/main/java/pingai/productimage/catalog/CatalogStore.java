@@ -53,7 +53,7 @@ class CatalogStore {
                 difference(listedBefore, listedAfter));
     }
 
-    /** Lists the products a store offers now and drops the rest, whose pages answer 404. */
+    /** Lists the products a store offers now and drops the rest, whose pages are kept out of search engines. */
     PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt) {
         LocalDate since = CatalogListing.listedSince(newestArchive());
         Set<String> priced = prices.keys();
@@ -83,7 +83,7 @@ class CatalogStore {
     private void storeProducts(Map<String, CatalogArchiveReader.Entry> catalog, LocalDate archiveDate) {
         CatalogTaxonomy taxonomy = CatalogTaxonomy.standard();
         Map<String, StoredProduct> stored = storedProducts();
-        // Once prices exist, the refresh after this import lists a new product, so engines never hear of a missing page.
+        // Once prices exist, the refresh after this import lists a new product, so engines never hear of a page without a price.
         boolean listAtOnce = prices.lastImportedAt().isEmpty();
 
         List<Object[]> updates = new ArrayList<>();

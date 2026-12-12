@@ -47,7 +47,20 @@ export function usePriceHistoryChart(product: ProductResponse) {
   // Read through the store, not lazily: the open section is in the server HTML, which has only defaults.
   const saved = useProductPreferences(product.ean);
 
-  const availableChains = product.chains.map((chain) => chain.chain);
+  const isOffered = product.chains.length > 0;
+  // A stored period may no longer exist, such as the old one week; a product no longer sold may have no recent days.
+  const period = toPeriodOption(saved.period, isOffered ? undefined : "ALL");
+
+  const {
+    data: priceHistoryData,
+    chains: priceHistoryChains,
+    isLoading: historyLoading,
+    isError: historyError,
+  } = usePriceHistory(product.ean, period);
+
+  const availableChains = isOffered
+    ? product.chains.map((chain) => chain.chain)
+    : priceHistoryChains;
 
   const preferredStoreIds =
     accountUser?.pinnedStores?.map((s) => s.storeApiId) || [];
@@ -62,8 +75,7 @@ export function usePriceHistoryChart(product: ProductResponse) {
     : null;
 
   const chartPrefs: IChartPrefs = {
-    // A stored period may no longer exist, such as the old one week.
-    period: toPeriodOption(saved.period),
+    period,
     chains: savedChains
       ? savedChains.length > 0
         ? savedChains
@@ -72,13 +84,6 @@ export function usePriceHistoryChart(product: ProductResponse) {
         ? preferredChains
         : availableChains,
   };
-
-  const {
-    data: priceHistoryData,
-    chains: priceHistoryChains,
-    isLoading: historyLoading,
-    isError: historyError,
-  } = usePriceHistory(product.ean, chartPrefs.period);
 
   // Saved on change, not in an effect, and each only its own choice, so picking chains never stores a default period.
   function handlePeriodChange(period: string) {

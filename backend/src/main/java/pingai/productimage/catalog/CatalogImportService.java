@@ -95,7 +95,7 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
-    /** Gone pages are pinged too: IndexNow asks for 404s, so the engines drop them sooner. Never throws. */
+    /** Dropped pages are pinged too, so the engines read their noindex or 404 sooner. Never throws. */
     public void announce(List<String> newlyListed, List<String> droppedOut) {
         indexNow.submit(Stream.concat(newlyListed.stream(), droppedOut.stream()).toList());
     }

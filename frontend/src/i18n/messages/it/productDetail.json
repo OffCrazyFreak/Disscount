@@ -1,13 +1,18 @@
 {
   "meta": {
     "title": "Dettagli del prodotto",
-    "description": "Confronto dei prezzi del prodotto.",
     "productTitle": "{name}: confronta i prezzi",
-    "productDescription": "Confronta i prezzi di {name} in {chains, plural, one {# catena di supermercati} other {# catene di supermercati}}. Prezzo più basso: {price}."
+    "productDescription": "Confronta i prezzi di {name} in {chains, plural, one {# catena di supermercati} other {# catene di supermercati}}. Prezzo più basso: {price}.",
+    "notOfferedTitle": "{name}: al momento non in vendita",
+    "notOfferedDescription": "Al momento nessun negozio che seguiamo vende {name}. Guarda come è cambiato il prezzo."
   },
   "notFound": {
     "title": "Prodotto non trovato",
     "description": "Non riusciamo a caricare questo prodotto. Prova a cercarlo di nuovo."
+  },
+  "notOffered": {
+    "title": "Al momento non in vendita",
+    "description": "Nessun negozio che seguiamo vende ora questo prodotto. I prezzi appariranno qui appena uno lo venderà di nuovo."
   },
   "sort": {
     "label": "Ordina per:",

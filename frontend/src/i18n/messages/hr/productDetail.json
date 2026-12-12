@@ -1,13 +1,18 @@
 {
   "meta": {
     "title": "Detalji proizvoda",
-    "description": "Usporedba cijena proizvoda.",
     "productTitle": "{name}: usporedi cijene",
-    "productDescription": "Usporedi cijene za {name} u {chains, plural, one {# trgovačkom lancu} few {# trgovačka lanca} other {# trgovačkih lanaca}}. Najniža cijena: {price}."
+    "productDescription": "Usporedi cijene za {name} u {chains, plural, one {# trgovačkom lancu} few {# trgovačka lanca} other {# trgovačkih lanaca}}. Najniža cijena: {price}.",
+    "notOfferedTitle": "{name}: trenutno nije u ponudi",
+    "notOfferedDescription": "Nijedna trgovina koju pratimo trenutno ne nudi {name}. Pogledaj kako se cijena kretala."
   },
   "notFound": {
     "title": "Proizvod nije pronađen",
     "description": "Ne možemo učitati ovaj proizvod. Probaj ga potražiti ponovno."
+  },
+  "notOffered": {
+    "title": "Trenutno nije u ponudi",
+    "description": "Nijedna trgovina koju pratimo sada ne nudi ovaj proizvod. Cijene će se pojaviti ovdje čim ga neka ponovno ponudi."
   },
   "sort": {
     "label": "Sortiraj po:",

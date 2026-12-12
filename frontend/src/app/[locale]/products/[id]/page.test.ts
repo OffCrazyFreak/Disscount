@@ -7,6 +7,7 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import ProductJsonLd from "@/features/products/detail/components/product-json-ld";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import ProductDetailsPage, {
   generateMetadata,
@@ -114,6 +115,21 @@ describe("product page", () => {
     vi.mocked(getCategoryProducts).mockRejectedValue(new Error("503"));
 
     expect(similarProductsIn(await ProductDetailsPage(PROPS))).toBeUndefined();
+  });
+
+  it("keeps a product no store offers open but out of the index", async () => {
+    found();
+
+    const metadata = await metadataFor();
+
+    expect(metadata.title).toEqual({ absolute: "meta.notOfferedTitle" });
+    expect(metadata.robots).toMatchObject({ index: false });
+
+    const page = await ProductDetailsPage(PROPS);
+    const hasJsonLd = Children.toArray(page.props.children).some(
+      (child) => isValidElement(child) && child.type === ProductJsonLd,
+    );
+    expect(hasJsonLd).toBe(false);
   });
 
   it("throws while upstream is down, so the page answers with a 5xx", async () => {

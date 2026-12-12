@@ -19,6 +19,7 @@ import pingai.price.PriceDtos.PriceProductDto;
 import pingai.shared.CanonicalBarcode;
 import pingai.shared.errors.NotFoundException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,6 +80,15 @@ class PriceService {
             order by c.code, v.id
             """;
 
+    // A code that moved to another barcode names this one only when no current code does.
+    private static final String NAMES = """
+            select name, brand from prices.chain_product
+            where product_id = any(?) and name is not null and (replaced_on is null) = exists (
+                select 1 from prices.chain_product c
+                where c.product_id = any(?) and c.name is not null and c.replaced_on is null)
+            order by id
+            """;
+
     private final JdbcTemplate jdbc;
 
     PriceService(JdbcTemplate jdbc) {
@@ -106,7 +116,11 @@ class PriceService {
         return new OffersDto(items, meta);
     }
 
-    /** The prices of every key linked to the product; 404 when none is known or no chain has a price for it. */
+    /**
+     * The prices of every key linked to the product. A named product no store offers now answers without chains, so its
+     * page can say so and show its history. 404 when none of the keys is known or named, or none of the asked chains has
+     * a price for it.
+     */
     public PriceProductDto product(String key, Collection<String> chains) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         String canonical = CanonicalBarcode.of(key);
@@ -119,10 +133,29 @@ class PriceService {
         String[] chainCodes = lowerCase(chains);
         List<ChainPriceDto> priced = jdbc.query(CHAINS, (rs, row) -> chainPrice(rs), ids, ids, chainCodes, chainCodes);
 
-        if (priced.isEmpty()) throw new NotFoundException("error.price.productNotFound");
+        if (priced.isEmpty()) return notOffered(linked, ids, chainCodes, meta);
 
         return new PriceProductDto(canonical, linked.canonicalKey(), ProductTitle.name(priced), ProductTitle.brand(priced),
                 priced, meta);
+    }
+
+    private PriceProductDto notOffered(ProductLinks.Linked product, Integer[] ids, String[] askedChains, PriceMetaDto meta) {
+        List<String> names = new ArrayList<>();
+        List<String> brands = new ArrayList<>();
+
+        if (askedChains.length == 0) {
+            jdbc.query(NAMES, (RowCallbackHandler) rs -> {
+                names.add(rs.getString("name"));
+                brands.add(rs.getString("brand"));
+            }, ids, ids);
+        }
+
+        String name = ProductTitle.longestName(names);
+
+        if (name == null) throw new NotFoundException("error.price.productNotFound");
+
+        return new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.shortestBrand(brands), List.of(),
+                meta);
     }
 
     private static String[] lowerCase(Collection<String> chains) {

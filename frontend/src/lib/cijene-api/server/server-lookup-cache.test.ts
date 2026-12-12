@@ -6,12 +6,13 @@ import { server } from "@/test/msw-server";
 vi.mock("server-only", () => ({}));
 
 const nextCache = vi.hoisted(() => ({
-  stored: new Map<string, unknown>(),
+  stored: new Map<string, { value: unknown; storedAt: number }>(),
+  refreshes: [] as Promise<void>[],
   keyParts: [] as string[][],
   revalidate: [] as (number | false | undefined)[],
 }));
 
-// Mirrors Next: the key is the key parts plus the arguments, and only a resolved value is stored.
+// Mirrors Next: only a resolved value is stored, and a stale one is served even when its refresh fails.
 vi.mock("next/cache", () => ({
   unstable_cache:
     <A extends unknown[], R>(
@@ -24,11 +25,26 @@ vi.mock("next/cache", () => ({
       nextCache.revalidate.push(options.revalidate);
       const key = `${keyParts.join(",")}-${JSON.stringify(args)}`;
 
-      if (nextCache.stored.has(key)) return nextCache.stored.get(key) as R;
+      const refresh = async () => {
+        const value = await fn(...args);
+        nextCache.stored.set(key, { value, storedAt: Date.now() });
+        return value;
+      };
 
-      const value = await fn(...args);
-      nextCache.stored.set(key, value);
-      return value;
+      const entry = nextCache.stored.get(key);
+      if (!entry) return refresh();
+
+      const ageSeconds = (Date.now() - entry.storedAt) / 1000;
+      if (options.revalidate && ageSeconds > options.revalidate) {
+        nextCache.refreshes.push(
+          refresh().then(
+            () => {},
+            () => {},
+          ),
+        );
+      }
+
+      return entry.value as R;
     },
 }));
 
@@ -42,7 +58,9 @@ async function lookups() {
   };
 }
 
-const TEN_MINUTES_MS = 10 * 60 * 1000;
+const ONE_MINUTE_MS = 60 * 1000;
+const TEN_MINUTES_MS = 10 * ONE_MINUTE_MS;
+const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
 
 const EAN = "5449000000996";
 const product = {
@@ -51,8 +69,24 @@ const product = {
   name: "Coca-Cola Limenka",
   quantity: null,
   unit: null,
-  chains: [],
+  chains: [
+    {
+      chain: "konzum",
+      code: "100",
+      name: "COCA-COLA",
+      brand: null,
+      category: null,
+      unit: null,
+      quantity: null,
+      min_price: 0.99,
+      max_price: 0.99,
+      avg_price: 0.99,
+      price_date: "2026-12-07",
+    },
+  ],
 };
+
+const price = { amountCents: 99, currency: "EUR" };
 
 // Our backend's answer for the same product; the lookup turns it into the hosted shape above.
 const ownProduct = {
@@ -60,8 +94,38 @@ const ownProduct = {
   canonicalKey: EAN,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
-  chains: [],
+  chains: [
+    {
+      chain: "konzum",
+      code: "100",
+      name: "COCA-COLA",
+      brand: null,
+      category: null,
+      unit: null,
+      quantity: null,
+      minPrice: price,
+      maxPrice: price,
+      avgPrice: price,
+      priceDate: "2026-12-07",
+    },
+  ],
   meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
+};
+
+const offer = {
+  productKey: EAN,
+  canonicalKey: EAN,
+  chain: "konzum",
+  store: {
+    code: "K1",
+    type: null,
+    address: "Ilica 1",
+    city: "Zagreb",
+    zipcode: null,
+  },
+  priceDate: "2026-12-07",
+  regularPrice: price,
+  specialPrice: null,
 };
 
 function upstreamProduct(status: number, body: object = ownProduct) {
@@ -82,6 +146,7 @@ function upstreamProduct(status: number, body: object = ownProduct) {
 describe("server product lookups", () => {
   beforeEach(() => {
     nextCache.stored.clear();
+    nextCache.refreshes.length = 0;
     nextCache.keyParts.length = 0;
     nextCache.revalidate.length = 0;
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -123,6 +188,47 @@ describe("server product lookups", () => {
     expect(calls()).toBe(1);
   });
 
+  it("asks again a minute after no store offered a product, so its return shows", async () => {
+    const { getServerProduct } = await lookups();
+    const calls = upstreamProduct(200, { ...ownProduct, chains: [] });
+    const firstAnswer = Date.now();
+
+    await getServerProduct(EAN);
+    vi.setSystemTime(firstAnswer + ONE_MINUTE_MS - 1);
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product: { name: "Coca-Cola Limenka", chains: [] },
+    });
+    expect(calls()).toBe(1);
+
+    vi.setSystemTime(firstAnswer + ONE_MINUTE_MS);
+    upstreamProduct(200);
+
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product,
+    });
+  });
+
+  it("drops the old prices once no store offers the product", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(200);
+    const firstAnswer = Date.now();
+
+    await getServerProduct(EAN);
+    upstreamProduct(200, { ...ownProduct, chains: [] });
+    vi.setSystemTime(firstAnswer + ONE_HOUR_MS + 1);
+
+    // The stale copy is served once while the refresh runs.
+    expect(await getServerProduct(EAN)).toMatchObject({ product });
+    await Promise.all(nextCache.refreshes);
+
+    expect(await getServerProduct(EAN)).toMatchObject({
+      status: "found",
+      product: { chains: [] },
+    });
+  });
+
   it("remembers a missing product for ten minutes, outside the hourly cache", async () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(404);
@@ -159,8 +265,17 @@ describe("server product lookups", () => {
         `http://localhost:8080/v1/products/${EAN}`,
         () => new HttpResponse(null, { status: 503 }),
       ),
+      // Upstream sends prices as text.
       http.get(`https://api.cijene.dev/v1/products/${EAN}`, () =>
-        HttpResponse.json(product),
+        HttpResponse.json({
+          ...product,
+          chains: product.chains.map((chain) => ({
+            ...chain,
+            min_price: "0.99",
+            max_price: "0.99",
+            avg_price: "0.99",
+          })),
+        }),
       ),
     );
 
@@ -180,13 +295,12 @@ describe("server product lookups", () => {
 
   it("serves cached prices with the time the backend answered", async () => {
     const { getServerProductPrices } = await lookups();
-    const prices = { store_prices: [] };
     let calls = 0;
     server.use(
       http.get("*/v1/offers", () => {
         calls += 1;
         return HttpResponse.json({
-          items: [],
+          items: [offer],
           meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
         });
       }),
@@ -196,11 +310,25 @@ describe("server product lookups", () => {
     await getServerProductPrices(EAN);
     vi.setSystemTime(fetchedAt + TEN_MINUTES_MS);
 
-    expect(await getServerProductPrices(EAN)).toEqual({
-      data: prices,
+    expect(await getServerProductPrices(EAN)).toMatchObject({
+      data: { store_prices: [{ ean: EAN, chain: "konzum" }] },
       fetchedAt,
     });
     expect(calls).toBe(1);
+  });
+
+  it("leaves an empty price list to the browser, as offers may have returned", async () => {
+    const { getServerProductPrices } = await lookups();
+    server.use(
+      http.get("*/v1/offers", () =>
+        HttpResponse.json({
+          items: [],
+          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
+        }),
+      ),
+    );
+
+    expect(await getServerProductPrices(EAN)).toBeNull();
   });
 
   it("never stores failed prices", async () => {
