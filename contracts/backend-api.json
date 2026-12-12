@@ -735,6 +735,9 @@
     },
     "OfferDto" : {
       "properties" : {
+        "canonicalKey" : {
+          "type" : "string"
+        },
         "chain" : {
           "type" : "string"
         },
@@ -938,6 +941,9 @@
         "brand" : {
           "type" : [ "string", "null" ]
         },
+        "canonicalKey" : {
+          "type" : "string"
+        },
         "chains" : {
           "items" : {
             "$ref" : "#/components/schemas/ChainPriceDto"
@@ -972,6 +978,9 @@
     },
     "ProductHistoryDto" : {
       "properties" : {
+        "canonicalKey" : {
+          "type" : "string"
+        },
         "chains" : {
           "items" : {
             "$ref" : "#/components/schemas/ChainHistoryDto"

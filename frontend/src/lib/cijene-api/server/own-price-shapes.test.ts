@@ -19,6 +19,7 @@ describe("toHostedStorePrices", () => {
         items: [
           {
             productKey: "3850000000001",
+            canonicalKey: "3850000000001",
             chain: "konzum",
             store: {
               code: "K1",
@@ -33,6 +34,7 @@ describe("toHostedStorePrices", () => {
           },
           {
             productKey: "3850000000001",
+            canonicalKey: "3850000000001",
             chain: "spar",
             store: {
               code: "S1",
@@ -77,6 +79,7 @@ describe("toHostedProduct", () => {
   it("answers empty quantity and unit, and an empty name when no chain names one, as cijene.dev does", () => {
     const hosted = toHostedProduct({
       key: "3850000000001",
+      canonicalKey: "3850000000001",
       name: null,
       brand: "Dukat",
       chains: [

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.MoneyDto;
@@ -38,18 +39,19 @@ class PriceService {
             """;
 
     private static final String OFFERS = SHOWN + """
-            select p.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, s.price_date,
+            select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, s.price_date,
                    a.price_cents, nullif(a.special_cents, 0) as special_cents
-            from prices.product p
+            from unnest(?::text[], ?::text[]) as m(key, member)
+            join prices.product p on p.key = m.member
             join prices.chain_product cp on cp.product_id = p.id
             join prices.current_price a on a.chain_product_id = cp.id
             join prices.store st on st.id = a.store_id
             join prices.chain c on c.id = cp.chain_id
             join shown s on s.chain_id = c.id
-            where p.key = any(?) and a.available is distinct from false
+            where a.available is distinct from false
               and (cardinality(?::text[]) = 0 or c.code = any(?))
               and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
-            order by p.key, c.code, st.code, cp.id
+            order by m.key, c.code, st.code, cp.id
             """;
 
     // One entry per chain product with prices; the chain's lowest-id current code names them all, as cijene.dev keeps one.
@@ -61,10 +63,10 @@ class PriceService {
                        least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
                 from prices.chain_product cp
                 join prices.current_price a on a.chain_product_id = cp.id
-                where cp.product_id = ? and a.available is distinct from false
+                where cp.product_id = any(?) and a.available is distinct from false
             ), named as (
                 select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
-                from prices.chain_product where product_id = ? order by chain_id, replaced_on is not null, id
+                from prices.chain_product where product_id = any(?) order by chain_id, replaced_on is not null, id
             )
             select c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
                    min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents
@@ -83,36 +85,44 @@ class PriceService {
         this.jdbc = jdbc;
     }
 
-    /** 404 only when none of the products is known, as cijene.dev answers; known products without prices give none. */
+    /**
+     * Each asked key answers with the prices of every key linked to its product. 404 only when none of the products is
+     * known, as cijene.dev answers; known products without prices give none.
+     */
     public OffersDto offers(Collection<String> keys, Collection<String> chains, String city) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
+        Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);
+        ProductLinks.Pairs pairs = ProductLinks.pairs(linked);
         Integer known = jdbc.queryForObject("select count(*) from prices.product where key = any(?)", Integer.class,
-                (Object) canonical);
+                (Object) pairs.members());
 
         if (known == null || known == 0) throw new NotFoundException("error.price.productNotFound");
 
         String[] chainCodes = lowerCase(chains);
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs), canonical, chainCodes, chainCodes, city, city);
+        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), pairs.asked(), pairs.members(),
+                chainCodes, chainCodes, city, city);
 
         return new OffersDto(items, meta);
     }
 
-    /** 404 when the product is unknown or no chain has a price for it. */
+    /** The prices of every key linked to the product; 404 when none is known or no chain has a price for it. */
     public PriceProductDto product(String key, Collection<String> chains) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         String canonical = CanonicalBarcode.of(key);
-        List<Long> ids = jdbc.queryForList("select id from prices.product where key = ?", Long.class, canonical);
+        ProductLinks.Linked linked = ProductLinks.resolve(jdbc, new String[] {canonical}).get(canonical);
+        Integer[] ids = jdbc.queryForList("select id from prices.product where key = any(?)", Integer.class,
+                (Object) linked.members().toArray(String[]::new)).toArray(Integer[]::new);
 
-        if (ids.isEmpty()) throw new NotFoundException("error.price.productNotFound");
+        if (ids.length == 0) throw new NotFoundException("error.price.productNotFound");
 
         String[] chainCodes = lowerCase(chains);
-        List<ChainPriceDto> priced = jdbc.query(CHAINS, (rs, row) -> chainPrice(rs), ids.getFirst(), ids.getFirst(),
-                chainCodes, chainCodes);
+        List<ChainPriceDto> priced = jdbc.query(CHAINS, (rs, row) -> chainPrice(rs), ids, ids, chainCodes, chainCodes);
 
         if (priced.isEmpty()) throw new NotFoundException("error.price.productNotFound");
 
-        return new PriceProductDto(canonical, ProductTitle.name(priced), ProductTitle.brand(priced), priced, meta);
+        return new PriceProductDto(canonical, linked.canonicalKey(), ProductTitle.name(priced), ProductTitle.brand(priced),
+                priced, meta);
     }
 
     private static String[] lowerCase(Collection<String> chains) {
@@ -125,13 +135,15 @@ class PriceService {
         return codes.toArray(String[]::new);
     }
 
-    private static OfferDto offer(ResultSet rs) throws SQLException {
+    private static OfferDto offer(ResultSet rs, Map<String, ProductLinks.Linked> linked) throws SQLException {
         long special = rs.getLong("special_cents");
         MoneyDto specialPrice = rs.wasNull() ? null : MoneyDto.euro(special);
         OfferStoreDto store = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
                 rs.getString("city"), rs.getString("zipcode"));
 
-        return new OfferDto(rs.getString("key"), rs.getString("chain"), store, rs.getObject("price_date", LocalDate.class),
+        String key = rs.getString("key");
+
+        return new OfferDto(key, linked.get(key).canonicalKey(), rs.getString("chain"), store, rs.getObject("price_date", LocalDate.class),
                 MoneyDto.euro(rs.getLong("price_cents")), specialPrice);
     }
 

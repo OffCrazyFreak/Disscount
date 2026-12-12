@@ -54,6 +54,7 @@ describe("GET /api/cijene/products", () => {
       http.get(`*/v1/products/${BARCODE}`, () =>
         HttpResponse.json({
           key: BARCODE,
+          canonicalKey: BARCODE,
           name: "Bananko",
           brand: "Kraš",
           chains: [],

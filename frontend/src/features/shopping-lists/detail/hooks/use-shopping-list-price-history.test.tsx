@@ -44,6 +44,7 @@ function historyAnswer(eans: string[]) {
     to: "2026-12-02",
     items: eans.map((key) => ({
       key,
+      canonicalKey: key,
       chains: [
         {
           chain: "konzum",
