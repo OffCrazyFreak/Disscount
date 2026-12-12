@@ -7,6 +7,10 @@ import type pg from "pg";
 
 import { copyFileIn, copyQueryOut, toCsv } from "../db/copy.js";
 
+import { log } from "../log.js";
+
+import { moveChainScopedCodes } from "./chain-scoped-codes.js";
+import { relinkToLastBarcode } from "./last-barcode.js";
 import { productKey } from "./product-key.js";
 import { quote, readCsv } from "./sql.js";
 
@@ -195,6 +199,16 @@ async function syncProducts(ctx: IChainContext, id: number) {
     `CREATE TEMP TABLE stage_product (n bigint GENERATED ALWAYS AS IDENTITY, ${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
   );
   await copyFileIn(ctx.pg, "stage_product", columns, stagePath);
+
+  const relinked = await relinkToLastBarcode(ctx.pg, id, ctx.dataDate);
+
+  if (relinked > 0) {
+    log.info("codes back on their last barcode", {
+      chain: ctx.chain,
+      relinked,
+    });
+  }
+
   await ctx.pg.query(STAGE_TARGET, [id, ctx.dataDate]);
   await ctx.pg.query(STAGE_ROW);
 
@@ -316,6 +330,18 @@ export async function syncChainCatalog(ctx: IChainContext): Promise<number> {
     const id = await chainId(ctx);
 
     await syncStores(ctx, id);
+
+    const moved = await moveChainScopedCodes(
+      ctx.pg,
+      ctx.chain,
+      id,
+      ctx.dataDate,
+    );
+
+    if (moved > 0) {
+      log.info("codes moved to chain keys", { chain: ctx.chain, moved });
+    }
+
     await syncProducts(ctx, id);
     await ctx.pg.query("COMMIT");
     await loadMaps(ctx, id);
