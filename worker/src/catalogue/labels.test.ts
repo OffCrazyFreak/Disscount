@@ -148,12 +148,20 @@ describe("product types and labels", { timeout: 120_000 }, () => {
       "konzum:77 bread haiku",
     ]);
     await load([label("3850000000009", "pears", "haiku")]);
+    await load([
+      label("3850000000006", "pears", "local"),
+      label("3850000000006", "apples", "haiku"),
+      label("3850000000007", "pears", "local"),
+    ]);
+    await load([label("3850000000007", "apples", "decision1")]);
     await load([label("3850000000001", "pears", "owner")]);
     await load([label("3850000000001", "apples", "haiku")]);
 
     expect(await labels()).toEqual([
       "3850000000001 pears owner",
       "3850000000005 pears local",
+      "3850000000006 apples haiku",
+      "3850000000007 apples decision1",
       "3850000000009 apples pair",
       "konzum:77 bread haiku",
     ]);
