@@ -1,13 +1,12 @@
-# Special variants that go below the plain product of the same type unless the query asks for them (owner, 2026-12-12:
-# "Push special variants down"), so "kruhovi" lists everyday bread before gluten-free and protein loaves. One folded word
-# start per line, matched at the start of a word in the product's folded name: "bez glu" also covers "bez glutena", and
-# "gluten" covers "gluten free" and "glutenfree".
+# Variants listed below plain products unless asked for (owner, 2026-12-12); one folded word start per line, see SEARCH.md §9.
 bez glu
 gluten
 protein
 vegan
 bez laktoz
 lactose free
+sugar free
+sugarfree
 keto
 low carb
 bez secer

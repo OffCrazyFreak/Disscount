@@ -25,6 +25,17 @@ class SearchVariantsTest {
     }
 
     @Test
+    void asksForAConnectedVariantOnlyWithItsConnector() {
+        String plainSugar = variants.unasked(List.of("secer")).orElseThrow();
+        String glucose = variants.unasked(List.of("glukoza")).orElseThrow();
+
+        assertThat(plainSugar).contains("bez secer");
+        assertThat(glucose).contains("bez glu", "gluten");
+        assertThat(variants.unasked(List.of("bez", "secera")).orElseThrow()).doesNotContain("bez secer");
+        assertThat(variants.unasked(List.of("ket")).orElseThrow()).contains("keto");
+    }
+
+    @Test
     void neverTakesAConnectorOrAShortWordForAnAsk() {
         assertThat(variants.unasked(List.of("bez", "lo"))).hasValueSatisfying(pattern -> {
             assertThat(pattern).contains("bez glu", "bez laktoz", "low carb");

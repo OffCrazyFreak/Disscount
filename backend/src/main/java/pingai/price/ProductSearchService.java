@@ -91,9 +91,8 @@ class ProductSearchService {
         if (wanted.isEmpty()) wanted = votedType(match);
 
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
-        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko", then plain products before
-        // special variants the query did not ask for. A name sort is alphabetical over the products with every word,
-        // then over the rest.
+        // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
+        // over the products with every word, then over the rest.
         List<Object> arguments = new ArrayList<>(List.of(match));
         String order = "tier = 4, folded_name, key";
 

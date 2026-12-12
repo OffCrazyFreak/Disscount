@@ -15,10 +15,10 @@ final class SearchVariants {
 
     private static final Pattern FOLDED = Pattern.compile("[a-z]+( [a-z]+)*");
 
-    // Words that only connect a variant's name, so a query word like "bez" never counts as asking for every variant.
+    // "bez secer" is asked only with "bez", so a search for plain sugar still pushes sugar-free products down.
     private static final Set<String> CONNECTORS = Set.of("bez", "free", "low");
 
-    private static final int MIN_ASKING_LETTERS = 3;
+    private static final int MIN_TYPED_LETTERS = 4;
 
     private final List<String> variants;
 
@@ -51,13 +51,16 @@ final class SearchVariants {
         return Optional.of("\\m(" + String.join("|", unasked) + ")");
     }
 
-    // "glutena" asks for "bez glu" and "gluten free"; "prot" asks for "protein".
     private static boolean asks(List<String> queryWords, String variant) {
-        for (String part : variant.split(" ")) {
+        String[] parts = variant.split(" ");
+
+        if (CONNECTORS.contains(parts[0]) && !queryWords.contains(parts[0])) return false;
+
+        for (String part : parts) {
             if (CONNECTORS.contains(part)) continue;
 
             for (String word : queryWords) {
-                if (word.length() >= MIN_ASKING_LETTERS && (word.startsWith(part) || part.startsWith(word))) return true;
+                if (word.startsWith(part) || (word.length() >= MIN_TYPED_LETTERS && part.startsWith(word))) return true;
             }
         }
 
