@@ -23,7 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Product search over prices.search_product (price platform plan, step 5 D): match tiers (the exact key, the exact name
- * or its start, all words, any word), then the query's product type, then how many chains sell it.
+ * or its start, all words as written, all words with the last as a prefix, any word), each word in its Croatian lemma,
+ * then the query's product type and its aisle, then how many chains sell it.
  */
 @Service
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -36,10 +37,11 @@ class ProductSearchService {
                 select s.*,
                        case when s.key = ? then 0
                             when s.folded_name = ? or s.folded_name like ? escape '\\' then 1
-                            when s.document @@ to_tsquery('simple', ?) then 2
-                            else 3 end as tier
+                            when s.document @@ to_tsquery('prices.hr', ?) then 2
+                            when s.document @@ to_tsquery('prices.hr', ?) then 3
+                            else 4 end as tier
                 from prices.search_product s
-                where (s.key = ? or s.document @@ to_tsquery('simple', ?))
+                where (s.key = ? or s.document @@ to_tsquery('prices.hr', ?))
                   and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
             )
             """;
@@ -66,7 +68,11 @@ class ProductSearchService {
     public SearchResultDto search(String text, Collection<String> chains, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
-        SearchQuery query = SearchQuery.parse(text, snapshot.vocabulary(), catalogue.synonyms());
+        Map<String, List<String>> lemmas = new HashMap<>();
+        SearchQuery query = SearchQuery.parse(text, snapshot.vocabulary(), catalogue.synonyms(), words -> {
+            lemmas.putAll(lemmas(words));
+            return lemmas.keySet();
+        });
 
         if (query.isEmpty()) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
 
@@ -75,7 +81,11 @@ class ProductSearchService {
         if (!chains.isEmpty() && chainIds.length == 0) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
 
         Object[] match = matchArguments(query, mainKey(query.key()), chainIds);
-        Set<String> wanted = snapshot.typesFor(query.words(), query.folded());
+        List<String> typeWords = new ArrayList<>(query.words());
+
+        for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
+
+        Set<String> wanted = snapshot.typesFor(typeWords, query.folded());
 
         if (wanted.isEmpty()) wanted = votedType(match);
 
@@ -83,7 +93,7 @@ class ProductSearchService {
         // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
         // over the products with every word, then over the rest.
         List<Object> arguments = new ArrayList<>(List.of(match));
-        String order = "tier = 3, folded_name, key";
+        String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
             order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, "
@@ -129,6 +139,20 @@ class ProductSearchService {
         return new Facets(total[0], aisles, types);
     }
 
+    // The words the Croatian dictionary knows, each with its lemmas: "kruhovi" is "kruh".
+    private Map<String, List<String>> lemmas(List<String> words) {
+        Map<String, List<String>> lemmas = new HashMap<>();
+
+        jdbc.query("""
+                select word, ts_lexize('prices.hr_folded', word) as lemmas from unnest(?::text[]) word
+                where ts_lexize('prices.hr_folded', word) is not null
+                """, rs -> {
+            lemmas.put(rs.getString("word"), List.of((String[]) rs.getArray("lemmas").getArray()));
+        }, (Object) words.toArray(String[]::new));
+
+        return lemmas;
+    }
+
     // A barcode linked under another product finds that product.
     private String mainKey(String key) {
         if (key == null) return "";
@@ -138,16 +162,17 @@ class ProductSearchService {
 
     private Object[] matchArguments(SearchQuery query, String key, Short[] chainIds) {
         String like = query.folded().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %";
+        String exact = query.words().isEmpty() ? "" : query.allExact();
         String all = query.words().isEmpty() ? "" : query.allWords();
         String any = query.words().isEmpty() ? "" : query.anyWord();
 
-        return new Object[] {key, query.folded(), like, all, key, any, chainIds, chainIds};
+        return new Object[] {key, query.folded(), like, exact, all, key, any, chainIds, chainIds};
     }
 
     // When no type's own words name the query, the best text matches can: "kava" finds mostly coffee.
     private Set<String> votedType(Object[] match) {
         List<String> types = jdbc.queryForList(MATCHES + """
-                select type_id from hits where tier <= 2 and type_id is not null
+                select type_id from hits where tier <= 3 and type_id is not null
                 order by tier, cardinality(chain_ids) desc, stores desc, key limit %d
                 """.formatted(VOTE_POOL), String.class, match);
         Map<String, Integer> votes = new HashMap<>();

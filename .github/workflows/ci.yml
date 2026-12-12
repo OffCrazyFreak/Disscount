@@ -71,17 +71,20 @@ jobs:
             backup:
               - *workflow
               - backup/**
+              - db/Dockerfile
             # The worker's tests read the shared barcode cases and the prices schema migration.
             worker:
               - *workflow
               - worker/**
+              - db/Dockerfile
               - contracts/barcode-vectors.json
               - backend/src/main/resources/db/migration/**
-            # What the boot test builds or boots: the backend, flyway, migrator and backup images, the photo server's config and the compose files.
+            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the photo server's config and the compose files.
             smoke:
               - *workflow
               - backend/**
               - backup/**
+              - db/**
               - images/**
               - worker/Dockerfile
               - docker-compose*.yml
@@ -373,6 +376,7 @@ jobs:
           docker build --check --target migrator frontend
           docker build --check frontend
           docker build --check backup
+          docker build --check db
           docker build --check worker
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1

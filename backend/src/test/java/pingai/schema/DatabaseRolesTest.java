@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import pingai.support.DatabaseRoles;
+import pingai.support.PingaiPostgres;
 
 /**
  * The grants of db/database-roles.sql on a database with both the Flyway and the drizzle tables: each runtime
@@ -32,7 +33,7 @@ import pingai.support.DatabaseRoles;
 class DatabaseRolesTest {
 
     @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
 
     private static final Path FLYWAY_MIGRATIONS = Path.of("src/main/resources/db/migration");
     private static final Path DRIZZLE_MIGRATIONS = Path.of("../frontend/drizzle");

@@ -2,6 +2,7 @@ package pingai.price;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -10,10 +11,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SearchQueryTest {
 
     private static final SearchVocabulary VOCABULARY = new SearchVocabulary(Map.of(
-            "mlijeko", 1500, "mlijko", 1, "cokolada", 2500, "coca", 900, "cola", 1000, "deo", 300, "dezodorans", 2000));
+            "mlijeko", 1500, "mlijko", 1, "miko", 5, "cokolada", 2500, "coca", 900, "cola", 1000, "deo", 300, "dezodorans", 2000));
 
     private static SearchQuery parse(String text) {
-        return SearchQuery.parse(text, VOCABULARY, SearchSynonyms.load());
+        return SearchQuery.parse(text, VOCABULARY, SearchSynonyms.load(), words -> Set.of("mlijeka"));
     }
 
     @Test
@@ -51,13 +52,20 @@ class SearchQueryTest {
         assertThat(parse("mlieko").words()).containsExactly("mlijeko");
         assertThat(parse("mlijko").words()).containsExactly("mlijeko");
         assertThat(parse("cokolda").words()).containsExactly("cokolada");
+        assertThat(parse("mliko").words()).containsExactly("mlijeko");
         assertThat(parse("xlijeko").words()).containsExactly("xlijeko");
+    }
+
+    @Test
+    void neverTakesADictionaryWordForATypo() {
+        assertThat(parse("mlijeka").words()).containsExactly("mlijeka");
     }
 
     @Test
     void leavesAWordStillBeingTypedForItsPrefixMatch() {
         assertThat(parse("mlije").words()).containsExactly("mlije");
         assertThat(parse("mlije").allWords()).isEqualTo("(mlije:*)");
+        assertThat(parse("mlije").allExact()).isEqualTo("(mlije)");
     }
 
     @Test

@@ -18,6 +18,10 @@ final class SearchVocabulary {
     private static final int RARE = 3;
     private static final int MORE_COMMON = 50;
 
+    // From this length, a word two edits away may stand in when it is on 20 times as many products as any one edit away.
+    private static final int MIN_FAR_LENGTH = 5;
+    private static final int MORE_COMMON_FAR = 20;
+
     private final Map<String, Integer> products = new HashMap<>();
     private final Map<Character, List<String>> byFirstLetter = new HashMap<>();
 
@@ -42,26 +46,35 @@ final class SearchVocabulary {
         if (known == 0 && prefix && candidates.stream().anyMatch(candidate -> candidate.startsWith(word))) return word;
 
         int allowed = word.length() >= TWO_TYPOS_FROM_LENGTH ? 2 : 1;
-        String best = word;
-        int bestDistance = allowed + 1;
-        int bestProducts = -1;
+        // Two edits for a shorter word only toward a far more common one: "mliko" means mlijeko, not the brand MIKO.
+        int reach = word.length() >= MIN_FAR_LENGTH ? 2 : allowed;
+        String[] best = new String[reach + 1];
+        int[] bestProducts = new int[reach + 1];
 
         for (String candidate : candidates) {
-            if (candidate.equals(word) || Math.abs(candidate.length() - word.length()) > allowed) continue;
+            if (candidate.equals(word) || Math.abs(candidate.length() - word.length()) > reach) continue;
             // A word the catalogue has, though rarely, gives way only to a far more common one: MLIJKO on one sun lotion.
             if (known > 0 && products.get(candidate) < known * MORE_COMMON) continue;
 
-            int distance = distance(word, candidate, allowed);
+            int distance = distance(word, candidate, reach);
             int used = products.get(candidate);
 
-            if (distance < bestDistance || (distance == bestDistance && used > bestProducts)) {
-                best = candidate;
-                bestDistance = distance;
-                bestProducts = used;
+            if (distance <= reach && used > bestProducts[distance]) {
+                best[distance] = candidate;
+                bestProducts[distance] = used;
             }
         }
 
-        return bestDistance <= allowed ? best : word;
+        String near = best[1];
+        String far = reach == 2 ? best[2] : null;
+
+        if (far == null) return near != null ? near : word;
+
+        boolean farMoreCommon = bestProducts[2] >= MORE_COMMON_FAR * Math.max(1, bestProducts[1]);
+
+        if (near == null) return allowed == 2 || farMoreCommon ? far : word;
+
+        return farMoreCommon ? far : near;
     }
 
     // Levenshtein distance with a cap: anything past the cap counts as cap plus one.

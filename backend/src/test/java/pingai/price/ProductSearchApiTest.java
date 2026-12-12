@@ -54,13 +54,13 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_product
                     (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
                     ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', '{901,902}', 2, 129,
-                     'mlijeko trajno 2 8 1l', to_tsvector('simple', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
+                     'mlijeko trajno 2 8 1l', to_tsvector('prices.hr', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
                     ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', '{901}', 1, 899,
-                     'vrc za mlijeko stakleni', to_tsvector('simple', 'vrc za mlijeko stakleni vrcevi')),
+                     'vrc za mlijeko stakleni', to_tsvector('prices.hr', 'vrc za mlijeko stakleni vrcevi')),
                     ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', '{901}', 1, 99,
-                     'cokoladno mlijeko 0 5l', to_tsvector('simple', 'cokoladno mlijeko 0 5l mlijecni napitci')),
+                     'cokoladno mlijeko 0 5l', to_tsvector('prices.hr', 'cokoladno mlijeko 0 5l mlijecni napitci')),
                     ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', '{901}', 1, 89,
-                     'mlijeko svjeze 0 5l', to_tsvector('simple', 'mlijeko svjeze 0 5l mlijeko'));
+                     'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'));
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
@@ -108,6 +108,13 @@ class ProductSearchApiTest extends FullStackTest {
 
         JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "vrč za mlijeko stakleni")).andExpect(status().isOk()));
         assertThat(keys(exact)).first().isEqualTo("3850000000002");
+    }
+
+    @Test
+    void findsAWordFormThroughItsLemma() throws Exception {
+        JsonNode genitive = body(mvc.perform(get("/v1/search").param("q", "mlijeka")).andExpect(status().isOk()));
+
+        assertThat(keys(genitive)).first().isEqualTo("3850000000001");
     }
 
     @Test

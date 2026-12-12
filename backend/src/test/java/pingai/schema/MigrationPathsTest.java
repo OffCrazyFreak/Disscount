@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import pingai.shared.CanonicalBarcode;
+import pingai.support.PingaiPostgres;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class MigrationPathsTest {
 
     // The version dev and production run.
     @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
 
     private static final Path MIGRATIONS = Path.of("src/main/resources/db/migration");
 

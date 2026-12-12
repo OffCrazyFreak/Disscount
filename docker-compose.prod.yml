@@ -17,7 +17,14 @@ x-frontend-build: &frontend-build
 
 services:
   db:
-    image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+    # Postgres 17 with the Croatian search dictionary (db/Dockerfile), built to the same image every time (fixed times, no build record), so no restart.
+    build:
+      context: ./db
+      args:
+        SOURCE_DATE_EPOCH: "0"
+      provenance: false
+    image: pingai-db:17-hr
+    pull_policy: build
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

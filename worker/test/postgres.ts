@@ -1,4 +1,7 @@
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import {
   PostgreSqlContainer,
@@ -14,6 +17,7 @@ const MIGRATIONS = [
   "V20__product_links.sql",
   "V21__product_types_and_labels.sql",
   "V22__product_search.sql",
+  "V23__croatian_search_dictionary.sql",
 ].map(
   (name) =>
     new URL(
@@ -22,12 +26,26 @@ const MIGRATIONS = [
     ),
 );
 
+const DATABASE_IMAGE = "pingai-db-test:worker";
+
+// db/Dockerfile through the Docker CLI, since testcontainers itself is only an indirect dependency here.
+let built: Promise<unknown> | undefined;
+
 // A Postgres 17 with the prices schema exactly as Flyway's migrations make it, logged in as the owner.
 export async function startPricesDatabase(): Promise<{
   container: StartedPostgreSqlContainer;
   pool: pg.Pool;
 }> {
-  const container = await new PostgreSqlContainer("postgres:17-alpine").start();
+  built ??= promisify(execFile)("docker", [
+    "build",
+    "--quiet",
+    "--tag",
+    DATABASE_IMAGE,
+    fileURLToPath(new URL("../../db", import.meta.url)),
+  ]);
+  await built;
+
+  const container = await new PostgreSqlContainer(DATABASE_IMAGE).start();
   const pool = new pg.Pool({
     connectionString: container.getConnectionUri(),
     max: 4,

@@ -41,14 +41,17 @@ const REBUILD = `
   SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, s.stores, p.min_cents,
          -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
          btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
-         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5.
-         to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
+         -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
+         to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
   FROM products p
   JOIN stores s ON s.key = p.key
   LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
   LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
 
-// Words of 3 or more letters, so the typo fix never maps a query word onto a size or a code.
+// Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
+// typo fix never maps a query word onto a size or a code.
 const WORDS = `
   INSERT INTO prices.search_word (word, products)
   SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')

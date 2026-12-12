@@ -95,8 +95,7 @@ public @interface MigratedPostgres {
         // Kept out of Database, so @ImportTestcontainers makes no bean of it that a context close would stop.
         private static final class SharedContainer {
 
-            // The version dev and production run.
-            private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+            private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
         }
     }
 }
