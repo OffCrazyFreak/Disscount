@@ -3,19 +3,15 @@ package pingai.price;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.SearchFacetDto;
-import pingai.price.PriceDtos.SearchHitDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -31,7 +27,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class ProductSearchService {
 
-    enum SearchSort { BEST, PRICE_ASC, PRICE_DESC, NAME }
+    /** The order within a match tier; category pages list in the same orders. */
+    enum SearchSort {
+        BEST("cardinality(chain_ids) desc, stores desc"),
+        PRICE_ASC("min_cents, cardinality(chain_ids) desc"),
+        PRICE_DESC("min_cents desc, cardinality(chain_ids) desc"),
+        NAME("folded_name");
+
+        final String order;
+
+        SearchSort(String order) {
+            this.order = order;
+        }
+    }
 
     private static final String MATCHES = """
             with hits as (
@@ -46,12 +54,6 @@ class ProductSearchService {
                   and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
             )
             """;
-
-    private static final Map<SearchSort, String> ORDER = Map.of(
-            SearchSort.BEST, "cardinality(chain_ids) desc, stores desc",
-            SearchSort.PRICE_ASC, "min_cents, cardinality(chain_ids) desc",
-            SearchSort.PRICE_DESC, "min_cents desc, cardinality(chain_ids) desc",
-            SearchSort.NAME, "folded_name");
 
     // A query's type by vote: this share of the best matches with a type, out of at least this many.
     private static final double VOTE_SHARE = 0.6;
@@ -108,7 +110,7 @@ class ProductSearchService {
                 arguments.add(unasked.get());
             }
 
-            order += ORDER.get(sort) + ", key";
+            order += sort.order + ", key";
         }
 
         arguments.add(size);
@@ -118,7 +120,7 @@ class ProductSearchService {
                 String.class, arguments.toArray());
         Facets facets = facets(match);
 
-        return new SearchResultDto(hits(keys), facets.total, facets.aisles, facets.types, meta);
+        return new SearchResultDto(SearchHits.read(jdbc, keys), facets.total, facets.aisles, facets.types, meta);
     }
 
     private record Facets(long total, List<SearchFacetDto> aisles, List<SearchFacetDto> types) {}
@@ -191,22 +193,6 @@ class ProductSearchService {
         return votes.entrySet().stream()
                 .filter(vote -> types.size() >= VOTE_MIN && vote.getValue() >= VOTE_SHARE * types.size())
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
-    }
-
-    private List<SearchHitDto> hits(List<String> keys) {
-        if (keys.isEmpty()) return List.of();
-
-        Map<String, SearchHitDto> byKey = new LinkedHashMap<>();
-        Map<String, List<ChainPriceDto>> chains = SearchChainPrices.read(jdbc, keys);
-
-        jdbc.query("select key, name, brand, type_id, aisle_id from prices.search_product where key = any(?)", rs -> {
-            String key = rs.getString("key");
-
-            byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),
-                    rs.getString("aisle_id"), chains.getOrDefault(key, List.of())));
-        }, (Object) keys.toArray(String[]::new));
-
-        return keys.stream().map(byKey::get).filter(Objects::nonNull).toList();
     }
 
     private Short[] chainIds(Collection<String> chains) {
