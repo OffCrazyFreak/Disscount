@@ -103,6 +103,7 @@ class CatalogCategoryApiTest extends FullStackTest {
 
         mvc.perform(get("/api/products/3850102109990/category")).andExpect(status().isNotFound());
         mvc.perform(get("/api/products/not-an-ean/category")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/products/konzum:12345/category")).andExpect(status().isNotFound());
         mvc.perform(get("/api/products/categories/nepostojeca/products")).andExpect(status().isNotFound());
     }
 }

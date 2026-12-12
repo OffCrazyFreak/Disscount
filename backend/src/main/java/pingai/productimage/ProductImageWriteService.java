@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.ProductImagesDto;
+import pingai.productimage.catalog.Barcodes;
 import pingai.productimage.render.ProductImageRendering;
 import pingai.productimage.render.ProductImageRendering.RenderedFiles;
 import pingai.shared.FixedWindowLimiter;
@@ -63,7 +64,7 @@ class ProductImageWriteService {
         ValidatedPhoto photo = validator.validate(PhotoBytes.read(file));
         removal.requireNotDeleted(photo.bytes());
 
-        String originalKey = PhotoStoreConfig.ORIGINALS_FOLDER + "/" + ean + "/" + UUID.randomUUID() + ".jpg";
+        String originalKey = PhotoStoreConfig.ORIGINALS_FOLDER + "/" + Barcodes.storageFolder(ean) + "/" + UUID.randomUUID() + ".jpg";
         RenderedFiles files = null;
         try {
             originals.put(originalKey, photo.bytes(), photo.contentType());
