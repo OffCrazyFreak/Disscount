@@ -30,7 +30,7 @@ flowchart TD
     C[Crawler] -->|GET /robots.txt| R[robots.ts: disallows + Sitemap line]
     R --> SI[/sitemap-index.xml/]
     SI --> SM[/sitemap.xml: static pages, updates, chain hubs/]
-    SI --> SC[/categories/sitemap.xml: indexable category hubs/]
+    SI --> SC[/categories/sitemap.xml: aisles and types with products/]
     SI --> SP[/products/sitemap/0..19.xml: listed products/]
     SP -->|EANs| BE[(Backend: product_image_set<br/>priced in the last 14 archives<br/>and offered now)]
     SC -->|counts| BE
@@ -85,9 +85,9 @@ Crawlers fetch many pages, and the price API (cijene) is one shared token with a
 | Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else                |
 | Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                 | `null`, also for an empty list; the browser fetches prices itself |
 | Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
-| Categories and counts (backend)    | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
-| Category products (backend)        | same file                                     | `fetch` revalidate 1 hour                                  | throws, or `null` for an unknown slug                             |
-| A product's category (backend)     | same file                                     | `fetch` revalidate 1 hour, 2.5 second timeout              | `null`; the breadcrumb leaves the category out                    |
+| Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
+| Category products (backend)        | same file                                     | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type                    |
+| A product's aisle and type         | same file                                     | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out                    |
 | Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                                |
 
 The rules behind the table:
@@ -106,47 +106,48 @@ The full page flow is in [PRODUCTS.md §5](PRODUCTS.md#5-the-product-page) and i
 
 - **Everything is awaited, nothing streamed.** The product, its prices, the confirmed photo and its category load before the HTML is sent, so a crawler without JavaScript finds the name, photo and prices inside `<main>`.
 - **`<h1>`.** `ProductInfoDisplay` renders the product name as an `<h1>` on the product page and as an `<h3>` in the product modal, which sits under another page's heading. The look is the same.
-- **Breadcrumbs.** Početna › Proizvodi › category hub (when the product has one) › product. `PageBreadcrumbs` (`components/custom/common/display/page-breadcrumbs.tsx`) renders the visible trail and a `BreadcrumbList` JSON-LD from one list of steps, so the two never disagree. The category comes from the backend (`GET /api/products/{ean}/category`).
+- **Breadcrumbs.** Početna › Proizvodi › aisle › type (when a category page lists the product) › product. `PageBreadcrumbs` (`components/custom/common/display/page-breadcrumbs.tsx`) renders the visible trail and a `BreadcrumbList` JSON-LD from one list of steps, so the two never disagree. The aisle and type come from the backend (`GET /v1/products/{key}/category`), their slugs and names from the category tree (`product-placement.ts`).
 - **Server photo.** A confirmed main photo is loaded on the server and seeded into the gallery's query, so the first HTML has the `<img>` with its alt text, width and height ([PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#7-how-photos-reach-the-page)).
 - **Offers.** The `Product` JSON-LD has one `AggregateOffer` (lowest and highest chain price, EUR) with one `Offer` per chain inside it, each with its lowest price and the chain as `seller`. Google documents `AggregateOffer` for sites that compare prices; the nested offers are valid schema.org that Bing lists in its product guidance. No `availability`, `priceValidUntil` or ratings, because the page states none of them.
 - **Freshness.** `dateModified` is the newest `price_date` of any chain, and the page shows the same day as "Cijene objavljene …" under the chain table (`prices-published-on.tsx`). It is the day the chains published the prices; the separate "refreshed" label shows when we last fetched them.
-- **Similar products.** Up to 8 links to other products in the same category, server rendered (`similar-products.tsx`). They come from page 1 of the category listing on the backend, names and brands only, so they spend no upstream quota.
+- **Similar products.** Up to 8 links to other products of the same type, server rendered (`similar-products.tsx`). They come from page 1 of the type's listing on our own backend, so they spend no upstream quota.
 - **Price API outage.** The page throws and the error view answers 500 (see [§2](#2-how-a-crawler-sees-the-site)). `products/[id]/error.tsx` shows the generic error card, unless this browser saved the product in its offline cache, in which case it shows that saved copy and still reports the error. Crawlers have no saved data, so they always get the error card with the 500.
 
 ---
 
 ## 6. Category hubs
 
-Upstream has no category taxonomy. Its per-chain category text is free form, missing for several big chains (Konzum, Plodine, Lidl, dm), and most chains use the same six or seven coarse groups. So the backend sorts products itself.
+The pages use our own taxonomy of 29 aisles and 294 product types (price platform plan #774, step 5). The worker loads it from `worker/src/catalogue/taxonomy-v2.json` into `catalogue.aisle` and `catalogue.product_type`, and each product's type label into `catalogue.product_label` ([PRICE-WORKER.md](PRICE-WORKER.md)).
 
-**Taxonomy.** `backend/src/main/resources/catalog/taxonomy.yaml` defines 6 departments and 33 everyday categories:
+**Which products a page lists.** A product appears on its type's page, and so on its aisle's page, only when its label is checked (owner, builder review, a model pair, Haiku or Decision 1) or a local model's guess at least 70% sure (owner, 2026-12-12: "Checked + sure guesses"). The worker marks those rows `type_sure` when it rebuilds `prices.search_product` after each import, so the pages and the counts change with the day's import. Search still ranks by every label, sure or not.
 
-- **Departments** follow the six groups of the price display rules (Pravilnik o isticanju bazne cijene), which most chains already file products under. Each lists the chain category spellings that mean it.
-- **Categories** are tried top to bottom, first match wins, so narrow ones come first. Each has `include` name terms, `exclude` terms, an optional list of finer chain groups (Roto, Žabac) that mean only this category, and the department it belongs to.
-- **10 are indexable:** mlijeko, jaja, kruh, kava, ulje, sir, jogurt, pivo, deterdzent-za-rublje, pelene (owner decision 2026-11-23: "All 33, index 10"). The other 23 hub pages exist and link onward, but carry `noindex, follow` and stay out of the sitemap until their rules are reviewed.
+**Order.** Sold in most chains first, then in most stores, then by key: the same order as the search's best match ([SEARCH.md §9](SEARCH.md#9-product-search-on-the-backend)). The backend also takes the search sorts (`price_asc`, `price_desc`, `name`), which the pages do not offer yet.
 
-`ProductClassifier` places each product at import time from its names and chain categories across every chain that lists it, and `CatalogStore` stores `department`, `category` and the rule file's hash (`taxonomy_version`) on `product_image_set` (migration `V13`). An edited rule file changes the hash, so the next import replaces every stored place instead of only filling gaps.
+**Backend API** (public, `Cache-Control: max-age=300`, in `pingai.price`):
 
-**Order.** A hub lists products by `chain_count + list_uses`, then by store listings. `list_uses` counts the people keeping the EAN on a shopping list or watchlist, refreshed at each import, so a hub leads with what people actually buy. The index `idx_product_image_set_category_rank` matches this order, so a page is an index range.
+| Endpoint                                    | Returns                                                                                                                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/categories`                        | every aisle in shop order with its types, each with its id, Croatian slug, Croatian and English name and listed product count, empty ones included                          |
+| `GET /v1/categories/{aisle}/products?type=` | one page of an aisle's or one of its types' products as search hits with each chain's prices, 24 by default, pages 0 to 2500; 404 for an unknown aisle or a type outside it |
+| `GET /v1/products/{key}/category`           | the aisle and type whose pages list the product, under its main key; 404 when none does                                                                                     |
 
-**Backend API** (public, `Cache-Control: max-age=3600`):
+The tree and its counts are cached in the backend until the worker's next search rebuild (`prices.search_state`).
 
-| Endpoint                                       | Returns                                                                                                           |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /api/products/categories`                 | every department and category in rule file order, with `indexable` and listed product counts, empty ones included |
-| `GET /api/products/categories/{slug}/products` | one page of listed products (`ean`, `name`, `brand`), 24 by default; 404 for an unknown slug                      |
-| `GET /api/products/{ean}/category`             | the product's department and category; 404 when the product is not in the catalogue                               |
+**Addresses.** `/categories` is the index, `/categories/<aisle>` an aisle and `/categories/<aisle>/<type>` a type. The slugs are the Croatian names in lower case without diacritics, hyphenated (`/categories/pekarski-proizvodi/kruh`), in every locale, because only the Croatian pages are indexed (owner, 2026-12-12: "Croatian, English redirects"). The English id of an aisle or type (`/categories/bakery/bread`) answers a permanent redirect (308) to the slug, keeping the page number. The old 33 categories never reached production, so their slugs have no redirects (owner, 2026-12-09).
 
-**Pages.** `/categories` groups the hubs by department with their product counts. `/categories/<slug>` (`app/[locale]/categories/[slug]/page.tsx`) has breadcrumbs, an `<h1>`, a short intro, a list of 24 products and pagination.
+**Pages.** The index lists each aisle with its product count and its types with products as cards. An aisle page (`app/[locale]/categories/[slug]/page.tsx`) has breadcrumbs, an `<h1>`, a short intro, its types as links with counts, 24 products with prices and pagination; a type page (`[slug]/[type]/page.tsx`) has the same without the type links. `category-listing.ts` decides the 404s and the redirect for both.
 
-- **Upstream calls on page 1 only.** Page 1 looks up live prices for its 24 products through the cached product lookup, 6 at a time with a 3 second deadline (`live-priced-products.ts`). Products still waiting at the deadline show without a price. If nothing was found and a lookup failed or the deadline passed, the page answers 500 instead of an unpriced 200. Later pages show names and links only.
-- **Intro facts** come only from those live prices (`category-price-facts.ts`): how many chains price the shown products, the range of per-product average prices (owner decision 2026-11-23), and the chain that is cheapest most often, out of how many priced products.
+- **Prices on every page.** The listing comes with each chain's lowest, highest and average price from our own import, so no page asks cijene.dev.
+- **Intro facts** come only from the shown products' prices (`category-price-facts.ts`): how many chains price them, the range of per-product average prices (owner decision 2026-11-23), and the chain that is cheapest most often, out of how many priced products.
+- **Names.** Aisle and type names are in `categories.json` of every locale under `aisles` and `types`; one the taxonomy adds before its translation ships shows the taxonomy's Croatian or English name.
 - **Pagination** uses plain `?page=N` links with `rel="prev"` and `rel="next"`. Each page has a self canonical (page 2 points at `?page=2`, not at page 1) and a title with the page number. A `page` that is not a plain positive number is a 404. A page far past the known count is a 404 before any backend call (`pageGuard` allows 10% slack, at least 2 pages, because counts can lag the listing for up to 10 minutes after an import); the backend's own total decides the rest. Page 1 always exists.
-- **Empty hubs.** A category with no listed products still answers 200 on page 1 with an "empty" line, so a hub never flips to 404 between imports. It is `noindex` and out of the sitemap while empty (`isHubIndexable`).
-- **An empty catalogue is rechecked after 2 minutes.** The listing and the category counts are cached for an hour and 10 minutes. When the cached answer is empty, which means no import has filled the catalogue yet, `catalogFetchUnlessEmpty` (`lib/api/catalog-categories/server.ts`) asks again under a separate 2 minute cache entry, so hubs fill soon after the first import instead of staying empty for the hour. Both requests share one deadline, so the recheck never doubles a lookup's time budget.
-- **Names in sentence case.** Most chain archives send names in capitals. `getCatalogNameLabel` (`utils/format/labels.ts`) writes a name that is mostly capitals in sentence case, keeps an L after a number (1L, 0,5L) and a short list of acronyms (UHT, BIO, XL, XXL, PET, WC, BBQ, LED) in capitals, and leaves a name already in mixed case alone. The hub list and the similar products on the product page use it, priced items included, so one list reads the same throughout.
+- **Empty hubs.** An aisle or type with no listed products still answers 200 on page 1 with an "empty" line, so a hub never flips to 404 between imports. It is `noindex` and out of the sitemap while empty (`isHubIndexable`), and the index leaves it out.
+- **An empty catalogue is rechecked after 2 minutes.** The listing and the tree are cached for 10 minutes. When the cached answer is empty, which means no import has filled the search table yet, `catalogFetchUnlessEmpty` (`lib/api/catalog-categories/server.ts`) asks again under a separate 2 minute cache entry. Both requests share one deadline, so the recheck never doubles a lookup's time budget.
+- **Names in sentence case.** Most chain archives send names in capitals. `getCatalogNameLabel` (`utils/format/labels.ts`) writes a name that is mostly capitals in sentence case, keeps an L after a number (1L, 0,5L) and a short list of acronyms (UHT, BIO, XL, XXL, PET, WC, BBQ, LED) in capitals, and leaves a name already in mixed case alone. The hub list and the similar products on the product page use it.
 - **Croatian only.** Translated hubs are `noindex, follow` and carry no hreflang, as with product pages: Google ignores a hreflang set whose other members are noindex.
 - **Links in.** The sidebar ("Kategorije"), the `/products` landing and the product breadcrumbs.
+
+The old taxonomy (`backend/src/main/resources/catalog/taxonomy.yaml`, `ProductClassifier`, `GET /api/products/categories` and the category columns on `product_image_set`) still runs in the photo catalogue but no page reads it any more.
 
 ---
 
@@ -165,7 +166,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 ## 8. The `/products` landing
 
-`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and category counts, a link to each indexable hub, and the 2 most popular named products of each hub. The lookups use the 2.5 second optional timeout, one slow hub costs only its own links, and a backend outage leaves the section out so the search still renders.
+`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. The lookups use the 2.5 second optional timeout, one slow aisle costs only its own links, and a backend outage leaves the section out so the search still renders.
 
 ---
 
@@ -176,7 +177,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 | File                                  | Contents                                                                                                                                                               |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/sitemap.xml` (`app/sitemap.ts`)     | `/`, `/products`, `/updates`, `/suggestions`, `/map` with hreflang alternates; update posts; the legal pages, `/chains` and the chain hubs with content, Croatian only |
-| `/categories/sitemap.xml`             | `/categories` and page 1 of each indexable, non-empty category hub, Croatian only                                                                                      |
+| `/categories/sitemap.xml`             | `/categories` and page 1 of each aisle and type with products, Croatian only                                                                                           |
 | `/products/sitemap/0.xml` to `19.xml` | every listed product, Croatian only, split by a stable hash of the EAN so a product stays in the same file                                                             |
 
 - **No `priority` or `changefreq`.** Google ignores both.
@@ -201,8 +202,8 @@ On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config
 | `/suggestions/<id>`                                  | index                               | index, hreflang set | no                  |
 | `/products/<ean>`                                    | index                               | noindex, follow     | yes                 |
 | `/categories`                                        | index                               | noindex, follow     | yes                 |
-| `/categories/<slug>`, indexable and non-empty        | index, page 2+ too                  | noindex, follow     | page 1              |
-| `/categories/<slug>`, other                          | noindex, follow                     | noindex, follow     | no                  |
+| `/categories/<aisle>` and `/<aisle>/<type>`, listing | index, page 2+ too                  | noindex, follow     | page 1              |
+| `/categories/<aisle>` and `/<aisle>/<type>`, empty   | noindex, follow                     | noindex, follow     | no                  |
 | `/chains`, `/chains/<code>` with content             | index                               | noindex, follow     | yes                 |
 | Legal pages                                          | index                               | index, no hreflang  | Croatian only       |
 | `/statistics`                                        | index                               | index               | no                  |
