@@ -74,6 +74,48 @@ function desiredLinks(verdicts: Verdict[]): Map<string, Verdict> {
   return links;
 }
 
+/**
+ * Puts the links in an order the chain trigger accepts, applying each to a copy of the current links: a link waits
+ * while its main key is a member or its member is a main key, and goes in once an earlier move frees it.
+ */
+function orderLinks(
+  changes: Verdict[],
+  current: Map<string, string>,
+): { links: Verdict[]; blocked: string[] } {
+  const state = new Map(current);
+  const links: Verdict[] = [];
+  let pending = changes;
+  let progressed = true;
+
+  while (progressed) {
+    progressed = false;
+
+    const waiting: Verdict[] = [];
+
+    for (const v of pending) {
+      const isMain = [...state].some(
+        ([member, main]) => main === v.member && member !== v.member,
+      );
+
+      if (state.has(v.product) || isMain) {
+        waiting.push(v);
+        continue;
+      }
+
+      state.set(v.member, v.product);
+      links.push(v);
+      progressed = true;
+    }
+
+    pending = waiting;
+  }
+
+  return {
+    links,
+    blocked: pending.map((v) => `${v.member} -> ${v.product}`),
+  };
+}
+
 /** Writes the links the verdict file adds and ends those it calls apart; a link it never named stays. */
 export async function syncLinks(
   client: pg.PoolClient,
@@ -102,20 +144,10 @@ export async function syncLinks(
       now.delete(member);
     }
 
-    const changes = [...desired.values()].filter(
-      (v) => now.get(v.member) !== v.product,
+    const { links, blocked } = orderLinks(
+      [...desired.values()].filter((v) => now.get(v.member) !== v.product),
+      now,
     );
-
-    for (const v of changes) {
-      now.set(v.member, v.product);
-    }
-
-    // A link the database already holds can make a verdict chain; that verdict waits and the rest still go in.
-    const mains = new Set(now.values());
-    const blocked = changes.filter(
-      (v) => now.has(v.product) || mains.has(v.member),
-    );
-    const links = changes.filter((v) => !blocked.includes(v));
 
     if (ends.length > 0) {
       await client.query(
@@ -133,12 +165,19 @@ export async function syncLinks(
       );
     }
 
+    // Search merges linked keys when it rebuilds, so a changed link must rebuild it even on a run with no new archive.
+    if (links.length + ends.length > 0) {
+      await client.query(
+        "UPDATE prices.search_state SET rebuilt_at = '-infinity'",
+      );
+    }
+
     await client.query("COMMIT");
 
     return {
       linked: links.length,
       ended: ends.length,
-      blocked: blocked.map((v) => `${v.member} -> ${v.product}`),
+      blocked,
     };
   } catch (error) {
     await client.query("ROLLBACK");

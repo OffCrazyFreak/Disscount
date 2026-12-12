@@ -107,6 +107,45 @@ describe("the verdict file", () => {
     expect(await links()).toEqual(["b:1 d:1", "e:1 f:1"]);
   });
 
+  it("orders moves so a member leaves before its old main key becomes a member", async () => {
+    await withClient((c) => syncLinks(c, [same("a:1", "b:1")]));
+
+    expect(
+      await withClient((c) =>
+        syncLinks(c, [same("b:1", "d:1"), same("a:1", "c:1")]),
+      ),
+    ).toEqual({ linked: 2, ended: 0, blocked: [] });
+    expect(await links()).toEqual(["a:1 c:1", "b:1 d:1"]);
+  });
+
+  it("keeps a blocked move's old link in mind, so a verdict that depends on it waits too", async () => {
+    await withClient((c) =>
+      syncLinks(c, [same("x:1", "a:1"), same("b:1", "d:1")]),
+    );
+
+    expect(
+      await withClient((c) =>
+        syncLinks(c, [
+          same("x:1", "b:1"),
+          same("a:1", "c:1"),
+          same("e:1", "f:1"),
+        ]),
+      ),
+    ).toEqual({ linked: 1, ended: 0, blocked: ["x:1 -> b:1", "a:1 -> c:1"] });
+    expect(await links()).toEqual(["b:1 d:1", "e:1 f:1", "x:1 a:1"]);
+  });
+
+  it("marks the search stale when a link changes, so an idle run rebuilds it", async () => {
+    await pool.query("UPDATE prices.search_state SET rebuilt_at = now()");
+    await withClient((c) => syncLinks(c, [same("a:1", "b:1")]));
+
+    const state = await pool.query<{ stale: boolean }>(
+      "SELECT rebuilt_at = '-infinity' AS stale FROM prices.search_state",
+    );
+
+    expect(state.rows[0]?.stale).toBe(true);
+  });
+
   it("accepts the shipped verdict file", async () => {
     await expect(withClient((c) => syncLinks(c))).resolves.toMatchObject({
       blocked: [],
