@@ -70,6 +70,6 @@ describe("the search table", { timeout: 120_000 }, () => {
       "SELECT word FROM prices.search_word ORDER BY word",
     );
 
-    expect(words.rows.map(({ word }) => word)).toContain("kruh");
+    expect(words.rows.map(({ word }) => word)).toContain("mlijeko");
   });
 });

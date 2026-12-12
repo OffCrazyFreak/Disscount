@@ -2,6 +2,7 @@ package pingai.price;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +14,7 @@ class SearchQueryTest {
             "mlijeko", 1500, "mlijko", 1, "cokolada", 2500, "coca", 900, "cola", 1000, "deo", 300, "dezodorans", 2000));
 
     private static SearchQuery parse(String text) {
-        return SearchQuery.parse(text, VOCABULARY, SearchSynonyms.load());
+        return SearchQuery.parse(text, VOCABULARY, SearchSynonyms.load(), words -> Set.of("mlijeka"));
     }
 
     @Test
@@ -55,9 +56,15 @@ class SearchQueryTest {
     }
 
     @Test
+    void neverTakesADictionaryWordForATypo() {
+        assertThat(parse("mlijeka").words()).containsExactly("mlijeka");
+    }
+
+    @Test
     void leavesAWordStillBeingTypedForItsPrefixMatch() {
         assertThat(parse("mlije").words()).containsExactly("mlije");
         assertThat(parse("mlije").allWords()).isEqualTo("(mlije:*)");
+        assertThat(parse("mlije").allExact()).isEqualTo("(mlije)");
     }
 
     @Test

@@ -37,15 +37,16 @@ const REBUILD = `
   SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, p.stores, p.min_cents,
          -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
          btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
-         to_tsvector('simple', ${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")})
+         to_tsvector('prices.hr', ${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")})
   FROM products p
   LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
   LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
 
-// Words of 3 or more letters, so the typo fix never maps a query word onto a size or a code.
+// The words of the names as written, not their lemmas, since the typo fix compares what people type. Words of 3 or more
+// letters, so it never maps a query word onto a size or a code.
 const WORDS = `
   INSERT INTO prices.search_word (word, products)
-  SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')
+  SELECT word, ndoc FROM ts_stat('SELECT to_tsvector(''simple'', folded_name) FROM prices.search_product')
   WHERE word ~ '^[a-z]{3,}$'`;
 
 /**
