@@ -5,6 +5,9 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.testcontainers.context.ImportTestcontainers;
@@ -46,6 +49,14 @@ public @interface MigratedPostgres {
 
         public static PostgreSQLContainer postgres() {
             return SharedContainer.POSTGRES;
+        }
+
+        /** Commits on its own, since the backend login may only read prices; delete the rows after the test. */
+        public static void runAsWorker(String sql) throws SQLException {
+            try (Connection connection = DatabaseRoles.connect(postgres(), postgres().getDatabaseName(), DatabaseRoles.WORKER);
+                 Statement statement = connection.createStatement()) {
+                statement.execute(sql);
+            }
         }
 
         @DynamicPropertySource

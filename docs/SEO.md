@@ -32,7 +32,7 @@ flowchart TD
     SI --> SM[/sitemap.xml: static pages, updates, chain hubs/]
     SI --> SC[/categories/sitemap.xml: indexable category hubs/]
     SI --> SP[/products/sitemap/0..19.xml: listed products/]
-    SP -->|EANs| BE[(Backend: product_image_set<br/>listed in the last 14 archives)]
+    SP -->|EANs| BE[(Backend: product_image_set<br/>priced in the last 14 archives<br/>and offered now)]
     SC -->|counts| BE
     C -->|GET a page| PX[proxy.ts: malformed product id?]
     PX -->|yes| F404[404]
@@ -232,6 +232,7 @@ The upstream archive for one day holds only the chains that published that day (
 
 - **Daily.** `ProductImageJobs.importCatalogue` checks every hour (first check 10 minutes after startup) and imports an archive date once; `product_image_import_run.archive_date` (kind `weekly-import`, an old name kept so the existing row is reused) holds the last date imported. After downtime only the newest date is read.
 - **14 archive dates.** `product_image_set.last_seen_on` is the last archive that priced the EAN, and a product counts as listed while it falls within the 14 dates ending at the newest archive (`CatalogListing`, migration `V12`). The window counts back from the newest archive, not from today, so an upstream outage cannot empty the sitemap.
+- **Only products with a page.** A product page opens only while some store offers the product at a price we show, so a product in the window can still answer 404: on dev on 2026-12-12 that was 32,807 of 542,367 listed products (24,332 marked unavailable in every store, 7,551 with no current price, 924 not in the price database). After each price import and each catalogue import `ProductImageJobs` sets `product_image_set.has_price` from `PricedProducts` (the same rule as `GET /v1/products/{ean}`), and the sitemap and the category pages list only rows that have it. The check is hourly, so a page can be gone for up to about an hour before the lists follow, and the sitemap's own cache adds up to an hour or two. The read takes about 20 seconds on dev, so it runs only after an import (kind `price-refresh` in `product_image_import_run`, whose `finished_at` is the time of the price import it read; a catalogue import deletes the row, so the next refresh runs even without newer prices). Before an environment's first price import the window alone decides, because product pages then come from cijene.dev.
 - **Per-chain window.** `product_chain_listing` keeps each chain's last price per EAN, so chain and store counts cover the whole window and do not jump with which chains published today.
 - **Failed-date backoff.** A date whose import failed is not downloaded again for 6 hours (`RETRY_FAILED_AFTER`); a newer date is tried at once.
 
@@ -239,7 +240,7 @@ The upstream archive for one day holds only the chains that published that day (
 
 [IndexNow](https://www.indexnow.org/) tells Bing, Yandex and the other participating engines about changed URLs. Google does not take part.
 
-1. After each import, `CatalogStore` compares the listed EANs before and after and returns the newly listed and the dropped ones.
+1. After each catalogue or price import, `CatalogStore` compares the listed EANs before and after and returns the newly listed and the dropped ones.
 2. Once the run is recorded, `CatalogImportService.announce` sends both to `IndexNowClient`. Dropped products are included: they now answer 404, and IndexNow asks for those too.
 3. The client POSTs to `https://api.indexnow.org/indexnow` in batches of up to 10,000 URLs (`https://<INDEXNOW_HOST>/products/<ean>`), with the key and its file location.
 4. A 429 or 5xx is retried once after `Retry-After` (or 1 minute); a 403 or 422 (bad key) stops the run. The whole run stops after 15 minutes. It never throws: a missed ping only means the engines find the change at their next sitemap read.
