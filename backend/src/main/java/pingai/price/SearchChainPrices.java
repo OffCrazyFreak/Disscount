@@ -8,7 +8,10 @@ import java.util.Map;
 import pingai.price.PriceDtos.ChainPriceDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** Each chain's lowest, highest and average price for a page of search hits, in one query, as PriceService gives one. */
+/**
+ * Each chain's lowest, highest and average price for a page of search hits, in one query, as PriceService gives one: a
+ * code moved to another barcode keeps its prices until the day's import clears them, and current codes name the chain.
+ */
 final class SearchChainPrices {
 
     private static final String CHAINS = """
@@ -19,7 +22,7 @@ final class SearchChainPrices {
                        least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
                 from members m
                 join prices.product p on p.key = m.member
-                join prices.chain_product cp on cp.product_id = p.id and cp.replaced_on is null
+                join prices.chain_product cp on cp.product_id = p.id
                 join prices.current_price a on a.chain_product_id = cp.id
                 where a.available is distinct from false
             ), named as (
@@ -27,8 +30,8 @@ final class SearchChainPrices {
                        cp.unit, cp.quantity
                 from members m
                 join prices.product p on p.key = m.member
-                join prices.chain_product cp on cp.product_id = p.id and cp.replaced_on is null
-                order by m.key, cp.chain_id, cp.id
+                join prices.chain_product cp on cp.product_id = p.id
+                order by m.key, cp.chain_id, cp.replaced_on is not null, cp.id
             )
             select v.key, c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
                    min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents

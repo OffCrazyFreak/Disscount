@@ -28,25 +28,33 @@ const REBUILD = `
              AS name,
            mode() WITHIN GROUP (ORDER BY brand) AS brand,
            array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
-           sum(stores)::integer AS stores,
            min(cents) AS min_cents,
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
-    FROM keyed GROUP BY key)
+    FROM keyed GROUP BY key),
+  -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
+  stores AS (
+    SELECT key, sum(widest)::integer AS stores
+    FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
+    GROUP BY key)
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document)
-  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, p.stores, p.min_cents,
+  SELECT p.key, coalesce(p.name, p.key), p.brand, l.type_id, t.aisle_id, p.chain_ids, s.stores, p.min_cents,
          -- Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
          btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g')),
-         to_tsvector('prices.hr', ${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")})
+         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
+         -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
+         to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
   FROM products p
+  JOIN stores s ON s.key = p.key
   LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
   LEFT JOIN catalogue.product_type t ON t.id = l.type_id`;
 
-// The words of the names as written, not their lemmas, since the typo fix compares what people type. Words of 3 or more
-// letters, so it never maps a query word onto a size or a code.
+// Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
+// typo fix never maps a query word onto a size or a code.
 const WORDS = `
   INSERT INTO prices.search_word (word, products)
-  SELECT word, ndoc FROM ts_stat('SELECT to_tsvector(''simple'', folded_name) FROM prices.search_product')
+  SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')
   WHERE word ~ '^[a-z]{3,}$'`;
 
 /**
@@ -67,7 +75,9 @@ async function rebuildSearch(
     const words = await client.query(WORDS);
 
     // The backend reloads its words and type names when this changes.
-    await client.query("UPDATE prices.search_state SET rebuilt_at = now()");
+    // Replaced, never updated: a restore leaves prices tables empty, this one included.
+    await client.query("DELETE FROM prices.search_state");
+    await client.query("INSERT INTO prices.search_state VALUES (now())");
 
     await client.query("COMMIT");
 
