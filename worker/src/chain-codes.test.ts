@@ -155,6 +155,24 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("on their chain key only because the file dropped their barcode go back to their last barcode", async () => {
+    await importDays(1, 1, OLD);
+    // As an older import left a code whose file stopped giving its barcode: a switch to alpha:P1.
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('alpha:P1');
+      UPDATE prices.chain_product SET replaced_on = '2026-12-01' WHERE code = 'P1';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, first_seen)
+      SELECT chain_id, code, (SELECT id FROM prices.product WHERE key = 'alpha:P1'), 'alpha:P1', '2026-12-01'
+      FROM prices.chain_product WHERE code = 'P1'`);
+    await importDays(2, 3, `P1,alpha:P1,KRUH,X,,kom,1\n${P2}`);
+
+    expect(await codes()).toEqual([
+      "P1 3850000000001 current 3",
+      "P1 alpha:P1 12-02 0",
+      "P2 alpha:P2 current 1",
+    ]);
+  });
+
   it("move to their new barcode once the old one is missing for a week, taking prices and leaving history", async () => {
     await importDays(1, 1, OLD);
     await importDays(2, 7, NEW);

@@ -36,6 +36,8 @@ describe("productKey", () => {
     expect(productKey("konzum", "77", "20123956")).toBe("konzum:77");
     expect(productKey("konzum", "77", "02012345678901")).toBe("konzum:77");
     expect(productKey("konzum", "77", "9999999999994")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "09999999999994")).toBe("konzum:77");
+    expect(productKey("konzum", "77", "412345678905")).toBe("konzum:77");
     expect(productKey("konzum", "77", "00000000")).toBe("konzum:77");
     expect(productKey("konzum", "77", "024000011859")).toBe("24000011859");
   });

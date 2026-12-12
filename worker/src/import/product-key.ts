@@ -47,7 +47,8 @@ export function isChainScopedBarcode(barcode: string): boolean {
 
   return (
     /^[0-9]{8,}$/.test(code) &&
-    (PLACEHOLDER_BARCODES.has(code) || isRestrictedCirculation(code))
+    (PLACEHOLDER_BARCODES.has(code.replace(/^0+/, "")) ||
+      isRestrictedCirculation(code))
   );
 }
 

@@ -8,11 +8,12 @@ interface ICurrentRow {
   key: string;
 }
 
-// Canonical keys that may be in-store numbers or placeholders: a kept leading zero, a 2, or a GTIN-14.
+// Canonical keys that may be in-store numbers or placeholders: a kept leading zero, a 2, a 9, a 12-digit 4 (padded 04),
+// or a GTIN-14.
 const CANDIDATES = `
   SELECT c.id, c.code, p.key FROM prices.chain_product c JOIN prices.product p ON p.id = c.product_id
   WHERE c.chain_id = $1 AND c.replaced_on IS NULL AND p.key ~ '^[0-9]{8,}$'
-    AND (p.key ~ '^[029]' OR length(p.key) >= 14)`;
+    AND (p.key ~ '^[029]' OR p.key ~ '^4[0-9]{11}$' OR length(p.key) >= 14)`;
 
 /**
  * Moves the chain's codes still on an in-store or placeholder barcode onto their `chain:code` product, once, when the
