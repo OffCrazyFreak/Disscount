@@ -14,6 +14,11 @@
     "title": "Al momento non in vendita",
     "description": "Nessun negozio che seguiamo vende ora questo prodotto. I prezzi appariranno qui appena uno lo venderà di nuovo."
   },
+  "newBarcode": {
+    "title": "Questo codice a barre non è più in uso",
+    "description": "Il prodotto ora si vende con il codice a barre {code}, quindi qui vedi insieme i prezzi e lo storico di entrambi i codici.",
+    "link": "Apri il prodotto con il nuovo codice a barre"
+  },
   "sort": {
     "label": "Ordina per:",
     "stores": "Negozi",

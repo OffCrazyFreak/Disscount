@@ -76,6 +76,24 @@ describe("toHostedStorePrices", () => {
 });
 
 describe("toHostedProduct", () => {
+  it("names the main key only for a key linked to another product", () => {
+    const linked = {
+      key: "2000000040592",
+      canonicalKey: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      chains: [],
+      meta,
+    };
+
+    expect(
+      productResponseSchema.parse(toHostedProduct(linked)).canonical_ean,
+    ).toBe("3850135239571");
+    expect(
+      toHostedProduct({ ...linked, canonicalKey: linked.key }),
+    ).not.toHaveProperty("canonical_ean");
+  });
+
   it("answers empty quantity and unit, and an empty name when no chain names one, as cijene.dev does", () => {
     const hosted = toHostedProduct({
       key: "3850000000001",

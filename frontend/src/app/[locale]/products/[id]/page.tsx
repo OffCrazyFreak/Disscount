@@ -61,7 +61,8 @@ export async function generateMetadata(
 
   // Upstream strips leading zeros, so its EAN is the one canonical form of the URL.
   return productMetadata({
-    ean: product.ean,
+    // A replaced barcode's page points search engines at the product's main key, as both show the same prices.
+    ean: product.canonical_ean ?? product.ean,
     locale,
     title: t(isOffered ? "meta.productTitle" : "meta.notOfferedTitle", {
       name,
