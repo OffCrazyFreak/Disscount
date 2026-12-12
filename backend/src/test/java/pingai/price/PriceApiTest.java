@@ -1,19 +1,16 @@
 package pingai.price;
 
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import pingai.support.ApiContract;
-import pingai.support.DatabaseRoles;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -26,7 +23,7 @@ class PriceApiTest extends FullStackTest {
 
     @BeforeEach
     void importTwoChains() throws SQLException {
-        worker("""
+        runAsWorker("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -55,19 +52,10 @@ class PriceApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        worker("""
+        runAsWorker("""
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
-    }
-
-    private static void worker(String sql) throws SQLException {
-        PostgreSQLContainer postgres = MigratedPostgres.Database.postgres();
-
-        try (Connection connection = DatabaseRoles.connect(postgres, postgres.getDatabaseName(), DatabaseRoles.WORKER);
-             Statement statement = connection.createStatement()) {
-            statement.execute(sql);
-        }
     }
 
     @Test
@@ -133,7 +121,7 @@ class PriceApiTest extends FullStackTest {
     @Test
     void aCodeMovedToAnotherBarcodeKeepsItsPricesUntilTheImportClearsThemButNoLongerNamesTheChain() throws Exception {
         // Konzum's code 100 moved to a new barcode; the day's import has not committed yet.
-        worker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
+        runAsWorker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         assertThat(product.path("chains")).hasSize(3);
@@ -146,7 +134,7 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void beforeTheFirstImportBothAnswerUnavailableSoTheAppKeepsCijeneDev() throws Exception {
-        worker("delete from prices.archive_version");
+        runAsWorker("delete from prices.archive_version");
 
         mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());

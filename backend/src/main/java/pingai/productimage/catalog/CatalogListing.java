@@ -2,11 +2,17 @@ package pingai.productimage.catalog;
 
 import java.time.LocalDate;
 
-/** Which products count as on sale: priced in one of the last 14 daily archives, the newest one included. */
+/**
+ * Which products count as on sale: priced in one of the last 14 daily archives, the newest one included, and still
+ * offered by a store, as a product without a current price has no page to link to.
+ */
 public final class CatalogListing {
 
     // A daily archive holds 20 to 28 of the 29 chains, so one short day must not delist a chain's products.
     public static final int LISTED_FOR_ARCHIVE_DAYS = 14;
+
+    /** Takes the date from {@link #listedSince}. */
+    static final String LISTED = "last_seen_on >= ? and has_price";
 
     private CatalogListing() {}
 

@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import pingai.price.PricedProducts;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,8 +80,8 @@ class CatalogImportServiceTest {
     }
 
     CatalogImportService service() {
-        return new CatalogImportService(store, mock(TransactionTemplate.class), JsonMapper.builder().build(),
-                mock(IndexNowClient.class), new CatalogProperties(base() + "/v0/list"), clock);
+        return new CatalogImportService(store, mock(PricedProducts.class), mock(TransactionTemplate.class),
+                JsonMapper.builder().build(), mock(IndexNowClient.class), new CatalogProperties(base() + "/v0/list"), clock);
     }
 
     @Test
