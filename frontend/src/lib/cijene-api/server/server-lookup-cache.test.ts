@@ -35,7 +35,7 @@ vi.mock("next/cache", () => ({
       if (!entry) return refresh();
 
       const ageSeconds = (Date.now() - entry.storedAt) / 1000;
-      if (options.revalidate && ageSeconds >= options.revalidate) {
+      if (options.revalidate && ageSeconds > options.revalidate) {
         nextCache.refreshes.push(
           refresh().then(
             () => {},
@@ -217,7 +217,7 @@ describe("server product lookups", () => {
 
     await getServerProduct(EAN);
     upstreamProduct(200, { ...ownProduct, chains: [] });
-    vi.setSystemTime(firstAnswer + ONE_HOUR_MS);
+    vi.setSystemTime(firstAnswer + ONE_HOUR_MS + 1);
 
     // The stale copy is served once while the refresh runs.
     expect(await getServerProduct(EAN)).toMatchObject({ product });

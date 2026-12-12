@@ -80,15 +80,15 @@ Malformed product ids never reach the page: `proxy.ts` answers an id that is nei
 
 Crawlers fetch many pages, and the price API (cijene) is one shared token with a quota the hosted service enforces and does not publish. So every server lookup a crawlable page makes is cached.
 
-| Lookup                             | File                                          | Cache                                                     | On failure                                         |
-| ---------------------------------- | --------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour                                  | `missing` on a 404, `unavailable` on anything else |
-| Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                | `null`; the browser fetches prices itself          |
-| Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub | `null`                                             |
-| Categories and counts (backend)    | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout          | throws, so the page answers 500                    |
-| Category products (backend)        | same file                                     | `fetch` revalidate 1 hour                                 | throws, or `null` for an unknown slug              |
-| A product's category (backend)     | same file                                     | `fetch` revalidate 1 hour, 2.5 second timeout             | `null`; the breadcrumb leaves the category out     |
-| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout              | throws, so the sitemap answers 500                 |
+| Lookup                             | File                                          | Cache                                                      | On failure                                                        |
+| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else                |
+| Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                 | `null`, also for an empty list; the browser fetches prices itself |
+| Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
+| Categories and counts (backend)    | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
+| Category products (backend)        | same file                                     | `fetch` revalidate 1 hour                                  | throws, or `null` for an unknown slug                             |
+| A product's category (backend)     | same file                                     | `fetch` revalidate 1 hour, 2.5 second timeout              | `null`; the breadcrumb leaves the category out                    |
+| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                                |
 
 The rules behind the table:
 
