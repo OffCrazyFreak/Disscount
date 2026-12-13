@@ -19,8 +19,13 @@ export async function categoryListingMetadata(
   parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const locale = await getLocale();
-  const t = await getTranslations("categories");
-  const name = type ? typeName(t, type, locale) : aisleName(t, aisle, locale);
+  const [t, tAisles] = await Promise.all([
+    getTranslations("categories"),
+    getTranslations("aisles"),
+  ]);
+  const name = type
+    ? typeName(t, type, locale)
+    : aisleName(tAisles, aisle, locale);
   // The listing's own total, since the tree's counts can lag it for minutes after an import.
   const products = listing.total;
 

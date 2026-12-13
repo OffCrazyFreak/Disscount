@@ -23,7 +23,8 @@ export default async function CategoryListingView({
 }: ICategoryListingViewProps) {
   const locale = await getLocale();
   const t = await getTranslations("categories");
-  const aisleLabel = aisleName(t, aisle, locale);
+  const tAisles = await getTranslations("aisles");
+  const aisleLabel = aisleName(tAisles, aisle, locale);
   const name = type ? typeName(t, type, locale) : aisleLabel;
 
   return (

@@ -1,5 +1,6 @@
 import type { getTranslations } from "next-intl/server";
 
+import type aisles from "@/i18n/messages/hr/aisles.json";
 import type categories from "@/i18n/messages/hr/categories.json";
 import type { CategoryType } from "@/lib/api/types";
 
@@ -7,29 +8,25 @@ type CategoriesTranslator = Awaited<
   ReturnType<typeof getTranslations<"categories">>
 >;
 
-type NameKey =
-  | `aisles.${keyof typeof categories.aisles}`
-  | `types.${keyof typeof categories.types}`;
+type AislesTranslator = Awaited<ReturnType<typeof getTranslations<"aisles">>>;
 
-// The cast is checked at runtime by t.has, since ids come from the backend.
-function translatedOrOwn(
-  t: CategoriesTranslator,
-  key: string,
-  category: CategoryType,
-  locale: string,
-): string {
-  if (t.has(key as NameKey)) return t(key as NameKey);
+type TypeKey = `types.${keyof typeof categories.types}`;
+type AisleKey = keyof typeof aisles;
 
+function ownName(category: CategoryType, locale: string): string {
   return locale === "hr" ? category.nameHr : category.nameEn;
 }
 
+// The casts are checked at runtime by t.has, since ids come from the backend.
 /** An aisle or type the taxonomy adds before its translations ship shows the taxonomy's own name. */
 export function aisleName(
-  t: CategoriesTranslator,
+  t: AislesTranslator,
   aisle: CategoryType,
   locale: string,
 ): string {
-  return translatedOrOwn(t, `aisles.${aisle.id}`, aisle, locale);
+  const key = aisle.id as AisleKey;
+
+  return t.has(key) ? t(key) : ownName(aisle, locale);
 }
 
 export function typeName(
@@ -37,5 +34,7 @@ export function typeName(
   type: CategoryType,
   locale: string,
 ): string {
-  return translatedOrOwn(t, `types.${type.id}`, type, locale);
+  const key = `types.${type.id}` as TypeKey;
+
+  return t.has(key) ? t(key) : ownName(type, locale);
 }

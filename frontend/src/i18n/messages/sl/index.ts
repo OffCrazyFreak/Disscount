@@ -1,3 +1,4 @@
+import aisles from "./aisles.json";
 import auth from "./auth.json";
 import categories from "./categories.json";
 import chains from "./chains.json";
@@ -18,17 +19,18 @@ import products from "./products.json";
 import scanner from "./scanner.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
-import storeHours from "./storeHours.json";
 import shoppingListDetail from "./shoppingListDetail.json";
 import shoppingLists from "./shoppingLists.json";
 import spending from "./spending.json";
 import statistics from "./statistics.json";
+import storeHours from "./storeHours.json";
 import suggestions from "./suggestions.json";
 import ui from "./ui.json";
 import updates from "./updates.json";
 import watchlist from "./watchlist.json";
 
 const messages = {
+  aisles,
   auth,
   categories,
   chains,
@@ -49,11 +51,11 @@ const messages = {
   scanner,
   settings,
   shell,
-  storeHours,
   shoppingListDetail,
   shoppingLists,
   spending,
   statistics,
+  storeHours,
   suggestions,
   ui,
   updates,

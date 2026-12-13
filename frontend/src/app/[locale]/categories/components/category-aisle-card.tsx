@@ -20,6 +20,7 @@ export default async function CategoryAisleCard({
   aisle,
 }: ICategoryAisleCardProps) {
   const t = await getTranslations("categories");
+  const tAisles = await getTranslations("aisles");
   const locale = await getLocale();
   const listed = aisle.types.filter((type) => type.products > 0);
   const biggest = [...listed]
@@ -33,7 +34,7 @@ export default async function CategoryAisleCard({
           href={aislePath(aisle.slug)}
           className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {aisleName(t, aisle, locale)}
+          {aisleName(tAisles, aisle, locale)}
         </Link>{" "}
         <span className="text-sm font-normal text-muted-foreground whitespace-nowrap">
           {t("index.productCount", { count: aisle.products })}
