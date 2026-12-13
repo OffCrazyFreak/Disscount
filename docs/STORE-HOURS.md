@@ -124,7 +124,7 @@ The map, the product page and the shopping list read the hours through one `Stor
 
 ## 5. Refreshing the hours
 
-Three jobs, each with its own row in `store_location_sync` (the same lease the location sync uses, see [MAP.md §3](MAP.md#3-store-locations-the-sync)), started by a request to `/api/cijene/store-hours` after the response is sent. There is no cron.
+Three jobs, each with its own row in `web.store_location_sync`, started by a request to `/api/cijene/store-hours` after the response is sent. There is no cron. A job takes its row with `acquireSyncLease` (`lib/store-locations/sync/sync-lease.ts`), a single conditional upsert that succeeds only when the job's last run finished its rest period ago, or a run started over 2 hours ago and never finished, so two app instances cannot both win it. Each job matches its records to the stores in our price data (`priced-stores.ts`, the backend's `/v1/stores`); until #867 it read cijene.dev's store list. The store pins themselves moved to the price worker in #867, and #869 moves these jobs there too.
 
 ```mermaid
 flowchart LR
