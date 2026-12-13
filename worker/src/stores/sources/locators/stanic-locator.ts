@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseStanicHours } from "../../hours/chains/stanic-hours.js";
 import { sanitizeCoordinates } from "../../croatia-bounds.js";
 import { fetchJson } from "../../http.js";
+import { normalizeCroatianPhone } from "../../phone.js";
 import { stanicCodeReader } from "../stanic-store-codes.js";
 import type {
   ILocatorStore,
@@ -22,10 +23,12 @@ const storeSchema = z.object({
   lng: z.coerce.number(),
   hours: z.string().nullish(),
   url: z.string().nullish(),
+  phone: z.string().nullish(),
 });
 
 export const stanicLocator: IStoreLocator = {
   chain: "stanic",
+  publishesPhones: true,
 
   async fetchStores(signal) {
     const payload = await fetchJson(SEARCH_URL, signal);
@@ -52,7 +55,17 @@ export const stanicLocator: IStoreLocator = {
 
     const stores: ILocatorStore[] = [];
 
-    for (const { code, address, city, zip, lat, lng, hours, url } of rows) {
+    for (const {
+      code,
+      address,
+      city,
+      zip,
+      lat,
+      lng,
+      hours,
+      url,
+      phone,
+    } of rows) {
       const coordinates = sanitizeCoordinates(lat, lng);
 
       if (!coordinates) continue;
@@ -65,6 +78,7 @@ export const stanicLocator: IStoreLocator = {
         zipcode: zip && /^\d{5}$/.test(zip) ? zip : undefined,
         hours: hours ? parseStanicHours(hours) : undefined,
         pageUrl: url?.startsWith("https://diskont.hr/") ? url : undefined,
+        phone: normalizeCroatianPhone(phone) ?? undefined,
         ...coordinates,
       });
     }
