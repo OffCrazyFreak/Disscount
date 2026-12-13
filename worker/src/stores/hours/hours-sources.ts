@@ -1,3 +1,4 @@
+import { eurospinHoursSource } from "./fetchers/eurospin-hours-source.js";
 import { lidlHoursSource } from "./fetchers/lidl-hours-source.js";
 import { studenacHoursSource } from "./fetchers/studenac-hours-source.js";
 import { trgocentarHoursSource } from "./fetchers/trgocentar-hours-source.js";
@@ -8,6 +9,7 @@ import type { IStoreLocator } from "../store-location-types.js";
 
 // These chains publish better hours elsewhere than in their locator feed.
 const OWN_SOURCES = [
+  eurospinHoursSource,
   lidlHoursSource,
   studenacHoursSource,
   trgocentarHoursSource,

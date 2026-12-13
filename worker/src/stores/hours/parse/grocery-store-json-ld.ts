@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { TimeRangeDto } from "../hours-source-types.js";
 import { dayIndex, parseClockRange } from "./hours-text.js";
 
-// A chain's store page describes the store as schema.org GroceryStore JSON-LD (Lidl).
+// A chain's store page describes the store as schema.org GroceryStore JSON-LD (Lidl, Eurospin).
 const specification = z.object({
   dayOfWeek: z.union([z.array(z.string()), z.string()]).optional(),
   validFrom: z.string().optional(),

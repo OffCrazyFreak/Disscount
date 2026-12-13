@@ -5,7 +5,6 @@ import { parseKtcHours } from "./ktc-hours.js";
 import { parseRibolaHours } from "./ribola-hours.js";
 import { parseRotoHours } from "./roto-hours.js";
 import { parseStanicHours } from "./stanic-hours.js";
-import { parseEurospinHours } from "./eurospin-hours.js";
 import { parseTommyHours } from "./tommy-hours.js";
 
 const day = (opens: string, closes: string) => [{ opens, closes }];
@@ -72,16 +71,6 @@ describe("weekly feeds", () => {
     expect(hours?.weekly[0]).toEqual(day("06:00", "14:00"));
     expect(hours?.weekly[6]).toEqual([]);
     expect(hours?.weekly[1]).toBeNull();
-  });
-
-  it("reads Eurospin's timetable", () => {
-    const hours = parseEurospinHours(
-      "Ulica 29<br>47250, Duga Resa KA<div class='timetables_container'><br>Ponedjeljak: 07:00-21:00<br>četvrtak: 07:30-21:00<br><strong>Nedjelja:</strong> Zatvoreno<br></div>",
-    );
-
-    expect(hours?.weekly[0]).toEqual(day("07:00", "21:00"));
-    expect(hours?.weekly[3]).toEqual(day("07:30", "21:00"));
-    expect(hours?.weekly[6]).toEqual([]);
   });
 
   it("reads Roto's Sunday-first days and settles its Sunday plan", () => {
