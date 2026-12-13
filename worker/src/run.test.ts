@@ -22,6 +22,7 @@ import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
 import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
+import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -40,7 +41,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
+    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
   );
 });
 
@@ -168,6 +169,122 @@ describe("runOnce", { timeout: 30_000 }, () => {
 
     expect(await runOnce(run)).toBe("idle");
     expect(importLockFree).toBe(true);
+  });
+
+  describe("labelling", () => {
+    const agree = async (
+      _key: string,
+      _row: unknown,
+      candidates: string[],
+    ) => ({
+      type: candidates[0]!,
+      confidence: 0.9,
+    });
+    const never = async () => {
+      throw new Error("must not be asked");
+    };
+
+    async function sources() {
+      const result = await pool.query<{ row: string }>(
+        "SELECT concat_ws(' ', source, model) AS row FROM catalogue.product_label ORDER BY product_key",
+      );
+
+      return result.rows.map(({ row }) => row);
+    }
+
+    async function importWithoutKey() {
+      await runOnce({
+        ...deps(
+          "2026-12-01",
+          [version("2026-12-01")],
+          await fixtureArchive("day1"),
+        ),
+        labelling: { geminiKey: null, decide: never },
+      });
+    }
+
+    function idleRun(
+      geminiKey: string | null,
+      decide: typeof agree | typeof never,
+    ) {
+      return runOnce({
+        ...deps("2026-12-01", [], ""),
+        labelling: { geminiKey, decide },
+      });
+    }
+
+    it("guesses an imported day's new products and has Decision 1 check them", async () => {
+      expect(
+        await runOnce({
+          ...deps(
+            "2026-12-01",
+            [version("2026-12-01")],
+            await fixtureArchive("day1"),
+          ),
+          labelling: { geminiKey: "test-key", decide: agree },
+        }),
+      ).toBe("imported");
+
+      const products = await pool.query("SELECT 1 FROM prices.product");
+
+      expect(products.rowCount).toBeGreaterThan(0);
+      expect(await sources()).toEqual(
+        Array.from(
+          { length: products.rowCount ?? 0 },
+          () => `pair ${PAIR_MODEL}`,
+        ),
+      );
+    });
+
+    it("guesses nothing on a run that imported nothing, and asks nothing without a key", async () => {
+      await importWithoutKey();
+
+      expect(new Set(await sources())).toEqual(
+        new Set([`local ${NIGHTLY_MODEL}`]),
+      );
+
+      await pool.query("TRUNCATE catalogue.product_label");
+      await idleRun(null, never);
+
+      await expect(
+        runOnce({
+          ...deps("2026-12-02", [version("2026-12-02")], ""),
+          downloadArchive: async () => {
+            throw new Error("archive gone");
+          },
+          labelling: { geminiKey: null, decide: never },
+        }),
+      ).rejects.toThrow();
+      expect(await sources()).toEqual([]);
+    });
+
+    it("checks the guesses left from earlier runs on an idle run", async () => {
+      await importWithoutKey();
+
+      expect(await idleRun("test-key", agree)).toBe("idle");
+      expect(new Set(await sources())).toEqual(new Set([`pair ${PAIR_MODEL}`]));
+    });
+
+    it("asks nothing while another run holds the lock", async () => {
+      await importWithoutKey();
+
+      let asked = 0;
+      const lock = await waitForRunLock(pool);
+
+      try {
+        expect(
+          await idleRun("test-key", async (key, row, candidates) => {
+            asked++;
+
+            return agree(key, row, candidates);
+          }),
+        ).toBe("busy");
+      } finally {
+        await lock.release();
+      }
+
+      expect(asked).toBe(0);
+    });
   });
 
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
