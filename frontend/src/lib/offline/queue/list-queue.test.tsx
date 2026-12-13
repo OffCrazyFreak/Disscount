@@ -716,9 +716,11 @@ describe("the list queue", () => {
     record();
     onlineManager.setOnline(false);
     const changes = listChanges(newClient());
-    vi.useFakeTimers({ now: new Date("2026-12-06T12:00:00Z") });
+    // Today's clock: a fixed date would age past the queue's expiry and drop both changes.
+    const now = Date.now();
+    vi.useFakeTimers({ now });
     await changes.updateList(LIST_ID, { title: "Prvi" });
-    vi.setSystemTime(new Date("2026-12-06T11:59:00Z"));
+    vi.setSystemTime(now - 60_000);
     await changes.updateList(LIST_ID, { title: "Drugi" });
     vi.useRealTimers();
 
