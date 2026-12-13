@@ -27,6 +27,10 @@ describe("logoPaletteColor", () => {
     expect(logoPaletteColor(logo)).toBe("basil");
   });
 
+  it("falls back to graphite for a blank logo", () => {
+    expect(logoPaletteColor(pixels([0, 0, 0, 0, 10]))).toBe("graphite");
+  });
+
   it("falls back to graphite for a black wordmark", () => {
     const logo = pixels([255, 255, 255, 255, 99], [213, 0, 0, 255, 1]);
 

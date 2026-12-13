@@ -83,7 +83,9 @@ export function logoPaletteColor(rgba: Uint8Array): PaletteColorId {
     votes.set(id, (votes.get(id) ?? 0) + 1);
   }
 
-  if (coloured < opaque * MIN_COLOURED_SHARE) return "graphite";
+  if (coloured === 0 || coloured < opaque * MIN_COLOURED_SHARE) {
+    return "graphite";
+  }
 
   return [...votes].reduce((top, entry) =>
     entry[1] > top[1] ? entry : top,

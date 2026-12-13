@@ -8,8 +8,8 @@ import { logoPaletteColor } from "./logo-color";
 const LOGOS = "public/store-chains";
 
 async function colourOf(file: string) {
+  // Full size, because resampling can tip a close vote differently on another machine.
   const { data } = await sharp(path.join(LOGOS, file))
-    .resize(64, 64, { fit: "inside" })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
