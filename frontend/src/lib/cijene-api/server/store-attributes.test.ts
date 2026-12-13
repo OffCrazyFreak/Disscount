@@ -4,8 +4,8 @@ vi.mock("server-only", () => ({}));
 
 const upstream = vi.hoisted(() => ({ fetch: vi.fn() }));
 
-vi.mock("@/lib/store-locations/upstream-stores", () => ({
-  fetchUpstreamStores: upstream.fetch,
+vi.mock("@/lib/store-locations/priced-stores", () => ({
+  fetchPricedStores: upstream.fetch,
   storeKey: (chain: string, code: string) => `${chain}:${code}`,
 }));
 

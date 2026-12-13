@@ -10,7 +10,6 @@ function target(city: string): ISyncTarget {
     address: "Obala 1",
     city,
     zipcode: null,
-    skipGeoapify: false,
   };
 }
 

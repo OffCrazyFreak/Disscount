@@ -36,7 +36,6 @@ export function matchHours(
           address: cleanUpstreamAddress(store.address),
           city: store.city,
           zipcode: store.zipcode,
-          skipGeoapify: false,
         },
         placed,
         codes,
