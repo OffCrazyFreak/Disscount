@@ -37,18 +37,18 @@ flowchart TD
 
 `page.tsx` renders these sections top to bottom inside a `space-y-14 sm:space-y-20 pb-16` wrapper. Each has its own file under `app/[locale]/(root)/components/sections/`.
 
-| #   | Section       | File                        | Purpose                                                      | Client islands inside                                       |
-| --- | ------------- | --------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| 1   | Hero          | `hero-section.tsx`          | Logo, wordmark, rotating tagline, search + scan card         | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
-| 2   | Stats band    | `stats-band.tsx`            | Green band with real numbers (25+ lanaca, 100% besplatno)    | `ScrollReveal`                                              |
-| 3   | How it works  | `how-it-works-section.tsx`  | Three steps with animated doodles                            | `ScrollReveal`, doodles                                     |
-| 4   | Features      | `features-section.tsx`      | Grid of feature cards, live and USKORO                       | `ScrollReveal`, `FeatureCardAction`                         |
-| 5   | Price history | `price-history-section.tsx` | "Is the discount real?" with a chart doodle                  | `ScrollReveal`, `PriceLineDoodle`                           |
-| 6   | Stores        | `stores-section.tsx`        | Marquee of every chain in `storeNamesMap`, link to discounts | `StoresMarquee`                                             |
-| 7   | PWA           | `pwa-section.tsx`           | Install + offline perks, phone + desktop screenshots         | `ScrollReveal`                                              |
-| 8   | Pricing       | `pricing-section.tsx`       | Two receipt cards (free + premium USKORO)                    | `ScrollReveal`                                              |
-| 9   | FAQ           | `faq-section.tsx`           | Native `<details>` accordion, `FAQPage` schema source        | `ScrollReveal`                                              |
-| 10  | Final CTA     | `final-cta-section.tsx`     | Green block, two CTA buttons                                 | `ScrollReveal`                                              |
+| #   | Section       | File                        | Purpose                                                                                       | Client islands inside                                       |
+| --- | ------------- | --------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | Hero          | `hero-section.tsx`          | Logo, wordmark, rotating tagline, search + scan card                                          | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
+| 2   | Stats band    | `stats-band.tsx`            | Green band with real numbers (25+ lanaca, 100% besplatno)                                     | `ScrollReveal`                                              |
+| 3   | How it works  | `how-it-works-section.tsx`  | Three steps with animated doodles                                                             | `ScrollReveal`, doodles                                     |
+| 4   | Features      | `features-section.tsx`      | Grid of feature cards, live and USKORO                                                        | `ScrollReveal`, `FeatureCardAction`                         |
+| 5   | Price history | `price-history-section.tsx` | "Is the discount real?" with a chart doodle                                                   | `ScrollReveal`, `PriceLineDoodle`                           |
+| 6   | Stores        | `stores-section.tsx`        | Marquee of every chain in `storeNamesMap` (loop time grows with the count), link to discounts | `StoresMarquee`                                             |
+| 7   | PWA           | `pwa-section.tsx`           | Install + offline perks, phone + desktop screenshots                                          | `ScrollReveal`                                              |
+| 8   | Pricing       | `pricing-section.tsx`       | Two receipt cards (free + premium USKORO)                                                     | `ScrollReveal`                                              |
+| 9   | FAQ           | `faq-section.tsx`           | Native `<details>` accordion, `FAQPage` schema source                                         | `ScrollReveal`                                              |
+| 10  | Final CTA     | `final-cta-section.tsx`     | Green block, two CTA buttons                                                                  | `ScrollReveal`                                              |
 
 `SectionHeading` (`section-heading.tsx`) is the shared title + subtitle block used by the How it works, Features, Stores, Pricing, and FAQ sections. It also carries the white `TextGlow` behind the heading, so adding the glow in one place covers every heading. The Stats band and the Final CTA style their own headings instead, and the Stats band's `<h2>` is `sr-only` (visually the numbers are the heading), which keeps the one-`<h2>`-per-section rule intact for crawlers.
 
@@ -251,7 +251,7 @@ Mixing an `animate` prop with `style` MotionValues on one element makes them fig
 
 Decorative overflow becomes a horizontal scrollbar unless it is clipped. `TextGlow` is positioned with negative insets (`-inset-6`/`-inset-8`) so its halo intentionally sits ~25px outside its text box; on a narrow viewport a near-full-width heading pushes that transparent overhang past the right edge (~13px at 390px). The doodle glows do the same to a smaller degree. This surfaces as a scrollbar because of a CSS rule: when one overflow axis is `hidden` (not `visible`/`clip`), the other axis computes to `auto`. `<main>` in `app/[locale]/layout.tsx` therefore uses `overflow-x-clip` (clips, no scroll container) rather than `overflow-y-hidden`, which had silently made the x-axis scrollable. Clip the x axis only. This started as `overflow-clip`, which clips both axes, and the vertical half was not free: `main` carries `px-4 pt-4` and no bottom padding, so the last child sits flush against the content edge and its bottom border and shadow were sliced off. Restoring `pb-4` is the wrong fix, since 809441bb694ec5ecfc4e57c4aa2358ce2aab6637 removed that padding deliberately to let the footer supply the spacing. Prefer `overflow-*-clip` over `overflow-*-hidden` for containing decorative bleed, and clip only the axis that actually bleeds.
 
-The exact chain count is never hardcoded. The number of covered retail chains grows over time (the price API already lists 30 while `storeNamesMap` has 28 keys), so the copy, metadata, OG image, and FAQ all say `25+ trgovačkih lanaca` rather than a fixed number. The marquee derives its logos from `storeNamesMap` directly, so it always matches the data.
+The exact chain count is never hardcoded. The number of covered retail chains grows over time, so the copy, metadata, OG image, and FAQ all say `25+ trgovačkih lanaca` rather than a fixed number. The marquee derives its logos from `storeNamesMap` directly, so it always matches the data.
 
 ## Future improvements and TODOs
 

@@ -6,7 +6,10 @@ import type { MapRef } from "react-map-gl/maplibre";
 import { foldAttributionLater } from "@/features/map/utils/canvas/attribution";
 import { CREDITS_BANNER_HOLD } from "@/features/map/hooks/layout/use-credits-banner-hold";
 import { releaseInstallBannerHold } from "@/components/custom/pwa/install-banner-hold";
-import { registerChainIcons } from "@/features/map/utils/canvas/register-chain-icons";
+import {
+  registerChainIcons,
+  registerMissingChainIcons,
+} from "@/features/map/utils/canvas/register-chain-icons";
 
 interface IUseMapLoadOptions {
   mapRef: RefObject<MapRef | null>;
@@ -36,6 +39,7 @@ export function useMapLoad({
       releaseInstallBannerHold(CREDITS_BANNER_HOLD),
     );
 
+    registerMissingChainIcons(map);
     await registerChainIcons(map, chains);
     setIconsReady(true);
   }

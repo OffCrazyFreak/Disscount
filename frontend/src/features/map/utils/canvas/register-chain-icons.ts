@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 import {
+  chainFromIconId,
   chainIconId,
   ICON_PIXEL_RATIO,
   renderChainIcon,
@@ -32,4 +33,12 @@ export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
         map.addImage(id, icon, { pixelRatio: ICON_PIXEL_RATIO });
     }),
   );
+}
+
+// Upstream adds chains before we do, and MapLibre draws nothing for a pin with no image.
+export function registerMissingChainIcons(map: MapLibreMap) {
+  map.setMissingStyleImageResolver(async (id) => {
+    const chain = chainFromIconId(id);
+    if (chain) await registerChainIcons(map, [chain]);
+  });
 }
