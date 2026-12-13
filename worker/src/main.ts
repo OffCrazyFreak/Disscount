@@ -7,6 +7,7 @@ import { pingHealthcheck } from "./healthcheck.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { runOnce } from "./run.js";
+import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
 
 // The prices-work volume in docker-compose.images.yml.
@@ -58,6 +59,11 @@ async function main() {
         now: () => new Date(),
         fetchArchiveList: () => fetchArchiveList(),
         labelling: { geminiKey: config.geminiKey },
+        syncPins: (pinPool) =>
+          syncPins(pinPool, {
+            geoapifyApiKey: config.geoapifyApiKey,
+            workDir: WORK_DIR,
+          }),
       });
 
       log.info("run finished", { outcome });

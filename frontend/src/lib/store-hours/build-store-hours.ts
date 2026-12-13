@@ -12,7 +12,7 @@ import {
   isHoursSourceEnabled,
 } from "@/lib/store-hours/hours-chains";
 import { addDays, zagrebClock } from "@/lib/store-hours/zagreb-clock";
-import { storeKey } from "@/lib/store-locations/upstream-stores";
+import { storeKey } from "@/lib/store-locations/priced-stores";
 
 type StoreHoursRow = typeof storeHours.$inferSelect;
 type OverlayRow = typeof storeHoursOverlay.$inferSelect;

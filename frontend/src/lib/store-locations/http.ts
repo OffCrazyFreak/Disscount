@@ -5,9 +5,6 @@ const USER_AGENT = "PingAI/1.0 (+https://pingai.eu)";
 
 const TIMEOUT_MS = 30_000;
 
-// The timeout covers reading the body too, and the DGU register is an 84 MB zip parsed while it streams.
-const STREAM_TIMEOUT_MS = 10 * 60 * 1000;
-
 async function request(
   url: string,
   signal: AbortSignal,
@@ -43,17 +40,6 @@ export async function fetchJson(
   timeoutMs?: number,
 ): Promise<unknown> {
   return (await request(url, signal, init, timeoutMs)).json();
-}
-
-export async function fetchStream(
-  url: string,
-  signal: AbortSignal,
-): Promise<ReadableStream<Uint8Array>> {
-  const response = await request(url, signal, undefined, STREAM_TIMEOUT_MS);
-
-  if (!response.body) throw new Error(`GET ${url} returned no body`);
-
-  return response.body;
 }
 
 /** HEAD first to spare the body; servers that refuse HEAD get a GET. */

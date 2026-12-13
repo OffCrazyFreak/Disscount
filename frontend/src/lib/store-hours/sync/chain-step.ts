@@ -16,7 +16,7 @@ import {
   matchHours,
 } from "@/lib/store-hours/sync/match-hours";
 import { gateRun } from "@/lib/store-hours/sync/run-gate";
-import { storeKey } from "@/lib/store-locations/upstream-stores";
+import { storeKey } from "@/lib/store-locations/priced-stores";
 
 async function saveMatched(
   job: HoursJob,

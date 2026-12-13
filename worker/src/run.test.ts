@@ -21,7 +21,7 @@ import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
-import { waitForRunLock } from "./db/run-lock.js";
+import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -153,6 +153,23 @@ function rejects(store: ReturnType<typeof createMemoryStore>, date = "") {
 
 // Imports into a real Postgres and DuckDB, which a busy machine slows past the 5 second default.
 describe("runOnce", { timeout: 30_000 }, () => {
+  it("looks up store pins after letting go of the import lock, and a pin failure fails nothing", async () => {
+    let importLockFree: boolean | null = null;
+    const run = {
+      ...deps("2026-11-30", [], ""),
+      syncPins: async () => {
+        const lock = await tryRunLock(pool);
+
+        importLockFree = lock !== null;
+        await lock?.release();
+        throw new Error("geocoder down");
+      },
+    };
+
+    expect(await runOnce(run)).toBe("idle");
+    expect(importLockFree).toBe(true);
+  });
+
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 

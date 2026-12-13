@@ -99,6 +99,13 @@
       "when": 1795995916855,
       "tag": "0013_jwks_rotation_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797168813528,
+      "tag": "0014_drop_space_coded_store_hours",
+      "breakpoints": true
     }
   ]
 }

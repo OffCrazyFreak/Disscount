@@ -143,7 +143,7 @@ The image never leaves the device ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) lists th
 | `frontend/src/utils/barcode/zxing-wasm.ts`, `frontend/scripts/copy-zxing-wasm.mjs`        | Serving the zxing `.wasm` from our own origin               |
 | `frontend/src/components/custom/pwa/scan-shortcut.tsx`                                    | The `/?scan=1` PWA shortcut                                 |
 
-`frontend/src/lib/store-locations/dgu/gml-scanner.ts` has "scanner" in its name but is an XML stream reader for the store map ([MAP.md](MAP.md)), unrelated to barcodes.
+`worker/src/stores/dgu/gml-scanner.ts` has "scanner" in its name but is an XML stream reader for the store map ([MAP.md](MAP.md)), unrelated to barcodes.
 
 ---
 
