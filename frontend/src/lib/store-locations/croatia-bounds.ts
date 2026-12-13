@@ -11,14 +11,3 @@ export function isInCroatia(lat: number, lon: number): boolean {
     lon <= BOUNDS.maxLon
   );
 }
-
-export function sanitizeCoordinates(
-  lat: number | null | undefined,
-  lon: number | null | undefined,
-): { lat: number; lon: number } | null {
-  if (lat == null || lon == null) return null;
-  if (isInCroatia(lat, lon)) return { lat, lon };
-  if (isInCroatia(lon, lat)) return { lat: lon, lon: lat };
-
-  return null;
-}
