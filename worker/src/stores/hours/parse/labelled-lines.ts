@@ -7,7 +7,7 @@ export function labelledLines(html: string): [string, string][] {
     .map(plainText)
     .flatMap((line): [string, string][] => {
       const match =
-        /^([\p{L}. \-–]+?)\s*(?::\s*|\s+)(\d.*|zatvoreno|ne ?radi\w*|neradn\w*)$/iu.exec(
+        /^([\p{L}. \-–]+?)\s*(?::\s*|\s+)(\d.*|zatvoreno|closed|ne ?radi\w*|neradn\w*)$/iu.exec(
           line,
         );
 

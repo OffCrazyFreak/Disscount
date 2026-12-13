@@ -8,11 +8,14 @@ export function parseStudenacPage(html: string): IParsedHours | undefined {
   const block = start === -1 ? null : html.slice(start, start + 4_000);
   const window =
     block &&
-    /<small>(\d\d)\.(\d\d)\s*-\s*\d\d\.\d\d\.(\d{4})\.?<\/small>/.exec(block);
+    /<small>(\d\d)\.(\d\d)\s*-\s*\d\d\.(\d\d)\.(\d{4})\.?<\/small>/.exec(block);
 
   if (!block || !window) return undefined;
 
-  const monday = `${window[3]}-${window[2]}-${window[1]}`;
+  // "28.12 - 03.01.2027." starts in the year before the one the page prints.
+  const endYear = Number(window[4]);
+  const year = Number(window[2]) > Number(window[3]) ? endYear - 1 : endYear;
+  const monday = `${year}-${window[2]}-${window[1]}`;
   const weekly: IParsedHours["weekly"] = Array.from({ length: 7 }, () => null);
 
   for (const row of block.matchAll(

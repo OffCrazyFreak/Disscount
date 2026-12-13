@@ -70,7 +70,10 @@ export function parseAddress(
     }
   }
 
-  const tokens = words.filter((word) => word.length > 1 && !NOISE.has(word));
+  // A one-digit word stays: it tells "1. odvojak" from "2. odvojak".
+  const tokens = words.filter(
+    (word) => (word.length > 1 || /^\d$/.test(word)) && !NOISE.has(word),
+  );
 
   return { tokens, number };
 }

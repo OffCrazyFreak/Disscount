@@ -39,6 +39,11 @@ export function createMemberScanner(
     },
     end() {
       drain(tail + decoder.decode());
+
+      // A cut-off download would otherwise drop its last address without a word.
+      if (tail.includes("<wfs:member"))
+        throw new Error("GML ends inside a member");
+
       tail = "";
     },
   };
