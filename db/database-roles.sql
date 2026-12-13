@@ -4,7 +4,8 @@
 --   backend   the Spring runtime: reads and writes app, reads prices and catalogue, reads the few better-auth columns it shows or
 --             cleans, runs the two audit purge functions
 --   web       the Next.js runtime: reads and writes auth and web, reads app.erasure_ledger's user ids
---   worker    the price worker: reads and writes prices and catalogue, keeps its change partitions, reaches nothing else
+--   worker    the price worker: reads and writes prices and catalogue, keeps its change partitions, reads the product
+--             and deletion columns of shopping lists and watchlists to count them, reaches nothing else
 --   Neither runtime login may update, delete or truncate app.admin_audit or web.security_event.
 --
 -- Run it as the database owner (POSTGRES_USER) with psql 15 or newer. It is idempotent: it creates what is missing,
@@ -245,9 +246,18 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT O
 -- The worker counts how many lists and watchlists hold a product to order the unsure-type export (owner, 2026-12-13):
 -- product and deletion columns only, never a user, a list's name or who shares it.
 GRANT USAGE ON SCHEMA app TO :"worker";
-GRANT SELECT (shopping_list_id, ean, deleted_at) ON app.shopping_list_item TO :"worker";
-GRANT SELECT (id, deleted_at) ON app.shopping_list TO :"worker";
-GRANT SELECT (product_api_id, deleted_at) ON app.watchlist_item TO :"worker";
+
+SELECT format('GRANT SELECT (shopping_list_id, ean, deleted_at) ON app.shopping_list_item TO %I', :'worker')
+WHERE to_regclass('app.shopping_list_item') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT (id, deleted_at) ON app.shopping_list TO %I', :'worker')
+WHERE to_regclass('app.shopping_list') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT (product_api_id, deleted_at) ON app.watchlist_item TO %I', :'worker')
+WHERE to_regclass('app.watchlist_item') IS NOT NULL
+\gexec
 
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
 GRANT USAGE ON SCHEMA web TO :"backend";

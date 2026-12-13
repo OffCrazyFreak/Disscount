@@ -32,13 +32,17 @@ export function unsureProducts(client: pg.PoolClient, limit: number | null) {
   return productRows<IUnsure>(
     client,
     `WITH lists AS (
-       SELECT i.ean AS key, count(DISTINCT i.shopping_list_id)::int AS n
-       FROM app.shopping_list_item i JOIN app.shopping_list l ON l.id = i.shopping_list_id AND l.deleted_at IS NULL
+       SELECT coalesce(link.product_key, i.ean) AS key, count(DISTINCT i.shopping_list_id)::int AS n
+       FROM app.shopping_list_item i
+       JOIN app.shopping_list l ON l.id = i.shopping_list_id AND l.deleted_at IS NULL
+       LEFT JOIN catalogue.current_link link ON link.member_key = i.ean
        WHERE i.deleted_at IS NULL AND i.ean IS NOT NULL
-       GROUP BY i.ean),
+       GROUP BY 1),
      watched AS (
-       SELECT product_api_id AS key, count(*)::int AS n FROM app.watchlist_item WHERE deleted_at IS NULL
-       GROUP BY product_api_id)
+       SELECT coalesce(link.product_key, w.product_api_id) AS key, count(*)::int AS n
+       FROM app.watchlist_item w LEFT JOIN catalogue.current_link link ON link.member_key = w.product_api_id
+       WHERE w.deleted_at IS NULL
+       GROUP BY 1)
      SELECT p.id, l.type_id AS type, l.probability,
             coalesce(max(lists.n), 0) AS lists, coalesce(max(watched.n), 0) AS watchlists,
             row_number() OVER (ORDER BY coalesce(max(lists.n), 0) DESC, coalesce(max(watched.n), 0) DESC,
