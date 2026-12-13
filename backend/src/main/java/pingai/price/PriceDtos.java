@@ -1,5 +1,6 @@
 package pingai.price;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -41,6 +42,28 @@ public final class PriceDtos {
                                     String locationSource) {}
 
     public record StoreDirectoryDto(List<DirectoryStoreDto> stores, PriceMetaDto meta) {}
+
+    /** Equal times never occur (a feed's closed day is an empty list); closes before opens runs past midnight. */
+    public record TimeRangeDto(String opens, String closes) {}
+
+    public record DatedRangesDto(LocalDate date, List<TimeRangeDto> ranges) {}
+
+    /** One store's hours as the worker keeps them; the web app builds the shopper's week from these. */
+    public record StoreHoursRowDto(String chain, String code,
+                                   @Schema(description = "Monday first; a null day is one the source did not describe")
+                                   List<List<TimeRangeDto>> weekly,
+                                   List<DatedRangesDto> exceptions,
+                                   @Schema(allowableValues = {"dated", "weekly"}) String sundays,
+                                   @Schema(allowableValues = {"chain", "osm"}) String source,
+                                   @Schema(nullable = true, description = "The store's own page, unless the link check found it gone")
+                                   String checkUrl, Instant verifiedAt) {}
+
+    /** A Sunday or holiday a chain announced days ahead; an empty code covers the whole chain. */
+    public record HoursOverlayDto(String chain, String code, LocalDate date, List<TimeRangeDto> ranges,
+                                  @Schema(allowableValues = {"chain", "osm"}) String source, Instant verifiedAt) {}
+
+    /** `complete` once a weekly crawl has finished without error, so a partial first fill is never cached long. */
+    public record StoreHoursRowsDto(List<StoreHoursRowDto> stores, List<HoursOverlayDto> overlays, boolean complete) {}
 
     /** One chain product's prices over the chain's stores: the lower of the regular and the special price per store. */
     public record ChainPriceDto(String chain, String code, @Schema(nullable = true) String name,

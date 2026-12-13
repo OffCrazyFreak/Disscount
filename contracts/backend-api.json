@@ -520,6 +520,21 @@
       },
       "type" : "object"
     },
+    "DatedRangesDto" : {
+      "properties" : {
+        "date" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "ranges" : {
+          "items" : {
+            "$ref" : "#/components/schemas/TimeRangeDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "DigitalCardDto" : {
       "properties" : {
         "archivedAt" : {
@@ -755,6 +770,35 @@
         "stores" : {
           "format" : "int32",
           "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "HoursOverlayDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "date" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "ranges" : {
+          "items" : {
+            "$ref" : "#/components/schemas/TimeRangeDto"
+          },
+          "type" : "array"
+        },
+        "source" : {
+          "enum" : [ "chain", "osm" ],
+          "type" : "string"
+        },
+        "verifiedAt" : {
+          "format" : "date-time",
+          "type" : "string"
         }
       },
       "type" : "object"
@@ -1460,9 +1504,83 @@
       },
       "type" : "object"
     },
+    "StoreHoursRowDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "checkUrl" : {
+          "description" : "The store's own page, unless the link check found it gone",
+          "type" : [ "string", "null" ]
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "exceptions" : {
+          "items" : {
+            "$ref" : "#/components/schemas/DatedRangesDto"
+          },
+          "type" : "array"
+        },
+        "source" : {
+          "enum" : [ "chain", "osm" ],
+          "type" : "string"
+        },
+        "sundays" : {
+          "enum" : [ "dated", "weekly" ],
+          "type" : "string"
+        },
+        "verifiedAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        },
+        "weekly" : {
+          "description" : "Monday first; a null day is one the source did not describe",
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimeRangeDto"
+            },
+            "type" : "array"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "StoreHoursRowsDto" : {
+      "properties" : {
+        "complete" : {
+          "type" : "boolean"
+        },
+        "overlays" : {
+          "items" : {
+            "$ref" : "#/components/schemas/HoursOverlayDto"
+          },
+          "type" : "array"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/StoreHoursRowDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "StoreNameSuggestionDto" : {
       "properties" : {
         "name" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "TimeRangeDto" : {
+      "properties" : {
+        "closes" : {
+          "type" : "string"
+        },
+        "opens" : {
           "type" : "string"
         }
       },

@@ -9,7 +9,7 @@ import type {
 
 // The store finder page loads this list since the site moved to eurospin.com/hr-hr (2026-12-08); it also embeds a Google
 // Maps key, which is never read or kept.
-const SOURCE_URL =
+export const EUROSPIN_STORES_URL =
   "https://www.eurospin.com/content/eurospin/hr/hr/home/stores/jcr:content/root/container/storelocator_copy.model.json";
 
 const responseSchema = z.object({
@@ -22,7 +22,6 @@ const responseSchema = z.object({
         zipCode: z.string().nullish(),
         latitude: z.number(),
         longitude: z.number(),
-        storeDetailUrl: z.string().nullish(),
       }),
     ),
   }),
@@ -33,7 +32,7 @@ export const eurospinLocator: IStoreLocator = {
 
   async fetchStores(signal) {
     const { stores } = responseSchema.parse(
-      await fetchJson(SOURCE_URL, signal),
+      await fetchJson(EUROSPIN_STORES_URL, signal),
     ).data;
     const result: ILocatorStore[] = [];
 
@@ -48,10 +47,6 @@ export const eurospinLocator: IStoreLocator = {
         address: store.streetAddress.trim(),
         city: store.city?.trim() || undefined,
         zipcode: store.zipCode?.trim() || undefined,
-        // Weekly hours are only on each store's page; the hours move (#869) reads them there.
-        pageUrl: store.storeDetailUrl?.startsWith("https://www.eurospin.com/")
-          ? store.storeDetailUrl
-          : undefined,
         ...point,
       });
     }

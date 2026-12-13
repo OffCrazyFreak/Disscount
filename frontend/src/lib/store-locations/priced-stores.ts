@@ -28,7 +28,7 @@ export async function fetchStoreRows(): Promise<PricedStore[]> {
   return storeDirectoryDtoSchema.parse(await response.json()).stores;
 }
 
-/** The same stores in cijene.dev's shape, which the hours sync and the offers still read. */
+/** The same stores in cijene.dev's shape, which the offers still read. */
 export async function fetchPricedStores(): Promise<StoreResponse[]> {
   return (await fetchStoreRows()).map((store) => ({
     chain_code: store.chain,

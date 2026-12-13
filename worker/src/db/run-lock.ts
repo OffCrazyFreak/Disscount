@@ -8,6 +8,9 @@ const PRICES_WRITE_LOCK = 7742;
 // Store pins write only their own columns and tables, so their daily lookup never holds an import back.
 const STORE_PINS_LOCK = 7743;
 
+// Opening hours write only their own tables, and a weekly crawl runs over an hour.
+const STORE_HOURS_LOCK = 7744;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -70,6 +73,15 @@ export function tryPinLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     STORE_PINS_LOCK,
+  );
+}
+
+// Null while another worker run crawls opening hours.
+export function tryHoursLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    STORE_HOURS_LOCK,
   );
 }
 
