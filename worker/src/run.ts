@@ -23,6 +23,8 @@ export type IRunDependencies = IImportDependencies & {
   labelling?: { geminiKey: string | null; decide?: typeof decide };
   /** Store pins, after the import; left out where a test has no network. */
   syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
+  /** Opening hours, after the pins, whose positions the OpenStreetMap step matches against. */
+  syncHours?: (pool: IImportDependencies["pool"]) => Promise<void>;
 };
 
 export type RunOutcome = "idle" | "imported" | "busy";
@@ -303,6 +305,11 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       .syncPins?.(deps.pool)
       .catch((error: unknown) =>
         log.warn("store pins not synced", { error: String(error) }),
+      );
+    await deps
+      .syncHours?.(deps.pool)
+      .catch((error: unknown) =>
+        log.warn("store hours not synced", { error: String(error) }),
       );
   }
 }

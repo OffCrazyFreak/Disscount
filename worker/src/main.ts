@@ -7,6 +7,7 @@ import { pingHealthcheck } from "./healthcheck.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { runOnce } from "./run.js";
+import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
 
@@ -64,6 +65,7 @@ async function main() {
             geoapifyApiKey: config.geoapifyApiKey,
             workDir: WORK_DIR,
           }),
+        syncHours,
       });
 
       log.info("run finished", { outcome });
