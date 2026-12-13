@@ -1,9 +1,10 @@
-package pingai.price;
+package pingai.price.stores;
 
 import java.util.List;
 
-import pingai.price.PriceDtos.DirectoryStoreDto;
-import pingai.price.PriceDtos.StoreDirectoryDto;
+import pingai.price.ImportedVersion;
+import pingai.price.stores.StoreDtos.DirectoryStoreDto;
+import pingai.price.stores.StoreDtos.StoreDirectoryDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 

@@ -181,18 +181,18 @@ dm is not covered: upstream lists dm as a single chain-wide store, so there is n
 
 ## 8. Key files
 
-| Path                                                        | Role                                                        |
-| ----------------------------------------------------------- | ----------------------------------------------------------- |
-| `worker/src/stores/hours/sync/run-hours-sync.ts`            | Picks the due job, keeps `prices.store_hours_job`           |
-| `worker/src/stores/hours/sync/chain-step.ts`, `osm-step.ts` | The template and overlay crawls, gated per chain            |
-| `worker/src/stores/hours/hours-sources.ts`                  | Every chain's hours source: own pages or the locators       |
-| `backend/src/main/java/pingai/price/StoreHoursService.java` | `GET /v1/store-hours`                                       |
-| `frontend/src/lib/store-hours/status/hours-on-date.ts`      | One day's hours: dated entry, law, template                 |
-| `frontend/src/lib/store-hours/croatian-holidays.ts`         | Public holidays between two dates (server only)             |
-| `frontend/src/lib/store-hours/build-store-hours.ts`         | Rows to response: switches, layering, window, link fallback |
-| `frontend/src/lib/store-hours/status/store-opening.ts`      | One store's status from the response and the minute         |
-| `frontend/src/hooks/runtime/use-current-minute.ts`          | The minute clock behind every badge                         |
-| `frontend/src/features/map/utils/stores/open-filter.ts`     | The "open now" filter and its `?open=` value                |
+| Path                                                               | Role                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- |
+| `worker/src/stores/hours/sync/run-hours-sync.ts`                   | Picks the due job, keeps `prices.store_hours_job`           |
+| `worker/src/stores/hours/sync/chain-step.ts`, `osm-step.ts`        | The template and overlay crawls, gated per chain            |
+| `worker/src/stores/hours/hours-sources.ts`                         | Every chain's hours source: own pages or the locators       |
+| `backend/src/main/java/pingai/price/stores/StoreHoursService.java` | `GET /v1/store-hours`                                       |
+| `frontend/src/lib/store-hours/status/hours-on-date.ts`             | One day's hours: dated entry, law, template                 |
+| `frontend/src/lib/store-hours/croatian-holidays.ts`                | Public holidays between two dates (server only)             |
+| `frontend/src/lib/store-hours/build-store-hours.ts`                | Rows to response: switches, layering, window, link fallback |
+| `frontend/src/lib/store-hours/status/store-opening.ts`             | One store's status from the response and the minute         |
+| `frontend/src/hooks/runtime/use-current-minute.ts`                 | The minute clock behind every badge                         |
+| `frontend/src/features/map/utils/stores/open-filter.ts`            | The "open now" filter and its `?open=` value                |
 
 ## 9. Config and libraries
 
