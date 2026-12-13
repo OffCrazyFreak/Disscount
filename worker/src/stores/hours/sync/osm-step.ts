@@ -45,7 +45,7 @@ export async function runOsmStep(
     });
     const status = gateRun(
       matches.length,
-      await repository.readAcceptedCount("template", "osm"),
+      await repository.readGate("template", "osm"),
     );
 
     if (status === "accepted") {

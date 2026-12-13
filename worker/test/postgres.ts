@@ -21,6 +21,7 @@ const MIGRATIONS = [
   "V26__category_listing_in_search.sql",
   "V29__store_pins.sql",
   "V30__store_hours.sql",
+  "V31__store_hours_rejections_in_a_row.sql",
 ].map(
   (name) =>
     new URL(

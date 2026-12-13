@@ -138,8 +138,94 @@ describe("recordRun", () => {
     await repository.recordRun("template", "spar", "accepted", 120);
     await repository.recordRun("template", "spar", "rejected", 10);
 
-    expect(await repository.readAcceptedCount("template", "spar")).toBe(120);
-    expect(await repository.readAcceptedCount("overlay", "spar")).toBeNull();
+    expect(await repository.readGate("template", "spar")).toEqual({
+      acceptedCount: 120,
+      rejectedInARow: 1,
+    });
+    expect(await repository.readGate("overlay", "spar")).toEqual({
+      acceptedCount: null,
+      rejectedInARow: 0,
+    });
+
+    // An empty or failed run is no evidence the chain shrank, so the streak starts over.
+    await repository.recordRun("template", "spar", "rejected", 0);
+
+    expect((await repository.readGate("template", "spar")).rejectedInARow).toBe(
+      0,
+    );
+
+    await repository.recordRun("template", "spar", "rejected", 10);
+    await repository.recordRun("template", "spar", "failed", null, "timeout");
+
+    expect((await repository.readGate("template", "spar")).rejectedInARow).toBe(
+      0,
+    );
+
+    await repository.recordRun("template", "spar", "accepted", 90);
+
+    expect(await repository.readGate("template", "spar")).toEqual({
+      acceptedCount: 90,
+      rejectedInARow: 0,
+    });
+  });
+});
+
+describe("saveOverlay withdrawals", () => {
+  const day = (date: string) => ({
+    date,
+    ranges: [{ opens: "08:00", closes: "13:00" }],
+  });
+
+  async function overlayDates() {
+    const saved = await pool.query(
+      "SELECT to_char(date, 'YYYY-MM-DD') AS date FROM prices.store_hours_overlay ORDER BY date",
+    );
+
+    return saved.rows.map((row) => row.date);
+  }
+
+  it("drops a Sunday the chain still announces for others but no longer for this store, exceptions included", async () => {
+    const repository = createHoursRepository(pool);
+
+    await repository.saveStoreHours(
+      STORE,
+      { ...week("07:00"), dated: [day("2999-01-04")] },
+      "chain",
+      null,
+      new Date(),
+    );
+    await repository.saveOverlay(
+      STORE,
+      [day("2999-01-04"), day("2999-01-11")],
+      ["2999-01-04", "2999-01-11"],
+      new Date(),
+    );
+    await repository.saveOverlay(
+      STORE,
+      [day("2999-01-11")],
+      ["2999-01-04", "2999-01-11"],
+      new Date(),
+    );
+
+    expect(await overlayDates()).toEqual(["2999-01-11"]);
+    expect(
+      (await pool.query("SELECT exceptions FROM prices.store_hours")).rows[0]
+        .exceptions,
+    ).toEqual([]);
+  });
+
+  it("keeps everything when the poll announced nothing, as after a failed page", async () => {
+    const repository = createHoursRepository(pool);
+
+    await repository.saveOverlay(
+      STORE,
+      [day("2999-01-04")],
+      ["2999-01-04"],
+      new Date(),
+    );
+    await repository.saveOverlay(STORE, [], [], new Date());
+
+    expect(await overlayDates()).toEqual(["2999-01-04"]);
   });
 });
 
@@ -150,8 +236,8 @@ describe("saveOverlay", () => {
       { date: "2026-12-20", ranges: [{ opens, closes: "13:00" }] },
     ];
 
-    await repository.saveOverlay(STORE, sunday("08:00"), new Date());
-    await repository.saveOverlay(STORE, sunday("09:00"), new Date());
+    await repository.saveOverlay(STORE, sunday("08:00"), [], new Date());
+    await repository.saveOverlay(STORE, sunday("09:00"), [], new Date());
 
     const saved = await pool.query(
       "SELECT ranges FROM prices.store_hours_overlay",
