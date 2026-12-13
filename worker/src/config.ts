@@ -28,6 +28,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
 
   return {
     storage: anySet ? storageSchema.parse(raw) : null,
-    geminiKey: env.GEMINI_API_KEY || null,
+    geminiKey: env.GEMINI_API_KEY?.trim() || null,
   };
 }

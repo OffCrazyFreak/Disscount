@@ -1,3 +1,5 @@
+import type pg from "pg";
+
 import type { IProductRow } from "./text.js";
 
 export interface IKeyedRow extends IProductRow {
@@ -5,21 +7,44 @@ export interface IKeyedRow extends IProductRow {
   chainCount: number;
 }
 
-/**
- * What the model reads for each product, one row per product: every current chain's name, a brand, the chains'
- * categories and their codes. Callers add their WHERE and end with `GROUP BY p.id`.
- */
-export const PRODUCT_ROWS = `
-  SELECT p.key, coalesce(array_agg(DISTINCT cp.name) FILTER (WHERE cp.name IS NOT NULL), '{}') AS names,
-         min(cp.brand) AS brand,
-         array_agg(DISTINCT cp.category) FILTER (WHERE cp.category IS NOT NULL) AS "chainCategories",
-         string_agg(DISTINCT c.code, ',') AS chains, count(DISTINCT cp.chain_id)::int AS "chainCount",
-         max(cp.first_seen) AS newest
-  FROM prices.product p
-  JOIN prices.chain_product cp ON cp.product_id = p.id AND cp.replaced_on IS NULL
-  JOIN prices.chain c ON c.id = cp.chain_id`;
+// The labelling run's rows: a product's most common name first, at most five names and four categories.
+const COLUMNS = `
+  p.key,
+  coalesce((SELECT array_agg(name ORDER BY n DESC, name) FROM (
+     SELECT cp.name, count(*) AS n FROM prices.chain_product cp
+     WHERE cp.product_id = p.id AND cp.replaced_on IS NULL AND cp.name IS NOT NULL
+     GROUP BY cp.name ORDER BY n DESC, cp.name LIMIT 5) AS names), '{}') AS names,
+  (SELECT cp.brand FROM prices.chain_product cp
+   WHERE cp.product_id = p.id AND cp.replaced_on IS NULL AND cp.brand IS NOT NULL
+   GROUP BY cp.brand ORDER BY count(*) DESC, cp.brand LIMIT 1) AS brand,
+  coalesce((SELECT array_agg(category ORDER BY n DESC, category) FROM (
+     SELECT cp.category, count(*) AS n FROM prices.chain_product cp
+     WHERE cp.product_id = p.id AND cp.replaced_on IS NULL AND cp.category IS NOT NULL
+     GROUP BY cp.category ORDER BY n DESC, cp.category LIMIT 4) AS categories), '{}') AS "chainCategories",
+  (SELECT string_agg(DISTINCT c.code, ',') FROM prices.chain_product cp JOIN prices.chain c ON c.id = cp.chain_id
+   WHERE cp.product_id = p.id AND cp.replaced_on IS NULL) AS chains,
+  (SELECT count(DISTINCT cp.chain_id)::int FROM prices.chain_product cp
+   WHERE cp.product_id = p.id AND cp.replaced_on IS NULL) AS "chainCount"`;
 
-// The labelling run kept four categories per product.
-export function trimmed<T extends IKeyedRow>(row: T): T {
-  return { ...row, chainCategories: row.chainCategories?.slice(0, 4) ?? [] };
+/**
+ * The model's input for the products a query picks. `picked` selects `id` (a `prices.product` id) and `position`, and
+ * may add columns, which come back with each row.
+ */
+export async function productRows<T extends IKeyedRow>(
+  db: pg.Pool | pg.PoolClient,
+  picked: string,
+  values: unknown[],
+) {
+  const result = await db.query<T>(
+    `WITH picked AS (${picked})
+     SELECT picked.*, ${COLUMNS}
+     FROM picked JOIN prices.product p ON p.id = picked.id
+     ORDER BY picked.position`,
+    values,
+  );
+
+  return result.rows;
 }
+
+/** Products sold in more chains first, then the newest, as `position` over the products a WHERE clause keeps. */
+export const MOST_CHAINS_FIRST = `row_number() OVER (ORDER BY count(DISTINCT cp.chain_id) DESC, max(cp.first_seen) DESC, p.key)`;

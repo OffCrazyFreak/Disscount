@@ -2,7 +2,7 @@ import type pg from "pg";
 
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 
-import { PRODUCT_ROWS, trimmed, type IKeyedRow } from "./product-rows.js";
+import { productRows, type IKeyedRow } from "./product-rows.js";
 
 interface IUnsure extends IKeyedRow {
   type: string;
@@ -24,24 +24,20 @@ const COLUMNS = [
  * Products whose only type is our model's unchecked guess (`local`), for the weekly or monthly Haiku sessions of the
  * labelling run: sold in more chains first, then the least sure guess first.
  */
-export async function unsureProducts(
-  client: pg.PoolClient,
-  limit: number | null,
-) {
-  const result = await client.query<IUnsure>(
-    `WITH rows AS (
-       ${PRODUCT_ROWS}
-       WHERE EXISTS (SELECT 1 FROM catalogue.product_label l
-                     WHERE l.product_key = p.key AND l.taxonomy_version = $1 AND l.source = 'local')
-       GROUP BY p.id)
-     SELECT rows.*, l.type_id AS type, l.probability
-     FROM rows JOIN catalogue.product_label l ON l.product_key = rows.key AND l.taxonomy_version = $1
-     ORDER BY rows."chainCount" DESC, l.probability NULLS FIRST, rows.key
+export function unsureProducts(client: pg.PoolClient, limit: number | null) {
+  return productRows<IUnsure>(
+    client,
+    `SELECT p.id, l.type_id AS type, l.probability,
+            row_number() OVER (ORDER BY count(DISTINCT cp.chain_id) DESC, l.probability NULLS FIRST, p.key) AS position
+     FROM catalogue.product_label l
+     JOIN prices.product p ON p.key = l.product_key
+     JOIN prices.chain_product cp ON cp.product_id = p.id AND cp.replaced_on IS NULL
+     WHERE l.taxonomy_version = $1 AND l.source = 'local'
+     GROUP BY p.id, l.type_id, l.probability
+     ORDER BY position
      LIMIT $2`,
     [TAXONOMY.version, limit],
   );
-
-  return result.rows.map(trimmed);
 }
 
 // Tabs and line breaks inside a chain's name would break the columns.

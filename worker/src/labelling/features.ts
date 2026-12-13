@@ -11,8 +11,7 @@ interface IBlock {
   offset: number;
 }
 
-// scikit-learn's `char_wb` analyzer: each word padded with one space per side, n-grams of 2 to 5 code points that
-// never cross words, and a word shorter than n counted once (it also ends the larger sizes for that word).
+// scikit-learn 1.9.1's `char_wb`, including its quirk that a word shorter than n ends the larger sizes for that word.
 function charNgrams(text: string) {
   const grams: string[] = [];
 
@@ -45,7 +44,6 @@ function wordNgrams(text: string) {
   return [...tokens, ...pairs];
 }
 
-// Sublinear tf (1 + ln count) times idf, then L2 normalised within the block, as TfidfVectorizer does.
 function addBlock(
   grams: string[],
   block: IBlock,

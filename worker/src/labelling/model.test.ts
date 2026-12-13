@@ -3,6 +3,8 @@ import { gunzipSync } from "node:zlib";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { TAXONOMY } from "../catalogue/taxonomy.js";
+
 import { loadTypeModel, type ITypeModel } from "./model.js";
 
 interface IParityRow {
@@ -81,5 +83,17 @@ describe("type model", () => {
     expect(guesses[0]!.probability).toBeGreaterThanOrEqual(
       guesses[14]!.probability,
     );
+  });
+
+  it("knows only types the bundled taxonomy has", () => {
+    const known = new Set(
+      TAXONOMY.aisles.flatMap((aisle) => aisle.types.map((type) => type.id)),
+    );
+    const all = model.guess(
+      { names: ["mlijeko"], brand: null, chainCategories: [], chains: null },
+      1_000,
+    );
+
+    expect(all.filter((guess) => !known.has(guess.type))).toEqual([]);
   });
 });

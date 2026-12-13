@@ -7,7 +7,7 @@ const URL_DECISIONS =
 
 export const DECISION_MODEL = "gemini-decision-1";
 
-// The question the #844 labelling run measured (98.3% to 99.1% right when it agrees with our model), word for word.
+// The question the #844 labelling run measured, word for word.
 const INSTRUCTIONS =
   "Koja je vrsta ovog proizvoda iz hrvatske trgovine? Nazivi su često skraćeni (ČOK. = čokolada). " +
   "Smrznuti proizvodi idu u smrznute vrste. Opću (catch-all) vrstu biraj samo kad nijedna određena ne odgovara.";
@@ -21,7 +21,7 @@ const ABOUT = new Map(
   ),
 );
 
-// Python's json.dumps spacing (", " and ": "), so Decision 1 reads the same input the labelling run measured.
+// Python's json.dumps spacing, so Decision 1 reads the input the labelling run measured.
 function pythonJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(pythonJson).join(", ")}]`;
 
@@ -41,21 +41,20 @@ export interface IDecision {
   confidence: number;
 }
 
-/** Why Decision 1 cannot answer for the rest of this run: the daily quota, a billed or blocked project, or a bad key. */
+/** Decision 1 cannot answer anything more in this run: the day's quota, a billed project, or a refused key. */
 export class DecisionsStopped extends Error {}
 
-const PER_MINUTE_WAITS_MS = [10_000, 20_000, 40_000];
+/** Decision 1 refused this one product's question; asking again would get the same answer. */
+export class DecisionRefused extends Error {}
 
-export async function decide(
-  key: string,
-  row: IProductRow,
-  candidates: string[],
-  wait: (ms: number) => Promise<void> = (ms) =>
-    new Promise((done) => setTimeout(done, ms)),
-): Promise<IDecision> {
+const STOP_STATUSES = new Set([401, 402, 403]);
+const RETRY_WAITS_MS = [60_000, 60_000];
+
+function requestBody(row: IProductRow, candidates: string[]) {
+  // The labelling run sent at most five names.
   const input = Object.fromEntries(
     Object.entries({
-      names: row.names,
+      names: row.names.slice(0, 5),
       brand: row.brand,
       chain_categories: row.chainCategories,
       chains: row.chains,
@@ -63,7 +62,8 @@ export async function decide(
       Array.isArray(value) ? value.length > 0 : Boolean(value),
     ),
   );
-  const body = JSON.stringify({
+
+  return JSON.stringify({
     model: DECISION_MODEL,
     input: pythonJson(input),
     questions: {
@@ -76,40 +76,69 @@ export async function decide(
       },
     },
   });
+}
 
-  for (let attempt = 0; ; attempt++) {
-    const response = await fetch(URL_DECISIONS, {
+async function send(key: string, body: string) {
+  try {
+    return await fetch(URL_DECISIONS, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body,
-      signal: AbortSignal.timeout(120_000),
+      signal: AbortSignal.timeout(30_000),
     });
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+}
 
-    if (response.ok) {
-      const answer = (
-        (await response.json()) as {
-          answers: { type: { choice: string; confidence: number } };
-        }
-      ).answers.type;
-
-      return { type: answer.choice, confidence: answer.confidence };
+async function answerOf(response: Response): Promise<IDecision> {
+  const answer = (
+    (await response.json()) as {
+      answers?: { type?: { choice?: string; confidence?: number } };
     }
+  ).answers?.type;
 
-    const text = (await response.text()).slice(0, 300);
+  if (
+    typeof answer?.choice !== "string" ||
+    typeof answer.confidence !== "number"
+  ) {
+    throw new Error("Decision 1 answered without a choice");
+  }
 
-    // 429 rate_limit_exceeded is the per-minute limit and passes; quota_exceeded is the day's 10,000, back at 09:00.
-    const perMinute =
-      response.status === 429 && !text.includes("quota_exceeded");
-    const transient = response.status === 500 || response.status === 503;
+  return { type: answer.choice, confidence: answer.confidence };
+}
 
-    if ((perMinute || transient) && attempt < PER_MINUTE_WAITS_MS.length) {
-      await wait(PER_MINUTE_WAITS_MS[attempt]!);
-      continue;
-    }
+export async function decide(
+  key: string,
+  row: IProductRow,
+  candidates: string[],
+  wait: (ms: number) => Promise<void> = (ms) =>
+    new Promise((done) => setTimeout(done, ms)),
+): Promise<IDecision> {
+  const body = requestBody(row, candidates);
+
+  for (let attempt = 0; ; attempt++) {
+    const response = await send(key, body);
+
+    if (!(response instanceof Error) && response.ok) return answerOf(response);
+
+    const status = response instanceof Error ? 0 : response.status;
+    const text =
+      response instanceof Error
+        ? String(response)
+        : (await response.text()).slice(0, 300);
+    const failure = `Decision 1 answered HTTP ${status}: ${text}`;
 
     // 402 means a billed project: stop at once, so the worker's free key can never cost money.
-    throw new DecisionsStopped(
-      `Decision 1 answered HTTP ${response.status}: ${text}`,
-    );
+    if (STOP_STATUSES.has(status) || text.includes("quota_exceeded")) {
+      throw new DecisionsStopped(failure);
+    }
+
+    if (status === 400) throw new DecisionRefused(failure);
+
+    // The per-minute limit, a server error or the network: the next minute usually passes.
+    if (attempt >= RETRY_WAITS_MS.length) throw new Error(failure);
+
+    await wait(RETRY_WAITS_MS[attempt]!);
   }
 }

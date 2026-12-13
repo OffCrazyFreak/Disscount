@@ -5,7 +5,6 @@ import { vectorize } from "./features.js";
 import { productText, type IProductRow } from "./text.js";
 
 interface IModelFile {
-  version: string;
   charFeatures: number;
   wordFeatures: number;
   classes: string[];
@@ -20,12 +19,10 @@ export interface IGuess {
 }
 
 export interface ITypeModel {
-  version: string;
   guess(row: IProductRow, count: number): IGuess[];
 }
 
-// The model the worker ships: our TF-IDF and linear classifier from the #844 labelling run, exported with
-// export_model.py there (int8 weights per type, pruned below 0.05). Replaced at training milestones only (owner).
+// Exported by the #844 labelling run's export_model.py and replaced at training milestones only (owner, 2026-12-13).
 export const TYPE_MODEL_VERSION = "v142k-2026-12-12";
 
 const MODEL_DIR = new URL(
@@ -95,7 +92,6 @@ export function loadTypeModel(dir: URL = MODEL_DIR): ITypeModel {
   }
 
   return {
-    version: file.version,
     guess(row, count) {
       const p = probabilities(row);
 

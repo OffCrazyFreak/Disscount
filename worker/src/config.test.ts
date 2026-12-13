@@ -24,6 +24,6 @@ describe("loadConfig", () => {
 
   it("leaves the Gemini key off when it is blank", () => {
     expect(loadConfig({ GEMINI_API_KEY: "" }).geminiKey).toBeNull();
-    expect(loadConfig({ GEMINI_API_KEY: "key" }).geminiKey).toBe("key");
+    expect(loadConfig({ GEMINI_API_KEY: "key\n" }).geminiKey).toBe("key");
   });
 });

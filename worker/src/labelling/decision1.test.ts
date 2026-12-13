@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { decide, DecisionsStopped } from "./decision1.js";
+import { decide, DecisionRefused, DecisionsStopped } from "./decision1.js";
 
 const ROW = {
   names: ["Milka čokolada 100 g"],
@@ -13,10 +13,16 @@ const ANSWER = {
   answers: { type: { choice: "chocolate-tablet", confidence: 0.93 } },
 };
 
-function respond(...replies: [number, unknown][]) {
+function respond(...replies: ([number, unknown] | Error)[]) {
   const fetch = vi.fn();
 
-  for (const [status, body] of replies) {
+  for (const reply of replies) {
+    if (reply instanceof Error) {
+      fetch.mockRejectedValueOnce(reply);
+      continue;
+    }
+
+    const [status, body] = reply;
     fetch.mockResolvedValueOnce(
       new Response(typeof body === "string" ? body : JSON.stringify(body), {
         status,
@@ -72,5 +78,26 @@ describe("Decision 1", () => {
       decide("key", ROW, ["chocolate-tablet"], noWait),
     ).rejects.toThrow(DecisionsStopped);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries again after a network failure and sends at most five names", async () => {
+    const fetch = respond(new TypeError("fetch failed"), [200, ANSWER]);
+    const names = ["a1", "a2", "a3", "a4", "a5", "a6"];
+
+    await decide("key", { ...ROW, names }, ["chocolate-tablet"], noWait);
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(
+      JSON.parse(JSON.parse(fetch.mock.calls[1]![1].body as string).input)
+        .names,
+    ).toEqual(names.slice(0, 5));
+  });
+
+  it("marks a question Decision 1 refuses, so it is not asked again", async () => {
+    respond([400, { error: { status: "invalid_argument" } }]);
+
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], noWait),
+    ).rejects.toThrow(DecisionRefused);
   });
 });

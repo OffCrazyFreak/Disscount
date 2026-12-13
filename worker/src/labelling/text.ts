@@ -1,4 +1,4 @@
-// Python's whitespace (str.isspace and re's \s), which differs from JavaScript's \s: the model was trained in Python.
+// The model was trained in Python, whose whitespace differs from JavaScript's \s.
 const SPACE =
   "\\t\\n\\v\\f\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000";
 
