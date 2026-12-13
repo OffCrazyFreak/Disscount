@@ -173,6 +173,7 @@ services:
       PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
       PRICES_R2_ACCESS_KEY_ID: ${PRICES_R2_ACCESS_KEY_ID:-}
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Optional: store pins skip Geoapify while it is blank.
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
       PGHOST: db

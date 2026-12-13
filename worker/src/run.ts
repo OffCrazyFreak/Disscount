@@ -9,12 +9,17 @@ import {
   latestImportedVersion,
   pendingVersions,
 } from "./ledger.js";
+import { checkNightlyLabels } from "./labelling/check-labels.js";
+import { labelNewProducts } from "./labelling/label-new.js";
+import { loadTypeModel, type ITypeModel } from "./labelling/model.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
 export type IRunDependencies = IImportDependencies & {
+  // Absent in tests that only import prices; a null key leaves new products with our model's guess.
+  labelling?: { geminiKey: string | null };
   /** Store pins, after the import; left out where a test has no network. */
   syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
 };
@@ -156,7 +161,54 @@ async function refreshStaleSearch(pool: IRunDependencies["pool"]) {
   }
 }
 
-async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
+// Loaded at most once a run, and only when there is something to label or check.
+function sharedModel() {
+  let model: ITypeModel | undefined;
+
+  return () => (model ??= loadTypeModel());
+}
+
+// New products only arrive with an import, and a failed labelling must never fail it.
+async function labelNew(
+  deps: IRunDependencies,
+  today: string,
+  model: () => ITypeModel,
+) {
+  if (!deps.labelling) return;
+
+  try {
+    const labelled = await labelNewProducts(deps.pool, today, model);
+
+    if (labelled > 0) log.info("new products labelled", { labelled });
+  } catch (error) {
+    log.warn("new products not labelled", { error: String(error) });
+  }
+}
+
+// Every run, idle ones too, so a big day's guesses get checked over the following runs.
+async function checkLabels(deps: IRunDependencies, model: () => ITypeModel) {
+  const key = deps.labelling?.geminiKey;
+
+  if (!key) return;
+
+  try {
+    const checked = await checkNightlyLabels(deps.pool, {
+      geminiKey: key,
+      loadModel: model,
+    });
+
+    if (checked.pair + checked.unconfirmed + checked.left > 0) {
+      log.info("new products' types checked", { ...checked });
+    }
+  } catch (error) {
+    log.warn("new products' types not checked", { error: String(error) });
+  }
+}
+
+async function importPending(
+  deps: IRunDependencies,
+  model: () => ITypeModel,
+): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
 
@@ -174,6 +226,8 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   const { imported, failures } = await importAll(pending, history, deps);
 
+  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
+  if (imported.length > 0) await labelNew(deps, today, model);
   await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
@@ -233,7 +287,13 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       client.release();
     }
 
-    return await importPending(deps);
+    const model = sharedModel();
+
+    try {
+      return await importPending(deps, model);
+    } finally {
+      await checkLabels(deps, model);
+    }
   } finally {
     await lock.release();
     // After the lock, so the daily lookup never holds an import back; pins must never fail the run either.

@@ -17,7 +17,7 @@ const labelSchema = z.object({
   labelledOn: z.iso.date(),
 });
 
-type Label = z.infer<typeof labelSchema>;
+export type Label = z.infer<typeof labelSchema>;
 
 const BATCH = 10_000;
 
@@ -27,12 +27,15 @@ const BATCH = 10_000;
 const RANK =
   "CASE %s WHEN 'owner' THEN 4 WHEN 'builder' THEN 3 WHEN 'pair' THEN 2 WHEN 'local' THEN 0 ELSE 1 END";
 
-interface ILoaded {
-  read: number;
-  unknownType: number;
+interface IWritten {
   rekeyed: number;
   withoutProduct: number;
   written: number;
+}
+
+interface ILoaded extends IWritten {
+  read: number;
+  unknownType: number;
 }
 
 async function readLabels(
@@ -103,16 +106,14 @@ async function stage(client: pg.PoolClient, labels: Label[]) {
 }
 
 /**
- * Loads a labelling run's export into catalogue.product_label for the bundled taxonomy version. A label for a key the
- * prices no longer use moves to the one current product whose chain lists that barcode (an in-store number now keyed
- * `<chain>:<code>`); a label of the same or a higher source rank replaces the stored one.
+ * Writes labels into catalogue.product_label for the bundled taxonomy version. A label for a key the prices no longer
+ * use moves to the one current product whose chain lists that barcode (an in-store number now keyed `<chain>:<code>`);
+ * a label of the same or a higher source rank replaces the stored one.
  */
-export async function loadLabels(
+export async function writeLabels(
   client: pg.PoolClient,
-  path: string,
-): Promise<ILoaded> {
-  const { labels, unknownType } = await readLabels(path);
-
+  labels: Label[],
+): Promise<IWritten> {
   await client.query("BEGIN");
 
   try {
@@ -152,8 +153,6 @@ export async function loadLabels(
     await client.query("COMMIT");
 
     return {
-      read: labels.length + unknownType,
-      unknownType,
       rekeyed: rekeyed.rowCount ?? 0,
       withoutProduct: Number(withoutProduct.rows[0]!.count),
       written: written.rowCount ?? 0,
@@ -162,4 +161,18 @@ export async function loadLabels(
     await client.query("ROLLBACK");
     throw error;
   }
+}
+
+/** Loads a labelling run's export (one JSON label per line) through `writeLabels`. */
+export async function loadLabels(
+  client: pg.PoolClient,
+  path: string,
+): Promise<ILoaded> {
+  const { labels, unknownType } = await readLabels(path);
+
+  return {
+    read: labels.length + unknownType,
+    unknownType,
+    ...(await writeLabels(client, labels)),
+  };
 }

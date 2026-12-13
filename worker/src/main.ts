@@ -58,6 +58,7 @@ async function main() {
         workDir: WORK_DIR,
         now: () => new Date(),
         fetchArchiveList: () => fetchArchiveList(),
+        labelling: { geminiKey: config.geminiKey },
         syncPins: (pinPool) =>
           syncPins(pinPool, {
             geoapifyApiKey: config.geoapifyApiKey,

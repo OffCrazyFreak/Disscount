@@ -107,6 +107,14 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.price_change");
 
         refused(DatabaseRoles.WORKER, "select * from app.app_user");
+        allowed(DatabaseRoles.WORKER, "select ean, deleted_at, shopping_list_id from app.shopping_list_item");
+        allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.shopping_list");
+        allowed(DatabaseRoles.WORKER, "select product_api_id, deleted_at from app.watchlist_item");
+        refused(DatabaseRoles.WORKER, "select user_id from app.watchlist_item");
+        refused(DatabaseRoles.WORKER, "select name from app.shopping_list_item");
+        refused(DatabaseRoles.WORKER, "select * from app.shopping_list");
+        refused(DatabaseRoles.WORKER, "update app.shopping_list_item set deleted_at = deleted_at where false");
+        refused(DatabaseRoles.WORKER, "select app.purge_admin_audit()");
         refused(DatabaseRoles.WORKER, "select * from auth.\"user\"");
         refused(DatabaseRoles.WORKER, "create table prices.not_yours (id int)");
         assertThatThrownBy(() -> allowed(DatabaseRoles.WORKER, "drop table prices.chain_day"))

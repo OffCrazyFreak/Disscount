@@ -26,4 +26,9 @@ describe("loadConfig", () => {
   it("refuses partial storage settings instead of running half configured", () => {
     expect(() => loadConfig({ ...storage, PRICES_R2_ENDPOINT: "" })).toThrow();
   });
+
+  it("leaves the Gemini key off when it is blank", () => {
+    expect(loadConfig({ GEMINI_API_KEY: "" }).geminiKey).toBeNull();
+    expect(loadConfig({ GEMINI_API_KEY: "key\n" }).geminiKey).toBe("key");
+  });
 });

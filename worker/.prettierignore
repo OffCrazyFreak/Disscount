@@ -2,3 +2,5 @@ node_modules
 dist
 pnpm-lock.yaml
 test/fixtures
+# Exported model weights, written by the labelling run, never by hand.
+models/
