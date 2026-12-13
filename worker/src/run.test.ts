@@ -170,6 +170,91 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(importLockFree).toBe(true);
   });
 
+  it("guesses an imported day's new products and has Decision 1 check the guesses", async () => {
+    await pool.query("TRUNCATE catalogue.product_label");
+
+    const asked: string[] = [];
+    const run = {
+      ...deps(
+        "2026-12-01",
+        [version("2026-12-01")],
+        await fixtureArchive("day1"),
+      ),
+      labelling: {
+        geminiKey: "test-key",
+        decide: async (
+          _key: string,
+          row: { names: string[] },
+          candidates: string[],
+        ) => {
+          asked.push(row.names[0]!);
+
+          return { type: candidates[0]!, confidence: 0.9 };
+        },
+      },
+    };
+
+    expect(await runOnce(run)).toBe("imported");
+
+    const labels = await pool.query<{ source: string; products: string }>(
+      "SELECT source, (SELECT count(*) FROM prices.product) AS products FROM catalogue.product_label",
+    );
+
+    expect(labels.rows.length).toBeGreaterThan(0);
+    expect(labels.rows.length).toBe(Number(labels.rows[0]!.products));
+    expect(labels.rows.every((row) => row.source === "pair")).toBe(true);
+    expect(asked).toHaveLength(labels.rows.length);
+  });
+
+  it("guesses nothing on an idle run, leaves guesses unchecked without a key, and checks nothing behind the lock", async () => {
+    await pool.query("TRUNCATE catalogue.product_label");
+
+    let asked = 0;
+    const decide = async () => {
+      asked++;
+      throw new Error("must not be asked");
+    };
+
+    await runOnce({
+      ...deps("2026-12-01", [], ""),
+      labelling: { geminiKey: null, decide },
+    });
+    expect(
+      (await pool.query("SELECT 1 FROM catalogue.product_label")).rowCount,
+    ).toBe(0);
+
+    await runOnce({
+      ...deps(
+        "2026-12-01",
+        [version("2026-12-01")],
+        await fixtureArchive("day1"),
+      ),
+      labelling: { geminiKey: null, decide },
+    });
+
+    const guesses = await pool.query<{ source: string }>(
+      "SELECT source FROM catalogue.product_label",
+    );
+
+    expect(guesses.rows.length).toBeGreaterThan(0);
+    expect(guesses.rows.every((row) => row.source === "local")).toBe(true);
+
+    const lock = await waitForRunLock(pool);
+
+    try {
+      expect(
+        await runOnce({
+          ...deps("2026-12-01", [], ""),
+          labelling: { geminiKey: "test-key", decide },
+        }),
+      ).toBe("busy");
+    } finally {
+      await lock.release();
+    }
+
+    expect(asked).toBe(0);
+  });
+
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 

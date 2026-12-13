@@ -10,6 +10,7 @@ import {
   pendingVersions,
 } from "./ledger.js";
 import { checkNightlyLabels } from "./labelling/check-labels.js";
+import type { decide } from "./labelling/decision1.js";
 import { labelNewProducts } from "./labelling/label-new.js";
 import { loadTypeModel, type ITypeModel } from "./labelling/model.js";
 import { log } from "./log.js";
@@ -19,7 +20,7 @@ import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
 export type IRunDependencies = IImportDependencies & {
   // Absent in tests that only import prices; a null key leaves new products with our model's guess.
-  labelling?: { geminiKey: string | null };
+  labelling?: { geminiKey: string | null; decide?: typeof decide };
   /** Store pins, after the import; left out where a test has no network. */
   syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
 };
@@ -195,6 +196,7 @@ async function checkLabels(deps: IRunDependencies, model: () => ITypeModel) {
     const checked = await checkNightlyLabels(deps.pool, {
       geminiKey: key,
       loadModel: model,
+      decide: deps.labelling?.decide,
     });
 
     if (checked.pair + checked.unconfirmed + checked.left > 0) {
