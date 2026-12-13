@@ -3,6 +3,7 @@ import {
   shoppingListDtoSchema,
   shoppingListItemDtoSchema,
   type ShoppingListCopyRequest,
+  type ShoppingListPatchRequest,
   type ShoppingListRequest,
   type ShoppingListDto,
   type ShoppingListItemPatchRequest,
@@ -38,6 +39,19 @@ export async function updateShoppingList(
   signal?: AbortSignal,
 ): Promise<ShoppingListDto> {
   const response = await apiClient.put<unknown>(
+    `/api/shopping-lists/${id}`,
+    data,
+    { signal },
+  );
+  return shoppingListDtoSchema.parse(response.data);
+}
+
+export async function patchShoppingList(
+  id: string,
+  data: ShoppingListPatchRequest,
+  signal?: AbortSignal,
+): Promise<ShoppingListDto> {
+  const response = await apiClient.patch<unknown>(
     `/api/shopping-lists/${id}`,
     data,
     { signal },

@@ -16,7 +16,8 @@
   "list": {
     "emptyTitle": "Non segui ancora nessun prodotto",
     "emptyDescription": "Cerca un prodotto, scegli «Segui prodotto» e ricevi notifiche sulle offerte.",
-    "searchProducts": "Cerca prodotti"
+    "searchProducts": "Cerca prodotti",
+    "aisleSummary": "{count, plural, one {# prodotto} other {# prodotti}}"
   },
   "suggestions": {
     "label": "Prodotti suggeriti"

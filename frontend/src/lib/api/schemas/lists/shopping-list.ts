@@ -15,6 +15,14 @@ export const shoppingListRequestSchema = z.object({
   linkAccess: linkAccessSchema.optional(),
 });
 
+/** Only the fields sent change, so a reorder or a reshare cannot undo another device's rename. */
+export const shoppingListPatchRequestSchema = z.object({
+  title: z.string().optional(),
+  linkAccess: linkAccessSchema.optional(),
+  // An empty array resets the order to the default.
+  aisleOrder: z.array(z.string()).optional(),
+});
+
 // Its own object, because the request's title rules are form validation the backend does not enforce.
 export const shoppingListDtoSchema = z.object({
   id: z.string(),
@@ -25,6 +33,8 @@ export const shoppingListDtoSchema = z.object({
   linkAccess: linkAccessSchema.nullable(),
   // The caller's resolved access, so the client never re-derives the backend rule.
   myAccess: listAccessSchema,
+  // Aisle ids in walk order, shared by everyone on the list; null walks the app's default order.
+  aisleOrder: z.array(z.string()).nullable(),
   updatedAt: z.string(),
   createdAt: z.string(),
   items: z.array(shoppingListItemDtoSchema),
@@ -47,6 +57,9 @@ export type LinkAccess = z.infer<typeof linkAccessSchema>;
 export type ListAccess = z.infer<typeof listAccessSchema>;
 
 export type ShoppingListRequest = z.infer<typeof shoppingListRequestSchema>;
+export type ShoppingListPatchRequest = z.infer<
+  typeof shoppingListPatchRequestSchema
+>;
 export type ShoppingListCopyRequest = z.infer<
   typeof shoppingListCopyRequestSchema
 >;

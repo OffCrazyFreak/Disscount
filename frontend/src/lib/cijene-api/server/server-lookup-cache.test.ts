@@ -69,6 +69,7 @@ const product = {
   name: "Coca-Cola Limenka",
   quantity: null,
   unit: null,
+  aisle_id: null,
   chains: [
     {
       chain: "konzum",
@@ -92,6 +93,8 @@ const price = { amountCents: 99, currency: "EUR" };
 const ownProduct = {
   key: EAN,
   canonicalKey: EAN,
+  aisleId: null,
+  typeId: null,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
   chains: [

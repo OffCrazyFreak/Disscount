@@ -1,78 +1,96 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
 
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import AisleOrderButton from "@/features/shopping-lists/detail/components/aisles/aisle-order-button";
+import ShoppingListAisleGroups from "@/features/shopping-lists/detail/components/aisles/shopping-list-aisle-groups";
 import ShoppingListItemRows, {
   type IShoppingListItemRowsProps,
 } from "@/features/shopping-lists/detail/components/items/shopping-list-item-rows";
+import ShoppingListViewPicker from "@/features/shopping-lists/detail/components/items/shopping-list-view-picker";
 import StoreGroupHeader from "@/features/shopping-lists/detail/components/items/store-group-header";
 import { groupItemsByStore } from "@/features/shopping-lists/detail/utils/stores/group-items-by-store";
-import type { ShoppingListItemDto } from "@/lib/api/types";
+import type { ShoppingListDto } from "@/lib/api/types";
+import type { ItemGrouping } from "@/typings/local-storage";
 import {
-  getShoppingListGroupByStore,
-  setShoppingListGroupByStore,
+  getShoppingListGrouping,
+  setShoppingListGrouping,
 } from "@/utils/browser/local-storage";
 import { compareHr } from "@/utils/format/strings";
 
 interface IShoppingListItemViewsProps {
-  listId: string;
-  items: ShoppingListItemDto[];
-  /** Until prices arrive no item knows its cheapest chain, so nothing groups yet. */
+  shoppingList: ShoppingListDto;
+  itemAisles: Record<string, string>;
+  /** Until prices arrive no item knows its cheapest chain or aisle, so nothing groups yet. */
   isPricesLoading: boolean;
   rowProps: Omit<IShoppingListItemRowsProps, "items">;
 }
 
 export default function ShoppingListItemViews({
-  listId,
-  items,
+  shoppingList,
+  itemAisles,
   isPricesLoading,
   rowProps,
 }: IShoppingListItemViewsProps) {
-  const t = useTranslations("shoppingListDetail");
-  const [isGrouped, setIsGrouped] = useState(() =>
-    getShoppingListGroupByStore(listId),
+  const listId = shoppingList.id;
+  const [grouping, setGrouping] = useState(() =>
+    getShoppingListGrouping(listId),
   );
-  const switchId = `group-by-store-${listId}`;
 
-  function toggleGrouped(grouped: boolean) {
-    setIsGrouped(grouped);
-    setShoppingListGroupByStore(listId, grouped);
+  function changeGrouping(next: ItemGrouping) {
+    setGrouping(next);
+    setShoppingListGrouping(listId, next);
+  }
+
+  const byName = [...shoppingList.items].sort((a, b) =>
+    compareHr(a.name, b.name),
+  );
+
+  function renderItems() {
+    if (isPricesLoading || grouping === "name") {
+      return (
+        <Card className="p-4">
+          <ShoppingListItemRows {...rowProps} items={byName} />
+        </Card>
+      );
+    }
+
+    if (grouping === "aisle") {
+      return (
+        <ShoppingListAisleGroups
+          items={byName}
+          aisleOrder={shoppingList.aisleOrder}
+          itemAisles={itemAisles}
+          rowProps={rowProps}
+        />
+      );
+    }
+
+    return groupItemsByStore({
+      items: shoppingList.items,
+      cheapestStores: rowProps.cheapestStores,
+      storePrices: rowProps.storePrices,
+    }).map((group) => (
+      <Card key={group.chain ?? "other"} className="p-4">
+        <StoreGroupHeader group={group} />
+        <ShoppingListItemRows {...rowProps} items={group.items} />
+      </Card>
+    ));
   }
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-end gap-2">
-        <Switch
-          id={switchId}
-          checked={isGrouped}
-          onCheckedChange={toggleGrouped}
-        />
-        <Label htmlFor={switchId}>{t("groups.toggle")}</Label>
+        <ShoppingListViewPicker grouping={grouping} onChange={changeGrouping} />
+
+        {/* The order is the list's, so only those who may edit the list may change it. */}
+        {grouping === "aisle" && rowProps.canEditItems && (
+          <AisleOrderButton shoppingList={shoppingList} />
+        )}
       </div>
 
-      {isGrouped && !isPricesLoading ? (
-        groupItemsByStore({
-          items,
-          cheapestStores: rowProps.cheapestStores,
-          storePrices: rowProps.storePrices,
-        }).map((group) => (
-          <Card key={group.chain ?? "other"} className="p-4">
-            <StoreGroupHeader group={group} />
-            <ShoppingListItemRows {...rowProps} items={group.items} />
-          </Card>
-        ))
-      ) : (
-        <Card className="p-4">
-          <ShoppingListItemRows
-            {...rowProps}
-            items={[...items].sort((a, b) => compareHr(a.name, b.name))}
-          />
-        </Card>
-      )}
+      {renderItems()}
     </div>
   );
 }

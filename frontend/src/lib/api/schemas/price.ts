@@ -50,6 +50,9 @@ export const priceProductSchema = z.object({
   canonicalKey: z.string(),
   name: z.string().nullable(),
   brand: z.string().nullable(),
+  // Where the category pages list it: null unless its label is checked or a sure guess.
+  aisleId: z.string().nullable(),
+  typeId: z.string().nullable(),
   chains: z.array(chainPriceSchema),
   meta: priceMetaSchema,
 });

@@ -70,6 +70,8 @@ interface IListPrices {
   cheapestStores?: Record<string, string>;
   storePrices?: Record<string, Record<string, number>>;
   myAccess?: ShoppingListDto["myAccess"];
+  itemAisles?: Record<string, string>;
+  aisleOrder?: string[] | null;
 }
 
 function listItems(
@@ -80,6 +82,8 @@ function listItems(
     cheapestStores = {},
     storePrices = {},
     myAccess = "OWNER",
+    itemAisles = {},
+    aisleOrder = null,
   }: IListPrices = {},
 ) {
   const list: ShoppingListDto = {
@@ -88,6 +92,7 @@ function listItems(
     ownerId: null,
     linkAccess: null,
     myAccess,
+    aisleOrder,
     createdAt: "2026-10-27T00:00:00",
     updatedAt: "2026-10-27T00:00:00",
     items,
@@ -101,6 +106,7 @@ function listItems(
       averagePrices={{}}
       storePrices={storePrices}
       priceStates={priceStates}
+      itemAisles={itemAisles}
       isRetryingPrices={false}
       onRetryPrices={onRetryPrices}
     />
@@ -328,7 +334,12 @@ describe("ShoppingListItems focus", () => {
     const items = [item("a")];
     const { rerender } = renderItems(items, { a: "failed" });
 
-    await user.click(screen.getByRole("switch"));
+    await user.click(
+      screen.getByRole("button", { name: "Prikaz: Po odjelima" }),
+    );
+    await user.click(
+      screen.getByRole("menuitemradio", { name: "Po trgovinama" }),
+    );
     screen.getByRole("combobox").focus();
     rerender(listItems(items, { a: "ready" }, undefined, konzumPrices));
 
@@ -418,6 +429,81 @@ describe("ShoppingListItems focus", () => {
 
     const [, noPrices] = screen.getAllByRole("combobox");
     await waitFor(() => expect(noPrices).toHaveFocus());
+  });
+});
+
+describe("ShoppingListItems views", () => {
+  const aisles: IListPrices = {
+    itemAisles: { kruh: "bakery", mlijeko: "dairy-eggs", jogurt: "dairy-eggs" },
+  };
+  const items = [
+    item("mlijeko"),
+    item("četkice"),
+    item("kruh"),
+    item("jogurt"),
+  ];
+
+  function groupHeadings() {
+    return screen
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent);
+  }
+
+  it("opens a list nobody picked a view for by aisle, in the walk order, with Ostalo last", () => {
+    renderWithProviders(listItems(items, {}, undefined, aisles));
+
+    expect(groupHeadings()).toEqual([
+      "Pekarski proizvodi",
+      "Mliječni proizvodi, sirevi i jaja",
+      "Ostalo",
+    ]);
+  });
+
+  it("walks the list's own aisle order", () => {
+    renderWithProviders(
+      listItems(items, {}, undefined, {
+        ...aisles,
+        aisleOrder: ["dairy-eggs", "bakery"],
+      }),
+    );
+
+    expect(groupHeadings()).toEqual([
+      "Mliječni proizvodi, sirevi i jaja",
+      "Pekarski proizvodi",
+      "Ostalo",
+    ]);
+  });
+
+  it("carries over the store view older versions saved", () => {
+    localStorage.setItem(
+      "pingai_app",
+      JSON.stringify({
+        shoppingListsPreferences: { "list-1": { groupByStore: false } },
+      }),
+    );
+    renderWithProviders(listItems(items, {}, undefined, aisles));
+
+    expect(
+      screen.getByRole("button", { name: "Prikaz: Abecedno" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+  });
+
+  it("lets an editor reorder the aisles but not a shopper", () => {
+    const { unmount } = renderWithProviders(
+      listItems(items, {}, undefined, aisles),
+    );
+    expect(
+      screen.getByRole("button", { name: "Redoslijed odjela" }),
+    ).toBeVisible();
+    unmount();
+
+    renderWithProviders(
+      listItems(items, {}, undefined, { ...aisles, myAccess: "SHOP" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Redoslijed odjela" }),
+    ).toBeNull();
   });
 });
 

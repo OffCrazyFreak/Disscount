@@ -41,6 +41,7 @@ const storedList = {
   ownerId: "user-1",
   linkAccess: null,
   myAccess: "EDIT",
+  aisleOrder: null,
   createdAt: "2026-11-03T09:00:00",
   updatedAt: "2026-11-03T09:15:00",
   items: [storedItem],

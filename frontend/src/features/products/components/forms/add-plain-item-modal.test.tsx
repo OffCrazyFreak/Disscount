@@ -48,6 +48,7 @@ function list(id: string, title: string, updatedAt: string) {
     ownerId: "user-1",
     linkAccess: null,
     myAccess: "OWNER",
+    aisleOrder: null,
     updatedAt,
     createdAt: updatedAt,
     items: [],

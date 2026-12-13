@@ -56,7 +56,13 @@ final class SearchHits {
         Map<String, SearchHitDto> byKey = new HashMap<>();
         Map<String, List<ChainPriceDto>> chains = chainPrices(jdbc, keys);
 
-        jdbc.query("select key, name, brand, type_id, aisle_id from prices.search_product where key = any(?)", rs -> {
+        // A guess the labeller is unsure of places no product, as on the category pages.
+        jdbc.query("""
+                select key, name, brand,
+                       case when type_sure then type_id end as type_id,
+                       case when type_sure then aisle_id end as aisle_id
+                from prices.search_product where key = any(?)
+                """, rs -> {
             String key = rs.getString("key");
 
             byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),

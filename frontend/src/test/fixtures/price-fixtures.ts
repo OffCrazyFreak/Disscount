@@ -35,6 +35,7 @@ export function product(
     name: null,
     quantity: null,
     unit: null,
+    aisle_id: null,
     chains,
     ...overrides,
   };

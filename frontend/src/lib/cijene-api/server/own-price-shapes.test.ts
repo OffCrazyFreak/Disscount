@@ -82,6 +82,8 @@ describe("toHostedProduct", () => {
       canonicalKey: "3850135239571",
       name: "Kruh",
       brand: null,
+      aisleId: null,
+      typeId: null,
       chains: [],
       meta,
     };
@@ -107,12 +109,29 @@ describe("toHostedProduct", () => {
     expect(toHostedProduct(hit)).not.toHaveProperty("canonical_ean");
   });
 
+  it("carries the aisle the category pages list the product under, so a list can group it", () => {
+    const hit = {
+      key: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      typeId: "bread",
+      aisleId: "bakery",
+      chains: [],
+    };
+
+    expect(productResponseSchema.parse(toHostedProduct(hit)).aisle_id).toBe(
+      "bakery",
+    );
+  });
+
   it("answers empty quantity and unit, and an empty name when no chain names one, as cijene.dev does", () => {
     const hosted = toHostedProduct({
       key: "3850000000001",
       canonicalKey: "3850000000001",
       name: null,
       brand: "Dukat",
+      aisleId: null,
+      typeId: null,
       chains: [
         {
           chain: "konzum",

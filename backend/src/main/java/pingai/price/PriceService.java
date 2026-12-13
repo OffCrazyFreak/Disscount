@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.MoneyDto;
@@ -16,6 +17,7 @@ import pingai.price.PriceDtos.OfferStoreDto;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.PriceProductDto;
+import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.shared.CanonicalBarcode;
 import pingai.shared.errors.NotFoundException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -135,8 +137,10 @@ class PriceService {
 
         if (priced.isEmpty()) return notOffered(linked, ids, chainCodes, meta);
 
+        Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, linked.canonicalKey());
+
         return new PriceProductDto(canonical, linked.canonicalKey(), ProductTitle.name(priced), ProductTitle.brand(priced),
-                priced, meta);
+                aisleId(placement), typeId(placement), priced, meta);
     }
 
     private PriceProductDto notOffered(ProductLinks.Linked product, Integer[] ids, String[] askedChains, PriceMetaDto meta) {
@@ -154,8 +158,18 @@ class PriceService {
 
         if (name == null) throw new NotFoundException("error.price.productNotFound");
 
-        return new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.shortestBrand(brands), List.of(),
-                meta);
+        Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, product.canonicalKey());
+
+        return new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.shortestBrand(brands),
+                aisleId(placement), typeId(placement), List.of(), meta);
+    }
+
+    private static String aisleId(Optional<ProductTaxonomyDto> placement) {
+        return placement.map(ProductTaxonomyDto::aisleId).orElse(null);
+    }
+
+    private static String typeId(Optional<ProductTaxonomyDto> placement) {
+        return placement.map(ProductTaxonomyDto::typeId).orElse(null);
     }
 
     private static String[] lowerCase(Collection<String> chains) {

@@ -125,11 +125,17 @@
   },
   "emptyValue": "-",
   "groups": {
-    "toggle": "Nach Geschäft",
+    "viewTrigger": "Ansicht: {view}",
+    "views": {
+      "name": "Von A bis Z",
+      "store": "Nach Geschäft",
+      "aisle": "Nach Abteilung"
+    },
     "other": "Sonstiges",
     "onMap": "Auf der Karte",
     "summary": "{count, plural, one {# Produkt} other {# Produkte}}{partial, select, yes { · mindestens {subtotal}} none {} other { · {subtotal}}}",
-    "otherSummary": "{count, plural, one {# Artikel} other {# Artikel}}{partial, select, yes { · mindestens {subtotal}} none {} other { · {subtotal}}}"
+    "otherSummary": "{count, plural, one {# Artikel} other {# Artikel}}{partial, select, yes { · mindestens {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} von {count} gekauft"
   },
   "quickAdd": {
     "added": "Hinzugefügt: {name}",
@@ -141,5 +147,19 @@
   "sectionNav": {
     "label": "Listenabschnitte",
     "products": "Produkte"
+  },
+  "aisleOrder": {
+    "open": "Reihenfolge der Abteilungen",
+    "title": "Reihenfolge der Abteilungen",
+    "description": "Ordne die Abteilungen so, wie du durch den Laden gehst. Alle, mit denen du diese Liste teilst, sehen dieselbe Reihenfolge.",
+    "moveUp": "{name} nach oben",
+    "moveDown": "{name} nach unten",
+    "moved": "{name}: {position} von {total}",
+    "resetDone": "Standardreihenfolge wiederhergestellt",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "reset": "Standardreihenfolge",
+    "savedToast": "Reihenfolge der Abteilungen gespeichert",
+    "failedToast": "Die Reihenfolge konnte nicht gespeichert werden. Versuch es noch mal."
   }
 }

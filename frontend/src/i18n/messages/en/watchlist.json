@@ -16,7 +16,8 @@
   "list": {
     "emptyTitle": "No watched products",
     "emptyDescription": "Search for products, choose “Add to Watchlist” and get notified about discounts.",
-    "searchProducts": "Search products"
+    "searchProducts": "Search products",
+    "aisleSummary": "{count, plural, one {# product} other {# products}}"
   },
   "suggestions": {
     "label": "Product suggestions"

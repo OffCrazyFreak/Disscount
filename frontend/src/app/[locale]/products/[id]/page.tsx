@@ -141,8 +141,9 @@ export default async function ProductDetailsPage(
     placement?.key ?? product.ean,
   );
 
-  const [t, tShell, tProduct] = await Promise.all([
+  const [t, tAisles, tShell, tProduct] = await Promise.all([
     getTranslations("categories"),
+    getTranslations("aisles"),
     getTranslations("shell"),
     getTranslations("productDetail"),
   ]);
@@ -154,7 +155,7 @@ export default async function ProductDetailsPage(
     category: placement && {
       aisle: {
         slug: placement.aisle.slug,
-        name: aisleName(t, placement.aisle, locale),
+        name: aisleName(tAisles, placement.aisle, locale),
       },
       type: {
         slug: placement.type.slug,

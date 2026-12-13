@@ -148,6 +148,7 @@ function echo({ method, path, body }: ISent) {
     ownerId: "user-a",
     linkAccess: "NONE",
     myAccess: "OWNER",
+    aisleOrder: null,
     createdAt: stamp,
     updatedAt: stamp,
     items: [],
@@ -168,6 +169,7 @@ function seedList(queryClient: QueryClient) {
       ownerId: "user-a",
       linkAccess: "NONE",
       myAccess: "OWNER",
+      aisleOrder: null,
       createdAt: "2026-12-01T10:00:00",
       updatedAt: "2026-12-01T10:00:00",
       items: [],
@@ -540,6 +542,7 @@ describe("the list queue", () => {
           ownerId: "user-a",
           linkAccess: "NONE",
           myAccess: "OWNER",
+          aisleOrder: null,
           createdAt: "2026-12-01T10:00:00",
           updatedAt: "2026-12-01T10:00:00",
           items: [],
@@ -611,6 +614,49 @@ describe("the list queue", () => {
     ).toBeUndefined();
   });
 
+  it("shows a new aisle order at once, keeps it through a rename and shows a reset as the default", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    seedList(queryClient);
+    const changes = listChanges(queryClient);
+    const cached = () =>
+      queryClient.getQueryData<ShoppingListDto>(
+        SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
+      )?.aisleOrder;
+
+    await changes.patchList(LIST_ID, {
+      aisleOrder: ["frozen", "bakery", "frozen"],
+    });
+    expect(cached()).toEqual(["frozen", "bakery"]);
+
+    await changes.updateList(LIST_ID, { title: "Vikend" });
+    expect(cached()).toEqual(["frozen", "bakery"]);
+
+    await changes.patchList(LIST_ID, { aisleOrder: [] });
+    expect(cached()).toBeNull();
+    expect(
+      queryClient.getQueryData<ShoppingListDto>(
+        SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
+      )?.title,
+    ).toBe("Vikend");
+  });
+
+  it("sends a reorder as a PATCH of the order alone, so it cannot bring back an older title", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).patchList(LIST_ID, {
+      aisleOrder: ["frozen"],
+    });
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PATCH /api/shopping-lists/${LIST_ID}`,
+    ]);
+    expect(sent[0].body).toEqual({ aisleOrder: ["frozen"] });
+  });
+
   it("shows a row again when the server refused its delete", async () => {
     record(() => problem(403));
     onlineManager.setOnline(false);
@@ -625,6 +671,7 @@ describe("the list queue", () => {
       ownerId: "user-z",
       linkAccess: null,
       myAccess: "EDIT",
+      aisleOrder: null,
       createdAt: "2026-12-01T10:00:00",
       updatedAt: "2026-12-01T10:00:00",
       items: [],

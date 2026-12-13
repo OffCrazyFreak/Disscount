@@ -127,4 +127,22 @@ class CategoryApiTest extends FullStackTest {
 
         mvc.perform(get("/v1/products/3850000000005/category")).andExpect(status().isNotFound());
     }
+
+    @Test
+    void aProductLookupCarriesItsAisleOnlyWhereTheCategoryPagesListIt() throws Exception {
+        runAsWorker("""
+                insert into prices.product (id, key) overriding system value values (922, '3850000000005');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
+                overriding system value values (933, 901, '5', 922, '3850000000005', 'MLIJEKO ZA KAVU', '2026-01-01');
+                """);
+
+        JsonNode placed = body(mvc.perform(get("/v1/products/3850000000001")).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", placed);
+        assertThat(placed.path("aisleId").asString()).isEqualTo("dairy");
+        assertThat(placed.path("typeId").asString()).isEqualTo("milk");
+
+        JsonNode unsure = body(mvc.perform(get("/v1/products/3850000000005")).andExpect(status().isOk()));
+        assertThat(unsure.path("aisleId").isNull()).isTrue();
+        assertThat(unsure.path("typeId").isNull()).isTrue();
+    }
 }

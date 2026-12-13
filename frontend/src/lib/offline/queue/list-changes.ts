@@ -9,6 +9,7 @@ import type {
   ShoppingListItemDto,
   ShoppingListItemPatchRequest,
   ShoppingListItemRequest,
+  ShoppingListPatchRequest,
   ShoppingListRequest,
   WatchlistItemDto,
   WatchlistItemRequest,
@@ -97,6 +98,11 @@ export function listChanges(queryClient: QueryClient) {
 
     updateList(listId: string, data: ShoppingListRequest) {
       return queueChange(queryClient, { kind: "listPut", listId, data });
+    },
+
+    /** Only the sent fields change, so it never carries a stale title over another device's rename. */
+    patchList(listId: string, data: ShoppingListPatchRequest) {
+      return queueChange(queryClient, { kind: "listPatch", listId, data });
     },
 
     async deleteList(listId: string) {

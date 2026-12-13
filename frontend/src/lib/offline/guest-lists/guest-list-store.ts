@@ -23,6 +23,17 @@ function guestListStore() {
   return store;
 }
 
+// Lists saved before lists had an aisle order lack the field, which would fail the check below and delete them.
+function withAisleOrder(entry: IGuestList): IGuestList {
+  // Anything stored in another shape is left for the check below to drop.
+  if (typeof entry?.list !== "object" || entry.list === null) return entry;
+
+  return {
+    ...entry,
+    list: { ...entry.list, aisleOrder: entry.list.aisleOrder ?? null },
+  };
+}
+
 function isKept(entry: IGuestList, now: number) {
   return (
     shoppingListDtoSchema.safeParse(entry.list).success &&
@@ -35,9 +46,9 @@ function isKept(entry: IGuestList, now: number) {
 export async function readGuestLists(now = Date.now()): Promise<IGuestList[]> {
   // Storage that cannot be opened (private modes) only means nothing is kept offline.
   try {
-    const saved = (await entries<string, IGuestList>(guestListStore())).sort(
-      ([, a], [, b]) => b.lastOpenedAt - a.lastOpenedAt,
-    );
+    const saved = (await entries<string, IGuestList>(guestListStore()))
+      .map(([id, entry]) => [id, withAisleOrder(entry)] as const)
+      .sort(([, a], [, b]) => b.lastOpenedAt - a.lastOpenedAt);
 
     const kept = saved
       .filter(([, entry]) => isKept(entry, now))

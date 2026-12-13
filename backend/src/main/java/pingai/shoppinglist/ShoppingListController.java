@@ -68,6 +68,15 @@ class ShoppingListController {
         return ResponseEntity.ok(shoppingListService.saveShoppingList(id, callerId, request));
     }
 
+    @Operation(summary = "Change only the sent fields of a shopping list: title, sharing or aisle order")
+    @PatchMapping("/{id}")
+    public ResponseEntity<ShoppingListDto> patchShoppingList(
+            @CurrentUser(required = false) UUID callerId,
+            @PathVariable UUID id,
+            @Valid @RequestBody ShoppingListPatchRequest patch) {
+        return ResponseEntity.ok(shoppingListService.patchShoppingList(id, callerId, patch));
+    }
+
     @Operation(summary = "Delete shopping list")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteShoppingList(

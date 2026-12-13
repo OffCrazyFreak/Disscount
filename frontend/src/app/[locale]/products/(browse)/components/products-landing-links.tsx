@@ -69,7 +69,7 @@ async function loadLandingLinks() {
 export default async function ProductsLandingLinks() {
   const locale = await getLocale();
   const t = await getTranslations("products");
-  const tCategories = await getTranslations("categories");
+  const tAisles = await getTranslations("aisles");
   const links = await loadLandingLinks();
 
   const allCategoriesLink = (
@@ -104,7 +104,7 @@ export default async function ProductsLandingLinks() {
                   href={aislePath(hub.slug)}
                   className="inline-flex rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {aisleName(tCategories, hub, locale)}
+                  {aisleName(tAisles, hub, locale)}
                 </Link>
               </li>
             ))}

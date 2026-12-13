@@ -1,6 +1,9 @@
 import { toPeriodOption } from "@/constants/price-history";
 import { PeriodOption } from "@/typings/history-period-options";
-import { IShoppingListsPreferences } from "@/typings/local-storage";
+import type {
+  IShoppingListsPreferences,
+  ItemGrouping,
+} from "@/typings/local-storage";
 import { getAppStorage, setAppStorage } from "@/utils/browser/storage/core";
 
 function getListPrefs(listId: string): IShoppingListsPreferences {
@@ -46,13 +49,30 @@ export function setShoppingListPriceHistoryChains(
   setListPrefs(listId, { priceHistoryChains: chains });
 }
 
-/** Items grouped by store instead of A to Z; defaults to A to Z. */
-export function getShoppingListGroupByStore(listId: string): boolean {
-  return getListPrefs(listId).groupByStore ?? false;
+const ITEM_GROUPINGS: readonly string[] = ["name", "store", "aisle"];
+
+function isItemGrouping(value: unknown): value is ItemGrouping {
+  return typeof value === "string" && ITEM_GROUPINGS.includes(value);
 }
 
-export function setShoppingListGroupByStore(listId: string, grouped: boolean) {
-  setListPrefs(listId, { groupByStore: grouped });
+/** How this device shows a list's items; a list nobody picked a view for opens by aisle (owner, 2026-12-13). */
+export function getShoppingListGrouping(listId: string): ItemGrouping {
+  const prefs = getListPrefs(listId);
+
+  if (isItemGrouping(prefs.groupBy)) return prefs.groupBy;
+  // Older versions stored a switch: on was by store, and off was a picked A to Z.
+  if (prefs.groupByStore !== undefined) {
+    return prefs.groupByStore ? "store" : "name";
+  }
+
+  return "aisle";
+}
+
+export function setShoppingListGrouping(
+  listId: string,
+  grouping: ItemGrouping,
+) {
+  setListPrefs(listId, { groupBy: grouping, groupByStore: undefined });
 }
 
 /** The caller validates the value. */

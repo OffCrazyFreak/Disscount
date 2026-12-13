@@ -20,6 +20,7 @@ function makeList(id: string, title: string): ShoppingListDto {
     ownerId: ACCOUNT_ID,
     linkAccess: "NONE",
     myAccess: "OWNER",
+    aisleOrder: null,
     updatedAt: "2026-12-01T10:00:00",
     createdAt: "2026-12-01T09:00:00",
     items: [],

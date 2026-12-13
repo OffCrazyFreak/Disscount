@@ -13,6 +13,7 @@ const sugar = {
   name: "Šećer 1 kg",
   quantity: "1",
   unit: "kg",
+  aisle_id: null,
   chains: [
     {
       chain: "konzum",

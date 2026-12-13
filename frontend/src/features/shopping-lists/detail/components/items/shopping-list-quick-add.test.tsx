@@ -19,6 +19,7 @@ const milk = {
   name: "Mlijeko 2,8% 1L",
   quantity: "1",
   unit: "L",
+  aisle_id: null,
   chains: [],
 };
 

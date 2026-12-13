@@ -125,11 +125,17 @@
   },
   "emptyValue": "-",
   "groups": {
-    "toggle": "By store",
+    "viewTrigger": "View: {view}",
+    "views": {
+      "name": "A to Z",
+      "store": "By store",
+      "aisle": "By aisle"
+    },
     "other": "Other",
     "onMap": "On the map",
     "summary": "{count, plural, one {# product} other {# products}}{partial, select, yes { · at least {subtotal}} none {} other { · {subtotal}}}",
-    "otherSummary": "{count, plural, one {# item} other {# items}}{partial, select, yes { · at least {subtotal}} none {} other { · {subtotal}}}"
+    "otherSummary": "{count, plural, one {# item} other {# items}}{partial, select, yes { · at least {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} of {count} bought"
   },
   "quickAdd": {
     "added": "Added: {name}",
@@ -141,5 +147,19 @@
   "sectionNav": {
     "label": "List sections",
     "products": "Products"
+  },
+  "aisleOrder": {
+    "open": "Aisle order",
+    "title": "Aisle order",
+    "description": "Put the aisles in the order you walk the store. Everyone you share this list with sees the same order.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "moved": "{name}: {position} of {total}",
+    "resetDone": "Default order restored",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Default order",
+    "savedToast": "Aisle order saved",
+    "failedToast": "Couldn't save the aisle order. Try again."
   }
 }

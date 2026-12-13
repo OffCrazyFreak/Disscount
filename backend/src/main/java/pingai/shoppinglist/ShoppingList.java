@@ -4,7 +4,9 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 import java.time.LocalDateTime;
@@ -48,6 +50,11 @@ public class ShoppingList implements Persistable<UUID> {
     @Enumerated(EnumType.STRING)
     @Column(name = "link_access", length = 16)
     private LinkAccess linkAccess;
+
+    // Aisle ids in walk order, one per list so everyone sharing it sees the same groups; null is the default order.
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "aisle_order")
+    private List<String> aisleOrder;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
