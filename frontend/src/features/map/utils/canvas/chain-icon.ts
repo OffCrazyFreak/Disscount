@@ -1,3 +1,5 @@
+import { getChainLabel } from "@/utils/format/labels";
+
 // Drawn at twice the CSS size and registered with pixelRatio 2, so logos stay sharp on high-density screens.
 export const ICON_PIXEL_RATIO = 2;
 
@@ -10,6 +12,13 @@ const TILE_RADIUS = 8 * ICON_PIXEL_RATIO;
 
 export function chainIconId(chain: string): string {
   return `chain-${chain}`;
+}
+
+/** The chain a style image id belongs to, or null for any other image. */
+export function chainFromIconId(id: string): string | null {
+  const prefix = chainIconId("");
+
+  return id.startsWith(prefix) ? id.slice(prefix.length) || null : null;
 }
 
 export const SELECTED_FRAME_ID = "selected-frame";
@@ -63,7 +72,7 @@ function tile(
   roundedRect(context, inset, ICON_SIZE, ICON_SIZE, radius);
 }
 
-/** The dark rim keeps 3:1 contrast on any basemap (WCAG 1.4.11); a failed logo leaves a plain tile. */
+/** The dark rim keeps 3:1 contrast on any basemap (WCAG 1.4.11); a failed logo leaves the initial. */
 export async function renderChainIcon(chain: string): Promise<ImageData> {
   const context = createCanvas(ICON_SIZE);
 
@@ -91,7 +100,12 @@ export async function renderChainIcon(chain: string): Promise<ImageData> {
     );
     context.restore();
   } catch {
-    // The rim alone still marks the spot.
+    context.fillStyle = "#1f2937";
+    context.font = `bold ${ICON_SIZE / 2}px sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    const initial = getChainLabel(chain).charAt(0).toUpperCase();
+    context.fillText(initial, ICON_SIZE / 2, ICON_SIZE / 2 + BORDER);
   }
 
   tile(context, BORDER / 2, TILE_RADIUS);
