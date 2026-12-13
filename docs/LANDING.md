@@ -191,14 +191,14 @@ Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`,
 
 ## Automatic vs manual
 
-| Thing                              | Automatic                                                        | Manual                                                                                              |
-| ---------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Metadata, JSON-LD, sitemap, robots | Regenerate from code on every build                              | Editing the copy/routes they list                                                                   |
-| FAQ structured data                | Built from `faqItems`                                            | Editing the questions/answers                                                                       |
-| Store logos grid                   | Derived from `storeNamesMap` keys + `/public/store-chains/*.png` | Adding a new chain: add the PNG and the map entry, then run `node scripts/optimize-store-logos.mjs` |
-| Feature grid                       | Rendered from `featureItems`                                     | Adding/reordering/retiring a feature                                                                |
-| Coming-soon card links             | Render as non-clickable divs                                     | Uncomment the `href` in `features.ts` when the page ships                                           |
-| OG / social images                 | Rendered by the image routes                                     | Redesigning the artwork                                                                             |
+| Thing                              | Automatic                                                        | Manual                                                                                                                      |
+| ---------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Metadata, JSON-LD, sitemap, robots | Regenerate from code on every build                              | Editing the copy/routes they list                                                                                           |
+| FAQ structured data                | Built from `faqItems`                                            | Editing the questions/answers                                                                                               |
+| Store logos grid                   | Derived from `storeNamesMap` keys + `/public/store-chains/*.png` | Adding a new chain: add the PNG and the map entry, then run `node scripts/optimize-store-logos.mjs` and `pnpm logos:colors` |
+| Feature grid                       | Rendered from `featureItems`                                     | Adding/reordering/retiring a feature                                                                                        |
+| Coming-soon card links             | Render as non-clickable divs                                     | Uncomment the `href` in `features.ts` when the page ships                                                                   |
+| OG / social images                 | Rendered by the image routes                                     | Redesigning the artwork                                                                                                     |
 
 ## Key files
 
