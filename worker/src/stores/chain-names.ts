@@ -29,4 +29,13 @@ export const CHAIN_NAMES: Record<string, string> = {
   dukat: "Dukat",
   stanic: "Diskont Stanić",
   stridon: "Stridon",
+  mueller: "Müller",
+  petrol: "Petrol",
+  ina: "INA",
+  tisak: "Tisak",
+  inovine: "iNovine",
+  pivac: "Pivac",
+  bipa: "Bipa",
+  zoocity: "Zoo City",
+  petcentar: "Pet Centar",
 };
