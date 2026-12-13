@@ -208,6 +208,40 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void storeHoursListEveryRowAndAreCompleteOnlyOnceAWeeklyCrawlFinished() throws Exception {
+        runAsWorker("""
+                insert into prices.store_hours (chain_code, store_code, weekly, sundays, source, check_url, verified_at) values
+                    ('konzum', 'K1', '[[{"opens":"07:00","closes":"21:00"}],[],null,[],[],[],[]]', 'dated', 'chain',
+                     'https://trgovine.konzum.hr/k1', '2026-12-10T08:00:00Z');
+                insert into prices.store_hours_overlay (chain_code, store_code, date, ranges, source, verified_at) values
+                    ('konzum', '', '2026-12-20', '[{"opens":"08:00","closes":"13:00"}]', 'chain', '2026-12-17T08:00:00Z');
+                insert into prices.store_hours_job (job, started_at, finished_at, last_error) values
+                    ('template', now(), null, null);
+                """);
+
+        try {
+            JsonNode hours = body(mvc.perform(get("/v1/store-hours")).andExpect(status().isOk()));
+            ApiContract.assertMatches("StoreHoursRowsDto", hours);
+
+            JsonNode store = hours.path("stores").get(0);
+            assertThat(store.path("chain").asString()).isEqualTo("konzum");
+            assertThat(store.path("weekly").get(0).get(0).path("opens").asString()).isEqualTo("07:00");
+            assertThat(store.path("weekly").get(2).isNull()).isTrue();
+            assertThat(store.path("verifiedAt").asString()).isEqualTo("2026-12-10T08:00:00Z");
+            assertThat(hours.path("overlays").get(0).path("date").asString()).isEqualTo("2026-12-20");
+            assertThat(hours.path("overlays").get(0).path("code").asString()).isEmpty();
+            assertThat(hours.path("complete").asBoolean()).isFalse();
+
+            runAsWorker("update prices.store_hours_job set finished_at = now()");
+
+            JsonNode finished = body(mvc.perform(get("/v1/store-hours")).andExpect(status().isOk()));
+            assertThat(finished.path("complete").asBoolean()).isTrue();
+        } finally {
+            runAsWorker("delete from prices.store_hours; delete from prices.store_hours_overlay; delete from prices.store_hours_job;");
+        }
+    }
+
+    @Test
     void aNamedProductNoStoreOffersNowAnswersWithoutChains() throws Exception {
         JsonNode product = body(mvc.perform(get("/v1/products/spar:999")).andExpect(status().isOk()));
         ApiContract.assertMatches("PriceProductDto", product);

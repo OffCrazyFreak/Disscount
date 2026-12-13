@@ -23,7 +23,7 @@ CREATE TABLE prices.store_hours_overlay (
     store_code text NOT NULL DEFAULT '',
     date date NOT NULL,
     ranges jsonb NOT NULL,
-    source text NOT NULL,
+    source text NOT NULL CHECK (source IN ('chain', 'osm')),
     verified_at timestamptz NOT NULL,
     PRIMARY KEY (chain_code, store_code, date)
 );

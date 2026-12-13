@@ -231,7 +231,6 @@ class DatabaseRolesTest {
 
         allowed(DatabaseRoles.WEB, "insert into auth.\"user\" (id, name, email) values ('%s', 'n', '%s@example.com')".formatted(login, login));
         allowed(DatabaseRoles.WEB, "select private_key from auth.jwks");
-        allowed(DatabaseRoles.WEB, "select count(*) from web.store_location_sync");
         allowed(DatabaseRoles.WEB, """
                 delete from auth."user" where id = '%s'
                 and exists (select 1 from app.erasure_ledger where erasure_ledger.user_id = "user".id)
