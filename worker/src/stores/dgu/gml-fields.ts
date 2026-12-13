@@ -55,7 +55,7 @@ export function houseNumber(member: string): string | null {
   let extension = "";
 
   for (const match of member.matchAll(
-    /<ad:LocatorDesignator><ad:designator>([^<]*)<\/ad:designator><ad:type[^>]*\/(\w+)"/g,
+    /<ad:LocatorDesignator>\s*<ad:designator>([^<]*)<\/ad:designator>\s*<ad:type[^>]*\/(\w+)"/g,
   )) {
     if (match[2]! === "addressNumber") number ??= match[1]!;
     else if (match[2]! === "addressNumberExtension") extension ||= match[1]!;
