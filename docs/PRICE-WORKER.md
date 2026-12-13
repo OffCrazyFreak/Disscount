@@ -262,4 +262,4 @@ The tests cover the version rule, Zagreb dates, the settings, a resumed download
 - A day skipped for good (see `pingai-prices-history` and the `price history is missing days` log line) stays unrepaired and its check red: the history backfill only fills the days before an environment's first history day.
 - Store and product lists are not written to R2 when they change yet.
 - Merge each month's daily Parquet files into one file.
-- Production gets the worker only when it moves to `docker-compose.images.yml` (release [#303](https://github.com/OffCrazyFreak/Disscount/pull/303)).
+- Production gets the worker only when it moves to `docker-compose.images.yml` ([#303](https://github.com/OffCrazyFreak/Disscount/pull/303) (production release)).

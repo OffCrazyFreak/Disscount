@@ -260,15 +260,16 @@ PostgreSQL is used where H2 behaves differently: read-only transactions, native 
 
 The app's own keys are read through `@ConfigurationProperties` records, never `@Value`:
 
-| Record                                               | Keys                                                                                                 | Read by                                              |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `shared/photo/PhotoProperties`                       | `photos.private-dir`, `photos.public-dir`, `photos.public-url` (blank by default)                    | `PhotoStoreConfig`                                   |
-| `security/BetterAuthProperties`                      | `better.auth.issuer` (required)                                                                      | `SecurityConfig`                                     |
-| `security/JwkSetProperties`                          | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (required)                                   | `SecurityConfig`                                     |
-| `user/erasure/ErasureReplayProperties`               | `erasure-replay.markers`, `erasure-replay.key-file` (required), `erasure-replay.allow-empty` (false) | `ErasureReplayRunner`, `erasure-replay` profile only |
-| `productimage/jobs/ProductImageJobProperties`        | `product-images.jobs.enabled` (true)                                                                 | `ProductImageJobs`                                   |
-| `productimage/catalog/CatalogProperties`             | `product-images.catalog.list-url`                                                                    | `CatalogImportService`                               |
-| `productimage/openfoodfacts/OpenFoodFactsProperties` | `product-images.off.api-base`, `product-images.off.export-url`                                       | `OpenFoodFactsClient`                                |
+| Record                                               | Keys                                                                                                                                 | Read by                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `shared/photo/PhotoProperties`                       | `photos.private-dir`, `photos.public-dir`, `photos.public-url` (blank by default)                                                    | `PhotoStoreConfig`                                   |
+| `security/BetterAuthProperties`                      | `better.auth.issuer` (required)                                                                                                      | `SecurityConfig`                                     |
+| `security/JwkSetProperties`                          | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (required)                                                                   | `SecurityConfig`                                     |
+| `user/erasure/ErasureReplayProperties`               | `erasure-replay.markers`, `erasure-replay.key-file` (required), `erasure-replay.allow-empty` (false)                                 | `ErasureReplayRunner`, `erasure-replay` profile only |
+| `productimage/jobs/ProductImageJobProperties`        | `product-images.jobs.enabled` (true)                                                                                                 | `ProductImageJobs`                                   |
+| `productimage/catalog/CatalogProperties`             | `product-images.catalog.list-url`                                                                                                    | `CatalogImportService`                               |
+| `productimage/catalog/IndexNowProperties`            | `indexnow.key`, `indexnow.host` (blank switches the pings off), `indexnow.endpoint`, `indexnow.retry-after`, `indexnow.max-run-time` | `IndexNowClient`                                     |
+| `productimage/openfoodfacts/OpenFoodFactsProperties` | `product-images.off.api-base`, `product-images.off.export-url`                                                                       | `OpenFoodFactsClient`                                |
 
 The class that reads a record registers it with `@EnableConfigurationProperties`, so a slice test that imports that class gets its settings, and the erasure record is bound only under its profile. The one `@Value` left is `GIT_SHA` in `SentryReleaseConfig`: it is a build variable, and tests set it under that exact name.
 

@@ -2,7 +2,7 @@
 
 How production data is copied off the server: the database, user photos and Dokploy's own configuration, encrypted, to one Cloudflare R2 bucket, plus a database dump before every deploy and the erasure markers that keep a restore from bringing deleted accounts back. The plan and its decisions are tracked in [#486](https://github.com/OffCrazyFreak/Disscount/issues/486); the research behind where the jobs run is summarised under [Why a sidecar](#why-a-sidecar).
 
-> ⚠️ **Status:** the sidecar is built but not running anywhere yet. It starts on production with the cutover deploy, when production moves to `docker-compose.images.yml` (release #303), and the owner steps below are done. Until then production has no backup at all: the Dokploy R2 backups and the local dump schedule were removed on 05.11.2026, and the cutover begins with a manual dump copied off the server ([INFRASTRUCTURE.md §8](INFRASTRUCTURE.md#8-backups--restore)).
+> ⚠️ **Status:** the sidecar is built but not running anywhere yet. It starts on production with the cutover deploy, when production moves to `docker-compose.images.yml` (#303, production release), and the owner steps below are done. Until then production has no backup at all: the Dokploy R2 backups and the local dump schedule were removed on 05.11.2026, and the cutover begins with a manual dump copied off the server ([INFRASTRUCTURE.md §8](INFRASTRUCTURE.md#8-backups--restore)).
 
 ## What it is
 
