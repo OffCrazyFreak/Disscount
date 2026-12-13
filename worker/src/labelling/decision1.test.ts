@@ -46,7 +46,9 @@ describe("Decision 1", () => {
     const fetch = respond([200, ANSWER]);
 
     expect(
-      await decide("key", ROW, ["chocolate-tablet", "biscuits"], noWait),
+      await decide("key", ROW, ["chocolate-tablet", "biscuits"], {
+        wait: noWait,
+      }),
     ).toEqual({ type: "chocolate-tablet", confidence: 0.93 });
 
     const body = JSON.parse(fetch.mock.calls[0]![1].body as string);
@@ -70,9 +72,9 @@ describe("Decision 1", () => {
       [200, ANSWER],
     );
 
-    expect((await decide("key", ROW, ["chocolate-tablet"], noWait)).type).toBe(
-      "chocolate-tablet",
-    );
+    expect(
+      (await decide("key", ROW, ["chocolate-tablet"], { wait: noWait })).type,
+    ).toBe("chocolate-tablet");
   });
 
   it("stops at once on a billed project or a used-up day", async () => {
@@ -83,7 +85,7 @@ describe("Decision 1", () => {
       },
     ]);
     await expect(
-      decide("key", ROW, ["chocolate-tablet"], noWait),
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
     ).rejects.toThrow(DecisionsStopped);
 
     const fetch = respond([
@@ -91,7 +93,7 @@ describe("Decision 1", () => {
       { error: { code: "quota_exceeded", message: "Daily quota" } },
     ]);
     await expect(
-      decide("key", ROW, ["chocolate-tablet"], noWait),
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
     ).rejects.toThrow(DecisionsStopped);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +102,9 @@ describe("Decision 1", () => {
     const fetch = respond(new TypeError("fetch failed"), [200, ANSWER]);
     const names = ["a1", "a2", "a3", "a4", "a5", "a6"];
 
-    await decide("key", { ...ROW, names }, ["chocolate-tablet"], noWait);
+    await decide("key", { ...ROW, names }, ["chocolate-tablet"], {
+      wait: noWait,
+    });
 
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(
@@ -116,7 +120,7 @@ describe("Decision 1", () => {
     ]);
 
     await expect(
-      decide("key", ROW, ["chocolate-tablet"], noWait),
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
     ).rejects.toThrow(DecisionRefused);
   });
 
@@ -126,7 +130,7 @@ describe("Decision 1", () => {
       { error: { code: "authentication", message: "API key not valid" } },
     ]);
     await expect(
-      decide("key", ROW, ["chocolate-tablet"], noWait),
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
     ).rejects.toThrow(DecisionsStopped);
 
     respond([
@@ -134,7 +138,42 @@ describe("Decision 1", () => {
       { error: { code: "failed_precondition", message: "Billing disabled" } },
     ]);
     await expect(
-      decide("key", ROW, ["chocolate-tablet"], noWait),
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
     ).rejects.toThrow(DecisionsStopped);
+  });
+
+  it("tries again when the answer arrives cut off", async () => {
+    const fetch = respond([200, '{"answers": {"type"'], [200, ANSWER]);
+
+    expect(
+      (await decide("key", ROW, ["chocolate-tablet"], { wait: noWait })).type,
+    ).toBe("chocolate-tablet");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the error code from a long body", async () => {
+    respond([
+      429,
+      { error: { code: "quota_exceeded", message: "x".repeat(500) } },
+    ]);
+
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
+    ).rejects.toThrow(DecisionsStopped);
+  });
+
+  it("gives up instead of waiting past the run's time", async () => {
+    const fetch = respond(
+      [429, { error: { code: "rate_limit_exceeded" } }],
+      [200, ANSWER],
+    );
+
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], {
+        wait: noWait,
+        timeLeft: () => 30_000,
+      }),
+    ).rejects.toThrow("rate_limit_exceeded");
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

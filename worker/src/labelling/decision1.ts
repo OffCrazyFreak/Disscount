@@ -89,24 +89,37 @@ function requestBody(row: IProductRow, candidates: string[]) {
   });
 }
 
-async function send(key: string, body: string) {
+async function send(key: string, body: string, timeoutMs: number) {
   try {
-    return await fetch(URL_DECISIONS, {
+    const response = await fetch(URL_DECISIONS, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body,
-      signal: AbortSignal.timeout(30_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
+
+    return {
+      status: response.status,
+      ok: response.ok,
+      text: await response.text(),
+    };
   } catch (error) {
-    return error instanceof Error ? error : new Error(String(error));
+    return { status: 0, ok: false, text: String(error) };
   }
 }
 
-async function answerOf(response: Response): Promise<IDecision> {
+// A body that is not the answer's JSON (cut off on the way) counts as a failed request and is tried again.
+function answerOf(text: string): IDecision | null {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+
   const answer = (
-    (await response.json()) as {
-      answers?: { type?: { choice?: string; confidence?: number } };
-    }
+    parsed as { answers?: { type?: { choice?: string; confidence?: number } } }
   ).answers?.type;
 
   if (
@@ -130,38 +143,47 @@ function errorCode(body: string) {
   }
 }
 
+interface IDecideOptions {
+  wait?: (ms: number) => Promise<void>;
+  // Milliseconds left in the run's budget, so a retry never runs past it.
+  timeLeft?: () => number;
+}
+
 export async function decide(
   key: string,
   row: IProductRow,
   candidates: string[],
-  wait: (ms: number) => Promise<void> = (ms) =>
-    new Promise((done) => setTimeout(done, ms)),
+  {
+    wait = (ms) => new Promise((done) => setTimeout(done, ms)),
+    timeLeft = () => Infinity,
+  }: IDecideOptions = {},
 ): Promise<IDecision> {
   const body = requestBody(row, candidates);
 
   for (let attempt = 0; ; attempt++) {
-    const response = await send(key, body);
+    if (timeLeft() <= 0)
+      throw new Error("Decision 1 check ran out of the run's time");
 
-    if (!(response instanceof Error) && response.ok) return answerOf(response);
+    const response = await send(key, body, Math.min(30_000, timeLeft()));
+    const answer = response.ok ? answerOf(response.text) : null;
 
-    const status = response instanceof Error ? 0 : response.status;
-    const text =
-      response instanceof Error
-        ? String(response)
-        : (await response.text()).slice(0, 300);
-    const code = errorCode(text);
-    const failure = `Decision 1 answered HTTP ${status} ${code ?? ""}: ${text}`;
+    if (answer) return answer;
+
+    const code = errorCode(response.text);
+    const failure = `Decision 1 answered HTTP ${response.status} ${code ?? ""}: ${response.text.slice(0, 300)}`;
 
     // 402 means a billed project: stop at once, so the worker's free key can never cost money.
-    if (STOP_STATUSES.has(status) || (code && STOP_CODES.has(code))) {
+    if (STOP_STATUSES.has(response.status) || (code && STOP_CODES.has(code))) {
       throw new DecisionsStopped(failure);
     }
 
-    if (status === 400) throw new DecisionRefused(failure);
+    if (response.status === 400) throw new DecisionRefused(failure);
 
     // The per-minute limit, a server error or the network: the next minute usually passes.
-    if (attempt >= RETRY_WAITS_MS.length) throw new Error(failure);
+    const pause = RETRY_WAITS_MS[attempt];
 
-    await wait(RETRY_WAITS_MS[attempt]!);
+    if (pause === undefined || pause >= timeLeft()) throw new Error(failure);
+
+    await wait(pause);
   }
 }

@@ -142,7 +142,7 @@ export async function checkNightlyLabels(pool: pg.Pool, checking: IChecking) {
           checking.geminiKey,
           row,
           guesses.map((guess) => guess.type),
-          wait,
+          { wait, timeLeft: () => deadline - now() },
         ).catch((error: unknown) => {
           if (error instanceof DecisionRefused) return null;
           throw error;
