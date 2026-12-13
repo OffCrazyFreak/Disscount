@@ -14,7 +14,10 @@ import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
-export type IRunDependencies = IImportDependencies;
+export type IRunDependencies = IImportDependencies & {
+  /** Store pins, after the import; left out where a test has no network. */
+  syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
+};
 
 export type RunOutcome = "idle" | "imported" | "busy";
 
@@ -230,7 +233,16 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       client.release();
     }
 
-    return await importPending(deps);
+    try {
+      return await importPending(deps);
+    } finally {
+      // Pins must never hold up prices, for example before Flyway has made their columns.
+      await deps
+        .syncPins?.(deps.pool)
+        .catch((error: unknown) =>
+          log.warn("store pins not synced", { error: String(error) }),
+        );
+    }
   } finally {
     await lock.release();
   }
