@@ -47,7 +47,18 @@ export class DecisionsStopped extends Error {}
 /** Decision 1 refused this one product's question; asking again would get the same answer. */
 export class DecisionRefused extends Error {}
 
-const STOP_STATUSES = new Set([401, 402, 403]);
+// Error codes from ai.google.dev/gemini-api/docs/api-errors: these fail every question, so the run's checks end.
+const STOP_CODES = new Set([
+  "authentication",
+  "payment_required",
+  "permission_denied",
+  "quota_exceeded",
+  "failed_precondition",
+  "not_found",
+  "model_not_found",
+  "parameter_unknown",
+]);
+const STOP_STATUSES = new Set([401, 402, 403, 404]);
 const RETRY_WAITS_MS = [60_000, 60_000];
 
 function requestBody(row: IProductRow, candidates: string[]) {
@@ -102,10 +113,21 @@ async function answerOf(response: Response): Promise<IDecision> {
     typeof answer?.choice !== "string" ||
     typeof answer.confidence !== "number"
   ) {
-    throw new Error("Decision 1 answered without a choice");
+    throw new DecisionRefused("Decision 1 answered without a choice");
   }
 
   return { type: answer.choice, confidence: answer.confidence };
+}
+
+function errorCode(body: string) {
+  try {
+    const code = (JSON.parse(body) as { error?: { code?: unknown } }).error
+      ?.code;
+
+    return typeof code === "string" ? code : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function decide(
@@ -127,10 +149,11 @@ export async function decide(
       response instanceof Error
         ? String(response)
         : (await response.text()).slice(0, 300);
-    const failure = `Decision 1 answered HTTP ${status}: ${text}`;
+    const code = errorCode(text);
+    const failure = `Decision 1 answered HTTP ${status} ${code ?? ""}: ${text}`;
 
     // 402 means a billed project: stop at once, so the worker's free key can never cost money.
-    if (STOP_STATUSES.has(status) || text.includes("quota_exceeded")) {
+    if (STOP_STATUSES.has(status) || (code && STOP_CODES.has(code))) {
       throw new DecisionsStopped(failure);
     }
 

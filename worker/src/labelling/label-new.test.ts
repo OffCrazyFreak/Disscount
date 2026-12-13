@@ -197,6 +197,27 @@ describe("checking the nightly guesses", { timeout: 120_000 }, () => {
     expect(refused).toEqual({ pair: 0, unconfirmed: 2, left: 0 });
   });
 
+  it("leaves a run of refused questions unchecked, since the request is likelier at fault than the products", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (id, key) OVERRIDING SYSTEM VALUE VALUES (4, '3850000000004');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, first_seen)
+      VALUES (1, '4', 4, '3850000000004', 'Kruh bijeli 500 g', '2026-12-14');
+    `);
+    await labelNewProducts(pool, "2026-12-13", loadModel);
+
+    const result = await checkNightlyLabels(pool, {
+      ...checking(never),
+      decide: async () => {
+        throw new DecisionRefused("Decision 1 answered HTTP 400");
+      },
+    });
+
+    expect(result).toEqual({ pair: 0, unconfirmed: 0, left: 3 });
+    expect(
+      (await labels()).filter((row) => row.includes(UNCONFIRMED_MODEL)),
+    ).toEqual([]);
+  });
+
   it("keeps a product unchecked after a network failure and asks the next one", async () => {
     let calls = 0;
     const result = await checkNightlyLabels(pool, {

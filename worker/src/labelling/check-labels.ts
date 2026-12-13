@@ -33,7 +33,9 @@ const MAX_QUESTIONS = Math.floor(BUDGET_MS / PACE_MS);
 // Network or server trouble for this many products in a row ends the run's checks.
 const FAILURES_IN_A_ROW = 5;
 
-const WRITE_BATCH = 500;
+const REFUSALS_IN_A_ROW = 3;
+
+const WRITE_BATCH = 50;
 
 export interface IChecking {
   geminiKey: string;
@@ -100,60 +102,90 @@ export async function checkNightlyLabels(pool: pg.Pool, checking: IChecking) {
     checking.wait ??
     ((ms: number) => new Promise((done) => setTimeout(done, ms)));
   const deadline = now() + BUDGET_MS;
-  const labels: Label[] = [];
+  const pending: Label[] = [];
+  // Refusals wait for a real answer: a run of them points at the request, not at the products.
+  let refused: Label[] = [];
   let failures = 0;
   let lastStart = -Infinity;
+  const client = await pool.connect();
 
-  for (const row of rows) {
-    if (now() >= deadline || failures >= FAILURES_IN_A_ROW) break;
+  // A failed write ends the checks, losing at most one batch of answers.
+  async function keep(...labels: Label[]) {
+    pending.push(...labels);
 
-    await wait(Math.max(0, lastStart + PACE_MS - now()));
-    lastStart = now();
+    for (const label of labels) {
+      counts[label.source === "pair" ? "pair" : "unconfirmed"]++;
+      counts.left--;
+    }
 
-    const guesses = model.guess(row, CANDIDATES);
+    if (pending.length >= WRITE_BATCH)
+      await writeLabels(client, pending.splice(0));
+  }
 
-    try {
-      const decision = await decide(
-        checking.geminiKey,
-        row,
-        guesses.map((guess) => guess.type),
-        wait,
-      );
-      labels.push(checked(row, guesses[0]!, decision));
-      failures = 0;
-    } catch (error) {
-      if (error instanceof DecisionsStopped) {
-        log.warn("Decision 1 stopped for this run", { error: error.message });
+  try {
+    for (const row of rows) {
+      if (
+        now() >= deadline ||
+        failures >= FAILURES_IN_A_ROW ||
+        refused.length >= REFUSALS_IN_A_ROW
+      )
         break;
-      }
 
-      if (error instanceof DecisionRefused) {
-        labels.push(checked(row, guesses[0]!, null));
+      await wait(Math.max(0, lastStart + PACE_MS - now()));
+      lastStart = now();
+
+      let label: Label;
+
+      try {
+        const guesses = model.guess(row, CANDIDATES);
+        const decision = await decide(
+          checking.geminiKey,
+          row,
+          guesses.map((guess) => guess.type),
+          wait,
+        ).catch((error: unknown) => {
+          if (error instanceof DecisionRefused) return null;
+          throw error;
+        });
+
+        label = checked(row, guesses[0]!, decision);
+
+        if (decision === null) {
+          refused.push(label);
+          continue;
+        }
+      } catch (error) {
+        if (error instanceof DecisionsStopped) {
+          log.warn("Decision 1 stopped for this run", { error: error.message });
+          break;
+        }
+
+        // The product stays unchecked and comes back next run.
+        failures++;
+        log.warn("Decision 1 check failed", {
+          key: row.key,
+          error: String(error),
+        });
         continue;
       }
 
-      // The product stays unchecked and comes back next run.
-      failures++;
-      log.warn("Decision 1 check failed", {
-        key: row.key,
-        error: String(error),
-      });
+      failures = 0;
+      await keep(...refused.splice(0), label);
     }
-  }
 
-  const client = await pool.connect();
-
-  try {
-    for (let start = 0; start < labels.length; start += WRITE_BATCH) {
-      await writeLabels(client, labels.slice(start, start + WRITE_BATCH));
+    if (refused.length >= REFUSALS_IN_A_ROW) {
+      log.warn(
+        "Decision 1 refused several questions in a row, leaving them unchecked",
+        { refused: refused.length },
+      );
+      refused = [];
     }
+
+    await keep(...refused);
+    if (pending.length > 0) await writeLabels(client, pending.splice(0));
   } finally {
     client.release();
   }
-
-  counts.pair = labels.filter((label) => label.source === "pair").length;
-  counts.unconfirmed = labels.length - counts.pair;
-  counts.left = rows.length - labels.length;
 
   return counts;
 }

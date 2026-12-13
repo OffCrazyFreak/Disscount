@@ -60,7 +60,15 @@ describe("Decision 1", () => {
   });
 
   it("waits out the per-minute limit and tries again", async () => {
-    respond([429, { error: { status: "rate_limit_exceeded" } }], [200, ANSWER]);
+    respond(
+      [
+        429,
+        {
+          error: { code: "rate_limit_exceeded", message: "Too many requests" },
+        },
+      ],
+      [200, ANSWER],
+    );
 
     expect((await decide("key", ROW, ["chocolate-tablet"], noWait)).type).toBe(
       "chocolate-tablet",
@@ -68,12 +76,20 @@ describe("Decision 1", () => {
   });
 
   it("stops at once on a billed project or a used-up day", async () => {
-    respond([402, { error: { status: "payment_required" } }]);
+    respond([
+      402,
+      {
+        error: { code: "payment_required", message: "Prepay credit depleted" },
+      },
+    ]);
     await expect(
       decide("key", ROW, ["chocolate-tablet"], noWait),
     ).rejects.toThrow(DecisionsStopped);
 
-    const fetch = respond([429, { error: { status: "quota_exceeded" } }]);
+    const fetch = respond([
+      429,
+      { error: { code: "quota_exceeded", message: "Daily quota" } },
+    ]);
     await expect(
       decide("key", ROW, ["chocolate-tablet"], noWait),
     ).rejects.toThrow(DecisionsStopped);
@@ -94,10 +110,31 @@ describe("Decision 1", () => {
   });
 
   it("marks a question Decision 1 refuses, so it is not asked again", async () => {
-    respond([400, { error: { status: "invalid_argument" } }]);
+    respond([
+      400,
+      { error: { code: "invalid_request", message: "Bad value" } },
+    ]);
 
     await expect(
       decide("key", ROW, ["chocolate-tablet"], noWait),
     ).rejects.toThrow(DecisionRefused);
+  });
+
+  it("stops on a bad key or a billing problem, which every question would hit", async () => {
+    respond([
+      401,
+      { error: { code: "authentication", message: "API key not valid" } },
+    ]);
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], noWait),
+    ).rejects.toThrow(DecisionsStopped);
+
+    respond([
+      400,
+      { error: { code: "failed_precondition", message: "Billing disabled" } },
+    ]);
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], noWait),
+    ).rejects.toThrow(DecisionsStopped);
   });
 });
