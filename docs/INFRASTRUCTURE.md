@@ -2,8 +2,6 @@
 
 A complete reference for how PingAI is hosted, deployed, secured, backed up, and monitored, written to be understandable even if you're new to this. Keep it up to date as the setup changes.
 
-_Last verified end-to-end on 2026-06-28: prod + dev healthy, redirects and certs valid, backups in place._
-
 > **Mental model in one sentence:** a single Hetzner server runs **Dokploy** (a self-hosted Heroku/Vercel alternative), which builds our app from GitHub into Docker containers and exposes them to the internet through **Traefik** (a reverse proxy that also gets free HTTPS certificates), while **Cloudflare** sits in front for DNS, CDN, and DDoS protection.
 
 ---
@@ -31,7 +29,7 @@ _Last verified end-to-end on 2026-06-28: prod + dev healthy, redirects and certs
 
 ## 2. Architecture
 
-Three containers per environment, on a private Docker network. **Only the frontend is exposed:** the browser talks to the frontend, which proxies API calls to the backend internally. The backend and database are never reachable from the internet.
+Three long-running app containers (`frontend`, `backend`, `db`) per environment, plus the helper services in the table below, on a private Docker network. **Only the frontend is exposed:** the browser talks to the frontend, which proxies API calls to the backend internally. The backend and database are never reachable from the internet.
 
 ```mermaid
 flowchart LR
@@ -174,7 +172,7 @@ All three are **optional**. A blank directory turns its stores off: uploads answ
 
 ### R2 buckets
 
-Cloudflare R2 holds backups and, once the owner turns the price worker on, a price bucket per environment (`PRICES_R2_*`, [PRICE-WORKER.md](PRICE-WORKER.md#4-config-and-env-vars)); the backup buckets, tokens and rules are in [BACKUPS.md](BACKUPS.md) and [§8](#8-backups--restore). Every bucket is in the **EU jurisdiction** (fixed at creation) and has its own Account API token scoped to that one bucket. The Cloudflare MCP sends the `cf-r2-jurisdiction: eu` header when a request names it (the price buckets `pingai-prices` and `pingai-prices-dev` were made that way on 2026-12-06); a request without it sees only the default jurisdiction, where none of PingAI's buckets are.
+Cloudflare R2 holds backups and, once the owner turns the price worker on, a price bucket per environment (`PRICES_R2_*`, [PRICE-WORKER.md](PRICE-WORKER.md#6-config-and-env-vars)); the backup buckets, tokens and rules are in [BACKUPS.md](BACKUPS.md) and [§8](#8-backups--restore). Every bucket is in the **EU jurisdiction** (fixed at creation) and has its own Account API token scoped to that one bucket. The Cloudflare MCP sends the `cf-r2-jurisdiction: eu` header when a request names it (the price buckets `pingai-prices` and `pingai-prices-dev` were made that way on 2026-12-06); a request without it sees only the default jurisdiction, where none of PingAI's buckets are.
 
 The photo buckets from before the move are retired: `disscount-card-photos`, `disscount-product-images` and `disscount-product-originals`, each with a `-dev` twin. Nothing in the app reads them. They stay untouched as a fallback copy for 30 days after each environment switches to disk; then the owner deletes them and their tokens.
 
@@ -506,7 +504,7 @@ Traffic is encrypted in transit (Cloudflare to the browser, Traefik's certificat
 - **OAuth tokens: encrypted.** better-auth encrypts the Google and Facebook access and refresh tokens before writing them to the `account` table, with a key derived from `BETTER_AUTH_SECRET`. The `id_token` column is not encrypted by this option, and rows written before the switch stay plaintext until that user signs in again. Rotating that secret needs care, see [AUTH.md](AUTH.md#13-gotchas-and-lessons). Passwords were never stored: better-auth keeps only a scrypt hash.
 - **Emails, usernames and display names: not encrypted per field.** GDPR Article 32 asks for measures appropriate to the risk, and here the key would sit on the same host as the data, so it adds little against someone who has the server. Login by email would also need a custom better-auth adapter to look users up through an encrypted column.
 - **Full-disk encryption: not used, an accepted risk.** An encrypted disk waits for a passphrase at boot, which would stop the nightly unattended reboot in [Nightly updates and reboots](#nightly-updates-and-reboots) until someone typed it in.
-- **Off-host backups: not encrypted by us yet.** R2 encrypts objects with keys Cloudflare holds; encrypting the dumps ourselves before upload is a suggestion on the project board, not done.
+- **Off-host backups: encrypted before upload.** The backup sidecar encrypts dumps with age and photos with rclone crypt ([BACKUPS.md](BACKUPS.md)). It starts with the production cutover; until then there is no backup ([§8](#8-backups--restore)).
 
 ---
 
@@ -585,7 +583,7 @@ Set in **Dokploy → service → Environment**, per environment. Both DSNs live 
 - Backend tracing is sampled at **10%** for requests that arrive without a decision from the frontend (`sentry.traces-sample-rate=0.1` in `application.properties`), so the `disscount-backend` project should show transactions under any real traffic. **A project showing 0 transactions + 0 issues for days almost always means the DSN env var isn't reaching the container** - check Dokploy env, then restart the backend.
 - Quick verification: temporarily set `SENTRY_DEBUG=true` on the backend and check the container logs for the SDK init lines, or trigger any 5xx and watch the project's Issues feed.
 - The project's **Client Security → Allowed Domains** setting only restricts _browser_ SDKs (`Origin`/`Referer` headers); it never blocks the backend SDK.
-- **Per-backup notifications are intentionally OFF** (Dokploy fires one on _every_ backup = daily spam). Trade-off: no automatic alert if a backup **fails**. Catch it by glancing at the R2 bucket for a fresh nightly object, or add a **dead-man's switch** (e.g. healthchecks.io, where the backup pings a URL on success and no ping in 24 h triggers an alert). See [TODOs](#14-future-improvements--todos).
+- **Per-backup notifications are intentionally OFF** (Dokploy fires one on _every_ backup = daily spam). A failed backup is caught by healthchecks.io instead: the sidecar pings a check after each job, and a missing ping sends an email ([BACKUPS.md](BACKUPS.md)). This starts with the sidecar at the production cutover.
 
 ---
 
@@ -598,7 +596,7 @@ Set in **Dokploy → service → Environment**, per environment. Both DSNs live 
 | HTTPS certificate issuance + renewal                                                               | ✅ auto    | Traefik + Let's Encrypt                                                                                                                                                                                            |
 | HTTP to HTTPS redirect                                                                             | ✅ auto    | Cloudflare                                                                                                                                                                                                         |
 | DB migrations (auth tables + app tables)                                                           | ✅ auto    | `flyway` service for the backend tables ([§10.3](#103-backend-tables-and-flyway)), then `migrate` (drizzle; the bundled `pingai-migrator` image) for the auth tables, on each deploy. **Additive only**: see below |
-| Nightly DB backups (R2 + local) + rotation                                                         | ✅ auto    | Dokploy Backups + Schedule                                                                                                                                                                                         |
+| Encrypted DB and photo backups to R2 + rotation                                                    | ✅ auto    | **Not running yet:** the `backup` sidecar does it from the production cutover on ([BACKUPS.md](BACKUPS.md))                                                                                                        |
 | Dependency update PRs (npm, Maven, Actions, Docker images)                                         | ✅ auto    | Renovate (`renovate.json`) into `dev`: Docker images every Monday, the rest on the 1st of each month; majors wait for approval on the Dependency Dashboard ([§10.2](#102-base-image-pins))                         |
 | OS security updates                                                                                | ✅ auto    | unattended-upgrades, nightly at 01:30 UTC (see [Nightly updates and reboots](#nightly-updates-and-reboots))                                                                                                        |
 | Reboot when an update needs one                                                                    | ✅ auto    | right after the nightly update run                                                                                                                                                                                 |
@@ -640,7 +638,7 @@ Flyway owns the backend tables ([#429](https://github.com/OffCrazyFreak/Disscoun
 - **Who runs them:** the one-shot `flyway` service (image `pingai-flyway`, built from the `flyway` stage of `backend/Dockerfile` with the small `backend/flyway` Java job on the Flyway library) runs `migrate` before every deploy, after `predeploy-dump` and before drizzle's `migrate` and the backend. A failed migration exits non-zero, so the backend never starts and the deploy fails. It logs in as the migrator (`MIGRATOR_DB_USERNAME`, `MIGRATOR_DB_PASSWORD`, the database owner while blank), and so does drizzle's `migrate`.
 - **Why its own image:** a profile of the backend image would hang a Rollback, because an older backend image boots a web server that never exits, so `service_completed_successfully` would never pass.
 - **The backend never migrates:** `spring.jpa.hibernate.ddl-auto=validate` makes Hibernate refuse to start when a table or column the entities need is missing or has the wrong type, and `spring.flyway.enabled=false` keeps Flyway out of the runtime. Locally the `local` profile turns Flyway on, so `mvn spring-boot:run` migrates its own database.
-- **Order on a new database:** Flyway refuses to start on a schema that has tables but no `flyway_schema_history`, so on a new database it must run before drizzle adds its tables. Every compose file runs `flyway` first; locally, start the backend before `pnpm db:migrate`.
+- **Order on a new database:** Flyway refuses to start on a schema that has tables but no `flyway_schema_history`, so on a new database it must run before drizzle adds its tables. Every compose file runs `flyway` first; locally, start the backend before `pnpm drizzle-kit migrate`.
 - **Baselines:** dev and production had tables from Hibernate's `ddl-auto=update` before Flyway, so each is marked once by hand as already being at a version before its first Flyway deploy: production at 1 (`V1` is exactly its tables), dev at 2 (`V1` plus `V2`, the tables added since August). The steps are in the R9 pull request and release #303. `baselineOnMigrate` is never used: on a new database holding only drizzle's tables it would mark it as baselined and skip `V1`. To see what ran, from the environment's compose folder on the server: `docker compose -f docker-compose.images.yml run --rm --no-deps flyway info` (Dokploy's `.env` there sets the project name and the login).
 - **A new GHCR package is private.** `pingai-flyway` had to be created and made public by hand before its first deploy, because the server pulls without a login ([§4](#4-how-a-deploy-works-git-to-live)); a new image needs the same.
 - **What the tests check:** `SchemaDriftTest` starts the app with `validate` on a Postgres 17 container that Flyway migrated, then compares it with the tables Hibernate would create from the entities: nullability, enum checks (named `ck_<table>_<column>`), primary and unique keys, declared indexes, and an index on every foreign key. `EnumColumnsTest` inserts every value of every enum column, because `validate` never reads a CHECK. `MigrationPathsTest` proves that a new database and both baselined ones end with the same tables.
@@ -690,7 +688,7 @@ docker builder prune   # remove old build cache (safe; the next build is just sl
 
 ### Docker disk cleanup
 
-Three layers keep build cache and images from filling the disk. Dev deploys pull prebuilt images from GHCR, but production still builds on the server until #74 (production prebuilt images), which stays deferred.
+Three layers keep build cache and images from filling the disk. Dev deploys pull prebuilt images from GHCR, but production still builds on the server until the cutover in release #303 (production release).
 
 - **Dokploy's daily cleanup** (Settings, Web Server, Daily Docker Cleanup, on) runs at 23:50 UTC from the hard-coded `CLEANUP_CRON_JOB = "50 23 * * *"`, which the UI and API cannot change. It prunes all build cache, all unused images and stopped containers, and never touches volumes. Because it resets the cache only once a day, it cannot cap growth during the day: 38 GB once piled up from dev builds on the server before dev moved to GHCR images.
 - **Hourly cache cleanup:** a Dokploy schedule "Hourly Docker cache cleanup" (type `dokploy-server`, `17 * * * *`, Europe/Zagreb) runs `docker builder prune -f --filter until=72h` and `docker image prune -f`, which removes only dangling images (never `-a`, never volumes). It skips the run while a build is active, checked with a `pgrep` whose patterns are bracketed so it never matches itself. It fails its run when `/` is above 80 percent, which is the disk alert for now: the failure shows in the schedule's history. Dokploy keeps only the last 10 runs and their logs (`removeLastTenDeployments` in v0.30.10). Its first run freed 2.7 GB.
@@ -728,9 +726,8 @@ These are the things that actually cost us time, worth remembering:
 ## 14. Future improvements & TODOs
 
 - [ ] **Hetzner server backups** (whole-VM images, 7 slots, about 20% of the server price): decided for later, once the app has about 1,000 real users.
-- [ ] Move **production** to the image path (build in GitHub Actions, push to GHCR, Dokploy pulls), as `dev` already does ([§4](#4-how-a-deploy-works-git-to-live), [#74](https://github.com/OffCrazyFreak/Disscount/issues/74)). The CI side is done; what is left is the [production cutover](#4-how-a-deploy-works-git-to-live).
+- [ ] Move **production** to the image path (build in GitHub Actions, push to GHCR, Dokploy pulls), as `dev` already does ([§4](#4-how-a-deploy-works-git-to-live), release [#303](https://github.com/OffCrazyFreak/Disscount/pull/303)). The CI side is done; what is left is the [production cutover](#4-how-a-deploy-works-git-to-live).
 - [ ] **Cloudflare DNS-01 challenge** in Traefik (a Cloudflare API token), only if a certificate ever fails to issue or renew through the proxy. Not needed today: the HTTP-01 check passes through Cloudflare ([§6](#6-domains-dns--https)).
-- [ ] **Backup-failure alerting** with healthchecks.io (decided 3 November 2026), since per-backup notifications are off to avoid spam.
 
 - [ ] **Facebook public login**: complete **Meta Business Verification** (needs a registered entity, e.g. a Croatian _obrt_), then flip `FACEBOOK_COMING_SOON` to `false`. Until then Google + email cover login.
 - [ ] **Drop `'unsafe-inline'` from `script-src`** once Next ships build-time hashes for its inline scripts ([vercel/next.js#98332](https://github.com/vercel/next.js/pull/98332), `experimental.inlineScriptHashes`); a nonce would make every page dynamic.

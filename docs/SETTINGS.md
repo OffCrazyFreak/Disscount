@@ -215,7 +215,7 @@ No settings-specific environment variables. The auth variables the security tab 
 
 ## 12. Tests
 
-The save job building and recovery (`settings-save-jobs.ts`, `settings-save-recovery.ts`) have no test of their own (checked by file name only).
+`settings-save-jobs.test.ts` covers building the save jobs. The recovery (`settings-save-recovery.ts`) has no test of its own.
 
 ---
 
@@ -236,5 +236,4 @@ The save job building and recovery (`settings-save-jobs.ts`, `settings-save-reco
 ## 14. Future improvements and TODOs
 
 - [ ] #216: fix the pre-set notification consent and build a compliant email path; #221: Web Push. Until then the push, email and newsletter switches stay disabled.
-- [ ] #203: bound how long a deleted account or a signed-out device keeps working against Spring with a token it already holds.
-- [ ] #218: a self-service personal data export in settings. #202: the wider account deletion rework.
+- [ ] #218: a self-service personal data export in settings.

@@ -27,7 +27,7 @@ A reference for how product data reaches the app: where it comes from, how the p
 
 ## 2. Where product data comes from
 
-PingAI does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there; since 2026-12-07 today's prices come from our own import of its daily archives ([§3](#3-the-proxy-routes), Our own prices), and search, history, chains and stores still from the API itself. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://pingai.eu and this repository.
+PingAI does not own a product database. Croatian law requires chains to publish their daily price lists, and the cijene API (an open project hosted at `api.cijene.dev`) collects them into one searchable API. Everything a user sees about a product (name, brand, quantity, unit, category, every chain's price) comes from there; since 2026-12-07 prices come from our own import of its daily archives ([§3](#3-the-proxy-routes), Our own prices), and so do search, price history, categories and the store directory; the chain list, one chain's stores and the chain statistics still come from the API itself. We cannot change that API; a missing field or endpoint means an issue on `senko/cijene-api`, linking back to https://pingai.eu and this repository.
 
 ```mermaid
 flowchart LR
@@ -40,11 +40,11 @@ flowchart LR
 
 What each side adds:
 
-| Layer          | What it adds on top of upstream                                                                                                                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js server | A proxy that keeps the token on the server, validates every response with zod, maps errors, merges exact and fuzzy search, reduces store prices per city with an in-memory cache, and renders the product page with its data                                                          |
-| Spring backend | Never calls the price endpoints. It reads the upstream daily archive once a day for the photo catalogue (name, brand, and how many priced store listings carry each EAN), stores photos, watchlist items and shopping list items keyed by EAN, and serves the EAN list to the sitemap |
-| Browser        | Ranks and filters search results locally, computes discounts and watchlist alerts, and keeps what it has seen in IndexedDB                                                                                                                                                            |
+| Layer          | What it adds on top of upstream                                                                                                                                                                                                                                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js server | A proxy that keeps the token on the server, validates every response with zod, maps errors, merges exact and fuzzy search, reduces store prices per city with an in-memory cache, and renders the product page with its data                                                                                                                                                                  |
+| Spring backend | Serves prices, price history, search and categories (`/v1/*`) from the price worker's import and never calls upstream's price endpoints. It reads the upstream daily archive once a day for the photo catalogue (name, brand, and how many priced store listings carry each EAN), stores photos, watchlist items and shopping list items keyed by EAN, and serves the EAN list to the sitemap |
+| Browser        | Keeps the backend's search order and filters the loaded results, computes discounts and watchlist alerts, and keeps what it has seen in IndexedDB                                                                                                                                                                                                                                             |
 
 The product shape (`productResponseSchema` in `frontend/src/lib/cijene-api/schemas.ts`) is `{ ean, brand, name, quantity, unit, chains[] }`. Each chain entry carries `chain` (the chain id) and that chain's own `code` (its product code), `name`, `brand`, `category`, `unit`, `quantity`, `min_price`, `max_price`, `avg_price` and `price_date`. A store price (`storePriceSchema`) adds `regular_price`, `special_price`, `unit_price`, `best_price_30` (the lowest price in the last 30 days, which Croatian law requires on a sale), `anchor_price` and the store itself. `quantity` stays text everywhere, because upstream and our backend both treat it as free text.
 
@@ -317,5 +317,5 @@ Not covered: the proxy routes against real upstream responses, the fuzzy fallbac
 - [ ] `getServerProduct` uses the client's 30 second timeout, while prices and the photo have their own short ones; a slow upstream holds the HTML that long.
 - [ ] #278: show sale prices and flag sales that are not below the 30-day low. #63: base discount detection on price history.
 - [ ] #279: each store's price level against its chain on the map. #277: where a whole shopping list is cheapest.
-- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#14-future-improvements-and-todos) (#222, #221, #216, #200).
-- [ ] #82, #83, #84: browse by category, by discount and by brand. #162 and #406: search while typing and suggestions from local data.
+- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#14-future-improvements-and-todos) (#222, #221, #216).
+- [ ] #83, #84: browse by discount and by brand.

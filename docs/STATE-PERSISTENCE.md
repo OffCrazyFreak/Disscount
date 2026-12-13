@@ -283,6 +283,6 @@ The URL and localStorage layers use only browser-native APIs; there is no extra 
 
 ## 12. Future improvements & TODOs
 
-- **Automated product-filter regression coverage.** The scoped price summarizers and filter contract are verified by TypeScript, the production build, and manual API requests. The frontend now has Vitest (see [TESTING.md](TESTING.md)), and the basic product price helpers have tests, but the filters and scoped summarizers still do not. [Issue #153](https://github.com/OffCrazyFreak/Disscount/issues/153), which recorded the cases to cover, was closed as not planned on 2026-08-05, so the gap is real but untracked. Tests were deliberately excluded from [PR #151](https://github.com/OffCrazyFreak/Disscount/pull/151).
+- **Product-filter coverage.** `use-filter-params.test.tsx`, `use-infinite-products.test.tsx` and `watchlist-price-drop-utils.test.ts` cover the URL filters, the results and the scoped best price. The city price ranges (`use-filtered-product-prices.ts`) have no test.
 
 - **Cross-device drafts.** Drafts are per-device by design. If users ever expect an unsaved message or list to follow them across devices, that would mean moving drafts server-side, which is a much bigger change and probably not worth it for short-lived modal input.

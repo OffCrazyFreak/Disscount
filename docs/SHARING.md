@@ -95,7 +95,7 @@ A list the caller may not see is a **404, never a 403**, so the response cannot 
 
 A `PUT` to an unknown list id goes through `ShoppingListGuard.canPut`: an anonymous caller gets the 404 of an invisible list, so a 401 cannot tell it the id is free, and a signed-in caller may create it. Someone else's list keeps the usual answers, and a deleted id answers 404 from the service.
 
-**Only these eight routes take an optional bearer token**, nine matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
+**Only these nine routes take an optional bearer token**, ten matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
 
 ## 5. The route
 

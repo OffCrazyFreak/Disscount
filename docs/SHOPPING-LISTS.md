@@ -22,7 +22,7 @@ Sharing a list (link access levels, the one route that serves owners and link vi
 | Offline          | lists and items are cached on the device; create, rename, delete, add, tick and remove queue and replay                                                                                                                        |
 | Env vars         | none of its own                                                                                                                                                                                                                |
 | Frontend tests   | `pnpm test` (Vitest)                                                                                                                                                                                                           |
-| Backend tests    | `mvn -B test` (H2, no network)                                                                                                                                                                                                 |
+| Backend tests    | `mvn -B verify` (needs Docker, [TESTING.md](TESTING.md))                                                                                                                                                                       |
 
 ---
 
@@ -411,7 +411,7 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 
 ## 18. Tests
 
-Not covered by an automated test: the info table maths against real prices, the stores tab ranking against live data, and the price history chart's lines. Those are checked in the browser.
+Not covered by an automated test: the info table maths against real prices, and the stores tab ranking against live data. Those are checked in the browser.
 
 ---
 

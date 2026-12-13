@@ -8,9 +8,9 @@ How `/map` finds, places and shows every store, where the coordinates come from,
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Map library                | MapLibre GL JS 6 (exact pin) through `react-map-gl/maplibre`, client-only                                                                                             |
 | Tiles                      | OpenFreeMap `positron`, keyless, labels patched to prefer `name:hr`                                                                                                   |
-| Where do stores come from? | cijene-api `/v1/stores/`, merged with our own coordinates                                                                                                             |
-| How many have coordinates? | Upstream alone: 798 of 1,668 (48%). After the sync: 1,523 (91%), measured 2026-10-13                                                                                  |
-| Does it need a cron?       | No. The first request after the data is a day old starts the sync in the background                                                                                   |
+| Where do stores come from? | Our own store list, kept by the price worker and served by the backend's `GET /v1/stores`                                                                             |
+| How many have coordinates? | The worker starts an environment with 5,752 pins and adds 168 checked by hand, then looks up the rest ([§3](#3-store-locations-the-sync))                             |
+| Does it need a cron?       | No separate one. The price worker syncs pins after an import and looks up missing ones once a day                                                                     |
 | Opening hours?             | A badge per store, an "open now" filter and a "Provjeri" link, see [STORE-HOURS.md](STORE-HOURS.md#showing-the-hours)                                                 |
 | Prices on the map?         | Not yet, see [§10](#10-future-work)                                                                                                                                   |
 | Per-store pages for SEO?   | No. Without hours they would be thin pages. `/map` renders no store text on the server either, so search engines see only its title, description and a hidden heading |
