@@ -9,13 +9,11 @@ export interface ISyncLease {
   every: string;
 }
 
-const LOCATION_LEASE: ISyncLease = { id: "store-locations", every: "24 hours" };
-
 /** Taken once the last run is due or a run over 2 hours old died; one upsert, so only one instance can win. */
 export async function acquireSyncLease({
   id,
   every,
-}: ISyncLease = LOCATION_LEASE): Promise<boolean> {
+}: ISyncLease): Promise<boolean> {
   const result = await db.execute(sql`
     insert into web.store_location_sync (id, started_at, finished_at)
     values (${id}, now(), null)
@@ -34,7 +32,7 @@ export async function acquireSyncLease({
 
 export async function releaseSyncLease(
   error: string | null,
-  { id }: ISyncLease = LOCATION_LEASE,
+  { id }: ISyncLease,
 ): Promise<void> {
   await db.execute(sql`
     update web.store_location_sync
@@ -53,10 +51,7 @@ export async function hasSyncSucceeded({ id }: ISyncLease): Promise<boolean> {
   return result.rows.length > 0;
 }
 
-export async function isSyncDue({
-  id,
-  every,
-}: ISyncLease = LOCATION_LEASE): Promise<boolean> {
+export async function isSyncDue({ id, every }: ISyncLease): Promise<boolean> {
   const result = await db.execute(sql`
     select 1 from web.store_location_sync
     where id = ${id}

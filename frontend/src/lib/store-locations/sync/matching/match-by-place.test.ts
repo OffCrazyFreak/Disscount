@@ -11,7 +11,6 @@ function target(code: string, address: string, city: string): ISyncTarget {
     address,
     city,
     zipcode: null,
-    skipGeoapify: false,
   };
 }
 

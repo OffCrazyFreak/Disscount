@@ -153,9 +153,11 @@ describe("server product lookups", () => {
     nextCache.keyParts.length = 0;
     nextCache.revalidate.length = 0;
     vi.useFakeTimers({ toFake: ["Date"] });
-    // Coordinates still come from cijene.dev's store list.
+    // Coordinates come from the backend's store list.
     server.use(
-      http.get("*/v1/stores/", () => HttpResponse.json({ stores: [] })),
+      http.get("*/v1/stores", () =>
+        HttpResponse.json({ stores: [], meta: { version: "2026-12-07|x" } }),
+      ),
     );
   });
 

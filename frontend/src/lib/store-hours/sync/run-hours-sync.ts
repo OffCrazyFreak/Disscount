@@ -7,7 +7,7 @@ import {
   isSyncDue,
   releaseSyncLease,
 } from "@/lib/store-locations/sync/sync-lease";
-import { fetchUpstreamStores } from "@/lib/store-locations/upstream-stores";
+import { fetchPricedStores } from "@/lib/store-locations/priced-stores";
 import { croatianHolidaysBetween } from "@/lib/store-hours/croatian-holidays";
 import { runChainSources } from "@/lib/store-hours/sync/chain-step";
 import { deleteOverlaysBefore } from "@/lib/store-hours/sync/hours-repository";
@@ -50,7 +50,7 @@ async function runTemplateSync(signal: AbortSignal): Promise<void> {
 
   try {
     const today = zagrebClock(new Date()).date;
-    const upstream = await fetchUpstreamStores();
+    const upstream = await fetchPricedStores();
     const covered = await runChainSources(
       "template",
       upstream,
@@ -80,7 +80,7 @@ async function runOverlaySync(signal: AbortSignal): Promise<void> {
   try {
     await runChainSources(
       "overlay",
-      await fetchUpstreamStores(),
+      await fetchPricedStores(),
       sundayOrHoliday(today),
       signal,
     );
