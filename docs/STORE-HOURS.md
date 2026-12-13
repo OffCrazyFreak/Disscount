@@ -6,15 +6,15 @@ How PingAI knows whether a store is open, where the hours come from, and why a S
 
 ## 1. Quick reference
 
-| Question                         | Answer                                                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Where are hours stored?          | Our own Postgres, tables `store_hours`, `store_hours_overlay`, `store_hours_run` (migration `0010_store_hours.sql`) |
-| Why not in the cijene-api fork?  | Hours change weekly and come from the chains' sites; the fork's store table suits stable fields, and it is AGPL     |
-| Which time zone?                 | Always `Europe/Zagreb`, whatever the device or server runs in                                                       |
-| Can a Sunday be open by default? | No. Without a dated entry a Sunday is "not confirmed", unless the store is marked exempt (`sundays: "weekly"`)      |
-| Public holidays?                 | Closed by law unless a dated entry says otherwise; the dates come from `date-holidays`                              |
-| When does data go stale?         | Each layer 14 days after its own `verifiedAt` (two missed weekly refreshes); a stale layer counts as unknown        |
-| API                              | `GET /api/cijene/store-hours`, cached an hour, stale-while-revalidate a day; not cached until an import succeeds    |
+| Question                         | Answer                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Where are hours stored?          | Our own Postgres, `prices.store_hours`, `store_hours_overlay`, `store_hours_run`, `store_hours_job` (Flyway `V30`) |
+| Why not in the cijene-api fork?  | Hours change weekly and come from the chains' sites; the fork's store table suits stable fields, and it is AGPL    |
+| Which time zone?                 | Always `Europe/Zagreb`, whatever the device or server runs in                                                      |
+| Can a Sunday be open by default? | No. Without a dated entry a Sunday is "not confirmed", unless the store is marked exempt (`sundays: "weekly"`)     |
+| Public holidays?                 | Closed by law unless a dated entry says otherwise; the dates come from `date-holidays`                             |
+| When does data go stale?         | Each layer 14 days after its own `verifiedAt` (two missed weekly refreshes); a stale layer counts as unknown       |
+| API                              | `GET /api/cijene/store-hours`, cached an hour, stale-while-revalidate a day; not cached until a crawl finishes     |
 
 ## 2. The model
 
@@ -78,12 +78,12 @@ The function is pure and runs in the browser: the server sends the holidays as p
 
 ## 4. Serving the hours
 
-`getStoreHours` (`lib/store-hours/get-store-hours.ts`) reads both tables, keeps each process's result for 10 minutes like the store directory, and `buildStoreHours` turns the rows into the response:
+`getStoreHours` (`lib/store-hours/get-store-hours.ts`) reads the rows from the backend's public `GET /v1/store-hours` (`StoreHoursService`: every hours row, every announcement, and whether a weekly crawl has finished), keeps each process's result for 10 minutes like the store directory, and `buildStoreHours` turns the rows into the response:
 
 - Rows and announcements read from a chain whose switch is off are dropped; OpenStreetMap rows have their own switch (see [§9](#9-config-and-libraries)).
 - Each store is validated against `storeHoursDto` on its own, so one malformed row (a bad time, a link that is not http or https) drops that store, not the whole response.
 - Dated entries outside two days back to 45 days ahead are dropped, which keeps the payload small and still covers a response the service worker serves days later.
-- `checkUrl` is the store's own page unless the link checker found it gone (404 or 410); then, or when a store has no page, the chain's store finder from `hours-chains.ts`.
+- `checkUrl` is the store's own page unless the link check found it gone (404 or 410), which the backend sends as no page; then, or when a store has no page, the chain's store finder from `hours-chains.ts`.
 
 The response is keyed `chain:code`, the same key as the store directory, under the `cijene` path so the service worker caches it for offline use.
 
@@ -124,11 +124,11 @@ The map, the product page and the shopping list read the hours through one `Stor
 
 ## 5. Refreshing the hours
 
-Three jobs, each with its own row in `web.store_location_sync`, started by a request to `/api/cijene/store-hours` after the response is sent. There is no cron. A job takes its row with `acquireSyncLease` (`lib/store-locations/sync/sync-lease.ts`), a single conditional upsert that succeeds only when the job's last run finished its rest period ago, or a run started over 2 hours ago and never finished, so two app instances cannot both win it. Each job matches its records to the stores in our price data (`priced-stores.ts`, the backend's `/v1/stores`); until #867 it read cijene.dev's store list. The store pins themselves moved to the price worker in #867, and #869 moves these jobs there too.
+The price worker (`worker/src/stores/hours/`, [PRICE-WORKER.md](PRICE-WORKER.md)) keeps the hours since #869 (store opening hours from the price worker); before that the web app ran the same jobs from a visitor's request. Each worker run, every half hour from 09:00 to 23:30, calls `syncHours` after the import and the store pins, under its own advisory lock (7744), so a long crawl never holds an import back and two runs never crawl at once. It runs at most one due job per run, so a run stays short and the next half hour takes the next job. Each job has a row in `prices.store_hours_job`: a job is due when its last run finished its rest period ago, when a run started and never finished, or 3 hours after a run that failed as a whole (an empty store table, the time limit). Starting keeps the last finish and error, so the backend still calls the hours complete while a rerun goes. Each job matches its records to the stores in `prices.store`, the same rows the pins use.
 
 ```mermaid
 flowchart LR
-  Request[GET /api/cijene/store-hours] -.->|after the response| Due{which job is due?}
+  Run[worker run, after import and pins] --> Due{which job is due?}
   Due -->|template rested 7 days| Template[weekly template job]
   Due -->|Thu to Sat, overlay rested 20 h| Overlay[Sunday and holiday poll]
   Due -->|links rested 7 days| Links[link check]
@@ -136,62 +136,68 @@ flowchart LR
   Template --> OSM[OpenStreetMap for the rest]
   Overlay --> Sources
   Sources --> Gate{gate per chain}
-  Gate -->|accepted| Tables[(store_hours, store_hours_overlay)]
+  Gate -->|accepted| Tables[(prices.store_hours, store_hours_overlay)]
   Gate -->|rejected| Keep[keep last week's data]
 ```
 
-- **Template job** (`store-hours-template`, rests 7 days): every enabled chain's source is read, each record is matched to an upstream store by the location sync's own rules (`matchLocatorStore`: code, then address and town, then the looser passes), and the whole row is written: weekly days, every dated day the chain publishes as `exceptions`, the store page as `check_url`. Then OpenStreetMap fills pinned stores no chain covered.
-- **Overlay job** (`store-hours-overlay`, rests 20 hours, only Thursday to Saturday in Zagreb): the same feeds again, keeping only Sundays and public holidays within two weeks, written to `store_hours_overlay`. Announcements older than a week are deleted. Because the merge keeps the latest observation per date, a Friday poll beats Monday's template for that Sunday.
-- **Link check** (`store-hours-links`, rests 7 days, `sync/link-check.ts`): visits every distinct `check_url`, one page a second per host with hosts side by side, HEAD first and GET when a server refuses HEAD (405, 501). Only 404 and 410 mark a link `broken`, which makes the response fall back to the chain's store finder; 403, 429, 5xx and network errors are `unverified`, count up `link_failures`, and keep the link, because bot walls answer 403; they never turn a broken link back into a live one. Links checked longest ago go first, so a run cut short starves nothing. A 2xx or 3xx is `ok` and resets the count. Every store sharing a link gets the verdict; a template run that changes a store's link clears it until the next check.
+- **Template job** (`template`, rests 7 days, 90 minute limit): every enabled chain's source is read, each record is matched to an upstream store by the location sync's own rules (`matchLocatorStore`: code, then address and town, then the looser passes), and the whole row is written: weekly days, every dated day the chain publishes as `exceptions`, the store page as `check_url`. Then OpenStreetMap fills pinned stores no chain covered.
+- **Overlay job** (`overlay`, rests 20 hours, only Thursday to Saturday in Zagreb): the same feeds again, keeping only Sundays and public holidays within two weeks, written to `store_hours_overlay`. Announcements older than a week are deleted. Because the merge keeps the latest observation per date, a Friday poll beats Monday's template for that Sunday.
+- **Link check** (`links`, rests 7 days, `sync/link-check.ts`): visits every distinct `check_url`, one page a second per host with hosts side by side, HEAD first and GET when a server refuses HEAD (405, 501). Only 404 and 410 mark a link `broken`, which makes the backend send no page, so the response falls back to the chain's store finder; 403, 429, 5xx and network errors are `unverified`, count up `link_failures`, and keep the link, because bot walls answer 403; they never turn a broken link back into a live one. Links checked longest ago go first, so a run cut short starves nothing. A 2xx or 3xx is `ok` and resets the count. Every store sharing a link gets the verdict; a template run that changes a store's link clears it until the next check.
 - **Gate** (`sync/run-gate.ts`): a chain's run is rejected when it matches no store, or more than 30 percent fewer than the last accepted run. Its old rows stay, and `store_hours_run` records the status (`accepted`, `rejected`, `failed`, `disabled`), the count and the error per job and chain.
 - **OpenStreetMap** (`sync/osm-step.ts`): one Overpass query for branded supermarkets, convenience shops and chemists in Croatia with `opening_hours`. A shop's `brand` is mapped to our chain, and a pinned store takes the nearest shop of its chain within 150 m, unless a second one is within 30 m of that distance. Only the plain weekly subset is read (`Mo-Sa 07:00-21:00; Su off; PH off`, about 90 percent of the values); anything else is skipped. An OpenStreetMap row never replaces a chain's own row. The public Overpass server is often busy, so the query retries after 30 s and 2 min, and a failure only skips the step.
-- **Politeness**: the identifying User-Agent from `store-locations/http.ts`, one request at a time per chain, a second between store pages (Lidl's 116, Studenac's), and only the stores upstream lists are fetched where a chain needs one page per store.
+- **Politeness**: the identifying User-Agent from `worker/src/stores/http.ts`, one request at a time per chain, a second between store pages (Lidl's 116, Eurospin's 42, Studenac's), and only the stores in our price data are fetched where a chain needs one page per store.
 
 Measured on 2026-11-03 against a copy of the local database: 1,289 of 1,670 upstream stores got their chain's hours and 28 more got OpenStreetMap's.
 
 ## 6. Sources per chain
 
-| Chain                                                   | Where the hours come from                                           | Sundays and holidays                                                                                             | Store page for "Provjeri"                           |
-| ------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Konzum                                                  | Locator JSON, `work_hours`: ten dated days, no template             | Each dated day, Sundays included                                                                                 | none, the locator                                   |
-| Kaufland                                                | Locator JSON, `wod` weekly                                          | `sod`: the coming Sunday and holidays                                                                            | `/usluge/poslovnica/<friendlyUrl>.html`             |
-| Spar                                                    | Locator JSON, `shopHours` (split shifts possible)                   | `specialShopHours` (months count from 0) for about two months, `temporarilyClosed` as closed days                | `pageUrl`; it answers scripts with a Cloudflare 403 |
-| Plodine                                                 | List page cards                                                     | The Sunday row is the coming Sunday                                                                              | the card's `/supermarketi/<id>/<slug>`              |
-| Lidl                                                    | 116 store pages, schema.org `GroceryStore` JSON-LD                  | `specialOpeningHoursSpecification` lists trading Sundays; unlisted Sundays up to the last listed date are closed | the store page                                      |
-| Studenac                                                | List page for the store numbers, then each upstream store's page    | The page's table is this week's real schedule, each day dated                                                    | the store page                                      |
-| Roto                                                    | Locator JSON, `radno` (Sunday first)                                | `nedjelje` lists the store's trading Sundays; the Sundays between are closed                                     | `/poslovnica/?mpc=` or `?vpc=`                      |
-| Trgovina Krk                                            | The site's "Rad nedjeljom" feed (a POST), richer than the locator's | `neradna_nedjelja = "1"` means open this Sunday, whatever the name says                                          | `link`                                              |
-| Trgocentar                                              | Map places' text                                                    | The "Radne nedjelje" sheet (codes like `P-060`), per month                                                       | none                                                |
-| Tommy, Eurospin, NTL, Ribola, KTC, Stanić, Boso, Branka | Locator weekly text or JSON                                         | None: Sundays stay unconfirmed                                                                                   | Eurospin `url`, Stanić `url`; the rest none         |
+| Chain                                         | Where the hours come from                                           | Sundays and holidays                                                                                             | Store page for "Provjeri"                           |
+| --------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Konzum                                        | Locator JSON, `work_hours`: ten dated days, no template             | Each dated day, Sundays included                                                                                 | none, the locator                                   |
+| Kaufland                                      | Locator JSON, `wod` weekly                                          | `sod`: the coming Sunday and holidays                                                                            | `/usluge/poslovnica/<friendlyUrl>.html`             |
+| Spar                                          | Locator JSON, `shopHours` (split shifts possible)                   | `specialShopHours` (months count from 0) for about two months, `temporarilyClosed` as closed days                | `pageUrl`; it answers scripts with a Cloudflare 403 |
+| Plodine                                       | List page cards                                                     | The Sunday row is the coming Sunday                                                                              | the card's `/supermarketi/<id>/<slug>`              |
+| Lidl                                          | 116 store pages, schema.org `GroceryStore` JSON-LD                  | `specialOpeningHoursSpecification` lists trading Sundays; unlisted Sundays up to the last listed date are closed | the store page                                      |
+| Studenac                                      | List page for the store numbers, then each upstream store's page    | The page's table is this week's real schedule, each day dated                                                    | the store page                                      |
+| Roto                                          | Locator JSON, `radno` (Sunday first)                                | `nedjelje` lists the store's trading Sundays; the Sundays between are closed                                     | `/poslovnica/?mpc=` or `?vpc=`                      |
+| Trgovina Krk                                  | The site's "Rad nedjeljom" feed (a POST), richer than the locator's | `neradna_nedjelja = "1"` means open this Sunday, whatever the name says                                          | `link`                                              |
+| Trgocentar                                    | Map places' text                                                    | The "Radne nedjelje" sheet (codes like `P-060`), per month                                                       | none                                                |
+| Eurospin                                      | 42 store pages, schema.org `GroceryStore` JSON-LD                   | None: the JSON-LD names Sunday for every store, so Sunday counts only where the list says `openSunday`           | the store page                                      |
+| Tommy, NTL, Ribola, KTC, Stanić, Boso, Branka | Locator weekly text or JSON                                         | None: Sundays stay unconfirmed                                                                                   | Stanić `url`; the rest none                         |
 
 dm is not covered: upstream lists dm as a single chain-wide store, so there is no store to attach hours to.
 
 ## 7. Automatic vs manual
 
-| Task                                              | How                                                                                                              |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Creating the tables                               | Automatic: the `migrate` service applies `0010_store_hours.sql` on deploy                                        |
-| Holiday dates, Easter and Corpus Christi included | Automatic: `date-holidays`, public holidays only                                                                 |
-| Turning a chain off (for example on its request)  | Manual: set `enabled: false` in `hours-chains.ts` and deploy                                                     |
-| Marking a store exempt from the Sunday rule       | Manual: `sundays = 'weekly'` on its row; no source states it yet                                                 |
-| Weekly hours, Sunday announcements, OpenStreetMap | Automatic: the two jobs above, started by map traffic                                                            |
-| A chain rejected by the gate                      | Manual: read `store_hours_run`, fix the parser; its old data shows meanwhile and turns unconfirmed after 14 days |
+| Task                                              | How                                                                                                                                                                                                         |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating the tables                               | Automatic: Flyway applies `V30__store_hours.sql` on deploy, copying the web app's old rows once                                                                                                             |
+| Holiday dates, Easter and Corpus Christi included | Automatic: `date-holidays`, public holidays only                                                                                                                                                            |
+| Turning a chain off (for example on its request)  | Manual: drop it from `CHAINS_READ` in `worker/src/stores/hours/hours-chains.ts` (stops the crawl) and set `enabled: false` in `frontend/src/lib/store-hours/hours-chains.ts` (hides its hours), then deploy |
+| Marking a store exempt from the Sunday rule       | Manual: `sundays = 'weekly'` on its row; no source states it yet                                                                                                                                            |
+| Weekly hours, Sunday announcements, OpenStreetMap | Automatic: the jobs above, in the price worker's half-hourly run                                                                                                                                            |
+| A chain rejected by the gate                      | Manual: read `prices.store_hours_run`, fix the parser; its old data shows meanwhile and turns unconfirmed after 14 days                                                                                     |
+| The web app's old `web.store_hours*` tables       | Manual, in a later release once production runs on the worker: a drizzle migration drops them                                                                                                               |
 
 ## 8. Key files
 
-| Path (under `frontend/`)                       | Role                                                        |
-| ---------------------------------------------- | ----------------------------------------------------------- |
-| `src/lib/store-hours/status/hours-on-date.ts`  | One day's hours: dated entry, law, template                 |
-| `src/lib/store-hours/croatian-holidays.ts`     | Public holidays between two dates (server only)             |
-| `src/lib/store-hours/build-store-hours.ts`     | Rows to response: switches, layering, window, link fallback |
-| `src/lib/store-hours/status/store-opening.ts`  | One store's status from the response and the minute         |
-| `src/hooks/runtime/use-current-minute.ts`      | The minute clock behind every badge                         |
-| `src/features/map/utils/stores/open-filter.ts` | The "open now" filter and its `?open=` value                |
+| Path                                                        | Role                                                        |
+| ----------------------------------------------------------- | ----------------------------------------------------------- |
+| `worker/src/stores/hours/sync/run-hours-sync.ts`            | Picks the due job, keeps `prices.store_hours_job`           |
+| `worker/src/stores/hours/sync/chain-step.ts`, `osm-step.ts` | The template and overlay crawls, gated per chain            |
+| `worker/src/stores/hours/hours-sources.ts`                  | Every chain's hours source: own pages or the locators       |
+| `backend/src/main/java/pingai/price/StoreHoursService.java` | `GET /v1/store-hours`                                       |
+| `frontend/src/lib/store-hours/status/hours-on-date.ts`      | One day's hours: dated entry, law, template                 |
+| `frontend/src/lib/store-hours/croatian-holidays.ts`         | Public holidays between two dates (server only)             |
+| `frontend/src/lib/store-hours/build-store-hours.ts`         | Rows to response: switches, layering, window, link fallback |
+| `frontend/src/lib/store-hours/status/store-opening.ts`      | One store's status from the response and the minute         |
+| `frontend/src/hooks/runtime/use-current-minute.ts`          | The minute clock behind every badge                         |
+| `frontend/src/features/map/utils/stores/open-filter.ts`     | The "open now" filter and its `?open=` value                |
 
 ## 9. Config and libraries
 
-- No environment variable. The per-chain switch is code (`HOURS_CHAINS` in `hours-chains.ts`) so turning a chain off is reviewed and deployed like any change; `OSM_HOURS_ENABLED` in the same file covers OpenStreetMap data.
-- [`date-holidays`](https://github.com/commenthol/date-holidays) `^3.38.0` (ISC code, CC BY 3.0 data). Only `type === "public"` counts: the library also lists observances (Pokladni utorak, Majčin dan) and optional religious days, which shops keep.
+- No environment variable. The per-chain switches are code (`CHAINS_READ` in the worker's `hours-chains.ts`, `HOURS_CHAINS` in the web app's) so turning a chain off is reviewed and deployed like any change; `OSM_HOURS_ENABLED` in both files covers OpenStreetMap data.
+- [`date-holidays`](https://github.com/commenthol/date-holidays) `3.38.0` in the worker and the web app (ISC code, CC BY 3.0 data). Only `type === "public"` counts: the library also lists observances (Pokladni utorak, Majčin dan) and optional religious days, which shops keep.
 
 ## 10. Gotchas
 
@@ -202,15 +208,15 @@ dm is not covered: upstream lists dm as a single chain-wide store, so there is n
 - **Spar counts months from 0.** `{month: 10}` is November.
 - **Trgocentar's sheet lags.** On 2026-11-03 it still showed October; past dates are dropped, so the Sundays simply stay unconfirmed until the new month is up.
 - **Studenac's list page shows only today.** Its hours text depends on the time of day, so the weekly table is read from each store's page.
+- **A restore empties the hours.** The backups dump the `prices` tables without their rows ([BACKUPS.md](BACKUPS.md)), because the worker refills prices from the archives. Hours come from the chains' sites instead, so after a restore all three jobs are due again, the hours refill over the next three worker runs with `complete: false` meanwhile, and the link check's failure counts start over.
 - **Changing the payload shape strands cached copies.** The browser's HTTP cache (an hour), the service worker's `cijene-api` cache (7 days) and the persisted React Query cache all hold the previous shape under the same URL and key. The schema refuses a cached response, and a restored persisted entry skips the schema and fails in `select` instead, so either way the hours show as failed until a fresh response lands. A shape change on a live release needs a new URL and a new query key; bumping `CACHE_BUSTER` also discards queued offline writes.
-- **The first import starts on the first request.** Until a template run has succeeded (`finished_at` set and no `last_error`) or while no rows exist, the response says `complete: false` and goes out as `private, no-store`. The service worker skips caching it (`skipNoStore`), and `useStoreHours` treats it as stale at once. The server memo still holds it, because the job clears the memo when it ends. Without that a fresh deploy would cache "every store unconfirmed" for an hour. A failed run turns the answer incomplete until a run succeeds, retries included, because taking the lease leaves `last_error` as the last run wrote it. An answer without the flag counts as incomplete too.
+- **A new environment starts incomplete.** Until a template run has finished without error (`prices.store_hours_job`: `finished_at` set and no `last_error`) or while no rows exist, the backend says `complete: false` and the response goes out as `private, no-store`. The service worker skips caching it (`skipNoStore`), and `useStoreHours` treats it as stale at once. The server memo keeps an incomplete answer for a minute only, so the first finished crawl shows soon after. Without that a fresh deploy would cache "every store unconfirmed" for an hour. A failed run turns the answer incomplete until a run succeeds, because starting a rerun leaves `last_error` as the last run wrote it. An answer without the flag counts as incomplete too.
 - **A closing at 24:00 is the end of that day.** `closingAt` returns it as that day's `24:00` (openings keep the next day's `00:00`), not the next day's `00:00`, and the status line passes `time: "midnight"`, which every catalog turns into its own phrase through a select ("u ponoć", "a mezzanotte" rather than "alle"). Owner decision 05.11.2026: "zatvara u ponoć".
 - **`00:00-00:00` is not 24 hours.** Feeds write a closed day that way, so the schema refuses equal `opens` and `closes`; a parser writes a closed day as `[]` and an all-day opening as `00:00` to `24:00`.
 
 ## 11. Future improvements and TODOs
 
 - dm: per-store hours exist in dm's store finder API (unpublished terms), but upstream has no dm stores to attach them to.
-- A real cron (a Dokploy schedule calling a protected endpoint) would keep the Sunday poll running when nobody opens the map on Thursday to Saturday; it needs a secret env var.
 - OpenStreetMap through a Geofabrik extract instead of the public Overpass server, which asks automated users to run their own.
 
 - Exempt stores (stations, ports) are not detected; a source or a reviewed list would let their Sundays show.
