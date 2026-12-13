@@ -32,13 +32,35 @@ export { DGU_ATTRIBUTION } from "./dgu-attribution.js";
 const DGU_ZIP_URL =
   "https://geoportal.dgu.hr/services/atom/INSPIRE_Addresses_(AD).zip";
 
-/** One streaming pass, because the register is about 84 MB zipped and 2.6 GB of GML. */
+/** Downloads the register, then reads it once; about 84 MB zipped. */
 export async function lookupDguAddresses(
   targets: IDguTarget[],
   signal: AbortSignal,
   // On the work volume: the container's /tmp is a 16 MB tmpfs.
   downloadDir: string,
 ): Promise<IDguResult & { registerDate: string | null }> {
+  const dir = await mkdtemp(join(downloadDir, "dgu-"));
+
+  try {
+    const zipPath = join(dir, "addresses.zip");
+
+    await saveDownload(await fetchStream(DGU_ZIP_URL, signal), zipPath, signal);
+
+    return {
+      ...(await scanDguRegister(zipPath, targets, signal)),
+      registerDate: await zipMemberDate(zipPath, signal),
+    };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** One streaming pass over a saved register, because its GML is 2.6 GB; `eval-dgu.ts` runs it on a local copy. */
+export async function scanDguRegister(
+  zipPath: string,
+  targets: IDguTarget[],
+  signal: AbortSignal,
+): Promise<IDguResult> {
   const parsed = targets.map((target) => parseAddress(target.address));
   const streetIndex = createStreetIndex(parsed);
 
@@ -97,29 +119,18 @@ export async function lookupDguAddresses(
     }
   }
 
-  const dir = await mkdtemp(join(downloadDir, "dgu-"));
-  let registerDate: string | null;
+  await scanZipMembers(
+    zipPath,
+    [
+      ["ThoroughfareName.gml", onStreet],
+      ["PostalDescriptor.gml", onName],
+      ["AdminUnitName.gml", onName],
+      ["Address.gml", onAddress],
+    ],
+    signal,
+  );
 
-  try {
-    const zipPath = join(dir, "addresses.zip");
-
-    await saveDownload(await fetchStream(DGU_ZIP_URL, signal), zipPath, signal);
-    registerDate = await zipMemberDate(zipPath, signal);
-    await scanZipMembers(
-      zipPath,
-      [
-        ["ThoroughfareName.gml", onStreet],
-        ["PostalDescriptor.gml", onName],
-        ["AdminUnitName.gml", onName],
-        ["Address.gml", onAddress],
-      ],
-      signal,
-    );
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-
-  return { ...resolveCandidates(targets, candidates, names), registerDate };
+  return resolveCandidates(targets, candidates, names);
 }
 
 // Copies a string so it no longer references the text chunk it was cut from.
