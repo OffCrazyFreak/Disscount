@@ -5,7 +5,7 @@ import { addressesMatch, parseAddress } from "./address-key.js";
 describe("parseAddress", () => {
   it("reads no house number when a street named for a date ends in bb", () => {
     expect(parseAddress("Ulica 1. svibnja bb")).toEqual({
-      tokens: ["svibnja"],
+      tokens: ["1", "svibnja"],
       number: null,
     });
     expect(parseAddress("Ulica 1 svibnja BB").number).toBeNull();
@@ -21,7 +21,7 @@ describe("parseAddress", () => {
 
   it("still reads the house number after a street named for a date", () => {
     expect(parseAddress("Ulica 1. svibnja 12")).toEqual({
-      tokens: ["svibnja"],
+      tokens: ["1", "svibnja"],
       number: "12",
     });
     expect(parseAddress("143.Domobranske pukovnije 4")).toEqual({

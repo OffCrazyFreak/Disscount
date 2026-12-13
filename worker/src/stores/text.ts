@@ -8,7 +8,8 @@ const ENTITIES: Record<string, string> = {
 
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, body: string) => {
-    if (body[0] !== "#") return ENTITIES[body] ?? whole;
+    if (body[0] !== "#")
+      return Object.hasOwn(ENTITIES, body) ? ENTITIES[body]! : whole;
 
     const code =
       body[1] === "x" || body[1] === "X"
@@ -30,9 +31,9 @@ export function normalizeForSearch(s: string): string {
       .replace(/\p{Diacritic}/gu, "")
       .replace(/[\u0300-\u036f]/g, "")
       // đ, Đ and ß have no NFD decomposition, so the strips above leave them.
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D")
-      .replace(/ß/g, "ss")
       .toLowerCase()
+      // After lowercasing, so a capital ẞ folds like ß.
+      .replace(/đ/g, "d")
+      .replace(/ß/g, "ss")
   );
 }

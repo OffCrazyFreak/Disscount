@@ -59,13 +59,34 @@ export function parseClockRange(text: string): TimeRangeDto | null {
   return { opens, closes };
 }
 
+function looksLikeHours(text: string): boolean {
+  return text
+    .replace(/\bsati\b/gi, "")
+    .trim()
+    .split(/\s*[/,]\s*/)
+    .every((part) => CLOCK_RANGE.test(part.trim()));
+}
+
+function isClosedRange(text: string): boolean {
+  const match = CLOCK_RANGE.exec(text.trim());
+
+  return (
+    match !== null &&
+    clock(match[1]!, match[2]!) !== null &&
+    clock(match[1]!, match[2]!) === clock(match[3]!, match[4]!)
+  );
+}
+
 /** Intervals in one cell ("07:00 - 12:00 / 17:00 - 19:00"), closed words, or null. */
 export function parseDayText(text: string): TimeRangeDto[] | null {
   const cleaned = text.replace(/\bsati\b/gi, "").trim();
 
   if (CLOSED_TEXT.test(cleaned)) return [];
 
-  const ranges = cleaned.split(/\s*[/,]\s*/).map(parseClockRange);
+  const parts = cleaned.split(/\s*[/,]\s*/);
+  // Equal ends ("00:00 - 00:00") are a closed interval, not unreadable text.
+  const open = parts.filter((part) => !isClosedRange(part));
+  const ranges = open.map(parseClockRange);
 
   return ranges.every((range) => range !== null) ? ranges : null;
 }
@@ -107,7 +128,8 @@ export function weekFromLabelled(pairs: [string, string][]): Weekly {
   for (const [label, text] of pairs) {
     const ranges = parseDayText(text);
 
-    if (!ranges) continue;
+    // Only a cell shaped like hours ("25:00 - 26:00") makes the day unknown; a dated or noted line is not about the week.
+    if (!ranges && !looksLikeHours(text)) continue;
 
     for (const day of daysOfLabel(label)) weekly[day] = ranges;
   }

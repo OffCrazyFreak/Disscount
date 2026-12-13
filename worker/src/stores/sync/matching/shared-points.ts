@@ -18,9 +18,11 @@ export function withoutSharedPoints<T extends IPointRecord>(records: T[]): T[] {
     groups.set(point, [...(groups.get(point) ?? []), record]);
   }
 
-  return records.filter((record) =>
-    sameAddress(groups.get(`${record.lat},${record.lon}`) ?? []),
+  const kept = new Map(
+    [...groups].map(([point, group]) => [point, sameAddress(group)]),
   );
+
+  return records.filter((record) => kept.get(`${record.lat},${record.lon}`));
 }
 
 function sameAddress(group: IPointRecord[]): boolean {

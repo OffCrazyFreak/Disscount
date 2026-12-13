@@ -92,8 +92,6 @@ export function parseSparHours(
   store: SparHours,
   today: string,
 ): IParsedHours | undefined {
-  if (store.shopHours.length === 0) return undefined;
-
   const weekly = emptyWeek();
 
   for (const { openingHours } of store.shopHours) {
@@ -111,5 +109,10 @@ export function parseSparHours(
     }))
     .filter((day) => !closedDates.has(day.date));
 
-  return { weekly, dated: [...closed, ...special] };
+  const dated = [...closed, ...special];
+
+  // A store with neither weekly nor dated hours tells nothing.
+  if (store.shopHours.length === 0 && dated.length === 0) return undefined;
+
+  return { weekly, dated };
 }

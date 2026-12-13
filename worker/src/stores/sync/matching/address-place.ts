@@ -21,9 +21,15 @@ const COMMA_PLACE = /^(.*\p{L}.*?)\s*,\s*([^,\d]+)$/u;
 // Three letters at least, so a house letter ("25 B") is not read as a village.
 const TRAILING_PLACE = /^(.*\p{L}.*?\d+)\s+(\p{L}{3,}(?:\s+\p{L}+)*)$/u;
 
+// Street names that count a date: "Ulica 1 svibnja" ends in a month, not a village.
+const MONTHS =
+  /^(sijecnja|veljace|ozujka|travnja|svibnja|lipnja|srpnja|kolovoza|rujna|listopada|studenog|studenoga|prosinca)(\s|$)/;
+
 // "bb" after a comma, or the end of "Ulica 1 svibnja bb", is no village.
 function isPlaceName(text: string): boolean {
-  return !/(^|\s)bb($|\s)/.test(normalizeCity(text));
+  const name = normalizeCity(text);
+
+  return !/(^|\s)bb($|\s)/.test(name) && !MONTHS.test(name);
 }
 
 const RANGE = /(\d+)\s*[-_]\s*(\d+)(?!\d|\p{L})/u;
