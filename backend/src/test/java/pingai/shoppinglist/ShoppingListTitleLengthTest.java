@@ -16,7 +16,7 @@ class ShoppingListTitleLengthTest {
 
     @Test
     void aListTitleOverAHundredCharactersIsAFormError() {
-        assertThat(validator.validate(new ShoppingListRequest(TOO_LONG, null, null)))
+        assertThat(validator.validate(new ShoppingListRequest(TOO_LONG, null)))
                 .extracting(violation -> violation.getPropertyPath().toString())
                 .containsExactly("title");
     }
@@ -30,7 +30,7 @@ class ShoppingListTitleLengthTest {
 
     @Test
     void aHundredCharacterTitleIsValid() {
-        assertThat(validator.validate(new ShoppingListRequest(LONGEST, null, null))).isEmpty();
+        assertThat(validator.validate(new ShoppingListRequest(LONGEST, null))).isEmpty();
         assertThat(validator.validate(copyTitled(LONGEST))).isEmpty();
     }
 

@@ -41,9 +41,8 @@ export default function AisleOrderButton({
     if (!onlineManager.isOnline()) toast.info(tLists("listModal.offlineToast"));
 
     try {
-      // PUT carries the whole request, so the title rides along; an empty order stores the default as null.
-      const entry = await changes.updateList(shoppingList.id, {
-        title: shoppingList.title,
+      // An empty order stores the default as null.
+      const entry = await changes.patchList(shoppingList.id, {
         aisleOrder: draft.isDefault ? [] : draft.order,
       });
       await confirmSaved(queryClient, [entry]);

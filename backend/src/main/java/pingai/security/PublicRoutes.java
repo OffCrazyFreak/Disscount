@@ -68,6 +68,7 @@ public final class PublicRoutes {
             // Link unfurlers probe with HEAD, which the matcher compares exactly.
             new Route(HttpMethod.HEAD, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.PUT, "/api/shopping-lists/{id}"),
+            new Route(HttpMethod.PATCH, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.DELETE, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/items"),
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/copy"),

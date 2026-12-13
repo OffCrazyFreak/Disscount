@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -32,8 +33,13 @@ class ShoppingListAisleOrderTest extends FullStackTest {
     }
 
     private ResultActions save(User user, String body) throws Exception {
-        return mvc.perform(put("/api/shopping-lists/{id}", listId).with(as(user))
+        return mvc.perform(patch("/api/shopping-lists/{id}", listId).with(as(user))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions rename(String title) throws Exception {
+        return mvc.perform(put("/api/shopping-lists/{id}", listId).with(as(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"" + title + "\"}"));
     }
 
     private List<String> orderOf(JsonNode list) {
@@ -56,7 +62,7 @@ class ShoppingListAisleOrderTest extends FullStackTest {
     void aRenameWithoutTheOrderKeepsItAndAnEmptyOrderResetsIt() throws Exception {
         save(owner, "{\"title\":\"Tjedni\",\"aisleOrder\":[\"frozen\"]}").andExpect(status().isOk());
 
-        JsonNode renamed = body(save(owner, "{\"title\":\"Vikend\"}").andExpect(status().isOk()));
+        JsonNode renamed = body(rename("Vikend").andExpect(status().isOk()));
         assertThat(orderOf(renamed)).containsExactly("frozen");
 
         JsonNode reset = body(save(owner, "{\"title\":\"Vikend\",\"aisleOrder\":[]}").andExpect(status().isOk()));

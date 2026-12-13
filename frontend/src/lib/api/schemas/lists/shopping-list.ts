@@ -13,7 +13,13 @@ export const shoppingListRequestSchema = z.object({
     .min(3, "shoppingLists.validation.titleMin")
     .max(100, "shoppingLists.validation.titleMax"),
   linkAccess: linkAccessSchema.optional(),
-  // Absent leaves the order alone and an empty array resets it, so a rename cannot reorder anything.
+});
+
+/** Only the fields sent change, so a reorder or a reshare cannot undo another device's rename. */
+export const shoppingListPatchRequestSchema = z.object({
+  title: z.string().optional(),
+  linkAccess: linkAccessSchema.optional(),
+  // An empty array resets the order to the default.
   aisleOrder: z.array(z.string()).optional(),
 });
 
@@ -51,6 +57,9 @@ export type LinkAccess = z.infer<typeof linkAccessSchema>;
 export type ListAccess = z.infer<typeof listAccessSchema>;
 
 export type ShoppingListRequest = z.infer<typeof shoppingListRequestSchema>;
+export type ShoppingListPatchRequest = z.infer<
+  typeof shoppingListPatchRequestSchema
+>;
 export type ShoppingListCopyRequest = z.infer<
   typeof shoppingListCopyRequestSchema
 >;

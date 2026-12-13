@@ -66,7 +66,6 @@ public class ShoppingListService {
                 .build();
 
         applyLinkAccess(shoppingList, request.linkAccess());
-        applyAisleOrder(shoppingList, request.aisleOrder());
 
         shoppingList = shoppingListRepository.save(shoppingList);
         return shoppingListMapper.toDto(shoppingList, ListAccess.OWNER);
@@ -94,14 +93,26 @@ public class ShoppingListService {
         return shoppingListMapper.toDto(list, accessService.resolve(list, userId));
     }
 
-    /** Renaming and resharing are separate rights; folding them lets EDIT reshare. Callers ran a guard. */
+    /** Only the fields sent change, so a reorder or a reshare cannot undo another device's rename. */
+    @PreAuthorize("@shoppingListGuard.canWrite(#listId, #userId)")
+    @Transactional
+    public ShoppingListDto patchShoppingList(UUID listId, UUID userId, ShoppingListPatchRequest patch) {
+        return changeShoppingList(listId, userId, patch.title(), patch.linkAccess(), patch.aisleOrder());
+    }
+
     private ShoppingListDto updateShoppingList(UUID listId, UUID userId, ShoppingListRequest request) {
+        return changeShoppingList(listId, userId, request.title(), request.linkAccess(), null);
+    }
+
+    /** Renaming and resharing are separate rights; folding them lets EDIT reshare. Callers ran a guard; a null keeps a field. */
+    private ShoppingListDto changeShoppingList(
+            UUID listId, UUID userId, String title, LinkAccess linkAccess, List<String> aisleOrder) {
         // Locked before the list loads, so the access below reads what a racing share change or erasure left.
         lockOwner(listId, userId);
         ShoppingList list = findVisible(listId, userId);
         ListAccess access = accessService.resolve(list, userId);
 
-        if (request.linkAccess() != null && !access.canManageShare()) {
+        if (linkAccess != null && !access.canManageShare()) {
             throw new ForbiddenException("error.shoppingList.ownerOnlyAccess");
         }
 
@@ -110,9 +121,9 @@ public class ShoppingListService {
             throw new ForbiddenException("error.shoppingList.insufficientAccess");
         }
 
-        list.setTitle(request.title());
-        applyLinkAccess(list, request.linkAccess());
-        applyAisleOrder(list, request.aisleOrder());
+        if (title != null) list.setTitle(title);
+        applyLinkAccess(list, linkAccess);
+        applyAisleOrder(list, aisleOrder);
 
         return shoppingListMapper.toDto(shoppingListRepository.save(list), access);
     }

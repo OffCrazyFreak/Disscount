@@ -11,15 +11,6 @@ import type {
 } from "@/lib/api/types";
 import type { OfflineChange } from "@/lib/offline/queue/queued-change";
 
-function listPutAction(
-  isNew: boolean | undefined,
-  aisleOrder: string[] | undefined,
-): QueuedChangeAction {
-  if (isNew) return "listCreated";
-
-  return aisleOrder === undefined ? "listRenamed" : "listReordered";
-}
-
 export type QueuedChangeAction =
   | "listCreated"
   | "listRenamed"
@@ -144,8 +135,16 @@ export function describeQueuedChange(
   switch (change.kind) {
     case "listPut":
       return {
-        action: listPutAction(change.isNew, change.data.aisleOrder),
+        action: change.isNew ? "listCreated" : "listRenamed",
         name: change.data.title,
+      };
+    case "listPatch":
+      return {
+        action:
+          change.data.aisleOrder === undefined
+            ? "listRenamed"
+            : "listReordered",
+        name: change.data.title ?? listTitle,
       };
     case "listDelete":
       return { action: "listDeleted", name: listTitle };

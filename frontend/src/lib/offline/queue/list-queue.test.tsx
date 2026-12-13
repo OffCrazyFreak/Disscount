@@ -624,8 +624,7 @@ describe("the list queue", () => {
         SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
       )?.aisleOrder;
 
-    await changes.updateList(LIST_ID, {
-      title: "Tjedna kupnja",
+    await changes.patchList(LIST_ID, {
       aisleOrder: ["frozen", "bakery", "frozen"],
     });
     expect(cached()).toEqual(["frozen", "bakery"]);
@@ -633,8 +632,29 @@ describe("the list queue", () => {
     await changes.updateList(LIST_ID, { title: "Vikend" });
     expect(cached()).toEqual(["frozen", "bakery"]);
 
-    await changes.updateList(LIST_ID, { title: "Vikend", aisleOrder: [] });
+    await changes.patchList(LIST_ID, { aisleOrder: [] });
     expect(cached()).toBeNull();
+    expect(
+      queryClient.getQueryData<ShoppingListDto>(
+        SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID),
+      )?.title,
+    ).toBe("Vikend");
+  });
+
+  it("sends a reorder as a PATCH of the order alone, so it cannot bring back an older title", async () => {
+    record();
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).patchList(LIST_ID, {
+      aisleOrder: ["frozen"],
+    });
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `PATCH /api/shopping-lists/${LIST_ID}`,
+    ]);
+    expect(sent[0].body).toEqual({ aisleOrder: ["frozen"] });
   });
 
   it("shows a row again when the server refused its delete", async () => {

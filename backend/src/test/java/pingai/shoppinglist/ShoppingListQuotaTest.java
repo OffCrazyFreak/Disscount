@@ -144,7 +144,7 @@ class ShoppingListQuotaTest extends FullStackTest {
     }
 
     private ShoppingListDto createList(String title) {
-        return listService.createShoppingList(owner.getId(), new ShoppingListRequest(title, null, null));
+        return listService.createShoppingList(owner.getId(), new ShoppingListRequest(title, null));
     }
 
     private ShoppingListDto copy(UUID sourceId, boolean includeItems) {

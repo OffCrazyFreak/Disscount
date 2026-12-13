@@ -2,6 +2,7 @@ import {
   deleteShoppingList,
   deleteShoppingListItem,
   patchShoppingListItem,
+  patchShoppingList,
   updateShoppingList,
   updateShoppingListItem,
 } from "@/lib/api/shopping-lists/queries";
@@ -52,6 +53,9 @@ async function send(change: OfflineChange): Promise<string | undefined> {
   switch (change.kind) {
     case "listPut":
       await updateShoppingList(change.listId, change.data, signal);
+      return;
+    case "listPatch":
+      await patchShoppingList(change.listId, change.data, signal);
       return;
     case "listDelete":
       await deleteShoppingList(change.listId, signal);

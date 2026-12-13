@@ -1369,7 +1369,7 @@
       "required" : [ "name" ],
       "type" : "object"
     },
-    "ShoppingListRequest" : {
+    "ShoppingListPatchRequest" : {
       "properties" : {
         "aisleOrder" : {
           "items" : {
@@ -1380,6 +1380,21 @@
           "minItems" : 0,
           "type" : [ "array", "null" ]
         },
+        "linkAccess" : {
+          "enum" : [ "NONE", "VIEW", "SHOP", "EDIT" ],
+          "type" : [ "string", "null" ]
+        },
+        "title" : {
+          "maxLength" : 100,
+          "minLength" : 0,
+          "pattern" : "[\\s\\S]*\\S[\\s\\S]*",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "ShoppingListRequest" : {
+      "properties" : {
         "linkAccess" : {
           "enum" : [ "NONE", "VIEW", "SHOP", "EDIT" ],
           "type" : [ "string", "null" ]
