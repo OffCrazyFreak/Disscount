@@ -24,6 +24,7 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.util.DisconnectedClientHelper;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -265,6 +266,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (isClientGone(ex)) {
+            log.debug("Client went away before the response was written", ex);
+            return null;
+        }
+
         if (status.is5xxServerError()) {
             log.error("Unhandled exception caught", ex);
         }
@@ -300,9 +306,19 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGenericException(Exception ex) {
+        if (isClientGone(ex)) {
+            log.debug("Client went away before the response was written", ex);
+            return null;
+        }
+
         log.error("Unhandled exception caught", ex);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error",
                 message("problem.detail.internal-error"));
+    }
+
+    /** A caller that hung up (a cancelled navigation or prefetch) is no fault here, and its response cannot be written. */
+    private static boolean isClientGone(Throwable ex) {
+        return DisconnectedClientHelper.isClientDisconnectedException(ex);
     }
 
     private String message(String codeOrText, Object... args) {

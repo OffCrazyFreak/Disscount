@@ -15,7 +15,13 @@ import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.converter.HttpMessageNotWritableException;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -64,6 +70,18 @@ class GlobalExceptionHandlerSentryTest {
             assertThat(event.getThrowable()).isSameAs(failure);
             assertThat(event.getRelease()).isEqualTo("0123abcd");
         });
+    }
+
+    @Test
+    void aCallerThatHungUpIsNotReported() throws Exception {
+        IOException brokenPipe = new IOException("Broken pipe");
+        HttpMessageNotWritableException failure = new HttpMessageNotWritableException(
+                "Could not write JSON", new AsyncRequestNotUsableException("ServletOutputStream failed to write", brokenPipe));
+        ServletWebRequest request = new ServletWebRequest(new MockHttpServletRequest(), new MockHttpServletResponse());
+
+        assertThat(handler.handleException(failure, request)).isNull();
+        assertThat(handler.handleGenericException(new IllegalStateException("write failed", brokenPipe))).isNull();
+        assertThat(captured.events).isEmpty();
     }
 
     @Test
