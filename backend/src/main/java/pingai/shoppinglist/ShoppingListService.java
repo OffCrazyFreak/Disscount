@@ -66,6 +66,7 @@ public class ShoppingListService {
                 .build();
 
         applyLinkAccess(shoppingList, request.linkAccess());
+        applyAisleOrder(shoppingList, request.aisleOrder());
 
         shoppingList = shoppingListRepository.save(shoppingList);
         return shoppingListMapper.toDto(shoppingList, ListAccess.OWNER);
@@ -111,8 +112,15 @@ public class ShoppingListService {
 
         list.setTitle(request.title());
         applyLinkAccess(list, request.linkAccess());
+        applyAisleOrder(list, request.aisleOrder());
 
         return shoppingListMapper.toDto(shoppingListRepository.save(list), access);
+    }
+
+    private static void applyAisleOrder(ShoppingList list, List<String> aisleOrder) {
+        if (aisleOrder == null) return;
+
+        list.setAisleOrder(aisleOrder.isEmpty() ? null : aisleOrder.stream().distinct().toList());
     }
 
     @PreAuthorize("@shoppingListGuard.canDelete(#listId, #userId)")

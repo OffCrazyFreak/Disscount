@@ -13,6 +13,8 @@ export const shoppingListRequestSchema = z.object({
     .min(3, "shoppingLists.validation.titleMin")
     .max(100, "shoppingLists.validation.titleMax"),
   linkAccess: linkAccessSchema.optional(),
+  // Absent leaves the order alone and an empty array resets it, so a rename cannot reorder anything.
+  aisleOrder: z.array(z.string()).optional(),
 });
 
 // Its own object, because the request's title rules are form validation the backend does not enforce.
@@ -25,6 +27,8 @@ export const shoppingListDtoSchema = z.object({
   linkAccess: linkAccessSchema.nullable(),
   // The caller's resolved access, so the client never re-derives the backend rule.
   myAccess: listAccessSchema,
+  // Aisle ids in walk order, shared by everyone on the list; null walks the app's default order.
+  aisleOrder: z.array(z.string()).nullable(),
   updatedAt: z.string(),
   createdAt: z.string(),
   items: z.array(shoppingListItemDtoSchema),

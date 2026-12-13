@@ -84,9 +84,7 @@ class CategoryService {
     public Optional<ProductTaxonomyDto> productCategory(String key) {
         String main = ProductLinks.resolve(jdbc, new String[] {key}).get(key).canonicalKey();
 
-        return jdbc.query("select aisle_id, type_id from prices.search_product where key = ? and type_sure",
-                (rs, row) -> new ProductTaxonomyDto(main, rs.getString("aisle_id"), rs.getString("type_id")), main)
-                .stream().findFirst();
+        return ProductPlacements.of(jdbc, main);
     }
 
     private Tree tree() {

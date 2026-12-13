@@ -52,14 +52,14 @@ class ProductSearchApiTest extends FullStackTest {
                     ('flavoured-milk', 'dairy', 1, 'Mliječni napitci', 'Flavoured milk', '{}', '2'),
                     ('jugs', 'kitchen', 0, 'Vrčevi', 'Jugs', '{vrc}', '2');
                 insert into prices.search_product
-                    (key, name, brand, type_id, aisle_id, chain_ids, stores, min_cents, folded_name, document) values
-                    ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', '{901,902}', 2, 129,
+                    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document) values
+                    ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', true, '{901,902}', 2, 129,
                      'mlijeko trajno 2 8 1l', to_tsvector('prices.hr', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
-                    ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', '{901}', 1, 899,
+                    ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', false, '{901}', 1, 899,
                      'vrc za mlijeko stakleni', to_tsvector('prices.hr', 'vrc za mlijeko stakleni vrcevi')),
-                    ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', '{901}', 1, 99,
+                    ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', true, '{901}', 1, 99,
                      'cokoladno mlijeko 0 5l', to_tsvector('prices.hr', 'cokoladno mlijeko 0 5l mlijecni napitci')),
-                    ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', '{901}', 1, 89,
+                    ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', true, '{901}', 1, 89,
                      'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'));
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
@@ -93,6 +93,9 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(keys(result)).containsExactly("3850000000001", "3850000000004", "3850000000003", "3850000000002");
         assertThat(result.path("total").asLong()).isEqualTo(4);
         assertThat(result.path("items").get(0).path("typeId").asString()).isEqualTo("milk");
+        // The jug's type is an unsure guess, so it names no type or aisle, as on the category pages.
+        assertThat(result.path("items").get(3).path("typeId").isNull()).isTrue();
+        assertThat(result.path("items").get(3).path("aisleId").isNull()).isTrue();
         assertThat(result.path("items").get(0).path("chains")).hasSize(2);
         assertThat(result.path("aisles").get(0).path("id").asString()).isEqualTo("dairy");
         assertThat(result.path("aisles").get(0).path("count").asLong()).isEqualTo(3);

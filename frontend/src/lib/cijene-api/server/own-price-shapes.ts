@@ -75,6 +75,7 @@ export function toHostedProduct(
       product.canonicalKey !== product.key && {
         canonical_ean: product.canonicalKey,
       }),
+    aisle_id: product.aisleId,
     chains: product.chains.map((chain) => ({
       chain: chain.chain,
       code: chain.code,

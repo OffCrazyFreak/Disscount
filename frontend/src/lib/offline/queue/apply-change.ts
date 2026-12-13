@@ -74,6 +74,13 @@ export function applyToItems(
   }
 }
 
+/** As the server stores it: an empty order is a reset to the default, kept as null. */
+function storedAisleOrder(order: string[] | undefined) {
+  if (order === undefined) return undefined;
+
+  return order.length > 0 ? [...new Set(order)] : null;
+}
+
 function placeholderList(entry: IQueuedChange): ShoppingListDto | undefined {
   const { change } = entry;
   if (change.kind !== "listPut" || !change.isNew) return undefined;
@@ -84,6 +91,7 @@ function placeholderList(entry: IQueuedChange): ShoppingListDto | undefined {
     ownerId: entry.identity,
     linkAccess: change.data.linkAccess ?? "NONE",
     myAccess: "OWNER",
+    aisleOrder: storedAisleOrder(change.data.aisleOrder) ?? null,
     createdAt: stamp(entry),
     updatedAt: stamp(entry),
     items: [],
@@ -109,6 +117,9 @@ export function applyToList(
       ...(change.data.linkAccess === undefined
         ? {}
         : { linkAccess: change.data.linkAccess }),
+      ...(change.data.aisleOrder === undefined
+        ? {}
+        : { aisleOrder: storedAisleOrder(change.data.aisleOrder) }),
     };
   }
 

@@ -38,6 +38,7 @@ const WEEKLY = {
   ownerId: "user-1",
   linkAccess: null,
   myAccess: "OWNER",
+  aisleOrder: null,
   updatedAt: "2026-11-02T10:00:00",
   createdAt: "2026-11-02T10:00:00",
   items: [],

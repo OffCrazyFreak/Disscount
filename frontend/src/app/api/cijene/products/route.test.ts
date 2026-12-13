@@ -67,6 +67,8 @@ describe("GET /api/cijene/products", () => {
           canonicalKey: BARCODE,
           name: "Bananko",
           brand: "Kraš",
+          aisleId: "sweets-snacks",
+          typeId: null,
           chains: [],
           meta: META,
         }),

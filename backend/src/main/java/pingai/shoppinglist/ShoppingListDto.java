@@ -23,6 +23,9 @@ record ShoppingListDto(
         // The caller's resolved access, echoed back so the frontend never re-derives the rule.
         ListAccess myAccess,
 
+        // Null until a member reorders the aisles; the app then walks its default order.
+        @Schema(nullable = true) List<String> aisleOrder,
+
         LocalDateTime updatedAt,
         LocalDateTime createdAt,
         List<ShoppingListItemDto> items) {

@@ -28,6 +28,7 @@ public class ShoppingListMapper {
                 .title(list.getTitle())
                 .linkAccess(isOwner ? list.resolvedLinkAccess() : null)
                 .myAccess(access)
+                .aisleOrder(list.getAisleOrder())
                 .updatedAt(list.getUpdatedAt())
                 .createdAt(list.getCreatedAt())
                 .items(items)

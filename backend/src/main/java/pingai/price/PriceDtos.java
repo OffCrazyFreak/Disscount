@@ -61,11 +61,18 @@ public final class PriceDtos {
     public record PriceHistoryDto(LocalDate from, LocalDate to, List<ProductHistoryDto> items,
                                   List<ChainCoverageDto> coverage, PriceMetaDto meta) {}
 
-    /** Name and brand come from the chains' own names until the catalogue has its own (plan, step 5). */
+    /**
+     * Name and brand come from the chains' own names until the catalogue has its own (plan, step 5); aisle and type are
+     * where the category pages list it, so lists group it the same way.
+     */
     public record PriceProductDto(String key, String canonicalKey, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
+                                  @Schema(nullable = true) String aisleId, @Schema(nullable = true) String typeId,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}
 
-    /** A product found by a search, under its main key, with each chain's prices as on its product page. */
+    /**
+     * A product found by a search, under its main key, with each chain's prices as on its product page, and the aisle
+     * and type only where its category pages list it.
+     */
     public record SearchHitDto(String key, String name, @Schema(nullable = true) String brand,
                                @Schema(nullable = true) String typeId, @Schema(nullable = true) String aisleId,
                                List<ChainPriceDto> chains) {}

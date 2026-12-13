@@ -71,7 +71,7 @@ class SoftDeletedUserLookupTest {
 
     @Test
     void aSoftDeletedUserCannotCreateOrReadShoppingLists() {
-        assertRefusedAsUnknownUser(() -> shoppingLists.createShoppingList(deletedUserId, new ShoppingListRequest("Popis", null)));
+        assertRefusedAsUnknownUser(() -> shoppingLists.createShoppingList(deletedUserId, new ShoppingListRequest("Popis", null, null)));
         assertRefusedAsUnknownUser(() -> shoppingLists.getUserShoppingLists(deletedUserId));
         assertRefusedAsUnknownUser(() -> shoppingListGuard.requireWriteUser(deletedUserId));
     }

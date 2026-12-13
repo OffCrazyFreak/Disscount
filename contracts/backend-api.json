@@ -944,6 +944,9 @@
     },
     "PriceProductDto" : {
       "properties" : {
+        "aisleId" : {
+          "type" : [ "string", "null" ]
+        },
         "brand" : {
           "type" : [ "string", "null" ]
         },
@@ -963,6 +966,9 @@
           "$ref" : "#/components/schemas/PriceMetaDto"
         },
         "name" : {
+          "type" : [ "string", "null" ]
+        },
+        "typeId" : {
           "type" : [ "string", "null" ]
         }
       },
@@ -1153,6 +1159,12 @@
     },
     "ShoppingListDto" : {
       "properties" : {
+        "aisleOrder" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : [ "array", "null" ]
+        },
         "createdAt" : {
           "format" : "date-time",
           "type" : "string"
@@ -1359,6 +1371,15 @@
     },
     "ShoppingListRequest" : {
       "properties" : {
+        "aisleOrder" : {
+          "items" : {
+            "pattern" : "[a-z0-9-]{1,40}",
+            "type" : "string"
+          },
+          "maxItems" : 64,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
         "linkAccess" : {
           "enum" : [ "NONE", "VIEW", "SHOP", "EDIT" ],
           "type" : [ "string", "null" ]

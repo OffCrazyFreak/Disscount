@@ -24,6 +24,7 @@ function list(id: string): ShoppingListDto {
     ownerId: null,
     linkAccess: null,
     myAccess: "VIEW",
+    aisleOrder: null,
     updatedAt: "2026-11-01T10:00:00",
     createdAt: "2026-11-01T09:00:00",
     items: [],
