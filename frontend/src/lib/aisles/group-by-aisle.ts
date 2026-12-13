@@ -24,7 +24,9 @@ export function groupByAisle<T>(
       continue;
     }
 
-    byAisle.set(aisleId, [...(byAisle.get(aisleId) ?? []), item]);
+    const bucket = byAisle.get(aisleId);
+    if (bucket) bucket.push(item);
+    else byAisle.set(aisleId, [item]);
   }
 
   const groups: IAisleGroup<T>[] = order

@@ -118,8 +118,6 @@ const ownProduct = {
 const offer = {
   productKey: EAN,
   canonicalKey: EAN,
-  aisleId: null,
-  typeId: null,
   chain: "konzum",
   store: {
     code: "K1",

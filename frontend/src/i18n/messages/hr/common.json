@@ -36,6 +36,7 @@
       "action": {
         "listCreated": "Novi popis: {name}",
         "listRenamed": "Preimenovan popis: {name}",
+        "listReordered": "Promijenjen redoslijed odjela: {name}",
         "listDeleted": "Obrisan popis: {name}",
         "itemAdded": "Dodano: {name} ({amount})",
         "itemChecked": "Označeno: {name}",

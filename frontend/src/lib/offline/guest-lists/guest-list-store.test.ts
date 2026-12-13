@@ -79,6 +79,16 @@ describe("guest list store", () => {
     expect(db.has("old")).toBe(false);
   });
 
+  it("keeps a list saved before lists had an aisle order, as the default order", async () => {
+    const { aisleOrder: _absent, ...older } = list("older");
+    db.set("older", { list: older, lastOpenedAt: START, firstSavedAt: START });
+
+    const [kept] = await readGuestLists(START);
+
+    expect(kept.list.id).toBe("older");
+    expect(kept.list.aisleOrder).toBeNull();
+  });
+
   it("forgets a list on request", async () => {
     await rememberGuestList(list("a"), START);
     await forgetGuestList("a");

@@ -36,6 +36,7 @@
       "action": {
         "listCreated": "New list: {name}",
         "listRenamed": "List renamed: {name}",
+        "listReordered": "Aisle order changed: {name}",
         "listDeleted": "List deleted: {name}",
         "itemAdded": "Added: {name} ({amount})",
         "itemChecked": "Ticked: {name}",

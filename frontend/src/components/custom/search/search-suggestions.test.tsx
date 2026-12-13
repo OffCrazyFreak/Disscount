@@ -30,6 +30,7 @@ function renderBar(
         name,
         quantity: null,
         unit: null,
+        aisle_id: null,
         chains: [],
       })),
     },

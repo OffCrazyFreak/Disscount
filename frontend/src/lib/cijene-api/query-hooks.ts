@@ -7,6 +7,7 @@ import {
   GetProductParams,
   SearchProductsParams,
   GetPricesParams,
+  ProductResponse,
 } from "@/lib/cijene-api/schemas";
 import {
   listChains,
@@ -39,12 +40,23 @@ function storesByChainQueryOptions(chainCode: string) {
   });
 }
 
+const PRODUCT_STALE_MS = 6 * 60 * 60 * 1000;
+
+// A product cached before lookups named its aisle refetches at once, or lists would file it under "Ostalo" for hours.
+export function productStaleTime(query: {
+  state: { data?: ProductResponse };
+}): number {
+  const product = query.state.data;
+
+  return product && !("aisle_id" in product) ? 0 : PRODUCT_STALE_MS;
+}
+
 export function productByEanQueryOptions(params: GetProductParams) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.product(params),
     queryFn: () => getProductByEan(params),
     enabled: Boolean(params.ean),
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: productStaleTime,
   });
 }
 

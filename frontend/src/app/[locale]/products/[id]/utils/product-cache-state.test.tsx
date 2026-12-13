@@ -24,6 +24,7 @@ const product: ProductResponse = {
   name: "Coca-Cola 0,5 l",
   quantity: "0.5",
   unit: "l",
+  aisle_id: null,
   chains: [
     {
       chain: "konzum",

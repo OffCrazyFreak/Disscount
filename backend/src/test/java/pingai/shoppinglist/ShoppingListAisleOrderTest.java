@@ -75,8 +75,9 @@ class ShoppingListAisleOrderTest extends FullStackTest {
     }
 
     @Test
-    void refusesAnIdThatIsNoAisleKeyAndTooLongAnOrder() throws Exception {
+    void refusesAnIdThatIsNoAisleKeyANullAndTooLongAnOrder() throws Exception {
         save(owner, "{\"title\":\"Tjedni\",\"aisleOrder\":[\"Smrznuto voće\"]}").andExpect(status().isBadRequest());
+        save(owner, "{\"title\":\"Tjedni\",\"aisleOrder\":[null]}").andExpect(status().isBadRequest());
 
         String tooMany = "\"a\",".repeat(64) + "\"a\"";
         save(owner, "{\"title\":\"Tjedni\",\"aisleOrder\":[" + tooMany + "]}").andExpect(status().isBadRequest());

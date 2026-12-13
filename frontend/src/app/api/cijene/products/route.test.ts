@@ -147,6 +147,7 @@ describe("GET /api/cijene/products", () => {
               name: "Bananko",
               quantity: null,
               unit: null,
+              aisle_id: null,
               chains: [],
             },
           ],

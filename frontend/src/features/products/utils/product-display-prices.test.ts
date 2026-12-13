@@ -10,6 +10,7 @@ const product: ProductResponse = {
   name: null,
   quantity: "2",
   unit: "l",
+  aisle_id: null,
   chains: [chain("konzum", 1, 3)],
 };
 

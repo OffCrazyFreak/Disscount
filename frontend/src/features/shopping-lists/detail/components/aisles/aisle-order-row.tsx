@@ -29,16 +29,16 @@ export default function AisleOrderRow({
   const upRef = useRef<HTMLButtonElement>(null);
   const downRef = useRef<HTMLButtonElement>(null);
 
-  // A button disabled at the end would drop focus to the page, so focus moves to the other one.
+  // Reordering moves this row's node, which drops focus, and at an end the pressed button turns disabled.
   function move(step: -1 | 1) {
     onMove(aisleId, step);
 
     const reachesEnd = step < 0 ? position === 1 : position === total - 2;
-    if (reachesEnd) {
-      requestAnimationFrame(() =>
-        (step < 0 ? downRef : upRef).current?.focus(),
-      );
-    }
+    const pressed = step < 0 ? upRef : downRef;
+    const other = step < 0 ? downRef : upRef;
+    requestAnimationFrame(() =>
+      (reachesEnd ? other : pressed).current?.focus(),
+    );
   }
 
   return (

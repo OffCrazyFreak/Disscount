@@ -1373,7 +1373,7 @@
       "properties" : {
         "aisleOrder" : {
           "items" : {
-            "pattern" : "[a-z0-9-]{1,40}",
+            "pattern" : "^[a-z0-9-]{1,40}$",
             "type" : "string"
           },
           "maxItems" : 64,

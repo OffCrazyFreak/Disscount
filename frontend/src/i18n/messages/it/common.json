@@ -36,6 +36,7 @@
       "action": {
         "listCreated": "Nuova lista: {name}",
         "listRenamed": "Lista rinominata: {name}",
+        "listReordered": "Ordine dei reparti cambiato: {name}",
         "listDeleted": "Lista eliminata: {name}",
         "itemAdded": "Aggiunto: {name} ({amount})",
         "itemChecked": "Spuntato: {name}",

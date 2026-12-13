@@ -2,6 +2,7 @@ package pingai.shoppinglist;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -19,5 +20,6 @@ public record ShoppingListRequest(
         // Null leaves the order as it is and an empty list resets it, so older apps that never send it change nothing.
         @Schema(nullable = true)
         @Size(max = 64, message = "{validation.aisleOrder.tooLong}")
-        List<@Pattern(regexp = "[a-z0-9-]{1,40}", message = "{validation.aisleOrder.invalid}") String> aisleOrder) {
+        List<@NotNull(message = "{validation.aisleOrder.invalid}")
+             @Pattern(regexp = "^[a-z0-9-]{1,40}$", message = "{validation.aisleOrder.invalid}") String> aisleOrder) {
 }

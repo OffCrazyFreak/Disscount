@@ -11,6 +11,7 @@ const SUGAR: ProductResponse = {
   name: "Šećer 1 kg",
   quantity: "1",
   unit: "kg",
+  aisle_id: null,
   chains: [chain("spar", 1.2), chain("konzum", 1.4)],
 };
 

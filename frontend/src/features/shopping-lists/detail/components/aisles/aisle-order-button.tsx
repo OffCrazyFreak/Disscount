@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { onlineManager, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpDown } from "lucide-react";
 import { Reorder } from "motion/react";
 import { useTranslations } from "next-intl";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import AisleOrderRow from "@/features/shopping-lists/detail/components/aisles/aisle-order-row";
 import { useAisleOrderDraft } from "@/features/shopping-lists/detail/components/aisles/use-aisle-order-draft";
 import { shoppingListService } from "@/lib/api";
+import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
 import type { ShoppingListDto } from "@/lib/api/types";
 
 interface IAisleOrderButtonProps {
@@ -21,6 +23,8 @@ export default function AisleOrderButton({
   shoppingList,
 }: IAisleOrderButtonProps) {
   const t = useTranslations("shoppingListDetail.aisleOrder");
+  const tLists = useTranslations("shoppingLists");
+  const queryClient = useQueryClient();
   const changes = shoppingListService.useListChanges();
   const [isOpen, setOpen] = useState(false);
   const draft = useAisleOrderDraft();
@@ -30,19 +34,23 @@ export default function AisleOrderButton({
     setOpen(true);
   }
 
-  function save() {
+  async function save() {
     setOpen(false);
 
-    // PUT carries the whole request, so the title rides along; an empty order stores the default as null.
-    changes
-      .updateList(shoppingList.id, {
+    // The change is sent when the signal is back, so say so now.
+    if (!onlineManager.isOnline()) toast.info(tLists("listModal.offlineToast"));
+
+    try {
+      // PUT carries the whole request, so the title rides along; an empty order stores the default as null.
+      const entry = await changes.updateList(shoppingList.id, {
         title: shoppingList.title,
         aisleOrder: draft.isDefault ? [] : draft.order,
-      })
-      .then(
-        () => toast.success(t("savedToast")),
-        () => toast.error(t("failedToast")),
-      );
+      });
+      await confirmSaved(queryClient, [entry]);
+      toast.success(t("savedToast"));
+    } catch {
+      toast.error(t("failedToast"));
+    }
   }
 
   return (
