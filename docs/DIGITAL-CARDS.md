@@ -2,7 +2,7 @@
 
 A reference for how the digital wallet works: how a card is created, stored, shown at the till, kept offline, and deleted. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 
-_Written against the `feat/digital-cards-rebuild` branch. This is the rebuild; the earlier `digital_card` feature is replaced and not described here._
+_The earlier `digital_card` feature is replaced and not described here._
 
 > **Mental model in one sentence:** a card is a small row of text (name, store, the number or barcode payload, a colour) that the browser can draw as a scannable barcode on a white panel, optionally with up to three photos kept on the server's disk, and every write works offline because the card id is made on the phone and the write is replayed later.
 
@@ -22,7 +22,7 @@ _Written against the `feat/digital-cards-rebuild` branch. This is the rebuild; t
 | No env vars set | the wallet still works; only photos are off (uploads answer 503, the form hides the photo fields)      |
 | Offline         | cards are cached on the device; create, edit, pin, archive and delete queue and replay                 |
 | Frontend tests  | `pnpm test` (Vitest)                                                                                   |
-| Backend tests   | `mvn -B test` (H2, no network)                                                                         |
+| Backend tests   | `mvn -B verify` (needs Docker, [TESTING.md](TESTING.md))                                               |
 
 **Daily workflow:** nothing to configure for cards themselves. Photos need `PHOTO_DIR` in Dokploy; see [§13](#13-config-and-env-vars).
 

@@ -321,5 +321,5 @@ Tests cover the loading boundaries, robots, the sitemap index and each sitemap, 
 - [ ] #530: mobile LCP work, once Search Console has field data to say which pages need it.
 - [ ] #530: review Search Console and Bing coverage, queries and the rich result report 60 to 90 days after the release, then decide which of the other 23 categories to index.
 - [ ] Owner: Search Console Domain property and Bing Webmaster Tools import, then submit `sitemap-index.xml` in both.
-- [ ] #531: an About and methodology page.
+- [ ] #531: a price index and statistics page (parked).
 - [ ] `/statistics` back in the sitemap once its server HTML has content.

@@ -137,18 +137,18 @@ The browser's query cache (`lib/api/query-client-defaults.ts`) reports every 5xx
 
 ## 7. Key files
 
-| Path (under `frontend/src/` unless noted)           | Role                                                                                                                                              |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/backend-proxy/request/backend-path.ts`         | `BACKEND_ROOTS` and the URL builder (the SSRF guard).                                                                                             |
-| `lib/backend-proxy/request/request-body.ts`         | `bodyLimit` per route and `readBodyWithin`, which counts streamed bytes.                                                                          |
-| `app/api/v3/api-docs/`, `app/api/swagger-ui/`       | The open, GET-only API docs routes.                                                                                                               |
-| `lib/backend-proxy/request/request-guards.ts`       | `isCsrfSafe`, `identityPin`, `decideIdentity`. Pure, so the jsdom test harness reuses them.                                                       |
-| `lib/backend-proxy/contract/proxy-contract.ts`      | The two header names and `session_changed`, shared by browser and server.                                                                         |
-| `lib/api/session-changed.ts`                        | Refetches the session on any 401, at most once per 30 seconds unless it is `session_changed`.                                                     |
-| `context/user-context.tsx`                          | `handleUserLogin` moves the pin before the profile load.                                                                                          |
-| `lib/auth/index.ts`                                 | jwt plugin: `disableSettingJwtHeader: true`, token life `BACKEND_TOKEN_TTL_MINUTES`, `disabledPaths: ["/token"]`, signing keys cached in process. |
-| `test/backend/backend-identity.ts`                  | `actingAs(request)` for jsdom tests: decides the account as the proxy would, from the pin and `serverSession`.                                    |
-| `backend/src/main/java/pingai/shared/ClientIp.java` | Trusts the forwarded IP headers the proxy passes verbatim.                                                                                        |
+| Path (under `frontend/src/` unless noted)           | Role                                                                                                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/backend-proxy/request/backend-path.ts`         | `BACKEND_ROOTS` and the URL builder (the SSRF guard).                                                                                                               |
+| `lib/backend-proxy/request/request-body.ts`         | `bodyLimit` per route and `readBodyWithin`, which counts streamed bytes.                                                                                            |
+| `app/api/v3/api-docs/`, `app/api/swagger-ui/`       | The open, GET-only API docs routes.                                                                                                                                 |
+| `lib/backend-proxy/request/request-guards.ts`       | `isCsrfSafe`, `identityPin`, `decideIdentity`. Pure, so the jsdom test harness reuses them.                                                                         |
+| `lib/backend-proxy/contract/proxy-contract.ts`      | The two header names and `session_changed`, shared by browser and server.                                                                                           |
+| `lib/api/session-changed.ts`                        | Refetches the session on any 401, at most once per 30 seconds unless it is `session_changed`.                                                                       |
+| `context/user-context.tsx`                          | `handleUserLogin` moves the pin before the profile load.                                                                                                            |
+| `lib/auth/index.ts`                                 | jwt plugin: `disableSettingJwtHeader: true`, token life `BACKEND_TOKEN_TTL_MINUTES`, `disabledPaths: ["/token", "/sign-up/email"]`, signing keys cached in process. |
+| `test/backend/backend-identity.ts`                  | `actingAs(request)` for jsdom tests: decides the account as the proxy would, from the pin and `serverSession`.                                                      |
+| `backend/src/main/java/pingai/shared/ClientIp.java` | Trusts the forwarded IP headers the proxy passes verbatim.                                                                                                          |
 
 ---
 
@@ -158,7 +158,7 @@ No environment variable of its own. The proxy reads `NEXT_PUBLIC_API_URL` throug
 
 | Setting               | Where                                                   | Value                                                                                                          |
 | --------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Upstream timeout      | `UPSTREAM_TIMEOUT_MS` in `proxy-to-backend.ts`          | 30 seconds, the cap the rewrite had                                                                            |
+| Upstream timeout      | `REQUEST_TIMEOUT_MS` in `proxy-to-backend.ts`           | 30 seconds, the cap the rewrite had                                                                            |
 | Backend token life    | `BACKEND_TOKEN_TTL_MINUTES` in `constants/auth/auth.ts` | 2 minutes                                                                                                      |
 | `set-auth-jwt` header | `disableSettingJwtHeader` in `lib/auth/index.ts`        | off, so session polls no longer hand the browser a token                                                       |
 | Pool size             | `max` in `db/index.ts`                                  | 10 connections, node-postgres's default written out                                                            |
@@ -191,18 +191,18 @@ The decision in #430 is to add a short per-session token memo only if `auth` exc
 
 ## 10. Testing
 
-| Test                                                                                                                                                | What it pins                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/backend-proxy/proxy-to-backend.test.ts`                                                                                                        | Path guard, CSRF per method, every identity row.                                                                                                  |
-| `lib/backend-proxy/proxy-forwarding.test.ts`                                                                                                        | Header allow-lists both ways, client IP headers verbatim, multipart and binary bodies, 204, 304 and HEAD, problem bodies untouched.               |
-| `lib/backend-proxy/request/session-token.test.ts`                                                                                                   | A failed session read throws, no session signs nothing, a session ending before the signing gives no token, a session mints a token for its user. |
-| `lib/backend-proxy/proxy-failures.test.ts`                                                                                                          | 502, 503, 504, abort propagation, no token, cookie or list id in a Sentry event.                                                                  |
-| `lib/backend-proxy/request/backend-path.test.ts`                                                                                                    | URL building, and that no `app/api/*` folder or `cijene` collides with a backend root.                                                            |
-| `lib/backend-proxy/proxy-body-limit.test.ts`                                                                                                        | 413 on a declared length and on a chunked body without one, photo and avatar caps, and the body reaching Spring whole.                            |
-| `lib/backend-proxy/proxy-docs.test.ts`                                                                                                              | The docs route works without the client header, sends no session or token, and refuses other paths.                                               |
-| `lib/backend-proxy/contract/proxy-problem.test.ts`                                                                                                  | Problem titles follow `Accept-Language`, match a regional tag on its language, and fall back to Croatian.                                         |
-| `lib/api/api-base.test.tsx`                                                                                                                         | The client sends both headers and no token, and refetches the session on a 401, once per burst.                                                   |
-| `context/user-context-session-changes.test.tsx`, `lib/offline/writes/offline-replay.test.tsx`, `lib/api/shopping-lists/shared-list-access.test.tsx` | The account switch, sign-out, revoke, deletion, offline replay and shared list behaviour from #437, through `actingAs`.                           |
+| Test                                                                                                  | What it pins                                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/backend-proxy/proxy-to-backend.test.ts`                                                          | Path guard, CSRF per method, every identity row.                                                                                                  |
+| `lib/backend-proxy/proxy-forwarding.test.ts`                                                          | Header allow-lists both ways, client IP headers verbatim, multipart and binary bodies, 204, 304 and HEAD, problem bodies untouched.               |
+| `lib/backend-proxy/request/session-token.test.ts`                                                     | A failed session read throws, no session signs nothing, a session ending before the signing gives no token, a session mints a token for its user. |
+| `lib/backend-proxy/proxy-failures.test.ts`                                                            | 502, 503, 504, abort propagation, no token, cookie or list id in a Sentry event.                                                                  |
+| `lib/backend-proxy/request/backend-path.test.ts`                                                      | URL building, and that no `app/api/*` folder or `cijene` collides with a backend root.                                                            |
+| `lib/backend-proxy/proxy-body-limit.test.ts`                                                          | 413 on a declared length and on a chunked body without one, photo and avatar caps, and the body reaching Spring whole.                            |
+| `lib/backend-proxy/proxy-docs.test.ts`                                                                | The docs route works without the client header, sends no session or token, and refuses other paths.                                               |
+| `lib/backend-proxy/contract/proxy-problem.test.ts`                                                    | Problem titles follow `Accept-Language`, match a regional tag on its language, and fall back to Croatian.                                         |
+| `lib/api/api-base.test.tsx`                                                                           | The client sends both headers and no token, and refetches the session on a 401, once per burst.                                                   |
+| `context/user-context-session-changes.test.tsx`, `lib/api/shopping-lists/shared-list-access.test.tsx` | The account switch, sign-out, revoke, deletion and shared list behaviour from #437, through `actingAs`.                                           |
 
 In jsdom tests, an MSW handler calls `actingAs(request)` to learn which account Spring would act as. It runs the real `isCsrfSafe` and `decideIdentity` against `serverSession.userId` (the account the test's session cookie names) and throws the proxy's refusal as the response, so a refused call never reaches the handler body. `test/setup-dom.ts` resets `serverSession` and the cache identity after each test.
 

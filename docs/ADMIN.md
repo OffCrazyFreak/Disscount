@@ -4,7 +4,7 @@ A reference for the admin dashboard (`/dashboard`) and the `/api/admin/**` endpo
 
 > **Mental model in one sentence:** `/dashboard` is a client page whose guard is only a convenience; the real boundary is the `/api/admin/**` rule in Spring's `SecurityConfig`, and a test walks every admin route to prove it.
 
-How admin is granted, why there is no `@PreAuthorize`, and the guard against demoting yourself or the last admin are documented once in [AUTH.md section 7.1](AUTH.md#71-admin-access). The photo review queue has its own doc, [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md). This doc covers the dashboard as a whole and links there.
+How admin is granted, how the URL rule and the `adminGuard` bean work together, and the guard against demoting yourself or the last admin are documented once in [AUTH.md section 7.1](AUTH.md#71-admin-access). The photo review queue has its own doc, [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md). This doc covers the dashboard as a whole and links there.
 
 ---
 
@@ -54,7 +54,7 @@ sequenceDiagram
 ```
 
 - **The guard is cosmetic.** `DashboardGuard` redirects in the browser, after the page's JavaScript has loaded. Anyone can read the dashboard's code; the data is what is protected.
-- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so no handler or service checks for itself and a new route under that path is gated from its first line. The refusal is a 403 `application/problem+json` body (`urn:pingai:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
+- **The admin rule is one URL rule in the security chain.** `SecurityConfig` sends everything under `/api/admin/**` through `AdminAuthorizationManager`, before any controller runs, so a new route under that path is gated from its first line. The admin services check a second time with `@PreAuthorize("@adminGuard.isAdmin(...)")`, and a new admin service method needs it too ([BACKEND.md section 5.1](BACKEND.md#51-admin-routes-a-url-rule-and-a-guard-bean)). The refusal is a 403 `application/problem+json` body (`urn:pingai:forbidden`, translated title and detail), the same shape as every other error; the dashboard branches on the status only and shows its own message.
 - **The role is read from the database on every call.** The JWT carries no role, so a promotion or demotion applies on the next request.
 
 The proxy that turns the session into a backend token is in [BACKEND-PROXY.md](BACKEND-PROXY.md).
@@ -98,7 +98,7 @@ Every message from the public contact form (`POST /api/contact`, the `?modal=con
 
 ## 6. Photos tab
 
-The product photo review queue: candidates from Open Food Facts and user uploads, with filters for to-do, pending and reported, and an editor to set the main photo, verify, hide, crop and rotate. It is documented in full in [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md), including its eight endpoints under `/api/admin/product-images`.
+The product photo review queue: candidates from Open Food Facts and user uploads, with filters for to-do, pending and reported, and an editor to set the main photo, verify, hide, crop and rotate. It is documented in full in [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md), including its ten endpoints under `/api/admin/product-images`.
 
 ---
 

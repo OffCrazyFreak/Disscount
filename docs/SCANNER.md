@@ -171,7 +171,7 @@ Turbopack's import-as-URL was not an option: it resolves only packages the app d
 
 ## 11. Tests
 
-The camera, the photo path and the dialog are browser-only and have no automated test; [TESTING.md](TESTING.md) explains what is left to a real browser.
+`camera-scanner-focus.test.tsx` covers where focus goes when the dialog closes, and `scan-consensus.test.ts` the agreement between frames. The camera itself and the photo path are browser-only and have no automated test; [TESTING.md](TESTING.md) explains what is left to a real browser.
 
 ---
 

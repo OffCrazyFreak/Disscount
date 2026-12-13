@@ -10,17 +10,17 @@ The layout and its rules come from #429 (Spring backend restructure), built in s
 
 ## 1. Quick reference
 
-| Thing        | Value                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Source       | `backend/src/main/java/pingai/`                                                                                                                              |
-| Framework    | Spring Boot 4.2 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                    |
-| Database     | PostgreSQL 17 in every environment, H2 in most tests                                                                                                         |
-| Schema       | The `app` schema; Flyway SQL files in `src/main/resources/db/migration`, run by the one-shot `flyway` job as the migrator; Hibernate only validates          |
-| Checks       | `mvn -B verify` in `backend/` (needs Docker for the PostgreSQL tests)                                                                                        |
-| Who calls it | Only the Next.js proxy, which turns the session cookie into a per-request token ([BACKEND-PROXY.md](BACKEND-PROXY.md))                                       |
-| Auth         | better-auth in Next.js signs the tokens, Spring only verifies them ([AUTH.md section 7](AUTH.md#7-the-spring-side-resource-server-and-profile-provisioning)) |
-| Settings     | `@ConfigurationProperties` records, one per concern ([section 9.1](#91-settings))                                                                            |
-| API docs     | Public and read-only: Swagger UI at `/api/swagger-ui/index.html` and the description at `/api/v3/api-docs`, on every environment and through the proxy       |
+| Thing        | Value                                                                                                                                                                                     |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source       | `backend/src/main/java/pingai/`                                                                                                                                                           |
+| Framework    | Spring Boot 4.2 on Java 21, Hibernate 7.4, Spring Security 7 as an OAuth2 resource server                                                                                                 |
+| Database     | PostgreSQL 17 in every environment, H2 in most tests                                                                                                                                      |
+| Schema       | The `app` schema; Flyway SQL files in `src/main/resources/db/migration`, run by the one-shot `flyway` job as the migrator; Hibernate only validates                                       |
+| Checks       | `mvn -B verify` in `backend/` (needs Docker for the PostgreSQL tests)                                                                                                                     |
+| Who calls it | Only the Next.js server: its proxy turns the session cookie into a per-request token ([BACKEND-PROXY.md](BACKEND-PROXY.md)), and its own code reads the public `/v1/*` prices without one |
+| Auth         | better-auth in Next.js signs the tokens, Spring only verifies them ([AUTH.md section 7](AUTH.md#7-the-spring-side-resource-server-and-profile-provisioning))                              |
+| Settings     | `@ConfigurationProperties` records, one per concern ([section 9.1](#91-settings))                                                                                                         |
+| API docs     | Public and read-only: Swagger UI at `/api/swagger-ui/index.html` and the description at `/api/v3/api-docs`, on every environment and through the proxy                                    |
 
 ---
 
@@ -125,7 +125,7 @@ The order is explicit because the bulk deletes clear the persistence context, an
 
 Authentication (which token, which purpose, profile provisioning) is in [AUTH.md section 7](AUTH.md#7-the-spring-side-resource-server-and-profile-provisioning). This section covers the two authorization layers.
 
-CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js proxy, which runs the CSRF checks itself (the `X-Pingai-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
+CSRF protection is off in both filter chains because the browser never reaches Spring. The backend sits on a private Docker network, and its only caller is the Next.js server. Browser requests reach it only through the proxy there, which runs the CSRF checks itself (the `X-Pingai-Client` header, `Sec-Fetch-Site` and `Origin`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)). Spring Security's CSRF guide recommends protection for any request a browser can send, so this holds only while the proxy stays the single entrance.
 
 The API docs are open on every environment so anyone can read the API. Their paths are `permitAll` for GET only, and every route they describe keeps its own rule, so reading the docs unlocks nothing. springdoc leaves the actuator out of the description, and the spec names `/` as its server, so it never shows the internal backend host. `PublicApiDocsTest` boots main's own settings and pins both.
 
@@ -143,11 +143,11 @@ The API docs are open on every environment so anyone can read the API. Their pat
 public DigitalCardDto setPinned(UUID userId, UUID id, boolean pinned) { ... }
 ```
 
-| Guard               | Methods                                                                          | Checks                                                                                                                                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DigitalCardGuard`  | 9 in `DigitalCardService` and `DigitalCardPhotoService`                          | `ownsCard`: a live card of this user. `ownsCardIncludingDeleted` (delete): deleted ones included, so a repeat delete stays 204. `mayWriteCard` (the create-or-replace PUT): no live card of someone else under this id                        |
-| `WatchlistGuard`    | 2 in `WatchlistItemService`                                                      | `ownsItem`: an item of this user, deleted ones included, so a repeat delete stays 204. `mayWriteItem` (the create-or-update PUT): no live item of someone else under this id                                                                  |
-| `ShoppingListGuard` | 9 in `ShoppingListService`, `ShoppingListItemService`, `ShoppingListCopyService` | `canView`, `canWrite`, `canCheckItems`, `canEditItems`, from the caller's access level; `canPut` lets a signed-in caller create an unknown id, `canDelete` passes the owner's own deleted list ([SHARING.md section 4](SHARING.md#4-backend)) |
+| Guard               | Methods                                                                           | Checks                                                                                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DigitalCardGuard`  | 9 in `DigitalCardService` and `DigitalCardPhotoService`                           | `ownsCard`: a live card of this user. `ownsCardIncludingDeleted` (delete): deleted ones included, so a repeat delete stays 204. `mayWriteCard` (the create-or-replace PUT): no live card of someone else under this id                        |
+| `WatchlistGuard`    | 2 in `WatchlistItemService`                                                       | `ownsItem`: an item of this user, deleted ones included, so a repeat delete stays 204. `mayWriteItem` (the create-or-update PUT): no live item of someone else under this id                                                                  |
+| `ShoppingListGuard` | 10 in `ShoppingListService`, `ShoppingListItemService`, `ShoppingListCopyService` | `canView`, `canWrite`, `canCheckItems`, `canEditItems`, from the caller's access level; `canPut` lets a signed-in caller create an unknown id, `canDelete` passes the owner's own deleted list ([SHARING.md section 4](SHARING.md#4-backend)) |
 
 The other features have no by-id methods a user owns: preferences are replaced as a whole list, the profile is always "me", and contact messages and photo moderation sit behind the admin URL rule and `adminGuard` ([5.1](#51-admin-routes-a-url-rule-and-a-guard-bean)).
 
@@ -260,15 +260,16 @@ PostgreSQL is used where H2 behaves differently: read-only transactions, native 
 
 The app's own keys are read through `@ConfigurationProperties` records, never `@Value`:
 
-| Record                                               | Keys                                                                                                 | Read by                                              |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `shared/photo/PhotoProperties`                       | `photos.private-dir`, `photos.public-dir`, `photos.public-url` (blank by default)                    | `PhotoStoreConfig`                                   |
-| `security/BetterAuthProperties`                      | `better.auth.issuer` (required)                                                                      | `SecurityConfig`                                     |
-| `security/JwkSetProperties`                          | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (required)                                   | `SecurityConfig`                                     |
-| `user/erasure/ErasureReplayProperties`               | `erasure-replay.markers`, `erasure-replay.key-file` (required), `erasure-replay.allow-empty` (false) | `ErasureReplayRunner`, `erasure-replay` profile only |
-| `productimage/jobs/ProductImageJobProperties`        | `product-images.jobs.enabled` (true)                                                                 | `ProductImageJobs`                                   |
-| `productimage/catalog/CatalogProperties`             | `product-images.catalog.list-url`                                                                    | `CatalogImportService`                               |
-| `productimage/openfoodfacts/OpenFoodFactsProperties` | `product-images.off.api-base`, `product-images.off.export-url`                                       | `OpenFoodFactsClient`                                |
+| Record                                               | Keys                                                                                                                                 | Read by                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `shared/photo/PhotoProperties`                       | `photos.private-dir`, `photos.public-dir`, `photos.public-url` (blank by default)                                                    | `PhotoStoreConfig`                                   |
+| `security/BetterAuthProperties`                      | `better.auth.issuer` (required)                                                                                                      | `SecurityConfig`                                     |
+| `security/JwkSetProperties`                          | `spring.security.oauth2.resourceserver.jwt.jwk-set-uri` (required)                                                                   | `SecurityConfig`                                     |
+| `user/erasure/ErasureReplayProperties`               | `erasure-replay.markers`, `erasure-replay.key-file` (required), `erasure-replay.allow-empty` (false)                                 | `ErasureReplayRunner`, `erasure-replay` profile only |
+| `productimage/jobs/ProductImageJobProperties`        | `product-images.jobs.enabled` (true)                                                                                                 | `ProductImageJobs`                                   |
+| `productimage/catalog/CatalogProperties`             | `product-images.catalog.list-url`                                                                                                    | `CatalogImportService`                               |
+| `productimage/catalog/IndexNowProperties`            | `indexnow.key`, `indexnow.host` (blank switches the pings off), `indexnow.endpoint`, `indexnow.retry-after`, `indexnow.max-run-time` | `IndexNowClient`                                     |
+| `productimage/openfoodfacts/OpenFoodFactsProperties` | `product-images.off.api-base`, `product-images.off.export-url`                                                                       | `OpenFoodFactsClient`                                |
 
 The class that reads a record registers it with `@EnableConfigurationProperties`, so a slice test that imports that class gets its settings, and the erasure record is bound only under its profile. The one `@Value` left is `GIT_SHA` in `SentryReleaseConfig`: it is a build variable, and tests set it under that exact name.
 

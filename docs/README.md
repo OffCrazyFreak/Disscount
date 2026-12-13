@@ -4,6 +4,7 @@ Reference documentation for PingAI. Each file is a standalone deep-dive into one
 
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - infrastructure, env vars, DNS/SSL, backups, monitoring.
 - [BACKEND.md](BACKEND.md) - the Spring backend: feature packages and their dependency rules, transactions, the admin URL rule and the ownership guards, soft delete, problem responses, backend tests.
+- [BACKUPS.md](BACKUPS.md) - production backups: the sidecar, its schedule and buckets, the dump before each deploy, erasure markers, restoring.
 - [AUTH.md](AUTH.md) - auth architecture (better-auth IdP + Spring resource server, URL-modal flow, mandatory onboarding).
 - [PWA.md](PWA.md) - PWA setup, service worker, offline behaviour, install flow.
 - [SHOPPING-LISTS.md](SHOPPING-LISTS.md) - shopping lists: data model, merging duplicates, ticking with captured prices, optimistic writes and the offline queue, grouping by store and the map link, the stores tab, the price history chart.

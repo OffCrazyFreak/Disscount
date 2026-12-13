@@ -35,20 +35,20 @@ flowchart TD
 
 ## Sections, in order
 
-`page.tsx` renders these sections top to bottom inside a `space-y-14 sm:space-y-20 pb-16` wrapper. Each has its own file under `app/[locale]/(root)/components/sections/`.
+`page.tsx` renders these sections top to bottom inside a `space-y-14 pb-10` wrapper, with `SavedLocaleRedirect` before them and the `ScrollCue` button after. Each has its own file under `app/[locale]/(root)/components/sections/`.
 
-| #   | Section       | File                        | Purpose                                                                                       | Client islands inside                                       |
-| --- | ------------- | --------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 1   | Hero          | `hero-section.tsx`          | Logo, wordmark, rotating tagline, search + scan card                                          | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
-| 2   | Stats band    | `stats-band.tsx`            | Green band with real numbers (25+ lanaca, 100% besplatno)                                     | `ScrollReveal`                                              |
-| 3   | How it works  | `how-it-works-section.tsx`  | Three steps with animated doodles                                                             | `ScrollReveal`, doodles                                     |
-| 4   | Features      | `features-section.tsx`      | Grid of feature cards, live and USKORO                                                        | `ScrollReveal`, `FeatureCardAction`                         |
-| 5   | Price history | `price-history-section.tsx` | "Is the discount real?" with a chart doodle                                                   | `ScrollReveal`, `PriceLineDoodle`                           |
-| 6   | Stores        | `stores-section.tsx`        | Marquee of every chain in `storeNamesMap` (loop time grows with the count), link to discounts | `StoresMarquee`                                             |
-| 7   | PWA           | `pwa-section.tsx`           | Install + offline perks, phone + desktop screenshots                                          | `ScrollReveal`                                              |
-| 8   | Pricing       | `pricing-section.tsx`       | Two receipt cards (free + premium USKORO)                                                     | `ScrollReveal`                                              |
-| 9   | FAQ           | `faq-section.tsx`           | Native `<details>` accordion, `FAQPage` schema source                                         | `ScrollReveal`                                              |
-| 10  | Final CTA     | `final-cta-section.tsx`     | Green block, two CTA buttons                                                                  | `ScrollReveal`                                              |
+| #   | Section       | File                                 | Purpose                                                                                       | Client islands inside                                       |
+| --- | ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | Hero          | `hero/hero-section.tsx`              | Logo, wordmark, rotating tagline, search + scan card                                          | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
+| 2   | Stats band    | `stats-band.tsx`                     | Green band with real numbers (25+ lanaca, 100% besplatno)                                     | `ScrollReveal`                                              |
+| 3   | How it works  | `how-it-works-section.tsx`           | Three steps with animated doodles                                                             | `ScrollReveal`, doodles                                     |
+| 4   | Features      | `feature-cards/features-section.tsx` | Grid of feature cards, live and USKORO                                                        | `ScrollReveal`, `FeatureCardAction`                         |
+| 5   | Price history | `price-history-section.tsx`          | "Is the discount real?" with a chart doodle                                                   | `ScrollReveal`, `PriceLineDoodle`                           |
+| 6   | Stores        | `stores/stores-section.tsx`          | Marquee of every chain in `storeNamesMap` (loop time grows with the count), link to discounts | `StoresMarquee`                                             |
+| 7   | PWA           | `pwa-section.tsx`                    | Install + offline perks, phone + desktop screenshots                                          | `ScrollReveal`                                              |
+| 8   | Pricing       | `pricing/pricing-section.tsx`        | Two receipt cards (free + premium USKORO)                                                     | `ScrollReveal`                                              |
+| 9   | FAQ           | `faq-section.tsx`                    | Native `<details>` accordion, `FAQPage` schema source                                         | `ScrollReveal`                                              |
+| 10  | Final CTA     | `final-cta-section.tsx`              | Green block, two CTA buttons                                                                  | `ScrollReveal`                                              |
 
 `SectionHeading` (`section-heading.tsx`) is the shared title + subtitle block used by the How it works, Features, Stores, Pricing, and FAQ sections. It also carries the white `TextGlow` behind the heading, so adding the glow in one place covers every heading. The Stats band and the Final CTA style their own headings instead, and the Stats band's `<h2>` is `sr-only` (visually the numbers are the heading), which keeps the one-`<h2>`-per-section rule intact for crawlers.
 
@@ -90,7 +90,7 @@ Store logos in the marquee are `<Link>`s to `/products?chain=<chain>`, matching 
 
 ## The cursor-aware hero cart
 
-The hero `CartLogo` behaves like a small pet on desktop: it watches the cursor, and once you scroll it jumps out of the hero and chases it. `HeroCart` (`sections/hero/hero-cart.tsx`) is the client island that replaced the bare `CartLogo` in `hero-section.tsx`; because client components still SSR their HTML, the SVG stays in the initial payload and the section itself remains a Server Component.
+The hero `CartLogo` behaves like a small pet on desktop: it watches the cursor, and once you scroll it jumps out of the hero and chases it. `HeroCart` (`sections/hero/hero-cart.tsx`) is the client island that replaced the bare `CartLogo` in `hero/hero-section.tsx`; because client components still SSR their HTML, the SVG stays in the initial payload and the section itself remains a Server Component.
 
 Everything is gated by `interactive = useFinePointer() && !useReducedMotionSafe()`. `useFinePointer` (shared, `hooks/viewport/use-fine-pointer.ts`) is a `useSyncExternalStore` matchMedia hook on `(hover: hover) and (pointer: fine)` with a `false` server snapshot, so touch devices, reduced-motion users, the server render, and the first client render all get the plain static cart with no hydration mismatch.
 
@@ -131,13 +131,13 @@ Three doodles (`barcode-doodle`, `price-line-doodle`, `scale-doodle`) are hand-d
 
 The `data/` files hold ids and message keys; the copy itself lives in the `landing` namespace of the message catalogs (see [I18N.md](I18N.md)).
 
-| File               | Exports                                                                   | Used by                                         |
-| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------- |
-| `data/landing.ts`  | `tagLines`, `howItWorksSteps`, `statItems`, `freePlanRows`, `proPlanRows` | Hero tagline, How it works, Stats band, Pricing |
-| `data/features.ts` | `featureItems` (title, description, icon, `comingSoon`, `href`, `action`) | Features grid                                   |
-| `data/faq.ts`      | `faqItems` (question, answer)                                             | FAQ section and the `FAQPage` JSON-LD           |
+| File               | Exports                                                                         | Used by                                         |
+| ------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `data/landing.ts`  | `tagLineIds`, `howItWorksStepIds`, `statIds`, `freePlanRowIds`, `proPlanRowIds` | Hero tagline, How it works, Stats band, Pricing |
+| `data/features.ts` | `featureItems` (id, icon, `comingSoon`, `href`, `action`)                       | Features grid                                   |
+| `data/faq.ts`      | `faqIds`                                                                        | FAQ section and the `FAQPage` JSON-LD           |
 
-Because `faqItems` feeds both the visible accordion and the structured data, the two can never drift apart.
+Because `faqIds` feeds both the visible accordion and the structured data, the two can never drift apart.
 
 ## SEO
 
@@ -153,7 +153,7 @@ The landing is the app's most SEO-sensitive surface, so several layers work toge
 | Noindex headers          | `next.config.ts` `headers()`                                         | `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer` on `/shopping-lists/*`, which is where a shared list lives; `noindex, nofollow` on everything when `NEXT_PUBLIC_APP_URL` is not `https://pingai.eu` |
 | Social images            | `app/[locale]/opengraph-image.tsx`, `app/[locale]/twitter-image.tsx` | Generated with `next/og` (see the OG-image work)                                                                                                                                                                         |
 
-The JSON-LD `@graph` contains a `WebSite` node with a `SearchAction` (`/products?q={search_term_string}`), an `Organization` node (logo, `sameAs` socials), a `SoftwareApplication` node (category `ShoppingApplication`, a free `Offer`, screenshots), and a `FAQPage` node built from `faqItems`. Heading semantics matter: the hero `<h1>` carries the keyword copy ("Pronađi najbolje cijene u Hrvatskoj"), the wordmark is a styled `<p>`, and each section contributes exactly one `<h2>`.
+The JSON-LD `@graph` contains a `WebSite` node with a `SearchAction` (`/products?q={search_term_string}`), an `Organization` node (logo, `sameAs` socials), a `SoftwareApplication` node (category `ShoppingApplication`, a free `Offer`, screenshots), and a `FAQPage` node built from `faqIds`. Heading semantics matter: the hero `<h1>` carries the keyword copy ("Pronađi najbolje cijene u Hrvatskoj"), the wordmark is a styled `<p>`, and each section contributes exactly one `<h2>`.
 
 Temper FAQ expectations: since 2023 Google shows FAQ rich results almost exclusively for government and health sites. Keep the `FAQPage` schema anyway (it costs nothing, and other engines and LLMs consume it), just do not expect visible rich snippets from it.
 
@@ -194,7 +194,7 @@ Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`,
 | Thing                              | Automatic                                                        | Manual                                                                                                                                                                                                                                    |
 | ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Metadata, JSON-LD, sitemap, robots | Regenerate from code on every build                              | Editing the copy/routes they list                                                                                                                                                                                                         |
-| FAQ structured data                | Built from `faqItems`                                            | Editing the questions/answers                                                                                                                                                                                                             |
+| FAQ structured data                | Built from `faqIds`                                              | Editing the questions/answers                                                                                                                                                                                                             |
 | Store logos grid                   | Derived from `storeNamesMap` keys + `/public/store-chains/*.png` | Adding a new chain: add the PNG and its name to `contracts/chain-names.json`, then run `node scripts/sync-chain-names.mjs` from the repository root, and `node scripts/optimize-store-logos.mjs` and `pnpm logos:colors` from `frontend/` |
 | Feature grid                       | Rendered from `featureItems`                                     | Adding/reordering/retiring a feature                                                                                                                                                                                                      |
 | Coming-soon card links             | Render as non-clickable divs                                     | Uncomment the `href` in `features.ts` when the page ships                                                                                                                                                                                 |
@@ -202,15 +202,15 @@ Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`,
 
 ## Key files
 
-| Path                                                                                    | Role                                                      |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `app/[locale]/(root)/components/sections/feature-cards/feature-card.tsx`                | Server card; chooses `<Link>` / action / div              |
-| `app/[locale]/(root)/components/sections/feature-cards/feature-card-action.tsx`         | Client action island (scanner / notifications)            |
-| `app/[locale]/(root)/components/sections/hero/hero-cart.tsx`                            | Client island: cursor-aware hero cart + mounts the chaser |
-| `app/[locale]/(root)/utils/cursor.ts`, `hooks/viewport/use-fine-pointer.ts`             | Mirror-safe tilt math; desktop-pointer matchMedia hook    |
-| `components/custom/common/{edge-fade,scroll-fade,window-scroll-fade,text-glow}.tsx`     | Shared fade/glow primitives                               |
-| `components/custom/animation/{scroll-reveal,stagger-children}.tsx`                      | Scroll-in reveal and mount stagger wrappers               |
-| `context/{notifications-context,notifications-types,use-watchlist-notifications}.ts(x)` | Lifted notifications open state                           |
+| Path                                                                                                      | Role                                                      |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `app/[locale]/(root)/components/sections/feature-cards/feature-card.tsx`                                  | Server card; chooses `<Link>` / action / div              |
+| `app/[locale]/(root)/components/sections/feature-cards/feature-card-action.tsx`                           | Client action island (scanner / notifications)            |
+| `app/[locale]/(root)/components/sections/hero/hero-cart.tsx`                                              | Client island: cursor-aware hero cart + mounts the chaser |
+| `app/[locale]/(root)/utils/cursor.ts`, `hooks/viewport/use-fine-pointer.ts`                               | Mirror-safe tilt math; desktop-pointer matchMedia hook    |
+| `components/custom/common/{scroll-fade/{edge-fade,scroll-fade,window-scroll-fade},display/text-glow}.tsx` | Shared fade/glow primitives                               |
+| `components/custom/animation/{scroll-reveal,stagger-children}.tsx`                                        | Scroll-in reveal and mount stagger wrappers               |
+| `context/notifications/{notifications-context,notifications-types,use-watchlist-notifications}.ts(x)`     | Lifted notifications open state                           |
 
 ## Config, env, and feature flags
 
@@ -255,5 +255,5 @@ The exact chain count is never hardcoded. The number of covered retail chains gr
 
 ## Future improvements and TODOs
 
-- Wire the remaining coming-soon feature cards (Analiza potrošnje, Kartice vjernosti, Karta trgovina) once their pages ship, by uncommenting the `href` in `features.ts` and dropping `comingSoon`.
+- Wire the last coming-soon feature card (Analiza potrošnje) once its page ships, by uncommenting the `href` in `features.ts` and dropping `comingSoon`.
 - If the filled-vs-outline button box-model fix is wanted app-wide, bake a transparent border into the filled button variants in `components/ui/button.tsx` instead of per-usage.

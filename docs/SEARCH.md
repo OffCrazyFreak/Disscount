@@ -2,20 +2,20 @@
 
 How every "type something and see it filter" surface in the app works, why they all now go through one matcher, and what is deliberately not built yet.
 
-This is mostly a frontend document. The backend's product search (built, not yet used by the app) and its store-name lookup are in [§9](#9-product-search-on-the-backend) and [§10](#10-other-backend-search). Where product results come from (the upstream API, the exact then fuzzy proxy search) is in [PRODUCTS.md](PRODUCTS.md#4-product-search-and-the-product-list).
+This is mostly a frontend document. The backend's product search, which the search page uses, and its store-name lookup are in [§9](#9-product-search-on-the-backend) and [§10](#10-other-backend-search). Where product results come from (our backend, with the upstream API as a fallback) is in [PRODUCTS.md](PRODUCTS.md#4-product-search-and-the-product-list).
 
 ## 1. Quick reference
 
-| Question                         | Answer                                                     |
-| -------------------------------- | ---------------------------------------------------------- |
-| Is search diacritic-insensitive? | Yes. `baska` finds `Baška`, `dakovo` finds `Đakovo`.       |
-| Is it case-insensitive?          | Yes, folding lowercases as a side effect.                  |
-| Does it do abbreviations?        | Yes. `vgorica` finds `Velika Gorica`.                      |
-| Does it rank, or only filter?    | Ranks. Higher score first, everywhere.                     |
-| Is there a search library?       | No. Deliberately, see [§11](#11-gotchas--lessons-learned). |
-| Where is the matcher?            | `frontend/src/utils/search/`                               |
-| How big are the lists?           | Tens to hundreds. Largest is ~1000 Croatian city names.    |
-| Server-side search?              | Only products, and only via the external price API.        |
+| Question                         | Answer                                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Is search diacritic-insensitive? | Yes. `baska` finds `Baška`, `dakovo` finds `Đakovo`.                                                 |
+| Is it case-insensitive?          | Yes, folding lowercases as a side effect.                                                            |
+| Does it do abbreviations?        | Yes. `vgorica` finds `Velika Gorica`.                                                                |
+| Does it rank, or only filter?    | Ranks. Higher score first, everywhere.                                                               |
+| Is there a search library?       | No. Deliberately, see [§11](#11-gotchas--lessons-learned).                                           |
+| Where is the matcher?            | `frontend/src/utils/search/`                                                                         |
+| How big are the lists?           | Tens to hundreds. Largest is ~1000 Croatian city names.                                              |
+| Server-side search?              | Products ([§9](#9-product-search-on-the-backend)) and store names ([§10](#10-other-backend-search)). |
 
 ## 2. The problem this replaced
 
