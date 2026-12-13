@@ -37,6 +37,13 @@ beforeAll(async () => {
 
   try {
     await syncTaxonomy(client);
+    // The worker's test database has only the price migrations; these are the app columns the export may read.
+    await client.query(`
+      CREATE SCHEMA app;
+      CREATE TABLE app.shopping_list (id uuid PRIMARY KEY, deleted_at timestamp);
+      CREATE TABLE app.shopping_list_item (id uuid PRIMARY KEY, shopping_list_id uuid, ean text, deleted_at timestamp);
+      CREATE TABLE app.watchlist_item (id uuid PRIMARY KEY, product_api_id text, deleted_at timestamp);
+    `);
   } finally {
     client.release();
   }
@@ -49,7 +56,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await pool.query(
-    "TRUNCATE catalogue.product_label, prices.chain_product, prices.product, prices.chain CASCADE",
+    "TRUNCATE catalogue.product_label, prices.chain_product, prices.product, prices.chain, app.shopping_list, app.shopping_list_item, app.watchlist_item CASCADE",
   );
   await pool.query(`
     INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (1, 'konzum', '2026-01-01'), (2, 'spar', '2026-01-01');
@@ -248,15 +255,32 @@ describe("checking the nightly guesses", { timeout: 120_000 }, () => {
     expect(result).toEqual({ pair: 1, unconfirmed: 0, left: 1 });
   });
 
-  it("exports only unchecked guesses, products in more chains first", async () => {
+  it("exports only unchecked guesses, products on more lists and watchlists first, then in more chains", async () => {
     const client = await pool.connect();
 
     try {
+      expect(
+        (await unsureProducts(client, null)).map((row) => row.key),
+      ).toEqual([MILK, CHOCOLATE]);
+
+      await client.query(`
+        INSERT INTO app.shopping_list VALUES ('00000000-0000-0000-0000-000000000001', null),
+          ('00000000-0000-0000-0000-000000000002', now());
+        INSERT INTO app.shopping_list_item VALUES
+          ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', '${CHOCOLATE}', null),
+          ('00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000002', '${MILK}', null),
+          ('00000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000001', '${MILK}', now());
+        INSERT INTO app.watchlist_item VALUES ('00000000-0000-0000-0000-000000000021', '${CHOCOLATE}', null);
+      `);
+
       const rows = await unsureProducts(client, null);
 
-      expect(rows.map((row) => row.key)).toEqual([MILK, CHOCOLATE]);
-      expect(unsureTsv(rows).split("\n")[1]).toMatch(
-        /^3850000000001\t[a-z-]+\t0\.\d+\t2\tDukat svježe mlijeko 2,8% m\.m\. 1 l \| MLIJEKO SVJEŽE DUKAT 1L\tDukat\t\tkonzum,spar$/,
+      expect(rows.map((row) => [row.key, row.lists, row.watchlists])).toEqual([
+        [CHOCOLATE, 1, 1],
+        [MILK, 0, 0],
+      ]);
+      expect(unsureTsv(rows).split("\n")[2]).toMatch(
+        /^3850000000001\t[a-z-]+\t0\.\d+\t0\t0\t2\tDukat svježe mlijeko 2,8% m\.m\. 1 l \| MLIJEKO SVJEŽE DUKAT 1L\tDukat\t\tkonzum,spar$/,
       );
       expect(await unsureProducts(client, 1)).toHaveLength(1);
     } finally {

@@ -242,6 +242,13 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT, 
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT USAGE, SELECT ON SEQUENCES TO :"worker";
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT ON TABLES TO :"backend";
 
+-- The worker counts how many lists and watchlists hold a product to order the unsure-type export (owner, 2026-12-13):
+-- product and deletion columns only, never a user, a list's name or who shares it.
+GRANT USAGE ON SCHEMA app TO :"worker";
+GRANT SELECT (shopping_list_id, ean, deleted_at) ON app.shopping_list_item TO :"worker";
+GRANT SELECT (id, deleted_at) ON app.shopping_list TO :"worker";
+GRANT SELECT (product_api_id, deleted_at) ON app.watchlist_item TO :"worker";
+
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
 GRANT USAGE ON SCHEMA web TO :"backend";
 
