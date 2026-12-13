@@ -40,6 +40,7 @@ export default function ShoppingListDetailClient({
     averagePrices,
     storePrices,
     priceStates,
+    itemAisles,
     retryFailedPrices,
     isRetryingPrices,
     isPricesLoading,
@@ -124,6 +125,7 @@ export default function ShoppingListDetailClient({
         averagePrices={averagePrices}
         storePrices={storePrices}
         priceStates={priceStates}
+        itemAisles={itemAisles}
         isRetryingPrices={isRetryingPrices}
         onRetryPrices={retryFailedPrices}
       />

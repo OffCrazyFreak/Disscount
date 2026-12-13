@@ -125,11 +125,17 @@
   },
   "emptyValue": "-",
   "groups": {
-    "toggle": "Po trgovinah",
+    "viewTrigger": "Prikaz: {view}",
+    "views": {
+      "name": "Abecedno",
+      "store": "Po trgovinah",
+      "aisle": "Po oddelkih"
+    },
     "other": "Drugo",
     "onMap": "Na zemljevidu",
     "summary": "{count, plural, one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}}{partial, select, yes { · vsaj {subtotal}} none {} other { · {subtotal}}}",
-    "otherSummary": "{count, plural, one {# postavka} two {# postavki} few {# postavke} other {# postavk}}{partial, select, yes { · vsaj {subtotal}} none {} other { · {subtotal}}}"
+    "otherSummary": "{count, plural, one {# postavka} two {# postavki} few {# postavke} other {# postavk}}{partial, select, yes { · vsaj {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} od {count} kupljeno"
   },
   "quickAdd": {
     "added": "Dodano: {name}",
@@ -141,5 +147,19 @@
   "sectionNav": {
     "label": "Razdelki seznama",
     "products": "Izdelki"
+  },
+  "aisleOrder": {
+    "open": "Vrstni red oddelkov",
+    "title": "Vrstni red oddelkov",
+    "description": "Razvrsti oddelke v vrstnem redu, v katerem hodiš po trgovini. Vsi, s katerimi deliš ta seznam, vidijo isti vrstni red.",
+    "moveUp": "Premakni {name} gor",
+    "moveDown": "Premakni {name} dol",
+    "moved": "{name}: {position}. od {total}",
+    "resetDone": "Privzeti vrstni red je obnovljen",
+    "save": "Shrani",
+    "cancel": "Prekliči",
+    "reset": "Privzeti vrstni red",
+    "savedToast": "Vrstni red oddelkov je shranjen",
+    "failedToast": "Vrstnega reda oddelkov ni bilo mogoče shraniti. Poskusi znova."
   }
 }

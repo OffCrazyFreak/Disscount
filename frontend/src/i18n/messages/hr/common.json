@@ -257,5 +257,8 @@
     "storesShort": "Trgovine",
     "priceHistory": "Povijest cijena",
     "priceHistoryShort": "Povijest"
+  },
+  "aisleGroups": {
+    "other": "Ostalo"
   }
 }

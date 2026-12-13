@@ -160,6 +160,22 @@ export function useShoppingListData(listId: string) {
   const { cheapestStores, averagePrices, storePrices, priceStates } =
     itemPrices;
 
+  // Item id to aisle id, only where a checked label or sure guess places the product.
+  const itemAisles = useMemo(() => {
+    const aislesByEan = new Map(
+      productsData.map(([ean, product]) => [ean, product.aisle_id] as const),
+    );
+
+    const placed: Record<string, string> = {};
+
+    for (const item of shoppingList?.items ?? []) {
+      const aisleId = item.ean ? aislesByEan.get(item.ean) : null;
+      if (aisleId) placed[item.id] = aisleId;
+    }
+
+    return placed;
+  }, [productsData, shoppingList?.items]);
+
   return {
     shoppingList,
     isLoading,
@@ -170,6 +186,7 @@ export function useShoppingListData(listId: string) {
     averagePrices,
     storePrices,
     priceStates,
+    itemAisles,
     retryFailedPrices,
     isRetryingPrices,
     isPricesLoading,

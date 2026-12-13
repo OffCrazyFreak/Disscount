@@ -17,9 +17,13 @@ export interface IProductsPreferences {
 export interface IShoppingListsPreferences {
   priceHistoryPeriod?: PeriodOption;
   priceHistoryChains?: string[];
+  /** Read only to carry over the view older versions stored; groupBy replaced it. */
   groupByStore?: boolean;
+  groupBy?: ItemGrouping;
   [key: string]: unknown;
 }
+
+export type ItemGrouping = "name" | "store" | "aisle";
 
 // Never holds passwords or base64 images; see useFormDraft's exclude.
 export interface IFormDraft {

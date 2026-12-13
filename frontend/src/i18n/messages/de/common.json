@@ -257,5 +257,8 @@
     "storesShort": "Händler",
     "priceHistory": "Preisverlauf",
     "priceHistoryShort": "Verlauf"
+  },
+  "aisleGroups": {
+    "other": "Sonstiges"
   }
 }

@@ -257,5 +257,8 @@
     "storesShort": "Stores",
     "priceHistory": "Price history",
     "priceHistoryShort": "History"
+  },
+  "aisleGroups": {
+    "other": "Other"
   }
 }

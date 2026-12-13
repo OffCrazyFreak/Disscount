@@ -16,7 +16,8 @@
   "list": {
     "emptyTitle": "Deine Merkliste ist leer",
     "emptyDescription": "Suche Produkte, wähle „Preisalarm setzen“ und werde bei Angeboten benachrichtigt.",
-    "searchProducts": "Produkte suchen"
+    "searchProducts": "Produkte suchen",
+    "aisleSummary": "{count, plural, one {# Produkt} other {# Produkte}}"
   },
   "suggestions": {
     "label": "Produktvorschläge"

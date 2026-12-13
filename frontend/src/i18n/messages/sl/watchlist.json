@@ -16,7 +16,8 @@
   "list": {
     "emptyTitle": "Ni spremljanih izdelkov",
     "emptyDescription": "Poišči izdelke, izberi »Spremljaj izdelek« in prejemaj obvestila o popustih.",
-    "searchProducts": "Išči izdelke"
+    "searchProducts": "Išči izdelke",
+    "aisleSummary": "{count, plural, one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}}"
   },
   "suggestions": {
     "label": "Predlogi izdelkov"

@@ -125,11 +125,17 @@
   },
   "emptyValue": "-",
   "groups": {
-    "toggle": "Per negozio",
+    "viewTrigger": "Vista: {view}",
+    "views": {
+      "name": "Dalla A alla Z",
+      "store": "Per negozio",
+      "aisle": "Per reparto"
+    },
     "other": "Altro",
     "onMap": "Sulla mappa",
     "summary": "{count, plural, one {# prodotto} other {# prodotti}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}",
-    "otherSummary": "{count, plural, one {# articolo} other {# articoli}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}"
+    "otherSummary": "{count, plural, one {# articolo} other {# articoli}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} di {count} comprati"
   },
   "quickAdd": {
     "added": "Aggiunto: {name}",
@@ -141,5 +147,19 @@
   "sectionNav": {
     "label": "Sezioni della lista",
     "products": "Prodotti"
+  },
+  "aisleOrder": {
+    "open": "Ordine dei reparti",
+    "title": "Ordine dei reparti",
+    "description": "Metti i reparti nell'ordine in cui giri il negozio. Chi condivide con te questa lista vede lo stesso ordine.",
+    "moveUp": "Sposta {name} su",
+    "moveDown": "Sposta {name} giù",
+    "moved": "{name}: {position} di {total}",
+    "resetDone": "Ordine predefinito ripristinato",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "reset": "Ordine predefinito",
+    "savedToast": "Ordine dei reparti salvato",
+    "failedToast": "Non è stato possibile salvare l'ordine dei reparti. Riprova."
   }
 }

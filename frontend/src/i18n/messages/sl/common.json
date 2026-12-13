@@ -257,5 +257,8 @@
     "storesShort": "Trgovine",
     "priceHistory": "Zgodovina cen",
     "priceHistoryShort": "Zgodovina"
+  },
+  "aisleGroups": {
+    "other": "Drugo"
   }
 }

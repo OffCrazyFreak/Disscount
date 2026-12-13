@@ -19,6 +19,8 @@ interface IShoppingListItemsProps {
   averagePrices: Record<string, number>;
   storePrices: Record<string, Record<string, number>>;
   priceStates: Record<string, ItemPriceState>;
+  /** Item id to aisle id, for products a checked label or sure guess places. */
+  itemAisles: Record<string, string>;
   isRetryingPrices: boolean;
   onRetryPrices: () => Promise<boolean>;
 }
@@ -30,6 +32,7 @@ export default function ShoppingListItems({
   averagePrices,
   storePrices,
   priceStates,
+  itemAisles,
   isRetryingPrices,
   onRetryPrices,
 }: IShoppingListItemsProps) {
@@ -88,8 +91,8 @@ export default function ShoppingListItems({
         <ShoppingListItemsEmpty isOwner={isOwner} />
       ) : (
         <ShoppingListItemViews
-          listId={shoppingList.id}
-          items={shoppingList.items}
+          shoppingList={shoppingList}
+          itemAisles={itemAisles}
           isPricesLoading={isPricesLoading}
           rowProps={rowProps}
         />
