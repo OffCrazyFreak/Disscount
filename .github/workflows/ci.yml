@@ -72,12 +72,13 @@ jobs:
               - *workflow
               - backup/**
               - db/Dockerfile
-            # The worker's tests read the shared barcode cases and the prices schema migration.
+            # The worker's tests read the shared barcode cases, the chain names and the prices schema migration.
             worker:
               - *workflow
               - worker/**
               - db/Dockerfile
               - contracts/barcode-vectors.json
+              - contracts/chain-names.json
               - backend/src/main/resources/db/migration/**
             # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the photo server's config and the compose files.
             smoke:
