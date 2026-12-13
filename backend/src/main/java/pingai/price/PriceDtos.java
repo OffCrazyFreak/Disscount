@@ -32,6 +32,16 @@ public final class PriceDtos {
 
     public record OffersDto(List<OfferDto> items, PriceMetaDto meta) {}
 
+    /** A store as the price files list it, with the pin the worker keeps for it; locationSource names where the pin came from. */
+    public record DirectoryStoreDto(String chain, String code, @Schema(nullable = true) String type,
+                                    @Schema(nullable = true) String address, @Schema(nullable = true) String city,
+                                    @Schema(nullable = true) String zipcode, @Schema(nullable = true) String phone,
+                                    @Schema(nullable = true) Double lat, @Schema(nullable = true) Double lon,
+                                    @Schema(nullable = true, allowableValues = {"upstream", "chain_locator", "dgu", "geoapify", "nominatim", "manual"})
+                                    String locationSource) {}
+
+    public record StoreDirectoryDto(List<DirectoryStoreDto> stores, PriceMetaDto meta) {}
+
     /** One chain product's prices over the chain's stores: the lower of the regular and the special price per store. */
     public record ChainPriceDto(String chain, String code, @Schema(nullable = true) String name,
                                 @Schema(nullable = true) String brand, @Schema(nullable = true) String category,

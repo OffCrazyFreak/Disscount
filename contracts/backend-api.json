@@ -673,6 +673,44 @@
       },
       "type" : "object"
     },
+    "DirectoryStoreDto" : {
+      "properties" : {
+        "address" : {
+          "type" : [ "string", "null" ]
+        },
+        "chain" : {
+          "type" : "string"
+        },
+        "city" : {
+          "type" : [ "string", "null" ]
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "lat" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "locationSource" : {
+          "enum" : [ "upstream", "chain_locator", "dgu", "geoapify", "nominatim", "manual" ],
+          "type" : [ "string", "null" ]
+        },
+        "lon" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "phone" : {
+          "type" : [ "string", "null" ]
+        },
+        "type" : {
+          "type" : [ "string", "null" ]
+        },
+        "zipcode" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "FavoriteStoreDto" : {
       "properties" : {
         "id" : {
@@ -1406,6 +1444,20 @@
         }
       },
       "required" : [ "title" ],
+      "type" : "object"
+    },
+    "StoreDirectoryDto" : {
+      "properties" : {
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/DirectoryStoreDto"
+          },
+          "type" : "array"
+        }
+      },
       "type" : "object"
     },
     "StoreNameSuggestionDto" : {

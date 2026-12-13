@@ -175,11 +175,36 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
-    void beforeTheFirstImportBothAnswerUnavailableSoTheAppKeepsCijeneDev() throws Exception {
+    void beforeTheFirstImportEveryReadAnswersUnavailableSoTheAppKeepsCijeneDev() throws Exception {
         runAsWorker("delete from prices.archive_version");
 
         mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/stores")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void storesListEveryStoreWithItsPinAndPhone() throws Exception {
+        runAsWorker("""
+                update prices.store set lat = 45.81, lon = 15.97, pin_source = 'dgu', pin_precision = 'building',
+                    pin_address = 'Ilica 1', phone = '+38512345678'
+                where id = 911;
+                """);
+
+        JsonNode directory = body(mvc.perform(get("/v1/stores")).andExpect(status().isOk()));
+        ApiContract.assertMatches("StoreDirectoryDto", directory);
+
+        assertThat(directory.path("stores")).hasSize(3);
+        JsonNode pinned = directory.path("stores").get(0);
+        assertThat(pinned.path("chain").asString()).isEqualTo("konzum");
+        assertThat(pinned.path("code").asString()).isEqualTo("K1");
+        assertThat(pinned.path("lat").asDouble()).isEqualTo(45.81);
+        assertThat(pinned.path("locationSource").asString()).isEqualTo("dgu");
+        assertThat(pinned.path("phone").asString()).isEqualTo("+38512345678");
+        JsonNode unpinned = directory.path("stores").get(2);
+        assertThat(unpinned.path("lat").isNull()).isTrue();
+        assertThat(unpinned.path("locationSource").isNull()).isTrue();
+        assertThat(directory.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
     }
 
     @Test
