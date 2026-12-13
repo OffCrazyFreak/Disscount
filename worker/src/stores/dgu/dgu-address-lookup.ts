@@ -3,11 +3,10 @@ import { join } from "node:path";
 
 import { fetchStream } from "../http.js";
 import {
-  addressesMatch,
   matchedOnlyByStem,
   normalizeCity,
   parseAddress,
-  type IParsedAddress,
+  streetsMatch,
 } from "../address-key.js";
 import {
   componentRefs,
@@ -18,6 +17,7 @@ import {
   pointNorthingEasting,
   spellingText,
 } from "./gml-fields.js";
+import { readPlacedAddress } from "../sync/matching/address-place.js";
 import { resolveCandidates, type IDguResult } from "./dgu-resolve.js";
 import { createStreetIndex } from "./dgu-street-index.js";
 import {
@@ -46,10 +46,11 @@ export async function lookupDguAddresses(
 
     await saveDownload(await fetchStream(DGU_ZIP_URL, signal), zipPath, signal);
 
-    return {
-      ...(await scanDguRegister(zipPath, targets, signal)),
-      registerDate: await zipMemberDate(zipPath, signal),
-    };
+    const result = await scanDguRegister(zipPath, targets, signal);
+    // Only the map credit needs the date, so a failed read never costs the scan.
+    const registerDate = await zipMemberDate(zipPath, signal).catch(() => null);
+
+    return { ...result, registerDate };
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -61,7 +62,7 @@ export async function scanDguRegister(
   targets: IDguTarget[],
   signal: AbortSignal,
 ): Promise<IDguResult> {
-  const parsed = targets.map((target) => parseAddress(target.address));
+  const parsed = targets.map((target) => readPlacedAddress(target.address));
   const streetIndex = createStreetIndex(parsed);
 
   // Only streets some target could be on are kept, so memory stays small.
@@ -104,10 +105,17 @@ export async function scanDguRegister(
 
     if (!number || !point) return;
 
-    const dguAddress: IParsedAddress = { tokens: street.tokens, number };
-
     for (const target of street.targets) {
-      if (!addressesMatch(parsed[target]!, dguAddress)) continue;
+      const own = parsed[target]!;
+
+      // Either end of a range like "75-77" may be the one the register lists.
+      const ends = [own.number, own.rangeEnd];
+
+      if (
+        !ends.includes(number) ||
+        !streetsMatch(own.tokens, street.tokens, true)
+      )
+        continue;
 
       candidates.push({
         target,
@@ -130,7 +138,12 @@ export async function scanDguRegister(
     signal,
   );
 
-  return resolveCandidates(targets, candidates, names);
+  return resolveCandidates(
+    targets,
+    candidates,
+    names,
+    parsed.map((address) => address.places),
+  );
 }
 
 // Copies a string so it no longer references the text chunk it was cut from.

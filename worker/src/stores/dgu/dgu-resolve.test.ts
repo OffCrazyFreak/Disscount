@@ -69,4 +69,26 @@ describe("resolveCandidates", () => {
 
     expect(resolveCandidates([target], [one, two], names).found.size).toBe(1);
   });
+
+  it("counts a town written in the address and a town's words, never a lone hit elsewhere", () => {
+    const umag = new Map([[TOWN, "umag umago"]]);
+    const noCity = { ...target, city: null };
+
+    expect(
+      resolveCandidates([target], [candidate(2_500_000, true)], umag).found
+        .size,
+    ).toBe(0);
+    expect(
+      resolveCandidates(
+        [{ ...target, city: "Umag" }],
+        [candidate(2_500_000, true)],
+        umag,
+      ).found.size,
+    ).toBe(1);
+    expect(
+      resolveCandidates([noCity], [candidate(2_500_000, true)], names, [
+        ["zagreb"],
+      ]).found.size,
+    ).toBe(0);
+  });
 });

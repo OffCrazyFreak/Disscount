@@ -1,4 +1,5 @@
 import { normalizeCity } from "../address-key.js";
+import { townsAgree } from "../sync/matching/address-place.js";
 import { sanitizeCoordinates } from "../croatia-bounds.js";
 import { etrs89LaeaToWgs84 } from "./laea.js";
 import type { IDguCandidate, IDguTarget } from "./dgu-types.js";
@@ -18,6 +19,8 @@ export function resolveCandidates(
   targets: IDguTarget[],
   candidates: IDguCandidate[],
   names: Map<number, string>,
+  // Villages the target's address names after the street, which count as its town too.
+  places: string[][] = [],
 ): IDguResult {
   const byTarget = new Map<number, IDguCandidate[]>();
 
@@ -36,6 +39,7 @@ export function resolveCandidates(
     const pool = candidatePool(
       list,
       normalizeCity(targets[index]!.city),
+      places[index] ?? [],
       names,
     ).flatMap((candidate) => {
       const point = toPoint(candidate);
@@ -64,16 +68,20 @@ function toPoint(candidate: IDguCandidate): Point | null {
   return sanitizeCoordinates(lat, lon);
 }
 
+// Town words, not exact names, as the locator matching compares them: "Umag" is in "Umag - Umago".
 function candidatePool(
   list: IDguCandidate[],
   city: string,
+  places: string[],
   names: Map<number, string>,
 ): IDguCandidate[] {
-  // Without a city, a single hit is the only one safe enough to trust.
-  if (!city) return list.length === 1 ? list : [];
+  const towns = [city, ...places].filter(Boolean);
+
+  // Without a town, a single hit is the only one safe enough to trust.
+  if (towns.length === 0) return list.length === 1 ? list : [];
 
   const inTown = list.filter((candidate) =>
-    candidate.refs.some((ref) => names.get(ref) === city),
+    candidate.refs.some((ref) => townsAgree([names.get(ref) ?? ""], towns)),
   );
   const exact = inTown.filter((candidate) => candidate.exact);
 

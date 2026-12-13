@@ -100,11 +100,36 @@ export function streetsMatch(
       (other) =>
         other === token ||
         isPrefixPair(other, token) ||
+        isPossessivePair(token, shorter, other, longer) ||
         (initials && isDigraphInitial(token, other)),
     ),
   ).length;
 
   return shared / shorter.length >= 0.6;
+}
+
+// "Zajčeva ulica" is "Ulica Augusta Zajca": the possessive adds -ov or -ev to the name the genitive ends in -a.
+const POSSESSIVE = /^(\p{L}{3,})(?:ov|ev)(?:a|e|oj|om|u|i|o)?$/u;
+const GENITIVE = /^(\p{L}{3,}?)[aeiu]?$/u;
+
+// Only a surname, the last word of a full name: "Petrova" is not "Petra Preradovića", whose first name is Petar.
+function isPossessivePair(
+  a: string,
+  aList: string[],
+  b: string,
+  bList: string[],
+): boolean {
+  const [possessive, genitive, genitiveList] = POSSESSIVE.test(a)
+    ? [a, b, bList]
+    : [b, a, aList];
+  const name = POSSESSIVE.exec(possessive)?.[1];
+
+  return (
+    name !== undefined &&
+    genitiveList.length >= 2 &&
+    genitiveList.at(-1) === genitive &&
+    name === GENITIVE.exec(genitive)?.[1]
+  );
 }
 
 // Croatian writes lj, nj and dž as one letter, so "Lj. Gaja" abbreviates "Ljudevita Gaja" with two characters.
