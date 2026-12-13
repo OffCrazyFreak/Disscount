@@ -37,18 +37,18 @@ flowchart TD
 
 `page.tsx` renders these sections top to bottom inside a `space-y-14 sm:space-y-20 pb-16` wrapper. Each has its own file under `app/[locale]/(root)/components/sections/`.
 
-| #   | Section       | File                        | Purpose                                                      | Client islands inside                                       |
-| --- | ------------- | --------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
-| 1   | Hero          | `hero-section.tsx`          | Logo, wordmark, rotating tagline, search + scan card         | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
-| 2   | Stats band    | `stats-band.tsx`            | Green band with real numbers (25+ lanaca, 100% besplatno)    | `ScrollReveal`                                              |
-| 3   | How it works  | `how-it-works-section.tsx`  | Three steps with animated doodles                            | `ScrollReveal`, doodles                                     |
-| 4   | Features      | `features-section.tsx`      | Grid of feature cards, live and USKORO                       | `ScrollReveal`, `FeatureCardAction`                         |
-| 5   | Price history | `price-history-section.tsx` | "Is the discount real?" with a chart doodle                  | `ScrollReveal`, `PriceLineDoodle`                           |
-| 6   | Stores        | `stores-section.tsx`        | Marquee of every chain in `storeNamesMap`, link to discounts | `StoresMarquee`                                             |
-| 7   | PWA           | `pwa-section.tsx`           | Install + offline perks, phone + desktop screenshots         | `ScrollReveal`                                              |
-| 8   | Pricing       | `pricing-section.tsx`       | Two receipt cards (free + premium USKORO)                    | `ScrollReveal`                                              |
-| 9   | FAQ           | `faq-section.tsx`           | Native `<details>` accordion, `FAQPage` schema source        | `ScrollReveal`                                              |
-| 10  | Final CTA     | `final-cta-section.tsx`     | Green block, two CTA buttons                                 | `ScrollReveal`                                              |
+| #   | Section       | File                        | Purpose                                                                                       | Client islands inside                                       |
+| --- | ------------- | --------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1   | Hero          | `hero-section.tsx`          | Logo, wordmark, rotating tagline, search + scan card                                          | `HeroActions`, `HeroTagline`, `HeroCart`, `StaggerChildren` |
+| 2   | Stats band    | `stats-band.tsx`            | Green band with real numbers (25+ lanaca, 100% besplatno)                                     | `ScrollReveal`                                              |
+| 3   | How it works  | `how-it-works-section.tsx`  | Three steps with animated doodles                                                             | `ScrollReveal`, doodles                                     |
+| 4   | Features      | `features-section.tsx`      | Grid of feature cards, live and USKORO                                                        | `ScrollReveal`, `FeatureCardAction`                         |
+| 5   | Price history | `price-history-section.tsx` | "Is the discount real?" with a chart doodle                                                   | `ScrollReveal`, `PriceLineDoodle`                           |
+| 6   | Stores        | `stores-section.tsx`        | Marquee of every chain in `storeNamesMap` (loop time grows with the count), link to discounts | `StoresMarquee`                                             |
+| 7   | PWA           | `pwa-section.tsx`           | Install + offline perks, phone + desktop screenshots                                          | `ScrollReveal`                                              |
+| 8   | Pricing       | `pricing-section.tsx`       | Two receipt cards (free + premium USKORO)                                                     | `ScrollReveal`                                              |
+| 9   | FAQ           | `faq-section.tsx`           | Native `<details>` accordion, `FAQPage` schema source                                         | `ScrollReveal`                                              |
+| 10  | Final CTA     | `final-cta-section.tsx`     | Green block, two CTA buttons                                                                  | `ScrollReveal`                                              |
 
 `SectionHeading` (`section-heading.tsx`) is the shared title + subtitle block used by the How it works, Features, Stores, Pricing, and FAQ sections. It also carries the white `TextGlow` behind the heading, so adding the glow in one place covers every heading. The Stats band and the Final CTA style their own headings instead, and the Stats band's `<h2>` is `sr-only` (visually the numbers are the heading), which keeps the one-`<h2>`-per-section rule intact for crawlers.
 
