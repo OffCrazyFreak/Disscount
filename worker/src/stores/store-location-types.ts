@@ -23,12 +23,16 @@ export interface ILocatorStore {
   hours?: IParsedHours;
   /** The store's own page on the chain's site. */
   pageUrl?: string;
+  /** The store's own number, E.164; only from finders that give each store its own (not a chain hotline). */
+  phone?: string;
 }
 
 export interface IStoreLocator {
   /** The cijene-api chain code this locator covers. */
   chain: string;
   fetchStores(signal: AbortSignal): Promise<ILocatorStore[]>;
+  /** Its records carry each store's own phone, so the pin run reads it for stores without one. */
+  publishesPhones?: boolean;
 }
 
 export interface IResolvedLocation {

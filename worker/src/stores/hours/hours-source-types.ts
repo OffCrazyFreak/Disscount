@@ -19,6 +19,8 @@ export interface IParsedHours {
   dated: IDatedRanges[];
   /** Set only when the source states the store keeps its Sunday hours every week. */
   sundays?: SundayRule;
+  /** True only when the source read every announcement for the chain this run, so an absent date means withdrawn. */
+  datesComplete?: boolean;
 }
 
 /** Where a store's hours came from: the chain's own site or OpenStreetMap. */

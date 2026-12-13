@@ -36,11 +36,14 @@ export const directoryStoreDtoSchema = z.object({
 export const storeDirectoryDtoSchema = z.object({
   stores: z.array(directoryStoreDtoSchema),
   meta: priceMetaSchema,
+  dguDate: z.iso.date().nullable(),
 });
 
 export const storeDirectoryResponse = z.object({
   stores: z.array(directoryStoreDto),
   generatedAt: z.iso.datetime(),
+  /** The DGU address register's own date, for the map credit its licence asks for. */
+  dguDate: z.iso.date().nullable().optional(),
 });
 
 export type DirectoryStoreDto = z.infer<typeof directoryStoreDto>;

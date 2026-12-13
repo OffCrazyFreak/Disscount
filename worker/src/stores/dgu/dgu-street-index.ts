@@ -1,6 +1,6 @@
 import {
-  addressesMatch,
   parseAddress,
+  streetsMatch,
   type IParsedAddress,
 } from "../address-key.js";
 
@@ -43,11 +43,9 @@ export function createStreetIndex(parsed: IParsedAddress[]): IStreetIndex {
         }
       }
 
+      // Initials count, as in the locator matching: "Lj. Gaja" is "Ljudevita Gaja".
       const targets = [...candidates].filter((index) =>
-        addressesMatch(
-          { tokens: parsed[index]!.tokens, number: "0" },
-          { tokens, number: "0" },
-        ),
+        streetsMatch(parsed[index]!.tokens, tokens, true),
       );
 
       return targets.length > 0 ? { tokens, targets } : null;

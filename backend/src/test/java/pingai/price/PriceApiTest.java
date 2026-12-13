@@ -205,6 +205,16 @@ class PriceApiTest extends FullStackTest {
         assertThat(unpinned.path("lat").isNull()).isTrue();
         assertThat(unpinned.path("locationSource").isNull()).isTrue();
         assertThat(directory.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+        assertThat(directory.path("dguDate").isNull()).isTrue();
+
+        runAsWorker("insert into prices.store_source (source, data_date, read_at) values ('dgu', '2026-12-13', now())");
+
+        try {
+            JsonNode dated = body(mvc.perform(get("/v1/stores")).andExpect(status().isOk()));
+            assertThat(dated.path("dguDate").asString()).isEqualTo("2026-12-13");
+        } finally {
+            runAsWorker("delete from prices.store_source");
+        }
     }
 
     @Test

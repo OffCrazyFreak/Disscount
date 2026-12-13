@@ -1492,6 +1492,10 @@
     },
     "StoreDirectoryDto" : {
       "properties" : {
+        "dguDate" : {
+          "format" : "date",
+          "type" : [ "string", "null" ]
+        },
         "meta" : {
           "$ref" : "#/components/schemas/PriceMetaDto"
         },

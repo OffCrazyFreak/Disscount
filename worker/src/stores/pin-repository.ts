@@ -13,6 +13,7 @@ export interface IStoreRow {
   zipcode: string | null;
   lat: number | null;
   lon: number | null;
+  phone: string | null;
   pinSource: LocationSource | null;
   /** The address the pin was found for; null for a pin saved without one. */
   pinAddress: string | null;
@@ -27,7 +28,7 @@ export type SaveLocation = (
 
 export async function readStores(pool: pg.Pool): Promise<IStoreRow[]> {
   const result = await pool.query<IStoreRow>(
-    `SELECT c.code AS chain, s.code, s.address, s.city, s.zipcode, s.lat, s.lon,
+    `SELECT c.code AS chain, s.code, s.address, s.city, s.zipcode, s.lat, s.lon, s.phone,
             s.pin_source AS "pinSource", s.pin_address AS "pinAddress",
             a.last_attempt_at AS "lastAttemptAt", a.geoapify_missed_at AS "geoapifyMissedAt"
      FROM prices.store s
@@ -105,5 +106,38 @@ export function createPinRepository(pool: pg.Pool) {
     );
   }
 
-  return { save, recordFailedAttempt, recordGeoapifyMiss, clearPin };
+  /** Only fills a store without one, so a number a source gave first is never overwritten. */
+  async function savePhone(
+    store: { chain: string; code: string; address: string | null },
+    phone: string,
+  ): Promise<boolean> {
+    // The address it was matched on, so an import that moved the store meanwhile keeps the number off it.
+    const result = await pool.query(
+      `UPDATE prices.store s SET phone = $3
+       FROM prices.chain c
+       WHERE c.id = s.chain_id AND c.code = $1 AND s.code = $2 AND s.phone IS NULL
+         AND s.address IS NOT DISTINCT FROM $4`,
+      [store.chain, store.code, phone, store.address],
+    );
+
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  /** The register's own date, which its licence asks to show beside the credit. */
+  async function saveSourceDate(source: "dgu", date: string) {
+    await pool.query(
+      `INSERT INTO prices.store_source (source, data_date, read_at) VALUES ($1, $2, now())
+       ON CONFLICT (source) DO UPDATE SET data_date = excluded.data_date, read_at = excluded.read_at`,
+      [source, date],
+    );
+  }
+
+  return {
+    save,
+    recordFailedAttempt,
+    recordGeoapifyMiss,
+    clearPin,
+    savePhone,
+    saveSourceDate,
+  };
 }

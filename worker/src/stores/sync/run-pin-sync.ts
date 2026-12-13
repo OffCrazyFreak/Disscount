@@ -17,6 +17,7 @@ import { createDguAnchor } from "./steps/dgu-anchor.js";
 import { resolveWithDgu } from "./steps/dgu-step.js";
 import { resolveWithGeocoder } from "./steps/geocoder-step.js";
 import { resolveWithLocators } from "./steps/locator-step.js";
+import { fillPhones } from "./steps/phone-step.js";
 import { findSyncTargets } from "./sync-target.js";
 
 // Geoapify's free plan allows 3,000 requests a day at 5 a second, and pins run once a day.
@@ -126,12 +127,22 @@ async function lookUpPins(
     signal,
   );
 
+  const phones = await fillPhones(
+    stores,
+    located.records,
+    repository.savePhone,
+    signal,
+  );
+
+  if (phones > 0) log.info("store phones filled", { phones });
+
   targets = await resolveWithDgu(
     located.remaining,
     signal,
     createDguAnchor(located.records, chainCodesOf, geoapify, signal),
     repository.save,
     workDir,
+    (date) => repository.saveSourceDate("dgu", date),
   );
   targets = await withChainAddresses(targets, signal);
 

@@ -14,8 +14,10 @@ const BACKEND_TIMEOUT_MS = 10_000;
 
 export type PricedStore = z.infer<typeof directoryStoreDtoSchema>;
 
-/** Every store in our price data with its pin, phone and where the pin came from. */
-export async function fetchStoreRows(): Promise<PricedStore[]> {
+/** Every store in our price data with its pin, phone and where the pin came from, and the DGU register's date. */
+export async function fetchStoreDirectory(): Promise<
+  z.infer<typeof storeDirectoryDtoSchema>
+> {
   const response = await fetch(`${BACKEND_ORIGIN}/v1/stores`, {
     cache: "no-store",
     signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
@@ -25,7 +27,11 @@ export async function fetchStoreRows(): Promise<PricedStore[]> {
     throw new Error(`Store list answered ${response.status}`);
   }
 
-  return storeDirectoryDtoSchema.parse(await response.json()).stores;
+  return storeDirectoryDtoSchema.parse(await response.json());
+}
+
+async function fetchStoreRows(): Promise<PricedStore[]> {
+  return (await fetchStoreDirectory()).stores;
 }
 
 /** The same stores in cijene.dev's shape, which the offers still read. */

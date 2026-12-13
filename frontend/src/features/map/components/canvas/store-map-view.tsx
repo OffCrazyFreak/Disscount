@@ -3,9 +3,7 @@
 import { ReactNode, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import {
-  AttributionControl,
   Map,
-  NavigationControl,
   type ErrorEvent as MapErrorEvent,
   type MapRef,
 } from "react-map-gl/maplibre";
@@ -15,7 +13,7 @@ import FavoriteStoreMarkers from "@/features/map/components/canvas/favorite-stor
 import MapOverlays, {
   IUserLocation,
 } from "@/features/map/components/canvas/map-overlays";
-import MapPanControls from "@/features/map/components/canvas/map-pan-controls";
+import MapControls from "@/features/map/components/canvas/map-controls";
 import MapStoreSource, {
   MAP_MAX_ZOOM,
 } from "@/features/map/components/canvas/map-store-source";
@@ -27,7 +25,6 @@ import { useMapLoad } from "@/features/map/hooks/canvas/use-map-load";
 import { useViewReport } from "@/features/map/hooks/canvas/use-view-report";
 import { IListedStore } from "@/features/map/hooks/use-visible-stores";
 import { ILatLon } from "@/utils/geo/distance";
-import { MAP_CUSTOM_ATTRIBUTION } from "@/features/map/utils/canvas/map-attribution";
 import {
   toInitialViewState,
   toSelectedPoint,
@@ -121,13 +118,7 @@ export default function StoreMapView({
       onClick={clicks.handleClick}
       onError={onMapError}
     >
-      <NavigationControl position="bottom-right" />
-      <AttributionControl
-        position="bottom-left"
-        compact
-        customAttribution={MAP_CUSTOM_ATTRIBUTION}
-      />
-      <MapPanControls mapRef={mapRef} />
+      <MapControls mapRef={mapRef} />
 
       {iconsReady && (
         <MapStoreSource

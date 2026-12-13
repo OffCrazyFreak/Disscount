@@ -8,8 +8,6 @@ import java.util.List;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
-import pingai.price.PriceDtos.StoreDirectoryDto;
-import pingai.price.PriceDtos.StoreHoursRowsDto;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -37,38 +35,13 @@ class PriceController {
     // Prices change at most every half hour, when the worker imports a new archive version.
     private static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
 
-    // Pins change at most once a day, when the worker looks them up.
-    private static final CacheControl ONE_HOUR = CacheControl.maxAge(Duration.ofHours(1)).cachePublic();
-
     private final PriceService prices;
 
     private final PriceHistoryService history;
 
-    private final StoreDirectoryService stores;
-
-    private final StoreHoursService hours;
-
-    PriceController(PriceService prices, PriceHistoryService history, StoreDirectoryService stores,
-                    StoreHoursService hours) {
+    PriceController(PriceService prices, PriceHistoryService history) {
         this.prices = prices;
         this.history = history;
-        this.stores = stores;
-        this.hours = hours;
-    }
-
-    @Operation(summary = "Every store in the price files with its map pin, phone and where the pin came from")
-    @GetMapping("/stores")
-    public ResponseEntity<StoreDirectoryDto> stores() {
-        return ResponseEntity.ok().cacheControl(ONE_HOUR).body(stores.directory());
-    }
-
-    @Operation(summary = "Every store's opening hours and announced Sunday or holiday hours, as the worker crawled them")
-    @GetMapping("/store-hours")
-    public ResponseEntity<StoreHoursRowsDto> storeHours() {
-        StoreHoursRowsDto body = hours.hours();
-
-        // A partial first fill must not sit in a cache for an hour.
-        return ResponseEntity.ok().cacheControl(body.complete() ? ONE_HOUR : CacheControl.noStore()).body(body);
     }
 
     @Operation(summary = "Each store's current price for the given products, optionally only some chains or one city")

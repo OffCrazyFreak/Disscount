@@ -14,6 +14,7 @@ function upstream(code: string, address: string, city: string): IStoreRow {
     zipcode: null,
     lat: null,
     lon: null,
+    phone: null,
     pinSource: null,
     pinAddress: null,
     lastAttemptAt: null,

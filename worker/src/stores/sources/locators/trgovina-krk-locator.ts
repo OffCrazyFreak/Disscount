@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { sanitizeCoordinates } from "../../croatia-bounds.js";
 import { fetchJson } from "../../http.js";
+import { normalizeCroatianPhone } from "../../phone.js";
 import type {
   ILocatorStore,
   IStoreLocator,
@@ -17,10 +18,12 @@ const rowSchema = z.object({
   postal_code: z.string().nullish(),
   lat: z.coerce.number(),
   lng: z.coerce.number(),
+  phone: z.string().nullish(),
 });
 
 export const trgovinaKrkLocator: IStoreLocator = {
   chain: "trgovina-krk",
+  publishesPhones: true,
 
   async fetchStores(signal) {
     const rows = z.array(z.unknown()).parse(await fetchJson(URL, signal));
@@ -37,6 +40,7 @@ export const trgovinaKrkLocator: IStoreLocator = {
         address: parsed.data.street.trim(),
         city: parsed.data.city.trim(),
         zipcode: parsed.data.postal_code?.trim() || undefined,
+        phone: normalizeCroatianPhone(parsed.data.phone) ?? undefined,
         ...coordinates,
       });
     }

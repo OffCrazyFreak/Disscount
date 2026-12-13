@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addressesMatch, parseAddress } from "./address-key.js";
+import { addressesMatch, parseAddress, streetsMatch } from "./address-key.js";
 
 describe("parseAddress", () => {
   it("reads no house number when a street named for a date ends in bb", () => {
@@ -50,5 +50,20 @@ describe("addressesMatch", () => {
         parseAddress("Ulica 1. svibnja 1"),
       ),
     ).toBe(false);
+  });
+});
+
+describe("possessive street names", () => {
+  it("matches a possessive form to the genitive one", () => {
+    expect(streetsMatch(["zajceva"], ["augusta", "zajca"])).toBe(true);
+    expect(streetsMatch(["gajeva"], ["ljudevita", "gaja"])).toBe(true);
+    expect(streetsMatch(["babukiceva"], ["vjekoslava", "babukica"])).toBe(true);
+  });
+
+  it("does not match two different names", () => {
+    expect(streetsMatch(["zajceva"], ["augusta", "zagreba"])).toBe(false);
+    expect(streetsMatch(["petrova"], ["pavla"])).toBe(false);
+    expect(streetsMatch(["petrova"], ["petra", "preradovica"])).toBe(false);
+    expect(streetsMatch(["ivanova"], ["ivana"])).toBe(false);
   });
 });

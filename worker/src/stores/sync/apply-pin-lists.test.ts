@@ -15,6 +15,7 @@ function row(extra: Partial<IStoreRow> = {}): IStoreRow {
     zipcode: null,
     lat: 45.81,
     lon: 15.98,
+    phone: null,
     pinSource: "chain_locator",
     pinAddress: "Ilica 10",
     lastAttemptAt: null,

@@ -1,15 +1,15 @@
-package pingai.price;
+package pingai.price.stores;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 
-import pingai.price.PriceDtos.DatedRangesDto;
-import pingai.price.PriceDtos.HoursOverlayDto;
-import pingai.price.PriceDtos.StoreHoursRowDto;
-import pingai.price.PriceDtos.StoreHoursRowsDto;
-import pingai.price.PriceDtos.TimeRangeDto;
+import pingai.price.stores.StoreDtos.DatedRangesDto;
+import pingai.price.stores.StoreDtos.HoursOverlayDto;
+import pingai.price.stores.StoreDtos.StoreHoursRowDto;
+import pingai.price.stores.StoreDtos.StoreHoursRowsDto;
+import pingai.price.stores.StoreDtos.TimeRangeDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
