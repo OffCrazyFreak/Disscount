@@ -57,6 +57,7 @@ async function main() {
         workDir: WORK_DIR,
         now: () => new Date(),
         fetchArchiveList: () => fetchArchiveList(),
+        labelling: { geminiKey: config.geminiKey },
       });
 
       log.info("run finished", { outcome });

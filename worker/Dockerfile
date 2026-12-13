@@ -33,6 +33,7 @@ ENV NODE_ENV=production TZ=Europe/Zagreb
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY models ./models
 COPY package.json crontab ./
 
 USER node

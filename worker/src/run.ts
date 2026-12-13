@@ -9,12 +9,16 @@ import {
   latestImportedVersion,
   pendingVersions,
 } from "./ledger.js";
+import { labelNewProducts, type ILabelling } from "./labelling/label-new.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
-export type IRunDependencies = IImportDependencies;
+export type IRunDependencies = IImportDependencies & {
+  // Absent in tests that only import prices.
+  labelling?: ILabelling;
+};
 
 export type RunOutcome = "idle" | "imported" | "busy";
 
@@ -153,6 +157,21 @@ async function refreshStaleSearch(pool: IRunDependencies["pool"]) {
   }
 }
 
+// New products only arrive with an import, and a failed labelling must never fail it.
+async function labelNew(deps: IRunDependencies, today: string) {
+  if (!deps.labelling) return;
+
+  try {
+    const labelled = await labelNewProducts(deps.pool, today, deps.labelling);
+
+    if (labelled.local + labelled.pair + labelled.waiting > 0) {
+      log.info("new products labelled", { ...labelled });
+    }
+  } catch (error) {
+    log.warn("new products not labelled", { error: String(error) });
+  }
+}
+
 async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
@@ -171,6 +190,8 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   const { imported, failures } = await importAll(pending, history, deps);
 
+  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
+  await labelNew(deps, today);
   await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
