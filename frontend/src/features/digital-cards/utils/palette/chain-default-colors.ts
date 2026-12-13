@@ -52,5 +52,7 @@ export const CHAIN_DEFAULT_COLORS: Record<string, string> = {
 };
 
 export function defaultColorForChain(chainCode: string | null) {
-  return (chainCode && CHAIN_DEFAULT_COLORS[chainCode]) || DEFAULT_CARD_COLOR;
+  return chainCode && Object.hasOwn(CHAIN_DEFAULT_COLORS, chainCode)
+    ? CHAIN_DEFAULT_COLORS[chainCode]
+    : DEFAULT_CARD_COLOR;
 }
