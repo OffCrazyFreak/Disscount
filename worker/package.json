@@ -19,6 +19,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "3.1177.0",
     "@duckdb/node-api": "2.0.1-r.1",
+    "date-holidays": "3.38.0",
     "pg": "8.23.1",
     "pg-copy-streams": "7.0.0",
     "zod": "4.6.7"

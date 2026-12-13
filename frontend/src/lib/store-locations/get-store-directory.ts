@@ -1,8 +1,17 @@
 import "server-only";
 
 import { StoreDirectoryResponse } from "@/lib/api/schemas";
-import { cleanUpstreamAddress } from "@/lib/store-locations/address-key";
 import { fetchStoreRows } from "@/lib/store-locations/priced-stores";
+
+/** Some chains append a postcode and town or a store code and chain, which would otherwise read as the house number. */
+function cleanUpstreamAddress(address: string | null): string | null {
+  if (!address) return address;
+
+  return address
+    .replace(/,\s*\d{5}\s+.*$/u, "")
+    .replace(/\s+\d{4,6}\s+\p{L}+$/u, "")
+    .trim();
+}
 
 // Pins change at most daily; ten minutes keeps a burst of visits on one backend request per instance.
 const MEMO_MS = 10 * 60 * 1000;

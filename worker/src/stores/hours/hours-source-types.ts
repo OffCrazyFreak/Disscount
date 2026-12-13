@@ -1,3 +1,5 @@
+import type { ILocatorStore } from "../store-location-types.js";
+
 /** Equal times never occur (feeds write a closed day as `00:00-00:00`); closes before opens runs past midnight. */
 export interface TimeRangeDto {
   opens: string;
@@ -17,4 +19,23 @@ export interface IParsedHours {
   dated: IDatedRanges[];
   /** Set only when the source states the store keeps its Sunday hours every week. */
   sundays?: SundayRule;
+}
+
+/** Where a store's hours came from: the chain's own site or OpenStreetMap. */
+export type HoursSource = "chain" | "osm";
+
+/** A source without coordinates (Studenac) is matched by code alone. */
+export interface IHoursRecord extends Omit<ILocatorStore, "lat" | "lon"> {
+  lat?: number;
+  lon?: number;
+  hours: IParsedHours;
+}
+
+export interface IHoursSource {
+  chain: string;
+  /** `codes` are the price data's store codes for the chain, so a crawl can skip the rest. */
+  fetchHours(
+    signal: AbortSignal,
+    codes: ReadonlySet<string>,
+  ): Promise<IHoursRecord[]>;
 }
