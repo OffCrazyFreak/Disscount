@@ -1387,7 +1387,7 @@
         "title" : {
           "maxLength" : 100,
           "minLength" : 0,
-          "pattern" : "[\\s\\S]*\\S[\\s\\S]*",
+          "pattern" : "[\\s\\S]*[^\\x00-\\x20][\\s\\S]*",
           "type" : [ "string", "null" ]
         }
       },

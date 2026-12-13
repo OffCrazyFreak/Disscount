@@ -10,7 +10,8 @@ import java.util.List;
 /** Every field may be left out and keeps its stored value, so a reorder or a reshare cannot undo another device's rename. */
 public record ShoppingListPatchRequest(
         @Schema(nullable = true)
-        @Pattern(regexp = "[\\s\\S]*\\S[\\s\\S]*", message = "{validation.title.required}")
+        // Any character above a space, the same test @NotBlank applies to the PUT's title.
+        @Pattern(regexp = "[\\s\\S]*[^\\x00-\\x20][\\s\\S]*", message = "{validation.title.required}")
         @Size(max = 100, message = "{validation.title.tooLong}")
         String title,
 

@@ -37,6 +37,7 @@
         "listCreated": "Nov seznam: {name}",
         "listRenamed": "Preimenovan seznam: {name}",
         "listReordered": "Spremenjen vrstni red oddelkov: {name}",
+        "listShared": "Spremenjeno deljenje: {name}",
         "listDeleted": "Izbrisan seznam: {name}",
         "itemAdded": "Dodano: {name} ({amount})",
         "itemChecked": "Označeno: {name}",

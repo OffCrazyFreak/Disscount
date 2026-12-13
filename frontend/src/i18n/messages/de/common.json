@@ -37,6 +37,7 @@
         "listCreated": "Neue Liste: {name}",
         "listRenamed": "Liste umbenannt: {name}",
         "listReordered": "Reihenfolge der Abteilungen geändert: {name}",
+        "listShared": "Freigabe geändert: {name}",
         "listDeleted": "Liste gelöscht: {name}",
         "itemAdded": "Hinzugefügt: {name} ({amount})",
         "itemChecked": "Abgehakt: {name}",
