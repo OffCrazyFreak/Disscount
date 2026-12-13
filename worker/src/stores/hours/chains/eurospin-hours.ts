@@ -4,8 +4,8 @@ import { groceryStoreIn, weeklyOf } from "../parse/grocery-store-json-ld.js";
 const SUNDAY = 6;
 
 /**
- * The page's JSON-LD names Sunday for every store (07:00 to 21:00 for Duga Resa, 2026-12-13), while the store list says
- * `openSunday: false` and the chain's working Sunday page leaves Duga Resa out, so Sunday counts only when the list says open.
+ * The page's JSON-LD names Sunday for every store, while the store list says `openSunday: false` for all 42 and the chain's
+ * working Sunday page lists 17 open on 13.12.2026., so a Sunday comes from that page (`eurospin-sundays.ts`), never the template.
  */
 export function parseEurospinPage(
   html: string,

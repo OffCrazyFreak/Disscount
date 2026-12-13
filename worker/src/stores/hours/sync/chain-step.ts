@@ -18,6 +18,11 @@ async function saveMatched(
   const now = new Date();
   // Only dates still ahead: an announcement for a day already past is history, never withdrawn.
   const today = zagrebClock(now).date;
+  // Only a source that says it read every announcement (Eurospin's full Sunday list) proves an absent date was withdrawn;
+  // other parsers drop a day they cannot read, which looks the same.
+  const vouched = matched.every(
+    ({ record }) => record.hours.datesComplete === true,
+  );
   const announced = [
     ...new Set(
       matched.flatMap(({ record }) =>
@@ -40,7 +45,12 @@ async function saveMatched(
     } else {
       const days = record.hours.dated.filter((day) => isOverlayDay(day.date));
 
-      await repository.saveOverlay({ chain, code }, days, announced, now);
+      await repository.saveOverlay(
+        { chain, code },
+        days,
+        vouched ? announced : [],
+        now,
+      );
     }
   }
 }
