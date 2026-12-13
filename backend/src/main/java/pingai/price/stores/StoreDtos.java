@@ -20,7 +20,9 @@ public final class StoreDtos {
                                     @Schema(nullable = true, allowableValues = {"upstream", "chain_locator", "dgu", "geoapify", "nominatim", "manual"})
                                     String locationSource) {}
 
-    public record StoreDirectoryDto(List<DirectoryStoreDto> stores, PriceMetaDto meta) {}
+    /** dguDate is the DGU address register's own date when the worker last read it, which its licence asks the credit to show. */
+    public record StoreDirectoryDto(List<DirectoryStoreDto> stores, PriceMetaDto meta,
+                                    @Schema(nullable = true) LocalDate dguDate) {}
 
     /** Equal times never occur (a feed's closed day is an empty list); closes before opens runs past midnight. */
     public record TimeRangeDto(String opens, String closes) {}

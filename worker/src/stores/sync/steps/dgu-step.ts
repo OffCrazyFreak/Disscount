@@ -1,9 +1,9 @@
 import { lookupDguAddresses } from "../../dgu/dgu-address-lookup.js";
-import type { IDguResult } from "../../dgu/dgu-resolve.js";
 import { pickNearAnchor } from "../../dgu/near-anchor.js";
 import type { SaveLocation } from "../../pin-repository.js";
 import { storeKey } from "../../store-key.js";
 import type { ISyncTarget } from "../sync-target.js";
+import { log } from "../../../log.js";
 
 /** Skipped with nothing to place, as it is an 84 MB download; a failed download defers targets to the geocoders. */
 export async function resolveWithDgu(
@@ -14,11 +14,12 @@ export async function resolveWithDgu(
   ) => Promise<{ lat: number; lon: number } | null>,
   save: SaveLocation,
   downloadDir: string,
+  saveRegisterDate: (date: string) => Promise<void>,
 ): Promise<ISyncTarget[]> {
   const withAddress = targets.filter((target) => target.address);
   if (withAddress.length === 0) return targets;
 
-  let result: IDguResult;
+  let result: Awaited<ReturnType<typeof lookupDguAddresses>>;
 
   try {
     result = await lookupDguAddresses(
@@ -31,7 +32,7 @@ export async function resolveWithDgu(
       downloadDir,
     );
   } catch (error) {
-    console.warn("[store-locations] DGU lookup failed", error);
+    log.warn("DGU lookup failed", { error: String(error) });
     return targets;
   }
 
@@ -54,6 +55,13 @@ export async function resolveWithDgu(
     } else {
       remaining.push(target);
     }
+  }
+
+  if (result.registerDate) {
+    // Only the map credit uses it, so a failed write never fails the pins saved above.
+    await saveRegisterDate(result.registerDate).catch((error: unknown) =>
+      log.warn("DGU register date not saved", { error: String(error) }),
+    );
   }
 
   return remaining;

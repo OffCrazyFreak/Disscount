@@ -20,7 +20,11 @@ import {
 } from "./gml-fields.js";
 import { resolveCandidates, type IDguResult } from "./dgu-resolve.js";
 import { createStreetIndex } from "./dgu-street-index.js";
-import { saveDownload, scanZipMembers } from "./dgu-zip-stream.js";
+import {
+  saveDownload,
+  scanZipMembers,
+  zipMemberDate,
+} from "./dgu-zip-stream.js";
 import type { IDguCandidate, IDguTarget } from "./dgu-types.js";
 
 export { DGU_ATTRIBUTION } from "./dgu-attribution.js";
@@ -34,7 +38,7 @@ export async function lookupDguAddresses(
   signal: AbortSignal,
   // On the work volume: the container's /tmp is a 16 MB tmpfs.
   downloadDir: string,
-): Promise<IDguResult> {
+): Promise<IDguResult & { registerDate: string | null }> {
   const parsed = targets.map((target) => parseAddress(target.address));
   const streetIndex = createStreetIndex(parsed);
 
@@ -94,11 +98,13 @@ export async function lookupDguAddresses(
   }
 
   const dir = await mkdtemp(join(downloadDir, "dgu-"));
+  let registerDate: string | null;
 
   try {
     const zipPath = join(dir, "addresses.zip");
 
     await saveDownload(await fetchStream(DGU_ZIP_URL, signal), zipPath, signal);
+    registerDate = await zipMemberDate(zipPath, signal);
     await scanZipMembers(
       zipPath,
       [
@@ -113,7 +119,7 @@ export async function lookupDguAddresses(
     await rm(dir, { recursive: true, force: true });
   }
 
-  return resolveCandidates(targets, candidates, names);
+  return { ...resolveCandidates(targets, candidates, names), registerDate };
 }
 
 // Copies a string so it no longer references the text chunk it was cut from.

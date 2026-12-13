@@ -105,5 +105,20 @@ export function createPinRepository(pool: pg.Pool) {
     );
   }
 
-  return { save, recordFailedAttempt, recordGeoapifyMiss, clearPin };
+  /** The register's own date, which its licence asks to show beside the credit. */
+  async function saveSourceDate(source: "dgu", date: string) {
+    await pool.query(
+      `INSERT INTO prices.store_source (source, data_date, read_at) VALUES ($1, $2, now())
+       ON CONFLICT (source) DO UPDATE SET data_date = excluded.data_date, read_at = excluded.read_at`,
+      [source, date],
+    );
+  }
+
+  return {
+    save,
+    recordFailedAttempt,
+    recordGeoapifyMiss,
+    clearPin,
+    saveSourceDate,
+  };
 }

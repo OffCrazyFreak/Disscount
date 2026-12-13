@@ -132,6 +132,7 @@ async function lookUpPins(
     createDguAnchor(located.records, chainCodesOf, geoapify, signal),
     repository.save,
     workDir,
+    (date) => repository.saveSourceDate("dgu", date),
   );
   targets = await withChainAddresses(targets, signal);
 

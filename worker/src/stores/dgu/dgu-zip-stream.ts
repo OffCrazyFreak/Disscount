@@ -1,7 +1,8 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 
 import { createMemberScanner } from "./gml-scanner.js";
@@ -17,6 +18,30 @@ export async function saveDownload(
     createWriteStream(path),
     { signal },
   );
+}
+
+/** The register is exported daily, so its newest member's time is the date of the data's last change. */
+export async function zipMemberDate(
+  zipPath: string,
+  signal: AbortSignal,
+): Promise<string | null> {
+  // `-Z -T` lists each member with its time as yyyymmdd.hhmmss.
+  const { stdout } = await promisify(execFile)("unzip", ["-Z", "-T", zipPath], {
+    signal,
+  });
+
+  return latestMemberDate(stdout);
+}
+
+export function latestMemberDate(listing: string): string | null {
+  const dates = [...listing.matchAll(/\s(\d{4})(\d\d)(\d\d)\.\d{6}\s/g)].map(
+    ([, year, month, day]) => `${year}-${month}-${day}`,
+  );
+
+  // A zip written without times carries 1980-01-01, which says nothing about the data.
+  const real = dates.filter((date) => date >= "2000-01-01");
+
+  return real.length ? real.sort().at(-1)! : null;
 }
 
 /** One entry at a time in the given order, streamed by Info-ZIP, so the 2.6 GB of GML never sits in memory. */
