@@ -5,11 +5,18 @@ import { log } from "../log.js";
 // Any constant shared by every writer of the prices schema; Postgres advisory locks are keyed by a number.
 const PRICES_WRITE_LOCK = 7742;
 
+// Store pins write only their own columns and tables, so their daily lookup never holds an import back.
+const STORE_PINS_LOCK = 7743;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
 
-async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
+async function acquire(
+  pool: pg.Pool,
+  sql: string,
+  key = PRICES_WRITE_LOCK,
+): Promise<IRunLock | null> {
   const client = await pool.connect();
 
   // A checked-out client has no pool error listener, so a dropped connection would crash the process.
@@ -26,9 +33,7 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
   client.on("error", onError);
 
   try {
-    const { rows } = await client.query<{ locked: boolean | null }>(sql, [
-      PRICES_WRITE_LOCK,
-    ]);
+    const { rows } = await client.query<{ locked: boolean | null }>(sql, [key]);
 
     // pg_advisory_lock returns void, which arrives as null; only try's false means busy.
     if (rows[0]?.locked === false) {
@@ -45,9 +50,7 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
       let isUnlocked = false;
 
       try {
-        await client.query("SELECT pg_advisory_unlock($1)", [
-          PRICES_WRITE_LOCK,
-        ]);
+        await client.query("SELECT pg_advisory_unlock($1)", [key]);
         isUnlocked = true;
       } finally {
         giveBack(!isUnlocked);
@@ -59,6 +62,15 @@ async function acquire(pool: pg.Pool, sql: string): Promise<IRunLock | null> {
 // Null while another import or history load holds it, so a scheduled run skips instead of queueing behind a long one.
 export function tryRunLock(pool: pg.Pool) {
   return acquire(pool, "SELECT pg_try_advisory_lock($1) AS locked");
+}
+
+// Null while another worker run looks up pins.
+export function tryPinLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    STORE_PINS_LOCK,
+  );
 }
 
 export async function waitForRunLock(pool: pg.Pool): Promise<IRunLock> {

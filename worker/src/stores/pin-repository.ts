@@ -41,7 +41,7 @@ export async function readStores(pool: pg.Pool): Promise<IStoreRow[]> {
 
 const STORE_ID = `(SELECT s.id FROM prices.store s JOIN prices.chain c ON c.id = s.chain_id WHERE c.code = $1 AND s.code = $2)`;
 
-/** Every write leaves a manual pin alone: a person placed it on purpose. */
+/** No lookup overwrites a manual pin: those come only from the reviewed override list (`pin-overrides.ts`). */
 export function createPinRepository(pool: pg.Pool) {
   const save: SaveLocation = async (store, location) => {
     await pool.query(

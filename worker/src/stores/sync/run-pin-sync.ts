@@ -1,5 +1,6 @@
 import type pg from "pg";
 
+import { tryPinLock } from "../../db/run-lock.js";
 import { log } from "../../log.js";
 import { createGeoapifyBudget } from "../geocoders/geoapify-budget.js";
 import { geocodeWithGeoapify } from "../geocoders/geoapify-geocoder.js";
@@ -29,8 +30,10 @@ const RUN_TIMEOUT_MS = 45 * 60 * 1000;
 const RUN_EVERY_HOURS = 24;
 
 async function isDue(pool: pg.Pool): Promise<boolean> {
+  // A run that died never finished, so it does not count and the next run tries again.
   const result = await pool.query<{ due: boolean }>(
-    `SELECT coalesce(max(started_at) < now() - make_interval(hours => $1), true) AS due FROM prices.store_pin_run`,
+    `SELECT coalesce(max(started_at) FILTER (WHERE finished_at IS NOT NULL) < now() - make_interval(hours => $1), true) AS due
+     FROM prices.store_pin_run`,
     [RUN_EVERY_HOURS],
   );
 
@@ -44,6 +47,21 @@ interface IPinSettings {
 }
 
 export async function syncPins(
+  pool: pg.Pool,
+  settings: IPinSettings,
+): Promise<void> {
+  const lock = await tryPinLock(pool);
+
+  if (!lock) return;
+
+  try {
+    await syncPinsLocked(pool, settings);
+  } finally {
+    await lock.release();
+  }
+}
+
+async function syncPinsLocked(
   pool: pg.Pool,
   settings: IPinSettings,
 ): Promise<void> {

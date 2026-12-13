@@ -233,17 +233,14 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       client.release();
     }
 
-    try {
-      return await importPending(deps);
-    } finally {
-      // Pins must never hold up prices, for example before Flyway has made their columns.
-      await deps
-        .syncPins?.(deps.pool)
-        .catch((error: unknown) =>
-          log.warn("store pins not synced", { error: String(error) }),
-        );
-    }
+    return await importPending(deps);
   } finally {
     await lock.release();
+    // After the lock, so the daily lookup never holds an import back; pins must never fail the run either.
+    await deps
+      .syncPins?.(deps.pool)
+      .catch((error: unknown) =>
+        log.warn("store pins not synced", { error: String(error) }),
+      );
   }
 }

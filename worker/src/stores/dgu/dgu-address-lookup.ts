@@ -23,6 +23,8 @@ import { createStreetIndex } from "./dgu-street-index.js";
 import { saveDownload, scanZipMembers } from "./dgu-zip-stream.js";
 import type { IDguCandidate, IDguTarget } from "./dgu-types.js";
 
+export { DGU_ATTRIBUTION } from "./dgu-attribution.js";
+
 const DGU_ZIP_URL =
   "https://geoportal.dgu.hr/services/atom/INSPIRE_Addresses_(AD).zip";
 
