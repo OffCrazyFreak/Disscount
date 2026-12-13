@@ -2,6 +2,7 @@ import type pg from "pg";
 
 import { tryPinLock } from "../../db/run-lock.js";
 import { log } from "../../log.js";
+import { applyCheckedPins, readCheckedStores } from "../checked-pins.js";
 import { createGeoapifyBudget } from "../geocoders/geoapify-budget.js";
 import { geocodeWithGeoapify } from "../geocoders/geoapify-geocoder.js";
 import {
@@ -69,6 +70,11 @@ async function syncPinsLocked(
     const seeded = await seedPins(pool);
 
     if (seeded > 0) log.info("store pins seeded", { seeded });
+
+    // After the seed, which only runs while no store has a pin.
+    const checked = await applyCheckedPins(pool, await readCheckedStores());
+
+    if (checked > 0) log.info("checked store pins applied", { checked });
 
     await applyPinLists(await readStores(pool), createPinRepository(pool));
   } catch (error) {

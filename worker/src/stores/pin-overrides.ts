@@ -1,7 +1,7 @@
 import { sanitizeCoordinates } from "./croatia-bounds.js";
 import { storeKey } from "./store-key.js";
 
-/** Only OSM or person-confirmed places, never Google Maps; replace rather than delete an entry. */
+/** Only OSM, address register (DGU) or person-confirmed places, never Google Maps coordinates; replace rather than delete an entry. */
 export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
   // Stanić Biograd: diskont.hr is 194 m off; OSM node 2432262893 "Stanić", 12 m off, checked 2026-10-24.
   [storeKey("stanic", "935"), { lat: 43.942276, lon: 15.4545024 }],
@@ -35,6 +35,44 @@ export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
   [storeKey("ntl", "33061"), { lat: 46.286143, lon: 16.6490272 }],
   // Tommy Jezera: centre of OSM way 837951774 (Tommy, Donji Put 2A).
   [storeKey("tommy", "10316"), { lat: 43.7895493, lon: 15.6304195 }],
+  // Ribola 19 Solin: register point for Ul. Svetog Nikole 16A, at the shop a map listing shows.
+  [storeKey("ribola", "0019"), { lat: 43.542213, lon: 16.4741653 }],
+  // NTL Bella, Belišće: register point for M. Gupca 59; ntl.hr put it in Bistrinci.
+  [storeKey("ntl", "20506"), { lat: 45.683123, lon: 18.3980323 }],
+  // NTL Breza: register point for Osječka 87, 18 m from ntl.hr's own.
+  [storeKey("ntl", "20574"), { lat: 45.5338641, lon: 18.1958995 }],
+  // NTL Natren, Osijek: register point for M. Divalta 228, 26 m from ntl.hr's own.
+  [storeKey("ntl", "20584"), { lat: 45.548504, lon: 18.7230989 }],
+  // NTL Ban, Osijek: register point for Trg B. J. Jelačića 28.
+  [storeKey("ntl", "20586"), { lat: 45.5553352, lon: 18.7173896 }],
+  // NTL Sladojevci: register point for M. Gupca 6; ntl.hr put it in Slatina.
+  [storeKey("ntl", "20606"), { lat: 45.7250808, lon: 17.6569062 }],
+  // NTL Ernestinovo: register point for V. Nazora 62; ntl.hr put it in Laslovo.
+  [storeKey("ntl", "20641"), { lat: 45.4524718, lon: 18.6577339 }],
+  // NTL Valpovo: register point for J. J. Strossmayera 92; ntl.hr put it in Čepin.
+  [storeKey("ntl", "20706"), { lat: 45.6673257, lon: 18.4153069 }],
+  // NTL Varaždin: register point for Dravska 15; ntl.hr put it in Svibovec Podravski.
+  [storeKey("ntl", "32046"), { lat: 46.3195317, lon: 16.3458954 }],
+  // NTL Vuka: register point for Osječka 72; ntl.hr put it in Čokadinci.
+  [storeKey("ntl", "20342"), { lat: 45.4385658, lon: 18.5063286 }],
+  // NTL Revita 2, Osijek: register point for Srijemska 155 (the price file says 0).
+  [storeKey("ntl", "20221"), { lat: 45.5438776, lon: 18.718854 }],
+  // NTL Ladimirevci: register point for B. Radića 9.
+  [storeKey("ntl", "20218"), { lat: 45.6256436, lon: 18.4435232 }],
+  // Stridon Dugo Selo: register point for Zagrebačka 108, confirmed by the owner in issue #261.
+  [storeKey("stridon", "Prod.03"), { lat: 45.8093428, lon: 16.2158589 }],
+  // NTL Roko, Osijek: register point for Strossmayerova 75-77; OSM node 3790525216 "NTL", 29 m off.
+  [storeKey("ntl", "20587"), { lat: 45.5637766, lon: 18.6677717 }],
+  // NTL Donja Vrba: register point; OSM node 3878597823 "NTL - Vrba", 17 m off.
+  [storeKey("ntl", "20674"), { lat: 45.1658146, lon: 18.1063878 }],
+  // NTL Marjančaci: register point for Matije Gupca 18, 11 m from ntl.hr's own.
+  [storeKey("ntl", "20686"), { lat: 45.6331779, lon: 18.3925942 }],
+  // NTL Oprisavci: register point; NTL sign on the shop in a Panoramax street photo (2026-09).
+  [storeKey("ntl", "20577"), { lat: 45.1445831, lon: 18.2160786 }],
+  // Gavranović Rečica: OSM node 4271047298; Gavranović sign in a Panoramax street photo (2024-10).
+  [storeKey("gavranovic", "507"), { lat: 45.5103187, lon: 15.664722 }],
+  // Stanić Dubrovnik Čibača: register point, at the shop a map listing shows; diskont.hr is 120 m off.
+  [storeKey("stanic", "863"), { lat: 42.6312138, lon: 18.1654447 }],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
