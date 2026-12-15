@@ -73,6 +73,17 @@ export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
   [storeKey("gavranovic", "507"), { lat: 45.5103187, lon: 15.664722 }],
   // Stanić Dubrovnik Čibača: register point, at the shop a map listing shows; diskont.hr is 120 m off.
   [storeKey("stanic", "863"), { lat: 42.6312138, lon: 18.1654447 }],
+  // Boso confirmed these five shops. Use register or OSM points where the shop has one.
+  // Bošnjaci 4: DGU 2188279665, Trg fra. Bernardina - Tome Leakovića 9/1.
+  [storeKey("boso", "BOŠNJACI 4"), { lat: 45.0501657, lon: 18.7557797 }],
+  // Sena: OSM node 2511662260, 14 m from Boso's own point in block 4.
+  [storeKey("boso", "Slavonski Brod"), { lat: 45.1572277, lon: 18.0316773 }],
+  // Trnava: DGU 2189146568, Ivana Meštrovića 1, 15 m from Boso's own point.
+  [storeKey("boso", "TRNAVA"), { lat: 45.2594103, lon: 18.2544908 }],
+  // Vinogorje: Boso's locator point for Vinogorska 2, checked against the shop photo.
+  [storeKey("boso", "VINOGORJE"), { lat: 45.1825171, lon: 17.9954503 }],
+  // Vrbanja 3: DGU 2188266344, Kneza Ljudevita Posavskog 1, 12 m from Boso's point.
+  [storeKey("boso", "VRBANJA 3"), { lat: 44.9818644, lon: 18.9281554 }],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
