@@ -3151,12 +3151,7 @@
           "en": "Candles",
           "coicop": "05.6.1.9",
           "off": null,
-          "termsHr": [
-            "svijeća",
-            "mirisna svijeća",
-            "svijećnjak",
-            "čajne svijeće"
-          ]
+          "termsHr": ["svijeća", "mirisna svijeća", "čajne svijeće"]
         },
         {
           "id": "grave-candles-lanterns",
@@ -3183,6 +3178,7 @@
             "vaza",
             "okvir za slike",
             "ogledalo",
+            "svijećnjak",
             "umjetno cvijeće",
             "lončanica"
           ]
@@ -3933,13 +3929,7 @@
           "en": "Craft and modelling kits",
           "coicop": "09.2.1.2",
           "off": null,
-          "termsHr": [
-            "plastelin",
-            "kreativni set",
-            "bojanka",
-            "naljepnice",
-            "romobil"
-          ]
+          "termsHr": ["plastelin", "kreativni set", "naljepnice", "romobil"]
         },
         {
           "id": "board-card-games",
@@ -3984,8 +3974,8 @@
             "flomasteri",
             "marker",
             "drvene bojice",
-            "voštane bojice",
             "gumica",
+            "voštane bojice",
             "šiljilo"
           ]
         },
@@ -4038,7 +4028,7 @@
           "en": "Books",
           "coicop": "09.7.1.9",
           "off": null,
-          "termsHr": ["knjiga", "slikovnica", "strip", "atlas"]
+          "termsHr": ["knjiga", "slikovnica", "bojanka", "strip", "atlas"]
         },
         {
           "id": "sports-camping-leisure",
