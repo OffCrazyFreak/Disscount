@@ -123,10 +123,10 @@ describe("labelling new products", { timeout: 120_000 }, () => {
     ]);
   });
 
-  it("labels at most 5,000 products a day, products in more chains first", async () => {
+  it("labels at most 8,000 products a day, products in more chains first", async () => {
     await pool.query(
       `INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, probability, model, labelled_on)
-       SELECT 'earlier-' || n, '2', 'apples', 'pair', 0.9, $1, $2 FROM generate_series(1, 4999) AS n`,
+       SELECT 'earlier-' || n, '2', 'apples', 'pair', 0.9, $1, $2 FROM generate_series(1, 7999) AS n`,
       [PAIR_MODEL, TODAY],
     );
 

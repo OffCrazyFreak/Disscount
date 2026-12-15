@@ -11,8 +11,8 @@ import {
   type IKeyedRow,
 } from "./product-rows.js";
 
-// Owner, 2026-12-13: "5,000 a night", so a new chain's 100,000 products drain over days.
-const DAILY_CAP = 5_000;
+// Owner, 2026-12-13: "5,000 a night", raised to 8,000 on 2026-12-15, so a new chain's 100,000 products drain over days.
+const DAILY_CAP = 8_000;
 
 /** The model names of worker labels: our unchecked guess, a guess Decision 1 did not confirm, and a confirmed pair. */
 export const NIGHTLY_MODEL = `${TYPE_MODEL_VERSION} nightly`;
@@ -44,7 +44,7 @@ function unlabelled(pool: pg.Pool, limit: number) {
   );
 }
 
-/** Gives products with no type our model's first guess, up to 5,000 a day; the check step may confirm it later. */
+/** Gives products with no type our model's first guess, up to 8,000 a day; the check step may confirm it later. */
 export async function labelNewProducts(
   pool: pg.Pool,
   today: string,
