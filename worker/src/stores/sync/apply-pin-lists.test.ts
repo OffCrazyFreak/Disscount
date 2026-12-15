@@ -85,8 +85,38 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(35);
+    expect(PIN_OVERRIDES.size).toBe(40);
   });
+
+  it.each([
+    ["BOŠNJACI 4", "F.B.T. LEAKOVIĆA 9-1", "Bošnjaci"],
+    ["Slavonski Brod", "NASELJE A. HEBRANGA", "Blok 4"],
+    ["TRNAVA", "TRNAVA BB", "Trnava"],
+    ["VINOGORJE", "VINOGORSKA 2", "Brodsko Vinogorje"],
+    ["VRBANJA 3", "LJUDEVITA POSAVSKOG 1", "Vrbanja"],
+  ])(
+    "pins Boso store %s using the price data's code",
+    async (code, address, city) => {
+      const writer = { save: vi.fn(), clearPin: vi.fn() };
+      const store = row({
+        chain: "boso",
+        code,
+        address,
+        city,
+        lat: null,
+        lon: null,
+        pinAddress: null,
+        pinSource: null,
+      });
+
+      await applyPinLists([store], writer);
+
+      expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+        { chain: "boso", code, address },
+        expect.objectContaining({ source: "manual", precision: "building" }),
+      );
+    },
+  );
 });
 
 describe("pin holds", () => {
