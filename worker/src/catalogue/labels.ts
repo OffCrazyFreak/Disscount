@@ -10,7 +10,15 @@ import { currentTypeId, TAXONOMY } from "./taxonomy.js";
 const labelSchema = z.object({
   key: z.string().min(1).max(50),
   type: z.string(),
-  source: z.enum(["owner", "builder", "haiku", "decision1", "pair", "local"]),
+  source: z.enum([
+    "owner",
+    "builder",
+    "haiku",
+    "luna",
+    "decision1",
+    "pair",
+    "local",
+  ]),
   level: z.number().int().min(1).max(3).nullable(),
   probability: z.number().min(0).max(1).nullable(),
   model: z.string().min(1),

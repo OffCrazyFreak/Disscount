@@ -119,6 +119,27 @@ describe("product types and labels", { timeout: 120_000 }, () => {
     expect(moved.rows).toEqual([{ type_id: "yogurt" }]);
   });
 
+  it("gives Luna and Haiku equal priority below a confirmed pair", async () => {
+    await withClient((client) => syncTaxonomy(client));
+    const key = "3850000000009";
+    const luna = {
+      ...label(key, "pears", "luna"),
+      model: "gpt-6-luna-xhigh",
+      level: 3,
+    };
+
+    await load([label(key, "apples")]);
+    await load([luna]);
+    expect(await labels()).toEqual([key + " pears luna"]);
+
+    await load([label(key, "apples")]);
+    expect(await labels()).toEqual([key + " apples haiku"]);
+
+    await load([label(key, "apples", "pair")]);
+    await load([luna]);
+    expect(await labels()).toEqual([key + " apples pair"]);
+  });
+
   it("keeps a reviewed label over a model's, a pair over one model and any checked label over a local guess, moves an in-store number to its chain key and skips unknown types", async () => {
     await withClient((client) => syncTaxonomy(client));
     await pool.query(`
