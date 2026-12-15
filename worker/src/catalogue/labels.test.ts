@@ -88,7 +88,7 @@ describe("product types and labels", { timeout: 120_000 }, () => {
     const counts = await pool.query<{ aisles: string; types: string }>(
       "SELECT (SELECT count(*) FROM catalogue.aisle) AS aisles, (SELECT count(*) FROM catalogue.product_type) AS types",
     );
-    expect(counts.rows[0]).toEqual({ aisles: "29", types: "294" });
+    expect(counts.rows[0]).toEqual({ aisles: "29", types: "360" });
 
     const [first, ...rest] = TAXONOMY.aisles;
     const smaller = {
@@ -103,6 +103,20 @@ describe("product types and labels", { timeout: 120_000 }, () => {
       [first!.types[0]!.id],
     );
     expect(gone.rowCount).toBe(0);
+  });
+
+  it("moves the labels of a merged type to the type it was merged into", async () => {
+    await pool.query(
+      `INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, model, labelled_on)
+       VALUES ('3850000000009', '2', 'kefir-buttermilk', 'haiku', 'claude-haiku-5-5', '2026-12-11')`,
+    );
+
+    await withClient((client) => syncTaxonomy(client));
+
+    const moved = await pool.query<{ type_id: string }>(
+      "SELECT type_id FROM catalogue.product_label WHERE product_key = '3850000000009'",
+    );
+    expect(moved.rows).toEqual([{ type_id: "yogurt" }]);
   });
 
   it("keeps a reviewed label over a model's, a pair over one model and any checked label over a local guess, moves an in-store number to its chain key and skips unknown types", async () => {

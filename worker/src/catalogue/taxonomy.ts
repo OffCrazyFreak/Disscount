@@ -14,6 +14,8 @@ const productTypeSchema = z.object({
 
 const taxonomySchema = z.object({
   version: z.string(),
+  // A type folded into another (owner, 2026-12-15): its labels and model guesses move to the type that stays.
+  merged: z.record(z.string(), z.string()).default({}),
   aisles: z.array(
     z.object({
       id: z.string().regex(/^[a-z0-9-]+$/),
@@ -29,9 +31,18 @@ type Taxonomy = z.infer<typeof taxonomySchema>;
 // The taxonomy the worker ships with (price platform plan, step 5 B), made from the owner-reviewed taxonomy file.
 export const TAXONOMY: Taxonomy = taxonomySchema.parse(taxonomyFile);
 
+/** The type a label or guess belongs to now, following a merge. */
+export function currentTypeId(
+  id: string,
+  taxonomy: Taxonomy = TAXONOMY,
+): string {
+  return taxonomy.merged[id] ?? id;
+}
+
 /**
  * Makes catalogue.aisle and catalogue.product_type match the bundled taxonomy: new and changed rows are written, and a
- * type or aisle the file no longer has goes. Labels keep their type id and taxonomy version, so none is lost.
+ * type or aisle the file no longer has goes. A label of a merged type moves to the type it was merged into; other labels
+ * keep their type id and taxonomy version, so none is lost.
  */
 export async function syncTaxonomy(
   client: pg.PoolClient,
@@ -89,6 +100,16 @@ export async function syncTaxonomy(
         types.map((type) => type.coicop),
         types.map((type) => type.off),
         types.map((type) => JSON.stringify(type.termsHr)),
+        taxonomy.version,
+      ],
+    );
+    await client.query(
+      `UPDATE catalogue.product_label AS label SET type_id = merge.target
+       FROM unnest($1::text[], $2::text[]) AS merge(source, target)
+       WHERE label.type_id = merge.source AND label.taxonomy_version = $3`,
+      [
+        Object.keys(taxonomy.merged),
+        Object.values(taxonomy.merged),
         taxonomy.version,
       ],
     );

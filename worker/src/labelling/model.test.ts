@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 
-import { loadTypeModel, type ITypeModel } from "./model.js";
+import { currentGuesses, loadTypeModel, type ITypeModel } from "./model.js";
 
 interface IParityRow {
   row: {
@@ -85,15 +85,37 @@ describe("type model", () => {
     );
   });
 
-  it("knows only types the bundled taxonomy has", () => {
-    const known = new Set(
-      TAXONOMY.aisles.flatMap((aisle) => aisle.types.map((type) => type.id)),
-    );
+  it("knows only types the bundled taxonomy has or has merged", () => {
+    const known = new Set([
+      ...TAXONOMY.aisles.flatMap((aisle) => aisle.types.map((type) => type.id)),
+      ...Object.keys(TAXONOMY.merged),
+    ]);
     const all = model.guess(
       { names: ["mlijeko"], brand: null, chainCategories: [], chains: null },
       1_000,
     );
 
     expect(all.filter((guess) => !known.has(guess.type))).toEqual([]);
+  });
+
+  it("adds a merged type's probability to the type it was merged into", () => {
+    const fake: ITypeModel = {
+      guess: () => [
+        { type: "milk", probability: 0.4 },
+        { type: "kefir-buttermilk", probability: 0.3 },
+        { type: "yogurt", probability: 0.3 },
+      ],
+    };
+    const row = {
+      names: ["KEFIR 1L"],
+      brand: null,
+      chainCategories: [],
+      chains: null,
+    };
+
+    expect(currentGuesses(fake, row, 2)).toEqual([
+      { type: "yogurt", probability: 0.6 },
+      { type: "milk", probability: 0.4 },
+    ]);
   });
 });

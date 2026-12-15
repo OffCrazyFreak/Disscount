@@ -17,7 +17,7 @@ import {
   PAIR_MODEL,
   UNCONFIRMED_MODEL,
 } from "./label-new.js";
-import { loadTypeModel } from "./model.js";
+import { currentGuesses, loadTypeModel } from "./model.js";
 import { unsureProducts, unsureTsv } from "./unsure.js";
 
 const TODAY = "2026-12-14";
@@ -99,7 +99,8 @@ describe("labelling new products", { timeout: 120_000 }, () => {
     const stored = await pool.query<{ type_id: string; probability: number }>(
       `SELECT type_id, probability FROM catalogue.product_label WHERE product_key = '${MILK}'`,
     );
-    const guess = model.guess(
+    const guess = currentGuesses(
+      model,
       {
         names: [
           "Dukat svježe mlijeko 2,8% m.m. 1 l",

@@ -117,7 +117,7 @@ The full page flow is in [PRODUCTS.md §5](PRODUCTS.md#5-the-product-page) and i
 
 ## 6. Category hubs
 
-The pages use our own taxonomy of 29 aisles and 294 product types (price platform plan #774, step 5). The worker loads it from `worker/src/catalogue/taxonomy-v2.json` into `catalogue.aisle` and `catalogue.product_type`, and each product's type label into `catalogue.product_label` ([PRICE-WORKER.md](PRICE-WORKER.md)).
+The pages use our own taxonomy of 29 aisles and 360 product types (price platform plan #774, step 5). The worker loads it from `worker/src/catalogue/taxonomy-v2.json` into `catalogue.aisle` and `catalogue.product_type`, and each product's type label into `catalogue.product_label` ([PRICE-WORKER.md](PRICE-WORKER.md)).
 
 **Which products a page lists.** A product appears on its type's page, and so on its aisle's page, only when its label is checked (owner, builder review, a model pair, Haiku or Decision 1) or a local model's guess at least 70% sure (owner, 2026-12-12: "Checked + sure guesses"). The worker marks those rows `type_sure` when it rebuilds `prices.search_product` after each import, so the pages and the counts change with the day's import. Search still ranks by every label, sure or not.
 

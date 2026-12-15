@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import type pg from "pg";
 import { z } from "zod";
 
-import { TAXONOMY } from "./taxonomy.js";
+import { currentTypeId, TAXONOMY } from "./taxonomy.js";
 
 // One line of a labelling run's export: the product key, its type in the bundled taxonomy and who labelled it.
 const labelSchema = z.object({
@@ -70,8 +70,10 @@ async function readLabels(
       throw new Error(`line ${line}: ${label.error.message}`);
     }
 
-    if (known.has(label.data.type)) {
-      labels.push(label.data);
+    const type = currentTypeId(label.data.type);
+
+    if (known.has(type)) {
+      labels.push({ ...label.data, type });
     } else {
       unknownType++;
     }
