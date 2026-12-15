@@ -105,6 +105,23 @@ describe("product types and labels", { timeout: 120_000 }, () => {
     expect(gone.rowCount).toBe(0);
   });
 
+  it("maps retired types directly to active types", () => {
+    const active = new Set(
+      TAXONOMY.aisles.flatMap((aisle) => aisle.types.map((type) => type.id)),
+    );
+
+    for (const [source, target] of Object.entries(TAXONOMY.merged)) {
+      expect(active.has(source)).toBe(false);
+      expect(active.has(target)).toBe(true);
+    }
+  });
+
+  it("imports a retired type under its current name", async () => {
+    await withClient((client) => syncTaxonomy(client));
+    await load([label("3850000000009", "kefir-buttermilk")]);
+    expect(await labels()).toEqual(["3850000000009 yogurt haiku"]);
+  });
+
   it("moves the labels of a merged type to the type it was merged into", async () => {
     await pool.query(
       `INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, model, labelled_on)
