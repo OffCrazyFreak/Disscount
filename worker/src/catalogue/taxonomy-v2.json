@@ -1341,7 +1341,7 @@
           "id": "pralines-bonbonnieres",
           "hr": "Bombonijere i praline",
           "en": "Boxed chocolates and pralines",
-          "coicop": null,
+          "coicop": "01.1.8.5",
           "off": null,
           "termsHr": [
             "bombonijera",
@@ -1640,7 +1640,7 @@
           "id": "iced-tea-drinks",
           "hr": "Ledeni čaj",
           "en": "Iced tea",
-          "coicop": "01.2.6.0",
+          "coicop": "01.2.3.0",
           "off": "en:iced-teas",
           "termsHr": ["ledeni čaj", "Nestea", "ice tea", "Fuze", "Arizona"]
         },
@@ -1863,7 +1863,7 @@
           "id": "cocktails-rtd",
           "hr": "Gotovi kokteli i miješana pića",
           "en": "Ready-to-drink cocktails and mixes",
-          "coicop": null,
+          "coicop": "02.1.9.0",
           "off": null,
           "termsHr": ["koktel", "gin tonic", "spritz", "Breezer", "alkopop"]
         }
@@ -2074,7 +2074,7 @@
           "id": "baby-diapers",
           "hr": "Pelene",
           "en": "Diapers and nappies",
-          "coicop": "13.1.2.0",
+          "coicop": "13.2.9.1",
           "off": null,
           "termsHr": [
             "pelene",
@@ -2535,7 +2535,7 @@
           "id": "cosmetic-gift-sets",
           "hr": "Poklon setovi njege",
           "en": "Cosmetic gift sets",
-          "coicop": null,
+          "coicop": "13.1.2.0",
           "off": null,
           "termsHr": ["poklon set", "poklon paket"]
         }
@@ -2673,7 +2673,7 @@
           "id": "foil-baking-paper",
           "hr": "Folije i papir za pečenje",
           "en": "Foil and baking paper",
-          "coicop": null,
+          "coicop": "05.6.1.9",
           "off": null,
           "termsHr": ["alu folija", "prozirna folija", "papir za pečenje"]
         },
@@ -2681,7 +2681,7 @@
           "id": "household-bags",
           "hr": "Vrećice za smeće i zamrzavanje",
           "en": "Bin, freezer and sandwich bags",
-          "coicop": null,
+          "coicop": "05.6.1.9",
           "off": null,
           "termsHr": [
             "vreće za smeće",
@@ -2756,7 +2756,7 @@
           "id": "toilet-cleaners",
           "hr": "WC čistači i osvježivači",
           "en": "Toilet cleaners and rim blocks",
-          "coicop": null,
+          "coicop": "05.6.1.1",
           "off": null,
           "termsHr": [
             "wc",
@@ -2772,7 +2772,7 @@
           "id": "air-fresheners",
           "hr": "Osvježivači zraka",
           "en": "Air fresheners",
-          "coicop": null,
+          "coicop": "05.6.1.9",
           "off": null,
           "termsHr": [
             "osvježivač zraka",
@@ -2786,7 +2786,7 @@
           "id": "insecticides-repellents",
           "hr": "Insekticidi i repelenti",
           "en": "Insecticides and repellents",
-          "coicop": null,
+          "coicop": "05.6.1.9",
           "off": null,
           "termsHr": [
             "insekticid",
@@ -2950,7 +2950,7 @@
           "id": "artificial-flowers",
           "hr": "Umjetno cvijeće i aranžmani",
           "en": "Artificial flowers and arrangements",
-          "coicop": null,
+          "coicop": "09.3.1.2",
           "off": null,
           "termsHr": ["umjetno cvijeće", "umjetni buket", "aranžman"]
         },
@@ -2976,7 +2976,7 @@
           "id": "christmas-easter",
           "hr": "Božić i Uskrs",
           "en": "Christmas and Easter",
-          "coicop": null,
+          "coicop": "09.2.1.3",
           "off": null,
           "termsHr": [
             "božić",
@@ -2992,7 +2992,7 @@
           "id": "party-gifts",
           "hr": "Party i pokloni",
           "en": "Party and gifts",
-          "coicop": null,
+          "coicop": "09.2.1.3",
           "off": null,
           "termsHr": [
             "ukrasna vrećica",
@@ -3007,7 +3007,7 @@
           "id": "fireworks",
           "hr": "Pirotehnika",
           "en": "Fireworks",
-          "coicop": null,
+          "coicop": "09.2.1.3",
           "off": null,
           "termsHr": ["petarde", "prskalice", "vatromet", "pirotehnika"]
         },
@@ -3446,7 +3446,7 @@
           "id": "beach-swim",
           "hr": "Plaža i kupanje",
           "en": "Beach and swimming",
-          "coicop": null,
+          "coicop": "03.1.2.2",
           "off": null,
           "termsHr": [
             "kupaći kostim",
@@ -3568,7 +3568,7 @@
           "id": "other-clothing-textile",
           "hr": "Ostali tekstil i galanterija",
           "en": "Other textiles and haberdashery",
-          "coicop": "03.1.3.1",
+          "coicop": "03.1.3.2",
           "off": null,
           "termsHr": [
             "tkanina",
@@ -3648,7 +3648,7 @@
           "id": "press",
           "hr": "Novine i časopisi",
           "en": "Newspapers and magazines",
-          "coicop": null,
+          "coicop": "09.7.2.1",
           "off": null,
           "termsHr": ["novine", "časopis", "list", "tjednik"]
         },
