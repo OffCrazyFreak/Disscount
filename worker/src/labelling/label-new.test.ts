@@ -67,7 +67,7 @@ beforeEach(async () => {
       (1, '2', 2, '${CHOCOLATE}', 'Milka čokolada mliječna 100 g', 'Milka', '2026-12-14'),
       (1, '3', 3, '${APPLES}', 'Jabuka zlatni delišes 1 kg', null, '2026-12-14');
     INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, level, model, labelled_on)
-    VALUES ('${APPLES}', '2', 'apples', 'haiku', 3, 'claude-haiku-5-5', '2026-12-11');
+    VALUES ('${APPLES}', '3', 'apples', 'haiku', 3, 'claude-haiku-5-5', '2026-12-11');
   `);
 });
 
@@ -127,7 +127,7 @@ describe("labelling new products", { timeout: 120_000 }, () => {
   it("labels at most 8,000 products a day, products in more chains first", async () => {
     await pool.query(
       `INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, probability, model, labelled_on)
-       SELECT 'earlier-' || n, '2', 'apples', 'pair', 0.9, $1, $2 FROM generate_series(1, 7999) AS n`,
+       SELECT 'earlier-' || n, '3', 'apples', 'pair', 0.9, $1, $2 FROM generate_series(1, 7999) AS n`,
       [PAIR_MODEL, TODAY],
     );
 

@@ -21,6 +21,7 @@ import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
+import { syncTaxonomy } from "./catalogue/taxonomy.js";
 import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
 import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
 import { runOnce, type IRunDependencies } from "./run.js";
@@ -154,6 +155,22 @@ function rejects(store: ReturnType<typeof createMemoryStore>, date = "") {
 
 // Imports into a real Postgres and DuckDB, which a busy machine slows past the 5 second default.
 describe("runOnce", { timeout: 30_000 }, () => {
+  it("requires explicit publication on a new database", async () => {
+    await pool.query("TRUNCATE catalogue.aisle CASCADE");
+    const client = await pool.connect();
+    try {
+      await expect(runOnce(deps("2026-11-30", [], ""))).rejects.toThrow(
+        "Publish the matching catalogue",
+      );
+      expect(
+        (await client.query("SELECT * FROM catalogue.aisle")).rowCount,
+      ).toBe(0);
+    } finally {
+      await syncTaxonomy(client);
+      client.release();
+    }
+  });
+
   it("looks up store pins after letting go of the import lock, and a pin failure fails nothing", async () => {
     let importLockFree: boolean | null = null;
     const run = {

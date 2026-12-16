@@ -1,6 +1,7 @@
 import type pg from "pg";
+import { inTransaction } from "../db/transaction.js";
 
-import { TAXONOMY } from "../catalogue/taxonomy.js";
+import { TAXONOMY, type Taxonomy } from "../catalogue/taxonomy.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
@@ -74,36 +75,28 @@ const WORDS = `
  * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
  * transaction, so searches read the old rows until it commits.
  */
-async function rebuildSearch(
+export async function rebuildSearch(
   client: pg.PoolClient,
+  taxonomy: Taxonomy,
 ): Promise<{ products: number; words: number }> {
-  await client.query("BEGIN");
+  await client.query("SET LOCAL statement_timeout = '15min'");
+  await client.query("DELETE FROM prices.search_product");
+  await client.query("DELETE FROM prices.search_word");
 
-  try {
-    await client.query("SET LOCAL statement_timeout = '15min'");
-    await client.query("DELETE FROM prices.search_product");
-    await client.query("DELETE FROM prices.search_word");
+  const { types, patterns } = typeNamePatterns(taxonomy);
+  const products = await client.query(REBUILD, [
+    taxonomy.version,
+    types,
+    patterns,
+  ]);
+  const words = await client.query(WORDS);
 
-    const { types, patterns } = typeNamePatterns();
-    const products = await client.query(REBUILD, [
-      TAXONOMY.version,
-      types,
-      patterns,
-    ]);
-    const words = await client.query(WORDS);
+  // The backend reloads its words and type names when this changes.
+  // Replaced, never updated: a restore leaves prices tables empty, this one included.
+  await client.query("DELETE FROM prices.search_state");
+  await client.query("INSERT INTO prices.search_state VALUES (now())");
 
-    // The backend reloads its words and type names when this changes.
-    // Replaced, never updated: a restore leaves prices tables empty, this one included.
-    await client.query("DELETE FROM prices.search_state");
-    await client.query("INSERT INTO prices.search_state VALUES (now())");
-
-    await client.query("COMMIT");
-
-    return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  }
+  return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
 }
 
 /** Rebuilds the search table after new prices; a failure is logged, since the prices are already in. */
@@ -113,9 +106,12 @@ export async function refreshSearch(pool: pg.Pool): Promise<void> {
   let failure: unknown;
 
   try {
-    client = await pool.connect();
+    const connection = await pool.connect();
+    client = connection;
     log.info("search rebuilt", {
-      ...(await rebuildSearch(client)),
+      ...(await inTransaction(connection, () =>
+        rebuildSearch(connection, TAXONOMY),
+      )),
       seconds: Math.round((Date.now() - started) / 1000),
     });
   } catch (error) {

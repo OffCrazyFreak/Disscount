@@ -25,7 +25,7 @@ export interface ITypeModel {
 }
 
 // Exported by the #844 labelling run's export_model.py and replaced at training milestones only (owner, 2026-12-13).
-export const TYPE_MODEL_VERSION = "v142k-2026-12-12";
+export const TYPE_MODEL_VERSION = "v3-r1";
 
 const MODEL_DIR = new URL(
   `../../models/${TYPE_MODEL_VERSION}/`,

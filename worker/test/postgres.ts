@@ -8,6 +8,7 @@ import {
   type StartedPostgreSqlContainer,
 } from "@testcontainers/postgresql";
 import pg from "pg";
+import { syncTaxonomy } from "../src/catalogue/taxonomy.js";
 
 const MIGRATIONS = [
   "V15__prices_schema.sql",
@@ -51,7 +52,10 @@ export async function startPricesDatabase(): Promise<{
   ]);
   await built;
 
-  const container = await new PostgreSqlContainer(DATABASE_IMAGE).start();
+  const container = await new PostgreSqlContainer(DATABASE_IMAGE)
+    .withResourcesQuota({ memory: 0.75 })
+    .withTmpFs({ "/var/lib/postgresql/data": "rw,size=384m" })
+    .start();
   const pool = new pg.Pool({
     connectionString: container.getConnectionUri(),
     max: 4,
@@ -60,6 +64,12 @@ export async function startPricesDatabase(): Promise<{
   try {
     for (const migration of MIGRATIONS) {
       await pool.query(await readFile(migration, "utf8"));
+    }
+    const client = await pool.connect();
+    try {
+      await syncTaxonomy(client);
+    } finally {
+      client.release();
     }
   } catch (error) {
     await pool.end();

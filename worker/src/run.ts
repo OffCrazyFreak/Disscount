@@ -1,7 +1,7 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { syncLinks } from "./catalogue/links.js";
-import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { TAXONOMY } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
@@ -266,11 +266,22 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   try {
     const client = await deps.pool.connect();
 
-    // The taxonomy and the links must never hold up prices, for example before Flyway has made their tables.
+    // A scheduled import must never publish an unverified version or undo a rollback.
     try {
-      await syncTaxonomy(client);
+      const mismatch = await client.query(
+        `SELECT 1 WHERE NOT EXISTS (SELECT FROM catalogue.aisle)
+           OR EXISTS (SELECT FROM catalogue.aisle WHERE taxonomy_version <> $1)
+           OR NOT EXISTS (SELECT FROM catalogue.product_type)
+           OR EXISTS (SELECT FROM catalogue.product_type WHERE taxonomy_version <> $1)`,
+        [TAXONOMY.version],
+      );
+      if (mismatch.rowCount)
+        throw new Error(
+          "Publish the matching catalogue before starting this worker",
+        );
     } catch (error) {
-      log.warn("taxonomy not synced", { error: String(error) });
+      client.release();
+      throw error;
     }
 
     try {
