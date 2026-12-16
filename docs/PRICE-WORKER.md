@@ -179,6 +179,28 @@ The worker takes the prices lock and writes the labels, category definitions and
 
 For rollback, stop the new schedule. Run `node dist/load-labels.js --restore-previous` from the new image to restore the previous definitions and rebuild search from the retained version 2 labels. Reset `WORKER_IMAGE_TAG` to the saved previous commit tag before recreating the scheduled worker. Verify the running digest and restore its matching collector queue. Version 3 labels remain available for investigation. Keep the desktop queue and answer log separate for each release.
 
+### Recovering prices from a backup
+
+Before switching versions, record the exact worker and frontend commit tags and image digests beside each backup generation. After [restoring the database](BACKUPS.md), keep the scheduler, desktop imports and public traffic stopped. Check the restored definitions with these read-only queries. Label history can contain multiple versions.
+
+```sql
+SELECT taxonomy_version, count(*) AS aisles FROM catalogue.aisle GROUP BY taxonomy_version;
+SELECT taxonomy_version, count(*) AS types FROM catalogue.product_type GROUP BY taxonomy_version;
+```
+
+Expect one matching version in both results and 29 aisles. Version 2 has 294 types and version 3 has 360. If either result is empty, mixed or unexpected, stop and verify the backup and release records. Set `WORKER_IMAGE_TAG` in the deployment settings to the recorded commit tag for the restored definitions. Check its digest before starting a one-off refill in the deployed Compose project.
+
+```sh
+docker compose -f docker-compose.images.yml --profile prices run --rm --no-deps worker node /app/dist/main.js
+```
+
+A version 3 worker stops before importing against version 2. Publishing version 3 first also fails because publication requires searchable products. Refill with the matching worker, check its import log and require both results below to be true. Verify a refrigerator and an air conditioner against the restored category meanings. Keep the matching frontend and worker together when resuming traffic and schedules. To move forward again after a version 2 restore, reconcile the verified export with the refilled product keys, then repeat [the version switch](#changing-the-category-version).
+
+```sql
+SELECT EXISTS (SELECT FROM prices.current_price) AS prices_present,
+       EXISTS (SELECT FROM prices.search_product) AS search_present;
+```
+
 ### Nightly labelling (`worker/src/labelling/`)
 
 New products get a type in two steps. A failure in either is logged and never fails the import.
@@ -265,7 +287,7 @@ The `worker` service runs only when `COMPOSE_PROFILES` includes `prices`. All fo
   - The worker container peaked at 970 MiB, which is why its limit is 1536m; Postgres stayed under 100 MiB.
   - Postgres then held 46.0M current prices in 3.8 GB (4.1 GB for the database) and 718k logged changes; the disk copy in `/work/state` was 1.8 GB, next to about 2 GB per import folder at its peak.
   - The backups dump the `prices` tables without their rows (`--exclude-table-data='prices.*'` in `backup-job` and the pre-deploy dump), because the worker refills them from the archives and a 4 GB dump would not fit the hourly schedule ([BACKUPS.md](BACKUPS.md)).
-  - After a restore the schema is empty; the next run then imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
+  - After a restore the price tables are empty. The [matching worker](#recovering-prices-from-a-backup) imports yesterday's and today's archives as a first load (about 47 minutes). A chain missing from both of them has no prices until it returns. The last 90 days of `price_change` are gone from Postgres but stay in the R2 history, which nothing loads back yet.
   - A restore also gives stores and products new ids. Nothing outside Postgres stores those ids yet: the R2 history names them by chain code and product key. Before anything does (offline packs, saved lists), the catalog tables must be dumped with their rows.
 - **Lidl lists one product code several times per store with different unit prices** (pack variants under one code; Nescafe 2u1 code 5074 has 19.29, 21.36 and 37.38 EUR/kg at one 2.99 shelf price, 36 rows per store). About 9,800 store and product pairs a day disagree only on unit price; such a pair keeps no unit price (owner, 2026-12-08: "No unit price"), because the first copy changed from day to day for 47% of them, and they are not listed as duplicate conflicts.
 - **Metro lists a unit price of 29,625,000.00 euros** (store S11, product 278159, kitchen equipment with a quantity of 1 g, on 2026-12-06 and 2026-12-07), too large for an integer of cents. Such a value becomes empty instead of failing the whole day; a row whose own price is too large is left out.

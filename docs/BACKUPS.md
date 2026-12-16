@@ -121,6 +121,8 @@ docker compose -f docker-compose.images.yml run --rm --no-deps -e PGUSER="$owner
 unset FLYWAY_PASSWORD PGPASSWORD
 ```
 
+Keep scheduled price imports and category traffic stopped during recovery. The dump preserves category definitions and labels but excludes price rows. After migrations and grants, [match the worker to the restored catalogue](PRICE-WORKER.md#recovering-prices-from-a-backup) before refilling prices. A pre-switch backup needs its previous worker even if the server most recently ran version 3.
+
 On a new server, decrypt and restore `<timestamp>.globals.sql.age` first, which recreates the logins without their passwords. After any restore, run `db/database-roles.sql` again (it sets the three passwords and repairs any grant the dump lacked), then, before traffic reopens, the [erasure replay](#erasure-replay).
 
 A restore also brings back audit rows (`app.admin_audit`, `web.security_event`) and addresses that the hourly `AuditRetentionJob` had already removed; its next run after the app starts removes them again, so nothing is needed by hand. The replay does not touch these tables, because account erasure keeps audit rows by design until their retention ends ([AUTH.md 8.6](AUTH.md#86-security-event-log)).
