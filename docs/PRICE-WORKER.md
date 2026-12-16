@@ -179,6 +179,32 @@ The worker takes the prices lock and writes the labels, category definitions and
 
 For rollback, stop the new schedule. Run `node dist/load-labels.js --restore-previous` from the new image to restore the previous definitions and rebuild search from the retained version 2 labels. Reset `WORKER_IMAGE_TAG` to the saved previous commit tag before recreating the scheduled worker. Verify the running digest and restore its matching collector queue. Version 3 labels remain available for investigation. Keep the desktop queue and answer log separate for each release.
 
+#### Manual website and catalogue check
+
+The owner chose “Keep the coordinated maintenance window and verify the pairing manually using the release instructions”. Keep public traffic closed until the following checks pass on the same environment. Repeat them after rollback with the saved previous commit and definitions.
+
+1. Before the window, record the current frontend commit from `/health`, the target commit and both worker image digests. Confirm that the two products below still have prices. If either is unavailable, record a priced replacement of the same kind and substitute its key in the query.
+2. After switching, request `/health` directly from the frontend behind the maintenance page. Require `status` to equal `ok` and `releaseId` to equal the intended full frontend commit. A healthy response alone cannot confirm which categories are active.
+3. Run these read-only queries against the database that serves that frontend.
+
+```sql
+SELECT taxonomy_version, count(*) AS types, count(DISTINCT aisle_id) AS aisles
+FROM catalogue.product_type GROUP BY taxonomy_version;
+SELECT id, name_hr, name_en FROM catalogue.product_type
+WHERE id IN ('large-appliances', 'fridges-freezers') ORDER BY id;
+SELECT key, name, type_id, type_sure FROM prices.search_product
+WHERE key IN ('3838782172601', '6926597710143') ORDER BY key;
+```
+
+| Expected pairing                      | Version 2               | Version 3                      |
+| ------------------------------------- | ----------------------- | ------------------------------ |
+| One version across 29 aisles          | 294 types               | 360 types                      |
+| Gorenje RFI4152P1 refrigerator        | `large-appliances`      | `fridges-freezers`             |
+| Hisense VAPC07 air conditioner        | `large-appliances`      | `large-appliances`             |
+| Croatian title for `large-appliances` | Veliki kućanski aparati | Klime, ventilatori i grijalice |
+
+Require both product rows with `type_sure` true. Open both products through the website, follow their category links and compare the Croatian headings with the database names and the intended commit’s translations. In version 3 the refrigerator must lead to “Hladnjaci i zamrzivači”. Record the commit, query results and page checks in the release log. On any mismatch keep traffic closed and correct the pairing or restore the previous frontend, definitions and worker together before repeating the checks.
+
 ### Recovering prices from a backup
 
 Before switching versions, record the exact worker and frontend commit tags and image digests beside each backup generation. After [restoring the database](BACKUPS.md), keep the scheduler, desktop imports and public traffic stopped. Check the restored definitions with these read-only queries. Label history can contain multiple versions.
