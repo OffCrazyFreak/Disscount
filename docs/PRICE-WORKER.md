@@ -167,6 +167,8 @@ Apply `V33__allow_luna_product_labels.sql` before importing Luna labels. A Luna 
 
 ### Changing the category version
 
+Keep the previous frontend and worker images available. Category titles use the type ID, and some IDs changed meaning. Keep the frontend release on hold until the new definitions are ready. Switch the frontend and catalogue in the same maintenance window, and restore both together on rollback. The shopper title for frozen breaded and other meat includes frozen ćevapi and foie gras. The classifier keeps its tested prompt.
+
 Keep version 2 running until the replacement passes the 499-product test (at least 97% correct among accepted pairs) and independent review (at most three disagreements per 100 stored pairs). Keep the previous worker image, original label files and a database backup. Set `WORKER_IMAGE_TAG` to the current worker commit tag before the ordinary deployment. Verify its digest against the running image. An empty value follows `IMAGE_TAG`. Keep the old tag until publication succeeds, then set the verified new worker tag before restarting the schedule. Before switching, drain scheduled imports and label writers and apply V33. Run the new image once with `node dist/load-labels.js <verified-file>` before starting its schedule. A plain Compose run uses the pinned image. For publication only, override the worker tag in the command below using the verified release tag and the uncompressed label file. Run it from the deployed Compose directory with the same project and environment as the scheduled service.
 
 ```sh
