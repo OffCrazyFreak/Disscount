@@ -56,6 +56,7 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/api/products/catalog/eans"),
             new Route(HttpMethod.GET, "/v1/offers"),
             new Route(HttpMethod.POST, "/v1/offers/nearby"),
+            new Route(HttpMethod.POST, "/v1/basket-plans"),
             new Route(HttpMethod.GET, "/v1/stores"),
             new Route(HttpMethod.GET, "/v1/store-hours"),
             new Route(HttpMethod.GET, "/v1/products/*"),

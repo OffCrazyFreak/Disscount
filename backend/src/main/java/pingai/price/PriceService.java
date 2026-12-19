@@ -34,7 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 // One snapshot, so an import committing between the version read and the price query cannot mix two days.
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-class PriceService {
+public class PriceService {
 
     // Each chain's prices are as of the newest day its file arrived, as cijene.dev dates them.
     private static final String SHOWN = """
@@ -56,7 +56,8 @@ class PriceService {
             join prices.product p on p.key = m.member
             join prices.chain_product cp on cp.product_id = p.id
             join prices.current_price a on a.chain_product_id = cp.id
-            join prices.store st on st.id = a.store_id
+            -- Always true, but it lets the planner pair each store near the position only with its own chain's products.
+            join prices.store st on st.id = a.store_id and st.chain_id = cp.chain_id
             join prices.chain c on c.id = cp.chain_id
             join shown s on s.chain_id = c.id
             cross join here h
@@ -116,10 +117,10 @@ class PriceService {
     }
 
     /** A position and radius that limit offers to stores near it; the position is never logged or stored. */
-    record Near(double lat, double lon, double radiusKm) {
+    public record Near(double lat, double lon, double radiusKm) {
 
         // Three decimals, about 100 m: enough for a radius in kilometres, and no finer than the owner allowed (#870).
-        Near {
+        public Near {
             lat = Math.round(lat * 1000) / 1000.0;
             lon = Math.round(lon * 1000) / 1000.0;
         }
@@ -133,7 +134,7 @@ class PriceService {
         return offers(keys, chains, city, null);
     }
 
-    OffersDto offers(Collection<String> keys, Collection<String> chains, String city, Near near) {
+    public OffersDto offers(Collection<String> keys, Collection<String> chains, String city, Near near) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);

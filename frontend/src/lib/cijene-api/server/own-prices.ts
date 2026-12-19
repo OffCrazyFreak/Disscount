@@ -3,6 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 import {
+  type BasketPlanRequest,
+  basketPlanSchema,
   type NearbyOffersRequest,
   offersSchema,
   priceHistorySchema,
@@ -123,6 +125,15 @@ export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
   return toHostedStorePrices(
     parseOrLog(offersSchema, offers, "nearby offers"),
     attributes,
+  );
+}
+
+/** A whole list planned over one store or two near a position (#277), in our own shape; cijene.dev has no such call. */
+export async function fetchOwnBasketPlan(request: BasketPlanRequest) {
+  return parseOrLog(
+    basketPlanSchema,
+    await fromBackend("/v1/basket-plans", BACKEND_TIMEOUT_MS, request),
+    "basket plan",
   );
 }
 
