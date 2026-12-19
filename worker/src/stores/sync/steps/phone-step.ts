@@ -78,20 +78,31 @@ export function decidePhone(
     codes,
   );
 
-  if (!match?.phone) return null;
+  if (!match) return null;
 
   // One complex can hold several premises (Dubašljanska 80, Malinska has five), each with its own number.
-  const neighbours = records.filter((record) => sameSite(record, match));
-  const othersCode = match.code !== undefined && codes.includes(match.code);
-  const trusted =
-    !othersCode &&
-    new Set(neighbours.flatMap((record) => record.phone ?? [])).size === 1;
+  const site = [
+    match,
+    ...records.filter((record) => record !== match && sameSite(record, match)),
+  ];
+  const named = site.some(
+    (record) => record.code && codes.includes(record.code),
+  );
+  const phones = new Set(site.flatMap((record) => record.phone ?? []));
 
-  if (trusted) return store.phone ? null : { phone: match.phone };
+  if (!named && phones.size === 1) {
+    return match.phone && !store.phone ? { phone: match.phone } : null;
+  }
 
-  const guessed = neighbours.some((record) => record.phone === store.phone);
+  // Cleared only when a premises with a code other than the store's lists the number, so it provably is not ours.
+  const taken = site.some(
+    (record) =>
+      record.phone === store.phone &&
+      record.code !== undefined &&
+      record.code !== store.code,
+  );
 
-  return store.phone && guessed ? { phone: null } : null;
+  return store.phone && taken ? { phone: null } : null;
 }
 
 function sameSite(a: ILocatorStore, b: ILocatorStore): boolean {

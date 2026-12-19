@@ -189,6 +189,65 @@ describe("decidePhone", () => {
   });
 });
 
+describe("decidePhone at a shared site", () => {
+  const SITE = {
+    address: "Milana Prpića 61",
+    city: "Oroslavje",
+    lat: 46,
+    lon: 15.9,
+  };
+
+  it("clears a number another coded premises lists even when the first record has none", () => {
+    expect(
+      decidePhone(
+        store("121312", "Milana Prpica 61", "+38549500467", "Oroslavje"),
+        [
+          { ...SITE, code: "123626" },
+          { ...SITE, code: "123625", phone: "+38549500467" },
+          { ...SITE, code: "123627", phone: "+38549500468" },
+        ],
+        ["121312"],
+      ),
+    ).toEqual({ phone: null });
+  });
+
+  it("keeps a number whose premises lost its repeated code", () => {
+    expect(
+      decidePhone(
+        store("121181", "Milana Prpica 61", "+38549284713", "Oroslavje"),
+        [
+          { ...SITE, phone: "+38549284713" },
+          { ...SITE, code: "123625", phone: "+38549500467" },
+        ],
+        ["121181"],
+      ),
+    ).toBeNull();
+  });
+
+  it("fills nothing when another price-list store's code names a premises there", () => {
+    expect(
+      decidePhone(
+        store("121312", "Milana Prpica 61", null, "Oroslavje"),
+        [
+          { ...SITE, phone: "+38549284713" },
+          { ...SITE, code: "121305", phone: "+38549284713" },
+        ],
+        ["121312", "121305"],
+      ),
+    ).toBeNull();
+  });
+
+  it("fills a lone record at an address without a house number", () => {
+    expect(
+      decidePhone(
+        store("101", "Vršanska bb", null),
+        [{ ...RECORDS[0]!, address: "Vršanska bb" }],
+        ["101"],
+      ),
+    ).toEqual({ phone: "+38551221011" });
+  });
+});
+
 describe("fillPhones with a guessed number", () => {
   it("clears it and counts the change", async () => {
     const saved: (string | null)[] = [];
