@@ -31,7 +31,7 @@ const CODE_BY_STORE_NAME: Record<string, string> = {
   Trogir: "8303",
   "Kaštel Gomilica": "8307",
   Šibenik: "837",
-  Dubrovnik: "863",
+  Dubrovnik: "8631",
   Vodice: "932",
   Zadar: "933",
   Biograd: "935",

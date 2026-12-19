@@ -72,7 +72,7 @@ export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
   // Gavranović Rečica: OSM node 4271047298; Gavranović sign in a Panoramax street photo (2024-10).
   [storeKey("gavranovic", "507"), { lat: 45.5103187, lon: 15.664722 }],
   // Stanić Dubrovnik Čibača: register point, at the shop a map listing shows; diskont.hr is 120 m off.
-  [storeKey("stanic", "863"), { lat: 42.6312138, lon: 18.1654447 }],
+  [storeKey("stanic", "8631"), { lat: 42.6312138, lon: 18.1654447 }],
   // Boso confirmed these five shops. Use register or OSM points where the shop has one.
   // Bošnjaci 4: DGU 2188279665, Trg fra. Bernardina - Tome Leakovića 9/1.
   [storeKey("boso", "BOŠNJACI 4"), { lat: 45.0501657, lon: 18.7557797 }],
