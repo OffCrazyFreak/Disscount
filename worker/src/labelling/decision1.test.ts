@@ -61,6 +61,26 @@ describe("Decision 1", () => {
     ]);
   });
 
+  it("shows the intended category examples after a split", async () => {
+    const fetch = respond([200, ANSWER]);
+    await decide("key", ROW, [
+      "chocolate-tablet",
+      "candles",
+      "home-decor-frames-vases",
+      "games-puzzles-hobby",
+      "books",
+      "pens-markers",
+    ]);
+
+    const body = JSON.parse(fetch.mock.calls[0]![1].body as string);
+    const examples = body.questions.type.criteria;
+    expect(examples.candles).not.toContain("svijećnjak");
+    expect(examples["home-decor-frames-vases"]).toContain("svijećnjak");
+    expect(examples["games-puzzles-hobby"]).not.toContain("bojanka");
+    expect(examples.books).toContain("bojanka");
+    expect(examples["pens-markers"]).toContain("gumica");
+  });
+
   it("waits out the per-minute limit and tries again", async () => {
     respond(
       [

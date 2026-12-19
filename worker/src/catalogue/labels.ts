@@ -4,17 +4,30 @@ import { createInterface } from "node:readline";
 import type pg from "pg";
 import { z } from "zod";
 
-import { TAXONOMY } from "./taxonomy.js";
+import { inTransaction } from "../db/transaction.js";
+import { currentTypeId, TAXONOMY } from "./taxonomy.js";
 
 // One line of a labelling run's export: the product key, its type in the bundled taxonomy and who labelled it.
 const labelSchema = z.object({
   key: z.string().min(1).max(50),
   type: z.string(),
-  source: z.enum(["owner", "builder", "haiku", "decision1", "pair", "local"]),
+  source: z.enum([
+    "owner",
+    "builder",
+    "haiku",
+    "luna",
+    "decision1",
+    "pair",
+    "local",
+  ]),
   level: z.number().int().min(1).max(3).nullable(),
   probability: z.number().min(0).max(1).nullable(),
   model: z.string().min(1),
   labelledOn: z.iso.date(),
+});
+
+const importSchema = labelSchema.extend({
+  taxonomyVersion: z.literal(TAXONOMY.version),
 });
 
 export type Label = z.infer<typeof labelSchema>;
@@ -64,14 +77,16 @@ async function readLabels(
       throw new Error(`line ${line}: ${String(error)}`);
     }
 
-    const label = labelSchema.safeParse(parsed);
+    const label = importSchema.safeParse(parsed);
 
     if (!label.success) {
       throw new Error(`line ${line}: ${label.error.message}`);
     }
 
-    if (known.has(label.data.type)) {
-      labels.push(label.data);
+    const type = currentTypeId(label.data.type);
+
+    if (known.has(type)) {
+      labels.push({ ...label.data, type });
     } else {
       unknownType++;
     }
@@ -108,19 +123,20 @@ async function stage(client: pg.PoolClient, labels: Label[]) {
 /**
  * Writes labels into catalogue.product_label for the bundled taxonomy version. A label for a key the prices no longer
  * use moves to the one current product whose chain lists that barcode (an in-store number now keyed `<chain>:<code>`);
- * a label of the same or a higher source rank replaces the stored one.
+ * a higher rank wins, then a later day. A nightly check can mark its own guess unconfirmed.
  */
 export async function writeLabels(
   client: pg.PoolClient,
   labels: Label[],
 ): Promise<IWritten> {
-  await client.query("BEGIN");
+  return inTransaction(client, () => stageAndWrite(client, labels));
+}
 
-  try {
-    await stage(client, labels);
+async function stageAndWrite(client: pg.PoolClient, labels: Label[]) {
+  await stage(client, labels);
 
-    const rekeyed = await client.query(
-      `UPDATE stage_label s SET key = m.new_key
+  const rekeyed = await client.query(
+    `UPDATE stage_label s SET key = m.new_key
        FROM (
          SELECT s.key AS old_key, min(p.key) AS new_key
          FROM stage_label s
@@ -129,41 +145,53 @@ export async function writeLabels(
          WHERE NOT EXISTS (SELECT 1 FROM prices.product x WHERE x.key = s.key)
          GROUP BY s.key HAVING count(DISTINCT p.key) = 1) m
        WHERE s.key = m.old_key`,
-    );
-    // Kept, since a product can come back, but counted, so a load that matched few keys shows in the log.
-    const withoutProduct = await client.query<{ count: string }>(
-      `SELECT count(DISTINCT key) FROM stage_label s WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,
-    );
-    const written = await client.query(
-      `INSERT INTO catalogue.product_label
+  );
+  const collisions = await client.query(
+    `SELECT key FROM stage_label GROUP BY key, ${RANK.replace("%s", "source")}, labelled_on
+         HAVING count(DISTINCT (type_id,source,level,probability,model)) > 1 LIMIT 1`,
+  );
+  if (collisions.rowCount)
+    throw new Error("Conflicting labels for one product");
+
+  // Kept, since a product can come back, but counted, so a load that matched few keys shows in the log.
+  const withoutProduct = await client.query<{ count: string }>(
+    `SELECT count(DISTINCT key) FROM stage_label s WHERE NOT EXISTS (SELECT 1 FROM prices.product p WHERE p.key = s.key)`,
+  );
+  const written = await client.query(
+    `INSERT INTO catalogue.product_label
          (product_key, taxonomy_version, type_id, source, level, probability, model, labelled_on)
        SELECT DISTINCT ON (key) key, $1, type_id, source, level, probability, model, labelled_on
        FROM stage_label ORDER BY key, ${RANK.replace("%s", "source")} DESC, labelled_on DESC
        ON CONFLICT (product_key, taxonomy_version) DO UPDATE SET type_id = excluded.type_id, source = excluded.source,
          level = excluded.level, probability = excluded.probability, model = excluded.model,
          labelled_on = excluded.labelled_on
-       WHERE ${RANK.replace("%s", "excluded.source")} >= ${RANK.replace("%s", "product_label.source")}
+       WHERE (${RANK.replace("%s", "excluded.source")} > ${RANK.replace("%s", "product_label.source")}
+          OR (${RANK.replace("%s", "excluded.source")} = ${RANK.replace("%s", "product_label.source")}
+            AND (excluded.labelled_on > product_label.labelled_on
+              OR (excluded.labelled_on = product_label.labelled_on AND excluded.source = 'local'
+                  AND product_label.model LIKE '% nightly'
+                  AND starts_with(excluded.model, product_label.model || ', ')
+                  AND excluded.model LIKE '% unconfirmed'))))
          AND (product_label.type_id, product_label.source, product_label.level, product_label.probability,
               product_label.model, product_label.labelled_on) IS DISTINCT FROM
              (excluded.type_id, excluded.source, excluded.level, excluded.probability, excluded.model,
               excluded.labelled_on)`,
-      [TAXONOMY.version],
-    );
+    [TAXONOMY.version],
+  );
 
-    await client.query("COMMIT");
-
-    return {
-      rekeyed: rekeyed.rowCount ?? 0,
-      withoutProduct: Number(withoutProduct.rows[0]!.count),
-      written: written.rowCount ?? 0,
-    };
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  }
+  return {
+    rekeyed: rekeyed.rowCount ?? 0,
+    withoutProduct: Number(withoutProduct.rows[0]!.count),
+    written: written.rowCount ?? 0,
+  };
 }
 
-/** Loads a labelling run's export (one JSON label per line) through `writeLabels`. */
+/** Read and validate a complete import before writing any rows in the publication transaction. */
+export async function stageRelease(client: pg.PoolClient, path: string) {
+  const { labels, unknownType } = await readLabels(path);
+  if (!labels.length || unknownType) throw new Error("Incomplete label import");
+  return stageAndWrite(client, labels);
+}
 export async function loadLabels(
   client: pg.PoolClient,
   path: string,
