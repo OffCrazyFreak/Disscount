@@ -20,11 +20,13 @@ class BasketPlannerTest {
     void ranksStoresByItemsFoundThenTotalThenDistance() {
         var plan = planner.plan(List.of(
                 store("far", 3, 100L, 100L, null),
+                store("cheap but far", 4, 90L, 90L, 90L),
                 store("cheap", 2, 90L, 90L, 90L),
                 store("near", 1, 95L, 95L, 95L),
                 store("empty", 0.5, null, null, null)));
 
-        assertThat(plan.ranked()).extracting(StorePrices::storeId).containsExactly("cheap", "near", "far");
+        assertThat(plan.ranked()).extracting(StorePrices::storeId)
+                .containsExactly("cheap", "cheap but far", "near", "far");
     }
 
     @Test

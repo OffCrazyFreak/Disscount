@@ -1,5 +1,7 @@
 package pingai.price.basket;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -97,9 +99,15 @@ class BasketService {
     private static Long[] lineCents(Long[] unitCents, List<String> keys, Map<String, Double> amounts) {
         Long[] lines = new Long[unitCents.length];
         for (int i = 0; i < unitCents.length; i++) {
-            if (unitCents[i] != null) lines[i] = Math.round(unitCents[i] * amounts.get(keys.get(i)));
+            if (unitCents[i] != null) lines[i] = cents(unitCents[i], amounts.get(keys.get(i)));
         }
         return lines;
+    }
+
+    // Decimal, so 0.29 kg at 0.50 EUR is 15 cents as on a receipt; doubles give 14.4999... and round down.
+    static long cents(long unitCents, double amount) {
+        return BigDecimal.valueOf(unitCents).multiply(BigDecimal.valueOf(amount))
+                .setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 
     private static BasketStoreDto storeDto(Store store, StorePrices line, List<String> keys) {
