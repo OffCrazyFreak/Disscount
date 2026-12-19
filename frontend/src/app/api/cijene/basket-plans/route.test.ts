@@ -50,6 +50,13 @@ describe("POST /api/cijene/basket-plans", () => {
               store: STORE,
               itemsFound: 1,
               total: { amountCents: 258, currency: "EUR" },
+              lines: [
+                {
+                  key: "3850000000001",
+                  unitPrice: { amountCents: 129, currency: "EUR" },
+                  total: { amountCents: 258, currency: "EUR" },
+                },
+              ],
               missingKeys: [],
             },
           ],

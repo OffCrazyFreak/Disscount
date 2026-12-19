@@ -20,11 +20,18 @@ export const basketPlanRequestSchema = z.object({
 
 export type BasketPlanRequest = z.infer<typeof basketPlanRequestSchema>;
 
+export const basketLineSchema = z.object({
+  key: z.string(),
+  unitPrice: moneySchema,
+  total: moneySchema,
+});
+
 export const basketStoreSchema = z.object({
   chain: z.string(),
   store: offerStoreSchema,
   itemsFound: z.number().int(),
   total: moneySchema,
+  lines: z.array(basketLineSchema),
   missingKeys: z.array(z.string()),
 });
 

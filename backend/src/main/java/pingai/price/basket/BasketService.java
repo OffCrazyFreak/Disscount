@@ -15,6 +15,7 @@ import pingai.price.PriceDtos.OfferStoreDto;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceService;
 import pingai.price.basket.BasketDtos.BasketItemRequest;
+import pingai.price.basket.BasketDtos.BasketLineDto;
 import pingai.price.basket.BasketDtos.BasketPlanDto;
 import pingai.price.basket.BasketDtos.BasketPlanRequest;
 import pingai.price.basket.BasketDtos.BasketSplitDto;
@@ -119,10 +120,14 @@ class BasketService {
     }
 
     private static BasketStoreDto storeDto(Store store, StorePrices line, List<String> keys) {
+        List<BasketLineDto> lines = new ArrayList<>();
         List<String> missing = new ArrayList<>();
-        for (int i = 0; i < keys.size(); i++) if (line.lineCents()[i] == null) missing.add(keys.get(i));
+        for (int i = 0; i < keys.size(); i++) {
+            if (line.lineCents()[i] == null) missing.add(keys.get(i));
+            else lines.add(new BasketLineDto(keys.get(i), euro(store.unitCents()[i]), euro(line.lineCents()[i])));
+        }
 
-        return new BasketStoreDto(store.chain(), store.store(), line.itemsFound(), euro(line.totalCents()), missing);
+        return new BasketStoreDto(store.chain(), store.store(), line.itemsFound(), euro(line.totalCents()), lines, missing);
     }
 
     private static BasketSplitDto splitDto(Split split, Map<String, Store> byId, List<String> keys) {

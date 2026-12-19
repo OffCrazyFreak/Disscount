@@ -4,6 +4,7 @@ import type { z } from "zod";
 import {
   acquisitionChannelSchema,
   basketItemRequestSchema,
+  basketLineSchema,
   basketPlanRequestSchema,
   basketPlanSchema,
   basketSplitSchema,
@@ -87,6 +88,7 @@ const contract = readApiContract();
 
 const MIRRORED_DTOS: Record<string, z.ZodType> = {
   BasketItemRequest: basketItemRequestSchema,
+  BasketLineDto: basketLineSchema,
   BasketPlanDto: basketPlanSchema,
   BasketPlanRequest: basketPlanRequestSchema,
   BasketSplitDto: basketSplitSchema,
