@@ -56,7 +56,8 @@ class PriceService {
             join prices.product p on p.key = m.member
             join prices.chain_product cp on cp.product_id = p.id
             join prices.current_price a on a.chain_product_id = cp.id
-            join prices.store st on st.id = a.store_id
+            -- Always true, but it lets the planner pair each store near the position only with its own chain's products.
+            join prices.store st on st.id = a.store_id and st.chain_id = cp.chain_id
             join prices.chain c on c.id = cp.chain_id
             join shown s on s.chain_id = c.id
             cross join here h
