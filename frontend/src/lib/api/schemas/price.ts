@@ -20,12 +20,16 @@ export const offerStoreSchema = z.object({
 });
 
 // Croatia with a margin, as the backend checks it; the radius caps how far a list can spread.
-export const nearbyOffersRequestSchema = z.object({
-  keys: z.array(z.string().min(1).max(50)).min(1).max(300),
+export const nearbyAreaFields = {
   chains: z.array(z.string().min(1).max(50)).max(50).nullish(),
   lat: z.number().min(42).max(47),
   lon: z.number().min(13).max(20),
   radiusKm: z.number().min(0.1).max(50),
+};
+
+export const nearbyOffersRequestSchema = z.object({
+  keys: z.array(z.string().min(1).max(50)).min(1).max(300),
+  ...nearbyAreaFields,
 });
 
 export type NearbyOffersRequest = z.infer<typeof nearbyOffersRequestSchema>;
