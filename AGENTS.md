@@ -99,6 +99,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 - Answer a question in a few sentences, never a bare verdict.
 - Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #12 (login timeout).
 - Hand back a file as a Markdown link to its `file://` path, or the bare path inside a question card, which shows Markdown raw.
+- Deliver a report or explainer for me as one self-contained HTML file shown with `html_render` and linked (Markdown for plain text); share by link on Cloudflare only when I ask; never use Claude artifacts or Claude Docs unless I name them.
 
 ### Writing style
 
