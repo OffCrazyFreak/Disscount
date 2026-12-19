@@ -48,8 +48,7 @@ class BasketService {
     }
 
     BasketPlanDto plan(BasketPlanRequest request) {
-        Map<String, Double> amounts = new LinkedHashMap<>();
-        for (BasketItemRequest item : request.items()) amounts.merge(CanonicalBarcode.of(item.key()), item.amount(), Double::sum);
+        Map<String, BigDecimal> amounts = amounts(request.items());
         List<String> keys = List.copyOf(amounts.keySet());
 
         var near = new PriceService.Near(request.lat(), request.lon(), request.radiusKm());
@@ -69,6 +68,15 @@ class BasketService {
                 .map(line -> storeDto(byId.get(line.storeId()), line, keys)).toList();
 
         return new BasketPlanDto(keys.size(), ranked, splitDto(plan.split(), byId, keys), offers.meta());
+    }
+
+    // One amount per product, in decimal so 0.01 and 0.06 add up to 0.07 and not 0.06999...
+    static Map<String, BigDecimal> amounts(List<BasketItemRequest> items) {
+        Map<String, BigDecimal> amounts = new LinkedHashMap<>();
+        for (BasketItemRequest item : items) {
+            amounts.merge(CanonicalBarcode.of(item.key()), BigDecimal.valueOf(item.amount()), BigDecimal::add);
+        }
+        return amounts;
     }
 
     // Each store's lowest price per asked key, for the maxStores nearest stores that carry any of them.
@@ -96,7 +104,7 @@ class BasketService {
         return offer.specialPrice() == null ? regular : Math.min(regular, offer.specialPrice().amountCents());
     }
 
-    private static Long[] lineCents(Long[] unitCents, List<String> keys, Map<String, Double> amounts) {
+    private static Long[] lineCents(Long[] unitCents, List<String> keys, Map<String, BigDecimal> amounts) {
         Long[] lines = new Long[unitCents.length];
         for (int i = 0; i < unitCents.length; i++) {
             if (unitCents[i] != null) lines[i] = cents(unitCents[i], amounts.get(keys.get(i)));
@@ -105,8 +113,8 @@ class BasketService {
     }
 
     // Decimal, so 0.29 kg at 0.50 EUR is 15 cents as on a receipt; doubles give 14.4999... and round down.
-    static long cents(long unitCents, double amount) {
-        return BigDecimal.valueOf(unitCents).multiply(BigDecimal.valueOf(amount))
+    static long cents(long unitCents, BigDecimal amount) {
+        return BigDecimal.valueOf(unitCents).multiply(amount)
                 .setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 
