@@ -2,14 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import type { IStoreRow } from "../../pin-repository.js";
 import type { ILocatorStore } from "../../store-location-types.js";
-import { fillPhones } from "./phone-step.js";
+import { decidePhone, fillPhones } from "./phone-step.js";
 
-function store(code: string, address: string, phone: string | null): IStoreRow {
+function store(
+  code: string,
+  address: string,
+  phone: string | null,
+  city = "Krk",
+): IStoreRow {
   return {
     chain: "trgovina-krk",
     code,
     address,
-    city: "Krk",
+    city,
     zipcode: null,
     lat: null,
     lon: null,
@@ -56,5 +61,148 @@ describe("fillPhones", () => {
 
     expect(filled).toBe(1);
     expect(saved).toEqual(["101 +38551221011"]);
+  });
+});
+
+// Dubašljanska 80, Malinska holds several premises, each with its own number (finder read 2026-12-19).
+const COMPLEX: ILocatorStore[] = [
+  {
+    code: "113007",
+    address: "Dubašljanska 80",
+    city: "Malinska",
+    lat: 45.123,
+    lon: 14.5276,
+    phone: "+38551750419",
+  },
+  {
+    code: "111001",
+    address: "Dubašljanska 80",
+    city: "Malinska",
+    lat: 45.1229,
+    lon: 14.5283,
+    phone: "+38551750416",
+  },
+  {
+    address: "Dubašljanska 80",
+    city: "Malinska",
+    lat: 45.1228,
+    lon: 14.528,
+    phone: "+38551750418",
+  },
+];
+const CODES = ["111001", "126425"];
+
+describe("decidePhone", () => {
+  it("takes the store's own code over the first premises at its address", () => {
+    expect(
+      decidePhone(
+        store("111001", "Dubasljanska 80", "+38551750419", "Malinska"),
+        COMPLEX,
+        CODES,
+      ),
+    ).toEqual({ phone: "+38551750416" });
+  });
+
+  it("gives no number to a store sharing its address with other premises", () => {
+    expect(
+      decidePhone(
+        store("126425", "Dubasljanska 80", null, "Malinska"),
+        COMPLEX,
+        CODES,
+      ),
+    ).toBeNull();
+  });
+
+  it("clears a number an earlier run took from another premises there", () => {
+    expect(
+      decidePhone(
+        store("126425", "Dubasljanska 80", "+38551750419", "Malinska"),
+        COMPLEX,
+        CODES,
+      ),
+    ).toEqual({ phone: null });
+  });
+
+  it("keeps a number no premises at the address uses", () => {
+    expect(
+      decidePhone(
+        store("126425", "Dubasljanska 80", "+38551000000", "Malinska"),
+        COMPLEX,
+        CODES,
+      ),
+    ).toBeNull();
+  });
+
+  it("trusts a record whose code no store in the price data has", () => {
+    const record: ILocatorStore = {
+      code: "863",
+      address: "Tomislava Macana 8",
+      city: "Dubrovnik",
+      lat: 42.66,
+      lon: 18.08,
+      phone: "+385912481004",
+    };
+
+    expect(
+      decidePhone(
+        store("8631", "Tomislava Macana 8", null, "Dubrovnik"),
+        [record],
+        ["8631"],
+      ),
+    ).toEqual({ phone: "+385912481004" });
+  });
+
+  it("leaves a store whose own record has its number already", () => {
+    expect(
+      decidePhone(
+        store("111001", "Dubasljanska 80", "+38551750416", "Malinska"),
+        COMPLEX,
+        CODES,
+      ),
+    ).toBeNull();
+  });
+
+  it("never takes the number of a premises another store's code names", () => {
+    expect(
+      decidePhone(
+        store("126425", "Dubasljanska 80", null, "Malinska"),
+        [COMPLEX[0]!],
+        [...CODES, "113007"],
+      ),
+    ).toBeNull();
+  });
+
+  it("does not replace a number by address alone", () => {
+    expect(
+      decidePhone(store("101", "Vršanska 18", "+38551000000"), RECORDS, [
+        "101",
+      ]),
+    ).toBeNull();
+  });
+
+  it("ignores a premises without a number when counting numbers at the address", () => {
+    const records = [...RECORDS, { ...RECORDS[0]!, phone: undefined }];
+
+    expect(
+      decidePhone(store("101", "Vršanska 18", null), records, ["101"]),
+    ).toEqual({ phone: "+38551221011" });
+  });
+});
+
+describe("fillPhones with a guessed number", () => {
+  it("clears it and counts the change", async () => {
+    const saved: (string | null)[] = [];
+    const changed = await fillPhones(
+      [store("126425", "Dubasljanska 80", "+38551750419", "Malinska")],
+      new Map([["trgovina-krk", COMPLEX]]),
+      async (_store, phone) => {
+        saved.push(phone);
+        return true;
+      },
+      AbortSignal.timeout(5_000),
+    );
+
+    expect(changed).toBe(1);
+    expect(saved).toEqual([null]);
   });
 });
