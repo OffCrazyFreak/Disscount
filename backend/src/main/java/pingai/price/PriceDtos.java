@@ -4,6 +4,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 /** The /v1 price shapes: money in cents with its currency, lists as objects, dates as Europe/Zagreb days. */
 public final class PriceDtos {
@@ -20,8 +25,19 @@ public final class PriceDtos {
     /** The archive version the answer comes from, as `<data date>|<updated, UTC>`. */
     public record PriceMetaDto(String version) {}
 
+    /** lat and lon are the store's pin, null while it has none; distanceKm is set only on a nearby request. */
     public record OfferStoreDto(String code, @Schema(nullable = true) String type, @Schema(nullable = true) String address,
-                                @Schema(nullable = true) String city, @Schema(nullable = true) String zipcode) {}
+                                @Schema(nullable = true) String city, @Schema(nullable = true) String zipcode,
+                                @Schema(nullable = true) Double lat, @Schema(nullable = true) Double lon,
+                                @Schema(nullable = true) Double distanceKm) {}
+
+    /** Offers in stores within radiusKm of a position, sent in the body so it never lands in a URL or an access log. */
+    public record NearbyOffersRequest(@NotNull @Size(min = 1, max = PriceController.MAX_KEYS)
+                                      List<@NotBlank @Size(max = 50) String> keys,
+                                      @Schema(nullable = true) @Size(max = 50) List<@NotBlank @Size(max = 50) String> chains,
+                                      @NotNull @DecimalMin("42") @DecimalMax("47") Double lat,
+                                      @NotNull @DecimalMin("13") @DecimalMax("20") Double lon,
+                                      @NotNull @DecimalMin("0.1") @DecimalMax("50") Double radiusKm) {}
 
     /**
      * One store's price for one product, under the key it was asked for; canonicalKey is the main key of the product the

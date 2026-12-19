@@ -41,9 +41,14 @@ class PriceService {
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id)
             """;
 
+    // The box keeps the distance formula to stores that can be inside the radius; 111.32 km is one degree of latitude.
     private static final String OFFERS = SHOWN + """
-            select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, s.price_date,
-                   a.price_cents, nullif(a.special_cents, 0) as special_cents
+            , here as (
+                select ?::float8 as lat, ?::float8 as lon, ?::float8 as radius_km,
+                       ?::float8 / 111.32 as dlat, ?::float8 / (111.32 * cos(radians(?::float8))) as dlon
+            )
+            select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
+                   d.km as distance_km, s.price_date, a.price_cents, nullif(a.special_cents, 0) as special_cents
             from unnest(?::text[], ?::text[]) as m(key, member)
             join prices.product p on p.key = m.member
             join prices.chain_product cp on cp.product_id = p.id
@@ -51,9 +56,19 @@ class PriceService {
             join prices.store st on st.id = a.store_id
             join prices.chain c on c.id = cp.chain_id
             join shown s on s.chain_id = c.id
+            cross join here h
+            cross join lateral (
+                -- least() skips nulls, so without the guard a missing position or pin would read as half the Earth.
+                select case when h.lat is null or st.lat is null then null else 2 * 6371.0088 * asin(least(1, sqrt(
+                    power(sin(radians(st.lat - h.lat) / 2), 2)
+                    + cos(radians(h.lat)) * cos(radians(st.lat)) * power(sin(radians(st.lon - h.lon) / 2), 2)))) end as km
+            ) d
             where a.available is distinct from false
               and (cardinality(?::text[]) = 0 or c.code = any(?))
               and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
+              and (h.lat is null or (st.lat between h.lat - h.dlat and h.lat + h.dlat
+                                     and st.lon between h.lon - h.dlon and h.lon + h.dlon
+                                     and d.km <= h.radius_km))
             order by m.key, c.code, st.code, cp.id
             """;
 
@@ -97,11 +112,25 @@ class PriceService {
         this.jdbc = jdbc;
     }
 
+    /** A position and radius that limit offers to stores near it; the position is never logged or stored. */
+    record Near(double lat, double lon, double radiusKm) {
+
+        // Three decimals, about 100 m: enough for a radius in kilometres, and no finer than the owner allowed (#870).
+        Near {
+            lat = Math.round(lat * 1000) / 1000.0;
+            lon = Math.round(lon * 1000) / 1000.0;
+        }
+    }
+
     /**
      * Each asked key answers with the prices of every key linked to its product. 404 only when none of the products is
      * known, as cijene.dev answers; known products without prices give none.
      */
     public OffersDto offers(Collection<String> keys, Collection<String> chains, String city) {
+        return offers(keys, chains, city, null);
+    }
+
+    OffersDto offers(Collection<String> keys, Collection<String> chains, String city, Near near) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);
@@ -112,8 +141,11 @@ class PriceService {
         if (known == null || known == 0) throw new NotFoundException("error.price.productNotFound");
 
         String[] chainCodes = lowerCase(chains);
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), pairs.asked(), pairs.members(),
-                chainCodes, chainCodes, city, city);
+        Double lat = near == null ? null : near.lat();
+        Double lon = near == null ? null : near.lon();
+        Double radius = near == null ? null : near.radiusKm();
+        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), lat, lon, radius, radius, radius, lat,
+                pairs.asked(), pairs.members(), chainCodes, chainCodes, city, city);
 
         return new OffersDto(items, meta);
     }
@@ -186,7 +218,8 @@ class PriceService {
         long special = rs.getLong("special_cents");
         MoneyDto specialPrice = rs.wasNull() ? null : MoneyDto.euro(special);
         OfferStoreDto store = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
-                rs.getString("city"), rs.getString("zipcode"));
+                rs.getString("city"), rs.getString("zipcode"), rs.getObject("lat", Double.class),
+                rs.getObject("lon", Double.class), rs.getObject("distance_km", Double.class));
 
         String key = rs.getString("key");
 
