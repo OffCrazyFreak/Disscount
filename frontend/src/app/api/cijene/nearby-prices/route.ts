@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 import { nearbyOffersRequestSchema } from "@/lib/api/schemas";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { storePricesResponseSchema } from "@/lib/cijene-api/schemas";
+import { upstreamStorePricesResponseSchema } from "@/lib/cijene-api/schemas";
 import { fetchOwnNearbyStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
@@ -23,10 +23,10 @@ export async function POST(request: NextRequest) {
 
   const { lat, lon, ...rest } = parsed.data;
 
-  return withCijeneRoute(
+  const response = await withCijeneRoute(
     request,
     "nearby prices",
-    storePricesResponseSchema,
+    upstreamStorePricesResponseSchema,
     async () => ({
       data: await fetchOwnNearbyStorePrices({
         ...rest,
@@ -35,4 +35,9 @@ export async function POST(request: NextRequest) {
       }),
     }),
   );
+
+  // The answer reveals where the shopper is, so no cache may keep it, the browser's included.
+  if (response.ok) response.headers.set("cache-control", "no-store");
+
+  return response;
 }

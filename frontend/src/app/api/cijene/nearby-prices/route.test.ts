@@ -72,6 +72,7 @@ describe("POST /api/cijene/nearby-prices", () => {
     });
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(sent).toEqual({
       keys: ["3850000000001"],
       chains: null,
@@ -80,6 +81,7 @@ describe("POST /api/cijene/nearby-prices", () => {
       radiusKm: 5,
     });
     const body = await response.json();
+    expect(body.store_prices[0].regular_price).toBe("1.29");
     expect(body.store_prices[0].store).toMatchObject({
       code: "K1",
       lat: 45.8131,

@@ -117,6 +117,13 @@ class PriceApiTest extends FullStackTest {
         assertThat(wide.path("items")).extracting(item -> item.path("store").path("code").asString())
                 .containsExactly("K1", "K1");
 
+        // 4.996 km due north: inside the circle, at the very edge of the box, which must not cut it off.
+        runAsWorker("update prices.store set lat = 45.85793, lon = 15.9775 where id = 912;");
+        JsonNode edge = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
+        assertThat(edge.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1", "K2");
+
         // A request without a radius, with a position outside Croatia or with a null key never reaches the query.
         mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
                 .content("""

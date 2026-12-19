@@ -41,11 +41,14 @@ class PriceService {
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id)
             """;
 
-    // The box keeps the distance formula to stores that can be inside the radius; 111.32 km is one degree of latitude.
+    // The box keeps the distance formula to stores that can be inside the radius. Its degrees use the formula's own
+    // Earth radius (111.195 km a degree) and the circle's northern edge, where a degree of longitude is shortest.
     private static final String OFFERS = SHOWN + """
+            , asked as (select ?::float8 as lat, ?::float8 as lon, ?::float8 as radius_km)
             , here as (
-                select ?::float8 as lat, ?::float8 as lon, ?::float8 as radius_km,
-                       ?::float8 / 111.32 as dlat, ?::float8 / (111.32 * cos(radians(?::float8))) as dlon
+                select lat, lon, radius_km, radius_km / 111.195 as dlat,
+                       radius_km / (111.195 * cos(radians(abs(lat) + radius_km / 111.195))) as dlon
+                from asked
             )
             select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
                    d.km as distance_km, s.price_date, a.price_cents, nullif(a.special_cents, 0) as special_cents
@@ -144,8 +147,8 @@ class PriceService {
         Double lat = near == null ? null : near.lat();
         Double lon = near == null ? null : near.lon();
         Double radius = near == null ? null : near.radiusKm();
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), lat, lon, radius, radius, radius, lat,
-                pairs.asked(), pairs.members(), chainCodes, chainCodes, city, city);
+        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), lat, lon, radius, pairs.asked(),
+                pairs.members(), chainCodes, chainCodes, city, city);
 
         return new OffersDto(items, meta);
     }
