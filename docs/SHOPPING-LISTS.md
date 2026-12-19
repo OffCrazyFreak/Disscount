@@ -42,7 +42,7 @@ flowchart TD
     R --> D
     D --> PR[Live prices per EAN from the cijene API]
     PR --> V[Products tab: by aisle, A to Z, or by store]
-    PR --> S[Stores tab: chains ranked]
+    PR --> S[Stores tab: nearby stores, or chains ranked]
     PR --> H[Price history tab: chart]
     V -->|tick| T["PATCH /api/shopping-lists/{id}/items/{itemId}"]
     T -->|offline| O[Queued change, stored in IndexedDB, sent on reconnect]
@@ -288,7 +288,7 @@ The chain always travels with the store, because on the map a `?store=` link alo
 
 ## 10. The stores tab
 
-"Cijene po trgovinama" (short label "Trgovine", `detail/components/stores/shopping-list-stores-list.tsx`) compares chains for the items still to buy (`itemsToCompare`: unticked catalogue items). For each chain it shows how many of those items it carries, its price range, which items are cheapest or dearest there, and a per chain table of the items with unavailable ones badged.
+"Cijene po trgovinama" (short label "Trgovine", `detail/components/stores/shopping-list-stores-list.tsx`) has two views. With a position it lists real stores nearby (below); without one it compares chains for the items still to buy (`itemsToCompare`: unticked catalogue items). For each chain it shows how many of those items it carries, its price range, which items are cheapest or dearest there, and a per chain table of the items with unavailable ones badged.
 
 The sort (`use-store-optimize-mode.ts`, comparator `compareStoreChains` in `utils/store-sorting-utils.ts`) has four modes, saved across all lists in local storage (`storeOptimizeMode`):
 
@@ -299,7 +299,9 @@ The sort (`use-store-optimize-mode.ts`, comparator `compareStoreChains` in `util
 | `total`    | how many items are cheapest there, then average price, for a shopper willing to visit several stores |
 | `distance` | the nearest 0.5 km band, then items carried, then price                                              |
 
-Pinned chains come first in every mode except `distance`, which is about where the shopper stands. A saved `distance` comes back on the next visit only when the browser already allows location, or from a picked or saved town, so opening a list never prompts for location; `distance` is saved only once it worked.
+Pinned chains come first in every mode except `distance`, which is about where the shopper stands. Picking `distance` is the way into the nearby view. The nearby view opens by itself when the browser already allows location or the shopper has a saved place, whatever mode was saved, so opening a list never prompts for location; `distance` is saved only once it worked.
+
+**Nearby stores** (#277, owner 2026-12-19: "Replace chain ranking"; `detail/components/stores/nearby/`). Once `useStoreOptimizeMode` has an origin (a location fix, a picked town or a saved place), the tab asks `POST /api/cijene/basket-plans` ([PRODUCTS.md](PRODUCTS.md), [BACKEND.md](BACKEND.md) `price`) where the items still to buy cost least, and shows up to 10 stores within 1, 3, 5 or 10 km (3 km by default, owner: "3 km"): chain, address, distance, the total, how much more than the first store, and an amber "Nema 2 od 12" when items are missing. Opening a card lists each item's unit price and line total there. When a second store saves at least 10 EUR or 10%, a green card on top names both stops and what to buy at each. `basketPlanRequest` rounds the position to three decimals before it leaves the browser; the answer lives in the in-memory `basketPlans` query, which the offline cache never persists, and the backend neither logs nor stores the position. The header names the origin, offers the town picker ("Promijeni") and the distance select.
 
 The price range bar compares only chains that carry every item (`store-chain-completeness.ts`), because a partial basket measures a different set of products.
 

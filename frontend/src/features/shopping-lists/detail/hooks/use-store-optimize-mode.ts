@@ -13,7 +13,7 @@ import {
 } from "@/utils/browser/local-storage";
 import { isGeolocationGranted } from "@/utils/browser/geolocation-permission";
 
-/** A saved "distance" restores from existing permission or a picked or saved town, so loading a list never prompts. */
+/** Nearby stores open from existing permission or a saved place, so loading a list never prompts (owner, #277). */
 export function useStoreOptimizeMode() {
   const [saved] = useState(() => {
     const stored = getStoreOptimizeMode();
@@ -38,7 +38,7 @@ export function useStoreOptimizeMode() {
   });
 
   useEffect(() => {
-    if (saved !== "distance" || isUserLoading) return;
+    if (isUserLoading) return;
 
     let cancelled = false;
     void isGeolocationGranted().then((granted) => {
@@ -48,7 +48,7 @@ export function useStoreOptimizeMode() {
     return () => {
       cancelled = true;
     };
-  }, [saved, isUserLoading]);
+  }, [isUserLoading]);
 
   // "distance" is saved only once it worked, so a failed pick keeps the earlier choice.
   useEffect(() => {

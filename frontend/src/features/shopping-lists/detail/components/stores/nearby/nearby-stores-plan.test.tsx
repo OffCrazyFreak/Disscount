@@ -1,0 +1,137 @@
+import { screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it } from "vitest";
+
+import NearbyStoresPlan from "@/features/shopping-lists/detail/components/stores/nearby/nearby-stores-plan";
+import type { ShoppingListDto } from "@/lib/api/types";
+import { server } from "@/test/msw-server";
+import { renderWithProviders } from "@/test/render";
+
+const MILK = "3850000000001";
+const BREAD = "3850000000002";
+const META = { version: "2026-12-19|2026-12-19T14:07:32Z" };
+
+function money(amountCents: number) {
+  return { amountCents, currency: "EUR" };
+}
+
+function store(chain: string, code: string, distanceKm: number) {
+  return {
+    code,
+    type: null,
+    address: `${chain} ulica 1`,
+    city: "Zagreb",
+    zipcode: "10000",
+    lat: 45.8,
+    lon: 15.97,
+    distanceKm,
+  };
+}
+
+const shoppingList = {
+  items: [
+    { id: "1", name: "Mlijeko", ean: MILK, amount: 2, isChecked: false },
+    { id: "2", name: "Kruh", ean: BREAD, amount: 1, isChecked: false },
+  ],
+} as unknown as ShoppingListDto;
+
+const origin = {
+  lat: 45.813049,
+  lon: 15.977512,
+  source: "gps" as const,
+  town: null,
+  county: null,
+};
+
+function renderPlan() {
+  return renderWithProviders(
+    <NearbyStoresPlan
+      shoppingList={shoppingList}
+      origin={origin}
+      towns={[]}
+      onPickTown={() => {}}
+    />,
+  );
+}
+
+describe("NearbyStoresPlan", () => {
+  it("sends a rounded position and shows the stores, the missing items and a worthwhile split", async () => {
+    let sent: unknown = null;
+    server.use(
+      http.post("*/api/cijene/basket-plans", async ({ request }) => {
+        sent = await request.json();
+
+        return HttpResponse.json({
+          itemCount: 2,
+          stores: [
+            {
+              chain: "spar",
+              store: store("spar", "S1", 1.2),
+              itemsFound: 2,
+              total: money(420),
+              lines: [
+                { key: MILK, unitPrice: money(135), total: money(270) },
+                { key: BREAD, unitPrice: money(150), total: money(150) },
+              ],
+              missingKeys: [],
+            },
+            {
+              chain: "konzum",
+              store: store("konzum", "K1", 0.4),
+              itemsFound: 1,
+              total: money(198),
+              lines: [{ key: MILK, unitPrice: money(99), total: money(198) }],
+              missingKeys: [BREAD],
+            },
+          ],
+          split: {
+            stops: [
+              {
+                chain: "spar",
+                store: store("spar", "S1", 1.2),
+                keys: [BREAD],
+                subtotal: money(150),
+              },
+              {
+                chain: "konzum",
+                store: store("konzum", "K1", 0.4),
+                keys: [MILK],
+                subtotal: money(198),
+              },
+            ],
+            total: money(348),
+            saving: money(72),
+            savingPercent: 17.1,
+          },
+          meta: META,
+        });
+      }),
+    );
+
+    renderPlan();
+
+    expect(
+      await screen.findByRole("heading", { name: /uštedi 0,72/ }),
+    ).toBeInTheDocument();
+    expect(sent).toMatchObject({ lat: 45.813, lon: 15.978, radiusKm: 3 });
+    expect(screen.getByText("Nema 1 od 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Spar" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Ukupno 3,48 € umjesto 4,20 € u jednoj trgovini."),
+    ).toBeInTheDocument();
+  });
+
+  it("says no store is near when none of the products is known yet", async () => {
+    server.use(
+      http.post("*/api/cijene/basket-plans", () =>
+        HttpResponse.json({ status: 404, code: "not_found" }, { status: 404 }),
+      ),
+    );
+
+    renderPlan();
+
+    expect(
+      await screen.findByText(/nema trgovine s proizvodima s tvog popisa/),
+    ).toBeInTheDocument();
+  });
+});

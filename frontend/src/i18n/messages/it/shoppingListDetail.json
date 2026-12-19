@@ -121,6 +121,26 @@
       "unavailableTooltip": "Il prodotto non è disponibile in questo negozio",
       "lowestPrice": "prezzo più basso",
       "highestPrice": "prezzo più alto"
+    },
+    "nearby": {
+      "fromLocation": "Negozi entro {radius} dalla tua posizione. La inviamo arrotondata a circa 100 m e non la salviamo.",
+      "fromTown": "Negozi entro {radius} da {town}.",
+      "radius": "Distanza:",
+      "radiusOption": "entro {km, number} km",
+      "loading": "Cerchiamo i negozi più convenienti vicino a te…",
+      "error": "I negozi vicini non si sono caricati.",
+      "retry": "Riprova",
+      "empty": "Entro {radius} nessun negozio ha prodotti della tua lista. Scegli una distanza maggiore.",
+      "cheapest": "Carrello più conveniente",
+      "total": "Totale: {price}",
+      "allItems": "Tutto ciò che è in lista",
+      "moreThanCheapest": "+{difference}",
+      "missing": "Mancano {missing} su {total}",
+      "contents": "Cosa c'è nel carrello",
+      "notHere": "Non in questo negozio",
+      "splitTitle": "Risparmia {saving} ({percent, number, percent}) in due negozi",
+      "splitInstead": "{total} in totale invece di {single} in un solo negozio.",
+      "splitStop": "{count, plural, one {# prodotto} other {# prodotti}} · {subtotal}"
     }
   },
   "emptyValue": "-",

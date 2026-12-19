@@ -156,10 +156,22 @@ describe("useStoreOptimizeMode", () => {
     expect(locate).not.toHaveBeenCalled();
   });
 
-  it("restores any other saved mode without asking", async () => {
+  it("opens nearby stores when location is granted, whatever mode was saved", async () => {
     setStoreOptimizeMode("basket");
     const locate = fakeBrowser(
       answering(() => Promise.resolve({ state: "granted" })),
+    );
+
+    const { result } = await mount();
+
+    expect(result.current.chosen).toBe("distance");
+    expect(locate).toHaveBeenCalled();
+  });
+
+  it("keeps another saved mode when nothing tells where the shopper is", async () => {
+    setStoreOptimizeMode("basket");
+    const locate = fakeBrowser(
+      answering(() => Promise.resolve({ state: "prompt" })),
     );
 
     const { result } = await mount();

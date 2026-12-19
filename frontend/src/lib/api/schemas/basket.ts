@@ -55,3 +55,7 @@ export const basketPlanSchema = z.object({
   split: basketSplitSchema.nullable(),
   meta: priceMetaSchema,
 });
+
+export type BasketPlan = z.infer<typeof basketPlanSchema>;
+export type BasketStore = z.infer<typeof basketStoreSchema>;
+export type BasketSplit = z.infer<typeof basketSplitSchema>;
