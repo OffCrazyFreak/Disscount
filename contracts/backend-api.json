@@ -835,6 +835,50 @@
       },
       "type" : "object"
     },
+    "NearbyOffersRequest" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
+        "keys" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 300,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "lat" : {
+          "format" : "double",
+          "maximum" : 47,
+          "minimum" : 42,
+          "type" : "number"
+        },
+        "lon" : {
+          "format" : "double",
+          "maximum" : 20,
+          "minimum" : 13,
+          "type" : "number"
+        },
+        "radiusKm" : {
+          "format" : "double",
+          "maximum" : 50,
+          "minimum" : 0.1,
+          "type" : "number"
+        }
+      },
+      "required" : [ "keys", "lat", "lon", "radiusKm" ],
+      "type" : "object"
+    },
     "OfferDto" : {
       "properties" : {
         "canonicalKey" : {
@@ -873,6 +917,18 @@
         },
         "code" : {
           "type" : "string"
+        },
+        "distanceKm" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "lat" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "lon" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
         },
         "type" : {
           "type" : [ "string", "null" ]

@@ -8,11 +8,13 @@ import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
@@ -78,6 +80,66 @@ class PriceApiTest extends FullStackTest {
         assertThat(spar.path("specialPrice").isNull()).isTrue();
         assertThat(spar.path("priceDate").asString()).isEqualTo("2026-12-06");
         assertThat(offers.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+    }
+
+    @Test
+    void nearbyOffersKeepOnlyPinnedStoresInsideTheRadius() throws Exception {
+        runAsWorker("""
+                update prices.store set lat = 45.8131, lon = 15.9772, pin_source = 'dgu' where id = 911;
+                update prices.store set lat = 43.5081, lon = 16.4402, pin_source = 'dgu' where id = 912;
+                update prices.store set lat = 45.7760, lon = 15.9570, pin_source = 'dgu' where id = 913;
+                """);
+        // From Ban Jelačić Square: Ilica 1 is a few hundred metres off, Avenija Dubrovnik about 4.4 km and Split 260 km.
+        String near = """
+                {"keys": ["%s"], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": %s}
+                """;
+
+        JsonNode zagreb = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
+        ApiContract.assertMatches("OffersDto", zagreb);
+
+        assertThat(zagreb.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1", "S1");
+        JsonNode ilica = zagreb.path("items").get(0).path("store");
+        assertThat(ilica.path("lat").asDouble()).isEqualTo(45.8131);
+        assertThat(ilica.path("distanceKm").asDouble()).isBetween(0.0, 0.1);
+        assertThat(zagreb.path("items").get(2).path("store").path("distanceKm").asDouble()).isBetween(4.0, 5.0);
+
+        // Avenija Dubrovnik lies inside the 4.3 km box but outside the circle, about 4.4 km away.
+        JsonNode closeIn = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "4.3"))).andExpect(status().isOk()));
+        assertThat(closeIn.path("items")).hasSize(2);
+
+        // A store without a pin is never near, however wide the radius.
+        runAsWorker("update prices.store set lat = null, lon = null, pin_source = null where id = 913;");
+        JsonNode wide = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "50"))).andExpect(status().isOk()));
+        assertThat(wide.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1");
+
+        // 4.996 km due north: inside the circle, at the very edge of the box, which must not cut it off.
+        runAsWorker("update prices.store set lat = 45.85793, lon = 15.9775 where id = 912;");
+        JsonNode edge = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
+        assertThat(edge.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1", "K2");
+
+        // A request without a radius, with a position outside Croatia or with a null key never reaches the query.
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"keys": [null], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": 5}
+                        """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "null"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5").replace("45.8130", "51.5"))).andExpect(status().isBadRequest());
+
+        // The plain offers call has no position, so it reports the pin but no distance.
+        JsonNode plain = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("chains", "konzum"))
+                .andExpect(status().isOk()));
+        assertThat(plain.path("items").get(0).path("store").path("lat").asDouble()).isEqualTo(45.8131);
+        assertThat(plain.path("items").get(0).path("store").path("distanceKm").isNull()).isTrue();
     }
 
     @Test

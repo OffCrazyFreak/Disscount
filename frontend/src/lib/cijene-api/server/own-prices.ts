@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import {
+  type NearbyOffersRequest,
   offersSchema,
   priceHistorySchema,
   priceProductSchema,
@@ -27,13 +28,18 @@ interface IOwnPriceRequest {
 }
 
 // The same error type the hosted client throws, so withCijeneRoute and the server lookups map both alike.
-async function getFromBackend(path: string, timeoutMs: number) {
+async function fromBackend(path: string, timeoutMs: number, body?: unknown) {
   let response: Response;
 
   try {
     response = await fetch(`${BACKEND_ORIGIN}${path}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
+      ...(body !== undefined && {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
     });
   } catch {
     throw new CijeneApiError(504, "Price backend unreachable", null);
@@ -88,7 +94,7 @@ export async function fetchOwnStorePrices(
     async () => {
       const query = buildQueryString({ keys: eans, chains, city });
       const [offers, attributes] = await Promise.all([
-        getFromBackend(`/v1/offers?${query}`, timeoutMs),
+        fromBackend(`/v1/offers?${query}`, timeoutMs),
         getStoreAttributes(),
       ]);
 
@@ -107,6 +113,19 @@ export async function fetchOwnStorePrices(
   );
 }
 
+/** Store prices within a radius of a position; cijene.dev has no radius, so it cannot stand in before an import. */
+export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
+  const [offers, attributes] = await Promise.all([
+    fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
+    getStoreAttributes(),
+  ]);
+
+  return toHostedStorePrices(
+    parseOrLog(offersSchema, offers, "nearby offers"),
+    attributes,
+  );
+}
+
 /** A product's chain prices from our own import, in the shape /v1/products/{ean} of cijene.dev answers. */
 export async function fetchOwnProduct(ean: string, chains?: string) {
   const query = buildQueryString({ chains });
@@ -114,7 +133,7 @@ export async function fetchOwnProduct(ean: string, chains?: string) {
 
   return beforeFirstImport(
     async () => {
-      const product = await getFromBackend(`/v1${path}`, BACKEND_TIMEOUT_MS);
+      const product = await fromBackend(`/v1${path}`, BACKEND_TIMEOUT_MS);
 
       return {
         data: toHostedProduct(
@@ -128,7 +147,7 @@ export async function fetchOwnProduct(ean: string, chains?: string) {
 
 /** Each chain's price history from a day on (plan #774, step 4); cijene.dev has no such call to fall back to. */
 export async function fetchOwnPriceHistory(eans: string, from: string) {
-  const history = await getFromBackend(
+  const history = await fromBackend(
     `/v1/price-history?${buildQueryString({ keys: eans, from })}`,
     BACKEND_TIMEOUT_MS,
   );
@@ -146,7 +165,7 @@ export async function fetchOwnSearch(
     const query = buildQueryString({ q: q.slice(0, 100), chains, size: limit });
     const result = parseOrLog(
       searchResultSchema,
-      await getFromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),
+      await fromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),
       "search",
     );
 
