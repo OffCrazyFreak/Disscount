@@ -1,0 +1,165 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+
+import type pg from "pg";
+
+import { versionId, type ILedgerEntry } from "../ledger.js";
+import { log } from "../log.js";
+import type { IObjectStore } from "../storage/r2.js";
+
+import { applyDay, type IChainDay } from "./apply.js";
+import { syncChainCatalog } from "./catalog.js";
+import { loadChainDay } from "./day.js";
+import {
+  advanceState,
+  computeChanges,
+  partialChains,
+  prepareNextState,
+} from "./diff.js";
+import { computeChainPrices } from "./chain-prices.js";
+import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
+import { ensureStateMatches } from "./rebuild-state.js";
+import { holdRenumberedStores } from "./store-codes.js";
+import { openState } from "./state.js";
+import { rememberPeerMedians } from "./peer-medians.js";
+import { markSuspectPrices } from "./suspect.js";
+
+export interface IImportDayInput {
+  pool: pg.Pool;
+  store: IObjectStore;
+  workDir: string;
+  csvDir: string;
+  tmpDir: string;
+  entry: ILedgerEntry;
+  // The history backfill: no current prices or change log, and no rebuild of the disk copy from them.
+  historyOnly?: boolean;
+}
+
+async function loadChains(
+  input: IImportDayInput,
+  client: pg.PoolClient,
+  duck: Awaited<ReturnType<typeof openState>>["duck"],
+) {
+  const days: Omit<IChainDay, "partial">[] = [];
+  const codes = new Map<number, string>();
+
+  for (const { chain } of input.entry.chains) {
+    if (!existsSync(join(input.csvDir, chain, "prices.csv"))) {
+      continue;
+    }
+
+    if (
+      (await holdRenumberedStores(
+        client,
+        duck,
+        input.csvDir,
+        chain,
+        input.entry.date,
+      )) === "held"
+    ) {
+      continue;
+    }
+
+    const chainId = await syncChainCatalog({
+      pg: client,
+      duck,
+      csvDir: input.csvDir,
+      tmpDir: input.tmpDir,
+      chain,
+      dataDate: input.entry.date,
+    });
+    const { rows, kept } = await loadChainDay(
+      duck,
+      input.csvDir,
+      chain,
+      chainId,
+    );
+    const stores = (
+      await duck.runAndReadAll(
+        `SELECT count(DISTINCT store) FROM day WHERE chain_id = ${chainId}`,
+      )
+    ).getRows()[0]![0];
+
+    codes.set(chainId, chain);
+    days.push({ chainId, rows: kept, stores: Number(stores) });
+
+    if (kept < rows) {
+      log.info("price rows left out", { chain, rows, kept });
+    }
+  }
+
+  return { days, codes };
+}
+
+async function importWithState(
+  input: IImportDayInput,
+  client: pg.PoolClient,
+  duck: Awaited<ReturnType<typeof openState>>["duck"],
+) {
+  await ensureStateMatches(client, duck, input.tmpDir, input.historyOnly);
+
+  const { days, codes } = await loadChains(input, client, duck);
+
+  await markSuspectPrices(duck, input.entry.date);
+
+  const counts = await computeChanges(duck, input.entry.date);
+  const partial = await partialChains(duck);
+
+  log.info("price changes", { date: input.entry.date, ...counts });
+  await prepareNextState(duck, input.entry.date);
+  await computeChainPrices(duck);
+
+  // History first: a failed upload then fails the version before Postgres records it, so the next run retries it.
+  if (codes.size > 0) {
+    const file = `${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`;
+
+    await defineChains(duck, codes);
+    await uploadDayHistory(
+      duck,
+      input.store,
+      input.tmpDir,
+      input.entry.date,
+      `changes/v1/${file}`,
+    );
+    await uploadDayRejects(
+      duck,
+      input.store,
+      input.tmpDir,
+      input.entry.date,
+      `rejects/v1/${file}`,
+    );
+  }
+
+  await applyDay(
+    client,
+    duck,
+    input.tmpDir,
+    input.entry,
+    // A file whose every row was left out shows nothing, so charts break there too.
+    days.map((day) => ({
+      ...day,
+      partial: day.rows === 0 || partial.has(day.chainId),
+    })),
+    input.historyOnly,
+  );
+  // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.
+  await rememberPeerMedians(duck, input.entry.date);
+  await advanceState(duck, versionId(input.entry));
+}
+
+// Imports one archive version: catalog, the day's diff, its R2 history, then Postgres in one transaction and the disk copy.
+export async function importDay(input: IImportDayInput) {
+  const client = await input.pool.connect();
+
+  try {
+    const state = await openState(input.workDir);
+
+    try {
+      await importWithState(input, client, state.duck);
+    } finally {
+      state.close();
+    }
+  } finally {
+    client.release();
+  }
+}

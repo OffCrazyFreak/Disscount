@@ -1,56 +1,71 @@
 import { z } from "zod";
-import { CijeneApiError } from "@/lib/cijene-api/errors";
 import {
-  createApiResponse,
-  createApiError,
-} from "@/lib/cijene-api/utils/response-utils";
+  proxyProblem,
+  type ProxyProblemCode,
+} from "@/lib/backend-proxy/contract/proxy-problem";
+import { CijeneApiError } from "@/lib/cijene-api/errors";
+import { createApiResponse } from "@/lib/cijene-api/utils/response-utils";
+import { limitByIp } from "@/lib/rate-limit/limit-by-ip";
 
-/**
- * Runs the shared tail of every Cijene proxy route: fetch upstream, validate the
- * payload, and turn any failure into a response.
- *
- * An upstream error the caller could act on keeps its own status; everything
- * else becomes a 502, so a broken proxy is never reported as the caller's
- * mistake.
- *
- * Param parsing stays in each route, since it differs per endpoint.
- */
+// Search, history and stores still share one upstream token's daily quota; 5 calls a second is far above browsing.
+const CIJENE_RATE_LIMIT = { windowSeconds: 60, max: 300 };
+
+/** One budget for every /api/cijene route, including the two that read our own tables and skip withCijeneRoute. */
+export async function refuseOverCijeneLimit(
+  request: Request,
+): Promise<Response | null> {
+  const retryAfter = await limitByIp(request, "/api/cijene", CIJENE_RATE_LIMIT);
+  if (retryAfter === null) return null;
+
+  const refusal = proxyProblem("too_many_requests", request);
+  refusal.headers.set("Retry-After", String(retryAfter));
+
+  return refusal;
+}
+
+/** Everything but actionable upstream errors becomes a 502, so a broken proxy is not the caller's fault. */
 export async function withCijeneRoute<TSchema extends z.ZodType>(
+  request: Request,
   resource: string,
   schema: TSchema,
   fetcher: () => Promise<{ data: unknown }>,
 ) {
+  const refusal = await refuseOverCijeneLimit(request);
+  if (refusal) return refusal;
+
   try {
     const response = await fetcher();
     const parsed = schema.safeParse(response.data);
 
     if (!parsed.success) {
-      return createApiError("Invalid response from external API", {
-        status: 502,
-        details: z.treeifyError(parsed.error),
-      });
+      console.error(
+        `[cijene] invalid ${resource} response`,
+        z.treeifyError(parsed.error),
+      );
+
+      return proxyProblem("upstream_unavailable", request);
     }
 
     return createApiResponse(parsed.data);
   } catch (error) {
     if (error instanceof CijeneApiError && isCallerFault(error.status)) {
-      return createApiError(error.message, { status: error.status });
+      return proxyProblem(callerFaultProblem(error.status), request);
     }
 
-    return createApiError(`Failed to fetch ${resource} from upstream`, {
-      status: 502,
-    });
+    return proxyProblem("upstream_unavailable", request);
   }
 }
 
-/**
- * Whether an upstream status describes something the caller can fix. Our own
- * API token authenticates the v1 client, so a 401 or 403 means this proxy is
- * misconfigured, and reporting it as-is would tell the user they are logged
- * out. Status 0 means the request never landed at all.
- */
+/** Our token authenticates v1, so 401 or 403 means misconfiguration; 408 is a retryable gateway failure. */
 function isCallerFault(status: number): boolean {
-  if (status === 401 || status === 403) return false;
+  if (status === 401 || status === 403 || status === 408) return false;
 
   return status >= 400 && status < 500;
+}
+
+function callerFaultProblem(status: number): ProxyProblemCode {
+  if (status === 404) return "not_found";
+  if (status === 429) return "too_many_requests";
+
+  return "bad_request";
 }

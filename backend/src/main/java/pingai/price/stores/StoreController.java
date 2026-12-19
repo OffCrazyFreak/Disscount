@@ -1,0 +1,47 @@
+package pingai.price.stores;
+
+import java.time.Duration;
+
+import pingai.price.stores.StoreDtos.StoreDirectoryDto;
+import pingai.price.stores.StoreDtos.StoreHoursRowsDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** The store directory and opening hours for the map, the chain pages and the sitemap. */
+@RestController
+@RequestMapping("/v1")
+@Tag(name = "Prices", description = "Current store prices from the daily cijene.dev archives")
+class StoreController {
+
+    // Pins change at most once a day, when the worker looks them up.
+    private static final CacheControl ONE_HOUR = CacheControl.maxAge(Duration.ofHours(1)).cachePublic();
+
+    private final StoreDirectoryService stores;
+
+    private final StoreHoursService hours;
+
+    StoreController(StoreDirectoryService stores, StoreHoursService hours) {
+        this.stores = stores;
+        this.hours = hours;
+    }
+
+    @Operation(summary = "Every store in the price files with its map pin, phone and where the pin came from")
+    @GetMapping("/stores")
+    public ResponseEntity<StoreDirectoryDto> stores() {
+        return ResponseEntity.ok().cacheControl(ONE_HOUR).body(stores.directory());
+    }
+
+    @Operation(summary = "Every store's opening hours and announced Sunday or holiday hours, as the worker crawled them")
+    @GetMapping("/store-hours")
+    public ResponseEntity<StoreHoursRowsDto> storeHours() {
+        StoreHoursRowsDto body = hours.hours();
+
+        // A partial first fill must not sit in a cache for an hour.
+        return ResponseEntity.ok().cacheControl(body.complete() ? ONE_HOUR : CacheControl.noStore()).body(body);
+    }
+}

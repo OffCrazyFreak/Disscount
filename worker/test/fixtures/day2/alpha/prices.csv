@@ -1,0 +1,5 @@
+store_id,product_id,price,unit_price,best_price_30,anchor_price,special_price,available,special_sale_type,anchor_price_date
+S1,P1,1.10,,,,1.10,1,akcija,
+S2,P1,1.25,,,,,0,,
+S2,P2,0.95,,,,,1,,
+S9,P1,1.30,,,,,,,

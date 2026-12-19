@@ -1,0 +1,86 @@
+package pingai.price;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+import pingai.price.PriceDtos.ChainPriceDto;
+import pingai.price.PriceDtos.SearchHitDto;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * A page of products from the search table, with each chain's lowest, highest and average price in one query, as
+ * PriceService gives one: a code moved to another barcode keeps its prices until the day's import clears them, and
+ * current codes name the chain.
+ */
+final class SearchHits {
+
+    private static final String CHAINS = """
+            with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id),
+            members as (select * from unnest(?::text[], ?::text[]) as m(key, member)),
+            priced as (
+                select m.key, cp.id, cp.chain_id,
+                       least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
+                from members m
+                join prices.product p on p.key = m.member
+                join prices.chain_product cp on cp.product_id = p.id
+                join prices.current_price a on a.chain_product_id = cp.id
+                where a.available is distinct from false
+            ), named as (
+                select distinct on (m.key, cp.chain_id) m.key, cp.chain_id, cp.code, cp.name, cp.brand, cp.category,
+                       cp.unit, cp.quantity
+                from members m
+                join prices.product p on p.key = m.member
+                join prices.chain_product cp on cp.product_id = p.id
+                order by m.key, cp.chain_id, cp.replaced_on is not null, cp.id
+            )
+            select v.key, c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
+                   min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents
+            from priced v
+            join named n on n.key = v.key and n.chain_id = v.chain_id
+            join prices.chain c on c.id = v.chain_id
+            join shown s on s.chain_id = v.chain_id
+            group by v.key, v.id, c.code, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date
+            order by v.key, c.code, v.id
+            """;
+
+    private SearchHits() {}
+
+    /** The products under these main keys, in their order. */
+    static List<SearchHitDto> read(JdbcTemplate jdbc, List<String> keys) {
+        if (keys.isEmpty()) return List.of();
+
+        Map<String, SearchHitDto> byKey = new HashMap<>();
+        Map<String, List<ChainPriceDto>> chains = chainPrices(jdbc, keys);
+
+        // A guess the labeller is unsure of places no product, as on the category pages.
+        jdbc.query("""
+                select key, name, brand,
+                       case when type_sure then type_id end as type_id,
+                       case when type_sure then aisle_id end as aisle_id
+                from prices.search_product where key = any(?)
+                """, rs -> {
+            String key = rs.getString("key");
+
+            byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),
+                    rs.getString("aisle_id"), chains.getOrDefault(key, List.of())));
+        }, (Object) keys.toArray(String[]::new));
+
+        return keys.stream().map(byKey::get).filter(Objects::nonNull).toList();
+    }
+
+    private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
+        ProductLinks.Pairs pairs = ProductLinks.pairs(ProductLinks.resolve(jdbc, keys.toArray(String[]::new)));
+        Map<String, List<ChainPriceDto>> chains = new LinkedHashMap<>();
+
+        jdbc.query(CHAINS, rs -> {
+            chains.computeIfAbsent(rs.getString("key"), key -> new ArrayList<>())
+                    .add(PriceService.chainPrice(rs));
+        }, pairs.asked(), pairs.members());
+
+        return chains;
+    }
+}

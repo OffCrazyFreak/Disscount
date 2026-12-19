@@ -1,7 +1,6 @@
 import {
   listChains,
   listStoresByChain,
-  searchStores,
   getProductByEan,
   getProductByName,
   getPrices,
@@ -11,7 +10,6 @@ import {
 import {
   useListChains,
   useListStoresByChain,
-  useSearchStores,
   useGetProductByEan,
   useGetProductByName,
   useGetPrices,
@@ -25,7 +23,6 @@ export * from "@/lib/cijene-api/query-hooks";
 const cijeneService = {
   listChains,
   listStoresByChain,
-  searchStores,
   getProductByEan,
   getProductByName,
   getPrices,
@@ -33,7 +30,6 @@ const cijeneService = {
   healthCheck,
   useListChains,
   useListStoresByChain,
-  useSearchStores,
   useGetProductByEan,
   useGetProductByName,
   useGetPrices,

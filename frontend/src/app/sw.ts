@@ -7,11 +7,29 @@ import type {
 import {
   CacheableResponsePlugin,
   ExpirationPlugin,
-  NetworkFirst,
   NetworkOnly,
   Serwist,
   StaleWhileRevalidate,
+  Strategy,
 } from "serwist";
+import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
+import {
+  DEPLOYMENT_PARAM_PATTERN,
+  ignoreDeploymentParam,
+} from "@/lib/pwa/deployment-param";
+import { storedPageUrls, storedPageFor } from "@/lib/pwa/precached-pages";
+import {
+  deleteOtherBuildsPages,
+  installLocales,
+  storePages,
+  storePagesFor,
+  storedPageFallback,
+  storedPagesCacheName,
+} from "@/lib/pwa/stored-pages";
+import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
+import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
+import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
+import { skipNoStore } from "@/lib/pwa/skip-no-store";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -21,17 +39,65 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+const LOCALE_PREFIXES: string[] = LOCALES.filter(
+  (locale) => locale !== DEFAULT_LOCALE,
+);
+
+function localePrefixOf(pathname: string): string {
+  const segment = pathname.split("/")[1];
+  return LOCALE_PREFIXES.includes(segment) ? `/${segment}` : "";
+}
+
+function pathWithoutLocale(url: URL): string {
+  return url.pathname.slice(localePrefixOf(url.pathname).length) || "/";
+}
+
+function storedPageUrlFor(url: URL): string | undefined {
+  const page = storedPageFor(pathWithoutLocale(url));
+
+  return page && `${localePrefixOf(url.pathname)}${page.path}`;
+}
+
+// Named once: the build injects the whole list wherever this name appears.
+const PRECACHE_ENTRIES = self.__SW_MANIFEST;
+
+const STORED_PAGES_CACHE = storedPagesCacheName(PRECACHE_ENTRIES);
+
+const fromNetworkOrStoredPage = new NetworkOnly({
+  networkTimeoutSeconds: 3,
+  plugins: [storedPageFallback(STORED_PAGES_CACHE)],
+});
+
+const STORED_PAGE_URLS = new Set(
+  ["", ...LOCALE_PREFIXES.map((locale) => `/${locale}`)].flatMap(
+    storedPageUrls,
+  ),
+);
+
 const runtimeCaching: RuntimeCaching[] = [
-  // Public price/product data: serve fast from cache, refresh in the background.
+  // A bare stored address opens from this device even online, which is instant on a slow connection.
+  {
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      request.destination === "document" &&
+      STORED_PAGE_URLS.has(url.pathname),
+    handler: async (options) =>
+      (await (
+        await caches.open(STORED_PAGES_CACHE)
+      ).match(options.url.pathname)) ?? fromNetworkOrStoredPage.handle(options),
+  },
+  // Public price data from cache first; not history, whose fixed all-time URL would end on an old day.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
       request.method === "GET" &&
-      url.pathname.startsWith("/api/cijene/"),
+      url.pathname.startsWith("/api/cijene/") &&
+      url.pathname !== "/api/cijene/price-history",
     handler: new StaleWhileRevalidate({
       cacheName: "cijene-api",
       plugins: [
         new CacheableResponsePlugin({ statuses: [0, 200] }),
+        skipNoStore,
         new ExpirationPlugin({
           maxEntries: 200,
           maxAgeSeconds: 7 * 24 * 60 * 60,
@@ -45,46 +111,77 @@ const runtimeCaching: RuntimeCaching[] = [
       sameOrigin && url.pathname.startsWith("/api/"),
     handler: new NetworkOnly(),
   },
-  // The cached set of list URLs reveals which lists this device opened, including
-  // someone else's reached by link, so it is not public data. The documents themselves
-  // carry no list content: the page renders a client component from the id alone. NetworkOnly kept it off disk
-  // but sent every offline reload to the /offline fallback, which made the offline write
-  // queue unreachable in exactly the shop-with-no-signal case it exists for. NetworkFirst
-  // with a short life plus purgeOfflineCache deleting this bucket on a change of identity
-  // is the trade. Its own bucket, not defaultCache's: two ExpirationPlugins over one
-  // cache each trim it to their own maxEntries and then disagree about what is still
-  // there. Must stay above defaultCache, which is matched in order.
+  // ?q= variants and list addresses miss the precache; lie-fi at the till gives up quickly and opens the stored page.
   {
-    matcher: ({ url, sameOrigin }) =>
-      sameOrigin && url.pathname.startsWith("/shopping-lists/"),
-    handler: new NetworkFirst({
-      cacheName: "shopping-list-pages",
-      networkTimeoutSeconds: 5,
-      plugins: [
-        new CacheableResponsePlugin({ statuses: [0, 200] }),
-        new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 24 * 60 * 60 }),
-      ],
-    }),
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      request.destination === "document" &&
+      storedPageUrlFor(url) !== undefined,
+    handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
-  ...defaultCache,
+  // Page data for those addresses stays out of Cache Storage (list ids); offline Next then loads the address in full.
+  {
+    matcher: ({ url, request, sameOrigin }) =>
+      sameOrigin &&
+      request.headers.get("RSC") === "1" &&
+      storedPageUrlFor(url) !== undefined,
+    handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
+  },
+  ...mapRuntimeCaching,
+  ...ignoreDeploymentParam(defaultCache),
 ];
 
+// Serwist's own fallbacks read only the precache; every strategy falls back to a stored page instead.
+for (const rule of runtimeCaching) {
+  if (rule.handler instanceof Strategy) {
+    rule.handler.plugins.push(storedPageFallback(STORED_PAGES_CACHE));
+  }
+}
+
 const serwist = new Serwist({
-  precacheEntries: self.__SW_MANIFEST,
-  skipWaiting: true,
+  precacheEntries: PRECACHE_ENTRIES,
+  precacheOptions: {
+    // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
+    ignoreURLParametersMatching: [
+      /^utm_/,
+      /^fbclid$/,
+      DEPLOYMENT_PARAM_PATTERN,
+    ],
+  },
+  // Off so a deploy waits for the reload the app offers, and the old worker keeps serving the chunks open tabs ask for.
+  skipWaiting: false,
   clientsClaim: true,
   navigationPreload: true,
   runtimeCaching,
-  fallbacks: {
-    entries: [
-      {
-        url: "/offline",
-        matcher({ request }) {
-          return request.destination === "document";
-        },
-      },
-    ],
-  },
 });
 
 serwist.addEventListeners();
+
+// Installs only once the pages of the languages this device uses are stored, as the precache did for all five.
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    installLocales(self.clients).then((locales) =>
+      // Strict only when an older worker is there to keep serving its pages.
+      storePages(STORED_PAGES_CACHE, locales, {
+        mustStoreAll: self.registration.active !== null,
+      }),
+    ),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    Promise.all([
+      deleteRetiredMapCaches(),
+      deleteOtherBuildsPages(STORED_PAGES_CACHE),
+    ]),
+  );
+});
+
+self.addEventListener("message", (event) => {
+  if (!isStorePagesMessage(event.data)) return;
+
+  event.waitUntil(
+    storePagesFor(STORED_PAGES_CACHE, event.data.locale, self.registration),
+  );
+});

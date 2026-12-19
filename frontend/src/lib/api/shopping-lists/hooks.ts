@@ -1,124 +1,116 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { OFFLINE_MUTATION_KEYS } from "@/lib/offline/offline-mutation-keys";
+import { useMemo } from "react";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
+import { sharedListRefetchInterval } from "@/lib/api/shopping-lists/shared-list-polling";
+import type { ShoppingListCopyRequest, ShoppingListDto } from "@/lib/api/types";
 import {
-  deleteWriteFailed,
-  listWriteFailed,
-} from "@/lib/offline/list-write-failed";
-import {
-  patchItemOptimistically,
-  removeItemOptimistically,
-  restoreItem,
-  type IItemRollback,
-} from "@/lib/api/shopping-lists/optimistic-items";
-import {
-  applyListResult,
-  patchListOptimistically,
-  restoreList,
-  type IListRollback,
-} from "@/lib/api/shopping-lists/optimistic-list";
-import {
-  ShoppingListCopyRequest,
-  ShoppingListRequest,
-  ShoppingListDto,
-  ShoppingListItemRequest,
-  ShoppingListItemDto,
-} from "@/lib/api/types";
-import {
-  createShoppingList,
+  copyShoppingList,
+  getAllUserShoppingListItems,
   getCurrentUserShoppingLists,
   getShoppingListById,
-  updateShoppingList,
-  copyShoppingList,
-  deleteShoppingList,
-  addItemToShoppingList,
-  updateShoppingListItem,
-  deleteShoppingListItem,
-  getAllUserShoppingListItems,
 } from "@/lib/api/shopping-lists/queries";
+import {
+  ANONYMOUS_IDENTITY,
+  getCacheIdentity,
+} from "@/lib/offline/cache/cache-identity";
+import {
+  forgetGuestList,
+  rememberGuestList,
+} from "@/lib/offline/guest-lists/guest-list-store";
+import { httpStatus } from "@/lib/offline/writes/failure-policy";
+import { listChanges } from "@/lib/offline/queue/list-changes";
+import {
+  withQueuedItems,
+  withQueuedList,
+  withQueuedLists,
+} from "@/lib/offline/queue/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
+import { useListHasPendingChanges } from "@/lib/offline/queue/use-queued-changes";
 
-export function useCreateShoppingList() {
+/** Creates, edits and deletes lists and items through the offline queue; each call resolves once stored. */
+export function useListChanges() {
   const queryClient = useQueryClient();
-  return useMutation<ShoppingListDto, Error, ShoppingListRequest>({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListCreate,
-    mutationFn: createShoppingList,
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: SHOPPING_LIST_QUERY_KEYS.all,
-      }),
+  return useMemo(() => listChanges(queryClient), [queryClient]);
+}
+
+// Changes still in the queue are layered on every answer, so a refetch never hides them.
+async function fetchListWithQueue(id: string): Promise<ShoppingListDto> {
+  await queueReady();
+
+  // Read before and after, so a list fetched for an account that signs out meanwhile is never kept as a guest's.
+  const wasGuest = getCacheIdentity() === ANONYMOUS_IDENTITY;
+
+  try {
+    const list = await getShoppingListById(id);
+    // A signed-out visitor only ever opens someone else's list through its link.
+    if (wasGuest && getCacheIdentity() === ANONYMOUS_IDENTITY) {
+      void rememberGuestList(list);
+    }
+
+    return withQueuedList(list, id) as ShoppingListDto;
+  } catch (error) {
+    // A list made on this device answers 404 until its create is sent.
+    const queued =
+      httpStatus(error) === 404 ? withQueuedList(undefined, id) : undefined;
+    if (queued) return queued;
+    // The same 404 the page treats as gone; a bare proxy 404 keeps the saved copy.
+    if (isDeadListLink(error as Error)) void forgetGuestList(id);
+    throw error;
+  }
+}
+
+export function currentUserShoppingListsQueryOptions() {
+  return queryOptions({
+    queryKey: SHOPPING_LIST_QUERY_KEYS.me,
+    queryFn: async () => {
+      await queueReady();
+      return withQueuedLists(await getCurrentUserShoppingLists());
+    },
+  });
+}
+
+// Shorter because several people can shop one list; a shared list polls so ticks show live.
+function shoppingListByIdQueryOptions(id: string) {
+  return queryOptions({
+    queryKey: SHOPPING_LIST_QUERY_KEYS.byId(id),
+    queryFn: () => fetchListWithQueue(id),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+function allUserShoppingListItemsQueryOptions() {
+  return queryOptions({
+    queryKey: SHOPPING_LIST_QUERY_KEYS.myItems,
+    queryFn: async () => {
+      await queueReady();
+      return withQueuedItems(await getAllUserShoppingListItems());
+    },
   });
 }
 
 export function useGetCurrentUserShoppingLists({
   enabled = true,
 }: { enabled?: boolean } = {}) {
-  return useQuery<ShoppingListDto[], Error>({
-    queryKey: SHOPPING_LIST_QUERY_KEYS.me,
-    queryFn: getCurrentUserShoppingLists,
-    enabled,
-  });
+  return useQuery({ ...currentUserShoppingListsQueryOptions(), enabled });
 }
 
-// enabled is explicit so a caller that does not want this query can say so, rather than
-// passing an empty id and minting a ["shoppingLists", ""] entry shaped like a real one.
+// Explicit so opting out need not mint a ["shoppingLists", ""] entry shaped like a real one.
 export function useGetShoppingListById(id: string, { enabled = true } = {}) {
-  return useQuery<ShoppingListDto, Error>({
-    queryKey: SHOPPING_LIST_QUERY_KEYS.byId(id),
-    queryFn: () => getShoppingListById(id),
+  // Subscribed, because refetchInterval recomputes on render or update, and a sent change triggers neither.
+  const isWritingLists = useListHasPendingChanges(id);
+
+  return useQuery({
+    ...shoppingListByIdQueryOptions(id),
     enabled: enabled && !!id && id !== "new",
-    // Shorter than the rest of the app wants, because this route serves link visitors as
-    // well as the owner and two people can be shopping off one list. It is not live: with
-    // both tabs focused and untouched nothing refetches, since staleTime only marks the
-    // data stale and the refetch needs focus, a remount or an invalidation. Making it live
-    // needs refetchInterval or a push channel, and neither is worth the battery until
-    // somebody asks.
-    staleTime: 30_000,
-    refetchOnWindowFocus: true,
-  });
-}
-
-export function useUpdateShoppingList() {
-  const queryClient = useQueryClient();
-  return useMutation<
-    ShoppingListDto,
-    Error,
-    { id: string; data: ShoppingListRequest },
-    IListRollback | undefined
-  >({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListUpdate,
-    mutationFn: ({ id, data }) => updateShoppingList(id, data),
-    // The cache is the single source of truth, written before the request leaves. Callers
-    // used to mirror the new value in component state and clear it once the mutation
-    // settled, which lands while the refetch invalidateQueries started is still in flight,
-    // so the control fell back to the pre-save value and visibly flickered.
-    onMutate: ({ id, data }) => patchListOptimistically(queryClient, id, data),
-    onError: (_error, { id }, rollback) =>
-      restoreList(queryClient, id, rollback),
-    onSuccess: (result, { id }) => applyListResult(queryClient, id, result),
-    // onSettled, not onSuccess: a rolled-back cache has to reconcile with the server too.
-    onSettled: () =>
-      queryClient.invalidateQueries({ queryKey: SHOPPING_LIST_QUERY_KEYS.all }),
-  });
-}
-
-export function useCopyShoppingList() {
-  const invalidate = useInvalidateListsAndItems();
-  return useMutation<
-    ShoppingListDto,
-    Error,
-    { id: string; data: ShoppingListCopyRequest }
-  >({
-    mutationFn: ({ id, data }) => copyShoppingList(id, data),
-    onSettled: invalidate,
-  });
-}
-
-export function useDeleteShoppingList() {
-  const invalidate = useInvalidateListsAndItems();
-  return useMutation<void, Error, string>({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListDelete,
-    mutationFn: deleteShoppingList,
-    onSuccess: invalidate,
+    refetchInterval: (query) =>
+      sharedListRefetchInterval(query, isWritingLists),
   });
 }
 
@@ -135,87 +127,22 @@ function useInvalidateListsAndItems() {
     ]);
 }
 
-export function useAddItemToShoppingList() {
+export function useCopyShoppingList() {
   const invalidate = useInvalidateListsAndItems();
   return useMutation<
-    ShoppingListItemDto,
+    ShoppingListDto,
     Error,
-    { listId: string; data: ShoppingListItemRequest }
+    { id: string; data: ShoppingListCopyRequest }
   >({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemAdd,
-    mutationFn: ({ listId, data }) => addItemToShoppingList(listId, data),
-    onSuccess: invalidate,
-  });
-}
-
-export function useUpdateShoppingListItem() {
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateListsAndItems();
-
-  return useMutation<
-    ShoppingListItemDto,
-    Error,
-    { listId: string; itemId: string; data: ShoppingListItemRequest },
-    IItemRollback | undefined
-  >({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemUpdate,
-    mutationFn: ({ listId, itemId, data }) =>
-      updateShoppingListItem(listId, itemId, data),
-    // In onMutate rather than at the call site so React Query owns the optimism and its
-    // rollback. Note it does NOT re-run on replay: query-core skips onMutate for a
-    // mutation restored as already pending. What survives a reload is the query snapshot
-    // that onMutate wrote, which is why the shopping-list roots have to stay in
-    // cached-query-keys.ts.
-    onMutate: ({ listId, itemId, data }) =>
-      patchItemOptimistically(
-        queryClient,
-        SHOPPING_LIST_QUERY_KEYS.byId(listId),
-        itemId,
-        data,
-      ),
-    // Reports as well as rolls back. A hook-level onError replaces the mutation
-    // default's rather than running alongside it, so without calling the shared handler
-    // here a live failure reverted the tick in silence and only a replay after a reload
-    // ever explained itself.
-    onError: (error, { listId }, rollback) => {
-      restoreItem(queryClient, SHOPPING_LIST_QUERY_KEYS.byId(listId), rollback);
-      listWriteFailed(error);
-    },
-    // onSettled, not onSuccess: a rolled-back cache has to reconcile with the server too.
-    onSettled: invalidate,
-  });
-}
-
-export function useDeleteShoppingListItem() {
-  const queryClient = useQueryClient();
-  const invalidate = useInvalidateListsAndItems();
-
-  return useMutation<
-    void,
-    Error,
-    { listId: string; itemId: string },
-    IItemRollback | undefined
-  >({
-    mutationKey: OFFLINE_MUTATION_KEYS.shoppingListItemDelete,
-    mutationFn: ({ listId, itemId }) => deleteShoppingListItem(listId, itemId),
-    onMutate: ({ listId, itemId }) =>
-      removeItemOptimistically(
-        queryClient,
-        SHOPPING_LIST_QUERY_KEYS.byId(listId),
-        itemId,
-      ),
-    onError: (error, { listId }, rollback) => {
-      restoreItem(queryClient, SHOPPING_LIST_QUERY_KEYS.byId(listId), rollback);
-      deleteWriteFailed(error);
+    mutationFn: ({ id, data }) => copyShoppingList(id, data),
+    // Owner decision 2026-12-07: once copied into the account, the guest copy goes.
+    onSuccess: (_copy, { id }) => {
+      void forgetGuestList(id);
     },
     onSettled: invalidate,
   });
 }
 
 export function useGetAllUserShoppingListItems({ enabled = true } = {}) {
-  return useQuery<ShoppingListItemDto[], Error>({
-    queryKey: SHOPPING_LIST_QUERY_KEYS.myItems,
-    queryFn: getAllUserShoppingListItems,
-    enabled,
-  });
+  return useQuery({ ...allUserShoppingListItemsQueryOptions(), enabled });
 }

@@ -27,7 +27,7 @@ body:
     attributes:
       label: Where in the app
       description: The page or screen it happens on, or a file path if you know it.
-      placeholder: "e.g. disscount.me/products, or the notifications bell"
+      placeholder: "e.g. pingai.eu/products, or the notifications bell"
     validations:
       required: false
   - type: textarea

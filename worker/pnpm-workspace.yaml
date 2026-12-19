@@ -1,0 +1,5 @@
+allowBuilds:
+  # Optional native speedups of testcontainers' SSH and protobuf code, which the tests never use
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

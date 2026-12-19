@@ -1,14 +1,23 @@
 "use client";
 
 import { ReactElement, ReactNode } from "react";
-import { CartesianGrid, LineChart, XAxis, YAxis } from "recharts";
+import { useLocale } from "next-intl";
+import {
+  type AxisDomain,
+  CartesianGrid,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   ChartConfig,
   ChartContainer,
   ChartTooltip,
 } from "@/components/ui/chart";
 import { ChartDataPoint } from "@/typings/chart-data";
-import { useTouchTooltipDismiss } from "@/hooks/use-touch-tooltip-dismiss";
+import { useTouchTooltipDismiss } from "@/hooks/gestures/use-touch-tooltip-dismiss";
+import { formatPrice } from "@/utils/price/price";
+import { formatDate, formatDayMonth } from "@/utils/format/strings";
 
 interface IPriceHistoryChartShellProps {
   chartData: ChartDataPoint[];
@@ -18,7 +27,15 @@ interface IPriceHistoryChartShellProps {
   children: ReactNode;
 }
 
-// Shared frame; callers supply their own lines, tooltip and Y-axis ticks.
+// Ticks outside a data-based domain fall off the plot, and Recharts then hides a neighbouring label.
+function yAxisDomain(ticks: number[]): AxisDomain {
+  if (ticks.length >= 2) {
+    return [ticks[0], ticks[ticks.length - 1]];
+  }
+
+  return ([dataMin, dataMax]) => [dataMin * 0.95, dataMax * 1.05];
+}
+
 export default function PriceHistoryChartShell({
   chartData,
   chartConfig,
@@ -26,6 +43,7 @@ export default function PriceHistoryChartShell({
   tooltipContent,
   children,
 }: IPriceHistoryChartShellProps) {
+  const locale = useLocale();
   const { tooltipActive, touchHandlers } = useTouchTooltipDismiss();
 
   return (
@@ -38,26 +56,22 @@ export default function PriceHistoryChartShell({
           tickLine={false}
           axisLine={false}
           tickMargin={8}
-          tickFormatter={(value) =>
-            typeof value === "string" ? value.slice(0, -5) : String(value)
-          }
+          tickFormatter={(value) => formatDayMonth(String(value), locale)}
         />
 
         <YAxis
           tickLine={false}
           axisLine={false}
           tickMargin={8}
-          tickFormatter={(value) => `${value.toFixed(2)} €`}
-          domain={([dataMin, dataMax]) => {
-            const padding = 0.05;
-            return [dataMin * (1 - padding), dataMax * (1 + padding)];
-          }}
+          tickFormatter={(value) => formatPrice(Number(value), locale)}
+          domain={yAxisDomain(yAxisTicks)}
           ticks={yAxisTicks}
         />
 
         <ChartTooltip
           active={tooltipActive}
           cursor={true}
+          labelFormatter={(value) => formatDate(String(value), locale)}
           content={tooltipContent}
         />
 

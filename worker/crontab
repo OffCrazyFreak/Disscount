@@ -1,0 +1,3 @@
+# Upstream republishes the day's archive after each crawl at about 9, 11, 15 and 20 o'clock (senko/cijene-api#126).
+CRON_TZ=Europe/Zagreb
+*/30 9-23 * * * node /app/dist/main.js

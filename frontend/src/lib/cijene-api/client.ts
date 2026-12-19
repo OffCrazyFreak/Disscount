@@ -1,8 +1,9 @@
 import axios, { AxiosError, AxiosInstance, AxiosResponse } from "axios";
 import { toCijeneApiError } from "@/lib/cijene-api/errors";
+import { serverEnv } from "@/lib/server-env";
 
-const CIJENE_API_URL = process.env.CIJENE_API_URL || "https://api.cijene.dev";
-const CIJENE_API_TOKEN = process.env.CIJENE_API_TOKEN;
+const CIJENE_API_URL = serverEnv.CIJENE_API_URL;
+const CIJENE_API_TOKEN = serverEnv.CIJENE_API_TOKEN;
 
 const logger = {
   info: (message: string, data?: unknown) => {
@@ -25,7 +26,6 @@ interface ICijeneClientOptions {
   withAuth?: boolean;
 }
 
-/** Builds a client that logs both directions and always fails with a CijeneApiError. */
 function createCijeneClient({
   label,
   baseUrl,
@@ -37,7 +37,7 @@ function createCijeneClient({
     timeout: timeoutMs,
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "Disscount-App/1.0",
+      "User-Agent": "PingAI-App/1.0",
     },
   });
 
