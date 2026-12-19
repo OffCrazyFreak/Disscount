@@ -31,7 +31,7 @@ export interface IStoreLocator {
   /** The cijene-api chain code this locator covers. */
   chain: string;
   fetchStores(signal: AbortSignal): Promise<ILocatorStore[]>;
-  /** Its records carry each store's own phone, so the pin run reads it for stores without one. */
+  /** Its records carry each store's own phone, so the pin run reads the numbers from it every day. */
   publishesPhones?: boolean;
 }
 

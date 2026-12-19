@@ -117,6 +117,23 @@ describe("createPinRepository", () => {
     expect((await store("P-9999")).geoapifyMissedAt).not.toBeNull();
   });
 
+  it("replaces and clears a phone, but not after the store moved", async () => {
+    const { savePhone } = createPinRepository(pool);
+    const target = await store("P-9999");
+
+    expect(await savePhone(target, "+38511111111")).toBe(true);
+    expect(await savePhone(target, "+38512222222")).toBe(true);
+    expect(await savePhone(target, "+38512222222")).toBe(false);
+    expect((await store("P-9999")).phone).toBe("+38512222222");
+
+    expect(await savePhone(target, null)).toBe(true);
+    expect((await store("P-9999")).phone).toBeNull();
+
+    expect(
+      await savePhone({ ...target, address: "Stara 1" }, "+38513333333"),
+    ).toBe(false);
+  });
+
   it("refuses half a pin", async () => {
     await expect(
       pool.query("UPDATE prices.store SET lat = 45 WHERE code = 'P-9999'"),
