@@ -140,7 +140,11 @@
       "notHere": "Nema u ovoj trgovini",
       "splitTitle": "U dvije trgovine uštedi {saving} ({percent, number, percent})",
       "splitInstead": "Ukupno {total} umjesto {single} u jednoj trgovini.",
-      "splitStop": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}} · {subtotal}"
+      "splitStop": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}} · {subtotal}",
+      "unknownProducts": "Proizvoda s tvog popisa još nema ni u jednoj trgovini.",
+      "offline": "Trgovine u blizini učitat će se kad se ponovno spojiš na internet.",
+      "moreThanCheapestLabel": "{difference} više nego u prvoj trgovini",
+      "truncated": "Računamo prvih {count, number} proizvoda s popisa."
     }
   },
   "emptyValue": "-",

@@ -85,11 +85,11 @@ export default async function PrivacyPolicyPage() {
           nama se ne šalje.
         </p>
         <p>
-          Kad na popisu za kupnju otvoriš trgovine u blizini, šaljemo nam
+          Kad na popisu za kupnju otvoriš trgovine u blizini, šalješ nam
           lokaciju zaokruženu na oko 100 metara, ili središte mjesta koje
           odabereš, zajedno s proizvodima s popisa, kako bismo izračunali gdje
           je popis najjeftiniji. Lokaciju ne spremamo i ne zapisujemo, a odgovor
-          se ne sprema ni u pregledniku. Pravna osnova je izvršenje usluge koju
+          ni preglednik ne sprema trajno. Pravna osnova je izvršenje usluge koju
           tražiš (članak 6. stavak 1. točka (b) GDPR-a).
         </p>
       </LegalSection>

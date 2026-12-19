@@ -140,7 +140,11 @@
       "notHere": "Not in this store",
       "splitTitle": "Save {saving} ({percent, number, percent}) across two stores",
       "splitInstead": "{total} in total instead of {single} in one store.",
-      "splitStop": "{count, plural, one {# product} other {# products}} · {subtotal}"
+      "splitStop": "{count, plural, one {# product} other {# products}} · {subtotal}",
+      "unknownProducts": "No store sells the products on your list yet.",
+      "offline": "Nearby stores will load once you're back online.",
+      "moreThanCheapestLabel": "{difference} more than the first store",
+      "truncated": "We price the first {count, number} products on your list."
     }
   },
   "emptyValue": "-",

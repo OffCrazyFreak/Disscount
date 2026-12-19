@@ -121,7 +121,7 @@ describe("NearbyStoresPlan", () => {
     ).toBeInTheDocument();
   });
 
-  it("says no store is near when none of the products is known yet", async () => {
+  it("says no store sells them when none of the products is known yet", async () => {
     server.use(
       http.post("*/api/cijene/basket-plans", () =>
         HttpResponse.json({ status: 404, code: "not_found" }, { status: 404 }),
@@ -131,7 +131,34 @@ describe("NearbyStoresPlan", () => {
     renderPlan();
 
     expect(
-      await screen.findByText(/nema trgovine s proizvodima s tvog popisa/),
+      await screen.findByText(/još nema ni u jednoj trgovini/),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for nothing and says so when only plain items are left to buy", () => {
+    const plainOnly = {
+      items: [
+        {
+          id: "3",
+          name: "Kruh s tržnice",
+          ean: null,
+          amount: 1,
+          isChecked: false,
+        },
+      ],
+    } as unknown as ShoppingListDto;
+
+    renderWithProviders(
+      <NearbyStoresPlan
+        shoppingList={plainOnly}
+        origin={origin}
+        towns={[]}
+        onPickTown={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByText("Nema dostupnih cijena za stavke na popisu."),
     ).toBeInTheDocument();
   });
 });

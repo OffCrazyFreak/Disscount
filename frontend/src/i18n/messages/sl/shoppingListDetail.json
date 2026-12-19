@@ -135,12 +135,16 @@
       "total": "Skupaj: {price}",
       "allItems": "Vse s seznama",
       "moreThanCheapest": "+{difference}",
-      "missing": "Manjka {missing} od {total}",
+      "missing": "{missing, plural, one {Manjka # od {total}} two {Manjkata # od {total}} few {Manjkajo # od {total}} other {Manjka # od {total}}}",
       "contents": "Kaj je v košarici",
       "notHere": "Ni v tej trgovini",
       "splitTitle": "V dveh trgovinah prihraniš {saving} ({percent, number, percent})",
       "splitInstead": "Skupaj {total} namesto {single} v eni trgovini.",
-      "splitStop": "{count, plural, one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}} · {subtotal}"
+      "splitStop": "{count, plural, one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}} · {subtotal}",
+      "unknownProducts": "Izdelkov s tvojega seznama še ne prodaja nobena trgovina.",
+      "offline": "Trgovine v bližini se bodo naložile, ko boš spet na spletu.",
+      "moreThanCheapestLabel": "{difference} več kot v prvi trgovini",
+      "truncated": "Izračunamo prvih {count, number} izdelkov s tvojega seznama."
     }
   },
   "emptyValue": "-",

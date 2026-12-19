@@ -135,12 +135,16 @@
       "total": "Totale: {price}",
       "allItems": "Tutto ciò che è in lista",
       "moreThanCheapest": "+{difference}",
-      "missing": "Mancano {missing} su {total}",
+      "missing": "{missing, plural, one {Manca # su {total}} other {Mancano # su {total}}}",
       "contents": "Cosa c'è nel carrello",
       "notHere": "Non in questo negozio",
       "splitTitle": "Risparmia {saving} ({percent, number, percent}) in due negozi",
       "splitInstead": "{total} in totale invece di {single} in un solo negozio.",
-      "splitStop": "{count, plural, one {# prodotto} other {# prodotti}} · {subtotal}"
+      "splitStop": "{count, plural, one {# prodotto} other {# prodotti}} · {subtotal}",
+      "unknownProducts": "Nessun negozio vende ancora i prodotti della tua lista.",
+      "offline": "I negozi vicini si caricheranno quando sarai di nuovo online.",
+      "moreThanCheapestLabel": "{difference} in più rispetto al primo negozio",
+      "truncated": "Calcoliamo i primi {count, number} prodotti della tua lista."
     }
   },
   "emptyValue": "-",

@@ -14,7 +14,7 @@ export type NearbyRadiusKm = (typeof NEARBY_RADII_KM)[number];
 export const DEFAULT_NEARBY_RADIUS_KM: NearbyRadiusKm = 3;
 
 // The backend plans at most this many products, as its request limit says.
-const MAX_PLANNED_ITEMS = 100;
+export const MAX_PLANNED_ITEMS = 100;
 
 interface IPosition {
   lat: number;

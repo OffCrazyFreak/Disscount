@@ -19,16 +19,19 @@ import { cn } from "@/lib/utils";
 interface INearbyStoreCardProps {
   store: BasketStore;
   items: CatalogItem[];
-  /** The first ranked store's total, which every other card is compared with. */
-  cheapestCents: number;
-  isCheapest: boolean;
+  /** How many products the plan priced, the backend's count after merging repeated ones. */
+  itemCount: number;
+  /** Cents above the first store, null when the baskets hold different numbers of items. */
+  cheaperBy: number | null;
+  isFirst: boolean;
 }
 
 export default function NearbyStoreCard({
   store,
   items,
-  cheapestCents,
-  isCheapest,
+  itemCount,
+  cheaperBy,
+  isFirst,
 }: INearbyStoreCardProps) {
   const t = useTranslations("shoppingListDetail.stores.nearby");
   const locale = useLocale();
@@ -40,7 +43,6 @@ export default function NearbyStoreCard({
     store.store.distanceKm === null
       ? null
       : formatDistance(store.store.distanceKm, locale);
-  const difference = store.total.amountCents - cheapestCents;
   const missing = store.missingKeys.length;
 
   return (
@@ -60,7 +62,7 @@ export default function NearbyStoreCard({
 
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                {isCheapest && (
+                {isFirst && (
                   <span className="contents">
                     <ArrowBigDownDash
                       className="size-5 text-green-600 flex-shrink-0"
@@ -74,7 +76,7 @@ export default function NearbyStoreCard({
 
                 <h3 lang="hr" className="font-semibold text-foreground">
                   <StretchedCollapsibleTrigger
-                    aria-describedby={`${isCheapest ? `${id}-cheapest ` : ""}${id}-details`}
+                    aria-describedby={`${isFirst ? `${id}-cheapest ` : ""}${id}-details`}
                   >
                     {getChainLabel(store.chain)}
                   </StretchedCollapsibleTrigger>
@@ -83,7 +85,7 @@ export default function NearbyStoreCard({
                 {missing > 0 && (
                   <Badge variant="warningSoft">
                     <TriangleAlert className="size-4 mr-1" aria-hidden="true" />
-                    {t("missing", { missing, total: items.length })}
+                    {t("missing", { missing, total: itemCount })}
                   </Badge>
                 )}
               </div>
@@ -104,11 +106,18 @@ export default function NearbyStoreCard({
                       {t("allItems")}
                     </span>
                   )}
-                  {difference > 0 && (
+                  {cheaperBy !== null && cheaperBy > 0 && (
                     <span className="text-gray-600 whitespace-nowrap">
-                      {t("moreThanCheapest", {
-                        difference: formatPrice(difference / 100, locale),
-                      })}
+                      <span aria-hidden="true">
+                        {t("moreThanCheapest", {
+                          difference: formatPrice(cheaperBy / 100, locale),
+                        })}
+                      </span>
+                      <span className="sr-only">
+                        {t("moreThanCheapestLabel", {
+                          difference: formatPrice(cheaperBy / 100, locale),
+                        })}
+                      </span>
                     </span>
                   )}
                 </p>

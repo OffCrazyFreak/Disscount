@@ -39,7 +39,7 @@ export default function BasketSplitCard({
         })}
       </p>
 
-      <ol className="mt-3 space-y-3 text-sm">
+      <ol className="mt-3 list-none space-y-3 text-sm">
         {split.stops.map((stop, index) => {
           const place = stop.store.address ?? getLocationLabel(stop.store.city);
           const distance =
