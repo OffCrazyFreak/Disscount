@@ -132,7 +132,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 ### Question cards
 
 - Before you finish, ask me everything you need from me in question cards, one precise question per item, never as text: decisions, manual steps, unfixed problems and suggestions.
-- While working, stop to ask only when you are blocked or a rule here says to ask first.
+- Keep working until every open item waits on me or on background work; ask what needs me in a card, never as text at the end.
 - Decide small, reversible things yourself and never ask what is settled or what you can look up; a change to behaviour, scope, cost or look always goes to me.
 - When an option adds work beyond my request, state its rough size.
 - In an unattended run, do not ask; state the open question in the final message.
@@ -260,7 +260,7 @@ Notes:
 
 ### Waiting
 
-- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
+- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); end your turn when everything left waits on them or on me, and wake on the completion notice, with one long fallback and no recurring timer.
 - When agents will run over 10 minutes, say how many, on what and for how long approx in minutes, then post one line as each finishes.
 
 ### As a delegate
