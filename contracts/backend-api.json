@@ -155,6 +155,152 @@
       },
       "type" : "object"
     },
+    "BasketItemRequest" : {
+      "properties" : {
+        "amount" : {
+          "format" : "double",
+          "maximum" : 999,
+          "minimum" : 0.001,
+          "type" : "number"
+        },
+        "key" : {
+          "maxLength" : 50,
+          "minLength" : 0,
+          "type" : "string"
+        }
+      },
+      "required" : [ "amount", "key" ],
+      "type" : "object"
+    },
+    "BasketPlanDto" : {
+      "properties" : {
+        "itemCount" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "split" : {
+          "$ref" : "#/components/schemas/BasketSplitDto",
+          "type" : "null"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketStoreDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketPlanRequest" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketItemRequest"
+          },
+          "maxItems" : 100,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "lat" : {
+          "format" : "double",
+          "maximum" : 47,
+          "minimum" : 42,
+          "type" : "number"
+        },
+        "lon" : {
+          "format" : "double",
+          "maximum" : 20,
+          "minimum" : 13,
+          "type" : "number"
+        },
+        "radiusKm" : {
+          "format" : "double",
+          "maximum" : 50,
+          "minimum" : 0.1,
+          "type" : "number"
+        }
+      },
+      "required" : [ "items", "lat", "lon", "radiusKm" ],
+      "type" : "object"
+    },
+    "BasketSplitDto" : {
+      "properties" : {
+        "saving" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "savingPercent" : {
+          "format" : "double",
+          "type" : "number"
+        },
+        "stops" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketStopDto"
+          },
+          "type" : "array"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketStopDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "keys" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "store" : {
+          "$ref" : "#/components/schemas/OfferStoreDto"
+        },
+        "subtotal" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketStoreDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "itemsFound" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "missingKeys" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "store" : {
+          "$ref" : "#/components/schemas/OfferStoreDto"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
     "BulkFavoriteStoreRequest" : {
       "properties" : {
         "stores" : {
