@@ -7,6 +7,7 @@ import {
 import type { IStoreRow } from "../../pin-repository.js";
 import { storeLocators } from "../../sources/index.js";
 import type { ILocatorStore } from "../../store-location-types.js";
+import { townContains } from "../matching/address-place.js";
 import { matchLocatorStore } from "../matching/match-locator-store.js";
 import { log } from "../../../log.js";
 
@@ -85,29 +86,30 @@ export function decidePhone(
     match,
     ...records.filter((record) => record !== match && sameSite(record, match)),
   ];
-  const named = site.some(
-    (record) => record.code && codes.includes(record.code),
-  );
+  // The store's own code returned above, so any code here names another premises.
+  const named = site.some((record) => record.code !== undefined);
   const phones = new Set(site.flatMap((record) => record.phone ?? []));
 
   if (!named && phones.size === 1) {
     return match.phone && !store.phone ? { phone: match.phone } : null;
   }
 
-  // Cleared only when a premises with a code other than the store's lists the number, so it provably is not ours.
+  // Cleared only when a coded premises lists the number, so it provably is not the store's.
   const taken = site.some(
-    (record) =>
-      record.phone === store.phone &&
-      record.code !== undefined &&
-      record.code !== store.code,
+    (record) => record.phone === store.phone && record.code !== undefined,
   );
 
   return store.phone && taken ? { phone: null } : null;
 }
 
+// The town rule follows the address match, which reads "Zagreb" and "Zagreb - Dubrava" as one town.
 function sameSite(a: ILocatorStore, b: ILocatorStore): boolean {
   return (
-    normalizeCity(a.city) === normalizeCity(b.city) &&
+    sameTown(normalizeCity(a.city), normalizeCity(b.city)) &&
     addressesMatch(parseAddress(a.address), parseAddress(b.address))
   );
+}
+
+function sameTown(a: string, b: string): boolean {
+  return a === b || townContains(a, b);
 }

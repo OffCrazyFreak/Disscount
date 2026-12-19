@@ -133,23 +133,27 @@ describe("decidePhone", () => {
     ).toBeNull();
   });
 
-  it("trusts a record whose code no store in the price data has", () => {
-    const record: ILocatorStore = {
-      code: "863",
-      address: "Tomislava Macana 8",
-      city: "Dubrovnik",
-      lat: 42.66,
-      lon: 18.08,
-      phone: "+385912481004",
-    };
-
+  it("never fills from a premises with another finder code, price list or not", () => {
     expect(
       decidePhone(
-        store("8631", "Tomislava Macana 8", null, "Dubrovnik"),
-        [record],
-        ["8631"],
+        store("126425", "Dubasljanska 80", null, "Malinska"),
+        [COMPLEX[0]!],
+        CODES,
       ),
-    ).toEqual({ phone: "+385912481004" });
+    ).toBeNull();
+  });
+
+  it("counts a premises written with a longer town name as the same site", () => {
+    expect(
+      decidePhone(
+        store("126425", "Dubasljanska 80", "+38551750419", "Malinska"),
+        [
+          { ...COMPLEX[2]!, phone: "+38551750418" },
+          { ...COMPLEX[0]!, city: "Malinska Dubašnica" },
+        ],
+        CODES,
+      ),
+    ).toEqual({ phone: null });
   });
 
   it("leaves a store whose own record has its number already", () => {
@@ -158,16 +162,6 @@ describe("decidePhone", () => {
         store("111001", "Dubasljanska 80", "+38551750416", "Malinska"),
         COMPLEX,
         CODES,
-      ),
-    ).toBeNull();
-  });
-
-  it("never takes the number of a premises another store's code names", () => {
-    expect(
-      decidePhone(
-        store("126425", "Dubasljanska 80", null, "Malinska"),
-        [COMPLEX[0]!],
-        [...CODES, "113007"],
       ),
     ).toBeNull();
   });
