@@ -231,6 +231,20 @@ describe("decidePhone at a shared site", () => {
     ).toBeNull();
   });
 
+  it("fills nothing where two records share an address without a house number", () => {
+    const bb = { ...RECORDS[0]!, address: "Vršanska bb" };
+    // The second shares its point with another address, so the matcher drops it and picks the first.
+    const hidden = { ...bb, lat: 45.04, phone: "+38551221099" };
+
+    expect(
+      decidePhone(
+        store("101", "Vršanska bb", null),
+        [bb, hidden, { ...RECORDS[1]!, lat: 45.04, lon: bb.lon }],
+        ["101"],
+      ),
+    ).toBeNull();
+  });
+
   it("fills a lone record at an address without a house number", () => {
     expect(
       decidePhone(

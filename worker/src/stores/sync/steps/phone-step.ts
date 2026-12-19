@@ -7,7 +7,12 @@ import {
 import type { IStoreRow } from "../../pin-repository.js";
 import { storeLocators } from "../../sources/index.js";
 import type { ILocatorStore } from "../../store-location-types.js";
-import { townContains } from "../matching/address-place.js";
+import {
+  placedAddressesAgree,
+  placesAgree,
+  readPlacedAddress,
+  townContains,
+} from "../matching/address-place.js";
 import { matchLocatorStore } from "../matching/match-locator-store.js";
 import { log } from "../../../log.js";
 
@@ -102,11 +107,16 @@ export function decidePhone(
   return store.phone && taken ? { phone: null } : null;
 }
 
-// The town rule follows the address match, which reads "Zagreb" and "Zagreb - Dubrava" as one town.
+// Both match rules, so "Zagreb" and "Zagreb - Dubrava" are one town and two "Vršanska bb" records one site.
 function sameSite(a: ILocatorStore, b: ILocatorStore): boolean {
+  const placedA = readPlacedAddress(a.address);
+  const placedB = readPlacedAddress(b.address);
+
   return (
-    sameTown(normalizeCity(a.city), normalizeCity(b.city)) &&
-    addressesMatch(parseAddress(a.address), parseAddress(b.address))
+    (sameTown(normalizeCity(a.city), normalizeCity(b.city)) &&
+      addressesMatch(parseAddress(a.address), parseAddress(b.address))) ||
+    (placedAddressesAgree(placedA, placedB) &&
+      placesAgree(a.city, placedA, b.city, placedB))
   );
 }
 
