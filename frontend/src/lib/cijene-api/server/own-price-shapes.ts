@@ -4,10 +4,8 @@ import type {
   UpstreamStorePricesResponse,
 } from "@/lib/cijene-api/schemas";
 
-/** What only cijene.dev's store list has: our archives carry no coordinates or phones (docs/PRICE-WORKER.md). */
+/** What offers lack: the store's phone, and a postal code where the price file had none (docs/PRICE-WORKER.md). */
 export interface IStoreAttributes {
-  lat: number | null;
-  lon: number | null;
   phone: string | null;
   zipcode: string | null;
 }
@@ -15,8 +13,6 @@ export interface IStoreAttributes {
 export type StoreAttributes = Map<string, IStoreAttributes>;
 
 const NO_ATTRIBUTES: IStoreAttributes = {
-  lat: null,
-  lon: null,
   phone: null,
   zipcode: null,
 };
@@ -36,6 +32,9 @@ export function toHostedStorePrices(
       const extra =
         attributes.get(`${offer.chain}:${offer.store.code}`) ?? NO_ATTRIBUTES;
 
+      // The distance stays out: the store prices shape has no field for it, and the browser measures its own.
+      const { distanceKm: _distanceKm, ...store } = offer.store;
+
       return {
         chain: offer.chain,
         ean: offer.productKey,
@@ -48,10 +47,8 @@ export function toHostedStorePrices(
         store: {
           // cijene.dev's own chain id, which no screen reads but installed apps on older code still require.
           chain_id: 0,
-          ...offer.store,
-          zipcode: offer.store.zipcode ?? extra.zipcode,
-          lat: extra.lat,
-          lon: extra.lon,
+          ...store,
+          zipcode: store.zipcode ?? extra.zipcode,
           phone: extra.phone,
         },
       };

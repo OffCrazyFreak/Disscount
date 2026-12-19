@@ -1,19 +1,16 @@
 import { z } from "zod";
 
+import { offerStoreSchema } from "@/lib/api/schemas/price";
+
 export const listChainsResponseSchema = z.object({
   chains: z.array(z.string()),
 });
 
 export type ListChainsResponse = z.infer<typeof listChainsResponseSchema>;
 
+// Our offers fill this shape by spreading the offer's store (own-price-shapes.ts), so it shares their fields.
 const storeFields = {
-  code: z.string(),
-  type: z.string().nullable(),
-  address: z.string().nullable(),
-  city: z.string().nullable(),
-  zipcode: z.string().nullable(),
-  lat: z.number().nullable(),
-  lon: z.number().nullable(),
+  ...offerStoreSchema.omit({ distanceKm: true }).shape,
   phone: z.string().nullable(),
 };
 

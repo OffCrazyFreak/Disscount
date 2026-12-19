@@ -6,13 +6,13 @@ import {
   storeKey,
 } from "@/lib/store-locations/priced-stores";
 
-// Pins change at most daily, when the worker looks them up, so one fetch an hour per instance is enough.
+// Phones change at most daily, when the worker looks them up, so one fetch an hour per instance is enough.
 const FRESH_MS = 60 * 60 * 1000;
 
-// After a failure, prices go out without coordinates for a while, so requests stop waiting on the store list.
+// After a failure, prices go out without phones for a while, so requests stop waiting on the store list.
 const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
 
-// Prices must not wait on the store list for long; coordinates are an extra.
+// Prices must not wait on the store list for long; phones are an extra.
 const WAIT_MS = 3000;
 
 let memo: { value: StoreAttributes; until: number } | null = null;
@@ -25,8 +25,6 @@ async function loadStoreAttributes(): Promise<StoreAttributes> {
     stores.map((store) => [
       storeKey(store.chain_code, store.code),
       {
-        lat: store.lat,
-        lon: store.lon,
         phone: store.phone,
         zipcode: store.zipcode,
       },

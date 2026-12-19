@@ -60,7 +60,6 @@ describe("getStoreAttributes", () => {
     await vi.runAllTimersAsync();
 
     expect((await getStoreAttributes()).get("konzum:K1")).toMatchObject({
-      lat: 45.8,
       zipcode: "10000",
     });
   });
@@ -73,6 +72,8 @@ describe("getStoreAttributes", () => {
     upstream.fetch.mockReturnValue(new Promise(() => {}));
     await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
 
-    expect((await getStoreAttributes()).get("konzum:K1")?.lat).toBe(45.8);
+    expect((await getStoreAttributes()).get("konzum:K1")?.zipcode).toBe(
+      "10000",
+    );
   });
 });

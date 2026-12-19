@@ -27,6 +27,9 @@ describe("toHostedStorePrices", () => {
               address: "Ilica 1",
               city: "Zagreb",
               zipcode: null,
+              lat: 45.81,
+              lon: 15.97,
+              distanceKm: null,
             },
             priceDate: "2026-12-07",
             regularPrice: euro(129),
@@ -42,6 +45,9 @@ describe("toHostedStorePrices", () => {
               address: null,
               city: "Split",
               zipcode: "21000",
+              lat: null,
+              lon: null,
+              distanceKm: null,
             },
             priceDate: "2026-12-06",
             regularPrice: euro(1000),
@@ -50,12 +56,7 @@ describe("toHostedStorePrices", () => {
         ],
         meta,
       },
-      new Map([
-        [
-          "konzum:K1",
-          { lat: 45.81, lon: 15.97, phone: "01 111", zipcode: "10000" },
-        ],
-      ]),
+      new Map([["konzum:K1", { phone: "01 111", zipcode: "10000" }]]),
     );
 
     const [konzum, spar] = storePricesResponseSchema.parse(hosted).store_prices;
