@@ -28,8 +28,12 @@ public final class BasketDtos {
                                     @NotNull @DecimalMin("13") @DecimalMax("20") Double lon,
                                     @NotNull @DecimalMin("0.1") @DecimalMax("50") Double radiusKm) {}
 
-    /** One store's total for the items it carries; missingKeys are the asked keys it has no price for. */
-    public record BasketStoreDto(String chain, OfferStoreDto store, int itemsFound, MoneyDto total, List<String> missingKeys) {}
+    /** One asked key a store carries: its lowest unit price there and that price times the amount. */
+    public record BasketLineDto(String key, MoneyDto unitPrice, MoneyDto total) {}
+
+    /** One store's total for the items it carries, line by line; missingKeys are the asked keys it has no price for. */
+    public record BasketStoreDto(String chain, OfferStoreDto store, int itemsFound, MoneyDto total, List<BasketLineDto> lines,
+                                 List<String> missingKeys) {}
 
     /** One stop of a split, with the asked keys to buy there. */
     public record BasketStopDto(String chain, OfferStoreDto store, List<String> keys, MoneyDto subtotal) {}

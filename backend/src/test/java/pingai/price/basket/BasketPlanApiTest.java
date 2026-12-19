@@ -83,6 +83,13 @@ class BasketPlanApiTest extends FullStackTest {
                 .containsExactly("S1", "K1");
         assertThat(plan.path("stores").get(0).path("total").path("amountCents").asLong()).isEqualTo(420);
 
+        // Spar's lines: two litres of milk at 1.35 EUR and a bread at 1.50 EUR.
+        JsonNode milkAtSpar = plan.path("stores").get(0).path("lines").get(0);
+        assertThat(milkAtSpar.path("key").asString()).isEqualTo(MILK);
+        assertThat(milkAtSpar.path("unitPrice").path("amountCents").asLong()).isEqualTo(135);
+        assertThat(milkAtSpar.path("total").path("amountCents").asLong()).isEqualTo(270);
+        assertThat(plan.path("stores").get(0).path("lines")).hasSize(2);
+
         JsonNode split = plan.path("split");
         assertThat(split.path("total").path("amountCents").asLong()).isEqualTo(348);
         assertThat(split.path("saving").path("amountCents").asLong()).isEqualTo(72);

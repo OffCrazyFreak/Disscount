@@ -172,6 +172,20 @@
       "required" : [ "amount", "key" ],
       "type" : "object"
     },
+    "BasketLineDto" : {
+      "properties" : {
+        "key" : {
+          "type" : "string"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "unitPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
     "BasketPlanDto" : {
       "properties" : {
         "itemCount" : {
@@ -285,6 +299,12 @@
         "itemsFound" : {
           "format" : "int32",
           "type" : "integer"
+        },
+        "lines" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketLineDto"
+          },
+          "type" : "array"
         },
         "missingKeys" : {
           "items" : {
