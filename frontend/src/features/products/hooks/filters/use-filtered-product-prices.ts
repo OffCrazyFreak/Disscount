@@ -14,10 +14,11 @@ interface IUseFilteredProductPricesOptions {
   allowedChains: string[] | null;
   selectedLocations: string[];
   selectedSourceCities: string[];
+  /** The search page each barcode came from; without it every product is one page. */
+  pageOf?: ReadonlyMap<string, number>;
 }
 
 // One request per search page, so a next page never refetches, or loses, the prices of pages already shown.
-const EANS_PER_REQUEST = 100;
 
 function sortedUnique(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()))]
@@ -30,12 +31,16 @@ export default function useFilteredProductPrices({
   allowedChains,
   selectedLocations,
   selectedSourceCities,
+  pageOf,
 }: IUseFilteredProductPricesOptions) {
-  const eanGroups: string[] = [];
-  for (let start = 0; start < products.length; start += EANS_PER_REQUEST) {
-    const group = products.slice(start, start + EANS_PER_REQUEST);
-    eanGroups.push(sortedUnique(group.map((product) => product.ean)).join(","));
+  const byPage = new Map<number, string[]>();
+  for (const product of products) {
+    const page = pageOf?.get(product.ean) ?? 0;
+    byPage.set(page, [...(byPage.get(page) ?? []), product.ean]);
   }
+  const eanGroups = [...byPage.keys()]
+    .sort((a, b) => a - b)
+    .map((page) => sortedUnique(byPage.get(page)!).join(","));
   const chains = sortedUnique(allowedChains ?? []).join(",");
   const cities = sortedUnique(selectedSourceCities);
   const allowedChainKeys = useMemo(

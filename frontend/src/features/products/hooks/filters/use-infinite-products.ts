@@ -80,6 +80,17 @@ export default function useInfiniteProducts(
     [data?.pages],
   );
 
+  // Prices go per search page, so filtering out some products never moves the rest between requests.
+  const pageOf = useMemo(
+    () =>
+      new Map(
+        (data?.pages ?? []).flatMap((page, index) =>
+          page.products.map((product) => [product.ean, index] as const),
+        ),
+      ),
+    [data?.pages],
+  );
+
   const isTruncated = hasNextPage;
 
   const chainProducts = useMemo(() => {
@@ -103,6 +114,7 @@ export default function useInfiniteProducts(
     hasPartialError,
   } = useFilteredProductPrices({
     products: chainProducts,
+    pageOf,
     allowedChains,
     selectedLocations,
     selectedSourceCities,

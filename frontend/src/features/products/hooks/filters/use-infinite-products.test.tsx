@@ -245,3 +245,49 @@ describe("useInfiniteProducts place prices across pages", () => {
     expect(result.current.error).toBeNull();
   });
 });
+
+describe("useInfiniteProducts place prices per search page", () => {
+  it("never asks again for a page's prices when a chain filter thins it", async () => {
+    const asked: string[] = [];
+    const fullPage = Array.from({ length: 100 }, (_, i) => ({
+      ...sugar,
+      ean: `38500000${String(i).padStart(5, "0")}`,
+      chains: [{ ...sugar.chains[0]!, chain: i < 60 ? "konzum" : "spar" }],
+    }));
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "0";
+
+        return HttpResponse.json({
+          products:
+            page === "0" ? fullPage : [{ ...sugar, ean: "3850000099999" }],
+        });
+      }),
+      http.get("*/api/cijene/location-prices", ({ request }) => {
+        const eans =
+          new URL(request.url).searchParams.get("eans")?.split(",") ?? [];
+        asked.push(eans.join(","));
+
+        return HttpResponse.json({
+          prices: Object.fromEntries(
+            eans.map((ean) => [ean, { min: 1.29, max: 1.49 }]),
+          ),
+          partial: false,
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", inDakovo),
+    );
+
+    await waitFor(() => expect(result.current.visibleItems).toHaveLength(50));
+    window.dispatchEvent(new Event("scroll"));
+
+    await waitFor(() => expect(result.current.total).toBe(61));
+    expect(asked.filter((eans) => eans.includes("3850000000000"))).toHaveLength(
+      1,
+    );
+  });
+});
