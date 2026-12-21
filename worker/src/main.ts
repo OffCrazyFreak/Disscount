@@ -69,7 +69,8 @@ async function main() {
       return;
     }
 
-    const pool = createPool();
+    // A statement past 30 minutes is a bad plan: failing the run beats hanging every later run behind the run lock.
+    const pool = createPool("30min");
     let outcome;
 
     try {
