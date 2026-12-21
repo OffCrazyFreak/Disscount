@@ -9,7 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 record ShownProduct(String name, String quantity, String unit) {
 
     static Optional<ShownProduct> of(JdbcTemplate jdbc, String key) {
-        return jdbc.query("select name, size_amount, size_unit from prices.search_product where key = ?",
+        // The search table falls back to the key when no chain names the product; the chains' names do better here.
+        return jdbc.query("select nullif(name, key) as name, size_amount, size_unit from prices.search_product where key = ?",
                 (rs, row) -> new ShownProduct(rs.getString("name"), amount(rs.getBigDecimal("size_amount")),
                         rs.getString("size_unit")),
                 key).stream().findFirst();

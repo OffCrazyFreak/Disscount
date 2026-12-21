@@ -1,5 +1,4 @@
-// Chains mark items with a leading `*`, `+%` or Vrutak's `N-`, and add wholesale pack codes such as `-6/1-`, `(12)`,
-// `(780/PAL)`, `720PAL`, `#6`, `*BD`, `_D`, lot numbers and article numbers; none of them name the product.
+// Chain markers (`*`, `+%`, Vrutak's `N-`) and wholesale codes (`-6/1-`, `(12)`, `720PAL`, lots) name no product.
 const LEADING_MARKERS = /^(?:\*+|\+%|N-)\s*/;
 const PACK_CODES = [
   /\s*-\s*\d+\s*\/\s*\d+\s*-?/g,

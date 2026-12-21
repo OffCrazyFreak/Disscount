@@ -41,6 +41,9 @@ interface IUseInfiniteProductsResult {
 
 const EMPTY_SELECTION: string[] = [];
 
+// 300 barcodes keep the place prices request's URL near 4 KB.
+const PAGES_WITH_LOCATIONS = 3;
+
 // An old "no results" would read as the answer to the new search, so it counts as loading.
 function isShowingPreviousEmptyResults(
   isPlaceholderData: boolean,
@@ -71,6 +74,7 @@ export default function useInfiniteProducts(
     error,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
     fetchNextPage,
   } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
 
@@ -129,11 +133,19 @@ export default function useInfiniteProducts(
 
   const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
 
+  // Store prices for a place come in one request per loaded set, so pages stop at a size its URL can hold.
+  const pageLimitReached =
+    selectedLocations.length > 0 &&
+    (data?.pages.length ?? 0) >= PAGES_WITH_LOCATIONS;
+
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
       !isFetchingNextPage &&
+      !isFetchNextPageError &&
       !isPlaceholderData &&
+      !pricesLoading &&
+      !pageLimitReached &&
       visibleItems.length >= filteredItems.length,
     // Filters can leave a page too short to scroll, which would never ask for the next one.
     true,

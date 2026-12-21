@@ -13,8 +13,7 @@ const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")},
 // 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
 const SURE_LOCAL_PROBABILITY = 0.7;
 
-// A chain that cuts names piles them up at its limit: Spar has 11,877 at 30 characters, Bure 145 at 40, while Eurospin's
-// longest, at 40, is a single name (dev, 2026-12-21).
+// Cut names pile up at a chain's limit: Spar's 11,877 at 30 characters, but one Eurospin name at 40 (dev, 2026-12-21).
 const CUT_NAME_LENGTH = 40;
 const CUT_NAME_PILE = 100;
 
@@ -46,6 +45,8 @@ const REBUILD = `
            (array_agg(shown_name ORDER BY name_cut, shown_name ~ '[čćđšžČĆĐŠŽ]' DESC, length(shown_name) DESC, shown_name)
              FILTER (WHERE shown_name IS NOT NULL))[1] AS name,
            mode() WITHIN GROUP (ORDER BY ARRAY[size_unit, size_amount::text]) FILTER (WHERE size_amount IS NOT NULL) AS size,
+           -- Each chain product's price over its own size, so a mislabelled size cannot set another chain's unit price.
+           min(round(cents / nullif(size_amount, 0))) AS min_unit_cents,
            mode() WITHIN GROUP (ORDER BY brand) AS brand,
            array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
            min(cents) AS min_cents,
@@ -58,7 +59,7 @@ const REBUILD = `
     GROUP BY key),
   built AS (
     SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
-         p.size[1] AS size_unit, round(p.min_cents / p.size[2]::numeric)::integer AS min_unit_cents,
+         p.size[1] AS size_unit, p.min_unit_cents::integer AS min_unit_cents,
          t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
          ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
          p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,

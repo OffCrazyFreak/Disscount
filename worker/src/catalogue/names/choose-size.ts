@@ -14,8 +14,7 @@ export interface IChainProductText {
   unitPriceSize: number | null;
 }
 
-// Where both exist, the size from the name and the one the chain's unit price implies agree within 3% for 91.7% of
-// products (issue #871 research, 2026-12-13).
+// Name and unit price sizes agree within 3% for 91.7% of products (issue #871 research, 2026-12-13).
 const AGREEMENT = 0.03;
 
 function agrees(size: ISize, implied: number): boolean {

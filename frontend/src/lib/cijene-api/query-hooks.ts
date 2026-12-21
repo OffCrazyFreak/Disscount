@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import {
   GetProductParams,
+  SEARCH_LAST_PAGE,
   SearchProductsParams,
   GetPricesParams,
   ProductResponse,
@@ -133,7 +134,7 @@ function productSearchPagesOptions(
       getProductByName({ ...searchParams, page: pageParam }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
-      lastPage.products.length >= limit && lastPageParam < 99
+      lastPage.products.length >= limit && lastPageParam < SEARCH_LAST_PAGE
         ? lastPageParam + 1
         : undefined,
     enabled: hasQuery,

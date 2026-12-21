@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import pingai.price.PriceDtos.ChainPriceDto;
@@ -178,7 +179,8 @@ public class PriceService {
         Optional<ShownProduct> shown = ShownProduct.of(jdbc, linked.canonicalKey());
 
         return new PriceProductDto(canonical, linked.canonicalKey(),
-                shown.map(ShownProduct::name).orElseGet(() -> ProductTitle.name(priced)), ProductTitle.brand(priced),
+                shown.map(ShownProduct::name).filter(Objects::nonNull).orElseGet(() -> ProductTitle.name(priced)),
+                ProductTitle.brand(priced),
                 aisleId(placement), typeId(placement), shown.map(ShownProduct::quantity).orElse(null),
                 shown.map(ShownProduct::unit).orElse(null), priced, meta);
     }

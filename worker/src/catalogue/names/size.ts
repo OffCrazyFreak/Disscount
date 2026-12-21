@@ -29,7 +29,7 @@ const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
 const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOM)(?![A-ZČĆĐŠŽ\d])`;
 // Metres are left out, since "38x8m" is a roll's width and length.
 const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L)(?![A-ZČĆĐŠŽ\d])`;
-// "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; a number right after a slash is a pack code, as in "100g/20" or "545/250g".
+// "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
 const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
 );
@@ -37,7 +37,7 @@ const SINGLE = new RegExp(
   String.raw`(?<![\d/X])(?<!\d[.,])${NUMBER}\s*${UNIT}`,
   "g",
 );
-// Gift sets such as "EDT30ML+GEL100ML" or "60+60ml" hold several sizes and are exempt from unit prices (NN 105/2026, article 8(2)).
+// Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
 const GIFT_SET = /\d\s*[A-Z]*\s*\+\s*[A-Z]*\s*\d/;
 
 function toNumber(text: string): number {
@@ -49,6 +49,9 @@ function sized(amount: number, unit: string): ISize | null {
   if (!base || !factor || !(amount > 0)) return null;
 
   const value = Math.round(amount * factor * 1_000_000) / 1_000_000;
+
+  // A size that rounds to nothing or passes what the column holds is a typo, never a pack.
+  if (!(value > 0) || value >= 100_000) return null;
 
   return base === "kom" && !Number.isInteger(value)
     ? null
@@ -96,14 +99,14 @@ export function sizeFromQuantity(
   return sized(toNumber(text), code);
 }
 
-/** A size implied by price over unit price, in the base unit the chain's unit column names (ml and g name l and kg). */
+/** A size implied by price over unit price, when the unit column names kg or l; "KOM" says nothing of what it is per. */
 export function sizeInBase(amount: number, unit: string | null): ISize | null {
   const code = /^[A-Za-z]+/
     .exec((unit ?? "").trim())?.[0]
     .toLocaleUpperCase("hr");
   const base = code ? UNITS[code]?.[0] : undefined;
 
-  return base
-    ? sized(amount, base === "kom" ? "KOM" : base.toUpperCase())
+  return base === "kg" || base === "l"
+    ? sized(amount, base.toUpperCase())
     : null;
 }
