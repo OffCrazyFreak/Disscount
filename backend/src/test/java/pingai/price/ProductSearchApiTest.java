@@ -146,6 +146,13 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(byUnit.at("/items/2/quantity").asText()).isEqualTo("0.5");
         assertThat(byUnit.at("/items/2/unit").asText()).isEqualTo("l");
         assertThat(byUnit.at("/items/3/quantity").isNull()).isTrue();
+
+        // As a 2 l pack the long-life milk costs more but less a litre, so unit price and lowest price part ways.
+        runAsWorker("update prices.search_product set size_amount = 2, min_unit_cents = 65 where key = '3850000000001'");
+
+        JsonNode twoLitres = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(twoLitres)).startsWith("3850000000001", "3850000000004");
     }
 
     @Test

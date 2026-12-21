@@ -57,8 +57,8 @@ const REBUILD = `
   -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
   -- Each chain product's price over its own size, per unit, so a mislabelled size or another unit cannot set it.
   unit_prices AS (
-    SELECT key, size_unit, min(round(cents / size_amount)) AS min_unit_cents FROM keyed
-    WHERE size_amount > 0 AND cents / size_amount < ${MAX_UNIT_CENTS} GROUP BY key, size_unit),
+    SELECT key, size_unit, min(round(cents / nullif(size_amount, 0))) AS min_unit_cents FROM keyed
+    WHERE size_amount > 0 AND cents / nullif(size_amount, 0) < ${MAX_UNIT_CENTS} GROUP BY key, size_unit),
   stores AS (
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
