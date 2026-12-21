@@ -10,11 +10,14 @@ interface IRelink {
 
 // Codes on their chain key whose file gives them no number today, next to each earlier row of theirs on a barcode, the
 // one priced last first. A code the file gives a barcode or an in-store number goes where the import's own rules say.
+// OFFSET 0 keeps the lookup by code per row: stale statistics made the planner scan a whole chain per row (2026-12-21).
 const CANDIDATES = `
   SELECT c.id AS current_id, o.id AS earlier_id, q.key
   FROM prices.chain_product c
   JOIN prices.product p ON p.id = c.product_id
-  JOIN prices.chain_product o ON o.chain_id = c.chain_id AND o.code = c.code AND o.id <> c.id
+  CROSS JOIN LATERAL (
+    SELECT e.id, e.product_id, e.first_seen FROM prices.chain_product e
+    WHERE e.chain_id = c.chain_id AND e.code = c.code AND e.id <> c.id OFFSET 0) o
   JOIN prices.product q ON q.id = o.product_id
   WHERE c.chain_id = $1 AND c.replaced_on IS NULL AND position(':' IN p.key) > 0
     AND position(':' IN q.key) = 0
