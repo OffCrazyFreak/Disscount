@@ -63,6 +63,7 @@ export function sizeFromName(name: string): ISize | null {
   const multi = MULTIPACK.exec(text);
   if (multi) return sized(Number(multi[1]) * toNumber(multi[2]!), multi[3]!);
 
+  const packs = /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text);
   const found = [...text.matchAll(SINGLE)].map((match) =>
     sized(toNumber(match[1]!), match[2]!),
   );
@@ -70,7 +71,12 @@ export function sizeFromName(name: string): ISize | null {
     found.map((size) => size && `${size.amount} ${size.unit}`),
   );
 
-  return distinct.size === 1 ? found[0]! : null;
+  if (distinct.size !== 1 || !found[0]) return null;
+
+  // "1L DUKAT 6 PACK" is six litres.
+  return packs
+    ? sized(Number(packs[1]) * found[0].amount, found[0].unit.toUpperCase())
+    : found[0];
 }
 
 /** The size from a chain's own quantity and unit columns, such as ",25" in kg, "0.08 kg" or "500 G". */

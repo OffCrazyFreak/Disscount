@@ -1,12 +1,15 @@
-// Chains mark items with a leading `*`, `+%` or Vrutak's `N-`, and wholesale pack codes such as `-6/1-`, `(12)`, `#6`,
-// `*BD` or `_D`; none of them name the product.
+// Chains mark items with a leading `*`, `+%` or Vrutak's `N-`, and add wholesale pack codes such as `-6/1-`, `(12)`,
+// `(780/PAL)`, `720PAL`, `#6`, `*BD`, `_D`, lot numbers and article numbers; none of them name the product.
 const LEADING_MARKERS = /^(?:\*+|\+%|N-)\s*/;
 const PACK_CODES = [
-  /\s*-\s*\d+\s*\/\s*\d+\s*-/g,
-  /\s*\(\d+\)\s*\*?\s*$/,
+  /\s*-\s*\d+\s*\/\s*\d+\s*-?/g,
+  /\s*\(\s*\d+(?:\s*\/\s*[A-Z]+)?\s*\)\s*\*?/g,
+  /\s\d+\s*PAL\b/g,
+  /\s*LOT:\S+/g,
   /\s#\d+\b/g,
   /\s\*[A-Z]{1,3}$/,
   /_[A-Z]$/,
+  /\s\d{5,}$/,
   /\s*\*+\s*$/,
 ];
 
@@ -25,6 +28,7 @@ const ACRONYMS = new Set([
   "TV",
   "DVD",
   "HDMI",
+  "HDPE",
   "LCD",
 ]);
 
@@ -71,7 +75,14 @@ function sentenceCase(name: string, brand: string | null): string {
       .split(/[^\p{L}\p{N}]+/u)
       .filter((word) => word.length > 2),
   );
-  const words = name.split(" ").map((word) => lowerWord(word, brandWords));
+  // A lone L, G or M after a number is its unit, as in "1 L".
+  const words = name
+    .split(" ")
+    .map((word, i, all) =>
+      /^[LGM]$/.test(word) && /\d$/.test(all[i - 1] ?? "")
+        ? word.toLowerCase()
+        : lowerWord(word, brandWords),
+    );
 
   return capitalize(words.join(" "));
 }
@@ -80,8 +91,12 @@ function sentenceCase(name: string, brand: string | null): string {
 export function cleanName(raw: string, brand: string | null = null): string {
   let name = raw.replace(/\s+/g, " ").trim().replace(LEADING_MARKERS, "");
 
-  for (const code of PACK_CODES) name = name.replace(code, "");
-  name = name.replace(/\s+/g, " ").trim();
+  for (const code of PACK_CODES) name = name.replace(code, " ");
+  name = name
+    .replace(/\s+/g, " ")
+    .replace(/\s+,/g, ",")
+    .trim()
+    .replace(/,$/, "");
 
   if (name === "") return raw.trim();
 

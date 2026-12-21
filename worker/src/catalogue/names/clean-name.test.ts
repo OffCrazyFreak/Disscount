@@ -64,6 +64,37 @@ const CASES: [string, string | null, string][] = [
     "Nivea micelarna vod. Purifying 400ml",
   ],
   ["*", null, "*"],
+  [
+    "MLIJEKO ZBREGOV 2.8% MM SA ČEPOM 1L (12), VINDIJA",
+    "Z BREGOV",
+    "Mlijeko zbregov 2.8% mm sa čepom 1l, vindija",
+  ],
+  [
+    "MLIJEKO DUKAT 1.00L 0%MM LAGANO JUTRO TRAJNO -12/1  11219",
+    "DUKAT",
+    "Mlijeko Dukat 1.00l 0%mm lagano jutro trajno",
+  ],
+  [
+    "MLIJEKO ALPSKO 3,5% 1 L LJUBLJANSKE MLEKARNE(780/PAL)",
+    "DUKAT",
+    "Mlijeko alpsko 3,5% 1 l ljubljanske mlekarne",
+  ],
+  [
+    "MLIJEKO DUKAT 1.00L LAGANO JUTRO  3,8%MM -24/1-TRAJNO EDGE 10214",
+    "DUKAT",
+    "Mlijeko Dukat 1.00l lagano jutro 3,8%mm trajno edge",
+  ],
+  [
+    "MLIJEKO TRAJNO 2.8% MM 1 L DUKAT BOCA ( 6 )",
+    "DUKAT",
+    "Mlijeko trajno 2.8% mm 1 l Dukat boca",
+  ],
+  [
+    "MLIJEKO ZA KAVU 3.8%MM 1 l UHT VINDIJA(12) 720PAL",
+    null,
+    "Mlijeko za kavu 3.8%mm 1 l UHT vindija",
+  ],
+  ["MLIJEKO 2,8% 1/1 TRAJNO LOT:10082026", null, "Mlijeko 2,8% 1/1 trajno"],
 ];
 
 describe("cleanName", () => {
