@@ -4,10 +4,7 @@ import { useEffect } from "react";
 
 import { isNearPageEnd } from "@/utils/ui/scroll";
 
-/**
- * Calls onNearEnd on each scroll that comes near the page end while enabled; `checkAtOnce` also calls it when a page
- * too short to scroll is already there.
- */
+/** `checkAtOnce` also fires on a page too short to scroll, which no scroll would ever reach. */
 export function useOnNearPageEnd(
   onNearEnd: () => void,
   enabled: boolean,

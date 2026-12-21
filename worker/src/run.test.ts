@@ -410,6 +410,9 @@ describe("runOnce", { timeout: 30_000 }, () => {
   });
 
   it("cleans names and sizes products, taking the unit price's size over a wrong quantity", async () => {
+    // An earlier test's rebuild would otherwise look newer than this import and skip the search refresh.
+    await pool.query("DELETE FROM prices.search_state");
+
     await importDay(
       "2026-12-01",
       await alphaPrices([
