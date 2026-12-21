@@ -35,9 +35,9 @@ const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOM|TAB)(?![A-ZČĆĐŠŽ\d]
 const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
 );
-// A number glued to one letter is a code, as in "TIP C2G".
+// A number glued to one letter is a code, as in "TIP C2G", except the weight mark in "E300 G"; "ALL IN 1 TAB" counts none.
 const SINGLE = new RegExp(
-  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])\p{L})(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])[^\P{L}E])(?<!\bIN\s)(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
   "gu",
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
@@ -45,13 +45,14 @@ const GIFT_SET =
   /\d\s*(?:ML|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|G|KG|L)(?![A-Z])/;
 
 // "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops.
-const COUNT = /(?<![\d.,/-])(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+const COUNT =
+  /(?<![\d.,/*X-])(?<!-\s)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
-  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE]|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|TEGL|KRIGL|TANJUR)/u;
+  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|TEGL|KRIGL|TANJUR)/u;
 // Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
 const THOUSANDS =
-  /(?<![\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/g;
+  /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
 
 function toNumber(text: string): number {
   return Number(text.replace(",", "."));

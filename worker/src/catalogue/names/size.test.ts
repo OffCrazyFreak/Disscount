@@ -61,6 +61,12 @@ const NAMES: [string, ISize | null][] = [
   ["MAJONEZA 2.300g YESS", kg(2.3)],
   ["PIĆE MULTI 2,772mL", l(2.772)],
   ["KLJUČ TIP C2G", null],
+  ["KULEN E300 G GUSTI PPK", kg(0.3)],
+  ["Casamigos Tequila Blanco 40% 0,7 L", l(0.7)],
+  ["CASA LYCIUM 200 ML 6/1", kom(6)],
+  ["VLAŽNE MARAMICE 3x56/1", null],
+  ["ČAŠA ZA PIVO SORGUN - 6/1", null],
+  ["ECOVER all in 1 tab. za per.pos. 24 kom.", kom(24)],
 ];
 
 const QUANTITIES: [string | null, string | null, ISize | null][] = [
