@@ -1,6 +1,9 @@
 import { useLocale, useTranslations } from "next-intl";
 import PriceStack from "@/components/custom/price/price-stack";
-import { formatQuantity } from "@/utils/format/strings";
+import {
+  formatPackSize,
+  packUnitLabel,
+} from "@/features/products/utils/pack-size";
 import { formatPrice } from "@/utils/price/price";
 import { getDisplayPrices } from "@/features/products/utils/product-display-prices";
 import { ProductResponse } from "@/lib/cijene-api/schemas";
@@ -20,6 +23,7 @@ export default function ProductUnitPriceDetails({
 }: IProductUnitPriceDetailsProps) {
   const t = useTranslations("products");
   const locale = useLocale();
+  const unitLabel = (unit: "kg" | "l" | "kom" | "m") => t(`units.${unit}`);
   const { minPrice, maxPrice, minPricePerUnit, maxPricePerUnit } =
     getDisplayPrices(product, price);
 
@@ -31,7 +35,7 @@ export default function ProductUnitPriceDetails({
   function perUnit(value: number) {
     return t("productInfo.perUnit", {
       price: formatPrice(value, locale),
-      unit: product.unit ?? "",
+      unit: packUnitLabel(product.unit ?? "", unitLabel),
     });
   }
 
@@ -42,7 +46,12 @@ export default function ProductUnitPriceDetails({
         <>
           {product.quantity && product.unit && (
             <span className="flex items-center gap-2">
-              {formatQuantity(product.quantity) + " " + product.unit}
+              {formatPackSize(
+                product.quantity,
+                product.unit,
+                locale,
+                unitLabel,
+              )}
               <span className="text-gray-700 hidden sm:inline">~</span>
             </span>
           )}

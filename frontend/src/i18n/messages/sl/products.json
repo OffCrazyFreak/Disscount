@@ -238,5 +238,11 @@
       "added": "Postavka je dodana na seznam »{name}«",
       "quantityIncreased": "Količina postavke je povečana na seznamu »{name}«"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "kos",
+    "m": "m"
   }
 }

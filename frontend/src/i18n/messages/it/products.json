@@ -238,5 +238,11 @@
   },
   "storeChainSelect": {
     "multiPlaceholder": "Scegli le catene"
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "pz",
+    "m": "m"
   }
 }

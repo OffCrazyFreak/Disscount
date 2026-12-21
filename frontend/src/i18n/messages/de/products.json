@@ -238,5 +238,11 @@
       "added": "Artikel zu „{name}“ hinzugefügt",
       "quantityIncreased": "Menge erhöht in „{name}“"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "Stk.",
+    "m": "m"
   }
 }
