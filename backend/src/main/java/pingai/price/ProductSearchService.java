@@ -31,6 +31,8 @@ class ProductSearchService {
         BEST("cardinality(chain_ids) desc, stores desc"),
         PRICE_ASC("min_cents, cardinality(chain_ids) desc"),
         PRICE_DESC("min_cents desc, cardinality(chain_ids) desc"),
+        // Products without a known size last, inside each match tier (owner, 2026-12-13).
+        UNIT_PRICE("min_unit_cents nulls last, min_cents, cardinality(chain_ids) desc"),
         NAME("folded_name");
 
         final String order;

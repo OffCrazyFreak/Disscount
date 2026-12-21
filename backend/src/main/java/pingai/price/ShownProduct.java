@@ -1,0 +1,22 @@
+package pingai.price;
+
+import java.math.BigDecimal;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** The name and pack size the search table shows for a product, which the worker cleans and sizes (issue #871). */
+record ShownProduct(String name, String quantity, String unit) {
+
+    static Optional<ShownProduct> of(JdbcTemplate jdbc, String key) {
+        return jdbc.query("select name, size_amount, size_unit from prices.search_product where key = ?",
+                (rs, row) -> new ShownProduct(rs.getString("name"), amount(rs.getBigDecimal("size_amount")),
+                        rs.getString("size_unit")),
+                key).stream().findFirst();
+    }
+
+    /** "0.5", never "0.500000" as the numeric column holds it. */
+    static String amount(BigDecimal value) {
+        return value == null ? null : value.stripTrailingZeros().toPlainString();
+    }
+}

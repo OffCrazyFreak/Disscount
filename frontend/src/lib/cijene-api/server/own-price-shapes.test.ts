@@ -85,6 +85,8 @@ describe("toHostedProduct", () => {
       brand: null,
       aisleId: null,
       typeId: null,
+      quantity: null,
+      unit: null,
       chains: [],
       meta,
     };
@@ -103,6 +105,8 @@ describe("toHostedProduct", () => {
       name: "Kruh",
       brand: null,
       typeId: "bread",
+      quantity: null,
+      unit: null,
       aisleId: "bakery",
       chains: [],
     };
@@ -116,6 +120,8 @@ describe("toHostedProduct", () => {
       name: "Kruh",
       brand: null,
       typeId: "bread",
+      quantity: null,
+      unit: null,
       aisleId: "bakery",
       chains: [],
     };
@@ -133,6 +139,8 @@ describe("toHostedProduct", () => {
       brand: "Dukat",
       aisleId: null,
       typeId: null,
+      quantity: null,
+      unit: null,
       chains: [
         {
           chain: "konzum",

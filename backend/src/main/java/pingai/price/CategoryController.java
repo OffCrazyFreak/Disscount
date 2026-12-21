@@ -41,7 +41,7 @@ class CategoryController {
     public ResponseEntity<CategoryProductsDto> products(
             @Parameter(description = "Aisle id") @PathVariable String aisle,
             @Parameter(description = "Product type id within the aisle") @RequestParam(required = false) String type,
-            @Parameter(description = "best, price_asc, price_desc or name") @RequestParam(defaultValue = "best") String sort,
+            @Parameter(description = "best, price_asc, price_desc, unit_price or name") @RequestParam(defaultValue = "best") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
         if (page < 0 || page > MAX_PAGE || size < 1 || size > ProductSearchController.MAX_PAGE_SIZE) {
