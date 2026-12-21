@@ -409,7 +409,7 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
   });
 
-  it("names a chain whose newest day stops flagging availability, until its next day", async () => {
+  it("names a chain that stops flagging availability for a week, catch-up days included", async () => {
     const unflagged = ["S1,P1,1.20,,,,,,,", "S2,P1,1.30,,,,,,,"];
 
     await importDay(
@@ -423,6 +423,16 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await availabilityDrops(pool)).toEqual(["alpha"]);
 
     await importDay("2026-12-03", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-09", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual([]);
+  });
+
+  it("raises no availability alarm for an empty file", async () => {
+    await importDay("2026-12-01", await alphaPrices(["S1,P1,1.20,,,,,1,,"]));
+    await importDay("2026-12-02", await alphaPrices([]));
+
     expect(await availabilityDrops(pool)).toEqual([]);
   });
 

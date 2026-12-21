@@ -39,7 +39,7 @@ async function reportHistoryGaps(pool: pg.Pool, pingKey: string | undefined) {
   await ping(pingKey, gaps.length > 0 ? "fail" : "success", HISTORY_CHECK);
 }
 
-// Red from the day a chain stops flagging availability until its next day imports, so it alerts once per drop.
+// Its own check, red for a week after a chain stops flagging availability, which the import then reads as available.
 async function reportAvailabilityDrops(
   pool: pg.Pool,
   pingKey: string | undefined,
