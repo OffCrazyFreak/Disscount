@@ -1,0 +1,69 @@
+import type pg from "pg";
+
+import { chooseSize } from "./choose-size.js";
+import { cleanName } from "./clean-name.js";
+
+// Raise it when the parser or the name rules change, so every chain product is sized again.
+export const SIZE_VERSION = 1;
+
+const BATCH = 20_000;
+
+interface IRow {
+  id: number;
+  name: string;
+  brand: string | null;
+  unit: string | null;
+  quantity: string | null;
+  unit_price_size: number | null;
+}
+
+async function sizeBatch(pool: pg.Pool): Promise<number> {
+  const { rows } = await pool.query<IRow>(
+    `SELECT id, name, brand, unit, quantity, unit_price_size::float8 AS unit_price_size FROM prices.chain_product
+     WHERE replaced_on IS NULL AND name IS NOT NULL AND sized_version IS DISTINCT FROM $1
+     ORDER BY id LIMIT $2`,
+    [SIZE_VERSION, BATCH],
+  );
+  const sized = rows.map((row) => ({
+    id: row.id,
+    name: cleanName(row.name, row.brand),
+    ...chooseSize({
+      name: row.name,
+      unit: row.unit,
+      quantity: row.quantity,
+      unitPriceSize: row.unit_price_size,
+    }),
+  }));
+
+  await pool.query(
+    `UPDATE prices.chain_product c
+     SET display_name = u.name, size_amount = u.amount, size_unit = u.unit, size_source = u.source, sized_version = $1
+     FROM unnest($2::integer[], $3::text[], $4::numeric[], $5::text[], $6::text[]) AS u(id, name, amount, unit, source)
+     WHERE c.id = u.id`,
+    [
+      SIZE_VERSION,
+      sized.map((row) => row.id),
+      sized.map((row) => row.name),
+      sized.map((row) => row.size?.amount ?? null),
+      sized.map((row) => row.size?.unit ?? null),
+      sized.map((row) => row.source),
+    ],
+  );
+
+  return rows.length;
+}
+
+/** Cleans the name and sizes every chain product the current parser has not seen, and returns how many it did. */
+export async function sizeChainProducts(pool: pg.Pool): Promise<number> {
+  let total = 0;
+
+  for (
+    let done = await sizeBatch(pool);
+    done > 0;
+    done = await sizeBatch(pool)
+  ) {
+    total += done;
+  }
+
+  return total;
+}

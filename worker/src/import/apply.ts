@@ -12,6 +12,7 @@ import {
   writeChainPrices,
 } from "./chain-prices.js";
 import { quote } from "./sql.js";
+import { exportUnitSizes, writeUnitSizes } from "./unit-sizes.js";
 
 export interface IChainDay {
   chainId: number;
@@ -155,9 +156,11 @@ export async function applyDay(
 ) {
   const changesPath = join(tmpDir, "changes.csv");
   const historyPath = join(tmpDir, "chain-prices.csv");
+  const unitSizesPath = join(tmpDir, "unit-sizes.csv");
 
   if (!historyOnly) {
     await exportChanges(duck, changesPath);
+    await exportUnitSizes(duck, unitSizesPath);
   }
 
   await exportChainPrices(duck, historyPath);
@@ -166,6 +169,7 @@ export async function applyDay(
   try {
     if (!historyOnly) {
       await writeCurrentDay(client, changesPath, entry.date);
+      await writeUnitSizes(client, unitSizesPath);
     }
 
     await writeHistory(client, historyPath, entry.date);

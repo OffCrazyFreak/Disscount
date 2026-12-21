@@ -13,14 +13,28 @@ const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")},
 // 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
 const SURE_LOCAL_PROBABILITY = 0.7;
 
+// A chain that cuts names piles them up at its limit: Spar has 11,877 at 30 characters, Bure 145 at 40, while Eurospin's
+// longest, at 40, is a single name (dev, 2026-12-21).
+const CUT_NAME_LENGTH = 40;
+const CUT_NAME_PILE = 100;
+
 const REBUILD = `
-  WITH priced AS (
-    SELECT cp.product_id, cp.chain_id, cp.name, cp.brand,
+  WITH lengths AS (
+    SELECT chain_id, length(name) AS length, count(*) AS names FROM prices.chain_product
+    WHERE replaced_on IS NULL AND name IS NOT NULL GROUP BY chain_id, length(name)),
+  cut AS (
+    SELECT chain_id, length FROM (
+      SELECT DISTINCT ON (chain_id) * FROM lengths ORDER BY chain_id, length DESC) longest
+    WHERE length <= ${CUT_NAME_LENGTH} AND names >= ${CUT_NAME_PILE}),
+  priced AS (
+    SELECT cp.product_id, cp.chain_id, cp.name, cp.brand, coalesce(cp.display_name, cp.name) AS shown_name,
+           length(cp.name) >= coalesce(cut.length, 'infinity'::numeric) AS name_cut, cp.size_amount, cp.size_unit,
            min(least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents))) AS cents, count(*) AS stores
     FROM prices.chain_product cp
     JOIN prices.current_price a ON a.chain_product_id = cp.id
+    LEFT JOIN cut ON cut.chain_id = cp.chain_id
     WHERE cp.replaced_on IS NULL AND a.available IS DISTINCT FROM false
-    GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand),
+    GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand, cp.display_name, cut.length, cp.size_amount, cp.size_unit),
   keyed AS (
     SELECT coalesce(l.product_key, p.key) AS key, priced.*
     FROM priced
@@ -28,9 +42,10 @@ const REBUILD = `
     LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
   products AS (
     SELECT key,
-           -- The longest chain name with diacritics, since Spar cuts names at 30 characters and Plodine drops them.
-           (array_agg(name ORDER BY name ~ '[čćđšžČĆĐŠŽ]' DESC, length(name) DESC, name) FILTER (WHERE name IS NOT NULL))[1]
-             AS name,
+           -- The longest uncut cleaned name with diacritics, since some chains cut names and Plodine drops diacritics.
+           (array_agg(shown_name ORDER BY name_cut, shown_name ~ '[čćđšžČĆĐŠŽ]' DESC, length(shown_name) DESC, shown_name)
+             FILTER (WHERE shown_name IS NOT NULL))[1] AS name,
+           mode() WITHIN GROUP (ORDER BY ARRAY[size_unit, size_amount::text]) FILTER (WHERE size_amount IS NOT NULL) AS size,
            mode() WITHIN GROUP (ORDER BY brand) AS brand,
            array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
            min(cents) AS min_cents,
@@ -42,7 +57,8 @@ const REBUILD = `
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
   built AS (
-    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id,
+    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
+         p.size[1] AS size_unit, round(p.min_cents / p.size[2]::numeric)::integer AS min_unit_cents,
          t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
          ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
          p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
@@ -57,9 +73,9 @@ const REBUILD = `
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
-     type_rank, aisle_rank)
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents)
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
-         b.folded_name, b.document, r.type_rank, r.aisle_rank
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents
   FROM built b
   LEFT JOIN aisled r ON r.key = b.key`;
 

@@ -1,6 +1,7 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { syncLinks } from "./catalogue/links.js";
+import { sizeChainProducts } from "./catalogue/names/size-products.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
@@ -171,6 +172,17 @@ function sharedModel() {
   return () => (model ??= loadTypeModel());
 }
 
+// New products and unit prices only arrive with an import, and a failed sizing must never fail it.
+async function sizeNew(deps: IRunDependencies) {
+  try {
+    const sized = await sizeChainProducts(deps.pool);
+
+    if (sized > 0) log.info("chain products sized", { sized });
+  } catch (error) {
+    log.warn("chain products not sized", { error: String(error) });
+  }
+}
+
 // New products only arrive with an import, and a failed labelling must never fail it.
 async function labelNew(
   deps: IRunDependencies,
@@ -231,7 +243,10 @@ async function importPending(
   const { imported, failures } = await importAll(pending, history, deps);
 
   // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
-  if (imported.length > 0) await labelNew(deps, today, model);
+  if (imported.length > 0) {
+    await sizeNew(deps);
+    await labelNew(deps, today, model);
+  }
   await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
