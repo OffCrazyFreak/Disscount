@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
+import { currentTypeId } from "../catalogue/taxonomy.js";
+
 import { vectorize } from "./features.js";
 import { productText, type IProductRow } from "./text.js";
 
@@ -23,7 +25,7 @@ export interface ITypeModel {
 }
 
 // Exported by the #844 labelling run's export_model.py and replaced at training milestones only (owner, 2026-12-13).
-export const TYPE_MODEL_VERSION = "v142k-2026-12-12";
+export const TYPE_MODEL_VERSION = "v3-r1";
 
 const MODEL_DIR = new URL(
   `../../models/${TYPE_MODEL_VERSION}/`,
@@ -101,4 +103,26 @@ export function loadTypeModel(dir: URL = MODEL_DIR): ITypeModel {
         .map((type) => ({ type: file.classes[type]!, probability: p[type]! }));
     },
   };
+}
+
+/**
+ * The model's guesses in today's taxonomy: a type merged into another adds its probability to that type, so a model
+ * trained before the merge still ranks the merged type correctly.
+ */
+export function currentGuesses(
+  model: ITypeModel,
+  row: IProductRow,
+  count: number,
+): IGuess[] {
+  const byType = new Map<string, number>();
+
+  for (const guess of model.guess(row, Number.POSITIVE_INFINITY)) {
+    const type = currentTypeId(guess.type);
+    byType.set(type, (byType.get(type) ?? 0) + guess.probability);
+  }
+
+  return [...byType]
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, count)
+    .map(([type, probability]) => ({ type, probability }));
 }
