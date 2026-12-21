@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { useListChains, useSearchProductPages } from "@/lib/cijene-api";
 import useSortParam from "@/features/products/hooks/filters/use-sort-param";
-import { loadedSearchProducts } from "@/features/products/utils/loaded-search-products";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
 import { getChainLabel } from "@/utils/format/labels";
 import { compareHr } from "@/utils/format/strings";
@@ -79,13 +78,12 @@ export default function useProductFacets(
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
   });
-  const hasLocations = filters.selectedLocations.length > 0;
   const facetData = useMemo(
     () =>
       pagesData && {
-        products: loadedSearchProducts(pagesData.pages, hasLocations),
+        products: pagesData.pages.flatMap((page) => page.products),
       },
-    [pagesData, hasLocations],
+    [pagesData],
   );
 
   return useMemo(() => {

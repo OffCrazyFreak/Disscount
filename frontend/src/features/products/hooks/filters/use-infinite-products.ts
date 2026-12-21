@@ -4,10 +4,6 @@ import { useCallback, useMemo } from "react";
 import { useSearchProductPages } from "@/lib/cijene-api";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
 import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
-import {
-  loadedSearchProducts,
-  PAGES_WITH_LOCATIONS,
-} from "@/features/products/utils/loaded-search-products";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
@@ -79,17 +75,12 @@ export default function useInfiniteProducts(
     fetchNextPage,
   } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
 
-  const hasLocations = selectedLocations.length > 0;
-
   const allProducts = useMemo(
-    () => loadedSearchProducts(data?.pages, hasLocations),
-    [data?.pages, hasLocations],
+    () => data?.pages.flatMap((page) => page.products) ?? [],
+    [data?.pages],
   );
 
-  // Pages a place filter leaves out are matches too, so the count keeps its "+".
-  const isTruncated =
-    hasNextPage ||
-    (hasLocations && (data?.pages.length ?? 0) > PAGES_WITH_LOCATIONS);
+  const isTruncated = hasNextPage;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -107,6 +98,7 @@ export default function useInfiniteProducts(
   const {
     items: pricedItems,
     isLoading: pricesLoading,
+    isPricingPage,
     error: pricesError,
     hasPartialError,
   } = useFilteredProductPrices({
@@ -139,17 +131,13 @@ export default function useInfiniteProducts(
 
   const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
 
-  // Store prices for a place come in one request per loaded set, so pages stop at a size its URL can hold.
-  const pageLimitReached =
-    hasLocations && (data?.pages.length ?? 0) >= PAGES_WITH_LOCATIONS;
-
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
       !isFetchingNextPage &&
       !isPlaceholderData &&
-      !pricesLoading &&
-      !pageLimitReached &&
+      // A page still being priced for a place shows none of its rows yet, which would look like the list's end.
+      !isPricingPage &&
       visibleItems.length >= filteredItems.length,
     // Filters can leave a page too short to scroll; after a failed page only the reader's scroll asks again.
     !isFetchNextPageError,

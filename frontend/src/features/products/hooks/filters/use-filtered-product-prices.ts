@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { getLocationPrices } from "@/lib/cijene-api/queries";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
@@ -16,6 +16,9 @@ interface IUseFilteredProductPricesOptions {
   selectedSourceCities: string[];
 }
 
+// One request per search page, so a next page never refetches, or loses, the prices of pages already shown.
+const EANS_PER_REQUEST = 100;
+
 function sortedUnique(values: string[]): string[] {
   return [...new Set(values.map((value) => value.trim()))]
     .filter(Boolean)
@@ -28,7 +31,11 @@ export default function useFilteredProductPrices({
   selectedLocations,
   selectedSourceCities,
 }: IUseFilteredProductPricesOptions) {
-  const eans = sortedUnique(products.map((product) => product.ean)).join(",");
+  const eanGroups: string[] = [];
+  for (let start = 0; start < products.length; start += EANS_PER_REQUEST) {
+    const group = products.slice(start, start + EANS_PER_REQUEST);
+    eanGroups.push(sortedUnique(group.map((product) => product.ean)).join(","));
+  }
   const chains = sortedUnique(allowedChains ?? []).join(",");
   const cities = sortedUnique(selectedSourceCities);
   const allowedChainKeys = useMemo(
@@ -40,18 +47,44 @@ export default function useFilteredProductPrices({
   );
   const needsLocationPrices = selectedLocations.length > 0;
 
-  const priceQuery = useQuery({
-    queryKey: CIJENE_QUERY_KEYS.locationPrices({ eans, chains, cities }),
-    queryFn: () => getLocationPrices({ eans, chains, cities }),
-    enabled:
-      needsLocationPrices &&
-      Boolean(eans) &&
-      Boolean(chains) &&
-      cities.length > 0,
-    staleTime: 6 * 60 * 60 * 1000,
-    // A next search page changes the barcodes; the rows already priced stay while the larger set loads.
-    placeholderData: keepPreviousData,
+  const priceState = useQueries({
+    queries: eanGroups.map((eans) => ({
+      queryKey: CIJENE_QUERY_KEYS.locationPrices({ eans, chains, cities }),
+      queryFn: () => getLocationPrices({ eans, chains, cities }),
+      enabled:
+        needsLocationPrices &&
+        Boolean(eans) &&
+        Boolean(chains) &&
+        cities.length > 0,
+      staleTime: 6 * 60 * 60 * 1000,
+    })),
+    combine: (results) => {
+      const answered = results.flatMap((result) =>
+        result.data ? [result.data] : [],
+      );
+      const data =
+        answered.length === 0
+          ? undefined
+          : {
+              prices: Object.assign(
+                {},
+                ...answered.map((answer) => answer.prices),
+              ),
+              // A failed page leaves its rows unpriced, which is what partial says.
+              partial:
+                answered.some((answer) => answer.partial) ||
+                results.some((result) => result.isError),
+            };
+
+      return {
+        data,
+        isLoading: !data && results.some((result) => result.isLoading),
+        isPricingPage: results.some((result) => result.isLoading),
+        error: results.find((result) => result.error)?.error ?? null,
+      };
+    },
   });
+  const priceData = priceState.data;
 
   const items = useMemo<IProductListItem[]>(() => {
     if (!needsLocationPrices) {
@@ -61,7 +94,7 @@ export default function useFilteredProductPrices({
       }));
     }
 
-    const prices = priceQuery.data?.prices;
+    const prices = priceData?.prices;
     if (!prices || !allowedChains) return [];
 
     return products.flatMap((product) => {
@@ -84,15 +117,16 @@ export default function useFilteredProductPrices({
     allowedChainKeys,
     allowedChains,
     needsLocationPrices,
-    priceQuery.data,
+    priceData,
     products,
   ]);
 
   return {
     items,
-    isLoading: priceQuery.isLoading,
-    // A failed background refresh keeps the prices already shown.
-    error: priceQuery.data ? null : priceQuery.error,
-    hasPartialError: priceQuery.data?.partial ?? false,
+    isLoading: priceState.isLoading,
+    isPricingPage: priceState.isPricingPage,
+    // A failed page or background refresh keeps the prices already shown.
+    error: priceData ? null : priceState.error,
+    hasPartialError: priceData?.partial ?? false,
   };
 }
