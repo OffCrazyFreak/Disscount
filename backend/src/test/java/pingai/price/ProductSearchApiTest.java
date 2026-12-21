@@ -153,6 +153,16 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode twoLitres = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
                 .andExpect(status().isOk()));
         assertThat(keys(twoLitres)).startsWith("3850000000001", "3850000000004");
+
+        // Back at 1 l the long-life milk costs more a litre, yet the fresh milk without a size drops behind it.
+        runAsWorker("update prices.search_product set size_amount = 1, min_unit_cents = 129 where key = '3850000000001';"
+                + " update prices.search_product set size_amount = null, size_unit = null, min_unit_cents = null"
+                + " where key = '3850000000004'");
+
+        JsonNode unsized = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(unsized)).startsWith("3850000000001", "3850000000004");
+
     }
 
     @Test
