@@ -69,7 +69,8 @@ async function main() {
       return;
     }
 
-    const pool = createPool();
+    // A statement past an hour is a bad plan (a whole first import takes 47 minutes): failing the run beats hanging.
+    const pool = createPool("60min");
     let outcome;
 
     try {
