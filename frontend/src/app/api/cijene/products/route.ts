@@ -17,6 +17,7 @@ function parseBooleanParam(value: string | null): boolean | undefined {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const limit = searchParams.get("limit");
+  const page = searchParams.get("page");
 
   const parsed = searchProductsParamsSchema.safeParse({
     q: searchParams.get("q")?.trim(),
@@ -24,6 +25,8 @@ export async function GET(request: NextRequest) {
     chains: searchParams.get("chains") || undefined,
     fuzzy: parseBooleanParam(searchParams.get("fuzzy")),
     limit: limit ? parseInt(limit) : undefined,
+    sort: searchParams.get("sort") || undefined,
+    page: page ? parseInt(page) : undefined,
   });
 
   if (!parsed.success) {

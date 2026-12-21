@@ -7,6 +7,8 @@ import { useViewMode } from "@/features/products/hooks/use-view-mode";
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
 import useProductFilters from "@/features/products/hooks/filters/use-product-filters";
 import ProductFiltersBar from "@/features/products/components/filters/product-filters-bar";
+import ProductSortSelect from "@/features/products/components/filters/product-sort-select";
+import useSortParam from "@/features/products/hooks/filters/use-sort-param";
 import ProductsResults from "@/features/products/components/results/products-results";
 import ProductsResultsStatus from "@/features/products/components/results/products-results-status";
 import ProductsResultsTitle from "@/features/products/components/results/products-results-title";
@@ -28,6 +30,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
   const [viewMode] = useViewMode(pathname);
 
   const filters = useProductFilters();
+  const [sort, setSort] = useSortParam();
   const {
     selectedChains,
     selectedCategories,
@@ -58,6 +61,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     selectedBrands,
     selectedLocations,
     selectedSourceCities,
+    sort,
   });
 
   // A location filter is set but the city -> chains mapping is still loading
@@ -87,6 +91,8 @@ export default function ProductsClient({ query }: IProductsClientProps) {
           total={total}
           isTruncated={isTruncated}
         />
+
+        {query && <ProductSortSelect sort={sort} onSortChange={setSort} />}
 
         {/* TODO: re-enable with personalisable list views (see view-switcher.tsx) */}
         {/* <ViewSwitcher viewMode={viewMode} setViewMode={setViewMode} /> */}

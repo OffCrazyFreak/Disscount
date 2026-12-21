@@ -210,12 +210,25 @@ export const getProductParamsSchema = z.object({
   chains: z.string().optional(),
 });
 
+// The orders our backend's search knows; cijene.dev's fallback answers in its own.
+export const PRODUCT_SORTS = [
+  "best",
+  "price_asc",
+  "price_desc",
+  "unit_price",
+  "name",
+] as const;
+
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
 export const searchProductsParamsSchema = z.object({
   q: z.string(),
   date: z.iso.date().optional(),
   chains: z.string().optional(),
   fuzzy: z.boolean().optional(),
   limit: z.number().min(1).max(100).optional(),
+  sort: z.enum(PRODUCT_SORTS).optional(),
+  page: z.number().int().min(0).max(99).optional(),
 });
 
 // Our price backend has no store coordinates, so prices are filtered by chain and city only.

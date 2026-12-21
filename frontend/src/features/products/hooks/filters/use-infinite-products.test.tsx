@@ -165,3 +165,38 @@ describe("useInfiniteProducts while the next search loads", () => {
     expect(result.current.isLoading).toBe(true);
   });
 });
+
+describe("useInfiniteProducts paging", () => {
+  it("asks for the next page once a full page has been scrolled through", async () => {
+    const pages: string[] = [];
+    const fullPage = Array.from({ length: 100 }, (_, i) => ({
+      ...sugar,
+      ean: `38500000${String(i).padStart(5, "0")}`,
+    }));
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "0";
+        pages.push(page);
+
+        return HttpResponse.json({
+          products:
+            page === "0" ? fullPage : [{ ...sugar, ean: "3850000099999" }],
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", { sort: "unit_price" }),
+    );
+
+    await waitFor(() => expect(result.current.visibleItems).toHaveLength(50));
+    expect(result.current.isTruncated).toBe(true);
+
+    window.dispatchEvent(new Event("scroll"));
+
+    await waitFor(() => expect(result.current.total).toBe(101));
+    expect(new Set(pages)).toEqual(new Set(["0", "1"]));
+    expect(result.current.isTruncated).toBe(false);
+  });
+});

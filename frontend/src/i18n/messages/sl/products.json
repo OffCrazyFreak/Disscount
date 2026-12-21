@@ -244,5 +244,13 @@
     "l": "l",
     "kom": "kos",
     "m": "m"
+  },
+  "sort": {
+    "label": "Razvrsti:",
+    "best": "Najboljše ujemanje",
+    "priceAsc": "Najnižja cena",
+    "priceDesc": "Najvišja cena",
+    "unitPrice": "Cena na enoto",
+    "name": "Ime"
   }
 }

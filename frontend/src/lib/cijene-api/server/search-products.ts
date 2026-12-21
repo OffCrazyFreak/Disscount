@@ -8,8 +8,23 @@ import { fetchOwnSearch } from "@/lib/cijene-api/server/own-prices";
 import { searchProductsWithFuzzyFallback } from "@/lib/cijene-api/utils/product-search-fallback";
 import { isWellFormedProductId } from "@/utils/links/product-id";
 
-function canBeBarcodeLookup({ q, fuzzy, date, chains }: SearchProductsParams) {
-  return fuzzy === undefined && !date && !chains && isWellFormedProductId(q);
+function canBeBarcodeLookup({
+  q,
+  fuzzy,
+  date,
+  chains,
+  page,
+}: SearchProductsParams) {
+  return (
+    fuzzy === undefined && !date && !chains && !page && isWellFormedProductId(q)
+  );
+}
+
+// cijene.dev answers one page in its own order, so a later page of its fallback is empty.
+async function hostedFirstPage(params: SearchProductsParams) {
+  return params.page
+    ? { data: { products: [] } }
+    : searchProductsWithFuzzyFallback(params);
 }
 
 /** A typed barcode takes the product lookup first, which also finds a product no store offers now. */
@@ -30,8 +45,8 @@ export async function searchProducts(
 
   // A dated search asks for a past day, which only cijene.dev answers; fuzzy is its own matching mode.
   if (params.date || params.fuzzy !== undefined) {
-    return searchProductsWithFuzzyFallback(params);
+    return hostedFirstPage(params);
   }
 
-  return fetchOwnSearch(params, () => searchProductsWithFuzzyFallback(params));
+  return fetchOwnSearch(params, () => hostedFirstPage(params));
 }

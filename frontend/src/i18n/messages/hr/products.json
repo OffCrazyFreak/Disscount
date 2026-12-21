@@ -244,5 +244,13 @@
     "l": "l",
     "kom": "kom",
     "m": "m"
+  },
+  "sort": {
+    "label": "Poredaj:",
+    "best": "Najbolje podudaranje",
+    "priceAsc": "Najniža cijena",
+    "priceDesc": "Najviša cijena",
+    "unitPrice": "Cijena po jedinici",
+    "name": "Naziv"
   }
 }

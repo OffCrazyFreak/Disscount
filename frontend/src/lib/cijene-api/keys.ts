@@ -50,6 +50,9 @@ export const CIJENE_QUERY_KEYS = {
   productByEan: (ean: string) => productKey({ ean }),
   productSearch: (params: SearchProductsParams) =>
     ["cijene", "products", "search", JSON.stringify(params)] as const,
+  // Pages of one search, apart from single searches, whose cached data has another shape.
+  productSearchPages: (params: SearchProductsParams) =>
+    ["cijene", "products", "search-pages", JSON.stringify(params)] as const,
   // One entry per period and sorted set of products; the range moves with the day inside the query.
   priceHistory: (eans: string[], period: PeriodOption) =>
     ["cijene", "price-history", period, eans.join(",")] as const,

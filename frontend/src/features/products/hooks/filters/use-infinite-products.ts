@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
-import { useGetProductByName } from "@/lib/cijene-api";
+import { useCallback, useMemo } from "react";
+import { useSearchProductPages } from "@/lib/cijene-api";
+import type { ProductSort } from "@/lib/cijene-api/schemas";
+import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
@@ -20,12 +22,13 @@ interface IUseInfiniteProductsOptions {
   selectedBrands?: string[];
   selectedLocations?: string[];
   selectedSourceCities?: string[];
+  sort?: ProductSort;
 }
 
 interface IUseInfiniteProductsResult {
   visibleItems: IProductListItem[];
   total: number;
-  /** The search filled the API's result cap, so further matches may exist */
+  /** More matches wait on the next page, which loads as the list end comes near */
   isTruncated: boolean;
   isLoading: boolean;
   /** The previous search's results are shown while the new one loads */
@@ -57,17 +60,26 @@ export default function useInfiniteProducts(
     selectedBrands = EMPTY_SELECTION,
     selectedLocations = EMPTY_SELECTION,
     selectedSourceCities = EMPTY_SELECTION,
+    sort = "best",
   } = options ?? {};
 
-  // One unfiltered request, filtered client-side, so facet counts match results.
-  const { data, isLoading, isPlaceholderData, error } = useGetProductByName({
-    q,
-    limit: PRODUCT_SEARCH_LIMIT, // Raising this needs paging upstream: >100 is a 422.
-  });
+  // Unfiltered pages, filtered client-side, so facet counts match results; the backend caps a page at 100.
+  const {
+    data,
+    isLoading,
+    isPlaceholderData,
+    error,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
 
-  const allProducts = useMemo(() => data?.products || [], [data?.products]);
+  const allProducts = useMemo(
+    () => data?.pages.flatMap((page) => page.products) ?? [],
+    [data?.pages],
+  );
 
-  const isTruncated = allProducts.length >= PRODUCT_SEARCH_LIMIT;
+  const isTruncated = hasNextPage;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -106,6 +118,7 @@ export default function useInfiniteProducts(
 
   const batchKey = [
     q,
+    sort,
     allowedChains?.join(",") ?? "*",
     selectedCategories.join(","),
     selectedBrands.join(","),
@@ -113,6 +126,18 @@ export default function useInfiniteProducts(
     selectedSourceCities.join(","),
   ].join("\0");
   const visibleItems = useRevealedItems(filteredItems, batchKey);
+
+  const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+
+  useOnNearPageEnd(
+    loadNextPage,
+    hasNextPage &&
+      !isFetchingNextPage &&
+      !isPlaceholderData &&
+      visibleItems.length >= filteredItems.length,
+    // Filters can leave a page too short to scroll, which would never ask for the next one.
+    true,
+  );
 
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
     selectedChains,
