@@ -105,6 +105,9 @@ async function rebuildSearch(
 
   try {
     await client.query("SET LOCAL statement_timeout = '15min'");
+    // At 64 MB its hash steps reached 311 MB and the kernel killed the 512 MB db container 43 times (dev, 2026-12-21).
+    await client.query("SET LOCAL work_mem = '16MB'");
+    await client.query("SET LOCAL hash_mem_multiplier = 1");
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
 
