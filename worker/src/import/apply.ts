@@ -17,6 +17,7 @@ export interface IChainDay {
   chainId: number;
   rows: number;
   stores: number;
+  flaggedRows: number;
   partial: boolean;
 }
 
@@ -84,11 +85,11 @@ async function writeLedger(
 ) {
   for (const chain of chains) {
     await client.query(
-      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial, flagged_rows)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (chain_id, data_date) DO UPDATE
          SET archive_updated = EXCLUDED.archive_updated, price_rows = EXCLUDED.price_rows, stores = EXCLUDED.stores,
-             partial = EXCLUDED.partial`,
+             partial = EXCLUDED.partial, flagged_rows = EXCLUDED.flagged_rows`,
       [
         chain.chainId,
         entry.date,
@@ -96,6 +97,7 @@ async function writeLedger(
         chain.rows,
         chain.stores,
         chain.partial,
+        chain.flaggedRows,
       ],
     );
   }
