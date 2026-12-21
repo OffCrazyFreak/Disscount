@@ -64,6 +64,8 @@ const CASES: [string, string | null, string][] = [
     "Nivea micelarna vod. Purifying 400ml",
   ],
   ["*", null, "*"],
+  ["LEGO CITY 60400", "LEGO", "Lego city 60400"],
+  ["OMEGA-3/6/9 60 KAPSULA", null, "OMEGA-3/6/9 60 kapsula"],
   [
     "MLIJEKO ZBREGOV 2.8% MM SA ČEPOM 1L (12), VINDIJA",
     "Z BREGOV",
@@ -72,7 +74,7 @@ const CASES: [string, string | null, string][] = [
   [
     "MLIJEKO DUKAT 1.00L 0%MM LAGANO JUTRO TRAJNO -12/1  11219",
     "DUKAT",
-    "Mlijeko Dukat 1.00l 0%mm lagano jutro trajno",
+    "Mlijeko Dukat 1.00l 0%mm lagano jutro trajno 11219",
   ],
   [
     "MLIJEKO ALPSKO 3,5% 1 L LJUBLJANSKE MLEKARNE(780/PAL)",
@@ -82,7 +84,7 @@ const CASES: [string, string | null, string][] = [
   [
     "MLIJEKO DUKAT 1.00L LAGANO JUTRO  3,8%MM -24/1-TRAJNO EDGE 10214",
     "DUKAT",
-    "Mlijeko Dukat 1.00l lagano jutro 3,8%mm trajno edge",
+    "Mlijeko Dukat 1.00l lagano jutro 3,8%mm trajno edge 10214",
   ],
   [
     "MLIJEKO TRAJNO 2.8% MM 1 L DUKAT BOCA ( 6 )",

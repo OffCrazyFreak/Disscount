@@ -1,14 +1,13 @@
-// Chain markers (`*`, `+%`, Vrutak's `N-`) and wholesale codes (`-6/1-`, `(12)`, `720PAL`, lots) name no product.
+// Chain markers (`*`, `+%`, Vrutak's `N-`) and wholesale codes (` -6/1-`, `(12)`, `720PAL`, lots) name no product.
 const LEADING_MARKERS = /^(?:\*+|\+%|N-)\s*/;
 const PACK_CODES = [
-  /\s*-\s*\d+\s*\/\s*\d+\s*-?/g,
+  /\s-\s*\d+\s*\/\s*\d+(?:\s*-|(?=\s|$))/g,
   /\s*\(\s*\d+(?:\s*\/\s*[A-Z]+)?\s*\)\s*\*?/g,
   /\s\d+\s*PAL\b/g,
   /\s*LOT:\S+/g,
   /\s#\d+\b/g,
   /\s\*[A-Z]{1,3}$/,
   /_[A-Z]$/,
-  /\s\d{5,}$/,
   /\s*\*+\s*$/,
 ];
 

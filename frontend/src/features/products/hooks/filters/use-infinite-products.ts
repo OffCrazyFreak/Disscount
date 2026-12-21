@@ -78,10 +78,16 @@ export default function useInfiniteProducts(
     fetchNextPage,
   } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
 
-  const allProducts = useMemo(
-    () => data?.pages.flatMap((page) => page.products) ?? [],
-    [data?.pages],
-  );
+  const hasLocations = selectedLocations.length > 0;
+
+  // A place filter prices every listed product in one request, so it sees only the first pages even if more loaded.
+  const allProducts = useMemo(() => {
+    const pages = data?.pages ?? [];
+
+    return (
+      hasLocations ? pages.slice(0, PAGES_WITH_LOCATIONS) : pages
+    ).flatMap((page) => page.products);
+  }, [data?.pages, hasLocations]);
 
   const isTruncated = hasNextPage;
 
@@ -135,20 +141,18 @@ export default function useInfiniteProducts(
 
   // Store prices for a place come in one request per loaded set, so pages stop at a size its URL can hold.
   const pageLimitReached =
-    selectedLocations.length > 0 &&
-    (data?.pages.length ?? 0) >= PAGES_WITH_LOCATIONS;
+    hasLocations && (data?.pages.length ?? 0) >= PAGES_WITH_LOCATIONS;
 
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
       !isFetchingNextPage &&
-      !isFetchNextPageError &&
       !isPlaceholderData &&
       !pricesLoading &&
       !pageLimitReached &&
       visibleItems.length >= filteredItems.length,
-    // Filters can leave a page too short to scroll, which would never ask for the next one.
-    true,
+    // Filters can leave a page too short to scroll; after a failed page only the reader's scroll asks again.
+    !isFetchNextPageError,
   );
 
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
@@ -168,7 +172,8 @@ export default function useInfiniteProducts(
       pricesLoading ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
     isRefreshing: isPlaceholderData,
-    error: error || pricesError,
+    // A failed later page keeps the pages already shown.
+    error: (data ? null : error) || pricesError,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
   };

@@ -26,7 +26,7 @@ const UNITS: Record<string, [SizeUnit, number]> = {
 
 // Names abbreviate with dots, so "JAB.1L" is 1 l; only the chain's quantity column writes ",25" for 0.25.
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
-const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOM)(?![A-ZČĆĐŠŽ\d])`;
+const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM)(?![A-ZČĆĐŠŽ\d])`;
 // Metres are left out, since "38x8m" is a roll's width and length.
 const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L)(?![A-ZČĆĐŠŽ\d])`;
 // "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
@@ -38,7 +38,8 @@ const SINGLE = new RegExp(
   "g",
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
-const GIFT_SET = /\d\s*[A-Z]*\s*\+\s*[A-Z]*\s*\d/;
+const GIFT_SET =
+  /\d\s*(?:ML|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|G|KG|L)(?![A-Z])/;
 
 function toNumber(text: string): number {
   return Number(text.replace(",", "."));
