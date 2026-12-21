@@ -1,10 +1,13 @@
 import {
+  infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
+  useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
 import {
   GetProductParams,
+  SEARCH_LAST_PAGE,
   SearchProductsParams,
   GetPricesParams,
   ProductResponse,
@@ -116,6 +119,37 @@ export function useListStoresByChain(
 
 export function useGetProductByEan(params: GetProductParams) {
   return useQuery(productByEanQueryOptions(params));
+}
+
+// A full page means the backend may have more; the hosted fallback answers one page only.
+function productSearchPagesOptions(
+  searchParams: Omit<SearchProductsParams, "page">,
+) {
+  const hasQuery = searchParams.q.length > 0;
+  const limit = searchParams.limit ?? 100;
+
+  return infiniteQueryOptions({
+    queryKey: CIJENE_QUERY_KEYS.productSearchPages(searchParams),
+    queryFn: ({ pageParam }) =>
+      getProductByName({ ...searchParams, page: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.products.length >= limit && lastPageParam < SEARCH_LAST_PAGE
+        ? lastPageParam + 1
+        : undefined,
+    enabled: hasQuery,
+    placeholderData: hasQuery ? keepPreviousData : undefined,
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+}
+
+/** One search page after another, for a list that loads more as it is scrolled. */
+export function useSearchProductPages(
+  params: Omit<SearchProductsParams, "page">,
+) {
+  return useInfiniteQuery(
+    productSearchPagesOptions({ ...params, q: params.q.trim() }),
+  );
 }
 
 export function useGetProductByName(params: SearchProductsParams) {

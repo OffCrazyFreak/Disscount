@@ -52,15 +52,18 @@ class ProductSearchApiTest extends FullStackTest {
                     ('flavoured-milk', 'dairy', 1, 'Mliječni napitci', 'Flavoured milk', '{}', '2'),
                     ('jugs', 'kitchen', 0, 'Vrčevi', 'Jugs', '{vrc}', '2');
                 insert into prices.search_product
-                    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document) values
+                    (key, name, brand, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document,
+                     size_amount, size_unit, min_unit_cents) values
                     ('3850000000001', 'Mlijeko trajno 2,8% 1L', null, 'milk', 'dairy', true, '{901,902}', 2, 129,
-                     'mlijeko trajno 2 8 1l', to_tsvector('prices.hr', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko')),
+                     'mlijeko trajno 2 8 1l', to_tsvector('prices.hr', 'mlijeko trajno 2 8 1l mlijeko trajno 1 l mlijeko'),
+                     1, 'l', 129),
                     ('3850000000002', 'VRČ ZA MLIJEKO STAKLENI', null, 'jugs', 'kitchen', false, '{901}', 1, 899,
-                     'vrc za mlijeko stakleni', to_tsvector('prices.hr', 'vrc za mlijeko stakleni vrcevi')),
+                     'vrc za mlijeko stakleni', to_tsvector('prices.hr', 'vrc za mlijeko stakleni vrcevi'), null, null, null),
                     ('3850000000003', 'ČOKOLADNO MLIJEKO 0,5L', null, 'flavoured-milk', 'dairy', true, '{901}', 1, 99,
-                     'cokoladno mlijeko 0 5l', to_tsvector('prices.hr', 'cokoladno mlijeko 0 5l mlijecni napitci')),
+                     'cokoladno mlijeko 0 5l', to_tsvector('prices.hr', 'cokoladno mlijeko 0 5l mlijecni napitci'),
+                     0.5, 'l', 198),
                     ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', true, '{901}', 1, 89,
-                     'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'));
+                     'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'), 1, 'l', 89);
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
@@ -131,6 +134,35 @@ class ProductSearchApiTest extends FullStackTest {
 
         JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "vrč za mlijeko stakleni")).andExpect(status().isOk()));
         assertThat(keys(exact)).first().isEqualTo("3850000000002");
+    }
+
+    @Test
+    void sortsByUnitPriceInsideTheTiersAndNamesEachPackSize() throws Exception {
+        JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+
+        // The fresh milk's 0.89 EUR a litre beats the long-life milk best match puts first; the jug has no size.
+        assertThat(keys(byUnit)).containsExactly("3850000000004", "3850000000001", "3850000000003", "3850000000002");
+        assertThat(byUnit.at("/items/2/quantity").asText()).isEqualTo("0.5");
+        assertThat(byUnit.at("/items/2/unit").asText()).isEqualTo("l");
+        assertThat(byUnit.at("/items/3/quantity").isNull()).isTrue();
+
+        // As a 2 l pack the long-life milk costs more but less a litre, so unit price and lowest price part ways.
+        runAsWorker("update prices.search_product set size_amount = 2, min_unit_cents = 65 where key = '3850000000001'");
+
+        JsonNode twoLitres = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(twoLitres)).startsWith("3850000000001", "3850000000004");
+
+        // Back at 1 l the long-life milk costs more a litre, yet the fresh milk without a size drops behind it.
+        runAsWorker("update prices.search_product set size_amount = 1, min_unit_cents = 129 where key = '3850000000001';"
+                + " update prices.search_product set size_amount = null, size_unit = null, min_unit_cents = null"
+                + " where key = '3850000000004'");
+
+        JsonNode unsized = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(unsized)).startsWith("3850000000001", "3850000000004");
+
     }
 
     @Test

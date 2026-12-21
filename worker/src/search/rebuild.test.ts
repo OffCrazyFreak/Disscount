@@ -64,7 +64,7 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     // The linked milk joins the bread's row, whose label gives the type and aisle.
     expect(searched).toEqual([
-      "3850000000001 | MLIJEKO | bread | bakery | t | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
+      "3850000000001 | Mlijeko | bread | bakery | t | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
     ]);
 
     const words = await pool.query<{ word: string }>(

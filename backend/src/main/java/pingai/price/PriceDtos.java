@@ -83,6 +83,8 @@ public final class PriceDtos {
      */
     public record PriceProductDto(String key, String canonicalKey, @Schema(nullable = true) String name, @Schema(nullable = true) String brand,
                                   @Schema(nullable = true) String aisleId, @Schema(nullable = true) String typeId,
+                                  @Schema(nullable = true, description = "Pack size in kg, l, kom or m") String quantity,
+                                  @Schema(nullable = true, allowableValues = {"kg", "l", "kom", "m"}) String unit,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}
 
     /**
@@ -91,6 +93,8 @@ public final class PriceDtos {
      */
     public record SearchHitDto(String key, String name, @Schema(nullable = true) String brand,
                                @Schema(nullable = true) String typeId, @Schema(nullable = true) String aisleId,
+                               @Schema(nullable = true, description = "Pack size in kg, l, kom or m") String quantity,
+                               @Schema(nullable = true, allowableValues = {"kg", "l", "kom", "m"}) String unit,
                                List<ChainPriceDto> chains) {}
 
     /** How many of all the search's matches have this type or aisle. */

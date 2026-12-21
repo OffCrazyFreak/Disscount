@@ -31,6 +31,9 @@ class ProductSearchService {
         BEST("cardinality(chain_ids) desc, stores desc"),
         PRICE_ASC("min_cents, cardinality(chain_ids) desc"),
         PRICE_DESC("min_cents desc, cardinality(chain_ids) desc"),
+        // The matches' most common unit first, so per-piece and per-kg cents never mix; unsized last (owner, 2026-12-13).
+        UNIT_PRICE("size_unit is null, count(*) over (partition by size_unit) desc, size_unit, min_unit_cents, min_cents,"
+                + " cardinality(chain_ids) desc"),
         NAME("folded_name");
 
         final String order;

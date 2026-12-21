@@ -238,5 +238,19 @@
       "added": "Item added to “{name}”",
       "quantityIncreased": "Item amount increased in “{name}”"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "pcs",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Sort:",
+    "best": "Best match",
+    "priceAsc": "Lowest price",
+    "priceDesc": "Highest price",
+    "unitPrice": "Unit price",
+    "name": "Name"
   }
 }

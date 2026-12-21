@@ -20,6 +20,8 @@ function hit(key: string) {
     name: "Kruh polubijeli",
     brand: null,
     typeId: "bread",
+    quantity: null,
+    unit: null,
     aisleId: "bakery",
     chains: [
       {

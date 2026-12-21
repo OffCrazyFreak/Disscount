@@ -238,5 +238,19 @@
   },
   "storeChainSelect": {
     "multiPlaceholder": "Scegli le catene"
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "pz",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Ordina:",
+    "best": "Più pertinenti",
+    "priceAsc": "Prezzo più basso",
+    "priceDesc": "Prezzo più alto",
+    "unitPrice": "Prezzo unitario",
+    "name": "Nome"
   }
 }

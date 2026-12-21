@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import pingai.price.PriceDtos.ChainPriceDto;
@@ -175,8 +176,13 @@ public class PriceService {
 
         Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, linked.canonicalKey());
 
-        return new PriceProductDto(canonical, linked.canonicalKey(), ProductTitle.name(priced), ProductTitle.brand(priced),
-                aisleId(placement), typeId(placement), priced, meta);
+        Optional<ShownProduct> shown = ShownProduct.of(jdbc, linked.canonicalKey());
+
+        return new PriceProductDto(canonical, linked.canonicalKey(),
+                shown.map(ShownProduct::name).filter(Objects::nonNull).orElseGet(() -> ProductTitle.name(priced)),
+                ProductTitle.brand(priced),
+                aisleId(placement), typeId(placement), shown.map(ShownProduct::quantity).orElse(null),
+                shown.map(ShownProduct::unit).orElse(null), priced, meta);
     }
 
     private PriceProductDto notOffered(ProductLinks.Linked product, Integer[] ids, String[] askedChains, PriceMetaDto meta) {
@@ -197,7 +203,7 @@ public class PriceService {
         Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, product.canonicalKey());
 
         return new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.shortestBrand(brands),
-                aisleId(placement), typeId(placement), List.of(), meta);
+                aisleId(placement), typeId(placement), null, null, List.of(), meta);
     }
 
     private static String aisleId(Optional<ProductTaxonomyDto> placement) {

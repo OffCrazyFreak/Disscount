@@ -238,5 +238,19 @@
       "added": "Artikel zu „{name}“ hinzugefügt",
       "quantityIncreased": "Menge erhöht in „{name}“"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "Stk.",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Sortieren:",
+    "best": "Beste Übereinstimmung",
+    "priceAsc": "Niedrigster Preis",
+    "priceDesc": "Höchster Preis",
+    "unitPrice": "Grundpreis",
+    "name": "Name"
   }
 }

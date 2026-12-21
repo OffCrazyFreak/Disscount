@@ -15,6 +15,11 @@ function namesIn(
   if (queryKey[1] === "products" && queryKey[2] === "search") {
     return (data as ProductSearchResponse).products.map(({ name }) => name);
   }
+  if (queryKey[1] === "products" && queryKey[2] === "search-pages") {
+    return (data as { pages: ProductSearchResponse[] }).pages.flatMap((page) =>
+      page.products.map(({ name }) => name),
+    );
+  }
   if (queryKey[1] === "product" && queryKey[2] === "ean") {
     return [(data as ProductResponse).name];
   }

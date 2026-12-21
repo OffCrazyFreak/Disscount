@@ -41,7 +41,7 @@ class ProductSearchController {
     public ResponseEntity<SearchResultDto> search(
             @Parameter(description = "Words of a product name, a brand or a type, or a barcode") @RequestParam String q,
             @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains,
-            @Parameter(description = "best, price_asc, price_desc or name") @RequestParam(defaultValue = "best") String sort,
+            @Parameter(description = "best, price_asc, price_desc, unit_price or name") @RequestParam(defaultValue = "best") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size) {
         if (q.isBlank() || q.length() > MAX_QUERY_LENGTH) throw new BadRequestException("error.search.query");

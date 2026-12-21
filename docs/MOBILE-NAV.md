@@ -298,7 +298,7 @@ Five things make this work without touching the controls:
 - **`useProductFilters({ seedPreferred: false })`.** `ProductsClient` already owns the pinned-store seeding on that route; two readers racing it would double-append params.
 - **The expanded state lives in `ProductsSheetContext`**, not in the panel and not in `ProductsSheet`, because two entry points have to decide it. `open()` collapses the filters and `openFilters()` expands them, each in the same batch that flips `isOpen`, so the sheet never renders at the wrong size for a frame and no effect is needed. The centre cell therefore always lands on the compact sheet, whatever you left expanded last time.
 
-No extra request either way: `useProductFacets` reuses the query key the page already holds, and `useGetProductByName` trims `q` and is enabled only when something is left, so an empty or whitespace-only query fetches nothing. Below `md`, which is the only width this sheet exists at, each select expands its list **inline** rather than opening a popover, so there is nothing floating to scroll and nothing to portal. That is also why the old `PortalContainerProvider`, which existed so popovers inside a vaul drawer could scroll by touch, could be deleted with vaul.
+No extra request either way: `useProductFacets` reads the same search pages the results list holds (`useSearchProductPages`), which trims `q` and is enabled only when something is left, so an empty or whitespace-only query fetches nothing. Below `md`, which is the only width this sheet exists at, each select expands its list **inline** rather than opening a popover, so there is nothing floating to scroll and nothing to portal. That is also why the old `PortalContainerProvider`, which existed so popovers inside a vaul drawer could scroll by touch, could be deleted with vaul.
 
 **Očisti filtere is icon-only**, an outlined X naming itself through a tooltip, shared by all three filter surfaces. It reuses `RemoveIconButton`, which already was a tooltip wrapped around an icon button and gained a `tone` so a reset outlines where a deletion stays red. Beside the `flex-1` Filteri button on a 360px screen, a labelled button took as much room as the control it sat next to.
 
@@ -934,7 +934,7 @@ Together those are the general rule: a measured-overflow container can only meas
 
 ### Still open
 
-- **Search shows one page of 100.** Our backend ranks every match (step 5 of the price platform plan, [SEARCH.md §9](SEARCH.md#9-product-search-on-the-backend)), but the search page still asks for the first 100 and filters them in the browser, until paging comes with the search page's redesign.
+- **Filters count only the loaded pages.** Search pages through every match 100 at a time (#871), but the chain, place, category and brand filters still filter and count in the browser over the pages loaded so far; a place filter prices each page in its own request.
 - **`viewportFit: "cover"` beyond the bottom inset.** The bar now consumes the horizontal insets, which are 0 except on a notched device in landscape, but the fixed header and side controls have not been checked on real hardware.
 
 ---

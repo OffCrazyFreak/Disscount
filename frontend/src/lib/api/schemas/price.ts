@@ -63,6 +63,12 @@ export const chainPriceSchema = z.object({
   priceDate: z.iso.date(),
 });
 
+// The pack size the worker reads from chain names, in the unit a unit price is per (issue #871).
+const packSizeFields = {
+  quantity: z.string().nullable(),
+  unit: z.enum(["kg", "l", "kom", "m"]).nullable(),
+};
+
 export const priceProductSchema = z.object({
   key: z.string(),
   canonicalKey: z.string(),
@@ -71,6 +77,7 @@ export const priceProductSchema = z.object({
   // Where the category pages list it: null unless its label is checked or a sure guess.
   aisleId: z.string().nullable(),
   typeId: z.string().nullable(),
+  ...packSizeFields,
   chains: z.array(chainPriceSchema),
   meta: priceMetaSchema,
 });
@@ -118,6 +125,7 @@ export const searchHitSchema = z.object({
   brand: z.string().nullable(),
   typeId: z.string().nullable(),
   aisleId: z.string().nullable(),
+  ...packSizeFields,
   chains: z.array(chainPriceSchema),
 });
 

@@ -227,7 +227,7 @@ async function syncProducts(ctx: IChainContext, id: number) {
   await ctx.pg.query(
     `UPDATE prices.chain_product c
      SET replaced_on = NULL, barcode = ${own("barcode", "r.barcode")}, name = ${own("name")}, brand = ${own("brand")},
-         category = ${own("category")}, unit = ${own("unit")}, quantity = ${own("quantity")}
+         category = ${own("category")}, unit = ${own("unit")}, quantity = ${own("quantity")}, sized_version = NULL
      FROM stage_row r JOIN prices.product p ON p.key = r.key
      WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id
        AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM

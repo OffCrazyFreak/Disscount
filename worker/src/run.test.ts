@@ -409,6 +409,36 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
   });
 
+  it("cleans names and sizes products, taking the unit price's size over a wrong quantity", async () => {
+    // An earlier test's rebuild would otherwise look newer than this import and skip the search refresh.
+    await pool.query("DELETE FROM prices.search_state");
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P2,1.20,2.40,,,,1,,",
+        "S2,P2,1.30,2.60,,,,1,,",
+        "S3,P1,1.00,1.00,,,,1,,",
+      ]),
+    );
+
+    const sized = await pool.query<{ row: string }>(`
+      SELECT concat_ws(' ', code, display_name, size_amount::float8, size_unit, size_source, unit_price_size::float8) AS row
+      FROM prices.chain_product WHERE code IN ('P1', 'P2') ORDER BY code`);
+    const searched = await pool.query<{ row: string }>(
+      "SELECT concat_ws(' ', name, size_amount::float8, size_unit, min_unit_cents) AS row FROM prices.search_product ORDER BY key",
+    );
+
+    expect(sized.rows.map(({ row }) => row)).toEqual([
+      "P1 Kruh 1 kom quantity",
+      "P2 Mlijeko 0.5 l unit_price 0.5",
+    ]);
+    expect(searched.rows.map(({ row }) => row)).toEqual([
+      "Kruh 1 kom 100",
+      "Mlijeko 0.5 l 240",
+    ]);
+  });
+
   it("names a chain that stops flagging availability for a week, catch-up days included", async () => {
     const unflagged = ["S1,P1,1.20,,,,,,,", "S2,P1,1.30,,,,,,,"];
 

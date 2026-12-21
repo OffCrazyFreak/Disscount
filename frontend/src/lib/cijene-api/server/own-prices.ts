@@ -14,6 +14,7 @@ import {
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
+import type { SearchProductsParams } from "@/lib/cijene-api/schemas";
 import {
   toHostedProduct,
   toHostedStorePrices,
@@ -168,12 +169,24 @@ export async function fetchOwnPriceHistory(eans: string, from: string) {
 
 /** Products matching a search, best first, from our own catalogue (plan #774, step 5), in cijene.dev's search shape. */
 export async function fetchOwnSearch(
-  { q, chains, limit }: { q: string; chains?: string; limit?: number },
+  {
+    q,
+    chains,
+    limit,
+    sort,
+    page,
+  }: Pick<SearchProductsParams, "q" | "chains" | "limit" | "sort" | "page">,
   hosted: () => Promise<{ data: unknown }>,
 ) {
   return beforeFirstImport(async () => {
     // The backend refuses a query over 100 characters; the words past that rarely change the top matches.
-    const query = buildQueryString({ q: q.slice(0, 100), chains, size: limit });
+    const query = buildQueryString({
+      q: q.slice(0, 100),
+      chains,
+      size: limit,
+      sort,
+      page,
+    });
     const result = parseOrLog(
       searchResultSchema,
       await fromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),

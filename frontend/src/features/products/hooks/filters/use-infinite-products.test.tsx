@@ -165,3 +165,129 @@ describe("useInfiniteProducts while the next search loads", () => {
     expect(result.current.isLoading).toBe(true);
   });
 });
+
+describe("useInfiniteProducts paging", () => {
+  it("asks for the next page once a full page has been scrolled through", async () => {
+    const pages: string[] = [];
+    const fullPage = Array.from({ length: 100 }, (_, i) => ({
+      ...sugar,
+      ean: `38500000${String(i).padStart(5, "0")}`,
+    }));
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "0";
+        pages.push(page);
+
+        return HttpResponse.json({
+          products:
+            page === "0" ? fullPage : [{ ...sugar, ean: "3850000099999" }],
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", { sort: "unit_price" }),
+    );
+
+    await waitFor(() => expect(result.current.visibleItems).toHaveLength(50));
+    expect(result.current.isTruncated).toBe(true);
+
+    window.dispatchEvent(new Event("scroll"));
+
+    await waitFor(() => expect(result.current.total).toBe(101));
+    expect(new Set(pages)).toEqual(new Set(["0", "1"]));
+    expect(result.current.isTruncated).toBe(false);
+  });
+});
+
+describe("useInfiniteProducts place prices across pages", () => {
+  it("keeps the first page's prices when the next page's prices fail", async () => {
+    const fullPage = Array.from({ length: 100 }, (_, i) => ({
+      ...sugar,
+      ean: `38500000${String(i).padStart(5, "0")}`,
+    }));
+    const nextEan = "3850000099999";
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "0";
+
+        return HttpResponse.json({
+          products: page === "0" ? fullPage : [{ ...sugar, ean: nextEan }],
+        });
+      }),
+      http.get("*/api/cijene/location-prices", ({ request }) => {
+        const eans =
+          new URL(request.url).searchParams.get("eans")?.split(",") ?? [];
+
+        if (eans.includes(nextEan))
+          return new HttpResponse(null, { status: 500 });
+
+        return HttpResponse.json({
+          prices: Object.fromEntries(
+            eans.map((ean) => [ean, { min: 1.29, max: 1.49 }]),
+          ),
+          partial: false,
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", inDakovo),
+    );
+
+    await waitFor(() => expect(result.current.visibleItems).toHaveLength(50));
+    window.dispatchEvent(new Event("scroll"));
+
+    await waitFor(() => expect(result.current.hasPartialPriceData).toBe(true));
+    expect(result.current.total).toBe(100);
+    expect(result.current.error).toBeNull();
+  });
+});
+
+describe("useInfiniteProducts place prices per search page", () => {
+  it("never asks again for a page's prices when a chain filter thins it", async () => {
+    const asked: string[] = [];
+    const fullPage = Array.from({ length: 100 }, (_, i) => ({
+      ...sugar,
+      ean: `38500000${String(i).padStart(5, "0")}`,
+      chains: [{ ...sugar.chains[0]!, chain: i < 60 ? "konzum" : "spar" }],
+    }));
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const page = new URL(request.url).searchParams.get("page") ?? "0";
+
+        return HttpResponse.json({
+          products:
+            page === "0" ? fullPage : [{ ...sugar, ean: "3850000099999" }],
+        });
+      }),
+      http.get("*/api/cijene/location-prices", ({ request }) => {
+        const eans =
+          new URL(request.url).searchParams.get("eans")?.split(",") ?? [];
+        asked.push(eans.join(","));
+
+        return HttpResponse.json({
+          prices: Object.fromEntries(
+            eans.map((ean) => [ean, { min: 1.29, max: 1.49 }]),
+          ),
+          partial: false,
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", inDakovo),
+    );
+
+    await waitFor(() => expect(result.current.visibleItems).toHaveLength(50));
+    window.dispatchEvent(new Event("scroll"));
+
+    await waitFor(() => expect(result.current.total).toBe(61));
+    expect(asked.filter((eans) => eans.includes("3850000000000"))).toHaveLength(
+      1,
+    );
+  });
+});

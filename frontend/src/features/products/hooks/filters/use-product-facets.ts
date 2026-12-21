@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useGetProductByName, useListChains } from "@/lib/cijene-api";
+import { useListChains, useSearchProductPages } from "@/lib/cijene-api";
+import useSortParam from "@/features/products/hooks/filters/use-sort-param";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
 import { getChainLabel } from "@/utils/format/labels";
 import { compareHr } from "@/utils/format/strings";
@@ -69,11 +70,21 @@ export default function useProductFacets(
   const { data: chainsData } = useListChains();
   const { data: locations } = useAllLocations();
 
-  // Same request as the results list, so both derive from one cache entry.
-  const { data: facetData } = useGetProductByName({
+  const [sort] = useSortParam();
+
+  // Same pages as the results list, so both derive from one cache entry.
+  const { data: pagesData } = useSearchProductPages({
     q: query,
     limit: PRODUCT_SEARCH_LIMIT,
+    sort,
   });
+  const facetData = useMemo(
+    () =>
+      pagesData && {
+        products: pagesData.pages.flatMap((page) => page.products),
+      },
+    [pagesData],
+  );
 
   return useMemo(() => {
     const chainUniverse = (chainsData?.chains ?? []).map(normalizeChainCode);

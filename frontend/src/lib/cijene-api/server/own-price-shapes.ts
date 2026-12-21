@@ -65,8 +65,8 @@ export function toHostedProduct(
     // cijene.dev answers an empty string when no chain names one.
     name: product.name ?? "",
     brand: product.brand ?? "",
-    quantity: null,
-    unit: null,
+    quantity: product.quantity,
+    unit: product.unit,
     // A search hit is always under its main key, so only a product lookup can name another.
     ...("canonicalKey" in product &&
       product.canonicalKey !== product.key && {

@@ -58,7 +58,7 @@ final class SearchHits {
 
         // A guess the labeller is unsure of places no product, as on the category pages.
         jdbc.query("""
-                select key, name, brand,
+                select key, name, brand, size_amount, size_unit,
                        case when type_sure then type_id end as type_id,
                        case when type_sure then aisle_id end as aisle_id
                 from prices.search_product where key = any(?)
@@ -66,7 +66,8 @@ final class SearchHits {
             String key = rs.getString("key");
 
             byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),
-                    rs.getString("aisle_id"), chains.getOrDefault(key, List.of())));
+                    rs.getString("aisle_id"), ShownProduct.amount(rs.getBigDecimal("size_amount")),
+                    rs.getString("size_unit"), chains.getOrDefault(key, List.of())));
         }, (Object) keys.toArray(String[]::new));
 
         return keys.stream().map(byKey::get).filter(Objects::nonNull).toList();

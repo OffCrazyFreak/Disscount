@@ -95,6 +95,8 @@ const ownProduct = {
   canonicalKey: EAN,
   aisleId: null,
   typeId: null,
+  quantity: null,
+  unit: null,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
   chains: [
