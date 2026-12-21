@@ -74,14 +74,19 @@ async function loadChains(
       chain,
       chainId,
     );
-    const stores = (
+    const [stores, flagged] = (
       await duck.runAndReadAll(
-        `SELECT count(DISTINCT store) FROM day WHERE chain_id = ${chainId}`,
+        `SELECT count(DISTINCT store), count(available) FROM day WHERE chain_id = ${chainId}`,
       )
-    ).getRows()[0]![0];
+    ).getRows()[0]!;
 
     codes.set(chainId, chain);
-    days.push({ chainId, rows: kept, stores: Number(stores) });
+    days.push({
+      chainId,
+      rows: kept,
+      stores: Number(stores),
+      flaggedRows: Number(flagged),
+    });
 
     if (kept < rows) {
       log.info("price rows left out", { chain, rows, kept });

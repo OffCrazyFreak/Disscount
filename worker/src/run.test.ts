@@ -21,6 +21,7 @@ import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
+import { availabilityDrops } from "./availability-drops.js";
 import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
 import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
 import { runOnce, type IRunDependencies } from "./run.js";
@@ -406,6 +407,23 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "S3 P2 99 t 12-01",
     ]);
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
+  });
+
+  it("names a chain whose newest day stops flagging availability, until its next day", async () => {
+    const unflagged = ["S1,P1,1.20,,,,,,,", "S2,P1,1.30,,,,,,,"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices(["S1,P1,1.20,,,,,1,,", "S2,P1,1.30,,,,,0,,"]),
+    );
+    expect(await availabilityDrops(pool)).toEqual([]);
+
+    await importDay("2026-12-02", await alphaPrices(unflagged));
+    expect(await prices()).toEqual(["S1 P1 120 12-01", "S2 P1 130 12-01"]);
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-03", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual([]);
   });
 
   it("hides a price of 100,000 EUR or more, sale or not, without failing the day", async () => {

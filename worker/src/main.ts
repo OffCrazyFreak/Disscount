@@ -1,6 +1,7 @@
 import type pg from "pg";
 
 import { fetchArchiveList } from "./archive/list.js";
+import { availabilityDrops } from "./availability-drops.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
@@ -15,6 +16,7 @@ import { createR2Store } from "./storage/r2.js";
 const WORK_DIR = "/work";
 
 const HISTORY_CHECK = "pingai-prices-history";
+const AVAILABILITY_CHECK = "pingai-prices-availability";
 
 async function ping(
   pingKey: string | undefined,
@@ -35,6 +37,24 @@ async function reportHistoryGaps(pool: pg.Pool, pingKey: string | undefined) {
   }
 
   await ping(pingKey, gaps.length > 0 ? "fail" : "success", HISTORY_CHECK);
+}
+
+// Red from the day a chain stops flagging availability until its next day imports, so it alerts once per drop.
+async function reportAvailabilityDrops(
+  pool: pg.Pool,
+  pingKey: string | undefined,
+) {
+  const chains = await availabilityDrops(pool);
+
+  if (chains.length > 0) {
+    log.warn("chains stopped publishing availability", { chains });
+  }
+
+  await ping(
+    pingKey,
+    chains.length > 0 ? "fail" : "success",
+    AVAILABILITY_CHECK,
+  );
 }
 
 async function main() {
@@ -74,6 +94,9 @@ async function main() {
       if (outcome !== "busy") {
         await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
           log.warn("history gap check failed", { error: String(error) }),
+        );
+        await reportAvailabilityDrops(pool, pingKey).catch((error: unknown) =>
+          log.warn("availability check failed", { error: String(error) }),
         );
       }
       await pool.end();
