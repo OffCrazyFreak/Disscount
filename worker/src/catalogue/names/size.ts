@@ -34,7 +34,7 @@ const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
 );
 const SINGLE = new RegExp(
-  String.raw`(?<![\d/X])(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  String.raw`(?<![\d/X])(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
   "g",
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
@@ -65,7 +65,17 @@ export function sizeFromName(name: string): ISize | null {
   if (GIFT_SET.test(text)) return null;
 
   const multi = MULTIPACK.exec(text);
-  if (multi) return sized(Number(multi[1]) * toNumber(multi[2]!), multi[3]!);
+
+  if (multi) {
+    // "2x125g + 2x100g" holds two packs, so any other size besides the multipack's own leaves it unknown.
+    const rest =
+      text.slice(0, multi.index) +
+      " " +
+      text.slice(multi.index + multi[0].length);
+    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
+
+    return sized(Number(multi[1]) * toNumber(multi[2]!), multi[3]!);
+  }
 
   const packs = /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text);
   const found = [...text.matchAll(SINGLE)].map((match) =>

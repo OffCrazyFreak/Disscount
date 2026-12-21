@@ -33,7 +33,12 @@ export function chooseSize(product: IChainProductText): {
   const implied = product.unitPriceSize;
 
   if (implied && implied > 0) {
-    const agreeing = candidates.find(([size]) => size && agrees(size, implied));
+    // Equal amounts can differ in unit (a 20 l bag sold as 20 pieces), so the unit column's own unit wins a tie.
+    const column = sizeFromQuantity("1", product.unit)?.unit;
+    const agreeing =
+      candidates.find(
+        ([size]) => size && agrees(size, implied) && size.unit === column,
+      ) ?? candidates.find(([size]) => size && agrees(size, implied));
     if (agreeing) return { size: agreeing[0], source: agreeing[1] };
 
     const own = sizeInBase(implied, product.unit);

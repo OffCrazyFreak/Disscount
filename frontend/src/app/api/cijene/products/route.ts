@@ -26,7 +26,8 @@ export async function GET(request: NextRequest) {
     fuzzy: parseBooleanParam(searchParams.get("fuzzy")),
     limit: limit ? parseInt(limit) : undefined,
     sort: searchParams.get("sort") || undefined,
-    page: page ? parseInt(page) : undefined,
+    // Number, not parseInt, so "1.5" or "1junk" fails the schema instead of reading as 1.
+    page: page ? Number(page) : undefined,
   });
 
   if (!parsed.success) {

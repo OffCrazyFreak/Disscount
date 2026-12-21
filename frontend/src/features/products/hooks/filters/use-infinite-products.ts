@@ -4,6 +4,10 @@ import { useCallback, useMemo } from "react";
 import { useSearchProductPages } from "@/lib/cijene-api";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
 import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
+import {
+  loadedSearchProducts,
+  PAGES_WITH_LOCATIONS,
+} from "@/features/products/utils/loaded-search-products";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
@@ -41,9 +45,6 @@ interface IUseInfiniteProductsResult {
 
 const EMPTY_SELECTION: string[] = [];
 
-// 300 barcodes keep the place prices request's URL near 4 KB.
-const PAGES_WITH_LOCATIONS = 3;
-
 // An old "no results" would read as the answer to the new search, so it counts as loading.
 function isShowingPreviousEmptyResults(
   isPlaceholderData: boolean,
@@ -80,16 +81,15 @@ export default function useInfiniteProducts(
 
   const hasLocations = selectedLocations.length > 0;
 
-  // A place filter prices every listed product in one request, so it sees only the first pages even if more loaded.
-  const allProducts = useMemo(() => {
-    const pages = data?.pages ?? [];
+  const allProducts = useMemo(
+    () => loadedSearchProducts(data?.pages, hasLocations),
+    [data?.pages, hasLocations],
+  );
 
-    return (
-      hasLocations ? pages.slice(0, PAGES_WITH_LOCATIONS) : pages
-    ).flatMap((page) => page.products);
-  }, [data?.pages, hasLocations]);
-
-  const isTruncated = hasNextPage;
+  // Pages a place filter leaves out are matches too, so the count keeps its "+".
+  const isTruncated =
+    hasNextPage ||
+    (hasLocations && (data?.pages.length ?? 0) > PAGES_WITH_LOCATIONS);
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;

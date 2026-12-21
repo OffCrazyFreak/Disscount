@@ -43,6 +43,8 @@ const NAMES: [string, ISize | null][] = [
   ["PRIKLJUČNI AUDIO KABEL 3.5MM/USB-C NUVO", null],
   ["JAJA M 10/1", null],
   ["JAJA 10 KOMADA", kom(10)],
+  ["PAPIR ZA PEČENJE MASNI 38 x 8m", null],
+  ["DESERT 2x125g + 2x100g", null],
   ["VITAMIN D3+K2 30 KOM", kom(30)],
   ["TEQUILA HERRADURA RESPOSADO 0,7 (6)*", null],
   ["DESER 125 g VOĆ.MIX 250 g", null],

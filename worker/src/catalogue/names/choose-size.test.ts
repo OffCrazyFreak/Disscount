@@ -35,6 +35,17 @@ describe("chooseSize", () => {
     });
   });
 
+  it("prefers the unit column's unit when two sizes agree in amount", () => {
+    expect(
+      chooseSize(
+        product("VREĆE ZA SMEĆE 50x65 ULTRA 20l", "20 kom", "KOMAD", 20),
+      ).size,
+    ).toEqual({
+      amount: 20,
+      unit: "kom",
+    });
+  });
+
   it("falls back to the unit price in the unit its column names", () => {
     expect(
       chooseSize(product("SIR EDAMER 40% BAYERNLAND", null, "KG", 0.25)),

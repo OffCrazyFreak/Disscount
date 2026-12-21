@@ -63,7 +63,7 @@ class ProductSearchApiTest extends FullStackTest {
                      'cokoladno mlijeko 0 5l', to_tsvector('prices.hr', 'cokoladno mlijeko 0 5l mlijecni napitci'),
                      0.5, 'l', 198),
                     ('3850000000004', 'MLIJEKO SVJEŽE 0,5L', null, 'milk', 'dairy', true, '{901}', 1, 89,
-                     'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'), 0.500000, 'l', 178);
+                     'mlijeko svjeze 0 5l', to_tsvector('prices.hr', 'mlijeko svjeze 0 5l mlijeko'), 1, 'l', 89);
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
@@ -141,10 +141,10 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
                 .andExpect(status().isOk()));
 
-        // The litre at 1.29 EUR beats half a litre at 0.89 EUR; the jug has no size and comes last.
-        assertThat(keys(byUnit)).containsExactly("3850000000001", "3850000000004", "3850000000003", "3850000000002");
-        assertThat(byUnit.at("/items/1/quantity").asText()).isEqualTo("0.5");
-        assertThat(byUnit.at("/items/1/unit").asText()).isEqualTo("l");
+        // The fresh milk's 0.89 EUR a litre beats the long-life milk best match puts first; the jug has no size.
+        assertThat(keys(byUnit)).containsExactly("3850000000004", "3850000000001", "3850000000003", "3850000000002");
+        assertThat(byUnit.at("/items/2/quantity").asText()).isEqualTo("0.5");
+        assertThat(byUnit.at("/items/2/unit").asText()).isEqualTo("l");
         assertThat(byUnit.at("/items/3/quantity").isNull()).isTrue();
     }
 

@@ -11,7 +11,7 @@ export function formatPackSize(
 ): string {
   const amount = Number(quantity);
   const shown = Number.isFinite(amount)
-    ? amount.toLocaleString(locale, { maximumFractionDigits: 3 })
+    ? amount.toLocaleString(locale, { maximumFractionDigits: 6 })
     : formatQuantity(quantity);
 
   return `${shown} ${UNITS.has(unit) ? unitLabel(unit as "kg" | "l" | "kom" | "m") : unit}`;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { getLocationPrices } from "@/lib/cijene-api/queries";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
@@ -49,6 +49,8 @@ export default function useFilteredProductPrices({
       Boolean(chains) &&
       cities.length > 0,
     staleTime: 6 * 60 * 60 * 1000,
+    // A next search page changes the barcodes; the rows already priced stay while the larger set loads.
+    placeholderData: keepPreviousData,
   });
 
   const items = useMemo<IProductListItem[]>(() => {

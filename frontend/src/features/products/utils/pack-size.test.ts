@@ -13,6 +13,12 @@ describe("formatPackSize", () => {
     );
   });
 
+  it("keeps the precision of a very small pack", () => {
+    expect(formatPackSize("0.0001", "kg", "hr", (unit) => unit)).toBe(
+      "0,0001 kg",
+    );
+  });
+
   it("keeps a chain's own unit it does not know", () => {
     expect(formatPackSize("1", "KOM", "hr", english)).toBe("1 KOM");
     expect(packUnitLabel("kom", english)).toBe("pcs");

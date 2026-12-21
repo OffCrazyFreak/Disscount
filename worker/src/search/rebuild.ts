@@ -17,6 +17,9 @@ const SURE_LOCAL_PROBABILITY = 0.7;
 const CUT_NAME_LENGTH = 40;
 const CUT_NAME_PILE = 100;
 
+// The integer column's limit; a size typo such as "0.001G" must not overflow it and stop every rebuild.
+const MAX_UNIT_CENTS = 2_000_000_000;
+
 const REBUILD = `
   WITH lengths AS (
     SELECT chain_id, length(name) AS length, count(*) AS names FROM prices.chain_product
@@ -45,21 +48,24 @@ const REBUILD = `
            (array_agg(shown_name ORDER BY name_cut, shown_name ~ '[čćđšžČĆĐŠŽ]' DESC, length(shown_name) DESC, shown_name)
              FILTER (WHERE shown_name IS NOT NULL))[1] AS name,
            mode() WITHIN GROUP (ORDER BY ARRAY[size_unit, size_amount::text]) FILTER (WHERE size_amount IS NOT NULL) AS size,
-           -- Each chain product's price over its own size, so a mislabelled size cannot set another chain's unit price.
-           min(round(cents / nullif(size_amount, 0))) AS min_unit_cents,
+
            mode() WITHIN GROUP (ORDER BY brand) AS brand,
            array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
            min(cents) AS min_cents,
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
   -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
+  -- Each chain product's price over its own size, per unit, so a mislabelled size or another unit cannot set it.
+  unit_prices AS (
+    SELECT key, size_unit, min(round(cents / size_amount)) AS min_unit_cents FROM keyed
+    WHERE size_amount > 0 AND cents / size_amount < ${MAX_UNIT_CENTS} GROUP BY key, size_unit),
   stores AS (
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
   built AS (
     SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
-         p.size[1] AS size_unit, p.min_unit_cents::integer AS min_unit_cents,
+         p.size[1] AS size_unit, u.min_unit_cents::integer AS min_unit_cents,
          t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
          ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
          p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
@@ -69,6 +75,7 @@ const REBUILD = `
            || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')) AS document
     FROM products p
     JOIN stores s ON s.key = p.key
+    LEFT JOIN unit_prices u ON u.key = p.key AND u.size_unit = p.size[1]
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
   ${RANKS}
