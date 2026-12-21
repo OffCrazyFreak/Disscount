@@ -1,0 +1,49 @@
+import {
+  sizeFromName,
+  sizeFromQuantity,
+  sizeInBase,
+  type ISize,
+} from "./size.js";
+
+export type SizeSource = "name" | "quantity" | "unit_price" | "none";
+
+export interface IChainProductText {
+  name: string;
+  unit: string | null;
+  quantity: string | null;
+  unitPriceSize: number | null;
+}
+
+// Where both exist, the size from the name and the one the chain's unit price implies agree within 3% for 91.7% of
+// products (issue #871 research, 2026-12-13).
+const AGREEMENT = 0.03;
+
+function agrees(size: ISize, implied: number): boolean {
+  return Math.abs(size.amount - implied) / implied <= AGREEMENT;
+}
+
+/** The name's size, else the quantity column's; the chain's unit price picks between them and fills in when both fail. */
+export function chooseSize(product: IChainProductText): {
+  size: ISize | null;
+  source: SizeSource;
+} {
+  const candidates: [ISize | null, SizeSource][] = [
+    [sizeFromName(product.name), "name"],
+    [sizeFromQuantity(product.quantity, product.unit), "quantity"],
+  ];
+  const implied = product.unitPriceSize;
+
+  if (implied && implied > 0) {
+    const agreeing = candidates.find(([size]) => size && agrees(size, implied));
+    if (agreeing) return { size: agreeing[0], source: agreeing[1] };
+
+    const own = sizeInBase(implied, product.unit);
+    if (own) return { size: own, source: "unit_price" };
+  }
+
+  const first = candidates.find(([size]) => size);
+
+  return first
+    ? { size: first[0], source: first[1] }
+    : { size: null, source: "none" };
+}

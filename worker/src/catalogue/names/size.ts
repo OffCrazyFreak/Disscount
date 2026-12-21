@@ -1,0 +1,103 @@
+export type SizeUnit = "kg" | "l" | "kom" | "m";
+
+export interface ISize {
+  amount: number;
+  unit: SizeUnit;
+}
+
+// Unit prices are per kg, l, m or piece (NN 59/2026), so every size is kept in one of those.
+const UNITS: Record<string, [SizeUnit, number]> = {
+  KG: ["kg", 1],
+  KILOGRAM: ["kg", 1],
+  GR: ["kg", 0.001],
+  G: ["kg", 0.001],
+  LT: ["l", 1],
+  L: ["l", 1],
+  ML: ["l", 0.001],
+  CL: ["l", 0.01],
+  DL: ["l", 0.1],
+  M: ["m", 1],
+  KOMADA: ["kom", 1],
+  KOMAD: ["kom", 1],
+  KOM: ["kom", 1],
+  KO: ["kom", 1],
+  ST: ["kom", 1],
+};
+
+// Names abbreviate with dots, so "JAB.1L" is 1 l; only the chain's quantity column writes ",25" for 0.25.
+const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
+const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOM)(?![A-ZČĆĐŠŽ\d])`;
+// Metres are left out, since "38x8m" is a roll's width and length.
+const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L)(?![A-ZČĆĐŠŽ\d])`;
+// "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; a number right after a slash is a pack code, as in "100g/20" or "545/250g".
+const MULTIPACK = new RegExp(
+  String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
+);
+const SINGLE = new RegExp(
+  String.raw`(?<![\d/X])(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  "g",
+);
+// Gift sets such as "EDT30ML+GEL100ML" or "60+60ml" hold several sizes and are exempt from unit prices (NN 105/2026, article 8(2)).
+const GIFT_SET = /\d\s*[A-Z]*\s*\+\s*[A-Z]*\s*\d/;
+
+function toNumber(text: string): number {
+  return Number(text.replace(",", "."));
+}
+
+function sized(amount: number, unit: string): ISize | null {
+  const [base, factor] = UNITS[unit] ?? [];
+  if (!base || !factor || !(amount > 0)) return null;
+
+  const value = Math.round(amount * factor * 1_000_000) / 1_000_000;
+
+  return base === "kom" && !Number.isInteger(value)
+    ? null
+    : { amount: value, unit: base };
+}
+
+/** The pack size a chain's product name states, or null when it states none or several. */
+export function sizeFromName(name: string): ISize | null {
+  const text = name.toLocaleUpperCase("hr").replaceAll("×", "X");
+  if (GIFT_SET.test(text)) return null;
+
+  const multi = MULTIPACK.exec(text);
+  if (multi) return sized(Number(multi[1]) * toNumber(multi[2]!), multi[3]!);
+
+  const found = [...text.matchAll(SINGLE)].map((match) =>
+    sized(toNumber(match[1]!), match[2]!),
+  );
+  const distinct = new Set(
+    found.map((size) => size && `${size.amount} ${size.unit}`),
+  );
+
+  return distinct.size === 1 ? found[0]! : null;
+}
+
+/** The size from a chain's own quantity and unit columns, such as ",25" in kg, "0.08 kg" or "500 G". */
+export function sizeFromQuantity(
+  quantity: string | null,
+  unit: string | null,
+): ISize | null {
+  const text = (quantity ?? "").trim().toLocaleUpperCase("hr");
+  const own = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*([A-Z]+)$/.exec(text);
+  if (own) return sized(toNumber(own[1]!), own[2]!);
+
+  const code = /^[A-Za-z]+/
+    .exec((unit ?? "").trim())?.[0]
+    .toLocaleUpperCase("hr");
+  if (!/^(\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text) || !code) return null;
+
+  return sized(toNumber(text), code);
+}
+
+/** A size implied by price over unit price, in the base unit the chain's unit column names (ml and g name l and kg). */
+export function sizeInBase(amount: number, unit: string | null): ISize | null {
+  const code = /^[A-Za-z]+/
+    .exec((unit ?? "").trim())?.[0]
+    .toLocaleUpperCase("hr");
+  const base = code ? UNITS[code]?.[0] : undefined;
+
+  return base
+    ? sized(amount, base === "kom" ? "KOM" : base.toUpperCase())
+    : null;
+}
