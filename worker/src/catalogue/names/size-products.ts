@@ -4,12 +4,13 @@ import { chooseSize } from "./choose-size.js";
 import { cleanName } from "./clean-name.js";
 
 // Raise it when the parser or the name rules change, so every chain product is sized again.
-const SIZE_VERSION = 1;
+const SIZE_VERSION = 2;
 
 const BATCH = 20_000;
 
 interface IRow {
   id: number;
+  chain: string;
   name: string;
   brand: string | null;
   unit: string | null;
@@ -19,15 +20,17 @@ interface IRow {
 
 async function sizeBatch(pool: pg.Pool): Promise<number> {
   const { rows } = await pool.query<IRow>(
-    `SELECT id, name, brand, unit, quantity, unit_price_size::float8 AS unit_price_size FROM prices.chain_product
-     WHERE replaced_on IS NULL AND name IS NOT NULL AND sized_version IS DISTINCT FROM $1
-     ORDER BY id LIMIT $2`,
+    `SELECT cp.id, c.code AS chain, cp.name, cp.brand, cp.unit, cp.quantity, cp.unit_price_size::float8 AS unit_price_size
+     FROM prices.chain_product cp JOIN prices.chain c ON c.id = cp.chain_id
+     WHERE cp.replaced_on IS NULL AND cp.name IS NOT NULL AND cp.sized_version IS DISTINCT FROM $1
+     ORDER BY cp.id LIMIT $2`,
     [SIZE_VERSION, BATCH],
   );
   const sized = rows.map((row) => ({
     id: row.id,
     name: cleanName(row.name, row.brand),
     ...chooseSize({
+      chain: row.chain,
       name: row.name,
       unit: row.unit,
       quantity: row.quantity,

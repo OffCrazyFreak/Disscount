@@ -1,4 +1,9 @@
 import {
+  sizeFromColumns,
+  unitPriceIsPerPack,
+  type IColumns,
+} from "./column-size.js";
+import {
   sizeFromName,
   sizeFromQuantity,
   sizeInBase,
@@ -7,10 +12,8 @@ import {
 
 export type SizeSource = "name" | "quantity" | "unit_price" | "none";
 
-export interface IChainProductText {
+export interface IChainProductText extends IColumns {
   name: string;
-  unit: string | null;
-  quantity: string | null;
   unitPriceSize: number | null;
 }
 
@@ -28,9 +31,11 @@ export function chooseSize(product: IChainProductText): {
 } {
   const candidates: [ISize | null, SizeSource][] = [
     [sizeFromName(product.name), "name"],
-    [sizeFromQuantity(product.quantity, product.unit), "quantity"],
+    [sizeFromColumns(product), "quantity"],
   ];
-  const implied = product.unitPriceSize;
+  const implied = unitPriceIsPerPack(product.chain)
+    ? product.unitPriceSize
+    : null;
 
   if (implied && implied > 0) {
     // Equal amounts can differ in unit (a 20 l bag sold as 20 pieces), so the unit column's own unit wins a tie.
