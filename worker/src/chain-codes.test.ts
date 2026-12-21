@@ -383,4 +383,20 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
       "P2 alpha:P2 current 1",
     ]);
   });
+
+  it("follow the newest file's name, brand, unit and quantity, but keep a detail it leaves empty", async () => {
+    const details = async () =>
+      (
+        await pool.query<{ row: string }>(
+          "SELECT concat_ws('|', name, brand, unit, quantity) AS row FROM prices.chain_product WHERE code = 'P1'",
+        )
+      ).rows.map(({ row }) => row);
+
+    await importDays(1, 1, `P1,3850000000001,PLO?ICA,X,,kom,1\n${P2}`);
+    await importDays(2, 2, `P1,3850000000001,PLOČICA 50 g,,,kg,",05"\n${P2}`);
+    expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
+
+    await importDays(1, 1, `P1,3850000000001,PLO?ICA,Y,,kom,1\n${P2}`);
+    expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
+  });
 });
