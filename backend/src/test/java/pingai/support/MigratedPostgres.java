@@ -59,6 +59,19 @@ public @interface MigratedPostgres {
             }
         }
 
+        /** Each chain product's history row from its current prices, as the worker writes it in the same import. */
+        public static void recordPriceHistory() throws SQLException {
+            runAsWorker("""
+                    delete from prices.chain_price_history;
+                    insert into prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
+                    select chain_product_id, '2026-12-07', round(avg(cents)), min(cents), max(cents), count(*)
+                    from (select chain_product_id,
+                                 least(price_cents, coalesce(nullif(special_cents, 0), price_cents)) as cents
+                          from prices.current_price where available is distinct from false) priced
+                    group by chain_product_id;
+                    """);
+        }
+
         @DynamicPropertySource
         static void logins(DynamicPropertyRegistry registry) throws Exception {
             prepareOnce();

@@ -29,7 +29,8 @@ export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
 
       const icon = await renderChainIcon(chain);
 
-      if (!map.hasImage(id))
+      // Closing the page or losing the graphics context drops the style while icons draw, and lookups then throw.
+      if (map.style && !map.hasImage(id))
         map.addImage(id, icon, { pixelRatio: ICON_PIXEL_RATIO });
     }),
   );

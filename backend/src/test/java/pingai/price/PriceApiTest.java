@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -50,13 +51,14 @@ class PriceApiTest extends FullStackTest {
                     (933, 913, 135, 0, true, '2026-12-06'),
                     (934, 913, 50, null, false, '2026-12-06');
                 """);
+        recordPriceHistory();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
                 delete from catalogue.product_link;
-                delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
+                delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
     }
@@ -182,6 +184,17 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void leavesOutAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsAPrice() throws Exception {
+        // A chain whose file stops coming loses its current prices and writes no closing history row.
+        runAsWorker("delete from prices.current_price where chain_product_id = 933");
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).hasSize(2);
+        assertThat(product.path("chains").get(0).path("chain").asString()).isEqualTo("konzum");
+        assertThat(product.path("chains").get(1).path("chain").asString()).isEqualTo("konzum");
+    }
+
+    @Test
     void aCodeMovedToAnotherBarcodeKeepsItsPricesUntilTheImportClearsThemButNoLongerNamesTheChain() throws Exception {
         // Konzum's code 100 moved to a new barcode; the day's import has not committed yet.
         runAsWorker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
@@ -208,6 +221,7 @@ class PriceApiTest extends FullStackTest {
                 insert into catalogue.product_link (member_key, product_key, method, from_day)
                 values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
                 """);
+        recordPriceHistory();
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + older)).andExpect(status().isOk()));
         ApiContract.assertMatches("PriceProductDto", product);

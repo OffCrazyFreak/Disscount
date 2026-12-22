@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 
 import { moveResetTokenOutOfUrl } from "@/lib/auth/account/reset-token-storage";
 import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
+import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/ignored-browser-errors";
 import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/ignore-service-worker-noise";
 import {
   scrubSensitiveData,
@@ -50,6 +51,8 @@ Sentry.init({
 
   beforeBreadcrumb: (breadcrumb) =>
     scrubBreadcrumbOnPage(breadcrumb, window.location.pathname),
+
+  ignoreErrors: IGNORED_BROWSER_ERRORS,
 
   beforeSend: (event) =>
     isServiceWorkerRegistrationNoise(event) ? null : scrubSensitiveData(event),

@@ -7,8 +7,8 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   OPTIONAL_LOOKUP_TIMEOUT_MS,
+  getAisleFirstPages,
   getCategories,
-  getCategoryProducts,
 } from "@/lib/api/catalog-categories/server";
 import type { CategoryAisle } from "@/lib/api/types";
 import { CATEGORIES_PATH, aislePath } from "@/utils/links/category-links";
@@ -25,13 +25,9 @@ interface INamedProduct {
 async function popularProducts(
   aisles: CategoryAisle[],
 ): Promise<INamedProduct[]> {
-  const listings = await Promise.all(
-    // One slow aisle costs only its own links.
-    aisles.map((aisle) =>
-      getCategoryProducts(aisle.id, null, 1, OPTIONAL_LOOKUP_TIMEOUT_MS).catch(
-        () => null,
-      ),
-    ),
+  const listings = await getAisleFirstPages(
+    aisles.map((aisle) => aisle.id),
+    OPTIONAL_LOOKUP_TIMEOUT_MS,
   );
 
   return listings.flatMap((listing) =>
