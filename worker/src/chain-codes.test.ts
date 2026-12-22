@@ -396,7 +396,12 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     await importDays(2, 2, `P1,3850000000001,PLOČICA 50 g,,,kg,",05"\n${P2}`);
     expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
 
+    // Day 2's products stay, as when its upload failed after the catalog committed, and day 1 imports again.
+    await pool.query("TRUNCATE prices.archive_version CASCADE");
     await importDays(1, 1, `P1,3850000000001,PLO?ICA,Y,,kom,1\n${P2}`);
     expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
+    expect(
+      (await pool.query("SELECT 1 FROM prices.archive_version")).rowCount,
+    ).toBe(1);
   });
 });

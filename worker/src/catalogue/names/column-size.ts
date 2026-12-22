@@ -6,8 +6,7 @@ export interface IColumns {
   quantity: string | null;
 }
 
-// Metro's quantity and unit price are for a case or its shipping weight, and Jadranka's quantity is 1 divided by the
-// size (dev, 2026-12-21).
+// Metro's quantity and unit price are for a case, Jadranka's quantity is 1 divided by the size (dev, 2026-12-21).
 const MISLEADING_QUANTITY = new Set(["metro", "jadranka_trgovina"]);
 const MISLEADING_UNIT_PRICE = new Set(["metro"]);
 

@@ -174,8 +174,7 @@ function own(column: string, value = `coalesce(c.${column}, r.${column})`) {
   return `CASE WHEN r.own THEN ${value} ELSE c.${column} END`;
 }
 
-// Chains repair names later (Roto's "BA?VA" became "BAČVA"), so these follow the newest file (owner, 2026-12-21:
-// "Follow the newest file"); an empty one keeps the last value, and a retried older day only fills empty ones.
+// Chains repair names later, so these follow the newest file (owner, 2026-12-21: "Follow the newest file").
 function newest(column: string) {
   return own(
     column,
