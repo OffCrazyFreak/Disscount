@@ -25,6 +25,11 @@ import {
   CIJENE_QUERY_KEYS,
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
+import {
+  knownRebuild,
+  staleUnlessRebuilt,
+  useSearchRebuild,
+} from "@/lib/cijene-api/price-rebuild";
 
 export function chainsQueryOptions() {
   return queryOptions({
@@ -124,14 +129,22 @@ export function useGetProductByEan(params: GetProductParams) {
 // A full page means the backend may have more; the hosted fallback answers one page only.
 function productSearchPagesOptions(
   searchParams: Omit<SearchProductsParams, "page">,
+  currentRebuild: string | undefined,
 ) {
   const hasQuery = searchParams.q.length > 0;
   const limit = searchParams.limit ?? 100;
 
   return infiniteQueryOptions({
     queryKey: CIJENE_QUERY_KEYS.productSearchPages(searchParams),
-    queryFn: ({ pageParam }) =>
-      getProductByName({ ...searchParams, page: pageParam }),
+    queryFn: async ({ client, pageParam }) => {
+      const rebuiltAt = knownRebuild(client);
+      const page = await getProductByName(
+        { ...searchParams, page: pageParam },
+        rebuiltAt,
+      );
+
+      return { ...page, rebuiltAt };
+    },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>
       lastPage.products.length >= limit && lastPageParam < SEARCH_LAST_PAGE
@@ -139,7 +152,7 @@ function productSearchPagesOptions(
         : undefined,
     enabled: hasQuery,
     placeholderData: hasQuery ? keepPreviousData : undefined,
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: staleUnlessRebuilt(currentRebuild),
   });
 }
 
@@ -147,8 +160,13 @@ function productSearchPagesOptions(
 export function useSearchProductPages(
   params: Omit<SearchProductsParams, "page">,
 ) {
+  const currentRebuild = useSearchRebuild();
+
   return useInfiniteQuery(
-    productSearchPagesOptions({ ...params, q: params.q.trim() }),
+    productSearchPagesOptions(
+      { ...params, q: params.q.trim() },
+      currentRebuild,
+    ),
   );
 }
 

@@ -1,10 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { type QueryFunctionContext, useQueries } from "@tanstack/react-query";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { getLocationPrices } from "@/lib/cijene-api/queries";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import {
+  knownRebuild,
+  staleUnlessRebuilt,
+  useSearchRebuild,
+} from "@/lib/cijene-api/price-rebuild";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import { summarizeChainPrices } from "@/features/products/utils/product-list-prices";
 import { normalizeChainCode } from "@/features/products/utils/product-filters";
@@ -51,17 +56,26 @@ export default function useFilteredProductPrices({
     [allowedChains],
   );
   const needsLocationPrices = selectedLocations.length > 0;
+  const currentRebuild = useSearchRebuild(needsLocationPrices);
 
   const priceState = useQueries({
     queries: eanGroups.map((eans) => ({
       queryKey: CIJENE_QUERY_KEYS.locationPrices({ eans, chains, cities }),
-      queryFn: () => getLocationPrices({ eans, chains, cities }),
+      queryFn: async ({ client }: QueryFunctionContext) => {
+        const rebuiltAt = knownRebuild(client);
+        const answer = await getLocationPrices(
+          { eans, chains, cities },
+          rebuiltAt,
+        );
+
+        return { ...answer, rebuiltAt };
+      },
       enabled:
         needsLocationPrices &&
         Boolean(eans) &&
         Boolean(chains) &&
         cities.length > 0,
-      staleTime: 6 * 60 * 60 * 1000,
+      staleTime: staleUnlessRebuilt(currentRebuild),
     })),
     combine: (results) => {
       const answered = results.flatMap((result) =>

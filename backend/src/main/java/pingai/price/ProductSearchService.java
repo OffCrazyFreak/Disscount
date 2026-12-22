@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.SearchFacetDto;
 import pingai.price.PriceDtos.SearchResultDto;
+import pingai.price.PriceDtos.SearchVersionDto;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -68,6 +69,11 @@ class ProductSearchService {
     ProductSearchService(JdbcTemplate jdbc, SearchCatalogue catalogue) {
         this.jdbc = jdbc;
         this.catalogue = catalogue;
+    }
+
+    /** Changes with every rebuild of the search table, so a client can tell its cached results are older. */
+    public SearchVersionDto version() {
+        return new SearchVersionDto(SearchCatalogue.rebuildVersion(jdbc));
     }
 
     public SearchResultDto search(String text, Collection<String> chains, SearchSort sort, int page, int size) {

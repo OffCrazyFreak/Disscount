@@ -370,6 +370,23 @@ describe("persistOptions.dehydrateOptions", () => {
     );
   });
 
+  it("keeps a saved search and the rebuild it came from when their refresh after an import fails", async () => {
+    const pages = await failRefresh([
+      "cijene",
+      "products",
+      "search-pages",
+      "{}",
+    ]);
+    const version = await failRefresh(["cijene", "search-version"]);
+
+    expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(pages)).toBe(
+      true,
+    );
+    expect(
+      persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(version),
+    ).toBe(true);
+  });
+
   it("drops a failed product price refresh, so the product never restores as an error", async () => {
     const query = await failRefresh(["cijene", "prices", "product", "1"]);
 

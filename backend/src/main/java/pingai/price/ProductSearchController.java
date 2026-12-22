@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 
 import pingai.price.PriceDtos.SearchResultDto;
+import pingai.price.PriceDtos.SearchVersionDto;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -49,6 +50,12 @@ class ProductSearchController {
 
         return ResponseEntity.ok().cacheControl(FIVE_MINUTES)
                 .body(search.search(q, commaList(chains), sort(sort), page, size));
+    }
+
+    @Operation(summary = "When the search table was last rebuilt, so a client drops search results cached before it")
+    @GetMapping("/search/version")
+    public ResponseEntity<SearchVersionDto> version() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(search.version());
     }
 
     static ProductSearchService.SearchSort sort(String value) {

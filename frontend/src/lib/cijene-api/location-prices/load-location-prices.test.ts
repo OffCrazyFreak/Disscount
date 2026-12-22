@@ -19,15 +19,31 @@ function fetcher() {
   );
 }
 
-function load(cities: string[], fetch = fetcher(), cache = newCache()) {
+function load(
+  cities: string[],
+  fetch = fetcher(),
+  cache = newCache(),
+  rebuiltAt = "2026-12-22 11:17:19+00",
+) {
   return loadLocationPrices(
-    { eans: "1", chains: "konzum", cities },
+    { eans: "1", chains: "konzum", cities, rebuiltAt },
     fetch,
     cache,
   );
 }
 
 describe("loadLocationPrices", () => {
+  it("asks again after a new search rebuild instead of answering from the cache", async () => {
+    const fetch = fetcher();
+    const cache = newCache();
+
+    await load(["Zagreb"], fetch, cache);
+    await load(["Zagreb"], fetch, cache);
+    await load(["Zagreb"], fetch, cache, "2026-12-23 08:48:05+00");
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("asks city by city up to the limit", async () => {
     const fetch = fetcher();
     const cities = CITIES.slice(0, MAX_CITY_REQUESTS);

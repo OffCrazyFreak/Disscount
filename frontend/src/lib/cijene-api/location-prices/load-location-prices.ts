@@ -19,14 +19,16 @@ interface ILocationPricesRequest {
   eans: string;
   chains: string;
   cities: string[];
+  /** The search rebuild, so an import never answers from prices cached before it */
+  rebuiltAt: string;
 }
 
 export async function loadLocationPrices(
-  { eans, chains, cities }: ILocationPricesRequest,
+  { eans, chains, cities, rebuiltAt }: ILocationPricesRequest,
   fetchStorePrices: FetchStorePrices,
   cache: IPriceCache,
 ): Promise<LocationPricesResponse> {
-  const keyOf = (city: string) => `${eans}|${chains}|${city}`;
+  const keyOf = (city: string) => `${rebuiltAt}|${eans}|${chains}|${city}`;
 
   const cached = new Map<string, Promise<CityPrices>>();
   for (const city of cities) {

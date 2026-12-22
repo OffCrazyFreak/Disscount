@@ -68,9 +68,9 @@ export default function useInfiniteProducts(
     data,
     isLoading,
     isPlaceholderData,
+    isFetching,
     error,
     hasNextPage,
-    isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
   } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
@@ -141,12 +141,17 @@ export default function useInfiniteProducts(
   ].join("\0");
   const visibleItems = useRevealedItems(filteredItems, batchKey);
 
-  const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+  // Not cancelling a refetch after a new rebuild, which would leave old pages under one new page.
+  const loadNextPage = useCallback(
+    () => void fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
 
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
-      !isFetchingNextPage &&
+      // Any fetch, so the check runs again once a refetch after a new rebuild settles.
+      !isFetching &&
       !isPlaceholderData &&
       // A page still being priced for a place shows none of its rows yet, which would look like the list's end.
       !isPricingPage &&
