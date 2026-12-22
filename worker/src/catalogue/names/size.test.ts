@@ -67,6 +67,11 @@ const NAMES: [string, ISize | null][] = [
   ["VLAŽNE MARAMICE 3x56/1", null],
   ["ČAŠA ZA PIVO SORGUN - 6/1", null],
   ["ECOVER all in 1 tab. za per.pos. 24 kom.", kom(24)],
+  ["ECOVER all in  1 tab. 24 kom.", kom(24)],
+  ["VLAŽNE MARAMICE 3 x 56/1", null],
+  ["ČAŠA -  6/1", null],
+  ["TABLETE 2*10TBL", kom(20)],
+  ["ČAŠA MAX 6/1", kom(6)],
 ];
 
 const QUANTITIES: [string | null, string | null, ISize | null][] = [

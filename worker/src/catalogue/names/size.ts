@@ -30,14 +30,14 @@ const UNITS: Record<string, [SizeUnit, number]> = {
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
 const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // Metres are left out, since "38x8m" is a roll's width and length.
-const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOM|TAB)(?![A-ZČĆĐŠŽ\d])`;
+const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
 const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
 );
 // A number glued to one letter is a code, as in "TIP C2G", except the weight mark in "E300 G"; "ALL IN 1 TAB" counts none.
 const SINGLE = new RegExp(
-  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])[^\P{L}E])(?<!\bIN\s)(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])[^\P{L}E])(?<!\bIN\s+)(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
   "gu",
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
@@ -46,7 +46,7 @@ const GIFT_SET =
 
 // "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops.
 const COUNT =
-  /(?<![\d.,/*X-])(?<!-\s)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
   /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|TEGL|KRIGL|TANJUR)/u;
