@@ -20,8 +20,8 @@ const SENSITIVE_FIELD_NAMES = [
 const BETTER_AUTH_COOKIE =
   /((?:__Secure-|__Host-)?better-auth\.[\w.-]+=)(?:"[^"]*"|[^;,\s"'\\]*)/gi;
 
-// Drizzle's failed query error lists the bound values, such as a session token, up to the stack or the end.
-const QUERY_PARAMS_LINE = /^(params: )[\s\S]*?(?=\n\s+at |(?![\s\S]))/gm;
+// Drizzle's failed query error lists the bound values, such as a session token; a value can fake any end marker.
+const QUERY_PARAMS_LINE = /^(params: )[\s\S]*/m;
 
 // RFC 6750 token68 characters; the length floor spares prose like "the bearer of".
 const BEARER_TOKEN = /(\bBearer\s+)[\w.~+/-]{8,}=*/gi;
