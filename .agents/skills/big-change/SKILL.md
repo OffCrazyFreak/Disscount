@@ -16,7 +16,7 @@ Target: $ARGUMENTS
 4. Every commit passes the checks and reverts on its own. Structure and behaviour go in separate commits.
 5. Each structure step names the command or test that proves behaviour unchanged, and it passes before and after the step. When none exists, the first commit adds tests that pin today's behaviour.
 6. The proposal sets a size budget: estimated churn (lines added plus lines removed) and files, counting planned temporary growth such as a strangler's side-by-side path and the guard. At the end of each step, compare churn so far (`git diff --numstat <base>`) to the estimate; past about 1.5 times churn or files, stop and return to a question card.
-7. Opus at medium effort writes the code (`coder`). Sonnet at high effort audits and researches (`researcher`). For reviews (`reviewer`), use GPT-6.2 Sol (`gpt-6.2-sol`) at medium effort in Codex and Sonnet at high effort in Claude.
+7. Opus at medium effort writes the code (`coder`). Sonnet at medium effort audits and researches (`researcher`). For reviews (`reviewer`), use GPT-6.2 Sol (`gpt-6.2-sol`) at medium effort in Codex and Sonnet at medium effort in Claude.
 8. Anything outside the approved plan goes in the list at the end. A plan that turns out wrong returns to a question card.
 
 ## Steps

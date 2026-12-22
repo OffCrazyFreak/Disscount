@@ -239,7 +239,7 @@ Notes:
 
 ### Review
 
-- Choose the reviewer by the session running the task. In Codex, including Astra, use GPT-6.2 Sol (`gpt-6.2-sol`) at medium effort. In Claude, including Opus and Sonnet, use Sonnet at high effort. Apply this to PRs, release reviews and rechecks.
+- Choose the reviewer by the session running the task. In Codex, including Astra, use GPT-6.2 Sol (`gpt-6.2-sol`) at medium effort. In Claude, including Opus and Sonnet, use Sonnet at medium effort. Apply this to PRs, release reviews and rechecks.
 - Give every PR one `reviewer` before opening it.
 - Run the CodeRabbit CLI locally on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the reviewer.
 - For a release into `main`, run one `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, wait for all of them, and report any part left unreviewed.
