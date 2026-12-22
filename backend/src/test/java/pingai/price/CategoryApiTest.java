@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,13 +59,14 @@ class CategoryApiTest extends FullStackTest {
                      'mlijeko za kavu', '');
                 insert into prices.search_state values (now());
                 """);
+        recordPriceHistory();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state;
-                delete from catalogue.product_type; delete from catalogue.aisle; delete from prices.current_price;
+                delete from catalogue.product_type; delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price;
                 delete from prices.chain_product; delete from prices.product; delete from prices.store;
                 delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);

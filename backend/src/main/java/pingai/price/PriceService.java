@@ -77,28 +77,33 @@ public class PriceService {
             order by m.key, c.code, st.code, cp.id
             """;
 
-    // One entry per chain product with prices; the chain's lowest-id current code names them all, as cijene.dev keeps one.
+    // One entry per chain product with prices, from the worker's newest history row as in SearchHits; the chain's
+    // lowest-id current code names them all, as cijene.dev keeps one.
     // A code moved to another barcode keeps its prices until the day's import commits and clears them, so readers see
     // the last published day whole.
     private static final String CHAINS = SHOWN + """
             , priced as (
-                select cp.id, cp.chain_id,
-                       least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
+                select cp.id, cp.chain_id, h.min_cents, h.max_cents, h.avg_cents
                 from prices.chain_product cp
-                join prices.current_price a on a.chain_product_id = cp.id
-                where cp.product_id = any(?) and a.available is distinct from false
+                cross join lateral (
+                    select min_cents, max_cents, avg_cents from prices.chain_price_history
+                    where chain_product_id = cp.id order by data_date desc limit 1
+                ) h
+                -- The live check drops a chain whose file stopped coming, which leaves its last history row behind.
+                where cp.product_id = any(?) and h.avg_cents is not null and exists (
+                    select 1 from prices.current_price a
+                    where a.chain_product_id = cp.id and a.available is distinct from false)
             ), named as (
                 select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
                 from prices.chain_product where product_id = any(?) order by chain_id, replaced_on is not null, id
             )
             select c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
-                   min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents
+                   v.min_cents, v.max_cents, v.avg_cents
             from priced v
             join named n on n.chain_id = v.chain_id
             join prices.chain c on c.id = v.chain_id
             join shown s on s.chain_id = v.chain_id
             where cardinality(?::text[]) = 0 or c.code = any(?)
-            group by v.id, c.code, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date
             order by c.code, v.id
             """;
 

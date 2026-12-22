@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
@@ -70,13 +71,14 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_word (word, products) values
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
+        recordPriceHistory();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from catalogue.product_type;
-                delete from catalogue.aisle; delete from prices.current_price; delete from prices.chain_product;
+                delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -187,6 +189,18 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode genitive = body(mvc.perform(get("/v1/search").param("q", "mlijeka")).andExpect(status().isOk()));
 
         assertThat(keys(genitive)).first().isEqualTo("3850000000001");
+    }
+
+    @Test
+    void showsNoPriceForAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsOne() throws Exception {
+        // A chain whose file stops coming loses its current prices and writes no closing history row.
+        runAsWorker("delete from prices.current_price where chain_product_id = 932");
+
+        JsonNode milk = body(mvc.perform(get("/v1/search").param("q", "0003850000000001")).andExpect(status().isOk()));
+        JsonNode chains = milk.path("items").get(0).path("chains");
+        assertThat(chains).hasSize(1);
+        assertThat(chains.get(0).path("chain").asString()).isEqualTo("konzum");
+        assertThat(chains.get(0).path("minPrice").path("amountCents").asLong()).isEqualTo(129);
     }
 
     @Test
