@@ -13,6 +13,10 @@ const REGISTRATION_FRAME = /(^|\.)(register|_registerScript)$/;
 const SCRIPT_FETCH_FAILURE =
   /Failed to register a ServiceWorker.*An unknown error occurred when fetching the script/;
 
+// Safari's wording, with no frames; in-app iPhone browsers cannot run service workers at all.
+const SAFARI_SCRIPT_LOAD_FAILURE =
+  /^Script https?:\/\/[^\s/]+\/sw\.js load failed$/;
+
 interface IServiceWorkerEvent {
   exception?: {
     values?: {
@@ -30,6 +34,7 @@ export function isServiceWorkerRegistrationNoise(
     if (!message) return false;
 
     if (SCRIPT_FETCH_FAILURE.test(message)) return true;
+    if (SAFARI_SCRIPT_LOAD_FAILURE.test(message)) return true;
 
     if (!NOISE_MESSAGES.some((pattern) => pattern.test(message))) return false;
 
