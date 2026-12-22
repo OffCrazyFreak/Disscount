@@ -14,7 +14,10 @@ import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The worker writes the search table after an import; here the rows go in as the worker would leave them.
@@ -163,6 +166,18 @@ class ProductSearchApiTest extends FullStackTest {
                 .andExpect(status().isOk()));
         assertThat(keys(unsized)).startsWith("3850000000001", "3850000000004");
 
+    }
+
+    @Test
+    void namesTheSearchTablesRebuildSoACachedResultCanTellItIsOlder() throws Exception {
+        mvc.perform(get("/v1/search/version")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache"))
+                .andExpect(jsonPath("$.rebuiltAt").value("none"));
+
+        runAsWorker("insert into prices.search_state values ('2026-12-22 11:17:19+00');");
+
+        mvc.perform(get("/v1/search/version")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rebuiltAt").value(startsWith("2026-12-22 ")));
     }
 
     @Test

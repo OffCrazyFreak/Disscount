@@ -1447,6 +1447,14 @@
       },
       "type" : "object"
     },
+    "SearchVersionDto" : {
+      "properties" : {
+        "rebuiltAt" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "SetMainRequest" : {
       "properties" : {
         "imageId" : {

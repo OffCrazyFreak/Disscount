@@ -104,6 +104,9 @@ public final class PriceDtos {
     public record SearchResultDto(List<SearchHitDto> items, long total, List<SearchFacetDto> aisles,
                                   List<SearchFacetDto> types, PriceMetaDto meta) {}
 
+    /** When the worker last rebuilt the search table, or "none" before its first rebuild. */
+    public record SearchVersionDto(String rebuiltAt) {}
+
     /** A product type and how many products its category page lists: checked labels and sure guesses only. */
     public record CategoryTypeDto(String id, String slug, String nameHr, String nameEn, long products) {}
 
