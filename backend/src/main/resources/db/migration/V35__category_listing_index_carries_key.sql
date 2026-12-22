@@ -1,5 +1,4 @@
--- A category page orders by rank then key, so with the key in the index a deep page reads no table rows: page 100 of
--- an aisle spent 324 of 438 ms fetching rows on dev (2026-12-22, after Sentry DISSCOUNT-BACKEND-M).
+-- Pages order by rank then key, so the key in the index spares a deep page its row reads (444 to 1.3 ms on dev).
 DROP INDEX prices.ix_search_product_type_rank;
 CREATE INDEX ix_search_product_type_rank ON prices.search_product (type_id, type_rank, key) WHERE type_sure;
 

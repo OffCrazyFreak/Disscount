@@ -63,7 +63,7 @@ class CategoryController {
     @Operation(summary = "The aisle and type whose category page lists a product")
     @GetMapping("/products/{key}/category")
     public ResponseEntity<ProductTaxonomyDto> productCategory(@PathVariable String key) {
-        ProductTaxonomyDto category = slots.products.run(() -> categories.productCategory(key))
+        ProductTaxonomyDto category = categories.productCategory(key)
                 .orElseThrow(() -> new NotFoundException("error.category.productNotPlaced"));
 
         return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(category);
