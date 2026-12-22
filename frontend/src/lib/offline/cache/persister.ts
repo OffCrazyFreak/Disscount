@@ -150,10 +150,23 @@ function isOfflineStoreData(queryKey: readonly unknown[]): boolean {
   );
 }
 
-// A refresh that failed on a weak signal keeps the last good store data instead of dropping it from the snapshot.
+// Saved searches and the rebuild they compare against, refetched after each import, which a weak signal can fail.
+function isSearchData(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === "cijene" &&
+    (queryKey[1] === "search-version" ||
+      (queryKey[1] === "products" && queryKey[2] === "search-pages"))
+  );
+}
+
+function hasLastGoodCopy(queryKey: readonly unknown[]): boolean {
+  return isOfflineStoreData(queryKey) || isSearchData(queryKey);
+}
+
+// A refresh that failed on a weak signal keeps the last good copy instead of dropping it from the snapshot.
 function keepsLastGoodCopy(query: Query): boolean {
   return (
-    isOfflineStoreData(query.queryKey) &&
+    hasLastGoodCopy(query.queryKey) &&
     query.state.status === "error" &&
     query.state.data !== undefined
   );
@@ -161,7 +174,7 @@ function keepsLastGoodCopy(query: Query): boolean {
 
 /** Restored as the success it last was, so no screen opens on the failed refresh's error. */
 function asLastGoodCopy(query: DehydratedState["queries"][number]) {
-  if (!isOfflineStoreData(query.queryKey) || query.state.status !== "error") {
+  if (!hasLastGoodCopy(query.queryKey) || query.state.status !== "error") {
     return query;
   }
 

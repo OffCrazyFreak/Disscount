@@ -141,7 +141,11 @@ export default function useInfiniteProducts(
   ].join("\0");
   const visibleItems = useRevealedItems(filteredItems, batchKey);
 
-  const loadNextPage = useCallback(() => void fetchNextPage(), [fetchNextPage]);
+  // Not cancelling a refetch after a new rebuild, which would leave old pages under one new page.
+  const loadNextPage = useCallback(
+    () => void fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
 
   useOnNearPageEnd(
     loadNextPage,

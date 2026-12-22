@@ -1,9 +1,11 @@
 import { waitFor } from "@testing-library/react";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
-import { describe, expect, it } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
+import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -44,6 +46,17 @@ function serveSearch(
     ),
   );
 }
+
+let rebuiltAt = "2026-12-22 11:17:19+00";
+
+beforeEach(() => {
+  rebuiltAt = "2026-12-22 11:17:19+00";
+  server.use(
+    http.get("*/api/cijene/search-version", () =>
+      HttpResponse.json({ rebuiltAt }),
+    ),
+  );
+});
 
 const inDakovo = {
   allowedChains: ["konzum"],
@@ -289,5 +302,95 @@ describe("useInfiniteProducts place prices per search page", () => {
     expect(asked.filter((eans) => eans.includes("3850000000000"))).toHaveLength(
       1,
     );
+  });
+});
+
+describe("useInfiniteProducts after the search table is rebuilt", () => {
+  const before = "2026-12-22 11:17:19+00";
+  const after = "2026-12-23 08:48:05+00";
+
+  function serveCountedSugar() {
+    const searchedFor: (string | null)[] = [];
+
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        searchedFor.push(new URL(request.url).searchParams.get("v"));
+
+        return HttpResponse.json({ products: [sugar] });
+      }),
+    );
+
+    return searchedFor;
+  }
+
+  function clientKnowing(version: string) {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(CIJENE_QUERY_KEYS.searchVersion, version);
+
+    return queryClient;
+  }
+
+  it("fetches a shown search again once the backend reports a new rebuild", async () => {
+    const searchedFor = serveCountedSugar();
+    const queryClient = clientKnowing(before);
+    const { result } = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", {}),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(result.current.total).toBe(1));
+
+    rebuiltAt = after;
+    await queryClient.refetchQueries({
+      queryKey: CIJENE_QUERY_KEYS.searchVersion,
+    });
+
+    await waitFor(() => expect(searchedFor).toEqual([before, after]));
+  });
+
+  it("fetches a saved search again when it opens under a newer rebuild", async () => {
+    const searchedFor = serveCountedSugar();
+    const queryClient = clientKnowing(before);
+    const first = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", {}),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(first.result.current.total).toBe(1));
+    first.unmount();
+
+    rebuiltAt = after;
+    queryClient.setQueryData(CIJENE_QUERY_KEYS.searchVersion, after);
+
+    const again = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", {}),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(searchedFor).toEqual([before, after]));
+    expect(again.result.current.total).toBe(1);
+  });
+
+  it("fetches a restored search again when the device had lost the rebuild it compares with", async () => {
+    const searchedFor = serveCountedSugar();
+    const queryClient = clientKnowing(before);
+    const first = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", {}),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(first.result.current.total).toBe(1));
+    first.unmount();
+
+    rebuiltAt = after;
+    queryClient.removeQueries({ queryKey: CIJENE_QUERY_KEYS.searchVersion });
+
+    renderHookWithProviders(() => useInfiniteProducts("šećer", {}), {
+      queryClient,
+    });
+
+    await waitFor(() => expect(searchedFor).toEqual([before, after]));
   });
 });

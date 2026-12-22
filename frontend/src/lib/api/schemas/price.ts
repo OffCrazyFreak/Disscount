@@ -142,4 +142,8 @@ export const searchResultSchema = z.object({
   meta: priceMetaSchema,
 });
 
+export const searchVersionSchema = z.object({
+  rebuiltAt: z.string(),
+});
+
 export type SearchHit = z.infer<typeof searchHitSchema>;

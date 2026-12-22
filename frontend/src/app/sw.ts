@@ -86,13 +86,14 @@ const runtimeCaching: RuntimeCaching[] = [
         await caches.open(STORED_PAGES_CACHE)
       ).match(options.url.pathname)) ?? fromNetworkOrStoredPage.handle(options),
   },
-  // Public price data from cache first; not history, whose fixed all-time URL would end on an old day.
+  // Public price data from cache first; not history, whose all-time URL ends on an old day, nor the search version.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
       request.method === "GET" &&
       url.pathname.startsWith("/api/cijene/") &&
-      url.pathname !== "/api/cijene/price-history",
+      url.pathname !== "/api/cijene/price-history" &&
+      url.pathname !== "/api/cijene/search-version",
     handler: new StaleWhileRevalidate({
       cacheName: "cijene-api",
       plugins: [

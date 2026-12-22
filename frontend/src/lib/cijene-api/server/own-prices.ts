@@ -10,6 +10,7 @@ import {
   priceHistorySchema,
   priceProductSchema,
   searchResultSchema,
+  searchVersionSchema,
 } from "@/lib/api/schemas";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
@@ -195,4 +196,15 @@ export async function fetchOwnSearch(
 
     return { data: { products: result.items.map(toHostedProduct) } };
   }, hosted);
+}
+
+/** When the backend last rebuilt its search table; no fallback, since the hosted search has no such version. */
+export async function fetchOwnSearchVersion() {
+  const version = parseOrLog(
+    searchVersionSchema,
+    await fromBackend("/v1/search/version", BACKEND_TIMEOUT_MS),
+    "search version",
+  );
+
+  return { data: version };
 }
