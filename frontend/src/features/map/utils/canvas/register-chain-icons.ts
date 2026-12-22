@@ -22,6 +22,13 @@ export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
     }
   }
 
+  // Leaving the page removes the map while icons draw, and a removed map throws on any image lookup.
+  let removed = false;
+  function markRemoved() {
+    removed = true;
+  }
+  map.once("remove", markRemoved);
+
   await Promise.all(
     chains.map(async (chain) => {
       const id = chainIconId(chain);
@@ -29,10 +36,12 @@ export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
 
       const icon = await renderChainIcon(chain);
 
-      if (!map.hasImage(id))
+      if (!removed && !map.hasImage(id))
         map.addImage(id, icon, { pixelRatio: ICON_PIXEL_RATIO });
     }),
   );
+
+  map.off("remove", markRemoved);
 }
 
 // Upstream adds chains before we do, and MapLibre draws nothing for a pin with no image.
