@@ -60,6 +60,7 @@ function watching(minPrice: string) {
         name: "Mlijeko",
         quantity: null,
         unit: null,
+        aisle_id: null,
         chains: [
           {
             chain: "lidl",

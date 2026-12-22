@@ -53,6 +53,7 @@ function shareTextFor(items: ShoppingListItemDto[], cachedEans: string[]) {
     ownerId: null,
     linkAccess: "NONE",
     myAccess: "OWNER",
+    aisleOrder: null,
     createdAt: "2026-11-01T09:00:00",
     updatedAt: "2026-11-01T10:00:00",
     items,

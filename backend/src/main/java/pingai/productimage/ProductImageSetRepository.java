@@ -17,7 +17,7 @@ public interface ProductImageSetRepository extends JpaRepository<ProductImageSet
     @Query("select max(s.lastSeenOn) from ProductImageSet s")
     LocalDate findNewestArchiveDate();
 
-    @Query("select s.ean from ProductImageSet s where s.lastSeenOn >= :since order by s.ean")
+    @Query("select s.ean from ProductImageSet s where s.lastSeenOn >= :since and s.hasPrice = true order by s.ean")
     List<String> findListedEans(@Param("since") LocalDate since);
 
     @Query("""

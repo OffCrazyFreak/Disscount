@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
-import { useGetProductByName } from "@/lib/cijene-api";
+import { useCallback, useMemo } from "react";
+import { useSearchProductPages } from "@/lib/cijene-api";
+import type { ProductSort } from "@/lib/cijene-api/schemas";
+import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
   productMatchesFilters,
 } from "@/features/products/utils/product-filters";
-import sortProductsByRelevance from "@/features/products/utils/product-relevance";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
@@ -21,12 +22,13 @@ interface IUseInfiniteProductsOptions {
   selectedBrands?: string[];
   selectedLocations?: string[];
   selectedSourceCities?: string[];
+  sort?: ProductSort;
 }
 
 interface IUseInfiniteProductsResult {
   visibleItems: IProductListItem[];
   total: number;
-  /** The search filled the API's result cap, so further matches may exist */
+  /** More matches wait on the next page, which loads as the list end comes near */
   isTruncated: boolean;
   isLoading: boolean;
   /** The previous search's results are shown while the new one loads */
@@ -58,17 +60,38 @@ export default function useInfiniteProducts(
     selectedBrands = EMPTY_SELECTION,
     selectedLocations = EMPTY_SELECTION,
     selectedSourceCities = EMPTY_SELECTION,
+    sort = "best",
   } = options ?? {};
 
-  // One unfiltered request, filtered client-side, so facet counts match results.
-  const { data, isLoading, isPlaceholderData, error } = useGetProductByName({
-    q,
-    limit: PRODUCT_SEARCH_LIMIT, // Raising this needs paging upstream: >100 is a 422.
-  });
+  // Unfiltered pages, filtered client-side, so facet counts match results; the backend caps a page at 100.
+  const {
+    data,
+    isLoading,
+    isPlaceholderData,
+    isFetching,
+    error,
+    hasNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
 
-  const allProducts = useMemo(() => data?.products || [], [data?.products]);
+  const allProducts = useMemo(
+    () => data?.pages.flatMap((page) => page.products) ?? [],
+    [data?.pages],
+  );
 
-  const isTruncated = allProducts.length >= PRODUCT_SEARCH_LIMIT;
+  // Prices go per search page, so filtering out some products never moves the rest between requests.
+  const pageOf = useMemo(
+    () =>
+      new Map(
+        (data?.pages ?? []).flatMap((page, index) =>
+          page.products.map((product) => [product.ean, index] as const),
+        ),
+      ),
+    [data?.pages],
+  );
+
+  const isTruncated = hasNextPage;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -83,19 +106,15 @@ export default function useInfiniteProducts(
     );
   }, [allProducts, allowedChains]);
 
-  // The API returns hits in its own order, so the best match can land anywhere.
-  const rankedProducts = useMemo(
-    () => sortProductsByRelevance(chainProducts, q),
-    [chainProducts, q],
-  );
-
   const {
     items: pricedItems,
     isLoading: pricesLoading,
+    isPricingPage,
     error: pricesError,
     hasPartialError,
   } = useFilteredProductPrices({
-    products: rankedProducts,
+    products: chainProducts,
+    pageOf,
     allowedChains,
     selectedLocations,
     selectedSourceCities,
@@ -113,6 +132,7 @@ export default function useInfiniteProducts(
 
   const batchKey = [
     q,
+    sort,
     allowedChains?.join(",") ?? "*",
     selectedCategories.join(","),
     selectedBrands.join(","),
@@ -120,6 +140,25 @@ export default function useInfiniteProducts(
     selectedSourceCities.join(","),
   ].join("\0");
   const visibleItems = useRevealedItems(filteredItems, batchKey);
+
+  // Not cancelling a refetch after a new rebuild, which would leave old pages under one new page.
+  const loadNextPage = useCallback(
+    () => void fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
+
+  useOnNearPageEnd(
+    loadNextPage,
+    hasNextPage &&
+      // Any fetch, so the check runs again once a refetch after a new rebuild settles.
+      !isFetching &&
+      !isPlaceholderData &&
+      // A page still being priced for a place shows none of its rows yet, which would look like the list's end.
+      !isPricingPage &&
+      visibleItems.length >= filteredItems.length,
+    // Filters can leave a page too short to scroll; after a failed page only the reader's scroll asks again.
+    !isFetchNextPageError,
+  );
 
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
     selectedChains,
@@ -138,7 +177,8 @@ export default function useInfiniteProducts(
       pricesLoading ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
     isRefreshing: isPlaceholderData,
-    error: error || pricesError,
+    // A failed later page keeps the pages already shown.
+    error: (data ? null : error) || pricesError,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
   };

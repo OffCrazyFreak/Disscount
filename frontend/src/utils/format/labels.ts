@@ -1,8 +1,13 @@
 import { locationNamesMap, storeNamesMap } from "@/constants/name-mappings";
 
+// Codes and towns come from price data, so "constructor" must not find a property every object inherits.
+function nameIn(names: Record<string, string>, key: string): string {
+  return Object.hasOwn(names, key) ? names[key] : key;
+}
+
 /** Falls back to the raw code so a chain the mapping does not know still renders as something. */
 export function getChainLabel(chainCode: string): string {
-  return storeNamesMap[chainCode] || chainCode;
+  return nameIn(storeNamesMap, chainCode);
 }
 
 /** Store cities are nullable, so callers pick the fallback that suits the spot. */
@@ -12,7 +17,7 @@ export function getLocationLabel(
 ): string {
   if (!city) return fallback;
 
-  return locationNamesMap[city] || city;
+  return nameIn(locationNamesMap, city);
 }
 
 interface IStoreAddress {

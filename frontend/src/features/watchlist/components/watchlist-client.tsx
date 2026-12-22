@@ -101,6 +101,7 @@ export default function WatchlistClient() {
                 <WatchlistList
                   items={filteredItems}
                   isLoading={listLoading}
+                  productsLoading={productsLoading}
                   query={query}
                   hasPinnedStores={hasPinnedStores}
                 />

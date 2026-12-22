@@ -1,11 +1,10 @@
 import { Link } from "@/i18n/navigation";
-import type { CategoryProduct } from "@/lib/api/types";
 import { getCatalogNameLabel } from "@/utils/format/labels";
 import { productPath } from "@/utils/links/product-links";
 
 interface ISimilarProductsProps {
   heading: string;
-  products: (CategoryProduct & { name: string })[];
+  products: { ean: string; name: string; brand: string | null }[];
 }
 
 export default function SimilarProducts({

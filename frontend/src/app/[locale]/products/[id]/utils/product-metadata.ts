@@ -20,6 +20,8 @@ interface IProductMetadataInput {
   title: string;
   description: string;
   photoUrl: string | null;
+  /** Whether any store sells it now. */
+  isOffered: boolean;
   /** The layout's resolved metadata, whose file-based brand image a page-level openGraph would drop */
   parent: Pick<ResolvedMetadata, "openGraph" | "twitter">;
 }
@@ -30,6 +32,7 @@ export function productMetadata({
   title,
   description,
   photoUrl,
+  isOffered,
   parent,
 }: IProductMetadataInput): Metadata {
   const url = productPageUrl(ean, locale);
@@ -68,13 +71,13 @@ export function productMetadata({
       description,
       images: photo ?? parent.twitter?.images,
     },
-    ...translatedProductRobots(locale),
+    ...productRobots(locale, isOffered),
   };
 }
 
-/** Translations around Croatian product data read as thin duplicates, so only Croatian is indexed. */
-function translatedProductRobots(locale: AppLocale): Metadata {
-  if (locale === DEFAULT_LOCALE) return {};
+/** Translations read as thin duplicates and an unsold product has no prices to compare, so neither is indexed. */
+function productRobots(locale: AppLocale, isOffered: boolean): Metadata {
+  if (locale === DEFAULT_LOCALE && isOffered) return {};
 
   return {
     robots: {

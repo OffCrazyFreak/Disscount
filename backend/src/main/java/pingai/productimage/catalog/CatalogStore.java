@@ -1,14 +1,15 @@
 package pingai.productimage.catalog;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
+import pingai.price.PricedProducts;
 import pingai.shared.CanonicalBarcode;
 import pingai.shared.ProductUseSource;
 import pingai.shared.Timestamps;
@@ -16,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Component;
 
-/** Writes one archive into the catalogue tables; the caller runs it in one transaction. */
+/** Writes one archive or price import into the catalogue tables; the caller runs it in one transaction. */
 @Component
 class CatalogStore {
 
@@ -25,10 +26,12 @@ class CatalogStore {
     static final String CHAIN_HISTORY = "chain-history";
 
     private final JdbcTemplate jdbc;
+    private final PricedProducts prices;
     private final List<ProductUseSource> useSources;
 
-    CatalogStore(JdbcTemplate jdbc, List<ProductUseSource> useSources) {
+    CatalogStore(JdbcTemplate jdbc, PricedProducts prices, List<ProductUseSource> useSources) {
         this.jdbc = jdbc;
+        this.prices = prices;
         this.useSources = useSources;
     }
 
@@ -49,14 +52,34 @@ class CatalogStore {
                 difference(listedBefore, listedAfter));
     }
 
-    private record StoredProduct(String name, String brand, LocalDate lastSeenOn, String department, String category,
-                                 String taxonomyVersion) {}
+    /** Lists the products a store offers now and drops the rest, whose pages are kept out of search engines. */
+    PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt) {
+        LocalDate since = CatalogListing.listedSince(newestArchive());
+        Set<String> priced = prices.keys();
+        List<Object[]> changes = new ArrayList<>();
+        List<String> newlyListed = new ArrayList<>();
+        List<String> droppedOut = new ArrayList<>();
 
-    private record Place(String department, String category) {}
+        jdbc.query("select ean, has_price, last_seen_on from app.product_image_set order by ean", (RowCallbackHandler) row -> {
+            String ean = row.getString(1);
+            boolean hasPrice = priced.contains(ean);
+            if (hasPrice == row.getBoolean(2)) return;
+
+            changes.add(new Object[] {hasPrice, ean});
+            LocalDate lastSeenOn = row.getObject(3, LocalDate.class);
+            if (lastSeenOn != null && !lastSeenOn.isBefore(since)) (hasPrice ? newlyListed : droppedOut).add(ean);
+        });
+        batch("update app.product_image_set set has_price = ? where ean = ?", changes);
+
+        return new PriceRefreshResult(pricesImportedAt, newlyListed, droppedOut);
+    }
+
+    private record StoredProduct(String name, String brand, LocalDate lastSeenOn) {}
 
     private void storeProducts(Map<String, CatalogArchiveReader.Entry> catalog, LocalDate archiveDate) {
-        CatalogTaxonomy taxonomy = CatalogTaxonomy.standard();
         Map<String, StoredProduct> stored = storedProducts();
+        // Once prices exist, the refresh after this import lists a new product, so engines never hear of a page without a price.
+        boolean listAtOnce = prices.lastImportedAt().isEmpty();
 
         List<Object[]> updates = new ArrayList<>();
         List<Object[]> inserts = new ArrayList<>();
@@ -65,40 +88,34 @@ class CatalogStore {
             LocalDate seenOn = e.storeListings() > 0 ? archiveDate : null;
             StoredProduct before = stored.get(ean);
             if (before == null) {
-                inserts.add(new Object[] {ean, e.name(), e.brand(), seenOn, e.department(), e.category(), taxonomy.version()});
+                inserts.add(new Object[] {ean, e.name(), e.brand(), seenOn, listAtOnce});
                 return;
             }
 
-            // New rules replace the stored place outright.
-            Place place = taxonomy.version().equals(before.taxonomyVersion()) ? merged(taxonomy, before, e)
-                    : new Place(e.department(), e.category());
-            StoredProduct after = new StoredProduct(e.name(), e.brand(), later(before.lastSeenOn(), seenOn),
-                    place.department(), place.category(), taxonomy.version());
+            StoredProduct after = new StoredProduct(e.name(), e.brand(), later(before.lastSeenOn(), seenOn));
 
             // Most rows come back unchanged on most days, and a skipped update writes no new row version.
             if (!after.equals(before)) {
-                updates.add(new Object[] {after.name(), after.brand(), after.lastSeenOn(), after.department(), after.category(),
-                        after.taxonomyVersion(), ean});
+                updates.add(new Object[] {after.name(), after.brand(), after.lastSeenOn(), ean});
             }
         });
 
         batch("""
-                update app.product_image_set set name = ?, brand = ?, last_seen_on = ?::date, department = ?, category = ?,
-                    taxonomy_version = ?
+                update app.product_image_set set name = ?, brand = ?, last_seen_on = ?::date
                 where ean = ?
                 """, updates);
         batch("""
                 insert into app.product_image_set (ean, name, brand, store_listings, chain_count, last_seen_on,
-                    department, category, taxonomy_version, pinned, needs_review)
-                values (?, ?, ?, 0, 0, ?::date, ?, ?, ?, false, false)
+                    has_price, pinned, needs_review)
+                values (?, ?, ?, 0, 0, ?::date, ?, false, false)
                 """, inserts);
     }
 
     private Map<String, StoredProduct> storedProducts() {
         Map<String, StoredProduct> stored = new HashMap<>();
-        jdbc.query("select ean, name, brand, last_seen_on, department, category, taxonomy_version from app.product_image_set",
+        jdbc.query("select ean, name, brand, last_seen_on from app.product_image_set",
                 (RowCallbackHandler) row -> stored.put(row.getString(1), new StoredProduct(row.getString(2), row.getString(3),
-                        row.getObject(4, LocalDate.class), row.getString(5), row.getString(6), row.getString(7))));
+                        row.getObject(4, LocalDate.class))));
         return stored;
     }
 
@@ -107,22 +124,6 @@ class CatalogStore {
         if (stored == null) return seenOn;
         if (seenOn == null) return stored;
         return seenOn.isAfter(stored) ? seenOn : stored;
-    }
-
-    /**
-     * Under the same rules a day with no signal keeps the stored place; a new department keeps the stored category only
-     * where the category allows that department, so the pair never contradicts itself.
-     */
-    private static Place merged(CatalogTaxonomy taxonomy, StoredProduct stored, CatalogArchiveReader.Entry today) {
-        if (today.department() == null && today.category() == null) return new Place(stored.department(), stored.category());
-        if (today.category() != null) return new Place(today.department(), today.category());
-
-        String category = Optional.ofNullable(stored.category())
-                .flatMap(taxonomy::category)
-                .filter(c -> c.allows(today.department()))
-                .map(CatalogTaxonomy.Category::slug)
-                .orElse(null);
-        return new Place(today.department(), category);
     }
 
     private void storeChainPrices(Map<String, CatalogArchiveReader.Entry> catalog, LocalDate archiveDate) {
@@ -207,7 +208,7 @@ class CatalogStore {
         LocalDate since = CatalogListing.listedSince(newestArchive());
         if (since == null) return Set.of();
 
-        return new HashSet<>(jdbc.queryForList("select ean from app.product_image_set where last_seen_on >= ?",
+        return new HashSet<>(jdbc.queryForList("select ean from app.product_image_set where " + CatalogListing.LISTED,
                 String.class, since));
     }
 

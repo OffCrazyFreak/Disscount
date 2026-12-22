@@ -1,21 +1,20 @@
 package pingai.price;
 
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 import pingai.support.ApiContract;
-import pingai.support.DatabaseRoles;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
@@ -26,7 +25,7 @@ class PriceApiTest extends FullStackTest {
 
     @BeforeEach
     void importTwoChains() throws SQLException {
-        worker("""
+        runAsWorker("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -55,19 +54,11 @@ class PriceApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        worker("""
+        runAsWorker("""
+                delete from catalogue.product_link;
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
-    }
-
-    private static void worker(String sql) throws SQLException {
-        PostgreSQLContainer postgres = MigratedPostgres.Database.postgres();
-
-        try (Connection connection = DatabaseRoles.connect(postgres, postgres.getDatabaseName(), DatabaseRoles.WORKER);
-             Statement statement = connection.createStatement()) {
-            statement.execute(sql);
-        }
     }
 
     @Test
@@ -89,6 +80,66 @@ class PriceApiTest extends FullStackTest {
         assertThat(spar.path("specialPrice").isNull()).isTrue();
         assertThat(spar.path("priceDate").asString()).isEqualTo("2026-12-06");
         assertThat(offers.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+    }
+
+    @Test
+    void nearbyOffersKeepOnlyPinnedStoresInsideTheRadius() throws Exception {
+        runAsWorker("""
+                update prices.store set lat = 45.8131, lon = 15.9772, pin_source = 'dgu' where id = 911;
+                update prices.store set lat = 43.5081, lon = 16.4402, pin_source = 'dgu' where id = 912;
+                update prices.store set lat = 45.7760, lon = 15.9570, pin_source = 'dgu' where id = 913;
+                """);
+        // From Ban Jelačić Square: Ilica 1 is a few hundred metres off, Avenija Dubrovnik about 4.4 km and Split 260 km.
+        String near = """
+                {"keys": ["%s"], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": %s}
+                """;
+
+        JsonNode zagreb = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
+        ApiContract.assertMatches("OffersDto", zagreb);
+
+        assertThat(zagreb.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1", "S1");
+        JsonNode ilica = zagreb.path("items").get(0).path("store");
+        assertThat(ilica.path("lat").asDouble()).isEqualTo(45.8131);
+        assertThat(ilica.path("distanceKm").asDouble()).isBetween(0.0, 0.1);
+        assertThat(zagreb.path("items").get(2).path("store").path("distanceKm").asDouble()).isBetween(4.0, 5.0);
+
+        // Avenija Dubrovnik lies inside the 4.3 km box but outside the circle, about 4.4 km away.
+        JsonNode closeIn = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "4.3"))).andExpect(status().isOk()));
+        assertThat(closeIn.path("items")).hasSize(2);
+
+        // A store without a pin is never near, however wide the radius.
+        runAsWorker("update prices.store set lat = null, lon = null, pin_source = null where id = 913;");
+        JsonNode wide = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "50"))).andExpect(status().isOk()));
+        assertThat(wide.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1");
+
+        // 4.996 km due north: inside the circle, at the very edge of the box, which must not cut it off.
+        runAsWorker("update prices.store set lat = 45.85793, lon = 15.9775 where id = 912;");
+        JsonNode edge = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
+        assertThat(edge.path("items")).extracting(item -> item.path("store").path("code").asString())
+                .containsExactly("K1", "K1", "K2");
+
+        // A request without a radius, with a position outside Croatia or with a null key never reaches the query.
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"keys": [null], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": 5}
+                        """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "null"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
+                .content(near.formatted(MILK, "5").replace("45.8130", "51.5"))).andExpect(status().isBadRequest());
+
+        // The plain offers call has no position, so it reports the pin but no distance.
+        JsonNode plain = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("chains", "konzum"))
+                .andExpect(status().isOk()));
+        assertThat(plain.path("items").get(0).path("store").path("lat").asDouble()).isEqualTo(45.8131);
+        assertThat(plain.path("items").get(0).path("store").path("distanceKm").isNull()).isTrue();
     }
 
     @Test
@@ -133,7 +184,7 @@ class PriceApiTest extends FullStackTest {
     @Test
     void aCodeMovedToAnotherBarcodeKeepsItsPricesUntilTheImportClearsThemButNoLongerNamesTheChain() throws Exception {
         // Konzum's code 100 moved to a new barcode; the day's import has not committed yet.
-        worker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
+        runAsWorker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         assertThat(product.path("chains")).hasSize(3);
@@ -145,17 +196,151 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
-    void beforeTheFirstImportBothAnswerUnavailableSoTheAppKeepsCijeneDev() throws Exception {
-        worker("delete from prices.archive_version");
+    void aLinkedKeyAnswersWithEveryPriceOfItsProductUnderItsOwnKey() throws Exception {
+        // Spar sold the milk under an older barcode, now linked to the main one.
+        String older = "3850000000002";
+        runAsWorker("""
+                insert into prices.product (id, key) overriding system value values (923, '3850000000002');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
+                overriding system value values (935, 902, '201', 923, '3850000000002', 'Mlijeko 1 l', '2026-01-01');
+                insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+                values (935, 913, 140, null, true, '2026-12-06');
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + older)).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+        assertThat(product.path("key").asString()).isEqualTo(older);
+        assertThat(product.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(product.path("chains")).hasSize(4);
+
+        JsonNode main = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(main.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(main.path("chains")).hasSize(4);
+
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", older).param("chains", "spar"))
+                .andExpect(status().isOk()));
+        assertThat(offers.path("items")).hasSize(2);
+        assertThat(offers.path("items").get(0).path("productKey").asString()).isEqualTo(older);
+        assertThat(offers.path("items").get(0).path("canonicalKey").asString()).isEqualTo(MILK);
+
+        // A newer row pointing the key at itself ends the link.
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000002', 'owner', '2026-12-13');
+                """);
+
+        JsonNode apart = body(mvc.perform(get("/v1/products/" + older)).andExpect(status().isOk()));
+        assertThat(apart.path("canonicalKey").asString()).isEqualTo(older);
+        assertThat(apart.path("chains")).hasSize(1);
+    }
+
+    @Test
+    void beforeTheFirstImportEveryReadAnswersUnavailableSoTheAppKeepsCijeneDev() throws Exception {
+        runAsWorker("delete from prices.archive_version");
 
         mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/stores")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void storesListEveryStoreWithItsPinAndPhone() throws Exception {
+        runAsWorker("""
+                update prices.store set lat = 45.81, lon = 15.97, pin_source = 'dgu', pin_precision = 'building',
+                    pin_address = 'Ilica 1', phone = '+38512345678'
+                where id = 911;
+                """);
+
+        JsonNode directory = body(mvc.perform(get("/v1/stores")).andExpect(status().isOk()));
+        ApiContract.assertMatches("StoreDirectoryDto", directory);
+
+        assertThat(directory.path("stores")).hasSize(3);
+        JsonNode pinned = directory.path("stores").get(0);
+        assertThat(pinned.path("chain").asString()).isEqualTo("konzum");
+        assertThat(pinned.path("code").asString()).isEqualTo("K1");
+        assertThat(pinned.path("lat").asDouble()).isEqualTo(45.81);
+        assertThat(pinned.path("locationSource").asString()).isEqualTo("dgu");
+        assertThat(pinned.path("phone").asString()).isEqualTo("+38512345678");
+        JsonNode unpinned = directory.path("stores").get(2);
+        assertThat(unpinned.path("lat").isNull()).isTrue();
+        assertThat(unpinned.path("locationSource").isNull()).isTrue();
+        assertThat(directory.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+        assertThat(directory.path("dguDate").isNull()).isTrue();
+
+        runAsWorker("insert into prices.store_source (source, data_date, read_at) values ('dgu', '2026-12-13', now())");
+
+        try {
+            JsonNode dated = body(mvc.perform(get("/v1/stores")).andExpect(status().isOk()));
+            assertThat(dated.path("dguDate").asString()).isEqualTo("2026-12-13");
+        } finally {
+            runAsWorker("delete from prices.store_source");
+        }
+    }
+
+    @Test
+    void storeHoursListEveryRowAndAreCompleteOnlyOnceAWeeklyCrawlFinished() throws Exception {
+        runAsWorker("""
+                insert into prices.store_hours (chain_code, store_code, weekly, sundays, source, check_url, verified_at) values
+                    ('konzum', 'K1', '[[{"opens":"07:00","closes":"21:00"}],[],null,[],[],[],[]]', 'dated', 'chain',
+                     'https://trgovine.konzum.hr/k1', '2026-12-10T08:00:00Z');
+                insert into prices.store_hours_overlay (chain_code, store_code, date, ranges, source, verified_at) values
+                    ('konzum', '', '2026-12-20', '[{"opens":"08:00","closes":"13:00"}]', 'chain', '2026-12-17T08:00:00Z');
+                insert into prices.store_hours_job (job, started_at, finished_at, last_error) values
+                    ('template', now(), null, null);
+                """);
+
+        try {
+            JsonNode hours = body(mvc.perform(get("/v1/store-hours")).andExpect(status().isOk()));
+            ApiContract.assertMatches("StoreHoursRowsDto", hours);
+
+            JsonNode store = hours.path("stores").get(0);
+            assertThat(store.path("chain").asString()).isEqualTo("konzum");
+            assertThat(store.path("weekly").get(0).get(0).path("opens").asString()).isEqualTo("07:00");
+            assertThat(store.path("weekly").get(2).isNull()).isTrue();
+            assertThat(store.path("verifiedAt").asString()).isEqualTo("2026-12-10T08:00:00Z");
+            assertThat(hours.path("overlays").get(0).path("date").asString()).isEqualTo("2026-12-20");
+            assertThat(hours.path("overlays").get(0).path("code").asString()).isEmpty();
+            assertThat(hours.path("complete").asBoolean()).isFalse();
+
+            runAsWorker("update prices.store_hours_job set finished_at = now()");
+
+            JsonNode finished = body(mvc.perform(get("/v1/store-hours")).andExpect(status().isOk()));
+            assertThat(finished.path("complete").asBoolean()).isTrue();
+        } finally {
+            runAsWorker("delete from prices.store_hours; delete from prices.store_hours_overlay; delete from prices.store_hours_job;");
+        }
+    }
+
+    @Test
+    void aNamedProductNoStoreOffersNowAnswersWithoutChains() throws Exception {
+        JsonNode product = body(mvc.perform(get("/v1/products/spar:999")).andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceProductDto", product);
+
+        assertThat(product.path("key").asString()).isEqualTo("spar:999");
+        assertThat(product.path("name").asString()).isEqualTo("Vrećica");
+        assertThat(product.path("brand").isNull()).isTrue();
+        assertThat(product.path("chains")).isEmpty();
+
+        // A longer name on a code that moved to another barcode does not win over the current code's.
+        runAsWorker("""
+                insert into prices.chain_product (id, chain_id, code, product_id, name, first_seen, replaced_on)
+                overriding system value values (935, 901, '998', 922, 'Stara vrećica za kupnju', '2026-01-01', '2026-12-01')
+                """);
+        assertThat(body(mvc.perform(get("/v1/products/spar:999"))).path("name").asString()).isEqualTo("Vrećica");
+
+        runAsWorker("update prices.chain_product set name = null where id = 934");
+        assertThat(body(mvc.perform(get("/v1/products/spar:999"))).path("name").asString()).isEqualTo("Stara vrećica za kupnju");
+
+        runAsWorker("update prices.chain_product set name = null where id = 935");
+        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
     }
 
     @Test
     void aProductWithoutPricesInTheAskedChainsIsNotFound() throws Exception {
         mvc.perform(get("/v1/products/" + MILK).param("chains", "lidl")).andExpect(status().isNotFound());
-        mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+        mvc.perform(get("/v1/products/spar:999").param("chains", "spar")).andExpect(status().isNotFound());
         mvc.perform(get("/v1/products/3850000000999")).andExpect(status().isNotFound());
     }
 }

@@ -31,11 +31,13 @@ const lookUpCachedPrices = unstable_cache(
   { revalidate: SERVER_LOOKUP_REVALIDATE_SECONDS },
 );
 
-/** Null on any failure, so the page still renders and the browser fetches the prices itself. */
+/** Null on any failure or an empty list, which may be an hour old, so the browser fetches the prices itself. */
 export const getServerProductPrices = cache(
   async (ean: string): Promise<FetchedLookup<StorePricesResponse> | null> => {
     try {
-      return await lookUpCachedPrices(ean);
+      const prices = await lookUpCachedPrices(ean);
+
+      return prices.data.store_prices.length > 0 ? prices : null;
     } catch {
       return null;
     }

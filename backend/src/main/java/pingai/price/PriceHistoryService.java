@@ -31,11 +31,11 @@ class PriceHistoryService {
 
     private static final String POINTS = """
             with codes as (
-                select p.key, c.code as chain, cp.id
-                from prices.product p
+                select m.key, c.code as chain, cp.id
+                from unnest(?::text[], ?::text[]) as m(key, member)
+                join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
                 join prices.chain c on c.id = cp.chain_id
-                where p.key = any(?)
             )
             select codes.key, codes.chain, codes.id, h.data_date, h.avg_cents,
                    coalesce(h.min_cents, h.avg_cents) as min_cents, coalesce(h.max_cents, h.avg_cents) as max_cents, h.stores
@@ -82,16 +82,19 @@ class PriceHistoryService {
         // Inside the days any chain published, which also keeps an absurd year out of Postgres's date range.
         LocalDate start = from.isAfter(to) ? to : from.isBefore(first) ? first : from;
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
+        Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);
+        ProductLinks.Pairs pairs = ProductLinks.pairs(linked);
         Map<String, Map<String, List<ChainHistory.Row>>> rows = new LinkedHashMap<>();
 
         jdbc.query(POINTS, (ResultSet rs) -> {
             rows.computeIfAbsent(rs.getString("key"), key -> new LinkedHashMap<>())
                     .computeIfAbsent(rs.getString("chain"), chain -> new ArrayList<>())
                     .add(row(rs));
-        }, canonical, start, start, to);
+        }, pairs.asked(), pairs.members(), start, start, to);
 
         List<ProductHistoryDto> items = rows.entrySet().stream()
-                .map(product -> new ProductHistoryDto(product.getKey(), product.getValue().entrySet().stream()
+                .map(product -> new ProductHistoryDto(product.getKey(), linked.get(product.getKey()).canonicalKey(),
+                        product.getValue().entrySet().stream()
                         .map(chain -> new ChainHistoryDto(chain.getKey(), ChainHistory.points(chain.getValue(), start)))
                         .toList()))
                 .toList();

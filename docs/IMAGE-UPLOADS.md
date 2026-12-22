@@ -85,8 +85,4 @@ Decided by the owner on 2026-11-04 in [#474](https://github.com/OffCrazyFreak/Di
 - **Deleting files:** `app.avatar_cleanup` is an outbox written in the same transaction as the profile change. A replaced or removed avatar queues its key, an erasure queues the user's folder, and `AvatarJobs` retries every 15 minutes. A key a live profile points at is never deleted.
 - **Backups:** the sidecar's `photos` job copies the whole public volume, so avatars are in it and leave it within about 31 days of erasure, like other photos ([BACKUPS.md](BACKUPS.md)).
 - **Data move:** `DataUriAvatarMove` runs 5 minutes after start and then hourly, re-encodes every `image` that starts with `data:` (under the card photo caps, so nobody loses an avatar), turns an old PNG avatar into a JPEG first (production held one PNG on 2026-11-12), writes the file, sets `avatar_key` and clears `image`. Each run tries every row once in id order, so rows that keep failing do not hold back the rest. It is idempotent, does nothing while the store is off, and clears an avatar it cannot decode, with a log line. A busy decoder (the 503 above) is not a bad avatar: that row keeps its data URI for the next run, and an old PNG is flattened under its own permit. Old database backups keep the base64 until they rotate out.
-- **Sign-in pictures:** the Google picture URL is still copied into `image` at first login and shown until the first upload; removing an upload shows initials. Copying it to our disk is an open owner decision on #474.
-
-## 8. Future work
-
-- Decide whether the sign-in provider's picture is copied to our disk at first login (#474).
+- **Sign-in pictures:** the Google picture URL is still copied into `image` at first login and shown until the first upload; removing an upload shows initials. It is not copied to our disk (owner, 2026-11-12, #474: "Leave it").

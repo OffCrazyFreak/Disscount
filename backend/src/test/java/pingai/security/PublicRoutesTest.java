@@ -26,6 +26,6 @@ class PublicRoutesTest {
     void theMethodMustMatchToo() {
         assertThat(PublicRoutes.isPublic(HttpMethod.POST, "/api/products/{ean}/images")).isFalse();
         assertThat(PublicRoutes.isPublic(HttpMethod.GET, "/api/contact")).isFalse();
-        assertThat(PublicRoutes.isPublic(HttpMethod.PATCH, "/api/shopping-lists/{id}")).isFalse();
+        assertThat(PublicRoutes.isPublic(HttpMethod.POST, "/api/shopping-lists/{id}")).isFalse();
     }
 }

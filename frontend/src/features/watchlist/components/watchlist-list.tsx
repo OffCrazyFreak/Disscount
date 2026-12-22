@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import NoResults from "@/components/custom/common/feedback/no-results";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import WatchlistAisleGroups from "@/features/watchlist/components/watchlist-aisle-groups";
 import WatchlistItem from "@/features/watchlist/components/watchlist-item";
 import { sortWatchlistItemsByDiscount } from "@/features/watchlist/utils/watchlist-utils";
 import { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
@@ -12,6 +13,8 @@ import { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
 interface IWatchlistListProps {
   items: IWatchlistSearchItem[];
   isLoading: boolean;
+  /** Until every product loads its aisle is unknown, so the list stays ungrouped. */
+  productsLoading: boolean;
   query: string;
   hasPinnedStores: boolean;
 }
@@ -19,6 +22,7 @@ interface IWatchlistListProps {
 export default function WatchlistList({
   items,
   isLoading,
+  productsLoading,
   query,
   hasPinnedStores,
 }: IWatchlistListProps) {
@@ -33,11 +37,17 @@ export default function WatchlistList({
   }
 
   if (items.length > 0) {
+    const sorted = sortWatchlistItemsByDiscount(items, hasPinnedStores);
+
     return (
       <div className="space-y-3">
-        {sortWatchlistItemsByDiscount(items, hasPinnedStores).map((item) => (
-          <WatchlistItem key={item.productApiId} item={item} />
-        ))}
+        {productsLoading ? (
+          sorted.map((item) => (
+            <WatchlistItem key={item.productApiId} item={item} />
+          ))
+        ) : (
+          <WatchlistAisleGroups items={sorted} />
+        )}
       </div>
     );
   }

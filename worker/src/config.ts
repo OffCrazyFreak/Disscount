@@ -12,6 +12,10 @@ export type StorageConfig = z.infer<typeof storageSchema>;
 export interface IConfig {
   // Null turns the worker off, so dev and the image smoke test run without a bucket.
   storage: StorageConfig | null;
+  // A free Gemini project's key for checking new products' types; null leaves them with our model's guess.
+  geminiKey: string | null;
+  // Optional: without it, store pins skip Geoapify and fall back to Nominatim.
+  geoapifyApiKey: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
@@ -26,5 +30,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
 
   return {
     storage: anySet ? storageSchema.parse(raw) : null,
+    geminiKey: env.GEMINI_API_KEY?.trim() || null,
+    geoapifyApiKey: env.GEOAPIFY_API_KEY || null,
   };
 }

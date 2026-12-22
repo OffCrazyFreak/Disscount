@@ -70,6 +70,7 @@ class OwnershipGuardsTest extends FullStackTest {
                 "ShoppingListService.deleteShoppingList",
                 "ShoppingListService.findVisible",
                 "ShoppingListService.getShoppingListById",
+                "ShoppingListService.patchShoppingList",
                 "ShoppingListService.saveShoppingList",
                 "WatchlistItemService.removeFromWatchlist",
                 "WatchlistItemService.saveWatchlistItem");

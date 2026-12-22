@@ -50,7 +50,7 @@ class ProductImageQueryService {
             throw new BadRequestException("error.productImage.tooManyEans", String.valueOf(MAX_THUMBNAIL_EANS));
         }
         // One bad code in a search page should cost that product its thumbnail, not the whole page.
-        unique.removeIf(ean -> !Barcodes.isEanShape(ean));
+        unique.removeIf(ean -> !Barcodes.isProductKey(ean));
         if (unique.isEmpty() || !store.enabled()) return new ProductThumbnailsDto(Map.of());
 
         // Answered under the spelling each caller asked for, as the caller looks its rows up by it.
@@ -75,7 +75,7 @@ class ProductImageQueryService {
 
     /** The one spelling photos are stored under, so a code padded with zeros finds the same photos. */
     static String canonicalEan(String ean) {
-        if (!Barcodes.isEanShape(ean)) {
+        if (!Barcodes.isProductKey(ean)) {
             throw new BadRequestException("error.productImage.invalidEan");
         }
         return CanonicalBarcode.of(ean);

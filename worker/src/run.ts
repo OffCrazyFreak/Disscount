@@ -1,17 +1,32 @@
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { syncLinks } from "./catalogue/links.js";
+import { sizeChainProducts } from "./catalogue/names/size-products.js";
+import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
   importedVersions,
   latestImportedVersion,
   pendingVersions,
 } from "./ledger.js";
+import { checkNightlyLabels } from "./labelling/check-labels.js";
+import type { decide } from "./labelling/decision1.js";
+import { labelNewProducts } from "./labelling/label-new.js";
+import { loadTypeModel, type ITypeModel } from "./labelling/model.js";
 import { log } from "./log.js";
 import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
-export type IRunDependencies = IImportDependencies;
+export type IRunDependencies = IImportDependencies & {
+  // Absent in tests that only import prices; a null key leaves new products with our model's guess.
+  labelling?: { geminiKey: string | null; decide?: typeof decide };
+  /** Store pins, after the import; left out where a test has no network. */
+  syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
+  /** Opening hours, after the pins, whose positions the OpenStreetMap step matches against. */
+  syncHours?: (pool: IImportDependencies["pool"]) => Promise<void>;
+};
 
 export type RunOutcome = "idle" | "imported" | "busy";
 
@@ -133,7 +148,83 @@ async function importAll(
   return { imported, failures };
 }
 
-async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
+// Older than the newest imported archive version, or never built: read from the database, so a version that committed
+// in a run that then failed, a restore and a new environment all get a rebuild.
+async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
+  const result = await pool.query<{ stale: boolean }>(
+    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state) <
+                     (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
+  );
+
+  return result.rows[0]!.stale;
+}
+
+async function refreshStaleSearch(pool: IRunDependencies["pool"]) {
+  if (await searchIsStale(pool)) {
+    await refreshSearch(pool);
+  }
+}
+
+// Loaded at most once a run, and only when there is something to label or check.
+function sharedModel() {
+  let model: ITypeModel | undefined;
+
+  return () => (model ??= loadTypeModel());
+}
+
+// New products and unit prices only arrive with an import, and a failed sizing must never fail it.
+async function sizeNew(deps: IRunDependencies) {
+  try {
+    const sized = await sizeChainProducts(deps.pool);
+
+    if (sized > 0) log.info("chain products sized", { sized });
+  } catch (error) {
+    log.warn("chain products not sized", { error: String(error) });
+  }
+}
+
+// New products only arrive with an import, and a failed labelling must never fail it.
+async function labelNew(
+  deps: IRunDependencies,
+  today: string,
+  model: () => ITypeModel,
+) {
+  if (!deps.labelling) return;
+
+  try {
+    const labelled = await labelNewProducts(deps.pool, today, model);
+
+    if (labelled > 0) log.info("new products labelled", { labelled });
+  } catch (error) {
+    log.warn("new products not labelled", { error: String(error) });
+  }
+}
+
+// Every run, idle ones too, so a big day's guesses get checked over the following runs.
+async function checkLabels(deps: IRunDependencies, model: () => ITypeModel) {
+  const key = deps.labelling?.geminiKey;
+
+  if (!key) return;
+
+  try {
+    const checked = await checkNightlyLabels(deps.pool, {
+      geminiKey: key,
+      loadModel: model,
+      decide: deps.labelling?.decide,
+    });
+
+    if (checked.pair + checked.unconfirmed + checked.left > 0) {
+      log.info("new products' types checked", { ...checked });
+    }
+  } catch (error) {
+    log.warn("new products' types not checked", { error: String(error) });
+  }
+}
+
+async function importPending(
+  deps: IRunDependencies,
+  model: () => ITypeModel,
+): Promise<RunOutcome> {
   const startedAt = deps.now();
   const today = toZagrebDate(startedAt);
 
@@ -143,10 +234,20 @@ async function importPending(deps: IRunDependencies): Promise<RunOutcome> {
 
   if (pending.length === 0) {
     log.info("no new archive version", { today });
+
+    await refreshStaleSearch(deps.pool);
+
     return "idle";
   }
 
   const { imported, failures } = await importAll(pending, history, deps);
+
+  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
+  if (imported.length > 0) {
+    await sizeNew(deps);
+    await labelNew(deps, today, model);
+  }
+  await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
     "INSERT INTO prices.import_run (started_at, finished_at, versions, failures) VALUES ($1, $2, $3, $4)",
@@ -178,8 +279,52 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   }
 
   try {
-    return await importPending(deps);
+    const client = await deps.pool.connect();
+
+    // The taxonomy and the links must never hold up prices, for example before Flyway has made their tables.
+    try {
+      await syncTaxonomy(client);
+    } catch (error) {
+      log.warn("taxonomy not synced", { error: String(error) });
+    }
+
+    try {
+      const links = await syncLinks(client);
+
+      if (links.linked + links.ended > 0) {
+        log.info("product links synced", { ...links });
+      }
+
+      if (links.blocked.length > 0) {
+        log.warn("product links waiting on a chain", {
+          blocked: links.blocked,
+        });
+      }
+    } catch (error) {
+      log.warn("product links not synced", { error: String(error) });
+    } finally {
+      client.release();
+    }
+
+    const model = sharedModel();
+
+    try {
+      return await importPending(deps, model);
+    } finally {
+      await checkLabels(deps, model);
+    }
   } finally {
     await lock.release();
+    // After the lock, so the daily lookup never holds an import back; pins must never fail the run either.
+    await deps
+      .syncPins?.(deps.pool)
+      .catch((error: unknown) =>
+        log.warn("store pins not synced", { error: String(error) }),
+      );
+    await deps
+      .syncHours?.(deps.pool)
+      .catch((error: unknown) =>
+        log.warn("store hours not synced", { error: String(error) }),
+      );
   }
 }

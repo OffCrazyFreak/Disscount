@@ -1,0 +1,5494 @@
+{
+  "verdicts": [
+    {
+      "member": "boso:171440",
+      "product": "3850139171440",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:324005",
+      "product": "3850108024005",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:363153",
+      "product": "3859892561819",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:372027",
+      "product": "93859894372027",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:404421",
+      "product": "5063908004421",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:419640",
+      "product": "3850354019640",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:422158",
+      "product": "3858881322158",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:569888",
+      "product": "3858897585493",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:569890",
+      "product": "3858897625533",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:569891",
+      "product": "3858897595508",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "boso:569893",
+      "product": "3858897635549",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:001252602",
+      "product": "8017596008237",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:008831002",
+      "product": "8017596013712",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:009814202",
+      "product": "8017596000248",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:009814302",
+      "product": "8017596007063",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:010961802",
+      "product": "8017596007070",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:013058801",
+      "product": "80768913",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:013058901",
+      "product": "80818489",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:015326302",
+      "product": "8017596114396",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:015326902",
+      "product": "8017596114426",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:015327002",
+      "product": "8017596114402",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:018659701",
+      "product": "8017596139511",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:018824401",
+      "product": "8017596057723",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:018908702",
+      "product": "8017596142863",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:019010402",
+      "product": "8017596144201",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:019023702",
+      "product": "8017596143266",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:019112801",
+      "product": "8017596017130",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:019159701",
+      "product": "8017596105479",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:019159901",
+      "product": "8017596101204",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080065901",
+      "product": "3858894410644",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080259701",
+      "product": "3859892765347",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080266901",
+      "product": "3858894411023",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080318501",
+      "product": "3858894411054",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080392101",
+      "product": "3858891690124",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080454001",
+      "product": "3858894417674",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080512401",
+      "product": "3858894412143",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080588401",
+      "product": "3858894411146",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080589301",
+      "product": "8025920039703",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080621601",
+      "product": "3858894413324",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080621701",
+      "product": "3858894410972",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080621801",
+      "product": "3858894412495",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080621901",
+      "product": "8032022461288",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080623301",
+      "product": "3858894411177",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080630501",
+      "product": "3858891691497",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636001",
+      "product": "3859892798031",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636101",
+      "product": "3858894415687",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636201",
+      "product": "3858894418428",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636301",
+      "product": "3858894412228",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636401",
+      "product": "3858894411825",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636501",
+      "product": "3858894418435",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080636601",
+      "product": "3858894412846",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080641201",
+      "product": "3858891691442",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:080647301",
+      "product": "3858894414802",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:900449601",
+      "product": "8017596109439",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:900655401",
+      "product": "8008460902089",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910082901",
+      "product": "3877000945221",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910083001",
+      "product": "3877000945245",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910083101",
+      "product": "3877000945238",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910083201",
+      "product": "3859889283793",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910107901",
+      "product": "3461180522510",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910160301",
+      "product": "8590325260040",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910206601",
+      "product": "5413476937773",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "eurospin:910246401",
+      "product": "3859894563347",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:0423016",
+      "product": "4007415011122",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1019155",
+      "product": "3850139170986",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1047970",
+      "product": "9001397502222",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1049341",
+      "product": "3830034360651",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1049342",
+      "product": "3830034362570",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1056436",
+      "product": "8713603054043",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1068136",
+      "product": "3858893250890",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1078374",
+      "product": "3858890573688",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1085471",
+      "product": "3419280061033",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1086918",
+      "product": "8001860181436",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1089097",
+      "product": "3850355008247",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1101680",
+      "product": "3859888540545",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1101698",
+      "product": "4008239276872",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1101699",
+      "product": "4008239276902",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1102299",
+      "product": "9001397500969",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1102653",
+      "product": "5708209408010",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103024",
+      "product": "8004225108734",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103025",
+      "product": "8007699009101",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103100",
+      "product": "3830020473099",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103212",
+      "product": "8008343202206",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103213",
+      "product": "8008343200875",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1103991",
+      "product": "3858890573671",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1104393",
+      "product": "80785385",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Case or display under the chain code, single unit under the barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "jadranka_trgovina:1105223",
+      "product": "3859890799245",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:00042593",
+      "product": "4049928633569",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:00058704",
+      "product": "4048521022619",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:00131489",
+      "product": "4337185372391",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:00131753",
+      "product": "9002043023818",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:09700738",
+      "product": "3859889884303",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:09701141",
+      "product": "8718053350004",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "kaufland:09702080",
+      "product": "6925307566667",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:01410027",
+      "product": "3858885876947",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:01412754",
+      "product": "3858885871157",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02195287",
+      "product": "3859894083425",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02195496",
+      "product": "3859894457493",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02197367",
+      "product": "3859893550867",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02197372",
+      "product": "3859893912559",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02197624",
+      "product": "3859893912672",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02197627",
+      "product": "3859893912726",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02198706",
+      "product": "3859894457585",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02198709",
+      "product": "3859894457455",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02199473",
+      "product": "93856024301322",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02199554",
+      "product": "3859894457448",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:02470138",
+      "product": "3858881616790",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90191736",
+      "product": "3859892725310",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90356683",
+      "product": "3859894457479",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90356686",
+      "product": "3859893969034",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90598107",
+      "product": "3857500141477",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90745813",
+      "product": "3856023602311",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90800656",
+      "product": "3858884998138",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90810687",
+      "product": "8714893105101",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90929963",
+      "product": "3859894239532",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90935067",
+      "product": "3850139330458",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90939954",
+      "product": "3858890183054",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90950046",
+      "product": "3858881229167",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90950048",
+      "product": "3858881619418",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90955177",
+      "product": "3858890187410",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90955184",
+      "product": "3858890185812",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90956037",
+      "product": "3850334428790",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90975313",
+      "product": "40858227",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90980111",
+      "product": "98007141507783",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90990077",
+      "product": "3858890186963",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90991949",
+      "product": "3859892560539",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90994907",
+      "product": "4105250022003",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90995394",
+      "product": "3859893662898",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:90996065",
+      "product": "3858881223660",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91000803",
+      "product": "3831130314203",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91004934",
+      "product": "3858890180152",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91009860",
+      "product": "3859894324481",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91020041",
+      "product": "3858890188813",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91020201",
+      "product": "3850334524218",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91021820",
+      "product": "4014500513034",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91032046",
+      "product": "3858884996868",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "konzum:91034756",
+      "product": "788364310118",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00233",
+      "product": "3858881220515",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00494",
+      "product": "3858881229112",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00622",
+      "product": "3850104097928",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00623",
+      "product": "3856020275600",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00626",
+      "product": "3856020259280",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:00683",
+      "product": "3858881220799",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:128997",
+      "product": "6949973488887",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:184551",
+      "product": "3859893446245",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:230280",
+      "product": "3850334076120",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:371049",
+      "product": "3859892806019",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:397718",
+      "product": "3859892561871",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:525715",
+      "product": "3859889614795",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:545726",
+      "product": "3859892561659",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:561743",
+      "product": "3856016903135",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:564875",
+      "product": "3858890206487",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:615989",
+      "product": "3858892724316",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:626718",
+      "product": "3850139130188",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:633143",
+      "product": "3830054731363",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:652415",
+      "product": "3856016907720",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:653991",
+      "product": "3858892727881",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:655783",
+      "product": "3838700401042",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:664896",
+      "product": "3859888408029",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:666515",
+      "product": "3859892782269",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ktc:672003",
+      "product": "3859892561079",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:1011463",
+      "product": "4056489261278",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:1015284",
+      "product": "4335619391444",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:1028567",
+      "product": "4006613002079",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:150788",
+      "product": "4335619174788",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:150789",
+      "product": "4335619174818",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5549755",
+      "product": "5900353245347",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5549808",
+      "product": "5900353222515",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5559305",
+      "product": "5905858677891",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5559309",
+      "product": "5905858677907",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5586794",
+      "product": "4335619479227",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:5586796",
+      "product": "4335619479241",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6008520",
+      "product": "4335619028814",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6900759",
+      "product": "3850104276514",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6900760",
+      "product": "3850104276507",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6900763",
+      "product": "3850104239618",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6909773",
+      "product": "3859891140138",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:6910533",
+      "product": "4895248002376",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:7304143",
+      "product": "3830069179679",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "lidl:8300713",
+      "product": "5310001256661",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:232010",
+      "product": "4018905471074",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:249759",
+      "product": "80761761",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:256869",
+      "product": "93859894481071",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:256870",
+      "product": "93859894481088",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:262448",
+      "product": "93859894481040",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:263461",
+      "product": "3859894129086",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:264194",
+      "product": "3859892362881",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:264195",
+      "product": "3859894303622",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:264196",
+      "product": "3859894303578",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:264197",
+      "product": "3859892362874",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:264198",
+      "product": "3859892362362",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:269851",
+      "product": "93858884930445",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:270233",
+      "product": "93859894481095",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:271005",
+      "product": "3859892881559",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:271006",
+      "product": "3859892881542",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:271822",
+      "product": "3858890599220",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:272571",
+      "product": "4337182256526",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:273793",
+      "product": "93858892823197",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:274825",
+      "product": "93858892922838",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:275293",
+      "product": "93858892820608",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:275792",
+      "product": "93859894481101",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276310",
+      "product": "3859894567024",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276683",
+      "product": "3859893774614",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276684",
+      "product": "3859893774621",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276685",
+      "product": "3859893774638",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276686",
+      "product": "3859893774645",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:276687",
+      "product": "3859893774652",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277310",
+      "product": "93859892733080",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277624",
+      "product": "98008110523421",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277625",
+      "product": "98008110538791",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277626",
+      "product": "98008110525456",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277673",
+      "product": "3858881226142",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277675",
+      "product": "3858892727843",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277676",
+      "product": "3858890209631",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:277677",
+      "product": "3859892502959",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "metro:278164",
+      "product": "3859894485359",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:2224572",
+      "product": "4053776086798",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:2224576",
+      "product": "4053776086804",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:24938",
+      "product": "4001868170917",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:24939",
+      "product": "4001868170924",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:2617330",
+      "product": "4053776086811",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:2772774",
+      "product": "4053776086774",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:3073429",
+      "product": "4053776081588",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:3092566",
+      "product": "4053776086859",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:3092591",
+      "product": "4053776086842",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:3092875",
+      "product": "4053776086712",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "mueller:3138132",
+      "product": "4053776086828",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:005381",
+      "product": "3858893250319",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:021121",
+      "product": "3858893250272",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:035291",
+      "product": "3870885000863",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:040379",
+      "product": "3850104273483",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:057845",
+      "product": "3856016905986",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:113235",
+      "product": "3858888960674",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:155857",
+      "product": "3859889467018",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:259237",
+      "product": "3856003914045",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ntl:259239",
+      "product": "3856003914069",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509107",
+      "product": "3859892539153",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509401",
+      "product": "8433232180578",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509402",
+      "product": "8433232151530",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509403",
+      "product": "8433232180615",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509506",
+      "product": "3858881732056",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:509803",
+      "product": "3859892539085",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:593021",
+      "product": "3859893880100",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "pivac:70990",
+      "product": "3857500189363",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:111402",
+      "product": "3830043180318",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:111532",
+      "product": "8435320671104",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:111758",
+      "product": "3858890133370",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:112503",
+      "product": "3859889098243",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:151115",
+      "product": "3859893512315",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:623498",
+      "product": "3859893818448",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:625361",
+      "product": "3856031221511",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:628899",
+      "product": "4260556632711",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:628901",
+      "product": "4260556631158",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:631590",
+      "product": "8938552741008",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:776822",
+      "product": "3850135237935",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:847587",
+      "product": "3856028401407",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "plodine:849232",
+      "product": "3838700412949",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0082159",
+      "product": "3858883229479",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0109603",
+      "product": "3859891423019",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0122209",
+      "product": "3858891563367",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0129869",
+      "product": "8436541430174",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0133579",
+      "product": "3858883229486",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0133582",
+      "product": "3858883229493",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0139255",
+      "product": "3858883229509",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0144170",
+      "product": "3859889267953",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0145088",
+      "product": "3859890587668",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0147231",
+      "product": "3859893167997",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0147362",
+      "product": "3850330924890",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0147737",
+      "product": "3859890369042",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "ribola:0147738",
+      "product": "3859890369141",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:24125",
+      "product": "93856024300196",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:353244",
+      "product": "93856024300974",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:365871",
+      "product": "93856024302312",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:372181",
+      "product": "93856024303326",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:400431",
+      "product": "3856027804117",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "spar:400725",
+      "product": "5907178450345",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "stanic:610110",
+      "product": "8720254102740",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "stanic:610113",
+      "product": "5999137100361",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:001434",
+      "product": "3850159110054",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:001466",
+      "product": "3870128006645",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:001550",
+      "product": "3870128006638",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:008369",
+      "product": "3850139239027",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:018343",
+      "product": "3850339407011",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:018384",
+      "product": "3850159110580",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:018512",
+      "product": "3850139250381",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:019942",
+      "product": "3850281931725",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:023988",
+      "product": "3850159111082",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:026762",
+      "product": "3850159110122",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:034937",
+      "product": "3850281936508",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:038153",
+      "product": "3850159110610",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:038531",
+      "product": "3858893730101",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:042644",
+      "product": "3850355002719",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:051038",
+      "product": "3850159111396",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:054850",
+      "product": "3850159111327",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:059883",
+      "product": "3850159113123",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:059888",
+      "product": "3850159113130",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:060716",
+      "product": "3859893326325",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:065854",
+      "product": "3850159128417",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:066276",
+      "product": "3870128006577",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:066937",
+      "product": "3850159110795",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:067889",
+      "product": "3850159120527",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:079078",
+      "product": "3850159111518",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:088161",
+      "product": "3850159150524",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:091408",
+      "product": "3850355003457",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:097767",
+      "product": "3870348000201",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:097771",
+      "product": "3870348000034",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:097772",
+      "product": "3870348000249",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:098369",
+      "product": "3850355006236",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:118080",
+      "product": "3850355006922",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123146",
+      "product": "3856021504402",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123309",
+      "product": "3850339407042",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123329",
+      "product": "3850159110252",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123331",
+      "product": "3850159110313",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123425",
+      "product": "3859893850707",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:123515",
+      "product": "3859893326400",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:137045",
+      "product": "3850159111617",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:137590",
+      "product": "745178211611",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:140515",
+      "product": "3850159111259",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:143273",
+      "product": "745178211604",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:144229",
+      "product": "3850159111594",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:151464",
+      "product": "3858881320345",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:151492",
+      "product": "3858881320291",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:161833",
+      "product": "3870128006560",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:162141",
+      "product": "3850159114557",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:184038",
+      "product": "3850139180923",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:190642",
+      "product": "3856030700628",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:190693",
+      "product": "3850159112942",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:193755",
+      "product": "3858881737136",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:193756",
+      "product": "3858881737174",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:193827",
+      "product": "3858881737150",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "studenac:195489",
+      "product": "8445292403467",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0010315",
+      "product": "3856016908925",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0010333",
+      "product": "3856016909038",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0144048",
+      "product": "3858890932416",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0152181",
+      "product": "3859892278021",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0157638",
+      "product": "3830001595284",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0196913",
+      "product": "3831048337936",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0239477",
+      "product": "3850220117203",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:0242964",
+      "product": "3831048300909",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:025668",
+      "product": "3858881440418",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:2028584",
+      "product": "3858889149177",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:2086507",
+      "product": "3858893147244",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:2109220",
+      "product": "3859892290078",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:3001138",
+      "product": "8584163028733",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:3001148",
+      "product": "8584163090426",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:3001149",
+      "product": "8584163090433",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "trgovina-krk:3028199",
+      "product": "8434344290308",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:159338",
+      "product": "3858890269055",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:245166",
+      "product": "3859893936029",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:255615",
+      "product": "3859889367219",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:260013",
+      "product": "3831105000605",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:268016",
+      "product": "3859893024023",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:270120",
+      "product": "3859894487018",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:270121",
+      "product": "3859894487155",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:270122",
+      "product": "3859894487131",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:270123",
+      "product": "3859894487117",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:278676",
+      "product": "3858889267000",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:278677",
+      "product": "3858889267017",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:278678",
+      "product": "3858889267024",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:278679",
+      "product": "3858889267031",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:281903",
+      "product": "3859894354013",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:293323",
+      "product": "3870128045125",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:376968",
+      "product": "3858893373605",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:391101",
+      "product": "3851967022225",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:437193",
+      "product": "8057741748922",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "vrutak:640397",
+      "product": "3856028407911",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:100925",
+      "product": "5310005003117",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:100932",
+      "product": "5310005030922",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:100995",
+      "product": "3838945043373",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101227",
+      "product": "5310005021753",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101592",
+      "product": "9006900011529",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101774",
+      "product": "8606107729411",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101790",
+      "product": "5310005033534",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101791",
+      "product": "5310005033466",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101792",
+      "product": "5310005033558",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101793",
+      "product": "5310005033442",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101794",
+      "product": "5310005033381",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101795",
+      "product": "5310005033404",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:101963",
+      "product": "9006900207007",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102016",
+      "product": "8720181496554",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102022",
+      "product": "8000580204906",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102023",
+      "product": "3014260201753",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102024",
+      "product": "8886467022401",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102030",
+      "product": "9005800222882",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102034",
+      "product": "8436611100693",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102106",
+      "product": "8693029701892",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102123",
+      "product": "3858887583393",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102125",
+      "product": "3858887586172",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102127",
+      "product": "3858887583225",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102142",
+      "product": "8016026039025",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102143",
+      "product": "8016026039032",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102144",
+      "product": "8016026039049",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102147",
+      "product": "8412600061862",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102155",
+      "product": "3858894143078",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102157",
+      "product": "3858894143092",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102160",
+      "product": "5948935000212",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102214",
+      "product": "3850116037073",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102215",
+      "product": "3850116064116",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102216",
+      "product": "3850116064086",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102219",
+      "product": "3850116108926",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102220",
+      "product": "3850116108896",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-12",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102235",
+      "product": "5056357905678",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102239",
+      "product": "8720600609817",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102240",
+      "product": "8720600609947",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102258",
+      "product": "8718858612093",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Case or display under the chain code, single unit under the barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102259",
+      "product": "8718858612000",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Case or display under the chain code, single unit under the barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102260",
+      "product": "8718858612062",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Case or display under the chain code, single unit under the barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102261",
+      "product": "8718858612116",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Case or display under the chain code, single unit under the barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102284",
+      "product": "8018896551461",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102285",
+      "product": "8018872002536",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102288",
+      "product": "8007650903530",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102289",
+      "product": "8000454004021",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102296",
+      "product": "8005785025059",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102317",
+      "product": "80902188",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102322",
+      "product": "3850108028188",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102366",
+      "product": "8000698307278",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102367",
+      "product": "8013399164590",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102401",
+      "product": "8004350130648",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102408",
+      "product": "8720608011797",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102452",
+      "product": "3850220430531",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102582",
+      "product": "3859888467156",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102583",
+      "product": "3859893842603",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102593",
+      "product": "90069475",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102594",
+      "product": "90069468",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102595",
+      "product": "9006900011512",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102596",
+      "product": "9006900017521",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102597",
+      "product": "9006900213138",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102598",
+      "product": "90426919",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102599",
+      "product": "90167621",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102600",
+      "product": "90167935",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102601",
+      "product": "9006900283131",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102602",
+      "product": "9006900283179",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102603",
+      "product": "9006900283155",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102604",
+      "product": "90167959",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102613",
+      "product": "8600102448766",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102614",
+      "product": "8600102448803",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102621",
+      "product": "3875002371529",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102622",
+      "product": "3875002371536",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102623",
+      "product": "3875002373028",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102624",
+      "product": "3875002373042",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102629",
+      "product": "5900353627297",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102631",
+      "product": "5900353555934",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102632",
+      "product": "5900353555927",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102639",
+      "product": "8410436236232",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102642",
+      "product": "5907609330789",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102645",
+      "product": "3870007014303",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102667",
+      "product": "4004980560802",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102670",
+      "product": "5900020038616",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102672",
+      "product": "7622202258312",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102702",
+      "product": "3856020269166",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102715",
+      "product": "3046920011013",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102750",
+      "product": "8711327628007",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102753",
+      "product": "8711327677494",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102757",
+      "product": "8052080432341",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102779",
+      "product": "90426926",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102780",
+      "product": "90426568",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102781",
+      "product": "90426575",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102787",
+      "product": "5054563120113",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102789",
+      "product": "5054563120434",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102794",
+      "product": "8606110996084",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102795",
+      "product": "8606105209380",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102802",
+      "product": "8595054909222",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102817",
+      "product": "3870007064308",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-10",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102862",
+      "product": "5060170804193",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102863",
+      "product": "5060170807163",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102864",
+      "product": "8410376043686",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102865",
+      "product": "8606015857237",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102877",
+      "product": "8693029603189",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:102882",
+      "product": "8006473000501",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:104383",
+      "product": "8445292210348",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:615187",
+      "product": "5000157026071",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "zabac:615447",
+      "product": "3086127501641",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, in-store code got a barcode (Sonnet review, #873 batch 1)"
+    },
+    {
+      "member": "9062300105084",
+      "product": "3859890587422",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "1000002466445",
+      "product": "3859891136155",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3859891136259003",
+      "product": "1000002536247",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "80040446",
+      "product": "3859888140158",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9008700141956",
+      "product": "9008700141963",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850116064062",
+      "product": "3850116016900",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850102719174",
+      "product": "3850102320011",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850220449564",
+      "product": "3838977034950",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "5310002252709",
+      "product": "5310002251122",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4009900023955",
+      "product": "4009900023962",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850220201995",
+      "product": "3850220151801",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8595606209428",
+      "product": "8595606209411",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850105190413",
+      "product": "3850105190406",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "5998207937357",
+      "product": "5998207934080",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8424621000140",
+      "product": "8424621020148",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3859882661250",
+      "product": "3859893803291",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3858892089781",
+      "product": "3858892080986",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3856023608504",
+      "product": "3856023600911",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3052911764356",
+      "product": "3052910018924",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447790412",
+      "product": "4066447294774",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447911572",
+      "product": "4070765150438",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765028942",
+      "product": "4070765127553",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447972092",
+      "product": "4067796030808",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447908947",
+      "product": "4070765126532",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765135299",
+      "product": "4070765118360",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765135251",
+      "product": "4070765118322",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765135312",
+      "product": "4070765118384",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765112887",
+      "product": "4070765152821",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4067796150865",
+      "product": "4067796310856",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447982459",
+      "product": "4070765080087",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447950854",
+      "product": "4070765136661",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447884869",
+      "product": "4070765108897",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765028904",
+      "product": "4070765127416",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765067446",
+      "product": "4066447442953",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447982671",
+      "product": "4070765159134",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765071559",
+      "product": "4066447443073",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765122176",
+      "product": "4066447970272",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447097047",
+      "product": "4070765083118",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447891638",
+      "product": "4067796099447",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4070765022193",
+      "product": "4067796186031",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447983685",
+      "product": "4070765184631",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4066447909319",
+      "product": "4070765110838",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000000503998",
+      "product": "8001420001624",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000001554159",
+      "product": "3856003944004",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000001596715",
+      "product": "3856003947364",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000001596722",
+      "product": "3856003947371",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000001596739",
+      "product": "3856003947395",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000001601716",
+      "product": "9000101581539",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005587428",
+      "product": "8436588100450",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005542210",
+      "product": "8029889001139",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005588915",
+      "product": "8029889001337",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005570829",
+      "product": "3858885875148",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005586658",
+      "product": "7441019900005",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005587444",
+      "product": "8058302380018",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005587466",
+      "product": "8016364001340",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005583438",
+      "product": "3859892705329",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005583432",
+      "product": "8029889001153",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "0005587394",
+      "product": "3858893252689",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4008284999320",
+      "product": "4008284632197",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4003583225248",
+      "product": "4063367419638",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2831942000000",
+      "product": "4063367531903",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850334461186",
+      "product": "3850334443984",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2218455200014",
+      "product": "3859893446238",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2118125020402",
+      "product": "3850339407073",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2105642005968",
+      "product": "3850159112942",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "20292829",
+      "product": "3558370325010",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "20122829",
+      "product": "4304493260436",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "20430498",
+      "product": "4056489835479",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2109303000000",
+      "product": "3850257051501",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "20779740",
+      "product": "4335619246270",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2112690000000",
+      "product": "3830061690219",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4337182253877",
+      "product": "4337182286059",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4337182253914",
+      "product": "4337182286097",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4337182253891",
+      "product": "4337182286073",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620212401020",
+      "product": "3858889627927",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620213401029",
+      "product": "3858889627859",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620210601026",
+      "product": "3858889627910",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620214301021",
+      "product": "3858889627873",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2626456401024",
+      "product": "3872084014733",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620212501027",
+      "product": "3856024709644",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620212201026",
+      "product": "3856024709651",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620213101028",
+      "product": "3856024709668",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2620212801028",
+      "product": "3856024709675",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2627374801026",
+      "product": "3856024711500",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2627780501022",
+      "product": "3856024713085",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2627662501034",
+      "product": "9001397505971",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "92561116",
+      "product": "3859892561116",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8437022068",
+      "product": "8437022068190",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2258552585855",
+      "product": "3859889781091",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000002013129",
+      "product": "3859890733812",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000000016580",
+      "product": "3859890771067",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000000012285",
+      "product": "3859890755074",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000000021713",
+      "product": "3859890733041",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000002220022",
+      "product": "3859892466688",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8437005431867",
+      "product": "8437005431850",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9321104892027",
+      "product": "9321104874849",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000092669",
+      "product": "9100000897912",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000028583",
+      "product": "9100000789675",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3856021221668",
+      "product": "3858889118654",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000034638",
+      "product": "9100000985619",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130706138",
+      "product": "3831130706862",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130705322",
+      "product": "3831130705346",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3666085153177",
+      "product": "3831130705087",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130707418",
+      "product": "3831130707562",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130708088",
+      "product": "3831130708125",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130708101",
+      "product": "3831130706152",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130707319",
+      "product": "3831130707722",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000104720",
+      "product": "9100000830773",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3858885876893",
+      "product": "3858893251903",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3858893060000",
+      "product": "3856021226908",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3856021216169",
+      "product": "3856021214004",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000097541",
+      "product": "9100000718088",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000008875",
+      "product": "9100000541693",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "5901503686492",
+      "product": "5901503621059",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4006000002217",
+      "product": "9005800340883",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000056371",
+      "product": "9100000978260",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000056647",
+      "product": "9100000911588",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831130703007",
+      "product": "3831115291130",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3831115206769",
+      "product": "3831115203249",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3856021227295",
+      "product": "3856021221194",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000039169",
+      "product": "9100000133898",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000089546",
+      "product": "9100000133959",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8681475359187",
+      "product": "8695051197513",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000033938",
+      "product": "9100000984179",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4019839803832",
+      "product": "4019839841032",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "4027301703238",
+      "product": "3858895460280",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000981482",
+      "product": "9100200300311",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3850220431132",
+      "product": "3850220451130",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9789531327640",
+      "product": "9789531328302",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-19",
+      "note": "Different products under one chain code: a price bucket, a generic name or two book editions (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3858891913667",
+      "product": "3858891913674",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3859889267779",
+      "product": "3858885871041",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9001632076488",
+      "product": "9001632830912",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3858885878316",
+      "product": "3858893252412",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8001300701149",
+      "product": "8001300701187",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "9100000843810",
+      "product": "9100000985312",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "2000002550433",
+      "product": "3858890874976",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8016861188759",
+      "product": "8016861196259",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "3870085021194",
+      "product": "3870085020227",
+      "verdict": "same",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-09",
+      "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    }
+  ]
+}

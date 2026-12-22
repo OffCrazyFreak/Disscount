@@ -2,7 +2,7 @@
 
 A reference for how the digital wallet works: how a card is created, stored, shown at the till, kept offline, and deleted. Written for someone new to the code, so the concepts are explained as they come up. Keep it up to date as the feature changes.
 
-_Written against the `feat/digital-cards-rebuild` branch. This is the rebuild; the earlier `digital_card` feature is replaced and not described here._
+_The earlier `digital_card` feature is replaced and not described here._
 
 > **Mental model in one sentence:** a card is a small row of text (name, store, the number or barcode payload, a colour) that the browser can draw as a scannable barcode on a white panel, optionally with up to three photos kept on the server's disk, and every write works offline because the card id is made on the phone and the write is replayed later.
 
@@ -22,7 +22,7 @@ _Written against the `feat/digital-cards-rebuild` branch. This is the rebuild; t
 | No env vars set | the wallet still works; only photos are off (uploads answer 503, the form hides the photo fields)      |
 | Offline         | cards are cached on the device; create, edit, pin, archive and delete queue and replay                 |
 | Frontend tests  | `pnpm test` (Vitest)                                                                                   |
-| Backend tests   | `mvn -B test` (H2, no network)                                                                         |
+| Backend tests   | `mvn -B verify` (needs Docker, [TESTING.md](TESTING.md))                                               |
 
 **Daily workflow:** nothing to configure for cards themselves. Photos need `PHOTO_DIR` in Dokploy; see [§13](#13-config-and-env-vars).
 
@@ -258,7 +258,7 @@ Card numbers are long and a misread is worse than no read, so the shared scanner
 - **A contrast test** (`card-palette.test.ts`) fails CI if any palette colour is below 4.5:1 against its text colour. Add a colour and the test tells you if it is readable.
 - **Screen readers** hear the name plus the hue, for example "Borovnica, tamnoplava", because a name alone says nothing.
 - **Keyboard.** The hexagon is one radiogroup with one Tab stop; arrow keys move in 2D (`hex-grid.ts`, tested) and select. The hover scale only applies under `motion-safe`.
-- **Chains.** `chain-default-colors.ts` maps an official chain to the closest palette colour. It applies only until the user picks a colour.
+- **Chains.** An official chain starts with the palette colour of its logo, and it applies only until the user picks a colour. `utils/palette/logo-color.ts` skips see-through pixels and white, black and grey ones (OKLab chroma under 0.06: background, text and anti-aliasing), snaps each remaining pixel to the nearest palette colour in OKLab, and takes the colour most pixels land on; a logo under 2% coloured is graphite. `pnpm logos:colors` writes the result to `chain-logo-colors.json`, and the test behind it fails when a logo was added or changed without it. `chain-default-colors.ts` adds a short list of exceptions where the largest colour is not the brand colour (Lidl: the yellow circle outweighs the blue). Google Wallet does the same for a pass with no colour set, taking "the dominant color" of its image ([reference](https://developers.google.com/wallet/reference/rest/v1/loyaltyclass)); a plain most-common colour picks black text or white background, which is why those are skipped. On the 37 hand-picked colours this replaced, the rule agreed on 30, against 22 for Color Thief and node-vibrant and 13 for sharp's `dominant` (measured 2026-12-13).
 - There is no custom colour picker yet.
 
 ---

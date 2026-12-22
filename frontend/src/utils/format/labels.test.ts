@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatStoreAddress, getCatalogNameLabel } from "@/utils/format/labels";
+import {
+  formatStoreAddress,
+  getCatalogNameLabel,
+  getChainLabel,
+  getLocationLabel,
+} from "@/utils/format/labels";
 
 describe("formatStoreAddress", () => {
   it("writes the street, then the postcode and town", () => {
@@ -79,5 +84,12 @@ describe("getCatalogNameLabel", () => {
     expect(getCatalogNameLabel("Zvijezda Ulje suncokretovo 1L_OC")).toBe(
       "Zvijezda Ulje suncokretovo 1L_OC",
     );
+  });
+});
+
+describe("names for codes that match an object property", () => {
+  it("returns the code itself", () => {
+    expect(getChainLabel("constructor")).toBe("constructor");
+    expect(getLocationLabel("toString")).toBe("toString");
   });
 });

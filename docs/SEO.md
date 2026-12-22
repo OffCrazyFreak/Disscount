@@ -12,8 +12,8 @@ How search engines and AI crawlers find, fetch and index PingAI: real status cod
 | -------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | Sitemap index        | `/sitemap-index.xml` (`frontend/src/app/sitemap-index.xml/route.ts`), the one URL to give Search Console and Bing |
 | robots.txt           | `frontend/src/app/robots.ts`                                                                                      |
+| Category taxonomy    | `worker/src/catalogue/taxonomy-v2.json`, loaded by the price worker                                               |
 | Catalogue import     | `backend/.../productimage/catalog/` and `productimage/jobs/ProductImageJobs.java`                                 |
-| Category rules       | `backend/src/main/resources/catalog/taxonomy.yaml`                                                                |
 | IndexNow key file    | `/<INDEXNOW_KEY>.txt`, rewritten to `frontend/src/app/indexnow-key/[key]/route.ts`                                |
 | Crawler check script | `frontend/scripts/seo-check.sh <base-url>`                                                                        |
 | Indexable origin     | only `https://pingai.eu`; every other origin (dev, local) is `noindex` everywhere                                 |
@@ -30,9 +30,9 @@ flowchart TD
     C[Crawler] -->|GET /robots.txt| R[robots.ts: disallows + Sitemap line]
     R --> SI[/sitemap-index.xml/]
     SI --> SM[/sitemap.xml: static pages, updates, chain hubs/]
-    SI --> SC[/categories/sitemap.xml: indexable category hubs/]
-    SI --> SP[/products/sitemap/0..7.xml: listed products/]
-    SP -->|EANs| BE[(Backend: product_image_set<br/>listed in the last 14 archives)]
+    SI --> SC[/categories/sitemap.xml: aisles and types with products/]
+    SI --> SP[/products/sitemap/0..19.xml: listed products/]
+    SP -->|EANs| BE[(Backend: product_image_set<br/>priced in the last 14 archives<br/>and offered now)]
     SC -->|counts| BE
     C -->|GET a page| PX[proxy.ts: malformed product id?]
     PX -->|yes| F404[404]
@@ -80,20 +80,20 @@ Malformed product ids never reach the page: `proxy.ts` answers an id that is nei
 
 Crawlers fetch many pages, and the price API (cijene) is one shared token with a quota the hosted service enforces and does not publish. So every server lookup a crawlable page makes is cached.
 
-| Lookup                             | File                                          | Cache                                                     | On failure                                         |
-| ---------------------------------- | --------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------- |
-| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour                                  | `missing` on a 404, `unavailable` on anything else |
-| Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                | `null`; the browser fetches prices itself          |
-| Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub | `null`                                             |
-| Categories and counts (backend)    | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout          | throws, so the page answers 500                    |
-| Category products (backend)        | same file                                     | `fetch` revalidate 1 hour                                 | throws, or `null` for an unknown slug              |
-| A product's category (backend)     | same file                                     | `fetch` revalidate 1 hour, 2.5 second timeout             | `null`; the breadcrumb leaves the category out     |
-| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout              | throws, so the sitemap answers 500                 |
+| Lookup                             | File                                          | Cache                                                      | On failure                                                        |
+| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else                |
+| Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                 | `null`, also for an empty list; the browser fetches prices itself |
+| Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
+| Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
+| Category products (backend)        | same file                                     | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type                    |
+| A product's aisle and type         | same file                                     | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out                    |
+| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                                |
 
 The rules behind the table:
 
 - **An outage is never cached.** The cached function throws on a 404, an outage or a bad response shape, and `unstable_cache` stores only values that resolve. A one minute blip therefore cannot hide a product for an hour. The wrapper around it turns the error into a result.
-- **A miss is remembered, briefly.** A product upstream does not know is kept in an in-memory set for 10 minutes (`createExpiringKeySet` in `lib/expiring-key-set.ts`, at most 10,000 keys per server process, oldest dropped first), so a crawler walking made-up EANs costs one upstream call per EAN per 10 minutes. The product's category lookup keeps its 404s the same way. A miss is trusted for minutes, not the hour a find gets, because upstream may add the product soon.
+- **A miss is remembered, briefly.** A product upstream does not know is kept in an in-memory set for 10 minutes (`createExpiringKeySet` in `lib/expiring-key-set.ts`, at most 10,000 keys per server process, oldest dropped first), so a crawler walking made-up EANs costs one upstream call per EAN per 10 minutes. The product's category lookup keeps its 404s the same way. A miss is trusted for minutes, not the hour a find gets, because upstream may add the product soon. The answer that no store offers a product is stored like any find, because a refresh that threw would keep the old prices in the cache for good, but after a minute each request asks the backend again, so engines told about a returned product do not read its old `noindex`.
 - **`fetchedAt` travels with the value.** The data cache serves a stale copy while it refreshes, so each cached product and price carries when upstream actually answered, and the "refreshed" label on the page shows that time. A product nobody opened for days still gets that old copy once, in its HTML, JSON-LD and `dateModified`, while the refresh runs; the browser sees the old `fetchedAt`, refetches, and the page updates after hydration. Barcode search shares the same cached product but sends no `fetchedAt`, so a search result can be up to that age too. This is accepted because prices change about once a day and the next request gets the fresh copy.
 - **React `cache()` around each lookup** means `generateMetadata` and the page share one call per request.
 - `SERVER_LOOKUP_REVALIDATE_SECONDS` (3600) in `server-lookup-cache.ts` is the one TTL for upstream lookups; prices change about once a day.
@@ -106,47 +106,48 @@ The full page flow is in [PRODUCTS.md §5](PRODUCTS.md#5-the-product-page) and i
 
 - **Everything is awaited, nothing streamed.** The product, its prices, the confirmed photo and its category load before the HTML is sent, so a crawler without JavaScript finds the name, photo and prices inside `<main>`.
 - **`<h1>`.** `ProductInfoDisplay` renders the product name as an `<h1>` on the product page and as an `<h3>` in the product modal, which sits under another page's heading. The look is the same.
-- **Breadcrumbs.** Početna › Proizvodi › category hub (when the product has one) › product. `PageBreadcrumbs` (`components/custom/common/display/page-breadcrumbs.tsx`) renders the visible trail and a `BreadcrumbList` JSON-LD from one list of steps, so the two never disagree. The category comes from the backend (`GET /api/products/{ean}/category`).
+- **Breadcrumbs.** Početna › Proizvodi › aisle › type (when a category page lists the product) › product. `PageBreadcrumbs` (`components/custom/common/display/page-breadcrumbs.tsx`) renders the visible trail and a `BreadcrumbList` JSON-LD from one list of steps, so the two never disagree. The aisle and type come from the backend (`GET /v1/products/{key}/category`), their slugs and names from the category tree (`product-placement.ts`).
 - **Server photo.** A confirmed main photo is loaded on the server and seeded into the gallery's query, so the first HTML has the `<img>` with its alt text, width and height ([PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#7-how-photos-reach-the-page)).
 - **Offers.** The `Product` JSON-LD has one `AggregateOffer` (lowest and highest chain price, EUR) with one `Offer` per chain inside it, each with its lowest price and the chain as `seller`. Google documents `AggregateOffer` for sites that compare prices; the nested offers are valid schema.org that Bing lists in its product guidance. No `availability`, `priceValidUntil` or ratings, because the page states none of them.
 - **Freshness.** `dateModified` is the newest `price_date` of any chain, and the page shows the same day as "Cijene objavljene …" under the chain table (`prices-published-on.tsx`). It is the day the chains published the prices; the separate "refreshed" label shows when we last fetched them.
-- **Similar products.** Up to 8 links to other products in the same category, server rendered (`similar-products.tsx`). They come from page 1 of the category listing on the backend, names and brands only, so they spend no upstream quota.
+- **Similar products.** Up to 8 links to other products of the same type, server rendered (`similar-products.tsx`). They come from page 1 of the type's listing on our own backend, so they spend no upstream quota.
 - **Price API outage.** The page throws and the error view answers 500 (see [§2](#2-how-a-crawler-sees-the-site)). `products/[id]/error.tsx` shows the generic error card, unless this browser saved the product in its offline cache, in which case it shows that saved copy and still reports the error. Crawlers have no saved data, so they always get the error card with the 500.
 
 ---
 
 ## 6. Category hubs
 
-Upstream has no category taxonomy. Its per-chain category text is free form, missing for several big chains (Konzum, Plodine, Lidl, dm), and most chains use the same six or seven coarse groups. So the backend sorts products itself.
+The pages use our own taxonomy of 29 aisles and 294 product types (price platform plan #774, step 5). The worker loads it from `worker/src/catalogue/taxonomy-v2.json` into `catalogue.aisle` and `catalogue.product_type`, and each product's type label into `catalogue.product_label` ([PRICE-WORKER.md](PRICE-WORKER.md)).
 
-**Taxonomy.** `backend/src/main/resources/catalog/taxonomy.yaml` defines 6 departments and 33 everyday categories:
+**Which products a page lists.** A product appears on its type's page, and so on its aisle's page, only when its label is checked (owner, builder review, a model pair, Haiku or Decision 1) or a local model's guess at least 70% sure (owner, 2026-12-12: "Checked + sure guesses"). The worker marks those rows `type_sure` when it rebuilds `prices.search_product` after each import, so the pages and the counts change with the day's import. Search still ranks by every label, sure or not.
 
-- **Departments** follow the six groups of the price display rules (Pravilnik o isticanju bazne cijene), which most chains already file products under. Each lists the chain category spellings that mean it.
-- **Categories** are tried top to bottom, first match wins, so narrow ones come first. Each has `include` name terms, `exclude` terms, an optional list of finer chain groups (Roto, Žabac) that mean only this category, and the department it belongs to.
-- **10 are indexable:** mlijeko, jaja, kruh, kava, ulje, sir, jogurt, pivo, deterdzent-za-rublje, pelene (owner decision 2026-11-23: "All 33, index 10"). The other 23 hub pages exist and link onward, but carry `noindex, follow` and stay out of the sitemap until their rules are reviewed.
+**Order.** The worker computes it after each rebuild of the search table (`worker/src/search/ranks.ts`) and stores `type_rank` and `aisle_rank`, so a page is an index range and stays the same between crawls. Within a type: names whose first three words start like the type's name or terms come first, special variants (gluten-free, lactose-free and the rest of `variants.ts`) last, then most stores, most chains and the key. An aisle takes turns between its types (the first product of each type, biggest type first, then the second of each), so every big type shows on page 1, as Baymard advises for default sorts (https://baymard.com/blog/default-sort-type). Measured on 15 everyday types on 2026-12-12, graded by hand: nDCG at 12 of 0.938 against 0.858 for most chains first, with bread at 0.85 instead of 0.38, and 6 wrong labels in the top 12 instead of 13 (owner, 2026-12-12: "Build the full design"). No shop or price site we read orders by the number of chains; Sainsbury's and Konzum call their default "Relevance" without saying what feeds it. The ranking takes about 20 seconds on dev data. One pack size per product waits for the names and sizes work, and click data, once it exists, should check the order. The backend also takes the search sorts (`price_asc`, `price_desc`, `name`), which the pages do not offer yet.
 
-`ProductClassifier` places each product at import time from its names and chain categories across every chain that lists it, and `CatalogStore` stores `department`, `category` and the rule file's hash (`taxonomy_version`) on `product_image_set` (migration `V13`). An edited rule file changes the hash, so the next import replaces every stored place instead of only filling gaps.
+**Backend API** (public, `Cache-Control: max-age=300`, in `pingai.price`):
 
-**Order.** A hub lists products by `chain_count + list_uses`, then by store listings. `list_uses` counts the people keeping the EAN on a shopping list or watchlist, refreshed at each import, so a hub leads with what people actually buy. The index `idx_product_image_set_category_rank` matches this order, so a page is an index range.
+| Endpoint                                    | Returns                                                                                                                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/categories`                        | every aisle in shop order with its types, each with its id, Croatian slug, Croatian and English name and listed product count, empty ones included                          |
+| `GET /v1/categories/{aisle}/products?type=` | one page of an aisle's or one of its types' products as search hits with each chain's prices, 24 by default, pages 0 to 2500; 404 for an unknown aisle or a type outside it |
+| `GET /v1/products/{key}/category`           | the aisle and type whose pages list the product, under its main key; 404 when none does                                                                                     |
 
-**Backend API** (public, `Cache-Control: max-age=3600`):
+The tree and its counts are cached in the backend until the worker's next search rebuild (`prices.search_state`).
 
-| Endpoint                                       | Returns                                                                                                           |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `GET /api/products/categories`                 | every department and category in rule file order, with `indexable` and listed product counts, empty ones included |
-| `GET /api/products/categories/{slug}/products` | one page of listed products (`ean`, `name`, `brand`), 24 by default; 404 for an unknown slug                      |
-| `GET /api/products/{ean}/category`             | the product's department and category; 404 when the product is not in the catalogue                               |
+**Addresses.** `/categories` is the index, `/categories/<aisle>` an aisle and `/categories/<aisle>/<type>` a type. The slugs are the Croatian names in lower case without diacritics, hyphenated (`/categories/pekarski-proizvodi/kruh`), in every locale, because only the Croatian pages are indexed (owner, 2026-12-12: "Croatian, English redirects"). The English id of an aisle or type (`/categories/bakery/bread`) answers a permanent redirect (308) to the slug, keeping the page number. The old 33 categories never reached production, so their slugs have no redirects (owner, 2026-12-09).
 
-**Pages.** `/categories` groups the hubs by department with their product counts. `/categories/<slug>` (`app/[locale]/categories/[slug]/page.tsx`) has breadcrumbs, an `<h1>`, a short intro, a list of 24 products and pagination.
+**Pages.** The index lists each aisle with its product count and its types with products as cards. An aisle page (`app/[locale]/categories/[slug]/page.tsx`) has breadcrumbs, an `<h1>`, a short intro, its types as links with counts, 24 products with prices and pagination; a type page (`[slug]/[type]/page.tsx`) has the same without the type links. `category-listing.ts` decides the 404s and the redirect for both.
 
-- **Upstream calls on page 1 only.** Page 1 looks up live prices for its 24 products through the cached product lookup, 6 at a time with a 3 second deadline (`live-priced-products.ts`). Products still waiting at the deadline show without a price. If nothing was found and a lookup failed or the deadline passed, the page answers 500 instead of an unpriced 200. Later pages show names and links only.
-- **Intro facts** come only from those live prices (`category-price-facts.ts`): how many chains price the shown products, the range of per-product average prices (owner decision 2026-11-23), and the chain that is cheapest most often, out of how many priced products.
+- **Prices on every page.** The listing comes with each chain's lowest, highest and average price from our own import, so no page asks cijene.dev.
+- **Intro facts** come only from the shown products' prices (`category-price-facts.ts`): how many chains price them, the range of per-product average prices (owner decision 2026-11-23), and the chain that is cheapest most often, out of how many priced products.
+- **Names.** Type names are in `categories.json` of every locale under `types`, and aisle names in `aisles.json`, which the browser also gets because lists group by aisle; one the taxonomy adds before its translation ships shows the taxonomy's Croatian or English name.
 - **Pagination** uses plain `?page=N` links with `rel="prev"` and `rel="next"`. Each page has a self canonical (page 2 points at `?page=2`, not at page 1) and a title with the page number. A `page` that is not a plain positive number is a 404. A page far past the known count is a 404 before any backend call (`pageGuard` allows 10% slack, at least 2 pages, because counts can lag the listing for up to 10 minutes after an import); the backend's own total decides the rest. Page 1 always exists.
-- **Empty hubs.** A category with no listed products still answers 200 on page 1 with an "empty" line, so a hub never flips to 404 between imports. It is `noindex` and out of the sitemap while empty (`isHubIndexable`).
-- **An empty catalogue is rechecked after 2 minutes.** The listing and the category counts are cached for an hour and 10 minutes. When the cached answer is empty, which means no import has filled the catalogue yet, `catalogFetchUnlessEmpty` (`lib/api/catalog-categories/server.ts`) asks again under a separate 2 minute cache entry, so hubs fill soon after the first import instead of staying empty for the hour. Both requests share one deadline, so the recheck never doubles a lookup's time budget.
-- **Names in sentence case.** Most chain archives send names in capitals. `getCatalogNameLabel` (`utils/format/labels.ts`) writes a name that is mostly capitals in sentence case, keeps an L after a number (1L, 0,5L) and a short list of acronyms (UHT, BIO, XL, XXL, PET, WC, BBQ, LED) in capitals, and leaves a name already in mixed case alone. The hub list and the similar products on the product page use it, priced items included, so one list reads the same throughout.
+- **Empty hubs.** An aisle or type with no listed products still answers 200 on page 1 with an "empty" line, so a hub never flips to 404 between imports. It is `noindex` and out of the sitemap while empty (`isHubIndexable`), and the index leaves it out.
+- **An empty catalogue is rechecked after 2 minutes.** The listing and the tree are cached for 10 minutes. When the cached answer is empty, which means no import has filled the search table yet, `catalogFetchUnlessEmpty` (`lib/api/catalog-categories/server.ts`) asks again under a separate 2 minute cache entry. Both requests share one deadline, so the recheck never doubles a lookup's time budget.
+- **Names in sentence case.** Most chain archives send names in capitals. `getCatalogNameLabel` (`utils/format/labels.ts`) writes a name that is mostly capitals in sentence case, keeps an L after a number (1L, 0,5L) and a short list of acronyms (UHT, BIO, XL, XXL, PET, WC, BBQ, LED) in capitals, and leaves a name already in mixed case alone. The hub list and the similar products on the product page use it.
 - **Croatian only.** Translated hubs are `noindex, follow` and carry no hreflang, as with product pages: Google ignores a hreflang set whose other members are noindex.
 - **Links in.** The sidebar ("Kategorije"), the `/products` landing and the product breadcrumbs.
+
+The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/categories` and the `department`, `category` and `taxonomy_version` columns on `product_image_set`) were removed with V27 (owner, 2026-12-12: "Remove in this PR").
 
 ---
 
@@ -165,7 +166,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 ## 8. The `/products` landing
 
-`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and category counts, a link to each indexable hub, and the 2 most popular named products of each hub. The lookups use the 2.5 second optional timeout, one slow hub costs only its own links, and a backend outage leaves the section out so the search still renders.
+`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. The lookups use the 2.5 second optional timeout, one slow aisle costs only its own links, and a backend outage leaves the section out so the search still renders.
 
 ---
 
@@ -173,18 +174,18 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 `robots.txt` names one file, `/sitemap-index.xml`, a hand-written route because Next writes no index for `generateSitemaps`. It lists:
 
-| File                                 | Contents                                                                                                                                                               |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/sitemap.xml` (`app/sitemap.ts`)    | `/`, `/products`, `/updates`, `/suggestions`, `/map` with hreflang alternates; update posts; the legal pages, `/chains` and the chain hubs with content, Croatian only |
-| `/categories/sitemap.xml`            | `/categories` and page 1 of each indexable, non-empty category hub, Croatian only                                                                                      |
-| `/products/sitemap/0.xml` to `7.xml` | every listed product, Croatian only, split by a stable hash of the EAN so a product stays in the same file                                                             |
+| File                                  | Contents                                                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sitemap.xml` (`app/sitemap.ts`)     | `/`, `/products`, `/updates`, `/suggestions`, `/map` with hreflang alternates; update posts; the legal pages, `/chains` and the chain hubs with content, Croatian only |
+| `/categories/sitemap.xml`             | `/categories` and page 1 of each aisle and type with products, Croatian only                                                                                           |
+| `/products/sitemap/0.xml` to `19.xml` | every listed product, Croatian only, split by a stable hash of the EAN so a product stays in the same file                                                             |
 
 - **No `priority` or `changefreq`.** Google ignores both.
 - **`lastmod` only where it is true.** Update posts carry their publish date. Products and hubs carry none: the catalogue has no honest per-product change date, and Google uses `lastmod` only when it is "consistently and verifiably accurate".
 - **Per request, never at build.** Each sitemap calls `connection()`, because the backend and upstream are not reachable while the Docker image builds.
 - **500, never empty.** A failed EAN or category fetch throws, so crawlers retry instead of reading an empty list. The chain part falls back to every mapped chain when the store directory fails.
 - `/statistics` stays out until its server HTML has more than a heading.
-- Eight product files leave room for 400,000 URLs under Google's 50,000 per file.
+- **20 product files.** The protocol allows 50,000 URLs per file, so 20 have room for about 950,000 products. Eight files were too few once the catalogue passed 400,000: on 2026-12-12 dev listed 542,367 products, 67,263 to 68,257 per file. `seo-check.sh` fails when a file goes over the limit; raise the length of `PRODUCT_SITEMAP_IDS` before that.
 
 ---
 
@@ -192,7 +193,7 @@ Upstream has no category taxonomy. Its per-chain category text is free form, mis
 
 `app/robots.ts` allows everything except the protected routes (watchlist, digital cards, spending, dashboard), `/reset-password`, `/offline` and `/api/`, each repeated for every locale prefix. Shopping lists are left crawlable on purpose: a disallowed URL is never fetched, so its `X-Robots-Tag: noindex, nofollow` header from `next.config.ts` would never be seen.
 
-On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed.
+On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed. `noindex` does not stop a crawler from downloading pages, so Cloudflare also blocks AI crawlers on dev ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#ai-crawlers-on-dev)).
 
 | Route                                                | Croatian                            | Other languages     | In sitemap          |
 | ---------------------------------------------------- | ----------------------------------- | ------------------- | ------------------- |
@@ -201,8 +202,8 @@ On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config
 | `/suggestions/<id>`                                  | index                               | index, hreflang set | no                  |
 | `/products/<ean>`                                    | index                               | noindex, follow     | yes                 |
 | `/categories`                                        | index                               | noindex, follow     | yes                 |
-| `/categories/<slug>`, indexable and non-empty        | index, page 2+ too                  | noindex, follow     | page 1              |
-| `/categories/<slug>`, other                          | noindex, follow                     | noindex, follow     | no                  |
+| `/categories/<aisle>` and `/<aisle>/<type>`, listing | index, page 2+ too                  | noindex, follow     | page 1              |
+| `/categories/<aisle>` and `/<aisle>/<type>`, empty   | noindex, follow                     | noindex, follow     | no                  |
 | `/chains`, `/chains/<code>` with content             | index                               | noindex, follow     | yes                 |
 | Legal pages                                          | index                               | index, no hreflang  | Croatian only       |
 | `/statistics`                                        | index                               | index               | no                  |
@@ -232,6 +233,7 @@ The upstream archive for one day holds only the chains that published that day (
 
 - **Daily.** `ProductImageJobs.importCatalogue` checks every hour (first check 10 minutes after startup) and imports an archive date once; `product_image_import_run.archive_date` (kind `weekly-import`, an old name kept so the existing row is reused) holds the last date imported. After downtime only the newest date is read.
 - **14 archive dates.** `product_image_set.last_seen_on` is the last archive that priced the EAN, and a product counts as listed while it falls within the 14 dates ending at the newest archive (`CatalogListing`, migration `V12`). The window counts back from the newest archive, not from today, so an upstream outage cannot empty the sitemap.
+- **Only products on offer now.** A product in the window may have no store offering it at a price we show. Its page then says so, shows the price history and is `noindex` (or answers 404 when we know no name for it), so the lists leave it out: on dev on 2026-12-12 that was 32,807 of 542,367 listed products (24,332 marked unavailable in every store, 7,551 with no current price, 924 not in the price database). After each price import and each catalogue import `ProductImageJobs` sets `product_image_set.has_price` from `PricedProducts` (the same rule by which `GET /v1/products/{ean}` answers with chains), and the sitemap and the category pages list only rows that have it. The check is hourly, so a product can be off sale for up to about an hour before the lists follow, and the sitemap's own cache adds up to an hour or two. The read takes about 20 seconds on dev, so it runs only after an import (kind `price-refresh` in `product_image_import_run`, whose `finished_at` is the time of the price import it read; a catalogue import deletes the row, so the next refresh runs even without newer prices). Before an environment's first price import the window alone decides, because product pages then come from cijene.dev.
 - **Per-chain window.** `product_chain_listing` keeps each chain's last price per EAN, so chain and store counts cover the whole window and do not jump with which chains published today.
 - **Failed-date backoff.** A date whose import failed is not downloaded again for 6 hours (`RETRY_FAILED_AFTER`); a newer date is tried at once.
 
@@ -239,8 +241,8 @@ The upstream archive for one day holds only the chains that published that day (
 
 [IndexNow](https://www.indexnow.org/) tells Bing, Yandex and the other participating engines about changed URLs. Google does not take part.
 
-1. After each import, `CatalogStore` compares the listed EANs before and after and returns the newly listed and the dropped ones.
-2. Once the run is recorded, `CatalogImportService.announce` sends both to `IndexNowClient`. Dropped products are included: they now answer 404, and IndexNow asks for those too.
+1. After each catalogue or price import, `CatalogStore` compares the listed EANs before and after and returns the newly listed and the dropped ones.
+2. Once the run is recorded, `CatalogImportService.announce` sends both to `IndexNowClient`. Dropped products are included: their pages are now `noindex` or answer 404, which the engines should read soon.
 3. The client POSTs to `https://api.indexnow.org/indexnow` in batches of up to 10,000 URLs (`https://<INDEXNOW_HOST>/products/<ean>`), with the key and its file location.
 4. A 429 or 5xx is retried once after `Retry-After` (or 1 minute); a 403 or 422 (bad key) stops the run. The whole run stops after 15 minutes. It never throws: a missed ping only means the engines find the change at their next sitemap read.
 
@@ -250,22 +252,21 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 13. What is automatic vs manual
 
-| Task                                                       | Automatic? | Who and where                                              |
-| ---------------------------------------------------------- | ---------- | ---------------------------------------------------------- |
-| Catalogue import, categories, listing window               | Auto       | backend job, daily                                         |
-| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                           |
-| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set     |
-| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml`  |
-| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                                |
-| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                   |
-| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                             |
-| Making another category indexable                          | Manual     | review its rules, set `indexable: true` in `taxonomy.yaml` |
+| Task                                                       | Automatic? | Who and where                                             |
+| ---------------------------------------------------------- | ---------- | --------------------------------------------------------- |
+| Catalogue import, categories, listing window               | Auto       | backend job, daily                                        |
+| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                          |
+| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set    |
+| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml` |
+| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                               |
+| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                  |
+| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                            |
 
 ---
 
 ## 14. Checking it: `seo-check.sh`
 
-`frontend/scripts/seo-check.sh` fetches pages the way a crawler does and checks status codes and `<head>` tags: robots.txt names the index, every sitemap in the index answers 200, the first product and the first hub are indexable (200, one `<title>`, one canonical, at most one robots tag, no `noindex`), an unknown EAN, an unknown route and an unknown update are 404 with one `noindex` and no canonical, a hub past its last page is 404, a hub outside the sitemap is `noindex`, and the Konzum chain hub is indexable.
+`frontend/scripts/seo-check.sh` fetches pages the way a crawler does and checks status codes and `<head>` tags: robots.txt names the index, every sitemap in the index answers 200 with at most 50,000 URLs, the first product and the first hub are indexable (200, one `<title>`, one canonical, at most one robots tag, no `noindex`), an unknown EAN, an unknown route and an unknown update are 404 with one `noindex` and no canonical, a hub past its last page is 404, a hub outside the sitemap is `noindex`, and the Konzum chain hub is indexable.
 
 It sends a Googlebot user agent, because Next streams metadata into the body for browsers and keeps it in `<head>` only for known bots.
 
@@ -320,5 +321,5 @@ Tests cover the loading boundaries, robots, the sitemap index and each sitemap, 
 - [ ] #530: mobile LCP work, once Search Console has field data to say which pages need it.
 - [ ] #530: review Search Console and Bing coverage, queries and the rich result report 60 to 90 days after the release, then decide which of the other 23 categories to index.
 - [ ] Owner: Search Console Domain property and Bing Webmaster Tools import, then submit `sitemap-index.xml` in both.
-- [ ] #531: an About and methodology page.
+- [ ] #531: a price index and statistics page (parked).
 - [ ] `/statistics` back in the sitemap once its server HTML has content.

@@ -8,7 +8,9 @@ import {
 export async function getProductImages(
   ean: string,
 ): Promise<ProductImagesResponse> {
-  const response = await apiClient.get<unknown>(`/api/products/${ean}/images`);
+  const response = await apiClient.get<unknown>(
+    `/api/products/${encodeURIComponent(ean)}/images`,
+  );
   return productImagesResponseSchema.parse(response.data);
 }
 
@@ -29,7 +31,7 @@ export async function uploadProductImage(
   const body = new FormData();
   body.append("photo", photo, `${ean}.jpg`);
   const response = await apiClient.post<unknown>(
-    `/api/products/${ean}/images`,
+    `/api/products/${encodeURIComponent(ean)}/images`,
     body,
     // Unset so the browser writes the multipart boundary itself.
     { headers: { "Content-Type": undefined } },

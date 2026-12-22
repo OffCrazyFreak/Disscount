@@ -238,5 +238,19 @@
       "added": "Stavka je dodana u \"{name}\"",
       "quantityIncreased": "Količina stavke je povećana u \"{name}\""
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "kom",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Poredaj:",
+    "best": "Najbolje podudaranje",
+    "priceAsc": "Najniža cijena",
+    "priceDesc": "Najviša cijena",
+    "unitPrice": "Cijena po jedinici",
+    "name": "Naziv"
   }
 }

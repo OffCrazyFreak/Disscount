@@ -1,0 +1,42 @@
+package pingai.price;
+
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The special variants, such as gluten-free, that rank below plain products unless the query asks for them. The worker
+ * keeps the list (worker/src/search/variants.ts) and stores the ones each product holds in prices.search_product.
+ */
+final class SearchVariants {
+
+    // "bez secer" is asked only with "bez", so a search for plain sugar still pushes sugar-free products down.
+    private static final Set<String> CONNECTORS = Set.of("bez", "free", "low");
+
+    private static final int MIN_TYPED_LETTERS = 4;
+
+    private final List<String> variants;
+
+    SearchVariants(List<String> variants) {
+        this.variants = List.copyOf(variants);
+    }
+
+    /** The variants the query does not ask for, which put a product holding any of them below the rest. */
+    List<String> unasked(List<String> queryWords) {
+        return variants.stream().filter(variant -> !asks(queryWords, variant)).toList();
+    }
+    private static boolean asks(List<String> queryWords, String variant) {
+        String[] parts = variant.split(" ");
+
+        if (CONNECTORS.contains(parts[0]) && !queryWords.contains(parts[0])) return false;
+
+        for (String part : parts) {
+            if (CONNECTORS.contains(part)) continue;
+
+            for (String word : queryWords) {
+                if (word.startsWith(part) || (word.length() >= MIN_TYPED_LETTERS && part.startsWith(word))) return true;
+            }
+        }
+
+        return false;
+    }
+}

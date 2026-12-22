@@ -5,6 +5,9 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 import org.flywaydb.core.Flyway;
 import org.springframework.boot.testcontainers.context.ImportTestcontainers;
@@ -48,6 +51,14 @@ public @interface MigratedPostgres {
             return SharedContainer.POSTGRES;
         }
 
+        /** Commits on its own, since the backend login may only read prices; delete the rows after the test. */
+        public static void runAsWorker(String sql) throws SQLException {
+            try (Connection connection = DatabaseRoles.connect(postgres(), postgres().getDatabaseName(), DatabaseRoles.WORKER);
+                 Statement statement = connection.createStatement()) {
+                statement.execute(sql);
+            }
+        }
+
         @DynamicPropertySource
         static void logins(DynamicPropertyRegistry registry) throws Exception {
             prepareOnce();
@@ -84,8 +95,7 @@ public @interface MigratedPostgres {
         // Kept out of Database, so @ImportTestcontainers makes no bean of it that a context close would stop.
         private static final class SharedContainer {
 
-            // The version dev and production run.
-            private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+            private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
         }
     }
 }

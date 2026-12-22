@@ -1,34 +1,7 @@
-export const storeNamesMap: Record<string, string> = {
-  plodine: "Plodine",
-  tommy: "Tommy",
-  konzum: "Konzum",
-  lidl: "Lidl",
-  studenac: "Studenac",
-  spar: "Spar",
-  kaufland: "Kaufland",
-  metro: "Metro",
-  eurospin: "Eurospin",
-  jadranka_trgovina: "Jadranka",
-  dm: "dm",
-  ktc: "KTC",
-  trgocentar: "Trgocentar",
-  vrutak: "Vrutak",
-  zabac: "Žabac",
-  ntl: "NTL",
-  ribola: "Ribola",
-  roto: "Roto",
-  boso: "BOSO",
-  brodokomerc: "Brodokomerc",
-  "trgovina-krk": "Trgovina Krk",
-  lorenco: "Lorenco",
-  branka: "Branka",
-  djelo_vodice: "Djelo Vodice",
-  gavranovic: "Gavranović",
-  bure: "Bure",
-  dukat: "Dukat",
-  stanic: "Diskont Stanić",
-  stridon: "Stridon",
-};
+import chainNames from "@/constants/chain-names.json";
+
+// Copied from contracts/chain-names.json by scripts/sync-chain-names.mjs; edit the contract, not the copy.
+export const storeNamesMap: Record<string, string> = chainNames;
 
 export const locationNamesMap: Record<string, string> = {
   "6C KRK": "Krk",

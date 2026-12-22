@@ -1,22 +1,19 @@
 package pingai.price;
 
-import java.sql.Connection;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
 import pingai.support.ApiContract;
-import pingai.support.DatabaseRoles;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -29,7 +26,7 @@ class PriceHistoryApiTest extends FullStackTest {
 
     @BeforeEach
     void importHistory() throws SQLException {
-        worker("""
+        runAsWorker("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial) values
@@ -52,19 +49,11 @@ class PriceHistoryApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        worker("""
+        runAsWorker("""
+                delete from catalogue.product_link;
                 delete from prices.chain_price_history; delete from prices.chain_product; delete from prices.product;
                 delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
-    }
-
-    private static void worker(String sql) throws SQLException {
-        PostgreSQLContainer postgres = MigratedPostgres.Database.postgres();
-
-        try (Connection connection = DatabaseRoles.connect(postgres, postgres.getDatabaseName(), DatabaseRoles.WORKER);
-             Statement statement = connection.createStatement()) {
-            statement.execute(sql);
-        }
     }
 
     // "<day> <average> <lowest> <highest> <stores>", a dash for no price.
@@ -110,8 +99,36 @@ class PriceHistoryApiTest extends FullStackTest {
     }
 
     @Test
+    void aLinkedKeyCarriesTheHistoryOfEveryKeyOfItsProduct() throws Exception {
+        // Spar sold the milk under an older barcode until 12-03; the two are linked by an owner verdict.
+        runAsWorker("""
+                insert into prices.product (id, key) overriding system value values (922, '3850000000002');
+                insert into prices.chain_product (id, chain_id, code, product_id, barcode, first_seen, replaced_on)
+                overriding system value values (934, 902, '200', 922, '3850000000002', '2026-01-01', '2026-12-03');
+                insert into prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
+                values (934, '2026-11-28', 140, 140, 140, 1), (934, '2026-12-03', null, null, null, 0);
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
+                """);
+
+        JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-01"))
+                .andExpect(status().isOk()));
+        ApiContract.assertMatches("PriceHistoryDto", history);
+
+        JsonNode milk = history.path("items").get(0);
+        assertThat(milk.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(points(milk.path("chains").get(1))).containsExactly("2026-12-01 140 140 140 1", "2026-12-03 150 150 150 1");
+
+        JsonNode older = body(mvc.perform(get("/v1/price-history").param("keys", "3850000000002").param("from", "2026-12-01"))
+                .andExpect(status().isOk())).path("items").get(0);
+        assertThat(older.path("key").asString()).isEqualTo("3850000000002");
+        assertThat(older.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(older.path("chains")).hasSize(2);
+    }
+
+    @Test
     void aChainThatStoppedSellingEndsWithAPointWithoutPrice() throws Exception {
-        worker("insert into prices.chain_price_history values (933, '2026-12-05', null, null, null, 0)");
+        runAsWorker("insert into prices.chain_price_history values (933, '2026-12-05', null, null, null, 0)");
 
         JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-04"))
                 .andExpect(status().isOk()));
@@ -122,7 +139,7 @@ class PriceHistoryApiTest extends FullStackTest {
 
     @Test
     void twoCodesPricedBeforeTheRangeMeetOnItsFirstDay() throws Exception {
-        worker("insert into prices.chain_price_history values (932, '2026-11-25', 160, 160, 160, 2)");
+        runAsWorker("insert into prices.chain_price_history values (932, '2026-11-25', 160, 160, 160, 2)");
 
         JsonNode history = body(mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-01"))
                 .andExpect(status().isOk()));
@@ -162,7 +179,7 @@ class PriceHistoryApiTest extends FullStackTest {
         mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "yesterday"))
                 .andExpect(status().isBadRequest());
 
-        worker("delete from prices.archive_version");
+        runAsWorker("delete from prices.archive_version");
 
         mvc.perform(get("/v1/price-history").param("keys", MILK).param("from", "2026-12-01"))
                 .andExpect(status().isServiceUnavailable());

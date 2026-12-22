@@ -2,31 +2,29 @@ import "server-only";
 
 import type { StoreAttributes } from "@/lib/cijene-api/server/own-price-shapes";
 import {
-  fetchUpstreamStores,
+  fetchPricedStores,
   storeKey,
-} from "@/lib/store-locations/upstream-stores";
+} from "@/lib/store-locations/priced-stores";
 
-// cijene.dev's store list changes when chains open stores, so one fetch an hour per instance keeps its load low.
+// Phones change at most daily, when the worker looks them up, so one fetch an hour per instance is enough.
 const FRESH_MS = 60 * 60 * 1000;
 
-// After a failure, prices go out without coordinates for a while instead of each request waiting on cijene.dev again.
+// After a failure, prices go out without phones for a while, so requests stop waiting on the store list.
 const RETRY_AFTER_FAILURE_MS = 5 * 60 * 1000;
 
-// Our own prices must not wait on cijene.dev for long; their coordinates are an extra.
+// Prices must not wait on the store list for long; phones are an extra.
 const WAIT_MS = 3000;
 
 let memo: { value: StoreAttributes; until: number } | null = null;
 let pending: Promise<StoreAttributes> | null = null;
 
 async function loadStoreAttributes(): Promise<StoreAttributes> {
-  const stores = await fetchUpstreamStores();
+  const stores = await fetchPricedStores();
 
   return new Map(
     stores.map((store) => [
       storeKey(store.chain_code, store.code),
       {
-        lat: store.lat,
-        lon: store.lon,
         phone: store.phone,
         zipcode: store.zipcode,
       },
@@ -52,7 +50,7 @@ function refresh(): Promise<StoreAttributes> {
   return pending;
 }
 
-/** Coordinates, phones and zipcodes as cijene.dev sends them; an old or empty list while it is slow or down. */
+/** Coordinates, phones and zipcodes from our store list; an old or empty list while it is slow or down. */
 export async function getStoreAttributes(): Promise<StoreAttributes> {
   if (memo && Date.now() < memo.until) return memo.value;
 

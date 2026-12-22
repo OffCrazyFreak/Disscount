@@ -22,6 +22,7 @@ const LIST: ShoppingListDto = {
   ownerId: null,
   linkAccess: null,
   myAccess: "OWNER",
+  aisleOrder: null,
   createdAt: "2026-10-27T00:00:00",
   updatedAt: "2026-10-27T00:00:00",
   items: [
@@ -44,6 +45,7 @@ function historyAnswer(eans: string[]) {
     to: "2026-12-02",
     items: eans.map((key) => ({
       key,
+      canonicalKey: key,
       chains: [
         {
           chain: "konzum",

@@ -2,7 +2,13 @@
 
 import { ReactElement, ReactNode } from "react";
 import { useLocale } from "next-intl";
-import { CartesianGrid, LineChart, XAxis, YAxis } from "recharts";
+import {
+  type AxisDomain,
+  CartesianGrid,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   ChartConfig,
   ChartContainer,
@@ -19,6 +25,15 @@ interface IPriceHistoryChartShellProps {
   yAxisTicks: number[];
   tooltipContent: ReactElement;
   children: ReactNode;
+}
+
+// Ticks outside a data-based domain fall off the plot, and Recharts then hides a neighbouring label.
+function yAxisDomain(ticks: number[]): AxisDomain {
+  if (ticks.length >= 2) {
+    return [ticks[0], ticks[ticks.length - 1]];
+  }
+
+  return ([dataMin, dataMax]) => [dataMin * 0.95, dataMax * 1.05];
 }
 
 export default function PriceHistoryChartShell({
@@ -49,10 +64,7 @@ export default function PriceHistoryChartShell({
           axisLine={false}
           tickMargin={8}
           tickFormatter={(value) => formatPrice(Number(value), locale)}
-          domain={([dataMin, dataMax]) => {
-            const padding = 0.05;
-            return [dataMin * (1 - padding), dataMax * (1 + padding)];
-          }}
+          domain={yAxisDomain(yAxisTicks)}
           ticks={yAxisTicks}
         />
 

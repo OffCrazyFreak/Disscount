@@ -39,14 +39,11 @@ export function useShareListModal(id: string) {
   function setLinkAccess(next: LinkAccess) {
     if (!shoppingList || next === linkAccess || isSaving) return;
 
-    // PUT carries the whole request, so the current title rides along or the server would reject it as blank.
-    changes
-      .updateList(id, { title: shoppingList.title, linkAccess: next })
-      .then(
-        // The toast has its own live region, so the modal does not announce success twice.
-        () => toast.success(t("shareModal.settingsUpdatedToast")),
-        () => toast.error(t("shareModal.settingsFailedToast")),
-      );
+    changes.patchList(id, { linkAccess: next }).then(
+      // The toast has its own live region, so the modal does not announce success twice.
+      () => toast.success(t("shareModal.settingsUpdatedToast")),
+      () => toast.error(t("shareModal.settingsFailedToast")),
+    );
   }
 
   // No pending state, because shareOrCopy documents why a flag cleared on completion strands the button spinning.

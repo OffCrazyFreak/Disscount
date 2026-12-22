@@ -17,7 +17,7 @@ export interface IDistanceOrigin extends ILatLon {
   county: County | null;
 }
 
-// Module memory, not storage: a picked town lasts until reload and is never saved or sent, as with the position itself.
+// Module memory, not storage: a picked town lasts until reload; only a list plan sends it, rounded (#277).
 let pickedTown: string | null = null;
 const listeners = new Set<() => void>();
 

@@ -23,7 +23,11 @@ import {
   getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
-import { priceHistorySchema, type PriceHistory } from "@/lib/api/schemas";
+import {
+  priceHistorySchema,
+  searchVersionSchema,
+  type PriceHistory,
+} from "@/lib/api/schemas";
 import { buildQueryString } from "@/utils/format/generic";
 
 export async function listChains(): Promise<ListChainsResponse> {
@@ -65,15 +69,24 @@ export async function getPriceHistory(
   return priceHistorySchema.parse(response.data);
 }
 
+/** rebuiltAt only changes the URL, so the service worker's cached answer from an older search table is not reused. */
 export async function getProductByName(
   params: SearchProductsParams,
+  rebuiltAt?: string,
 ): Promise<ProductSearchResponse> {
   const validatedParams = searchProductsParamsSchema.parse(params);
 
   const response = await cijeneRouteClient.get(
-    `/api/cijene/products?${buildQueryString(validatedParams)}`,
+    `/api/cijene/products?${buildQueryString({ ...validatedParams, v: rebuiltAt })}`,
   );
   return productSearchResponseSchema.parse(response.data);
+}
+
+/** When the backend last rebuilt its search table, so cached search pages older than it are fetched again. */
+export async function getSearchVersion(): Promise<string> {
+  const response = await cijeneRouteClient.get("/api/cijene/search-version");
+
+  return searchVersionSchema.parse(response.data).rebuiltAt;
 }
 
 export async function getPrices(
@@ -95,16 +108,21 @@ export async function getPrices(
 }
 
 /** One request for any number of cities; the route spends the upstream calls */
-export async function getLocationPrices(params: {
-  eans: string;
-  chains: string;
-  cities: string[];
-}): Promise<LocationPricesResponse> {
+export async function getLocationPrices(
+  params: {
+    eans: string;
+    chains: string;
+    cities: string[];
+  },
+  rebuiltAt?: string,
+): Promise<LocationPricesResponse> {
   const queryParams = new URLSearchParams({
     eans: params.eans,
     chains: params.chains,
   });
   params.cities.forEach((city) => queryParams.append("city", city));
+  // Only the URL changes, so the service worker's answer from an older rebuild is not reused.
+  if (rebuiltAt) queryParams.set("v", rebuiltAt);
 
   const response = await cijeneRouteClient.get(
     `/api/cijene/location-prices?${queryParams.toString()}`,

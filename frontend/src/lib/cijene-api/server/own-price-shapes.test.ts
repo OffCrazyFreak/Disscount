@@ -19,6 +19,7 @@ describe("toHostedStorePrices", () => {
         items: [
           {
             productKey: "3850000000001",
+            canonicalKey: "3850000000001",
             chain: "konzum",
             store: {
               code: "K1",
@@ -26,6 +27,9 @@ describe("toHostedStorePrices", () => {
               address: "Ilica 1",
               city: "Zagreb",
               zipcode: null,
+              lat: 45.81,
+              lon: 15.97,
+              distanceKm: null,
             },
             priceDate: "2026-12-07",
             regularPrice: euro(129),
@@ -33,6 +37,7 @@ describe("toHostedStorePrices", () => {
           },
           {
             productKey: "3850000000001",
+            canonicalKey: "3850000000001",
             chain: "spar",
             store: {
               code: "S1",
@@ -40,6 +45,9 @@ describe("toHostedStorePrices", () => {
               address: null,
               city: "Split",
               zipcode: "21000",
+              lat: null,
+              lon: null,
+              distanceKm: null,
             },
             priceDate: "2026-12-06",
             regularPrice: euro(1000),
@@ -48,12 +56,7 @@ describe("toHostedStorePrices", () => {
         ],
         meta,
       },
-      new Map([
-        [
-          "konzum:K1",
-          { lat: 45.81, lon: 15.97, phone: "01 111", zipcode: "10000" },
-        ],
-      ]),
+      new Map([["konzum:K1", { phone: "01 111", zipcode: "10000" }]]),
     );
 
     const [konzum, spar] = storePricesResponseSchema.parse(hosted).store_prices;
@@ -74,11 +77,70 @@ describe("toHostedStorePrices", () => {
 });
 
 describe("toHostedProduct", () => {
+  it("names the main key only for a key linked to another product", () => {
+    const linked = {
+      key: "2000000040592",
+      canonicalKey: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      aisleId: null,
+      typeId: null,
+      quantity: null,
+      unit: null,
+      chains: [],
+      meta,
+    };
+
+    expect(
+      productResponseSchema.parse(toHostedProduct(linked)).canonical_ean,
+    ).toBe("3850135239571");
+    expect(
+      toHostedProduct({ ...linked, canonicalKey: linked.key }),
+    ).not.toHaveProperty("canonical_ean");
+  });
+
+  it("names no other key for a search hit, which is always under its main key", () => {
+    const hit = {
+      key: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      typeId: "bread",
+      quantity: null,
+      unit: null,
+      aisleId: "bakery",
+      chains: [],
+    };
+
+    expect(toHostedProduct(hit)).not.toHaveProperty("canonical_ean");
+  });
+
+  it("carries the aisle the category pages list the product under, so a list can group it", () => {
+    const hit = {
+      key: "3850135239571",
+      name: "Kruh",
+      brand: null,
+      typeId: "bread",
+      quantity: null,
+      unit: null,
+      aisleId: "bakery",
+      chains: [],
+    };
+
+    expect(productResponseSchema.parse(toHostedProduct(hit)).aisle_id).toBe(
+      "bakery",
+    );
+  });
+
   it("answers empty quantity and unit, and an empty name when no chain names one, as cijene.dev does", () => {
     const hosted = toHostedProduct({
       key: "3850000000001",
+      canonicalKey: "3850000000001",
       name: null,
       brand: "Dukat",
+      aisleId: null,
+      typeId: null,
+      quantity: null,
+      unit: null,
       chains: [
         {
           chain: "konzum",

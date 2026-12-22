@@ -2,20 +2,20 @@
 
 How every "type something and see it filter" surface in the app works, why they all now go through one matcher, and what is deliberately not built yet.
 
-This is a frontend document. The backend's only search is the store-name suggestion lookup, see [§9](#9-the-backend-searches-only-store-names). Where product results come from (the upstream API, the exact then fuzzy proxy search) is in [PRODUCTS.md](PRODUCTS.md#4-product-search-and-the-product-list).
+This is mostly a frontend document. The backend's product search, which the search page uses, and its store-name lookup are in [§9](#9-product-search-on-the-backend) and [§10](#10-other-backend-search). Where product results come from (our backend, with the upstream API as a fallback) is in [PRODUCTS.md](PRODUCTS.md#4-product-search-and-the-product-list).
 
 ## 1. Quick reference
 
-| Question                         | Answer                                                     |
-| -------------------------------- | ---------------------------------------------------------- |
-| Is search diacritic-insensitive? | Yes. `baska` finds `Baška`, `dakovo` finds `Đakovo`.       |
-| Is it case-insensitive?          | Yes, folding lowercases as a side effect.                  |
-| Does it do abbreviations?        | Yes. `vgorica` finds `Velika Gorica`.                      |
-| Does it rank, or only filter?    | Ranks. Higher score first, everywhere.                     |
-| Is there a search library?       | No. Deliberately, see [§10](#10-gotchas--lessons-learned). |
-| Where is the matcher?            | `frontend/src/utils/search/`                               |
-| How big are the lists?           | Tens to hundreds. Largest is ~1000 Croatian city names.    |
-| Server-side search?              | Only products, and only via the external price API.        |
+| Question                         | Answer                                                                                               |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Is search diacritic-insensitive? | Yes. `baska` finds `Baška`, `dakovo` finds `Đakovo`.                                                 |
+| Is it case-insensitive?          | Yes, folding lowercases as a side effect.                                                            |
+| Does it do abbreviations?        | Yes. `vgorica` finds `Velika Gorica`.                                                                |
+| Does it rank, or only filter?    | Ranks. Higher score first, everywhere.                                                               |
+| Is there a search library?       | No. Deliberately, see [§11](#11-gotchas--lessons-learned).                                           |
+| Where is the matcher?            | `frontend/src/utils/search/`                                                                         |
+| How big are the lists?           | Tens to hundreds. Largest is ~1000 Croatian city names.                                              |
+| Server-side search?              | Products ([§9](#9-product-search-on-the-backend)) and store names ([§10](#10-other-backend-search)). |
 
 ## 2. The problem this replaced
 
@@ -65,19 +65,7 @@ Inside a tier, an earlier match position wins, but never by enough to reach the 
 
 Ranking is a **priority list, not one arithmetic score**. `chainComparators` runs comparators in order and takes the first non-zero verdict.
 
-Product search is the worked example (`features/products/utils/product-relevance.ts`):
-
-```ts
-chainComparators(
-  byDesc((r) => r.matchedTokens),
-  byAsc((r) => r.tier),
-  byAsc((r) => r.position),
-  byDesc((r) => r.chainCount),
-  byAsc((r) => r.nameLength),
-);
-```
-
-Text relevance first, then how widely stocked the product is, then the shorter name, which is usually the plain product rather than a bundle. This is the same shape Typesense uses: text match score, then user-defined numeric fields.
+Product search ranked this way in the browser until step 5 of the price platform plan (#774) moved it to the backend ([§9](#9-product-search-on-the-backend)), which ranks by tier, type fit, aisle fit, then the most chains and stores. The watchlist suggestions below still rank in the browser.
 
 ## 6. Collation: sorting Croatian
 
@@ -103,7 +91,7 @@ Calling `localeCompare` with no locale collates them as plain `c`, `s`, `z`, whi
 | Watchlist                                              | `features/watchlist/hooks/use-watchlist-data.ts`                                     | product name, brand                                                                                      |
 | Watchlist suggestions                                  | `features/watchlist/hooks/use-watchlist-suggestions.ts`                              | product name, brand                                                                                      |
 | Admin contact inbox                                    | `app/[locale]/dashboard/components/admin-contact-table.tsx`                          | name, email, subject, message                                                                            |
-| Products text search                                   | `features/products/hooks/filters/use-infinite-products.ts`                           | server-side, then re-ranked locally                                                                      |
+| Products text search                                   | `features/products/hooks/filters/use-infinite-products.ts`                           | server-side on our backend (`/v1/search`), kept in its order                                             |
 
 Every multiselect also offers "Odaberi sve" and "Ukloni sve" above its list (`components/custom/form/multi-select/multi-select-bulk-actions.tsx`). With a search typed, "Odaberi sve" takes only the options this same matcher keeps, skipping disabled ones; "Ukloni sve" always clears everything.
 
@@ -123,22 +111,28 @@ The seven `filterByFields` callers gained tokenized, ranked, abbreviation-tolera
 
 **Libraries: none.** Matching is entirely in-repo. cmdk `^1.1.1` supplies the combobox, but its own `command-score` filter is replaced by `commandFilter`.
 
-## 9. The backend searches only store names
+## 9. Product search on the backend
 
-Worth stating plainly, because it is easy to assume otherwise.
+Since step 5 of the price platform plan (#774), `GET /v1/search?q=&chains=&sort=&page=&size=` searches our own products (`ProductSearchService`). The search page calls it through `/api/cijene/products` (`fetchOwnSearch`), 100 matches a page in the order the "Poredaj" select keeps in the URL as `sort` (best match, lowest or highest price, unit price, name), with the query cut to the backend's 100 characters; the browser never re-sorts them. The next page loads as the list end comes near, also when the browser's filters leave a page too short to scroll (`useSearchProductPages`, `use-infinite-products.ts`). Each hit and product carries its pack size as `quantity` and `unit` in kg, l, kom or m (issue #871), from which the card shows the price per unit. `GET /v1/search/version` names the last rebuild of the search table (`rebuiltAt`, `none` before the first), and the browser stamps its saved search pages with it, so results saved before an import are fetched again ([PRODUCTS.md §11](PRODUCTS.md#11-caching-and-offline)). A typed barcode still takes the product lookup first, which also finds a product no store offers now, and a dated or fuzzy search, or a backend that has not imported a day yet (503), still goes to cijene.dev.
 
-Across the Spring controllers the only list filters are `includeDeleted` on the admin contact list and `filter` on the admin photo queue, which is also the only paged endpoint (`page`, `size`). There is **no** `ILIKE`, no `tsvector`, no `pg_trgm`, no derived `Containing` method, and no pagination anywhere else; the one `LIKE` is the store-name suggestion lookup (`GET /api/store-names?q=`, `StoreNameSuggestionRepository.search`), a substring match on a normalised name that ranks prefix matches first.
+- **The table.** The price worker rebuilds `prices.search_product` after every import and every label load (`worker/src/search/rebuild.ts`). It holds one row per product some store prices now, with keys linked in `catalogue.product_link` merged under the main key. Each row has the display name (the longest uncut cleaned chain name with diacritics; a chain's names count as cut at its longest length when 100 or more of them pile up there, as Spar's do at 30 characters), the pack size most of its chain products share, the lowest price per kg, l, piece or m (`min_unit_cents`, the lowest price over that pack size, as the product card works it out, since taking each chain product's price over its own size let one chain's wrong size, such as Stridon's "1/5" read as 1 l on a 0.2 l milk, put a product at a fifth of its unit price), the most common brand, the type label and its aisle, the chains, the stores, the lowest price and a `tsvector` of every chain name, brand and the type's Croatian name, lower case and without diacritics. `prices.search_word` lists the catalogue's words with how many products use each, and `prices.search_state` holds the time of the last rebuild, when the backend reloads its copy of the words and type names (`SearchCatalogue`). On dev on 2026-12-12 the rebuild took about 2 minutes for 586,717 products (252 MB with its index) and 103,954 words with `simple` alone, and 300 seconds for 587,440 products and 112,933 words once each word was stored as its lemma and as written (#854, Croatian word forms). A failed rebuild is logged and leaves the last one.
+- **Folding.** `SearchFolding` folds the query letter for letter as the worker folds names (`translate(lower(...))`), so both sides must list the same letters.
+- **Query.** The words are folded and checked against the catalogue's words. A word the catalogue lacks, or has on 3 products or fewer while a word one edit away has 50 times as many (MLIJKO on one sun lotion), becomes the closest common word with the same first letter (1 edit, 2 from 8 letters). The last word matches as a prefix. A query of fewer than 2 letters that is not a key finds nothing, since one letter would match most of the catalogue. `resources/search/synonyms.tsv` replaces phrases ("koka kola" to "coca cola") and adds words ("dezodorans" also finds DEO), with no reindex.
+- **Ranking.** Tiers first: the exact product key (a typed barcode), the exact name or its start, all words, any word. Inside a tier: the product type the query names (from the types' own Croatian words, or else the type held by 60% of the best 50 matches, out of at least 5), then that type's aisle, then plain products before special variants the query does not ask for, then the chosen sort (most chains and stores, price, name). A price sort stays inside the tiers. The variants are word starts kept by the worker (`worker/src/search/variants.ts`), which stores the ones each product name holds in `prices.search_product.variants`; the backend reads them from there, so search and category pages share one list. A query asks for a variant when one of its words starts a part of the variant, or is a start of 4 or more letters of one ("prot" asks for protein); a variant that opens with a connector ("bez", "low") also needs that word, so "šećer" still pushes sugar-free products down while "bez šećera" asks for them (owner, 2026-12-12: "Push special variants down"). On dev the most widely stocked breads were Dr. Schär gluten-free (2,055 stores) and Mestemacher protein (2,128), against about 740 for plain Mlinar polubijeli, so store count alone listed them first for "kruhovi". A product without a type label never fits the query's type, which is why unlabelled fresh produce on in-store codes ("BANANA kg", 1,043 stores) comes after labelled ones such as "BANANA IIKL" until #844 (label every product with a type) reaches single-chain products; on 2026-12-12, 448,550 of 586,717 search rows had no label.
+- **Facets.** Counts by aisle and type over every match, in the same pass as the total.
+- **Aisle and type on a hit.** A hit names its type and aisle only when its label is checked or a sure guess (`type_sure`), as the category pages list it; a product lookup carries the same pair (`ProductPlacements`), which is what shopping lists and the watchlist group by.
+- **Keys.** A typed barcode linked under another product (`catalogue.product_link`) finds the main product. The exact-name tier compares words only, so "2,8%" in a name meets "2 8" in a query. A name sort is alphabetical over the products with every word, then over the rest.
+- **Speed.** Answers took 10 to 20 ms on a desktop on a copy of dev's search table (2026-12-12).
+- **Croatian word forms.** The database image (`db/Dockerfile`) adds LibreOffice's hr_HR Hunspell dictionary (GPL 2.0, LGPL 2.1 or MPL 1.1), pinned to a commit and checked by hash, with č, ć, đ, š and ž folded as search folds them (owner, 2026-12-08: "Dictionary in custom image (Recommended)"). The `prices.hr` configuration (`V23`) gives each word its lemma, and `simple` keeps words the dictionary lacks, such as brands. The search document holds every word both as its lemma and as written, since a word still being typed ("krastavc") is a prefix of what is written (KRASTAVCE) and not of the lemma (krastavac). A word the dictionary knows is never taken for a typo, and the query's type is also found through its lemmas ("kruhovi" names bread). The tiers split "all words" in two: every word whole (as written or as its lemma), then the last word as a prefix, so for "piva" beer comes before Pivac meat. From 5 letters, the typo fix also reaches a word two edits away when it is on 20 times as many products ("mliko" is mlijeko, not the brand MIKO).
+- **Measured** on a graded set of 200 queries (100 drafted on 2026-12-08, 100 added on 2026-12-12; a Sonnet agent graded the top 10 of each 0 to 3, 2,092 results, 50 queries flagged for a check by hand), on a copy of dev's search table, with results not yet graded counted as wrong: P@5 (share of the top 5 graded 2 or 3) 0.954 before the dictionary and 0.950 with it, with 18 new results not yet graded; word forms 0.85 before and 0.97 with it; brands, products and barcodes 0.99 or more. The worst are raw chicken against ready meals ("piletina"), cold cuts against raw breast ("pileća prsa"), still water for "kisela voda", and LED.ČAJ (iced tea) for "led". The set and grades are kept outside the repo until they are checked and frozen into a backend test.
+- **Unit price sort.** `sort=unit_price` orders by `min_unit_cents` inside the match tiers, products without a size last (owner, 2026-12-13).
+- **Not yet:** labels for every product (141,184 of 586,717 products had one on 2026-12-12).
 
-So every other "search" outside products is the browser filtering an array it already downloaded. That is fine at the current sizes and would not be at ten thousand rows.
+## 10. Other backend search
 
-When server-side search is built, two things are already known:
+The only other server-side search is the store-name suggestion lookup (`GET /api/store-names?q=`, `StoreNameSuggestionRepository.search`), a substring match on a normalised name that ranks prefix matches first. Every other "search" outside products is the browser filtering an array it already downloaded, which is fine at the current sizes and would not be at ten thousand rows.
 
-- **JPQL `LOWER(x) LIKE LOWER(:q)` is portable to H2**, so it needs no profile guard. `ILIKE` and `tsvector` are Postgres-only and would need one, plus an H2 fallback, because the backend tests run on H2.
-- **Diacritic folding does not come for free on the server.** `LOWER(...) LIKE` on Postgres is accent-sensitive and `unaccent` is an extension. Preserving what the client does today means a normalized shadow column, which is portable.
-
-Also note **email is not on the JPA `User` entity**; it lives in better-auth's own table and is read through a native query. Searching users by email crosses that boundary.
-
-## 10. Gotchas & lessons learned
+## 11. Gotchas & lessons learned
 
 **Folding is not a substitute for fuzzy matching.** This is the mistake that created the system. cmdk's default filter scores `Baška` against `baska` at exactly **zero**, so diacritics genuinely were broken. But replacing that filter with a fold-and-substring matcher scored `Velika Gorica` against `vgorica` at zero, losing a capability nobody asked to lose. Fold first, then match; the two are layers, not alternatives.
 
@@ -160,7 +154,7 @@ Also note **email is not on the JPA `User` entity**; it lives in better-auth's o
 
 **Watchlist suggestions add tie-breakers after relevance.** `use-watchlist-suggestions.ts` sorts by the match score first, then by how many shopping list rows carry the product, then by discount. Scores tie readily, so the tie-breakers still decide much of the order.
 
-**Client ranking cannot fix a truncated server response.** Products come back capped at 100 rows chosen by the upstream API's own opaque ranking, so `sortProductsByRelevance` only reorders what already arrived. A better match beyond the cap cannot surface.
+**The search page still shows at most 100 products.** The backend pages through every match, but the page asks for one page of 100 and filters chains, cities, categories and brands in the browser; paging and a sort control come with the search page's redesign.
 
 **Never `reset()` a search field's form.** `SearchBar` uses `register`, and `reset` also resets react-hook-form's field references. The input only registers again if `register("query")` runs again, which the React Compiler's memoization prevents, so the old text stays and typing is ignored until a reload. `use-search-bar-query.ts` pushes the draft into the form with `setValue` instead.
 
@@ -182,14 +176,14 @@ Also note **email is not on the JPA `User` entity**; it lives in better-auth's o
 
 **Base UI's hidden input stops Enter submitting a form with no button.** A browser submits implicitly only when the form has a single field or a default button. The header bar has neither once the hidden input is there, so `SearchBar` calls `requestSubmit` itself.
 
-**Placeholder results are not settled results.** `useGetProductByName` keeps the previous search's products as placeholder data while the next query loads, so the list does not blank on every search. While that is on screen React Query reports `isLoading` false, so `useInfiniteProducts` exposes `isRefreshing` (`isPlaceholderData`), and the products page holds the count in the title and the screen reader status back until it clears; the grid is dimmed and `aria-busy` meanwhile. When the carried over results filter down to nothing (the previous search found none, or the active filters hide them all), `useInfiniteProducts` reports loading instead, because an empty state there would read as the answer to the new query. React Query hands the placeholder the last search that had data, so a search typed after clearing the field shows the results from before the clear, dimmed, until it loads.
+**Placeholder results are not settled results.** `useSearchProductPages` keeps the previous search's products as placeholder data while the next query loads, so the list does not blank on every search. While that is on screen React Query reports `isLoading` false, so `useInfiniteProducts` exposes `isRefreshing` (`isPlaceholderData`), and the products page holds the count in the title and the screen reader status back until it clears; the grid is dimmed and `aria-busy` meanwhile. When the carried over results filter down to nothing (the previous search found none, or the active filters hide them all), `useInfiniteProducts` reports loading instead, because an empty state there would read as the answer to the new query. React Query hands the placeholder the last search that had data, so a search typed after clearing the field shows the results from before the clear, dimmed, until it loads.
 
 **A screen reader hears the result count once typing stops, with the search word.** A visible count heading is not a live region, so each search page also renders a screen reader only `role="status"`. The watchlist, shopping lists, suggestions, updates and digital cards render `SearchResultsStatus`, which says, for example, `3 rezultata za "mlijeko"` from one key, `shell.search.resultsStatus`. It is empty with no query (or only spaces) and while the page's data loads, so a half loaded list is never read as no results. These pages filter on every keystroke and `autoSearch` updates the URL each time, so `DebouncedStatus` holds the text until it has not changed for 600 ms (the same delay the search suggestions use); a fast typist hears one count. The search word is in the sentence so two searches that land on the same count still differ and both get read out; the products page names it too (`products.list.resultsStatus`, which keeps its own "ili više" tail for a capped search and is not debounced, because it searches on submit). The map is the exception: its count covers the chain, open now and near me filters as well as the search, so it keeps its own message without the word, and two filter changes that leave the same number of stores are read only once. Each region stays mounted and has no `key`, because a region added with its text already inside is not read out; for the same reason suggestions and updates opened with `?q=` in the URL say nothing on load, while the watchlist, shopping lists and digital cards read the count once their data has loaded. On the watchlist the status sits next to the search bar, outside the tabs, so it survives switching to the suggestions tab; it counts watched products only.
 
-## 11. Future improvements & TODOs
+## 12. Future improvements & TODOs
 
 - **Sorting rework** (in sprint on the roadmap). The comparator layer in `rank.ts` exists for this. The item asks for sort-by controls on products, the watchlist and shopping lists, with the default product order being match ranking, then popularity, then chain count, then location count. The first three terms are already expressible; **popularity does not exist yet** and needs a backend counter over watchlists and shopping lists, deduplicated per user so one person cannot inflate it.
-- **Server-side search and pagination.** Nothing exists beyond the store-name lookup. See [§9](#9-the-backend-searches-only-store-names) for the portability notes. This becomes urgent the moment the admin panel grows past its two current tabs.
+- **Server-side search outside products and pagination.** Nothing exists beyond product search and the store-name lookup ([§10](#10-other-backend-search)). This becomes urgent the moment the admin panel grows past its two current tabs.
 - **`GET /api/admin/users` is unbounded** and WAU/MAU is counted client-side over every user row, which structurally prevents ever paginating that endpoint. Recorded here rather than fixed.
 - **`components/ui/chart.tsx` sorts labels with a locale-less `localeCompare`**, so Croatian diacritics collate wrongly in chart tooltips. It is shadcn output, but editing that folder is fine where the primitive is the natural home for the change, and a comparator the whole app needs in Croatian qualifies. Swapping it for `compareHr` is a one-line fix nobody has taken.
 - **One surface has a search box that matches nothing.** `sidebar-filter-menu.tsx` lists several hundred options with no filter box at all, an obvious consumer for this system. The map search is wired up: it filters the store list and the map by chain, city and address through `filterByFields` (`use-visible-stores.ts`).

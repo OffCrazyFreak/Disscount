@@ -1,3 +1,10 @@
+import { LOCALES } from "@/i18n/locales";
+
+/** A product page's path, with its locale prefix (if any) and its still encoded id as the groups. */
+export const PRODUCT_PAGE_PATH = new RegExp(
+  `^(?:/(${LOCALES.join("|")}))?/products/([^/]+)/?$`,
+);
+
 // cijene keeps any barcode of 8 or more digits and gives products without one a "<chain>:<code>" id.
 const PRODUCT_ID = /^(?:\d{8,64}|[a-z0-9_-]+:[^\s/]{1,64})$/;
 

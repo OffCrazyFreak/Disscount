@@ -238,5 +238,19 @@
       "added": "Postavka je dodana na seznam »{name}«",
       "quantityIncreased": "Količina postavke je povečana na seznamu »{name}«"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "kos",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Razvrsti:",
+    "best": "Najboljše ujemanje",
+    "priceAsc": "Najnižja cena",
+    "priceDesc": "Najvišja cena",
+    "unitPrice": "Cena na enoto",
+    "name": "Ime"
   }
 }

@@ -33,7 +33,7 @@ import org.hibernate.annotations.DynamicUpdate;
 public class ProductImageSet {
 
     @Id
-    @Column(length = 14)
+    @Column(length = 50)
     private String ean;
 
     @Column(length = 200)
@@ -55,15 +55,10 @@ public class ProductImageSet {
     @Column(name = "last_seen_on")
     private LocalDate lastSeenOn;
 
-    /** Slugs from catalog/taxonomy.yaml, written by the catalogue import. */
-    @Column(length = 32)
-    private String department;
-
-    @Column(length = 40)
-    private String category;
-
-    @Column(name = "taxonomy_version", length = 16)
-    private String taxonomyVersion;
+    /** Whether a store offers it now, which the sitemap requires; refreshed after each price import. */
+    @Builder.Default
+    @Column(name = "has_price", nullable = false)
+    private boolean hasPrice = true;
 
     @Builder.Default
     @Column(name = "list_uses", nullable = false)

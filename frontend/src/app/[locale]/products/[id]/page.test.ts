@@ -7,15 +7,15 @@ import {
 } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import ProductJsonLd from "@/features/products/detail/components/product-json-ld";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import ProductDetailsPage, {
   generateMetadata,
 } from "@/app/[locale]/products/[id]/page";
-import {
-  getCategoryProducts,
-  getProductCategorySlug,
-} from "@/lib/api/catalog-categories/server";
+import { productPlacement } from "@/app/[locale]/products/[id]/utils/product-placement";
+import { getCategoryProducts } from "@/lib/api/catalog-categories/server";
 import { getServerProduct } from "@/lib/cijene-api/server/get-product";
+import { categoryType } from "@/test/fixtures/category-fixtures";
 import { product } from "@/test/fixtures/price-fixtures";
 
 vi.mock("server-only", () => ({}));
@@ -37,8 +37,11 @@ vi.mock("@/lib/cijene-api/server/get-product-prices", () => ({
 
 vi.mock("@/lib/api/catalog-categories/server", () => ({
   OPTIONAL_LOOKUP_TIMEOUT_MS: 2_500,
-  getProductCategorySlug: vi.fn(),
   getCategoryProducts: vi.fn(),
+}));
+
+vi.mock("@/app/[locale]/products/[id]/utils/product-placement", () => ({
+  productPlacement: vi.fn(),
 }));
 
 vi.mock("@/lib/cijene-api/server/get-product", () => ({
@@ -69,13 +72,17 @@ function metadataFor() {
 describe("product page", () => {
   beforeEach(() => {
     vi.mocked(getServerProduct).mockReset();
-    vi.mocked(getProductCategorySlug).mockResolvedValue("mlijeko");
+    vi.mocked(productPlacement).mockResolvedValue({
+      key: EAN,
+      aisle: { ...categoryType("dairy-eggs", "mlijecni", 2), types: [] },
+      type: categoryType("milk", "mlijeko", 2),
+    });
     vi.mocked(getCategoryProducts).mockResolvedValue({
-      items: [
-        { ean: EAN, name: "Ovaj proizvod", brand: null },
-        { ean: "385001", name: "Dukat mlijeko", brand: "Dukat" },
+      products: [
+        product([], { ean: EAN, name: "Ovaj proizvod" }),
+        product([], { ean: "385001", name: "Dukat mlijeko" }),
       ],
-      page: { number: 0, size: 24, totalItems: 2, totalPages: 1 },
+      total: 2,
     });
   });
 
@@ -92,15 +99,35 @@ describe("product page", () => {
 
     const page = await ProductDetailsPage(PROPS);
 
-    expect(getCategoryProducts).toHaveBeenCalledWith("mlijeko", 1, 2_500);
+    expect(getCategoryProducts).toHaveBeenCalledWith(
+      "dairy-eggs",
+      "milk",
+      1,
+      2_500,
+    );
     expect(
       similarProductsIn(page)?.props.products.map((item) => item.ean),
     ).toEqual(["385001"]);
   });
 
+  it("leaves out the main product when the page is a linked barcode's", async () => {
+    found();
+    vi.mocked(productPlacement).mockResolvedValue({
+      key: "385001",
+      aisle: { ...categoryType("dairy-eggs", "mlijecni", 2), types: [] },
+      type: categoryType("milk", "mlijeko", 2),
+    });
+
+    const page = await ProductDetailsPage(PROPS);
+
+    expect(
+      similarProductsIn(page)?.props.products.map((item) => item.ean),
+    ).toEqual([EAN]);
+  });
+
   it("shows no similar products for a product without a category", async () => {
     found();
-    vi.mocked(getProductCategorySlug).mockResolvedValue(null);
+    vi.mocked(productPlacement).mockResolvedValue(null);
 
     const page = await ProductDetailsPage(PROPS);
 
@@ -114,6 +141,21 @@ describe("product page", () => {
     vi.mocked(getCategoryProducts).mockRejectedValue(new Error("503"));
 
     expect(similarProductsIn(await ProductDetailsPage(PROPS))).toBeUndefined();
+  });
+
+  it("keeps a product no store offers open but out of the index", async () => {
+    found();
+
+    const metadata = await metadataFor();
+
+    expect(metadata.title).toEqual({ absolute: "meta.notOfferedTitle" });
+    expect(metadata.robots).toMatchObject({ index: false });
+
+    const page = await ProductDetailsPage(PROPS);
+    const hasJsonLd = Children.toArray(page.props.children).some(
+      (child) => isValidElement(child) && child.type === ProductJsonLd,
+    );
+    expect(hasJsonLd).toBe(false);
   });
 
   it("throws while upstream is down, so the page answers with a 5xx", async () => {

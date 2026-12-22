@@ -21,7 +21,9 @@ import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
-import { waitForRunLock } from "./db/run-lock.js";
+import { availabilityDrops } from "./availability-drops.js";
+import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
+import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -40,7 +42,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
+    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
   );
 });
 
@@ -153,6 +155,139 @@ function rejects(store: ReturnType<typeof createMemoryStore>, date = "") {
 
 // Imports into a real Postgres and DuckDB, which a busy machine slows past the 5 second default.
 describe("runOnce", { timeout: 30_000 }, () => {
+  it("looks up store pins after letting go of the import lock, and a pin failure fails nothing", async () => {
+    let importLockFree: boolean | null = null;
+    const run = {
+      ...deps("2026-11-30", [], ""),
+      syncPins: async () => {
+        const lock = await tryRunLock(pool);
+
+        importLockFree = lock !== null;
+        await lock?.release();
+        throw new Error("geocoder down");
+      },
+    };
+
+    expect(await runOnce(run)).toBe("idle");
+    expect(importLockFree).toBe(true);
+  });
+
+  describe("labelling", () => {
+    const agree = async (
+      _key: string,
+      _row: unknown,
+      candidates: string[],
+    ) => ({
+      type: candidates[0]!,
+      confidence: 0.9,
+    });
+    const never = async () => {
+      throw new Error("must not be asked");
+    };
+
+    async function sources() {
+      const result = await pool.query<{ row: string }>(
+        "SELECT concat_ws(' ', source, model) AS row FROM catalogue.product_label ORDER BY product_key",
+      );
+
+      return result.rows.map(({ row }) => row);
+    }
+
+    async function importWithoutKey() {
+      await runOnce({
+        ...deps(
+          "2026-12-01",
+          [version("2026-12-01")],
+          await fixtureArchive("day1"),
+        ),
+        labelling: { geminiKey: null, decide: never },
+      });
+    }
+
+    function idleRun(
+      geminiKey: string | null,
+      decide: typeof agree | typeof never,
+    ) {
+      return runOnce({
+        ...deps("2026-12-01", [], ""),
+        labelling: { geminiKey, decide },
+      });
+    }
+
+    it("guesses an imported day's new products and has Decision 1 check them", async () => {
+      expect(
+        await runOnce({
+          ...deps(
+            "2026-12-01",
+            [version("2026-12-01")],
+            await fixtureArchive("day1"),
+          ),
+          labelling: { geminiKey: "test-key", decide: agree },
+        }),
+      ).toBe("imported");
+
+      const products = await pool.query("SELECT 1 FROM prices.product");
+
+      expect(products.rowCount).toBeGreaterThan(0);
+      expect(await sources()).toEqual(
+        Array.from(
+          { length: products.rowCount ?? 0 },
+          () => `pair ${PAIR_MODEL}`,
+        ),
+      );
+    });
+
+    it("guesses nothing on a run that imported nothing, and asks nothing without a key", async () => {
+      await importWithoutKey();
+
+      expect(new Set(await sources())).toEqual(
+        new Set([`local ${NIGHTLY_MODEL}`]),
+      );
+
+      await pool.query("TRUNCATE catalogue.product_label");
+      await idleRun(null, never);
+
+      await expect(
+        runOnce({
+          ...deps("2026-12-02", [version("2026-12-02")], ""),
+          downloadArchive: async () => {
+            throw new Error("archive gone");
+          },
+          labelling: { geminiKey: null, decide: never },
+        }),
+      ).rejects.toThrow();
+      expect(await sources()).toEqual([]);
+    });
+
+    it("checks the guesses left from earlier runs on an idle run", async () => {
+      await importWithoutKey();
+
+      expect(await idleRun("test-key", agree)).toBe("idle");
+      expect(new Set(await sources())).toEqual(new Set([`pair ${PAIR_MODEL}`]));
+    });
+
+    it("asks nothing while another run holds the lock", async () => {
+      await importWithoutKey();
+
+      let asked = 0;
+      const lock = await waitForRunLock(pool);
+
+      try {
+        expect(
+          await idleRun("test-key", async (key, row, candidates) => {
+            asked++;
+
+            return agree(key, row, candidates);
+          }),
+        ).toBe("busy");
+      } finally {
+        await lock.release();
+      }
+
+      expect(asked).toBe(0);
+    });
+  });
+
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 
@@ -272,6 +407,63 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "S3 P2 99 t 12-01",
     ]);
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
+  });
+
+  it("cleans names and sizes products, taking the unit price's size over a wrong quantity", async () => {
+    // An earlier test's rebuild would otherwise look newer than this import and skip the search refresh.
+    await pool.query("DELETE FROM prices.search_state");
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P2,1.20,2.40,,,,1,,",
+        "S2,P2,1.30,2.60,,,,1,,",
+        "S3,P1,1.00,1.00,,,,1,,",
+      ]),
+    );
+
+    const sized = await pool.query<{ row: string }>(`
+      SELECT concat_ws(' ', code, display_name, size_amount::float8, size_unit, size_source, unit_price_size::float8) AS row
+      FROM prices.chain_product WHERE code IN ('P1', 'P2') ORDER BY code`);
+    const searched = await pool.query<{ row: string }>(
+      "SELECT concat_ws(' ', name, size_amount::float8, size_unit, min_unit_cents) AS row FROM prices.search_product ORDER BY key",
+    );
+
+    expect(sized.rows.map(({ row }) => row)).toEqual([
+      "P1 Kruh 1 kom quantity",
+      "P2 Mlijeko 0.5 l unit_price 0.5",
+    ]);
+    expect(searched.rows.map(({ row }) => row)).toEqual([
+      "Kruh 1 kom 100",
+      "Mlijeko 0.5 l 240",
+    ]);
+  });
+
+  it("names a chain that stops flagging availability for a week, catch-up days included", async () => {
+    const unflagged = ["S1,P1,1.20,,,,,,,", "S2,P1,1.30,,,,,,,"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices(["S1,P1,1.20,,,,,1,,", "S2,P1,1.30,,,,,0,,"]),
+    );
+    expect(await availabilityDrops(pool)).toEqual([]);
+
+    await importDay("2026-12-02", await alphaPrices(unflagged));
+    expect(await prices()).toEqual(["S1 P1 120 12-01", "S2 P1 130 12-01"]);
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-03", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-09", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual([]);
+  });
+
+  it("raises no availability alarm for an empty file", async () => {
+    await importDay("2026-12-01", await alphaPrices(["S1,P1,1.20,,,,,1,,"]));
+    await importDay("2026-12-02", await alphaPrices([]));
+
+    expect(await availabilityDrops(pool)).toEqual([]);
   });
 
   it("hides a price of 100,000 EUR or more, sale or not, without failing the day", async () => {

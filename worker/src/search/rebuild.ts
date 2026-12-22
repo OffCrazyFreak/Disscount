@@ -1,0 +1,153 @@
+import type pg from "pg";
+
+import { TAXONOMY } from "../catalogue/taxonomy.js";
+import { log } from "../log.js";
+import { foldSql } from "./fold.js";
+import { RANKS, typeNamePatterns } from "./ranks.js";
+import { variantPattern } from "./variants.js";
+
+// Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
+const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
+
+// A local model's guess this sure lists a product on its type's category page; checked labels always do (owner,
+// 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
+const SURE_LOCAL_PROBABILITY = 0.7;
+
+// Cut names pile up at a chain's limit: Spar's 11,877 at 30 characters, but one Eurospin name at 40 (dev, 2026-12-21).
+const CUT_NAME_LENGTH = 40;
+const CUT_NAME_PILE = 100;
+
+// The integer column's limit; a size typo such as "0.001G" must not overflow it and stop every rebuild.
+const MAX_UNIT_CENTS = 2_000_000_000;
+
+const REBUILD = `
+  WITH lengths AS (
+    SELECT chain_id, length(name) AS length, count(*) AS names FROM prices.chain_product
+    WHERE replaced_on IS NULL AND name IS NOT NULL GROUP BY chain_id, length(name)),
+  cut AS (
+    SELECT chain_id, length FROM (
+      SELECT DISTINCT ON (chain_id) * FROM lengths ORDER BY chain_id, length DESC) longest
+    WHERE length <= ${CUT_NAME_LENGTH} AND names >= ${CUT_NAME_PILE}),
+  priced AS (
+    SELECT cp.product_id, cp.chain_id, cp.name, cp.brand, coalesce(cp.display_name, cp.name) AS shown_name,
+           length(cp.name) >= coalesce(cut.length, 'infinity'::numeric) AS name_cut, cp.size_amount, cp.size_unit,
+           min(least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents))) AS cents, count(*) AS stores
+    FROM prices.chain_product cp
+    JOIN prices.current_price a ON a.chain_product_id = cp.id
+    LEFT JOIN cut ON cut.chain_id = cp.chain_id
+    WHERE cp.replaced_on IS NULL AND a.available IS DISTINCT FROM false
+    GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand, cp.display_name, cut.length, cp.size_amount, cp.size_unit),
+  keyed AS (
+    SELECT coalesce(l.product_key, p.key) AS key, priced.*
+    FROM priced
+    JOIN prices.product p ON p.id = priced.product_id
+    LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  products AS (
+    SELECT key,
+           -- The longest uncut cleaned name with diacritics, since some chains cut names and Plodine drops diacritics.
+           (array_agg(shown_name ORDER BY name_cut, shown_name ~ '[čćđšžČĆĐŠŽ]' DESC, length(shown_name) DESC, shown_name)
+             FILTER (WHERE shown_name IS NOT NULL))[1] AS name,
+           mode() WITHIN GROUP (ORDER BY ARRAY[size_unit, size_amount::text]) FILTER (WHERE size_amount IS NOT NULL) AS size,
+
+           mode() WITHIN GROUP (ORDER BY brand) AS brand,
+           array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
+           min(cents) AS min_cents,
+           string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
+    FROM keyed GROUP BY key),
+  -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
+  stores AS (
+    SELECT key, sum(widest)::integer AS stores
+    FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
+    GROUP BY key),
+  built AS (
+    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
+         p.size[1] AS size_unit,
+         -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
+         CASE WHEN p.min_cents / nullif(p.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
+           THEN round(p.min_cents / nullif(p.size[2]::numeric, 0))::integer END AS min_unit_cents,
+         t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
+         ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
+         p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
+         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
+         -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
+         to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')) AS document
+    FROM products p
+    JOIN stores s ON s.key = p.key
+    LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
+    LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
+  ${RANKS}
+  INSERT INTO prices.search_product
+    (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents)
+  SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents
+  FROM built b
+  LEFT JOIN aisled r ON r.key = b.key`;
+
+// Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
+// typo fix never maps a query word onto a size or a code.
+const WORDS = `
+  INSERT INTO prices.search_word (word, products)
+  SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')
+  WHERE word ~ '^[a-z]{3,}$'`;
+
+/**
+ * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
+ * transaction, so searches read the old rows until it commits.
+ */
+async function rebuildSearch(
+  client: pg.PoolClient,
+): Promise<{ products: number; words: number }> {
+  await client.query("BEGIN");
+
+  try {
+    await client.query("SET LOCAL statement_timeout = '15min'");
+    // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
+    await client.query("SET LOCAL work_mem = '16MB'");
+    await client.query("SET LOCAL hash_mem_multiplier = 1");
+    await client.query("DELETE FROM prices.search_product");
+    await client.query("DELETE FROM prices.search_word");
+
+    const { types, patterns } = typeNamePatterns();
+    const products = await client.query(REBUILD, [
+      TAXONOMY.version,
+      types,
+      patterns,
+    ]);
+    const words = await client.query(WORDS);
+
+    // The backend reloads its words and type names when this changes.
+    // Replaced, never updated: a restore leaves prices tables empty, this one included.
+    await client.query("DELETE FROM prices.search_state");
+    await client.query("INSERT INTO prices.search_state VALUES (now())");
+
+    await client.query("COMMIT");
+
+    return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Rebuilds the search table after new prices; a failure is logged, since the prices are already in. */
+export async function refreshSearch(pool: pg.Pool): Promise<void> {
+  const started = Date.now();
+  let client: pg.PoolClient | undefined;
+  let failure: unknown;
+
+  try {
+    client = await pool.connect();
+    log.info("search rebuilt", {
+      ...(await rebuildSearch(client)),
+      seconds: Math.round((Date.now() - started) / 1000),
+    });
+  } catch (error) {
+    failure = error;
+    log.error("search not rebuilt", { error: String(error) });
+  } finally {
+    // A client that failed mid-transaction is closed, not handed back to the pool.
+    client?.release(failure instanceof Error ? failure : undefined);
+  }
+}

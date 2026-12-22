@@ -16,7 +16,14 @@ x-frontend-build: &frontend-build
 
 services:
   db:
-    image: postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+    # Postgres 17 with the Croatian search dictionary (db/Dockerfile), built to the same image every time (fixed times, no build record), so no restart.
+    build:
+      context: ./db
+      args:
+        SOURCE_DATE_EPOCH: "0"
+      provenance: false
+    image: pingai-db:17-hr
+    pull_policy: build
     container_name: pingai-db
     restart: unless-stopped
     environment:
@@ -133,7 +140,6 @@ services:
       EMAIL_FROM: ${EMAIL_FROM}
       CIJENE_API_URL: ${CIJENE_API_URL}
       CIJENE_API_TOKEN: ${CIJENE_API_TOKEN}
-      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       # Server-side reads of NEXT_PUBLIC_* at runtime. NEXT_PUBLIC_GOOGLE_CLIENT_ID is read
       # dynamically (serverEnv in src/lib/server-env.ts) so Next can't inline it - it MUST be present at runtime.
@@ -167,6 +173,9 @@ services:
       PRICES_R2_BUCKET: ${PRICES_R2_BUCKET:-}
       PRICES_R2_ACCESS_KEY_ID: ${PRICES_R2_ACCESS_KEY_ID:-}
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Optional: store pins skip Geoapify while it is blank.
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
       PGHOST: db
       PGDATABASE: ${POSTGRES_DB}
       PGUSER: ${WORKER_DB_USERNAME:-${POSTGRES_USER}}

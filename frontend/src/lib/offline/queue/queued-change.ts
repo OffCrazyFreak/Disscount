@@ -2,6 +2,7 @@ import type {
   DigitalCardRequest,
   ShoppingListItemPatchRequest,
   ShoppingListItemRequest,
+  ShoppingListPatchRequest,
   ShoppingListRequest,
   WatchlistItemRequest,
 } from "@/lib/api/types";
@@ -15,6 +16,7 @@ export type OfflineChange =
       /** Only a create may build the list from nothing; a rename of an uncached list must not. */
       isNew?: boolean;
     }
+  | { kind: "listPatch"; listId: string; data: ShoppingListPatchRequest }
   | { kind: "listDelete"; listId: string }
   | {
       kind: "itemPut";
@@ -79,6 +81,7 @@ export function laneOf(change: OfflineChange): string {
 export function subjectOf(change: OfflineChange): string {
   switch (change.kind) {
     case "listPut":
+    case "listPatch":
     case "listDelete":
       return change.listId;
     case "itemPut":

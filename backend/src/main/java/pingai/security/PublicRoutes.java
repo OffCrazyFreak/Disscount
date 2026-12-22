@@ -54,12 +54,18 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/api/products/*/images"),
             new Route(HttpMethod.GET, "/api/products/images/thumbnails"),
             new Route(HttpMethod.GET, "/api/products/catalog/eans"),
-            new Route(HttpMethod.GET, "/api/products/categories"),
-            new Route(HttpMethod.GET, "/api/products/categories/*/products"),
-            new Route(HttpMethod.GET, "/api/products/*/category"),
             new Route(HttpMethod.GET, "/v1/offers"),
+            new Route(HttpMethod.POST, "/v1/offers/nearby"),
+            new Route(HttpMethod.POST, "/v1/basket-plans"),
+            new Route(HttpMethod.GET, "/v1/stores"),
+            new Route(HttpMethod.GET, "/v1/store-hours"),
             new Route(HttpMethod.GET, "/v1/products/*"),
-            new Route(HttpMethod.GET, "/v1/price-history"));
+            new Route(HttpMethod.GET, "/v1/price-history"),
+            new Route(HttpMethod.GET, "/v1/search"),
+            new Route(HttpMethod.GET, "/v1/search/version"),
+            new Route(HttpMethod.GET, "/v1/categories"),
+            new Route(HttpMethod.GET, "/v1/categories/*/products"),
+            new Route(HttpMethod.GET, "/v1/products/*/category"));
 
     /** A list is shared at its own URL, so these take an optional token and ShoppingListService decides access. */
     static final List<Route> SHARED_LIST = List.of(
@@ -67,6 +73,7 @@ public final class PublicRoutes {
             // Link unfurlers probe with HEAD, which the matcher compares exactly.
             new Route(HttpMethod.HEAD, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.PUT, "/api/shopping-lists/{id}"),
+            new Route(HttpMethod.PATCH, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.DELETE, "/api/shopping-lists/{id}"),
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/items"),
             new Route(HttpMethod.POST, "/api/shopping-lists/{id}/copy"),

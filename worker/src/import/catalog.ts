@@ -7,6 +7,10 @@ import type pg from "pg";
 
 import { copyFileIn, copyQueryOut, toCsv } from "../db/copy.js";
 
+import { log } from "../log.js";
+
+import { moveChainScopedCodes } from "./chain-scoped-codes.js";
+import { relinkToLastBarcode } from "./last-barcode.js";
 import { productKey } from "./product-key.js";
 import { quote, readCsv } from "./sql.js";
 
@@ -170,9 +174,18 @@ function own(column: string, value = `coalesce(c.${column}, r.${column})`) {
   return `CASE WHEN r.own THEN ${value} ELSE c.${column} END`;
 }
 
+// Chains repair names later, so these follow the newest file (owner, 2026-12-21: "Follow the newest file").
+function newest(column: string) {
+  return own(
+    column,
+    `CASE WHEN $2::date >= coalesce(k.product_codes_on, $2::date) THEN coalesce(r.${column}, c.${column})
+          ELSE coalesce(c.${column}, r.${column}) END`,
+  );
+}
+
 // A chain's code follows its current barcode (price platform plan, step 5): a switch retires the code's row on the old
-// product and adds or revives one on the new product. A row keeps the details it was first seen with; an empty detail
-// is filled from a later file, and the barcode follows the file.
+// product and adds or revives one on the new product. A row's name, brand, unit, quantity and barcode follow the file;
+// its category stays as first seen, filled from a later file when empty.
 async function syncProducts(ctx: IChainContext, id: number) {
   const stagePath = await stageProducts(ctx);
 
@@ -195,6 +208,16 @@ async function syncProducts(ctx: IChainContext, id: number) {
     `CREATE TEMP TABLE stage_product (n bigint GENERATED ALWAYS AS IDENTITY, ${columns.map((column) => `${column} text`).join(", ")}) ON COMMIT DROP`,
   );
   await copyFileIn(ctx.pg, "stage_product", columns, stagePath);
+
+  const relinked = await relinkToLastBarcode(ctx.pg, id, ctx.dataDate);
+
+  if (relinked > 0) {
+    log.info("codes back on their last barcode", {
+      chain: ctx.chain,
+      relinked,
+    });
+  }
+
   await ctx.pg.query(STAGE_TARGET, [id, ctx.dataDate]);
   await ctx.pg.query(STAGE_ROW);
 
@@ -212,14 +235,14 @@ async function syncProducts(ctx: IChainContext, id: number) {
   );
   await ctx.pg.query(
     `UPDATE prices.chain_product c
-     SET replaced_on = NULL, barcode = ${own("barcode", "r.barcode")}, name = ${own("name")}, brand = ${own("brand")},
-         category = ${own("category")}, unit = ${own("unit")}, quantity = ${own("quantity")}
-     FROM stage_row r JOIN prices.product p ON p.key = r.key
+     SET replaced_on = NULL, barcode = ${own("barcode", "r.barcode")}, name = ${newest("name")}, brand = ${newest("brand")},
+         category = ${own("category")}, unit = ${newest("unit")}, quantity = ${newest("quantity")}, sized_version = NULL
+     FROM stage_row r JOIN prices.product p ON p.key = r.key JOIN prices.chain k ON k.id = $1
      WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id
        AND (c.replaced_on, c.barcode, c.name, c.brand, c.category, c.unit, c.quantity) IS DISTINCT FROM
-           (NULL::date, ${own("barcode", "r.barcode")}, ${own("name")}, ${own("brand")}, ${own("category")}, ${own("unit")},
-            ${own("quantity")})`,
-    [id],
+           (NULL::date, ${own("barcode", "r.barcode")}, ${newest("name")}, ${newest("brand")}, ${own("category")}, ${newest("unit")},
+            ${newest("quantity")})`,
+    [id, ctx.dataDate],
   );
   // A file that lists a code's current barcode starts its count over; one that leaves it out, or the whole code, adds a
   // file once per data date newer than the last one counted (`missing_on`), so a retried, republished or older pending
@@ -316,6 +339,18 @@ export async function syncChainCatalog(ctx: IChainContext): Promise<number> {
     const id = await chainId(ctx);
 
     await syncStores(ctx, id);
+
+    const moved = await moveChainScopedCodes(
+      ctx.pg,
+      ctx.chain,
+      id,
+      ctx.dataDate,
+    );
+
+    if (moved > 0) {
+      log.info("codes moved to chain keys", { chain: ctx.chain, moved });
+    }
+
     await syncProducts(ctx, id);
     await ctx.pg.query("COMMIT");
     await loadMaps(ctx, id);

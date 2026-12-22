@@ -3,13 +3,19 @@ import "server-only";
 import { z } from "zod";
 
 import {
+  type BasketPlanRequest,
+  basketPlanSchema,
+  type NearbyOffersRequest,
   offersSchema,
   priceHistorySchema,
   priceProductSchema,
+  searchResultSchema,
+  searchVersionSchema,
 } from "@/lib/api/schemas";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
+import type { SearchProductsParams } from "@/lib/cijene-api/schemas";
 import {
   toHostedProduct,
   toHostedStorePrices,
@@ -26,13 +32,18 @@ interface IOwnPriceRequest {
 }
 
 // The same error type the hosted client throws, so withCijeneRoute and the server lookups map both alike.
-async function getFromBackend(path: string, timeoutMs: number) {
+async function fromBackend(path: string, timeoutMs: number, body?: unknown) {
   let response: Response;
 
   try {
     response = await fetch(`${BACKEND_ORIGIN}${path}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
+      ...(body !== undefined && {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
     });
   } catch {
     throw new CijeneApiError(504, "Price backend unreachable", null);
@@ -87,7 +98,7 @@ export async function fetchOwnStorePrices(
     async () => {
       const query = buildQueryString({ keys: eans, chains, city });
       const [offers, attributes] = await Promise.all([
-        getFromBackend(`/v1/offers?${query}`, timeoutMs),
+        fromBackend(`/v1/offers?${query}`, timeoutMs),
         getStoreAttributes(),
       ]);
 
@@ -106,6 +117,28 @@ export async function fetchOwnStorePrices(
   );
 }
 
+/** Store prices within a radius of a position; cijene.dev has no radius, so it cannot stand in before an import. */
+export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
+  const [offers, attributes] = await Promise.all([
+    fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
+    getStoreAttributes(),
+  ]);
+
+  return toHostedStorePrices(
+    parseOrLog(offersSchema, offers, "nearby offers"),
+    attributes,
+  );
+}
+
+/** A whole list planned over one store or two near a position (#277), in our own shape; cijene.dev has no such call. */
+export async function fetchOwnBasketPlan(request: BasketPlanRequest) {
+  return parseOrLog(
+    basketPlanSchema,
+    await fromBackend("/v1/basket-plans", BACKEND_TIMEOUT_MS, request),
+    "basket plan",
+  );
+}
+
 /** A product's chain prices from our own import, in the shape /v1/products/{ean} of cijene.dev answers. */
 export async function fetchOwnProduct(ean: string, chains?: string) {
   const query = buildQueryString({ chains });
@@ -113,7 +146,7 @@ export async function fetchOwnProduct(ean: string, chains?: string) {
 
   return beforeFirstImport(
     async () => {
-      const product = await getFromBackend(`/v1${path}`, BACKEND_TIMEOUT_MS);
+      const product = await fromBackend(`/v1${path}`, BACKEND_TIMEOUT_MS);
 
       return {
         data: toHostedProduct(
@@ -127,10 +160,51 @@ export async function fetchOwnProduct(ean: string, chains?: string) {
 
 /** Each chain's price history from a day on (plan #774, step 4); cijene.dev has no such call to fall back to. */
 export async function fetchOwnPriceHistory(eans: string, from: string) {
-  const history = await getFromBackend(
+  const history = await fromBackend(
     `/v1/price-history?${buildQueryString({ keys: eans, from })}`,
     BACKEND_TIMEOUT_MS,
   );
 
   return { data: parseOrLog(priceHistorySchema, history, "price history") };
+}
+
+/** Products matching a search, best first, from our own catalogue (plan #774, step 5), in cijene.dev's search shape. */
+export async function fetchOwnSearch(
+  {
+    q,
+    chains,
+    limit,
+    sort,
+    page,
+  }: Pick<SearchProductsParams, "q" | "chains" | "limit" | "sort" | "page">,
+  hosted: () => Promise<{ data: unknown }>,
+) {
+  return beforeFirstImport(async () => {
+    // The backend refuses a query over 100 characters; the words past that rarely change the top matches.
+    const query = buildQueryString({
+      q: q.slice(0, 100),
+      chains,
+      size: limit,
+      sort,
+      page,
+    });
+    const result = parseOrLog(
+      searchResultSchema,
+      await fromBackend(`/v1/search?${query}`, BACKEND_TIMEOUT_MS),
+      "search",
+    );
+
+    return { data: { products: result.items.map(toHostedProduct) } };
+  }, hosted);
+}
+
+/** When the backend last rebuilt its search table; no fallback, since the hosted search has no such version. */
+export async function fetchOwnSearchVersion() {
+  const version = parseOrLog(
+    searchVersionSchema,
+    await fromBackend("/v1/search/version", BACKEND_TIMEOUT_MS),
+    "search version",
+  );
+
+  return { data: version };
 }

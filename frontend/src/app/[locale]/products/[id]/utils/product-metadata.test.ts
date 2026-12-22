@@ -6,6 +6,7 @@ const base = {
   title: "Coca-Cola Limenka: usporedi cijene",
   description: "Opis",
   photoUrl: null,
+  isOffered: true,
   parent: {
     openGraph: null,
     twitter: null,
@@ -36,6 +37,18 @@ describe("productMetadata", () => {
     expect(metadata.alternates?.canonical).toBe(
       "https://pingai.eu/de/products/5449000000996",
     );
+  });
+
+  it("keeps a product no store offers out of the index", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://pingai.eu");
+
+    const metadata = productMetadata({
+      ...base,
+      locale: "hr",
+      isOffered: false,
+    });
+
+    expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
   it("shares a 1200x630 card of the product photo when there is one", () => {

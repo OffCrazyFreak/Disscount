@@ -35,10 +35,10 @@ export function calculateYAxisTicks(chartData: ChartDataPoint[]): number[] {
   const start = Math.floor(paddedMin / step) * step;
   const end = Math.ceil(paddedMax / step) * step;
 
-  const ticks: number[] = [];
-  for (let tick = start; tick <= end; tick += step) {
-    ticks.push(parseFloat(tick.toFixed(AXIS_DECIMALS)));
-  }
+  // Counted in whole steps, because adding 0.01 again and again drifts past the last tick and drops it.
+  const steps = Math.round((end - start) / step);
 
-  return ticks;
+  return Array.from({ length: steps + 1 }, (_, index) =>
+    parseFloat((start + index * step).toFixed(AXIS_DECIMALS)),
+  );
 }

@@ -1,0 +1,164 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { MapPin } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LabeledSelect from "@/components/custom/common/controls/labeled-select";
+import TownPicker from "@/components/custom/distance-sort/town-picker";
+import { useBasketPlan } from "@/lib/api/basket-plans";
+import type { ShoppingListDto } from "@/lib/api/types";
+import type { IDistanceOrigin } from "@/hooks/geo/use-distance-origin";
+import { useTownLabel } from "@/hooks/geo/use-town-label";
+import type { IStoreTown } from "@/utils/geo/store-towns";
+import { formatDistance } from "@/utils/geo/distance";
+import { itemsToCompare } from "@/features/shopping-lists/utils/catalog-items";
+import {
+  basketPlanRequest,
+  DEFAULT_NEARBY_RADIUS_KM,
+  MAX_PLANNED_ITEMS,
+  NEARBY_RADII_KM,
+  type NearbyRadiusKm,
+} from "@/features/shopping-lists/detail/utils/stores/basket-plan-request";
+import BasketSplitCard from "@/features/shopping-lists/detail/components/stores/nearby/basket-split-card";
+import NearbyStoreCard from "@/features/shopping-lists/detail/components/stores/nearby/nearby-store-card";
+
+interface INearbyStoresPlanProps {
+  shoppingList: ShoppingListDto;
+  origin: IDistanceOrigin;
+  towns: IStoreTown[];
+  onPickTown: (town: string) => void;
+}
+
+/** Real stores near the shopper, cheapest whole list first, replacing the chain ranking (owner, #277). */
+export default function NearbyStoresPlan({
+  shoppingList,
+  origin,
+  towns,
+  onPickTown,
+}: INearbyStoresPlanProps) {
+  const t = useTranslations("shoppingListDetail.stores.nearby");
+  const tStores = useTranslations("shoppingListDetail.stores");
+  const locale = useLocale();
+  const townLabel = useTownLabel();
+  const [radiusKm, setRadiusKm] = useState<NearbyRadiusKm>(
+    DEFAULT_NEARBY_RADIUS_KM,
+  );
+
+  const items = useMemo(
+    () => itemsToCompare(shoppingList.items),
+    [shoppingList.items],
+  );
+  const request = useMemo(
+    () => basketPlanRequest(shoppingList.items, origin, radiusKm),
+    [shoppingList.items, origin, radiusKm],
+  );
+  const plan = useBasketPlan(request);
+
+  const radius = formatDistance(radiusKm, locale);
+  const stores = plan.data?.stores ?? [];
+  const first = stores[0];
+  const isUpdating = plan.isPlaceholderData;
+
+  function stateMessage() {
+    if (request === null) return tStores("noPrices");
+    if (plan.isPending && plan.isPaused) return t("offline");
+    if (plan.isPending) return t("loading");
+    if (plan.isError && plan.data === undefined) return t("error");
+    if (isUpdating) return null;
+    if (plan.data === null) return t("unknownProducts");
+    if (stores.length === 0) return t("empty", { radius });
+    return null;
+  }
+
+  const message = stateMessage();
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-sm text-gray-700 text-pretty">
+            <MapPin
+              className="mr-1.5 inline size-4 align-[-3px] text-green-600"
+              aria-hidden="true"
+            />
+            {origin.town
+              ? t("fromTown", {
+                  radius,
+                  town: townLabel({ ...origin, name: origin.town }),
+                })
+              : t("fromLocation", { radius })}
+          </p>
+          {towns.length > 0 && (
+            <TownPicker isChange towns={towns} onPick={onPickTown} />
+          )}
+        </div>
+
+        <LabeledSelect
+          label={t("radius")}
+          value={String(radiusKm)}
+          onValueChange={(value) =>
+            setRadiusKm(Number(value) as NearbyRadiusKm)
+          }
+          options={NEARBY_RADII_KM.map((km) => ({
+            value: String(km),
+            label: t("radiusOption", { km }),
+          }))}
+        />
+      </div>
+
+      {items.length > MAX_PLANNED_ITEMS && (
+        <p className="text-sm text-gray-600">
+          {t("truncated", { count: MAX_PLANNED_ITEMS })}
+        </p>
+      )}
+
+      <div role="status" className="text-center text-gray-600">
+        {plan.isPending && !plan.isPaused && request !== null && (
+          <BlockLoadingSpinner />
+        )}
+        {message && <p className="p-2 text-pretty">{message}</p>}
+      </div>
+
+      {plan.isError && plan.data === undefined && (
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={() => void plan.refetch()}>
+            {t("retry")}
+          </Button>
+        </div>
+      )}
+
+      {/* A new distance or list keeps the last answer dimmed until its own lands. */}
+      <div
+        aria-busy={isUpdating}
+        className={cn(
+          "space-y-4 transition-opacity motion-reduce:transition-none",
+          isUpdating && "opacity-50",
+        )}
+      >
+        {plan.data?.split && (
+          <BasketSplitCard split={plan.data.split} items={items} />
+        )}
+
+        {first &&
+          stores.map((store, index) => (
+            <NearbyStoreCard
+              key={`${store.chain}:${store.store.code}`}
+              store={store}
+              items={items}
+              itemCount={plan.data?.itemCount ?? items.length}
+              // Only a basket with as many items is a fair price comparison.
+              cheaperBy={
+                store.itemsFound === first.itemsFound
+                  ? store.total.amountCents - first.total.amountCents
+                  : null
+              }
+              isFirst={index === 0}
+            />
+          ))}
+      </div>
+    </div>
+  );
+}

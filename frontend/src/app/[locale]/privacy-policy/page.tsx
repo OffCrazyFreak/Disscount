@@ -52,7 +52,7 @@ export default async function PrivacyPolicyPage() {
     <LegalPage
       title="Pravila privatnosti"
       intro="Ova pravila objašnjavaju koje podatke PingAI prikuplja i kako ih koristi."
-      lastUpdated="11. studenoga 2026."
+      lastUpdated="19. prosinca 2026."
     >
       <LegalSection heading="Koje podatke prikupljamo">
         <p>
@@ -70,7 +70,7 @@ export default async function PrivacyPolicyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection heading="Lokacija na karti trgovina">
+      <LegalSection heading="Lokacija na karti i popisu za kupnju">
         <p>
           Kad otvoriš kartu trgovina, Cloudflare, naš izvršitelj obrade koji
           poslužuje stranicu, iz IP adrese tvog zahtjeva procjenjuje približnu
@@ -81,8 +81,16 @@ export default async function PrivacyPolicyPage() {
         </p>
         <p>
           Ako dopustiš pristup lokaciji u pregledniku, točna lokacija ostaje na
-          tvom uređaju. Njome se trgovine poredaju po udaljenosti, a nama se ne
-          šalje.
+          tvom uređaju. Njome se trgovine na karti poredaju po udaljenosti, a
+          nama se ne šalje.
+        </p>
+        <p>
+          Kad na popisu za kupnju otvoriš trgovine u blizini, šalješ nam
+          lokaciju zaokruženu na oko 100 metara, ili središte mjesta koje
+          odabereš, zajedno s proizvodima s popisa, kako bismo izračunali gdje
+          je popis najjeftiniji. Lokaciju ne spremamo i ne zapisujemo, a odgovor
+          ni preglednik ne sprema trajno. Pravna osnova je izvršenje usluge koju
+          tražiš (članak 6. stavak 1. točka (b) GDPR-a).
         </p>
       </LegalSection>
 

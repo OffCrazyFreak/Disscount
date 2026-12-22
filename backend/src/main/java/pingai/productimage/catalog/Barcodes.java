@@ -1,10 +1,37 @@
 package pingai.productimage.catalog;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.regex.Pattern;
 import pingai.shared.CanonicalBarcode;
 
 public final class Barcodes {
 
+    // The worker's keys as prices.product holds them: a barcode of any length, or the chain's code and its own code.
+    private static final Pattern PRODUCT_KEY =
+            Pattern.compile("[0-9]{8,50}|[a-z0-9_-]+:(?=.*[^\\s\\p{Z}\\x{FEFF}])[^\\p{Cc}\\p{Zl}\\p{Zp}\\p{Cf}]+");
+    private static final int MAX_KEY_LENGTH = 50;
+
     private Barcodes() {}
+
+    /** A product key as prices.product holds it: a barcode, or a chain-scoped key such as konzum:12345. */
+    public static boolean isProductKey(String key) {
+        return key != null && key.length() <= MAX_KEY_LENGTH && PRODUCT_KEY.matcher(key).matches();
+    }
+
+    /** A barcode names its own photo folder; a chain key's code may hold a slash or a space, so a hash names its folder. */
+    public static String storageFolder(String key) {
+        if (key.chars().allMatch(c -> c >= '0' && c <= '9')) return key;
+
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+            return "key-" + HexFormat.of().formatHex(digest, 0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /**
      * A GTIN with a valid check digit, minus the in-store codes no public database can know. Lengths 9 to 11 are a

@@ -11,6 +11,7 @@ import DistanceSortNote from "@/components/custom/distance-sort/distance-sort-no
 import StoreHoursProvider from "@/components/custom/store-hours/store-hours-context";
 import { useStoreHoursNow } from "@/components/custom/store-hours/use-store-hours-now";
 import { useStoreOptimizeMode } from "@/features/shopping-lists/detail/hooks/use-store-optimize-mode";
+import NearbyStoresPlan from "@/features/shopping-lists/detail/components/stores/nearby/nearby-stores-plan";
 
 interface IShoppingListStoreSummaryProps {
   shoppingList: ShoppingListDto;
@@ -47,16 +48,38 @@ export default function ShoppingListStoreSummary({
     distanceByChain: distance.distanceByChain,
   });
 
+  const hasItems = !!shoppingList.items && shoppingList.items.length > 0;
+  // Any item still to buy, plain ones too: only unpriced ones left means "no prices".
+  const hasActiveItems =
+    shoppingList.items?.some((item) => !item.isChecked) ?? false;
+
+  // With a position, real stores nearby replace the chain ranking (owner, #277).
+  if (distance.state === "ready" && distance.origin) {
+    return (
+      <ShoppingListStoresBody
+        isLoading={false}
+        hasItems={hasItems}
+        hasActiveItems={hasActiveItems}
+        hasError={false}
+        hasChains
+      >
+        <NearbyStoresPlan
+          shoppingList={shoppingList}
+          origin={distance.origin}
+          towns={distance.towns}
+          onPickTown={distance.chooseTown}
+        />
+      </ShoppingListStoresBody>
+    );
+  }
+
   return (
     <StoreHoursProvider hours={hours}>
       <div className="space-y-2">
         <ShoppingListStoresBody
           isLoading={productsLoading}
-          hasItems={!!shoppingList.items && shoppingList.items.length > 0}
-          // Any item still to buy, plain ones too: only unpriced ones left means "no prices".
-          hasActiveItems={
-            shoppingList.items?.some((item) => !item.isChecked) ?? false
-          }
+          hasItems={hasItems}
+          hasActiveItems={hasActiveItems}
           hasError={hasFailedPrices}
           hasChains={allChains.length > 0}
         >

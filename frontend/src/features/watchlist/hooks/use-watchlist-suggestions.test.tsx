@@ -25,6 +25,7 @@ const PRODUCT = {
   name: "Mlijeko",
   quantity: null,
   unit: null,
+  aisle_id: null,
   chains: [],
 };
 

@@ -18,7 +18,17 @@ describe("loadConfig", () => {
     expect(loadConfig(storage).storage?.bucket).toBe("pingai-prices");
   });
 
+  it("reads the Geoapify key, blank meaning none", () => {
+    expect(loadConfig({ GEOAPIFY_API_KEY: "key" }).geoapifyApiKey).toBe("key");
+    expect(loadConfig({ GEOAPIFY_API_KEY: "" }).geoapifyApiKey).toBeNull();
+  });
+
   it("refuses partial storage settings instead of running half configured", () => {
     expect(() => loadConfig({ ...storage, PRICES_R2_ENDPOINT: "" })).toThrow();
+  });
+
+  it("leaves the Gemini key off when it is blank", () => {
+    expect(loadConfig({ GEMINI_API_KEY: "" }).geminiKey).toBeNull();
+    expect(loadConfig({ GEMINI_API_KEY: "key\n" }).geminiKey).toBe("key");
   });
 });

@@ -14,6 +14,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 - Run `pnpm exec fallow audit` and `pnpm exec fallow dead-code --unused-exports --unused-types --unused-files` until they pass.
 - When a failure is unrelated to your change, report the command and the error, say it looks pre-existing, and ask whether to raise it or leave it.
+- Start throwaway test databases with `docker run --rm`, memory capped, and their data on a size-limited tmpfs, never a lasting volume.
 
 ## Boundaries
 
@@ -82,7 +83,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 ## Board
 
 - When you finish work, address the related issues (by commenting or closing...), then set its card on project board 8 (owner `OffCrazyFreak`), because closing moves it to Done: merged user-facing work back to For review with screenshots (`ui-handover` skill), invisible work stays in Done.
-- Put owner-only steps (logins, payments, phone) as a draft at the top of board 8's In progress column, with exact links and numbered steps.
+- Ask for owner-only steps (logins, payments, phone) in a question card first; when I can't do one right away, put it as a draft at the top of board 8's In progress column, with exact links and numbered steps.
 
 ## Releases
 
@@ -92,12 +93,13 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Replies
 
-- Write the finished reply (what changed and why, what is left, what waits on me - I am still learning, so the explanation and understanding is the point.)
+- Write the finished reply (what changed and why, what is left - I am still learning, so the explanation and understanding is the point.)
 - Before a question card, send that reply through your message tool (`send_to_user` in T3), or earlier text may be hidden.
 - Reply in plain words, in at most 25 lines unless I ask for the full version. Say what each technical term, nickname or issue number means where you first use it; on a card, say how it works today and what changes for a user.
 - Answer a question in a few sentences, never a bare verdict.
 - Follow every PR or issue number with its short name, lists, tables, board cards, comments and bodies included, as in #12 (login timeout).
 - Hand back a file as a Markdown link to its `file://` path, or the bare path inside a question card, which shows Markdown raw.
+- Deliver a report or explainer for me as one self-contained HTML file shown with `html_render` and linked (Markdown for plain text); share by link on Cloudflare only when I ask; never use Claude artifacts or Claude Docs unless I name them.
 
 ### Writing style
 
@@ -123,13 +125,16 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### Before asking
 
+- Never leave out, redact, drop or remove anything (notes, imports, files, code or data) without asking me in a question card first; list exactly what and why.
+
 - Search past session transcripts, docs, PRs, issues, and commit histories and the related thread before asking me to repeat context.
 
 ### Question cards
 
-- Use the question card for what blocks the next step and only I can settle (product behaviour or look, scope, cost, a destructive or irreversible step, input only I have), for anything under Ask first, and where another rule here says to ask me; never leave such a question only as text in chat. Decide everything else, small reversible calls included, and name it in the reply; a change to behaviour, scope, cost or look always goes to me.
-- Look up what you can, finish independent work, then ask once; ask nothing settled, routine or "what next".
-- When nothing blocks, end with the plain reply; when I ask for a question round, ask everything.
+- Before you finish, ask me everything you need from me in question cards, one precise question per item, never as text: decisions, manual steps, unfixed problems and suggestions.
+- Keep working until every open item waits on me or on background work; ask what needs me in a card, never as text at the end.
+- Decide small, reversible things yourself and never ask what is settled or what you can look up; a change to behaviour, scope, cost or look always goes to me.
+- When an option adds work beyond my request, state its rough size.
 - In an unattended run, do not ask; state the open question in the final message.
 
 - Make every question readable alone: what you found, the items by name and what each option does, never "above".
@@ -149,7 +154,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ## Scope and end of task
 
-- At the end, name extras (features, tests, files, refactors or small improvements) with a one-line recommendation each, and list out-of-task findings once, with file:line and one sentence each.
+- At the end, bring extras (features, tests, files, refactors or small improvements) and out-of-task findings to me in question cards, each with a recommendation, and findings with file:line.
 - When I call work a test or throwaway, build the least that runs it, do one review round, and write other findings down.
 - Prefer the better long-term solution over a quick fix; when it needs a bigger change, propose it with the `big-change` skill in a card and build nothing until I approve.
 - Propose one too when the requested change would copy a pattern you judge wrong, or when a bigger change would remove a cause seen three or more times or make the requested change easy.
@@ -234,9 +239,10 @@ Notes:
 
 ### Review
 
-- Give every PR one Sonnet `reviewer` before opening it.
-- Run the CodeRabbit CLI locally on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the Sonnet reviewer.
-- For a release into `main`, run one Sonnet high `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, wait for all of them, and report any part left unreviewed.
+- Choose the reviewer by the session running the task. In Codex, including Astra, use GPT-6.2 Sol (`gpt-6.2-sol`) at medium effort. In Claude, including Opus and Sonnet, use Sonnet at high effort. Apply this to PRs, release reviews and rechecks.
+- Give every PR one `reviewer` before opening it.
+- Run the CodeRabbit CLI locally on every change of 5,000+ changed lines, or on auth, security, personal data or migrations, alongside the reviewer.
+- For a release into `main`, run one `reviewer` per app area plus the CodeRabbit CLI one folder at a time with `--dir`, wait for all of them, and report any part left unreviewed.
 
 ### Merging
 
@@ -254,7 +260,7 @@ Notes:
 
 ### Waiting
 
-- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); when nothing is left, end your turn and wake on the completion notice, with one long fallback and no recurring timer.
+- Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); end your turn when everything left waits on them or on me, and wake on the completion notice, with one long fallback and no recurring timer.
 - When agents will run over 10 minutes, say how many, on what and for how long approx in minutes, then post one line as each finishes.
 
 ### As a delegate

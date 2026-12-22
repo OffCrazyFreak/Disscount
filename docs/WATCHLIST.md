@@ -68,7 +68,7 @@ The backend stores the rule and never a price. Entity `WatchlistItem` (`backend/
 | `GET /api/watchlist/product/{productApiId}` | The caller's live rules for one EAN (up to two, one per type)                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `DELETE /api/watchlist/{id}`                | Soft delete. A repeat delete answers 204: a native lookup bypasses `@SQLRestriction` and finds the already deleted row, whose `deleted_at` stays unchanged; another user's id answers 404 like an unknown one                                                                                                                                                                                                                                                                 |
 
-All four need a signed-in session; the browser reaches them through the backend proxy ([BACKEND-PROXY.md](BACKEND-PROXY.md)). Every query in `WatchlistItemRepository` is scoped by `user.id`, and `WatchlistGuard` checks the item's owner before the delete runs ([BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)); `WatchlistItemOwnershipTest` pins both. The frontend parses every response through `watchlistItemDtoSchema` (`lib/api/schemas/lists/watchlist.ts`), so a changed field fails loudly at the service boundary.
+All five need a signed-in session; the browser reaches them through the backend proxy ([BACKEND-PROXY.md](BACKEND-PROXY.md)). Every query in `WatchlistItemRepository` is scoped by `user.id`, and `WatchlistGuard` checks the item's owner before the delete runs ([BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)); `WatchlistItemOwnershipTest` pins both. The frontend parses every response through `watchlistItemDtoSchema` (`lib/api/schemas/lists/watchlist.ts`), so a changed field fails loudly at the service boundary.
 
 **Account deletion keeps the rows.** `UserService.deleteAccount` anonymises the profile and leaves watchlist rules in place, as the owner decided on 2026-11-11 (#202); `AccountErasureTest` asserts the rule survives. The full erasure flow is in [AUTH.md](AUTH.md#13-gotchas-and-lessons).
 
@@ -129,7 +129,7 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 - **Tabs.** A `SectionTabs` bar with "Praćeni" (the user's products) and, only once there are any, "Prijedlozi" (suggestions), so a loading section never flashes an empty tab.
 - **Search.** The search bar filters by product name and brand through the shared matcher ([SEARCH.md](SEARCH.md)); it is disabled while the list is empty.
 - **Header.** Item count, a "last synced" time (the newest `dataUpdatedAt` among the product queries), and the "create a list from discounted items" button (`create-discounted-list-button.tsx`). That button makes a dated shopping list and adds each discounted product with its own request; it is not transactional, so when some adds fail it deletes the new list again, or keeps it and says so when that delete fails too ([SHOPPING-LISTS.md](SHOPPING-LISTS.md)).
-- **Order.** `sortWatchlistItemsByDiscount` puts products that meet a rule first, then the biggest saving, using the pinned-store scope when there is one.
+- **Order.** Once every product has loaded, the list is grouped by aisle (`watchlist-aisle-groups.tsx`, `groupByAisle` in `lib/aisles/group-by-aisle.ts`) in the default walk order, with "Ostalo" last for products no checked label or sure guess places (owner, 2026-12-12: "Group by aisle too"). Inside each aisle `sortWatchlistItemsByDiscount` puts products that meet a rule first, then the biggest saving, using the pinned-store scope when there is one. Until then the list shows in that order ungrouped.
 - **Suggestions.** `use-watchlist-suggestions.ts` takes every EAN on the user's shopping lists (`GET /api/shopping-lists/items`) that is not watched yet, loads each product, and ranks them by search relevance first, then by how many list rows carry the EAN, then by discount.
 - **Failures.** A product whose refetch fails keeps its cached prices on screen; only a product with no data shows an error.
 
@@ -182,7 +182,7 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 12. Tests
 
-The threshold modal's ranges and the bell's grouping have no dedicated test beyond what the hooks exercise (unverified beyond reading the test names).
+`build-watchlist-notifications.test.ts` covers the bell's grouping. The threshold modal's ranges have no dedicated test.
 
 ---
 
@@ -203,5 +203,4 @@ The threshold modal's ranges and the bell's grouping have no dedicated test beyo
 - [ ] #222: move alerts to a server-side notification inbox with read state, shared by in-app, push and email. This is the planned replacement for both browser-only signals above.
 - [ ] #221: deliver alerts as Web Push notifications. #216: fix notification consent and build a compliant email alert path. Both need a backend job that checks prices, which does not exist.
 - [ ] #63: base discount detection on price history instead of the cross-chain average. #278: show sale prices.
-- [ ] #200: re-check the watchlist ownership report against the current code; `WatchlistItemOwnershipTest` now covers it.
-- [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#11-future-improvements--todos).
+- [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).

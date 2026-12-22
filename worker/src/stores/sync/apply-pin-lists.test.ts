@@ -1,0 +1,202 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { PIN_CORRECTIONS } from "../pin-corrections.js";
+import { PIN_HOLDS } from "../pin-holds.js";
+import { PIN_OVERRIDES } from "../pin-overrides.js";
+import type { IStoreRow } from "../pin-repository.js";
+import { applyPinLists } from "./apply-pin-lists.js";
+
+function row(extra: Partial<IStoreRow> = {}): IStoreRow {
+  return {
+    chain: "stanic",
+    code: "935",
+    address: "Ilica 10",
+    city: "Zagreb",
+    zipcode: null,
+    lat: 45.81,
+    lon: 15.98,
+    phone: null,
+    pinSource: "chain_locator",
+    pinAddress: "Ilica 10",
+    lastAttemptAt: null,
+    geoapifyMissedAt: null,
+    ...extra,
+  };
+}
+
+const NO_LISTS = {
+  overrides: new Map(),
+  holds: new Set<string>(),
+  corrections: new Map(),
+};
+
+async function apply(
+  stores: IStoreRow[],
+  lists: Partial<typeof NO_LISTS> = {},
+) {
+  const writer = { save: vi.fn(), clearPin: vi.fn() };
+
+  await applyPinLists(stores, writer, { ...NO_LISTS, ...lists });
+
+  return writer;
+}
+
+describe("pin overrides", () => {
+  const overrides = new Map([["stanic:935", { lat: 43.9423, lon: 15.4545 }]]);
+
+  it("win over a pin a source found", async () => {
+    const { save } = await apply([row()], { overrides });
+
+    expect(save).toHaveBeenCalledWith(
+      { chain: "stanic", code: "935", address: "Ilica 10" },
+      { lat: 43.9423, lon: 15.4545, source: "manual", precision: "building" },
+    );
+  });
+
+  it("are written once, not on every run", async () => {
+    const pinned = row({ lat: 43.9423, lon: 15.4545, pinSource: "manual" });
+
+    expect((await apply([pinned], { overrides })).save).not.toHaveBeenCalled();
+  });
+
+  it("repair swapped coordinates and skip a point outside Croatia", async () => {
+    const swapped = new Map([["stanic:935", { lat: 15.4545, lon: 43.9423 }]]);
+    const outside = new Map([["stanic:935", { lat: 48.2, lon: 16.37 }]]);
+
+    expect(
+      (await apply([row()], { overrides: swapped })).save,
+    ).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ lat: 43.9423, lon: 15.4545 }),
+    );
+    expect(
+      (await apply([row()], { overrides: outside })).save,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("hand the store back to the sync once the entry is removed", async () => {
+    const { clearPin } = await apply([row({ pinSource: "manual" })]);
+
+    expect(clearPin).toHaveBeenCalledWith("stanic", "935");
+  });
+
+  // A held key hides the store, so an override left on hold would never show.
+  it("never share a key with a hold on the shipped lists", () => {
+    expect(
+      [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
+    ).toEqual([]);
+    expect(PIN_OVERRIDES.size).toBe(40);
+  });
+
+  it.each([
+    ["BOŠNJACI 4", "F.B.T. LEAKOVIĆA 9-1", "Bošnjaci"],
+    ["Slavonski Brod", "NASELJE A. HEBRANGA", "Blok 4"],
+    ["TRNAVA", "TRNAVA BB", "Trnava"],
+    ["VINOGORJE", "VINOGORSKA 2", "Brodsko Vinogorje"],
+    ["VRBANJA 3", "LJUDEVITA POSAVSKOG 1", "Vrbanja"],
+  ])(
+    "pins Boso store %s using the price data's code",
+    async (code, address, city) => {
+      const writer = { save: vi.fn(), clearPin: vi.fn() };
+      const store = row({
+        chain: "boso",
+        code,
+        address,
+        city,
+        lat: null,
+        lon: null,
+        pinAddress: null,
+        pinSource: null,
+      });
+
+      await applyPinLists([store], writer);
+
+      expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+        { chain: "boso", code, address },
+        expect.objectContaining({ source: "manual", precision: "building" }),
+      );
+    },
+  );
+});
+
+describe("pin holds", () => {
+  const holds = new Set(["stanic:935"]);
+
+  it("take a saved pin off the map", async () => {
+    expect((await apply([row()], { holds })).clearPin).toHaveBeenCalledWith(
+      "stanic",
+      "935",
+    );
+  });
+
+  it("leave a store with no pin and other stores alone", async () => {
+    const writer = await apply(
+      [row({ lat: null, lon: null, pinSource: null }), row({ code: "10" })],
+      { holds },
+    );
+
+    expect(writer.clearPin).not.toHaveBeenCalled();
+    expect(writer.save).not.toHaveBeenCalled();
+  });
+
+  it("ship 27 stores", () => {
+    expect(PIN_HOLDS.size).toBe(27);
+  });
+});
+
+describe("pin corrections", () => {
+  const corrections = new Map([
+    ["stanic:935", { address: "Ilica 10", lat: 45.7861, lon: 16.0304 }],
+  ]);
+
+  it("move a register pin to the verified place", async () => {
+    const { save } = await apply([row({ pinSource: "dgu" })], { corrections });
+
+    expect(save).toHaveBeenCalledWith(
+      { chain: "stanic", code: "935", address: "Ilica 10" },
+      { lat: 45.7861, lon: 16.0304, source: "dgu", precision: "building" },
+    );
+  });
+
+  it("leave pins from other sources alone", async () => {
+    expect(
+      (await apply([row({ pinSource: "geoapify" })], { corrections })).save,
+    ).not.toHaveBeenCalled();
+  });
+
+  it("stop applying once the chain changes the address", async () => {
+    const moved = row({
+      pinSource: "dgu",
+      address: "Jankomir 33",
+      pinAddress: "Jankomir 33",
+    });
+
+    expect((await apply([moved], { corrections })).save).not.toHaveBeenCalled();
+  });
+
+  it("ship only points inside Croatia", () => {
+    for (const { lat, lon } of PIN_CORRECTIONS.values()) {
+      expect(lat).toBeGreaterThan(42);
+      expect(lon).toBeGreaterThan(13);
+    }
+    expect(PIN_CORRECTIONS.size).toBe(21);
+  });
+});
+
+describe("a pin found for an address the chain has since changed", () => {
+  it("comes off the map at once", async () => {
+    const moved = row({ address: "Vukovarska 5", pinAddress: "Ilica 10" });
+
+    expect((await apply([moved])).clearPin).toHaveBeenCalledWith(
+      "stanic",
+      "935",
+    );
+    expect((await apply([row()])).clearPin).not.toHaveBeenCalled();
+  });
+
+  it("never applies to a pin saved without an address", async () => {
+    const old = row({ address: "Vukovarska 5", pinAddress: null });
+
+    expect((await apply([old])).clearPin).not.toHaveBeenCalled();
+  });
+});

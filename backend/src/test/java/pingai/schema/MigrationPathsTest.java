@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import pingai.shared.CanonicalBarcode;
+import pingai.support.PingaiPostgres;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,7 @@ class MigrationPathsTest {
 
     // The version dev and production run.
     @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
 
     private static final Path MIGRATIONS = Path.of("src/main/resources/db/migration");
 
@@ -135,6 +136,36 @@ class MigrationPathsTest {
             assertThat(strings(statement, "select ean from product_image_set")).containsExactlyInAnyOrderElementsOf(kept);
             assertThat(strings(statement, "select ean from product_image")).containsExactlyInAnyOrderElementsOf(kept);
             assertThat(strings(statement, "select product_api_id from watchlist_item")).containsExactly("54490970");
+        }
+    }
+
+    @Test
+    void chainKeysLoseSlashesAndSpacesUnlessAnotherProductHoldsOrSharesTheSafeSpelling() throws Exception {
+        String database = createDatabase();
+        flyway(database).target("23").load().migrate();
+
+        UUID user = UUID.randomUUID();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    insert into prices.product (key) values
+                        ('branka:3544/341200'), ('zoocity:Hunter oprsnica  M / L'), ('konzum:1/2'), ('konzum:1-2'),
+                        ('spar:7 8'), ('spar:7/8'), ('ribola:5\u00a06'), ('3850000000001')
+                    """);
+            statement.execute("insert into app_user (id, account_type, created_at) values ('%s', 'CONSUMER', now())".formatted(user));
+            statement.execute("""
+                    insert into watchlist_item (id, user_id, product_api_id, watch_type, threshold_value, created_at, updated_at)
+                    values ('%s', '%s', 'branka:3544/341200', 'PERCENTAGE', 5, now(), now())
+                    """.formatted(UUID.randomUUID(), user));
+        }
+
+        flyway(database).load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            assertThat(strings(statement, "select key from prices.product")).containsExactlyInAnyOrder(
+                    "branka:3544-341200", "zoocity:Hunter-oprsnica-M-L", "konzum:1/2", "konzum:1-2", "spar:7-8", "spar:7/8",
+                    "ribola:5-6", "3850000000001");
+            assertThat(strings(statement, "select product_api_id from watchlist_item")).containsExactly("branka:3544-341200");
         }
     }
 

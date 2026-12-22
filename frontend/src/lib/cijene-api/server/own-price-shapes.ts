@@ -1,13 +1,11 @@
-import type { Money, Offers, PriceProduct } from "@/lib/api/schemas";
+import type { Money, Offers, PriceProduct, SearchHit } from "@/lib/api/schemas";
 import type {
   UpstreamProductResponse,
   UpstreamStorePricesResponse,
 } from "@/lib/cijene-api/schemas";
 
-/** What only cijene.dev's store list has: our archives carry no coordinates or phones (docs/PRICE-WORKER.md). */
+/** What offers lack: the store's phone, and a postal code where the price file had none (docs/PRICE-WORKER.md). */
 export interface IStoreAttributes {
-  lat: number | null;
-  lon: number | null;
   phone: string | null;
   zipcode: string | null;
 }
@@ -15,8 +13,6 @@ export interface IStoreAttributes {
 export type StoreAttributes = Map<string, IStoreAttributes>;
 
 const NO_ATTRIBUTES: IStoreAttributes = {
-  lat: null,
-  lon: null,
   phone: null,
   zipcode: null,
 };
@@ -36,6 +32,9 @@ export function toHostedStorePrices(
       const extra =
         attributes.get(`${offer.chain}:${offer.store.code}`) ?? NO_ATTRIBUTES;
 
+      // The distance stays out: the store prices shape has no field for it, and the browser measures its own.
+      const { distanceKm: _distanceKm, ...store } = offer.store;
+
       return {
         chain: offer.chain,
         ean: offer.productKey,
@@ -48,10 +47,8 @@ export function toHostedStorePrices(
         store: {
           // cijene.dev's own chain id, which no screen reads but installed apps on older code still require.
           chain_id: 0,
-          ...offer.store,
-          zipcode: offer.store.zipcode ?? extra.zipcode,
-          lat: extra.lat,
-          lon: extra.lon,
+          ...store,
+          zipcode: store.zipcode ?? extra.zipcode,
           phone: extra.phone,
         },
       };
@@ -61,15 +58,21 @@ export function toHostedStorePrices(
 
 /** Our product in the /v1/products/{ean} shape; quantity and unit stay empty until our catalogue has them. */
 export function toHostedProduct(
-  product: PriceProduct,
+  product: PriceProduct | SearchHit,
 ): UpstreamProductResponse {
   return {
     ean: product.key,
     // cijene.dev answers an empty string when no chain names one.
     name: product.name ?? "",
     brand: product.brand ?? "",
-    quantity: null,
-    unit: null,
+    quantity: product.quantity,
+    unit: product.unit,
+    // A search hit is always under its main key, so only a product lookup can name another.
+    ...("canonicalKey" in product &&
+      product.canonicalKey !== product.key && {
+        canonical_ean: product.canonicalKey,
+      }),
+    aisle_id: product.aisleId,
     chains: product.chains.map((chain) => ({
       chain: chain.chain,
       code: chain.code,

@@ -31,7 +31,7 @@ Never edit the JSON by hand. After a merge conflict in it, take either side and 
 
 Checked: field names on both sides, nested DTOs, arrays and maps, scalar type (a Java `integer` may be a zod `number`, not the reverse), nullability (next section), enum values, and the alternation regexes `DigitalCardRequest` uses in place of enums (`cardType`, `codeType`).
 
-Mirrored schemas: every `*Dto` and `*Request` in `backend-contract.test.ts`, covering users, pinned stores and places, favorite stores, watchlist, shopping lists and items, digital cards, contact messages, store names and product images.
+Mirrored schemas: every `*Dto` and `*Request` in `backend-contract.test.ts`, covering users, pinned stores and places, favorite stores, watchlist, shopping lists and items, digital cards, contact messages, store names, product images, prices and price history, product search, categories, the store directory and store hours.
 
 Mirrored enums: `AccountType`, `AcquisitionChannel`, `CardPhotoSlot`, `ImageSource`, `ImageStatus`, `LinkAccess`, `ListAccess`, `QueueFilter`, `UserLimit`, `WatchType`. `UserLimit` reaches no DTO: it travels in the `limit` field of a 409 problem body ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits)).
 
@@ -59,7 +59,7 @@ Not checked:
 - **Validation limits.** Lengths and ranges are in the file but not compared with the zod form rules, which are deliberately their own thing.
 - **URLs and status codes.** The file holds schemas only. Paths would add churn without protecting anything the zod schemas read.
 - **Bodies with no zod schema.** `CardPinRequest`, `CropRequest` and the others on the list in the test are inline objects in the query functions.
-- **Next.js routes.** `account-session`, `store-hours` and `store-directory` are served by the frontend's own API routes, and `lib/cijene-api/schemas.ts` mirrors an upstream API. None has a Spring DTO.
+- **Next.js routes.** `account/sessions` is served by the frontend's own API route, and `lib/cijene-api/schemas.ts` mirrors an upstream API. Neither has a Spring DTO. `/api/cijene/store-directory` and `/api/cijene/store-hours` reshape backend answers, whose DTOs are checked.
 
 ## 5. Accepted differences
 

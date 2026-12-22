@@ -10,7 +10,10 @@ import {
   getMaxPricePerUnit,
   getAveragePricePerUnit,
 } from "@/features/products/utils/product-utils";
-import { formatQuantity } from "@/utils/format/strings";
+import {
+  formatPackSize,
+  packUnitLabel,
+} from "@/features/products/utils/pack-size";
 import { formatPrice } from "@/utils/price/price";
 import ProductInfoPriceValue from "@/features/products/components/info/product-info-price-value";
 
@@ -35,11 +38,12 @@ export function useProductInfoFields(
   const locale = useLocale();
 
   const hasQuantity = Boolean(product.quantity && product.unit);
+  const unitLabel = (unit: "kg" | "l" | "kom" | "m") => t(`units.${unit}`);
 
   function perUnit(price: number) {
     return t("productInfo.perUnit", {
       price: formatPrice(price, locale),
-      unit: product.unit ?? "",
+      unit: packUnitLabel(product.unit ?? "", unitLabel),
     });
   }
 
@@ -59,7 +63,12 @@ export function useProductInfoFields(
     quantity: hasQuantity
       ? {
           label: t("productInfo.quantity"),
-          value: `${formatQuantity(product.quantity ?? "")} ${product.unit}`,
+          value: formatPackSize(
+            product.quantity ?? "",
+            product.unit ?? "",
+            locale,
+            unitLabel,
+          ),
         }
       : null,
     prices: hasQuantity

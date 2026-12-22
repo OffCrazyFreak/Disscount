@@ -1,6 +1,7 @@
 package pingai.productimage.jobs;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,6 +9,7 @@ import pingai.productimage.ProductImageRepository;
 import pingai.productimage.ProductImageSetRepository;
 import pingai.productimage.catalog.CatalogImportResult;
 import pingai.productimage.catalog.CatalogImportService;
+import pingai.productimage.catalog.PriceRefreshResult;
 import pingai.productimage.render.ProductImageRendering;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.Timestamps;
@@ -97,7 +99,9 @@ class ProductImageJobsTest {
         order.verify(catalog).importNewerThan(ARCHIVE);
         order.verify(runs).save(argThat(run -> ProductImageJobs.CATALOG_IMPORT.equals(run.getKind())
                 && ARCHIVE.plusDays(1).equals(run.getArchiveDate())));
-        order.verify(catalog).announce(next);
+        // Without its marker the price refresh runs again, so the new products do not wait for the next price import.
+        order.verify(runs).deleteById(ProductImageJobs.PRICE_REFRESH);
+        order.verify(catalog).announce(next.newlyListed(), next.droppedOut());
     }
 
     @Test
@@ -107,8 +111,26 @@ class ProductImageJobsTest {
         jobs().importCatalogue();
 
         verify(catalog).importNewerThan(ARCHIVE);
-        verify(catalog, never()).announce(any());
+        verify(catalog, never()).announce(any(), any());
         verify(runs, never()).save(argThat(run -> ProductImageJobs.CATALOG_IMPORT.equals(run.getKind())));
+    }
+
+    @Test
+    void eachPriceImportIsFollowedOnceEvenWhenTheCatalogueImportFails() throws Exception {
+        LocalDateTime imported = LocalDateTime.of(2026, 12, 11, 14, 46, 50);
+        LocalDateTime read = imported.minusHours(4);
+        when(runs.findById(ProductImageJobs.PRICE_REFRESH)).thenReturn(Optional.of(
+                new ProductImageImportRun(ProductImageJobs.PRICE_REFRESH, read, null)));
+        when(catalog.importNewerThan(any())).thenThrow(new IllegalStateException("upstream down"));
+        when(catalog.refreshPricesNewerThan(read)).thenReturn(Optional.of(
+                new PriceRefreshResult(imported, List.of(), List.of("3850102101017"))));
+
+        jobs().importCatalogue();
+
+        InOrder order = inOrder(catalog, runs);
+        order.verify(runs).save(argThat(run -> ProductImageJobs.PRICE_REFRESH.equals(run.getKind())
+                && imported.equals(run.getFinishedAt())));
+        order.verify(catalog).announce(List.of(), List.of("3850102101017"));
     }
 
     @Test

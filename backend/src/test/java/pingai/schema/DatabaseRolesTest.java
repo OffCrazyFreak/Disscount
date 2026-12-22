@@ -23,6 +23,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import pingai.support.DatabaseRoles;
+import pingai.support.PingaiPostgres;
 
 /**
  * The grants of db/database-roles.sql on a database with both the Flyway and the drizzle tables: each runtime
@@ -32,7 +33,7 @@ import pingai.support.DatabaseRoles;
 class DatabaseRolesTest {
 
     @Container
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+    private static final PostgreSQLContainer POSTGRES = PingaiPostgres.container();
 
     private static final Path FLYWAY_MIGRATIONS = Path.of("src/main/resources/db/migration");
     private static final Path DRIZZLE_MIGRATIONS = Path.of("../frontend/drizzle");
@@ -106,6 +107,14 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.price_change");
 
         refused(DatabaseRoles.WORKER, "select * from app.app_user");
+        allowed(DatabaseRoles.WORKER, "select ean, deleted_at, shopping_list_id from app.shopping_list_item");
+        allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.shopping_list");
+        allowed(DatabaseRoles.WORKER, "select product_api_id, deleted_at from app.watchlist_item");
+        refused(DatabaseRoles.WORKER, "select user_id from app.watchlist_item");
+        refused(DatabaseRoles.WORKER, "select name from app.shopping_list_item");
+        refused(DatabaseRoles.WORKER, "select * from app.shopping_list");
+        refused(DatabaseRoles.WORKER, "update app.shopping_list_item set deleted_at = deleted_at where false");
+        refused(DatabaseRoles.WORKER, "select app.purge_admin_audit()");
         refused(DatabaseRoles.WORKER, "select * from auth.\"user\"");
         refused(DatabaseRoles.WORKER, "create table prices.not_yours (id int)");
         assertThatThrownBy(() -> allowed(DatabaseRoles.WORKER, "drop table prices.chain_day"))
@@ -113,6 +122,24 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.BACKEND, "insert into prices.chain (code, first_seen) values ('backend', current_date)");
         refused(DatabaseRoles.BACKEND, "select prices.keep_price_change_partitions(current_date)");
         refused(DatabaseRoles.WEB, "select * from prices.current_price");
+    }
+
+    @Test
+    void theWorkerWritesTheProductLinksAndTheBackendOnlyReadsThem() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('1', '1', 'owner', current_date)");
+        allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('3', '1', 'owner', current_date)");
+        assertThatThrownBy(() -> allowed(DatabaseRoles.WORKER, "insert into catalogue.product_link "
+                + "(member_key, product_key, method, from_day) values ('1', '4', 'owner', current_date)"))
+                .hasMessageContaining("would chain two links");
+        allowed(DatabaseRoles.WORKER, "delete from catalogue.product_link where member_key in ('1', '3')");
+        allowed(DatabaseRoles.BACKEND, "select count(*) from catalogue.current_link");
+
+        refused(DatabaseRoles.BACKEND, "insert into catalogue.product_link (member_key, product_key, method, from_day) "
+                + "values ('2', '2', 'owner', current_date)");
+        refused(DatabaseRoles.WEB, "select * from catalogue.product_link");
+        refused(DatabaseRoles.WORKER, "create table catalogue.not_yours (id int)");
     }
 
     @Test
@@ -204,7 +231,6 @@ class DatabaseRolesTest {
 
         allowed(DatabaseRoles.WEB, "insert into auth.\"user\" (id, name, email) values ('%s', 'n', '%s@example.com')".formatted(login, login));
         allowed(DatabaseRoles.WEB, "select private_key from auth.jwks");
-        allowed(DatabaseRoles.WEB, "select count(*) from web.store_location_sync");
         allowed(DatabaseRoles.WEB, """
                 delete from auth."user" where id = '%s'
                 and exists (select 1 from app.erasure_ledger where erasure_ledger.user_id = "user".id)
@@ -227,7 +253,7 @@ class DatabaseRolesTest {
 
         assertThat(single("""
                 select count(*) from pg_tables
-                where schemaname in ('app', 'auth', 'web', 'drizzle', 'prices') and tableowner <> '%s'
+                where schemaname in ('app', 'auth', 'web', 'drizzle', 'prices', 'catalogue') and tableowner <> '%s'
                 """.formatted(DatabaseRoles.MIGRATOR))).isEqualTo("0");
     }
 
@@ -285,9 +311,9 @@ class DatabaseRolesTest {
                        || (select string_agg(d.defaclacl::text, ';' order by d.defaclacl::text) from pg_default_acl d)
                        || (select string_agg(format('%s %s %s', p.oid::regprocedure, pg_get_userbyid(p.proowner), p.proacl), ';'
                                              order by p.oid::regprocedure::text)
-                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web', 'prices'))
+                           from pg_proc p join pg_namespace pn on pn.oid = p.pronamespace where pn.nspname in ('app', 'web', 'prices', 'catalogue'))
                 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                where n.nspname in ('app', 'auth', 'web', 'drizzle', 'prices')
+                where n.nspname in ('app', 'auth', 'web', 'drizzle', 'prices', 'catalogue')
                 """);
     }
 

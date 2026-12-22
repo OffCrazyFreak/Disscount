@@ -16,7 +16,8 @@
   "list": {
     "emptyTitle": "Nema praćenih proizvoda",
     "emptyDescription": "Pretraži proizvode, odaberi “Prati proizvod” i primaj obavijesti o popustima.",
-    "searchProducts": "Pretraži proizvode"
+    "searchProducts": "Pretraži proizvode",
+    "aisleSummary": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}"
   },
   "suggestions": {
     "label": "Prijedlozi proizvoda"

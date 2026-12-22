@@ -9,6 +9,7 @@ import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
 import pingai.productimage.ProductImage;
 import pingai.productimage.ProductImageRepository;
+import pingai.productimage.catalog.Barcodes;
 import pingai.productimage.openfoodfacts.OffImageUrls;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRenderer.Crop;
@@ -151,7 +152,7 @@ public class ProductImageRendering {
     }
 
     private static String contentBase(String ean, Rendered rendered) {
-        return PhotoStoreConfig.PRODUCTS_FOLDER + "/" + ean + "/" + rendered.sha256().substring(0, 20);
+        return PhotoStoreConfig.PRODUCTS_FOLDER + "/" + Barcodes.storageFolder(ean) + "/" + rendered.sha256().substring(0, 20);
     }
 
     private static RenderedFiles filesAt(String base, Rendered rendered) {

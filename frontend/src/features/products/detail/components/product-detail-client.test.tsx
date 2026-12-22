@@ -28,7 +28,7 @@ vi.mock("@/features/products/detail/components/product-chains-section", () => ({
 
 vi.mock(
   "@/features/products/detail/components/price-history/price-history-base",
-  () => ({ default: () => null }),
+  () => ({ default: () => <p>price history chart</p> }),
 );
 
 const NOT_FOUND = "Proizvod nije pronađen";
@@ -75,6 +75,25 @@ describe("ProductDetailClient", () => {
 
     expect(screen.getByText("Coca-Cola")).toBeInTheDocument();
     expect(screen.queryByText(NOT_FOUND)).not.toBeInTheDocument();
+  });
+
+  it("shows the price history under a notice when no store offers the product", () => {
+    detail.product = {
+      ean: "5449000000996",
+      name: "Coca-Cola",
+      chains: [],
+    } as unknown as ProductResponse;
+
+    renderWithProviders(
+      <ProductDetailClient ean="5449000000996" today={TODAY} />,
+    );
+
+    expect(screen.getByText("Trenutno nije u ponudi")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Povijest cijena" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("price history chart")).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 
   it("says the product is not saved when offline on a first visit", () => {

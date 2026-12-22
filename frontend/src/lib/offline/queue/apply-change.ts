@@ -5,6 +5,7 @@ import {
 import type {
   DigitalCardDto,
   ShoppingListDto,
+  ShoppingListPatchRequest,
   ShoppingListItemDto,
   ShoppingListItemRequest,
   WatchlistItemDto,
@@ -74,6 +75,26 @@ export function applyToItems(
   }
 }
 
+/** As the server stores it: an empty order is a reset to the default, kept as null. */
+function storedAisleOrder(order: string[]) {
+  return order.length > 0 ? [...new Set(order)] : null;
+}
+
+/** Only the fields sent change, so a rename does not unshare or reorder the list. */
+function withListFields(
+  list: ShoppingListDto,
+  data: ShoppingListPatchRequest,
+): ShoppingListDto {
+  return {
+    ...list,
+    ...(data.title === undefined ? {} : { title: data.title }),
+    ...(data.linkAccess === undefined ? {} : { linkAccess: data.linkAccess }),
+    ...(data.aisleOrder === undefined
+      ? {}
+      : { aisleOrder: storedAisleOrder(data.aisleOrder) }),
+  };
+}
+
 function placeholderList(entry: IQueuedChange): ShoppingListDto | undefined {
   const { change } = entry;
   if (change.kind !== "listPut" || !change.isNew) return undefined;
@@ -84,6 +105,7 @@ function placeholderList(entry: IQueuedChange): ShoppingListDto | undefined {
     ownerId: entry.identity,
     linkAccess: change.data.linkAccess ?? "NONE",
     myAccess: "OWNER",
+    aisleOrder: null,
     createdAt: stamp(entry),
     updatedAt: stamp(entry),
     items: [],
@@ -101,15 +123,8 @@ export function applyToList(
   const target = list ?? placeholderList(entry);
   if (!target || target.id !== change.listId) return list;
 
-  if (change.kind === "listPut") {
-    return {
-      ...target,
-      title: change.data.title,
-      // Only when sent, so a rename does not unshare the list.
-      ...(change.data.linkAccess === undefined
-        ? {}
-        : { linkAccess: change.data.linkAccess }),
-    };
+  if (change.kind === "listPut" || change.kind === "listPatch") {
+    return withListFields(target, change.data);
   }
 
   // A deleted list stays readable here; the screens that delete it navigate away.

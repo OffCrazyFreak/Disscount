@@ -1,75 +1,53 @@
 import "server-only";
 
-import { after } from "next/server";
-
-import { db } from "@/db";
-import { storeHours, storeHoursOverlay } from "@/db/store-hours-schema";
+import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import type { CompactStoreHoursResponse } from "@/lib/api/schemas";
+import { storeHoursRowsDtoSchema } from "@/lib/api/schemas";
 import {
   buildStoreHours,
   hoursWindow,
 } from "@/lib/store-hours/build-store-hours";
 import { encodeStoreHours } from "@/lib/store-hours/compact-store-hours";
 import { croatianHolidaysBetween } from "@/lib/store-hours/croatian-holidays";
-import {
-  dueHoursJob,
-  runHoursJob,
-  TEMPLATE_LEASE,
-} from "@/lib/store-hours/sync/run-hours-sync";
-import { hasSyncSucceeded } from "@/lib/store-locations/sync/sync-lease";
 
 // Per process: hours change weekly at most, and the Sunday poll lands within the hour.
 const MEMO_MS = 10 * 60 * 1000;
 
-// Under the lease's two hours, so a stuck run is cut before another may start.
-const JOB_TIMEOUT_MS = 90 * 60 * 1000;
+const BACKEND_TIMEOUT_MS = 10_000;
 
 let memo: { value: CompactStoreHoursResponse; at: number } | null = null;
-let jobRunning = false;
 
-// Until a template run succeeds the set is partial, so it says `complete: false` and nobody may cache it long.
+async function fetchHoursRows() {
+  const response = await fetch(`${BACKEND_ORIGIN}/v1/store-hours`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Store hours answered ${response.status}`);
+  }
+
+  return storeHoursRowsDtoSchema.parse(await response.json());
+}
+
+// The price worker crawls the hours; until its first weekly crawl finishes the set says `complete: false`.
 export async function getStoreHours(): Promise<CompactStoreHoursResponse> {
-  after(startHoursJobIfDue);
-
   if (memo && Date.now() - memo.at < MEMO_MS) return memo.value;
 
   const now = new Date();
   const window = hoursWindow(now);
-  // Read before the rows, so a run that finishes in between cannot label older rows complete.
-  const succeeded = await hasSyncSucceeded(TEMPLATE_LEASE);
-  const [rows, overlays] = await Promise.all([
-    db.select().from(storeHours),
-    db.select().from(storeHoursOverlay),
-  ]);
+  const { stores, overlays, complete } = await fetchHoursRows();
   const value = {
     ...encodeStoreHours({
-      stores: buildStoreHours(rows, overlays, window),
+      stores: buildStoreHours(stores, overlays, window),
       holidays: croatianHolidaysBetween(window.from, window.to),
       generatedAt: now.toISOString(),
     }),
-    complete: succeeded && rows.length > 0,
+    complete,
   };
 
-  // The job clears the memo when it ends, so an incomplete set is kept no longer than the run.
-  memo = { value, at: Date.now() };
+  // An incomplete set is kept for a minute only, so the first finished crawl shows soon after.
+  memo = { value, at: complete ? Date.now() : Date.now() - MEMO_MS + 60_000 };
 
   return value;
-}
-
-/** No cron: a due request starts it after responding, and the lease keeps out a second instance. */
-async function startHoursJobIfDue(): Promise<void> {
-  if (jobRunning) return;
-
-  jobRunning = true;
-
-  try {
-    const job = await dueHoursJob();
-
-    if (!job) return;
-
-    await runHoursJob(job, AbortSignal.timeout(JOB_TIMEOUT_MS));
-    memo = null;
-  } finally {
-    jobRunning = false;
-  }
 }

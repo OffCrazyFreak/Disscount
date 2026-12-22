@@ -77,16 +77,17 @@ Two consequences to hold on to:
 
 The by-id routes have their own `@Order(1)` `SecurityFilterChain`. They are the only place where a bearer token is **optional**, so it uses `OptionalBearerAuthenticationFilter` rather than `oauth2ResourceServer`: the standard `BearerTokenAuthenticationFilter` answers 401 for an expired or malformed token before authorization is consulted, which would lock a visitor with a stale cached token out of a link that works. See `docs/AUTH.md` §7.
 
-| Method | Path                                      | Required access                                                                                                     |
-| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/shopping-lists/{id}`                | `VIEW`                                                                                                              |
-| PUT    | `/api/shopping-lists/{id}`                | `EDIT` for the title, `OWNER` to change `linkAccess`; an unknown id is created by any signed-in caller, who owns it |
-| DELETE | `/api/shopping-lists/{id}`                | `OWNER`                                                                                                             |
-| POST   | `/api/shopping-lists/{id}/items`          | `OWNER`                                                                                                             |
-| POST   | `/api/shopping-lists/{id}/copy`           | `VIEW`, and `OWNER` to carry the sharing across                                                                     |
-| PUT    | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest; `OWNER` to create an unknown id                                 |
-| PATCH  | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest                                                                  |
-| DELETE | `/api/shopping-lists/{id}/items/{itemId}` | `EDIT`                                                                                                              |
+| Method | Path                                      | Required access                                                                                                          |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/shopping-lists/{id}`                | `VIEW`                                                                                                                   |
+| PUT    | `/api/shopping-lists/{id}`                | `EDIT` for the title, `OWNER` to change `linkAccess`; an unknown id is created by any signed-in caller, who owns it      |
+| PATCH  | `/api/shopping-lists/{id}`                | Only the fields sent: `EDIT` for the title and aisle order, `OWNER` for `linkAccess`; the share settings save through it |
+| DELETE | `/api/shopping-lists/{id}`                | `OWNER`                                                                                                                  |
+| POST   | `/api/shopping-lists/{id}/items`          | `OWNER`                                                                                                                  |
+| POST   | `/api/shopping-lists/{id}/copy`           | `VIEW`, and `OWNER` to carry the sharing across                                                                          |
+| PUT    | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest; `OWNER` to create an unknown id                                      |
+| PATCH  | `/api/shopping-lists/{id}/items/{itemId}` | `SHOP` for the in-shop fields, `EDIT` for the rest                                                                       |
+| DELETE | `/api/shopping-lists/{id}/items/{itemId}` | `EDIT`                                                                                                                   |
 
 A list the caller may not see is a **404, never a 403**, so the response cannot be used to confirm that a list exists. `ShoppingListGuard` checks it first, through `@PreAuthorize` on every by-id service method ([BACKEND.md section 5.2](BACKEND.md#52-owner-scoped-methods-guard-beans)), from the list's owner and link level alone, together with the 401 for an anonymous write and the 403 for a link level too low. `ShoppingListService.findVisible` repeats the visibility check when it loads the list, and the services keep the owner-only refusals that have their own message. There is deliberately no `findActiveByIdAndOwner`: that was the old authorization mechanism, and a future method reaching for it would silently get owner-only semantics and the 400 that tells a stranger the id was real.
 
@@ -94,7 +95,7 @@ A list the caller may not see is a **404, never a 403**, so the response cannot 
 
 A `PUT` to an unknown list id goes through `ShoppingListGuard.canPut`: an anonymous caller gets the 404 of an invisible list, so a 401 cannot tell it the id is free, and a signed-in caller may create it. Someone else's list keeps the usual answers, and a deleted id answers 404 from the service.
 
-**Only these eight routes take an optional bearer token**, nine matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
+**Only these nine routes take an optional bearer token**, ten matcher entries counting the `HEAD` variant of the `GET`, which link unfurlers probe with and which `PathPatternRequestMatcher` compares exactly. `SecurityConfig` matches them by method plus a UUID-shaped id, which is an allowlist on both axes: `/api/shopping-lists/me` and `/api/shopping-lists/items` stay authenticated because they are not UUIDs, not because they are named as exceptions, and a future literal route is excluded by the same property. The chain's own rule is `permitAll`, so the checks in `ShoppingListService` are an authentication boundary rather than a convenience.
 
 ## 5. The route
 

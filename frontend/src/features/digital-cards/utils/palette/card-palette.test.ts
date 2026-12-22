@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { contrastRatio, textColorFor } from "@/utils/ui/color-contrast";
 
-import { CHAIN_DEFAULT_COLORS } from "./chain-default-colors";
 import { CARD_PALETTE } from "./card-palette";
+import logoColors from "./chain-logo-colors.json";
 
 function angles(ring: number) {
   return CARD_PALETTE.filter((color) => color.ring === ring)
@@ -31,10 +31,10 @@ describe("CARD_PALETTE", () => {
   });
 
   it("only maps chains to palette colours", () => {
-    const hexes = new Set(CARD_PALETTE.map((color) => color.hex));
+    const ids = new Set<string>(CARD_PALETTE.map((color) => color.id));
 
-    for (const hex of Object.values(CHAIN_DEFAULT_COLORS)) {
-      expect(hexes.has(hex)).toBe(true);
+    for (const id of Object.values(logoColors)) {
+      expect(ids.has(id)).toBe(true);
     }
   });
 });

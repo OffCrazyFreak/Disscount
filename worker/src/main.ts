@@ -1,18 +1,22 @@
 import type pg from "pg";
 
 import { fetchArchiveList } from "./archive/list.js";
+import { availabilityDrops } from "./availability-drops.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { runOnce } from "./run.js";
+import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
+import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
 
 // The prices-work volume in docker-compose.images.yml.
 const WORK_DIR = "/work";
 
 const HISTORY_CHECK = "pingai-prices-history";
+const AVAILABILITY_CHECK = "pingai-prices-availability";
 
 async function ping(
   pingKey: string | undefined,
@@ -35,6 +39,24 @@ async function reportHistoryGaps(pool: pg.Pool, pingKey: string | undefined) {
   await ping(pingKey, gaps.length > 0 ? "fail" : "success", HISTORY_CHECK);
 }
 
+// Its own check, red for a week after a chain stops flagging availability, which the import then reads as available.
+async function reportAvailabilityDrops(
+  pool: pg.Pool,
+  pingKey: string | undefined,
+) {
+  const chains = await availabilityDrops(pool);
+
+  if (chains.length > 0) {
+    log.warn("chains stopped publishing availability", { chains });
+  }
+
+  await ping(
+    pingKey,
+    chains.length > 0 ? "fail" : "success",
+    AVAILABILITY_CHECK,
+  );
+}
+
 async function main() {
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
@@ -47,7 +69,8 @@ async function main() {
       return;
     }
 
-    const pool = createPool();
+    // A statement past an hour is a bad plan (a whole first import takes 47 minutes): failing the run beats hanging.
+    const pool = createPool("60min");
     let outcome;
 
     try {
@@ -57,6 +80,13 @@ async function main() {
         workDir: WORK_DIR,
         now: () => new Date(),
         fetchArchiveList: () => fetchArchiveList(),
+        labelling: { geminiKey: config.geminiKey },
+        syncPins: (pinPool) =>
+          syncPins(pinPool, {
+            geoapifyApiKey: config.geoapifyApiKey,
+            workDir: WORK_DIR,
+          }),
+        syncHours,
       });
 
       log.info("run finished", { outcome });
@@ -65,6 +95,9 @@ async function main() {
       if (outcome !== "busy") {
         await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
           log.warn("history gap check failed", { error: String(error) }),
+        );
+        await reportAvailabilityDrops(pool, pingKey).catch((error: unknown) =>
+          log.warn("availability check failed", { error: String(error) }),
         );
       }
       await pool.end();

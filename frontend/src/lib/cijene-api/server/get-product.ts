@@ -25,20 +25,38 @@ export type ServerProductResult = ServerLookup<ProductResponse>;
 // A miss may be a product upstream adds soon, so it is trusted for minutes rather than the hour a find is.
 const missingProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
 
+// A product may return to a store within the hour, so the cached news that none offers it is trusted only briefly.
+const NOT_OFFERED_TRUST_MS = 60 * 1000;
+
+async function lookUpProduct(
+  ean: string,
+): Promise<FetchedLookup<UpstreamProductResponse>> {
+  const response = await fetchOwnProduct(ean);
+
+  // The wire shape keeps prices as text, so the cache stores plain JSON and barcode search can reuse it.
+  return {
+    data: upstreamProductResponseSchema.parse(response.data),
+    fetchedAt: Date.now(),
+  };
+}
+
 // A 404, an outage or a bad shape throws, and a rejected lookup is never stored for the hour.
 const lookUpCachedProduct = unstable_cache(
-  async (ean: string): Promise<FetchedLookup<UpstreamProductResponse>> => {
-    const response = await fetchOwnProduct(ean);
-
-    // The wire shape keeps prices as text, so the cache stores plain JSON and barcode search can reuse it.
-    return {
-      data: upstreamProductResponseSchema.parse(response.data),
-      fetchedAt: Date.now(),
-    };
-  },
+  lookUpProduct,
   ["cijene-server-product"],
   { revalidate: SERVER_LOOKUP_REVALIDATE_SECONDS },
 );
+
+async function lookUpCurrentProduct(
+  ean: string,
+): Promise<FetchedLookup<UpstreamProductResponse>> {
+  const cached = await lookUpCachedProduct(ean);
+  const isTrusted =
+    cached.data.chains.length > 0 ||
+    Date.now() - cached.fetchedAt < NOT_OFFERED_TRUST_MS;
+
+  return isTrusted ? cached : lookUpProduct(ean);
+}
 
 /** An outage is kept apart from a 404, so a blip never turns a real product into a not-found page. */
 export const getServerProductData = cache(
@@ -46,7 +64,7 @@ export const getServerProductData = cache(
     if (missingProducts.has(ean)) return { status: "missing" };
 
     try {
-      const { data, fetchedAt } = await lookUpCachedProduct(ean);
+      const { data, fetchedAt } = await lookUpCurrentProduct(ean);
 
       return { status: "found", product: data, fetchedAt };
     } catch (error) {

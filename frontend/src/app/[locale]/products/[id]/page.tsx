@@ -5,16 +5,22 @@ import { getLocale, getTranslations } from "next-intl/server";
 import ProductDetailClient from "@/features/products/detail/components/product-detail-client";
 import ProductJsonLd from "@/features/products/detail/components/product-json-ld";
 import { productBreadcrumbSteps } from "@/app/[locale]/products/[id]/utils/product-breadcrumbs";
-import { categoryName } from "@/app/[locale]/categories/utils/category-names";
+import {
+  aisleName,
+  typeName,
+} from "@/app/[locale]/categories/utils/category-names";
 import PageBreadcrumbs from "@/components/custom/common/display/page-breadcrumbs";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import { similarProducts } from "@/app/[locale]/products/[id]/utils/similar-products";
 import {
+  productPlacement,
+  type IProductPlacement,
+} from "@/app/[locale]/products/[id]/utils/product-placement";
+import {
   OPTIONAL_LOOKUP_TIMEOUT_MS,
   getCategoryProducts,
-  getProductCategorySlug,
 } from "@/lib/api/catalog-categories/server";
-import type { CategoryProduct } from "@/lib/api/types";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { productMetadata } from "@/app/[locale]/products/[id]/utils/product-metadata";
 import {
   getVerifiedMainPhotoUrl,
@@ -57,39 +63,45 @@ export async function generateMetadata(
   const { product } = result;
   const name = product.name || product.ean;
   const lowPrice = getMinPrice(product);
+  const isOffered = lowPrice !== null;
+  // A replaced barcode's page points search engines and share cards at the main key, as both show the same prices.
+  const mainEan = product.canonical_ean ?? product.ean;
 
   // Upstream strips leading zeros, so its EAN is the one canonical form of the URL.
   return productMetadata({
-    ean: product.ean,
+    ean: mainEan,
     locale,
-    title: t("meta.productTitle", { name }),
-    description:
-      lowPrice === null
-        ? t("meta.description")
-        : t("meta.productDescription", {
-            name,
-            chains: product.chains.length,
-            price: formatPrice(lowPrice, locale),
-          }),
-    photoUrl: await getVerifiedMainPhotoUrl(product.ean),
+    title: t(isOffered ? "meta.productTitle" : "meta.notOfferedTitle", {
+      name,
+    }),
+    description: isOffered
+      ? t("meta.productDescription", {
+          name,
+          chains: product.chains.length,
+          price: formatPrice(lowPrice, locale),
+        })
+      : t("meta.notOfferedDescription", { name }),
+    isOffered,
+    photoUrl: await getVerifiedMainPhotoUrl(mainEan),
     parent: await parent,
   });
 }
 
-/** Names and brands only, from the backend: linking similar products must not spend upstream price quota. */
+/** The first page of the product's type, sold in most chains first. */
 async function categoryNeighbours(
-  categorySlug: string | null,
-): Promise<CategoryProduct[]> {
-  if (!categorySlug) return [];
+  placement: IProductPlacement | null,
+): Promise<ProductResponse[]> {
+  if (!placement) return [];
 
   try {
-    const page = await getCategoryProducts(
-      categorySlug,
+    const listing = await getCategoryProducts(
+      placement.aisle.id,
+      placement.type.id,
       1,
       OPTIONAL_LOOKUP_TIMEOUT_MS,
     );
 
-    return page?.items ?? [];
+    return listing?.products ?? [];
   } catch (error) {
     console.warn("[catalog] similar products lookup failed", error);
 
@@ -118,19 +130,20 @@ export default async function ProductDetailsPage(
   const { product } = result;
   const locale = await getLocale();
   // Awaited rather than streamed, so crawlers without JavaScript find the product, its photo and its prices in <main>.
-  const [photos, prices, photoUrl, categorySlug] = await Promise.all([
+  const [photos, prices, photoUrl, placement] = await Promise.all([
     getVerifiedProductImages(product.ean),
     getServerProductPrices(ean),
     getVerifiedMainPhotoUrl(product.ean),
-    getProductCategorySlug(product.ean),
+    productPlacement(product.ean),
   ]);
   const similar = similarProducts(
-    await categoryNeighbours(categorySlug),
-    product.ean,
+    await categoryNeighbours(placement),
+    placement?.key ?? product.ean,
   );
 
-  const [t, tShell, tProduct] = await Promise.all([
+  const [t, tAisles, tShell, tProduct] = await Promise.all([
     getTranslations("categories"),
+    getTranslations("aisles"),
     getTranslations("shell"),
     getTranslations("productDetail"),
   ]);
@@ -139,9 +152,16 @@ export default async function ProductDetailsPage(
     productName: product.name || product.ean,
     homeLabel: t("breadcrumbs.home"),
     productsLabel: tShell("nav.products"),
-    category: categorySlug
-      ? { slug: categorySlug, name: categoryName(t, categorySlug) }
-      : null,
+    category: placement && {
+      aisle: {
+        slug: placement.aisle.slug,
+        name: aisleName(tAisles, placement.aisle, locale),
+      },
+      type: {
+        slug: placement.type.slug,
+        name: typeName(t, placement.type, locale),
+      },
+    },
   });
   const similarHeading = tProduct("similarProducts.heading");
 
@@ -153,11 +173,13 @@ export default async function ProductDetailsPage(
         locale={locale}
       />
 
-      <ProductJsonLd
-        product={product}
-        url={productPageUrl(product.ean, locale)}
-        image={photoUrl}
-      />
+      {product.chains.length > 0 && (
+        <ProductJsonLd
+          product={product}
+          url={productPageUrl(product.canonical_ean ?? product.ean, locale)}
+          image={photoUrl}
+        />
+      )}
 
       <HydrationBoundary
         state={productCacheState(

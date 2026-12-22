@@ -1,21 +1,18 @@
 import "server-only";
 
-import type { DatedHoursDto, StoreHoursDto } from "@/lib/api/schemas";
-import {
-  hoursSourceSchema,
-  storeHoursDto,
-  sundayRuleSchema,
+import type {
+  DatedHoursDto,
+  HoursOverlayDto,
+  StoreHoursDto,
+  StoreHoursRowDto,
 } from "@/lib/api/schemas";
-import type { storeHours, storeHoursOverlay } from "@/db/store-hours-schema";
+import { storeHoursDto } from "@/lib/api/schemas";
 import {
   HOURS_CHAINS,
   isHoursSourceEnabled,
 } from "@/lib/store-hours/hours-chains";
 import { addDays, zagrebClock } from "@/lib/store-hours/zagreb-clock";
-import { storeKey } from "@/lib/store-locations/upstream-stores";
-
-type StoreHoursRow = typeof storeHours.$inferSelect;
-type OverlayRow = typeof storeHoursOverlay.$inferSelect;
+import { storeKey } from "@/lib/store-locations/priced-stores";
 
 // Days the status function can reach, plus cache room; anything more only weighs down the payload.
 const DAYS_BEFORE = 2;
@@ -33,21 +30,18 @@ export function hoursWindow(now: Date): IDateWindow {
 }
 
 // An empty store code is the chain-wide row, so it shares the key shape.
-function groupOverlays(overlays: OverlayRow[], from: string, to: string) {
+function groupOverlays(overlays: HoursOverlayDto[], from: string, to: string) {
   const byStore = new Map<string, DatedHoursDto[]>();
 
   for (const overlay of overlays) {
-    const source = hoursSourceSchema.safeParse(overlay.source);
-
     if (overlay.date < from || overlay.date > to) continue;
-    if (!source.success) continue;
-    if (!isHoursSourceEnabled(overlay.chainCode, source.data)) continue;
+    if (!isHoursSourceEnabled(overlay.chain, overlay.source)) continue;
 
-    const key = storeKey(overlay.chainCode, overlay.storeCode);
+    const key = storeKey(overlay.chain, overlay.code);
     const entry = {
       date: overlay.date,
       ranges: overlay.ranges,
-      verifiedAt: overlay.verifiedAt.toISOString(),
+      verifiedAt: overlay.verifiedAt,
     };
 
     byStore.set(key, [...(byStore.get(key) ?? []), entry]);
@@ -73,31 +67,23 @@ function mergeDated(...layers: DatedHoursDto[][]): DatedHoursDto[] {
   return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-// A dead link (404 or 410) gives way to the chain's finder; an unverified one stays, since bot walls answer 403.
-function checkUrlOf(row: StoreHoursRow): string | null {
-  const finder = HOURS_CHAINS[row.chainCode]?.finderUrl ?? null;
-
-  if (!row.checkUrl || row.linkStatus === "broken") return finder;
-
-  return row.checkUrl;
+// The backend leaves out a page the link check found gone (404 or 410), so the chain's finder stands in.
+function checkUrlOf(row: StoreHoursRowDto): string | null {
+  return row.checkUrl ?? HOURS_CHAINS[row.chain]?.finderUrl ?? null;
 }
 
 export function buildStoreHours(
-  rows: StoreHoursRow[],
-  overlays: OverlayRow[],
+  rows: StoreHoursRowDto[],
+  overlays: HoursOverlayDto[],
   { from, to }: IDateWindow,
 ): Record<string, StoreHoursDto> {
   const announced = groupOverlays(overlays, from, to);
   const stores: Record<string, StoreHoursDto> = {};
 
   for (const row of rows) {
-    const source = hoursSourceSchema.safeParse(row.source);
+    if (!isHoursSourceEnabled(row.chain, row.source)) continue;
 
-    if (!source.success || !isHoursSourceEnabled(row.chainCode, source.data)) {
-      continue;
-    }
-
-    const verifiedAt = row.verifiedAt.toISOString();
+    const { verifiedAt } = row;
     const exceptions = row.exceptions
       .filter((entry) => entry.date >= from && entry.date <= to)
       .map((entry) => ({ ...entry, verifiedAt }));
@@ -107,20 +93,20 @@ export function buildStoreHours(
       weekly: row.weekly,
       dated: mergeDated(
         exceptions,
-        announced.get(storeKey(row.chainCode, row.storeCode)) ?? [],
-        announced.get(storeKey(row.chainCode, "")) ?? [],
+        announced.get(storeKey(row.chain, row.code)) ?? [],
+        announced.get(storeKey(row.chain, "")) ?? [],
       ),
-      sundays: sundayRuleSchema.catch("dated").parse(row.sundays),
-      source: source.data,
+      sundays: row.sundays,
+      source: row.source,
       verifiedAt,
       checkUrl: checkUrlOf(row),
     });
 
     if (hours.success) {
-      stores[storeKey(row.chainCode, row.storeCode)] = hours.data;
+      stores[storeKey(row.chain, row.code)] = hours.data;
     } else {
       console.warn(
-        `[store-hours] dropped ${row.chainCode}:${row.storeCode}`,
+        `[store-hours] dropped ${row.chain}:${row.code}`,
         hours.error.issues[0],
       );
     }

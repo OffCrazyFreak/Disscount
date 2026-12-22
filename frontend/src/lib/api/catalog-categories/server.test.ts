@@ -3,46 +3,73 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import {
-  getCatalogCategories,
+  getCategories,
   getCategoryProducts,
-  getProductCategorySlug,
+  getProductTaxonomy,
 } from "@/lib/api/catalog-categories/server";
 import { server } from "@/test/msw-server";
 
 vi.mock("server-only", () => ({}));
 
-const PRODUCTS_URL = `${BACKEND_ORIGIN}/api/products/categories/mlijeko/products`;
+const PRODUCTS_URL = `${BACKEND_ORIGIN}/v1/categories/bakery/products`;
+const META = { version: "2026-12-12|2026-12-12T14:00:00Z" };
+
+function hit(key: string) {
+  return {
+    key,
+    name: "Kruh polubijeli",
+    brand: null,
+    typeId: "bread",
+    quantity: null,
+    unit: null,
+    aisleId: "bakery",
+    chains: [
+      {
+        chain: "konzum",
+        code: "1",
+        name: "KRUH POLUBIJELI",
+        brand: null,
+        category: null,
+        unit: null,
+        quantity: null,
+        minPrice: { amountCents: 129, currency: "EUR" },
+        maxPrice: { amountCents: 149, currency: "EUR" },
+        avgPrice: { amountCents: 139, currency: "EUR" },
+        priceDate: "2026-12-12",
+      },
+    ],
+  };
+}
 
 describe("getCategoryProducts", () => {
-  it("asks for the zero-based page the backend counts in", async () => {
+  it("asks for the zero-based page and the type, and answers priced products", async () => {
     let asked: URLSearchParams | undefined;
     server.use(
       http.get(PRODUCTS_URL, ({ request }) => {
         asked = new URL(request.url).searchParams;
 
-        return HttpResponse.json({
-          items: [{ ean: "1", name: "Mlijeko", brand: null }],
-          page: { number: 1, size: 24, totalItems: 25, totalPages: 2 },
-        });
+        return HttpResponse.json({ items: [hit("1")], total: 25, meta: META });
       }),
     );
 
-    const page = await getCategoryProducts("mlijeko", 2);
+    const listing = await getCategoryProducts("bakery", "bread", 2);
 
     expect(asked?.get("page")).toBe("1");
     expect(asked?.get("size")).toBe("24");
-    expect(page?.items).toHaveLength(1);
+    expect(asked?.get("type")).toBe("bread");
+    expect(listing?.total).toBe(25);
+    expect(listing?.products[0]?.chains[0]?.min_price).toBe(1.29);
   });
 
-  it("returns null for a category the backend does not know", async () => {
+  it("returns null for an aisle the backend does not know", async () => {
     server.use(
       http.get(
-        `${BACKEND_ORIGIN}/api/products/categories/nope/products`,
+        `${BACKEND_ORIGIN}/v1/categories/nope/products`,
         () => new HttpResponse(null, { status: 404 }),
       ),
     );
 
-    await expect(getCategoryProducts("nope", 1)).resolves.toBeNull();
+    await expect(getCategoryProducts("nope", null, 1)).resolves.toBeNull();
   });
 
   it("throws on an outage, so the page answers 500", async () => {
@@ -50,104 +77,81 @@ describe("getCategoryProducts", () => {
       http.get(PRODUCTS_URL, () => new HttpResponse(null, { status: 503 })),
     );
 
-    await expect(getCategoryProducts("mlijeko", 3)).rejects.toThrow("503");
+    await expect(getCategoryProducts("bakery", null, 3)).rejects.toThrow("503");
   });
 
-  it("asks again under a two-minute cache when the hour-long one is empty", async () => {
+  it("asks again under a two-minute cache when the cached listing is empty", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     server.use(
       http.get(PRODUCTS_URL, ({ request }) => {
         const isRecheck = request.headers.get("X-Cache-Variant") !== null;
 
         return HttpResponse.json({
-          items: isRecheck ? [{ ean: "1", name: "Mlijeko", brand: null }] : [],
-          page: {
-            number: 0,
-            size: 24,
-            totalItems: isRecheck ? 1 : 0,
-            totalPages: isRecheck ? 1 : 0,
-          },
+          items: isRecheck ? [hit("1")] : [],
+          total: isRecheck ? 1 : 0,
+          meta: META,
         });
       }),
     );
 
-    const page = await getCategoryProducts("mlijeko", 4);
+    const listing = await getCategoryProducts("bakery", null, 4);
 
-    expect(page?.items).toHaveLength(1);
+    expect(listing?.products).toHaveLength(1);
     expect(fetchSpy.mock.calls.map(([, init]) => init?.next)).toEqual([
-      { revalidate: 3600 },
+      { revalidate: 600 },
       { revalidate: 120 },
     ]);
     // One deadline covers both, so the recheck never doubles the caller's budget.
     const [[, first], [, second]] = fetchSpy.mock.calls;
     expect(second?.signal).toBe(first?.signal);
   });
-
-  it("trusts a filled listing without asking again", async () => {
-    const fetchSpy = vi.spyOn(globalThis, "fetch");
-    server.use(
-      http.get(PRODUCTS_URL, () =>
-        HttpResponse.json({
-          items: [{ ean: "1", name: "Mlijeko", brand: null }],
-          page: { number: 0, size: 24, totalItems: 1, totalPages: 1 },
-        }),
-      ),
-    );
-
-    await getCategoryProducts("mlijeko", 5);
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-  });
 });
 
-describe("getCatalogCategories", () => {
+describe("getCategories", () => {
   it("throws on an outage instead of listing no categories", async () => {
     server.use(
       http.get(
-        `${BACKEND_ORIGIN}/api/products/categories`,
+        `${BACKEND_ORIGIN}/v1/categories`,
         () => new HttpResponse(null, { status: 500 }),
       ),
     );
 
-    await expect(getCatalogCategories()).rejects.toThrow("500");
+    await expect(getCategories()).rejects.toThrow("500");
   });
 
-  it("asks again under a short cache while no category has products", async () => {
+  it("asks again under a short cache while no aisle has products", async () => {
     let asked = 0;
     server.use(
-      http.get(`${BACKEND_ORIGIN}/api/products/categories`, () => {
+      http.get(`${BACKEND_ORIGIN}/v1/categories`, () => {
         asked++;
 
-        return HttpResponse.json({
-          departments: [],
-          categories: [],
-        });
+        return HttpResponse.json({ aisles: [], meta: META });
       }),
     );
 
-    await getCatalogCategories(1_000);
+    await getCategories(1_000);
 
     expect(asked).toBe(2);
   });
 });
 
-describe("getProductCategorySlug", () => {
-  const CATEGORY_URL = `${BACKEND_ORIGIN}/api/products/3850102123456/category`;
+describe("getProductTaxonomy", () => {
+  const CATEGORY_URL = `${BACKEND_ORIGIN}/v1/products/3850102123456/category`;
 
-  it("reads the category the backend placed the product in", async () => {
+  it("reads the aisle and type that list the product", async () => {
     server.use(
       http.get(CATEGORY_URL, () =>
         HttpResponse.json({
-          ean: "3850102123456",
-          department: "mlijecni-proizvodi",
-          category: "mlijeko",
+          key: "3850102123456",
+          aisleId: "bakery",
+          typeId: "bread",
         }),
       ),
     );
 
-    await expect(getProductCategorySlug("3850102123456")).resolves.toBe(
-      "mlijeko",
-    );
+    await expect(getProductTaxonomy("3850102123456")).resolves.toMatchObject({
+      typeId: "bread",
+    });
   });
 
   it("answers null on an outage, so the page only loses that breadcrumb", async () => {
@@ -156,13 +160,13 @@ describe("getProductCategorySlug", () => {
       http.get(CATEGORY_URL, () => new HttpResponse(null, { status: 503 })),
     );
 
-    await expect(getProductCategorySlug("3850102123456")).resolves.toBeNull();
+    await expect(getProductTaxonomy("3850102123456")).resolves.toBeNull();
   });
 
-  it("answers null quietly for a product no category holds, and asks only once", async () => {
+  it("answers null quietly for a product no sure label places, and asks only once", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let asked = 0;
-    const url = `${BACKEND_ORIGIN}/api/products/3850102999999/category`;
+    const url = `${BACKEND_ORIGIN}/v1/products/3850102999999/category`;
     server.use(
       http.get(url, () => {
         asked++;
@@ -171,8 +175,8 @@ describe("getProductCategorySlug", () => {
       }),
     );
 
-    await expect(getProductCategorySlug("3850102999999")).resolves.toBeNull();
-    await expect(getProductCategorySlug("3850102999999")).resolves.toBeNull();
+    await expect(getProductTaxonomy("3850102999999")).resolves.toBeNull();
+    await expect(getProductTaxonomy("3850102999999")).resolves.toBeNull();
 
     expect(asked).toBe(1);
     expect(warn).not.toHaveBeenCalled();

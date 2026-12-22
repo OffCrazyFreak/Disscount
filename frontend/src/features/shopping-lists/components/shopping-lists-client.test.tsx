@@ -12,6 +12,7 @@ const LIST: ShoppingListDto = {
   ownerId: "user-a",
   linkAccess: null,
   myAccess: "OWNER",
+  aisleOrder: null,
   updatedAt: "2026-11-01T10:00:00",
   createdAt: "2026-11-01T09:00:00",
   items: [],

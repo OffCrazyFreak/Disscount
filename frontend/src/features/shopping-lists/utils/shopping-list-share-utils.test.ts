@@ -35,6 +35,7 @@ function share(items: ShoppingListItemDto[], title = "Tjedna kupnja") {
     ownerId: "user-1",
     linkAccess: "VIEW",
     myAccess: "OWNER",
+    aisleOrder: null,
     createdAt: "2026-11-03T09:00:00",
     updatedAt: "2026-11-03T09:15:00",
     items,

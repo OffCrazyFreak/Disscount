@@ -11,6 +11,7 @@ import pingai.productimage.ProductImageDtos.AdminQueueItemDto;
 import pingai.productimage.ProductImageDtos.AdminQueuePageDto;
 import pingai.productimage.ProductImageDtos.ContributorPhotoCountDto;
 import pingai.productimage.ProductImageDtos.CropDto;
+import pingai.productimage.catalog.Barcodes;
 import pingai.productimage.jobs.OffCandidateWriter;
 import pingai.productimage.openfoodfacts.OffProductPhotos;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
@@ -81,7 +82,8 @@ class ProductImageAdminService {
         String ean = ProductImageQueryService.canonicalEan(requestedEan);
         ProductImageSet set = loadOrCreate(ean);
 
-        Optional<OffProductPhotos> photos = off.fetchPhotos(ean);
+        // Open Food Facts knows only barcodes; a chain key would not even form a valid request URL.
+        Optional<OffProductPhotos> photos = Barcodes.isEanShape(ean) ? off.fetchPhotos(ean) : Optional.empty();
         photos.ifPresent(found -> {
             found.fronts().forEach(p -> candidates.upsert(ean, p.externalKey(), p.rev(), p.lang()));
             found.raws().forEach(p -> candidates.upsert(ean, p.externalKey(), p.rev(), p.lang()));

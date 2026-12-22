@@ -13,6 +13,21 @@ RUN apk add --no-cache bash curl 'rclone~1.75' 'age~1.3' 'openssl~3.5' tar util-
     && echo "${SUPERCRONIC_SHA1SUM}  /usr/local/bin/supercronic" | sha1sum -c - \
     && chmod 755 /usr/local/bin/supercronic
 
+# The nightly scratch restore recreates the search dictionary, which needs its files: the same pinned files and folding
+# as db/Dockerfile, kept in step with it.
+ARG DICTIONARIES=https://raw.githubusercontent.com/LibreOffice/dictionaries/6c85a19c887b6147ec7d3a600b51cb2a44284fa2/hr_HR
+
+RUN cd /tmp \
+    && wget -q "$DICTIONARIES/hr_HR.dic" "$DICTIONARIES/hr_HR.aff" \
+    && printf '%s  %s\n' \
+        9c517653968a69389ee240b658b12c9db3ea00ce5415086ab76ade5a725e469d hr_HR.dic \
+        b33461b41ec30851f901af70dc44a2be6d3ad90196ff2d5b01e60695d8182465 hr_HR.aff | sha256sum -c - \
+    && for part in dic:dict aff:affix; do \
+        sed -e 's/č/c/g; s/ć/c/g; s/đ/d/g; s/š/s/g; s/ž/z/g; s/Č/C/g; s/Ć/C/g; s/Đ/D/g; s/Š/S/g; s/Ž/Z/g' \
+            "hr_HR.${part%%:*}" > "/usr/local/share/postgresql/tsearch_data/hr_folded.${part#*:}"; \
+    done \
+    && rm hr_HR.dic hr_HR.aff
+
 COPY bin/ /usr/local/bin/
 COPY crontab /etc/backup/crontab
 

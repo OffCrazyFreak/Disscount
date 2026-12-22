@@ -10,6 +10,7 @@
     "LinkAccess" : [ "EDIT", "NONE", "SHOP", "VIEW" ],
     "ListAccess" : [ "EDIT", "NONE", "OWNER", "SHOP", "VIEW" ],
     "QueueFilter" : [ "PENDING", "REPORTED", "TODO" ],
+    "SearchSort" : [ "BEST", "NAME", "PRICE_ASC", "PRICE_DESC", "UNIT_PRICE" ],
     "UserLimit" : [ "DIGITAL_CARDS", "PRODUCT_PHOTOS", "PRODUCT_PHOTOS_PER_DAY", "PRODUCT_PHOTOS_PER_PRODUCT", "SHOPPING_LISTS", "SHOPPING_LIST_ITEMS", "WATCHLIST_ITEMS" ],
     "Visibility" : [ "OWNER_ONLY", "WORLD_READABLE" ],
     "WatchType" : [ "ABSOLUTE", "PERCENTAGE" ]
@@ -154,6 +155,172 @@
       },
       "type" : "object"
     },
+    "BasketItemRequest" : {
+      "properties" : {
+        "amount" : {
+          "format" : "double",
+          "maximum" : 999,
+          "minimum" : 0.001,
+          "type" : "number"
+        },
+        "key" : {
+          "maxLength" : 50,
+          "minLength" : 0,
+          "type" : "string"
+        }
+      },
+      "required" : [ "amount", "key" ],
+      "type" : "object"
+    },
+    "BasketLineDto" : {
+      "properties" : {
+        "key" : {
+          "type" : "string"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "unitPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketPlanDto" : {
+      "properties" : {
+        "itemCount" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "split" : {
+          "$ref" : "#/components/schemas/BasketSplitDto",
+          "type" : "null"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketStoreDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketPlanRequest" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketItemRequest"
+          },
+          "maxItems" : 100,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "lat" : {
+          "format" : "double",
+          "maximum" : 47,
+          "minimum" : 42,
+          "type" : "number"
+        },
+        "lon" : {
+          "format" : "double",
+          "maximum" : 20,
+          "minimum" : 13,
+          "type" : "number"
+        },
+        "radiusKm" : {
+          "format" : "double",
+          "maximum" : 50,
+          "minimum" : 0.1,
+          "type" : "number"
+        }
+      },
+      "required" : [ "items", "lat", "lon", "radiusKm" ],
+      "type" : "object"
+    },
+    "BasketSplitDto" : {
+      "properties" : {
+        "saving" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "savingPercent" : {
+          "format" : "double",
+          "type" : "number"
+        },
+        "stops" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketStopDto"
+          },
+          "type" : "array"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketStopDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "keys" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "store" : {
+          "$ref" : "#/components/schemas/OfferStoreDto"
+        },
+        "subtotal" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
+    "BasketStoreDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "itemsFound" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "lines" : {
+          "items" : {
+            "$ref" : "#/components/schemas/BasketLineDto"
+          },
+          "type" : "array"
+        },
+        "missingKeys" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "store" : {
+          "$ref" : "#/components/schemas/OfferStoreDto"
+        },
+        "total" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        }
+      },
+      "type" : "object"
+    },
     "BulkFavoriteStoreRequest" : {
       "properties" : {
         "stores" : {
@@ -239,63 +406,82 @@
       "required" : [ "id", "usedAt" ],
       "type" : "object"
     },
-    "CatalogCategoriesDto" : {
+    "CategoriesDto" : {
       "properties" : {
-        "categories" : {
+        "aisles" : {
           "items" : {
-            "$ref" : "#/components/schemas/CatalogCategoryDto"
+            "$ref" : "#/components/schemas/CategoryAisleDto"
           },
           "type" : "array"
         },
-        "departments" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CatalogDepartmentDto"
-          },
-          "type" : "array"
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
         }
       },
       "type" : "object"
     },
-    "CatalogCategoryDto" : {
+    "CategoryAisleDto" : {
       "properties" : {
-        "department" : {
+        "id" : {
           "type" : "string"
         },
-        "indexable" : {
-          "type" : "boolean"
+        "nameEn" : {
+          "type" : "string"
         },
-        "productCount" : {
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
           "format" : "int64",
           "type" : "integer"
         },
         "slug" : {
           "type" : "string"
+        },
+        "types" : {
+          "items" : {
+            "$ref" : "#/components/schemas/CategoryTypeDto"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
     },
-    "CatalogDepartmentDto" : {
+    "CategoryProductsDto" : {
       "properties" : {
-        "productCount" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchHitDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "total" : {
+          "format" : "int64",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "CategoryTypeDto" : {
+      "properties" : {
+        "id" : {
+          "type" : "string"
+        },
+        "nameEn" : {
+          "type" : "string"
+        },
+        "nameHr" : {
+          "type" : "string"
+        },
+        "products" : {
           "format" : "int64",
           "type" : "integer"
         },
         "slug" : {
           "type" : "string"
-        }
-      },
-      "type" : "object"
-    },
-    "CategoryProductDto" : {
-      "properties" : {
-        "brand" : {
-          "type" : [ "string", "null" ]
-        },
-        "ean" : {
-          "type" : "string"
-        },
-        "name" : {
-          "type" : [ "string", "null" ]
         }
       },
       "type" : "object"
@@ -500,6 +686,21 @@
       },
       "type" : "object"
     },
+    "DatedRangesDto" : {
+      "properties" : {
+        "date" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "ranges" : {
+          "items" : {
+            "$ref" : "#/components/schemas/TimeRangeDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "DigitalCardDto" : {
       "properties" : {
         "archivedAt" : {
@@ -653,6 +854,44 @@
       },
       "type" : "object"
     },
+    "DirectoryStoreDto" : {
+      "properties" : {
+        "address" : {
+          "type" : [ "string", "null" ]
+        },
+        "chain" : {
+          "type" : "string"
+        },
+        "city" : {
+          "type" : [ "string", "null" ]
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "lat" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "locationSource" : {
+          "enum" : [ "upstream", "chain_locator", "dgu", "geoapify", "nominatim", "manual" ],
+          "type" : [ "string", "null" ]
+        },
+        "lon" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "phone" : {
+          "type" : [ "string", "null" ]
+        },
+        "type" : {
+          "type" : [ "string", "null" ]
+        },
+        "zipcode" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "FavoriteStoreDto" : {
       "properties" : {
         "id" : {
@@ -701,6 +940,35 @@
       },
       "type" : "object"
     },
+    "HoursOverlayDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "date" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "ranges" : {
+          "items" : {
+            "$ref" : "#/components/schemas/TimeRangeDto"
+          },
+          "type" : "array"
+        },
+        "source" : {
+          "enum" : [ "chain", "osm" ],
+          "type" : "string"
+        },
+        "verifiedAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "ImageStatusRequest" : {
       "properties" : {
         "status" : {
@@ -733,8 +1001,55 @@
       },
       "type" : "object"
     },
+    "NearbyOffersRequest" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
+        "keys" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 300,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "lat" : {
+          "format" : "double",
+          "maximum" : 47,
+          "minimum" : 42,
+          "type" : "number"
+        },
+        "lon" : {
+          "format" : "double",
+          "maximum" : 20,
+          "minimum" : 13,
+          "type" : "number"
+        },
+        "radiusKm" : {
+          "format" : "double",
+          "maximum" : 50,
+          "minimum" : 0.1,
+          "type" : "number"
+        }
+      },
+      "required" : [ "keys", "lat", "lon", "radiusKm" ],
+      "type" : "object"
+    },
     "OfferDto" : {
       "properties" : {
+        "canonicalKey" : {
+          "type" : "string"
+        },
         "chain" : {
           "type" : "string"
         },
@@ -769,6 +1084,18 @@
         "code" : {
           "type" : "string"
         },
+        "distanceKm" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "lat" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
+        "lon" : {
+          "format" : "double",
+          "type" : [ "number", "null" ]
+        },
         "type" : {
           "type" : [ "string", "null" ]
         },
@@ -788,20 +1115,6 @@
         },
         "meta" : {
           "$ref" : "#/components/schemas/PriceMetaDto"
-        }
-      },
-      "type" : "object"
-    },
-    "PageDtoCategoryProductDto" : {
-      "properties" : {
-        "items" : {
-          "items" : {
-            "$ref" : "#/components/schemas/CategoryProductDto"
-          },
-          "type" : "array"
-        },
-        "page" : {
-          "$ref" : "#/components/schemas/PageInfoDto"
         }
       },
       "type" : "object"
@@ -935,8 +1248,14 @@
     },
     "PriceProductDto" : {
       "properties" : {
+        "aisleId" : {
+          "type" : [ "string", "null" ]
+        },
         "brand" : {
           "type" : [ "string", "null" ]
+        },
+        "canonicalKey" : {
+          "type" : "string"
         },
         "chains" : {
           "items" : {
@@ -952,26 +1271,26 @@
         },
         "name" : {
           "type" : [ "string", "null" ]
-        }
-      },
-      "type" : "object"
-    },
-    "ProductCategoryDto" : {
-      "properties" : {
-        "category" : {
+        },
+        "quantity" : {
+          "description" : "Pack size in kg, l, kom or m",
           "type" : [ "string", "null" ]
         },
-        "department" : {
+        "typeId" : {
           "type" : [ "string", "null" ]
         },
-        "ean" : {
-          "type" : "string"
+        "unit" : {
+          "enum" : [ "kg", "l", "kom", "m" ],
+          "type" : [ "string", "null" ]
         }
       },
       "type" : "object"
     },
     "ProductHistoryDto" : {
       "properties" : {
+        "canonicalKey" : {
+          "type" : "string"
+        },
         "chains" : {
           "items" : {
             "$ref" : "#/components/schemas/ChainHistoryDto"
@@ -1027,6 +1346,20 @@
       },
       "type" : "object"
     },
+    "ProductTaxonomyDto" : {
+      "properties" : {
+        "aisleId" : {
+          "type" : "string"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "typeId" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "ProductThumbnailsDto" : {
       "properties" : {
         "thumbnails" : {
@@ -1034,6 +1367,90 @@
             "type" : "string"
           },
           "type" : "object"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchFacetDto" : {
+      "properties" : {
+        "count" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "id" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchHitDto" : {
+      "properties" : {
+        "aisleId" : {
+          "type" : [ "string", "null" ]
+        },
+        "brand" : {
+          "type" : [ "string", "null" ]
+        },
+        "chains" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainPriceDto"
+          },
+          "type" : "array"
+        },
+        "key" : {
+          "type" : "string"
+        },
+        "name" : {
+          "type" : "string"
+        },
+        "quantity" : {
+          "description" : "Pack size in kg, l, kom or m",
+          "type" : [ "string", "null" ]
+        },
+        "typeId" : {
+          "type" : [ "string", "null" ]
+        },
+        "unit" : {
+          "enum" : [ "kg", "l", "kom", "m" ],
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "SearchResultDto" : {
+      "properties" : {
+        "aisles" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchFacetDto"
+          },
+          "type" : "array"
+        },
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchHitDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "total" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "types" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchFacetDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchVersionDto" : {
+      "properties" : {
+        "rebuiltAt" : {
+          "type" : "string"
         }
       },
       "type" : "object"
@@ -1070,6 +1487,12 @@
     },
     "ShoppingListDto" : {
       "properties" : {
+        "aisleOrder" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : [ "array", "null" ]
+        },
         "createdAt" : {
           "format" : "date-time",
           "type" : "string"
@@ -1274,6 +1697,30 @@
       "required" : [ "name" ],
       "type" : "object"
     },
+    "ShoppingListPatchRequest" : {
+      "properties" : {
+        "aisleOrder" : {
+          "items" : {
+            "pattern" : "^[a-z0-9-]{1,40}$",
+            "type" : "string"
+          },
+          "maxItems" : 64,
+          "minItems" : 0,
+          "type" : [ "array", "null" ]
+        },
+        "linkAccess" : {
+          "enum" : [ "NONE", "VIEW", "SHOP", "EDIT" ],
+          "type" : [ "string", "null" ]
+        },
+        "title" : {
+          "maxLength" : 100,
+          "minLength" : 0,
+          "pattern" : "[\\s\\S]*[^\\x00-\\x20][\\s\\S]*",
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "ShoppingListRequest" : {
       "properties" : {
         "linkAccess" : {
@@ -1289,9 +1736,101 @@
       "required" : [ "title" ],
       "type" : "object"
     },
+    "StoreDirectoryDto" : {
+      "properties" : {
+        "dguDate" : {
+          "format" : "date",
+          "type" : [ "string", "null" ]
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/DirectoryStoreDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "StoreHoursRowDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "checkUrl" : {
+          "description" : "The store's own page, unless the link check found it gone",
+          "type" : [ "string", "null" ]
+        },
+        "code" : {
+          "type" : "string"
+        },
+        "exceptions" : {
+          "items" : {
+            "$ref" : "#/components/schemas/DatedRangesDto"
+          },
+          "type" : "array"
+        },
+        "source" : {
+          "enum" : [ "chain", "osm" ],
+          "type" : "string"
+        },
+        "sundays" : {
+          "enum" : [ "dated", "weekly" ],
+          "type" : "string"
+        },
+        "verifiedAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        },
+        "weekly" : {
+          "description" : "Monday first; a null day is one the source did not describe",
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimeRangeDto"
+            },
+            "type" : "array"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "StoreHoursRowsDto" : {
+      "properties" : {
+        "complete" : {
+          "type" : "boolean"
+        },
+        "overlays" : {
+          "items" : {
+            "$ref" : "#/components/schemas/HoursOverlayDto"
+          },
+          "type" : "array"
+        },
+        "stores" : {
+          "items" : {
+            "$ref" : "#/components/schemas/StoreHoursRowDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "StoreNameSuggestionDto" : {
       "properties" : {
         "name" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "TimeRangeDto" : {
+      "properties" : {
+        "closes" : {
+          "type" : "string"
+        },
+        "opens" : {
           "type" : "string"
         }
       },

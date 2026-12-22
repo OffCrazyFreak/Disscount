@@ -7,13 +7,22 @@ import type {
   DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
+  ShoppingListPatchRequest,
   WatchlistItemDto,
 } from "@/lib/api/types";
 import type { OfflineChange } from "@/lib/offline/queue/queued-change";
 
+function listPatchAction(data: ShoppingListPatchRequest): QueuedChangeAction {
+  if (data.aisleOrder !== undefined) return "listReordered";
+
+  return data.linkAccess === undefined ? "listRenamed" : "listShared";
+}
+
 export type QueuedChangeAction =
   | "listCreated"
   | "listRenamed"
+  | "listReordered"
+  | "listShared"
   | "listDeleted"
   | "itemAdded"
   | "itemChecked"
@@ -136,6 +145,11 @@ export function describeQueuedChange(
       return {
         action: change.isNew ? "listCreated" : "listRenamed",
         name: change.data.title,
+      };
+    case "listPatch":
+      return {
+        action: listPatchAction(change.data),
+        name: change.data.title ?? listTitle,
       };
     case "listDelete":
       return { action: "listDeleted", name: listTitle };

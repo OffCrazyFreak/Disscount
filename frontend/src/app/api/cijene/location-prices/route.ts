@@ -5,17 +5,23 @@ import {
   locationPricesResponseSchema,
   storePricesResponseSchema,
 } from "@/lib/cijene-api/schemas";
-import { createPriceCache } from "@/lib/cijene-api/location-prices/price-cache";
+import {
+  createPriceCache,
+  type IPriceCache,
+} from "@/lib/cijene-api/location-prices/price-cache";
 import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
 import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 import { readListParam } from "@/utils/format/generic";
 
-// The worker imports at most every half hour, so an hour old is still current.
+// Keyed by the search rebuild too, so an hour old is current unless an import came since.
 const priceCache = createPriceCache({
   ttlMs: 60 * 60 * 1000,
   maxEntries: 5_000,
 });
+
+// A request without the browser's rebuild cannot tell an entry from before an import apart, so it is never cached.
+const NO_CACHE: IPriceCache = { get: () => undefined, set: () => undefined };
 
 const paramsSchema = z.object({
   eans: z.string().min(1),
@@ -43,6 +49,8 @@ export async function GET(request: NextRequest) {
   }
 
   const { eans, chains, cities } = parsed.data;
+  // The browser's rebuild, learnt from the backend, so an entry under it was fetched after that import.
+  const rebuiltAt = (searchParams.get("v") ?? "").slice(0, 40);
 
   async function fetchStorePrices(city?: string) {
     const response = await fetchOwnStorePrices({ eans, chains, city });
@@ -56,9 +64,9 @@ export async function GET(request: NextRequest) {
     locationPricesResponseSchema,
     async () => ({
       data: await loadLocationPrices(
-        { eans, chains, cities },
+        { eans, chains, cities, rebuiltAt },
         fetchStorePrices,
-        priceCache,
+        rebuiltAt ? priceCache : NO_CACHE,
       ),
     }),
   );

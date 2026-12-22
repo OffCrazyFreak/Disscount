@@ -1,13 +1,23 @@
 {
   "meta": {
     "title": "Product details",
-    "description": "Compare product prices.",
     "productTitle": "{name}: compare prices",
-    "productDescription": "Compare prices for {name} across {chains, plural, one {# supermarket chain} other {# supermarket chains}}. Lowest price: {price}."
+    "productDescription": "Compare prices for {name} across {chains, plural, one {# supermarket chain} other {# supermarket chains}}. Lowest price: {price}.",
+    "notOfferedTitle": "{name}: currently unavailable",
+    "notOfferedDescription": "No store we track has {name} right now. See how its price changed."
   },
   "notFound": {
     "title": "Product not found",
     "description": "We can't load this product. Try searching for it again."
+  },
+  "notOffered": {
+    "title": "Currently unavailable",
+    "description": "No store we track has this product at the moment. Prices will show up here as soon as one offers it again."
+  },
+  "newBarcode": {
+    "title": "This barcode is no longer used",
+    "description": "The product is now sold under barcode {code}, so you see the prices and history of both barcodes together here.",
+    "link": "Open the product under its new barcode"
   },
   "sort": {
     "label": "Sort by:",

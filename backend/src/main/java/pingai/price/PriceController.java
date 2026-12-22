@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
+import pingai.price.PriceDtos.NearbyOffersRequest;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
@@ -12,9 +13,12 @@ import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -59,7 +63,18 @@ class PriceController {
         return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(prices.offers(productKeys, commaList(chains), place));
     }
 
-    @Operation(summary = "A product with each chain's lowest, highest and average current price")
+    @Operation(summary = "Each store's current price for the given products in stores within a radius of a position")
+    @PostMapping("/offers/nearby")
+    public ResponseEntity<OffersDto> nearbyOffers(@Valid @RequestBody NearbyOffersRequest request) {
+        List<String> productKeys = request.keys().stream().map(String::strip).toList();
+        List<String> chains = request.chains() == null ? List.of() : request.chains();
+        var near = new PriceService.Near(request.lat(), request.lon(), request.radiusKm());
+
+        // A position is personal, so neither a shared cache nor the browser keeps the answer.
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(prices.offers(productKeys, chains, null, near));
+    }
+
+    @Operation(summary = "A product with each chain's lowest, highest and average current price, and no chains when no store offers it now")
     @GetMapping("/products/{key}")
     public ResponseEntity<PriceProductDto> product(
             @PathVariable String key,

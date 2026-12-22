@@ -121,15 +121,45 @@
       "unavailableTooltip": "Il prodotto non è disponibile in questo negozio",
       "lowestPrice": "prezzo più basso",
       "highestPrice": "prezzo più alto"
+    },
+    "nearby": {
+      "fromLocation": "Negozi entro {radius} dalla tua posizione. La inviamo arrotondata a circa 100 m e non la salviamo.",
+      "fromTown": "Negozi entro {radius} da {town}.",
+      "radius": "Distanza:",
+      "radiusOption": "entro {km, number} km",
+      "loading": "Cerchiamo i negozi più convenienti vicino a te…",
+      "error": "I negozi vicini non si sono caricati.",
+      "retry": "Riprova",
+      "empty": "Entro {radius} nessun negozio ha prodotti della tua lista. Scegli una distanza maggiore.",
+      "cheapest": "Carrello più conveniente",
+      "total": "Totale: {price}",
+      "allItems": "Tutto ciò che è in lista",
+      "moreThanCheapest": "+{difference}",
+      "missing": "{missing, plural, one {Manca # su {total}} other {Mancano # su {total}}}",
+      "contents": "Cosa c'è nel carrello",
+      "notHere": "Non in questo negozio",
+      "splitTitle": "Risparmia {saving} ({percent, number, percent}) in due negozi",
+      "splitInstead": "{total} in totale invece di {single} in un solo negozio.",
+      "splitStop": "{count, plural, one {# prodotto} other {# prodotti}} · {subtotal}",
+      "unknownProducts": "Nessun negozio vende ancora i prodotti della tua lista.",
+      "offline": "I negozi vicini si caricheranno quando sarai di nuovo online.",
+      "moreThanCheapestLabel": "{difference} in più rispetto al primo negozio",
+      "truncated": "Calcoliamo i primi {count, number} prodotti della tua lista."
     }
   },
   "emptyValue": "-",
   "groups": {
-    "toggle": "Per negozio",
+    "viewTrigger": "Vista: {view}",
+    "views": {
+      "name": "Dalla A alla Z",
+      "store": "Per negozio",
+      "aisle": "Per reparto"
+    },
     "other": "Altro",
     "onMap": "Sulla mappa",
     "summary": "{count, plural, one {# prodotto} other {# prodotti}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}",
-    "otherSummary": "{count, plural, one {# articolo} other {# articoli}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}"
+    "otherSummary": "{count, plural, one {# articolo} other {# articoli}}{partial, select, yes { · almeno {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} di {count} comprati"
   },
   "quickAdd": {
     "added": "Aggiunto: {name}",
@@ -141,5 +171,19 @@
   "sectionNav": {
     "label": "Sezioni della lista",
     "products": "Prodotti"
+  },
+  "aisleOrder": {
+    "open": "Ordine dei reparti",
+    "title": "Ordine dei reparti",
+    "description": "Metti i reparti nell'ordine in cui giri il negozio. Chi condivide con te questa lista vede lo stesso ordine.",
+    "moveUp": "Sposta {name} su",
+    "moveDown": "Sposta {name} giù",
+    "moved": "{name}: {position} di {total}",
+    "resetDone": "Ordine predefinito ripristinato",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "reset": "Ordine predefinito",
+    "savedToast": "Ordine dei reparti salvato",
+    "failedToast": "Non è stato possibile salvare l'ordine dei reparti. Riprova."
   }
 }

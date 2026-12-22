@@ -43,6 +43,7 @@ class ShoppingListCopyService {
         ShoppingList copy = ShoppingList.builder()
                 .ownerId(userId)
                 .title(request.getTitle())
+                .aisleOrder(source.getAisleOrder())
                 .linkAccess(request.isIncludeSharing() ? source.getLinkAccess() : null)
                 .build();
 

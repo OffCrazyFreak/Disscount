@@ -1,19 +1,16 @@
 import { z } from "zod";
 
+import { offerStoreSchema } from "@/lib/api/schemas/price";
+
 export const listChainsResponseSchema = z.object({
   chains: z.array(z.string()),
 });
 
 export type ListChainsResponse = z.infer<typeof listChainsResponseSchema>;
 
+// Our offers fill this shape by spreading the offer's store (own-price-shapes.ts), so it shares their fields.
 const storeFields = {
-  code: z.string(),
-  type: z.string().nullable(),
-  address: z.string().nullable(),
-  city: z.string().nullable(),
-  zipcode: z.string().nullable(),
-  lat: z.number().nullable(),
-  lon: z.number().nullable(),
+  ...offerStoreSchema.omit({ distanceKm: true }).shape,
   phone: z.string().nullable(),
 };
 
@@ -72,6 +69,10 @@ export const upstreamProductResponseSchema = z.object({
   name: z.string().nullable(),
   quantity: z.string().nullable(),
   unit: z.string().nullable(),
+  // Our backend's main key when this key is linked to another product (plan #774, step 5); cijene.dev never sends it.
+  canonical_ean: z.string().optional(),
+  // Our aisle for the product, set only where the category pages list it; cijene.dev never sends it.
+  aisle_id: z.string().nullable().optional(),
   // An unreadable price is dropped, because it would be NaN in every total and sort; a shape change still fails loudly.
   chains: z
     .array(upstreamChainProductResponseSchema)
@@ -209,12 +210,28 @@ export const getProductParamsSchema = z.object({
   chains: z.string().optional(),
 });
 
+// The backend's last page (ProductSearchController.MAX_PAGE); it refuses any later one.
+export const SEARCH_LAST_PAGE = 50;
+
+// The orders our backend's search knows; cijene.dev's fallback answers in its own.
+export const PRODUCT_SORTS = [
+  "best",
+  "price_asc",
+  "price_desc",
+  "unit_price",
+  "name",
+] as const;
+
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
 export const searchProductsParamsSchema = z.object({
   q: z.string(),
   date: z.iso.date().optional(),
   chains: z.string().optional(),
   fuzzy: z.boolean().optional(),
   limit: z.number().min(1).max(100).optional(),
+  sort: z.enum(PRODUCT_SORTS).optional(),
+  page: z.number().int().min(0).max(SEARCH_LAST_PAGE).optional(),
 });
 
 // Our price backend has no store coordinates, so prices are filtered by chain and city only.

@@ -10,6 +10,7 @@ const PRODUCT: ProductResponse = {
   name: "Mlijeko",
   quantity: "1",
   unit: "l",
+  aisle_id: null,
   chains: [],
 };
 

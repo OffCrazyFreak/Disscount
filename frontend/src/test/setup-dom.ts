@@ -61,7 +61,8 @@ function matchesWidth(query: string) {
 // jsdom lays nothing out, so it has no scrollIntoView; a call left from a finished test would throw.
 Element.prototype.scrollIntoView ??= () => {};
 
-window.matchMedia ??= (query: string) =>
+// Replaced even where jsdom has its own (31.3 and later), which ignores the stubbed innerWidth.
+window.matchMedia = (query: string) =>
   ({
     matches: matchesWidth(query),
     addEventListener: () => {},
