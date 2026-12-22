@@ -144,7 +144,7 @@ class CategoryApiTest extends FullStackTest {
                 worker.rollback();
             }
 
-            assertThat(busy.getResponse().getStatus()).isEqualTo(503);
+            assertThat(busy.getResponse().getStatus()).isEqualTo(429);
             assertThat(busy.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
             assertThat(busy.getResponse().getContentAsString()).contains("\"code\":\"error.prices.busy\"");
             for (Future<Integer> listing : held) assertThat(listing.get(30, TimeUnit.SECONDS)).isEqualTo(200);

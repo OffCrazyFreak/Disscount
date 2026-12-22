@@ -62,7 +62,7 @@ class CategoryService {
     }
 
     /** Empty for an aisle we do not have, or a type outside it. */
-    // Past 4 at once a scraper burst gets a quick 503 and leaves the other 6 of the pool's 10 connections to people.
+    // Past 4 at once a scraper burst gets a quick 429; with search's own 4, at least 2 of the pool's 10 stay free.
     @ConcurrencyLimit(limit = 4, policy = ThrottlePolicy.REJECT)
     public Optional<CategoryProductsDto> products(String aisleId, String typeId, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);

@@ -122,12 +122,12 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return detail;
     }
 
-    // A capped price page refused a call; the code lets clients tell a busy moment from a switched off feature.
+    // A capped price page refused a call. 429, as a 503 from prices means "not imported yet" and sends the web app upstream.
     @ExceptionHandler(InvocationRejectedException.class)
     public ResponseEntity<ProblemDetail> handleBusy(InvocationRejectedException ex) {
-        ProblemDetail detail = problem(HttpStatus.SERVICE_UNAVAILABLE, "unavailable", message("error.prices.busy"));
+        ProblemDetail detail = problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests", message("error.prices.busy"));
         detail.setProperty("code", "error.prices.busy");
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5").body(detail);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).header(HttpHeaders.RETRY_AFTER, "5").body(detail);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)
