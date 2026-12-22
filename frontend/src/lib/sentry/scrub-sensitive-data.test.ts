@@ -54,6 +54,38 @@ describe("scrubString", () => {
     );
   });
 
+  it("filters the values a failed database query lists after its SQL", () => {
+    expect(
+      scrubString(
+        'Failed query: select "id" from "auth"."session" where "auth"."session"."token" = $1\nparams: pU752X6a9Ig2ohzdlFvXWxdDrA0l7zNF',
+      ),
+    ).toBe(
+      'Failed query: select "id" from "auth"."session" where "auth"."session"."token" = $1\nparams: [Filtered]',
+    );
+    expect(
+      scrubString(
+        "Failed query: select 1 where key = $1 limit $2\nparams: 203.0.113.7/api/auth/sign-in,1\n    at query (pg.js:1:1)",
+      ),
+    ).toBe(
+      "Failed query: select 1 where key = $1 limit $2\nparams: [Filtered]",
+    );
+    // A value with a line break, even one shaped like a stack frame, must not let the values after it through.
+    expect(
+      scrubString(
+        "Failed query: insert into users values ($1, $2)\nparams: Ana\n    at home,ana@example.com",
+      ),
+    ).toBe(
+      "Failed query: insert into users values ($1, $2)\nparams: [Filtered]",
+    );
+    expect(
+      scrubString(
+        "Failed query: insert into users values ($1, $2)\nparams: Ana\nMarić,ana@example.com",
+      ),
+    ).toBe(
+      "Failed query: insert into users values ($1, $2)\nparams: [Filtered]",
+    );
+  });
+
   it("leaves lookalike keys and plain text alone", () => {
     expect(scrubString("/products?barcode=123&tokens=2")).toBe(
       "/products?barcode=123&tokens=2",

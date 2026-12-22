@@ -35,6 +35,19 @@ describe("isServiceWorkerRegistrationNoise", () => {
     expect(isServiceWorkerRegistrationNoise(event)).toBe(true);
   });
 
+  it("drops Safari's script load failure, which in-app iPhone browsers raise", () => {
+    expect(
+      isServiceWorkerRegistrationNoise(
+        eventWith({ value: "Script https://pingai.eu/sw.js load failed" }),
+      ),
+    ).toBe(true);
+    expect(
+      isServiceWorkerRegistrationNoise(
+        eventWith({ value: "Script https://pingai.eu/app.js load failed" }),
+      ),
+    ).toBe(false);
+  });
+
   it("drops Serwist's stub errors only with a registration frame", () => {
     expect(
       isServiceWorkerRegistrationNoise(
