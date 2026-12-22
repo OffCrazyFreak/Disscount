@@ -51,6 +51,11 @@ Sentry.init({
   beforeBreadcrumb: (breadcrumb) =>
     scrubBreadcrumbOnPage(breadcrumb, window.location.pathname),
 
+  // Outlook's link scanner opens mailed links and rejects with its own RPC message, never a visitor's error.
+  ignoreErrors: [
+    /Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+/,
+  ],
+
   beforeSend: (event) =>
     isServiceWorkerRegistrationNoise(event) ? null : scrubSensitiveData(event),
 
