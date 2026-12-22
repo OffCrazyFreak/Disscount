@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import {
+  getAisleFirstPages,
   getCategories,
   getCategoryProducts,
   getProductTaxonomy,
@@ -180,5 +181,40 @@ describe("getProductTaxonomy", () => {
 
     expect(asked).toBe(1);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("getAisleFirstPages", () => {
+  it("keeps under the backend's 4 listings at once and answers every aisle in order", async () => {
+    let running = 0;
+    let most = 0;
+    server.use(
+      http.get(
+        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
+        async ({ params }) => {
+          running += 1;
+          most = Math.max(most, running);
+          await new Promise((resolve) => setImmediate(resolve));
+          running -= 1;
+
+          if (params.aisle === "broken")
+            return new HttpResponse(null, { status: 429 });
+
+          return HttpResponse.json({
+            items: [hit(String(params.aisle))],
+            total: 1,
+            meta: META,
+          });
+        },
+      ),
+    );
+
+    const aisles = ["a1", "a2", "broken", "a4", "a5", "a6", "a7"];
+    const listings = await getAisleFirstPages(aisles);
+
+    expect(most).toBeLessThanOrEqual(3);
+    expect(
+      listings.map((listing) => listing?.products[0]?.ean ?? null),
+    ).toEqual(["a1", "a2", null, "a4", "a5", "a6", "a7"]);
   });
 });

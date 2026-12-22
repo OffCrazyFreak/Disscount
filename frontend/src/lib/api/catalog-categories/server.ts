@@ -138,6 +138,31 @@ export const getCategoryProducts = cache(
   },
 );
 
+// The backend runs 4 category listings at once and refuses the rest, so a page asking for many goes 3 at a time.
+const LISTINGS_AT_ONCE = 3;
+
+/** Each aisle's first page in order, null where it failed or timed out, so one slow aisle costs only its own place. */
+export async function getAisleFirstPages(
+  aisleIds: string[],
+  timeoutMs = CATALOG_TIMEOUT_MS,
+): Promise<(ICategoryListing | null)[]> {
+  const listings: (ICategoryListing | null)[] = [];
+
+  for (let start = 0; start < aisleIds.length; start += LISTINGS_AT_ONCE) {
+    const batch = aisleIds.slice(start, start + LISTINGS_AT_ONCE);
+
+    listings.push(
+      ...(await Promise.all(
+        batch.map((id) =>
+          getCategoryProducts(id, null, 1, timeoutMs).catch(() => null),
+        ),
+      )),
+    );
+  }
+
+  return listings;
+}
+
 // Crawlers ask for many products we never classified, so a 404 is remembered instead of asked again.
 const unclassifiedProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
 
