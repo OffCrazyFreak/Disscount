@@ -1,15 +1,24 @@
 package pingai.price;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import pingai.support.ApiContract;
+import pingai.support.DatabaseRoles;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
@@ -106,6 +115,57 @@ class CategoryApiTest extends FullStackTest {
         JsonNode milk = body(mvc.perform(get("/v1/categories/dairy/products").param("type", "milk").param("sort", "price_asc"))
                 .andExpect(status().isOk()));
         assertThat(keys(milk)).containsExactly("3850000000004", "3850000000001");
+    }
+
+    @Test
+    void answersBusyPastFourListingsAtOnceInsteadOfQueueingForAConnection() throws Exception {
+        // Loads the category tree first, so each held listing waits on the search table and not on the tree's lock.
+        mvc.perform(get("/v1/categories/dairy/products")).andExpect(status().isOk());
+
+        ExecutorService callers = Executors.newFixedThreadPool(5);
+        try (Connection worker = DatabaseRoles.connect(MigratedPostgres.Database.postgres(),
+                MigratedPostgres.Database.postgres().getDatabaseName(), DatabaseRoles.WORKER)) {
+            worker.setAutoCommit(false);
+            worker.createStatement().execute("lock table prices.search_product in access exclusive mode");
+
+            List<Future<Integer>> held = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                held.add(callers.submit(() -> mvc.perform(get("/v1/categories/dairy/products"))
+                        .andReturn().getResponse().getStatus()));
+            }
+            awaitLockWaiters(worker, 4);
+
+            // Without the cap this one would wait on the held lock, so it runs aside and the lock goes either way.
+            Future<MvcResult> fifth = callers.submit(() -> mvc.perform(get("/v1/categories/dairy/products")).andReturn());
+            MvcResult busy;
+            try {
+                busy = fifth.get(10, TimeUnit.SECONDS);
+            } finally {
+                worker.rollback();
+            }
+
+            assertThat(busy.getResponse().getStatus()).isEqualTo(503);
+            assertThat(busy.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
+            assertThat(busy.getResponse().getContentAsString()).contains("\"code\":\"error.prices.busy\"");
+            for (Future<Integer> listing : held) assertThat(listing.get(30, TimeUnit.SECONDS)).isEqualTo(200);
+        } finally {
+            callers.shutdownNow();
+        }
+    }
+
+    private static void awaitLockWaiters(Connection worker, int count) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+
+        while (System.nanoTime() < deadline) {
+            try (ResultSet rs = worker.createStatement().executeQuery(
+                    "select count(*) from pg_locks where not granted")) {
+                rs.next();
+                if (rs.getInt(1) >= count) return;
+            }
+            Thread.sleep(50);
+        }
+
+        throw new AssertionError("fewer than " + count + " listings reached the locked search table");
     }
 
     @Test

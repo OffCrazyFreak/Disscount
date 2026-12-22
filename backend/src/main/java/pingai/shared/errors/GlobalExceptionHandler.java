@@ -10,6 +10,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.resilience.InvocationRejectedException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -119,6 +120,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         // Clients tell a switched off feature from a passing outage by the code, since the detail is translated.
         detail.setProperty("code", ex.getMessage());
         return detail;
+    }
+
+    // A capped price page refused a call; the code lets clients tell a busy moment from a switched off feature.
+    @ExceptionHandler(InvocationRejectedException.class)
+    public ResponseEntity<ProblemDetail> handleBusy(InvocationRejectedException ex) {
+        ProblemDetail detail = problem(HttpStatus.SERVICE_UNAVAILABLE, "unavailable", message("error.prices.busy"));
+        detail.setProperty("code", "error.prices.busy");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "5").body(detail);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)

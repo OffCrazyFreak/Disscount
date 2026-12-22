@@ -16,6 +16,8 @@ import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.price.ProductSearchService.SearchSort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.resilience.annotation.ConcurrencyLimit;
+import org.springframework.resilience.annotation.ConcurrencyLimit.ThrottlePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +62,8 @@ class CategoryService {
     }
 
     /** Empty for an aisle we do not have, or a type outside it. */
+    // Past 4 at once a scraper burst gets a quick 503 and leaves the other 6 of the pool's 10 connections to people.
+    @ConcurrencyLimit(limit = 4, policy = ThrottlePolicy.REJECT)
     public Optional<CategoryProductsDto> products(String aisleId, String typeId, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         Optional<CategoryAisleDto> aisle = tree().aisle(aisleId);
