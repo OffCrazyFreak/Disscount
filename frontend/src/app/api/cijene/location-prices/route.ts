@@ -7,7 +7,6 @@ import {
 } from "@/lib/cijene-api/schemas";
 import { createPriceCache } from "@/lib/cijene-api/location-prices/price-cache";
 import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
-import { currentRebuild } from "@/lib/cijene-api/server/current-rebuild";
 import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 import { readListParam } from "@/utils/format/generic";
@@ -44,6 +43,8 @@ export async function GET(request: NextRequest) {
   }
 
   const { eans, chains, cities } = parsed.data;
+  // The browser's rebuild, learnt from the backend, so an entry under it was fetched after that import.
+  const rebuiltAt = (searchParams.get("v") ?? "").slice(0, 40);
 
   async function fetchStorePrices(city?: string) {
     const response = await fetchOwnStorePrices({ eans, chains, city });
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
     locationPricesResponseSchema,
     async () => ({
       data: await loadLocationPrices(
-        { eans, chains, cities, rebuiltAt: await currentRebuild() },
+        { eans, chains, cities, rebuiltAt },
         fetchStorePrices,
         priceCache,
       ),

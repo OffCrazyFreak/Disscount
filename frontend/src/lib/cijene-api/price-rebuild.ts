@@ -56,9 +56,9 @@ function searchVersionQueryOptions() {
   });
 }
 
-/** The backend's last search rebuild, undefined until the first answer. */
-export function useSearchRebuild(): string | undefined {
-  return useQuery(searchVersionQueryOptions()).data;
+/** The backend's last search rebuild, undefined until the first answer or while not needed. */
+export function useSearchRebuild(enabled = true): string | undefined {
+  return useQuery({ ...searchVersionQueryOptions(), enabled }).data;
 }
 
 /** The rebuild a new request is sent and stamped with. */

@@ -56,7 +56,7 @@ export default function useFilteredProductPrices({
     [allowedChains],
   );
   const needsLocationPrices = selectedLocations.length > 0;
-  const currentRebuild = useSearchRebuild();
+  const currentRebuild = useSearchRebuild(needsLocationPrices);
 
   const priceState = useQueries({
     queries: eanGroups.map((eans) => ({
