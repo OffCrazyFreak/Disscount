@@ -182,16 +182,16 @@ The photo buckets from before the move are retired: `disscount-card-photos`, `di
 
 **DNS lives in Cloudflare.** Records pointing at the VPS:
 
-| Record                             | Type | Value               | Cloudflare proxy | Purpose                                            |
-| ---------------------------------- | ---- | ------------------- | ---------------- | -------------------------------------------------- |
-| `pingai.eu`                        | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production app                                     |
-| `www` / `app`                      | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | aliases, **301 redirect** to apex (Redirect Rules) |
-| `dev`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | staging                                            |
-| `dokploy`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | Dokploy admin panel                                |
-| `images-dev`                       | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev public product photos (`images` service)       |
-| `images`                           | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production public product photos, added at cutover |
-| `get`/`waitlist`/`zelim`/`želim`   | AAAA | `100::` (no origin) | 🟠 Proxied       | old waitlist, **301 redirect** to apex (see below) |
-| MX / TXT (`_domainkey`, SPF, etc.) | n/a  | Cloudflare/Resend   | n/a              | **email, leave untouched**                         |
+| Record                             | Type | Value               | Cloudflare proxy | Purpose                                                   |
+| ---------------------------------- | ---- | ------------------- | ---------------- | --------------------------------------------------------- |
+| `pingai.eu`                        | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production app                                            |
+| `www` / `app`                      | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | aliases, **301 redirect** to apex (Redirect Rules)        |
+| `dev`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | staging                                                   |
+| `dokploy`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | Dokploy admin panel                                       |
+| `images-dev`                       | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev public product photos (`images` service)              |
+| `images`                           | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production public product photos, added at cutover        |
+| `get`/`waitlist`/`zelim`/`želim`   | AAAA | `100::` (no origin) | 🟠 Proxied       | old waitlist, **301 redirect** to `pingai.eu` (see below) |
+| MX / TXT (`_domainkey`, SPF, etc.) | n/a  | Cloudflare/Resend   | n/a              | **email, leave untouched**                                |
 
 **Two SSL layers** (this confuses people):
 
@@ -222,7 +222,7 @@ R=$RANDOM$RANDOM; for e in js png css; do for i in 1 2 3; do curl -sI https://de
 
 To remove it, delete the rule under Cache Response Rules in the dashboard, or with the Rulesets API: list the `http_response_cache_settings` phase entrypoint of zone `disscount.me` (`GET /zones/<zone_id>/rulesets/phases/http_response_cache_settings/entrypoint`) to find the rule id (currently `eff224041fdd46068375a132c7f68f7b`; the same rule on `pingai.eu` has its own id), then delete that rule. 404s cached before the rule was added stay for up to a year (the `s-maxage`), so purge the host after adding it to a zone that already has them.
 
-**Retired waitlist subdomains (old `disscount.me` zone):** `get` / `waitlist` / `zelim` / `želim` (the last is an IDN stored as an `xn--…` name) pointed at the retired Netlify waitlist site. They are now proxied `AAAA 100::` records (Cloudflare's placeholder for a hostname with no origin), and they **301-redirect to `https://pingai.eu/`** via a Cloudflare **Redirect Rule** (Rules, Redirect Rules) whose expression is:
+**Retired waitlist subdomains (old `disscount.me` zone):** `get` / `waitlist` / `zelim` / `želim` (the last is an IDN stored as an `xn--…` name) pointed at the retired Netlify waitlist site. They are now proxied `AAAA 100::` records (Cloudflare's placeholder for a hostname with no origin), and since 2026-12-22 they **301-redirect to `https://pingai.eu/`**, dropping the path and query, via the Cloudflare **Redirect Rule** "Waitlist -> App" (Rules, Redirect Rules; it pointed at `https://disscount.me/` before) whose expression is:
 
 ```
 (http.host in {"get.disscount.me" "waitlist.disscount.me" "zelim.disscount.me"}) or (starts_with(http.host, "xn--") and ends_with(http.host, ".disscount.me"))
@@ -248,7 +248,7 @@ Read DMARC reports with the zone GraphQL `dmarcReportsSourcesAdaptiveGroups`, wh
 
 The product was called Disscount until December 2026 and lived on `disscount.me`. The domain stays registered and on Cloudflare so old links, QR codes, emails and installed apps keep working. Keep it for at least a year after the move; Google asks for redirects to stay at least 180 days after a change of address.
 
-- **Redirects:** since 2026-12-06 the Redirect Rule "Dev moved to dev.pingai.eu (except the service worker kill switch)" on the `disscount.me` zone sends `dev.` and `images-dev.` with a 301 to the same path and query on `dev.pingai.eu` and `images-dev.pingai.eu`. At the production cutover a second rule does the same for the apex, `www.`, `app.` and the waitlist names, to `pingai.eu`. `/sw.js` is the one exception in both.
+- **Redirects:** since 2026-12-06 the Redirect Rule "Dev moved to dev.pingai.eu (except the service worker kill switch)" on the `disscount.me` zone sends `dev.` and `images-dev.` with a 301 to the same path and query on `dev.pingai.eu` and `images-dev.pingai.eu`. At the production cutover a second rule does the same for the apex, `www.` and `app.`, to `pingai.eu`. `/sw.js` is the one exception in both. The waitlist names keep their own "Waitlist -> App" rule to the `pingai.eu` root, because a redirect ends rule evaluation, so the first matching rule wins ([Cloudflare: terminating actions](https://developers.cloudflare.com/rules/url-forwarding/)).
 - **Service worker kill switch:** browsers refuse a service worker script that answers with a redirect, so a redirected `/sw.js` would leave the old worker serving the cached old app forever. The Worker `old-domain-sw-kill-switch` (Cloudflare, Workers & Pages) answers on the route `dev.disscount.me/sw.js` today, and gets the route `disscount.me/sw.js` at the production cutover. It serves the script below, which clears the old caches, unregisters itself and reloads open tabs, which then follow the 301. Serwist builds the real `sw.js` and git ignores it, which is why this script lives in Cloudflare and not in `public/`.
 
 ```js
