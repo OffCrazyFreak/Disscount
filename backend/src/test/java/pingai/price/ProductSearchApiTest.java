@@ -170,6 +170,8 @@ class ProductSearchApiTest extends FullStackTest {
 
     @Test
     void namesTheSearchTablesRebuildSoACachedResultCanTellItIsOlder() throws Exception {
+        runAsWorker("delete from prices.search_state;");
+
         mvc.perform(get("/v1/search/version")).andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-cache"))
                 .andExpect(jsonPath("$.rebuiltAt").value("none"));

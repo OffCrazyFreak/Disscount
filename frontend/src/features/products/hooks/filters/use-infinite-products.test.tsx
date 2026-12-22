@@ -5,6 +5,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
+import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
@@ -423,5 +424,54 @@ describe("useInfiniteProducts after the search table is rebuilt", () => {
     });
 
     await waitFor(() => expect(pricedFor).toEqual([before, after]));
+  });
+
+  it("asks again when a new rebuild is reported while the first request still runs", async () => {
+    const searchedFor: (string | null)[] = [];
+    const queryClient = clientKnowing(before);
+
+    server.use(
+      http.get("*/api/cijene/products", async ({ request }) => {
+        searchedFor.push(new URL(request.url).searchParams.get("v"));
+        await delay(100);
+
+        return HttpResponse.json({ products: [sugar] });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", {}),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(searchedFor).toHaveLength(1));
+    rebuiltAt = after;
+    await queryClient.refetchQueries({
+      queryKey: CIJENE_QUERY_KEYS.searchVersion,
+    });
+
+    await waitFor(() => expect(searchedFor).toEqual([before, after]));
+    await waitFor(() => expect(result.current.total).toBe(1));
+  });
+
+  it("asks again for a search saved before pages carried a rebuild", async () => {
+    const searchedFor = serveCountedSugar();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(
+      CIJENE_QUERY_KEYS.productSearchPages({
+        q: "šećer",
+        limit: PRODUCT_SEARCH_LIMIT,
+        sort: "best",
+      }),
+      { pages: [{ products: [sugar] }], pageParams: [0] },
+    );
+
+    renderHookWithProviders(() => useInfiniteProducts("šećer", {}), {
+      queryClient,
+    });
+
+    await waitFor(() => expect(searchedFor).toEqual([before]));
   });
 });

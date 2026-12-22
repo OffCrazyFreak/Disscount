@@ -25,21 +25,33 @@ export function stampOf(data: unknown): string | undefined {
   return stamped?.pages?.[0]?.rebuiltAt ?? stamped?.rebuiltAt;
 }
 
-// Set first, so refetches carry the new rebuild; by stamp, so answers restored before any version still refresh.
+// A first request still running was sent under the older rebuild, and invalidating alone would keep its answer.
+function isFirstFetch(query: Query): boolean {
+  return (
+    query.state.data === undefined && query.state.fetchStatus === "fetching"
+  );
+}
+
+// Set first, so refetches carry the new rebuild; by stamp, so answers saved before any version refresh too.
 async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
   const previous = client.getQueryData<string>(queryKey);
   const rebuiltAt = await getSearchVersion();
   const changed = previous !== undefined && previous !== rebuiltAt;
-  const outdated = (query: Query) => {
-    const stamp = stampOf(query.state.data);
-
-    return stamp === undefined ? changed : stamp !== rebuiltAt;
-  };
+  const outdated = (query: Query) =>
+    query.state.data !== undefined && stampOf(query.state.data) !== rebuiltAt;
 
   client.setQueryData(queryKey, rebuiltAt);
 
-  for (const queryKey of STAMPED_ROOTS) {
-    void client.invalidateQueries({ queryKey, predicate: outdated });
+  for (const root of STAMPED_ROOTS) {
+    if (changed) {
+      await client.cancelQueries({ queryKey: root, predicate: isFirstFetch });
+      void client.refetchQueries({
+        queryKey: root,
+        predicate: (query) => query.state.data === undefined,
+        type: "active",
+      });
+    }
+    void client.invalidateQueries({ queryKey: root, predicate: outdated });
   }
 
   return rebuiltAt;
@@ -68,12 +80,15 @@ export function knownRebuild(
   return client.getQueryData<string>(CIJENE_QUERY_KEYS.searchVersion);
 }
 
-/** Stale once saved under an older rebuild, also after a reload; unstamped answers came before it was known. */
+/** Stale once saved under another rebuild or none, also after a reload, while a current rebuild is known. */
 export function staleUnlessRebuilt(current: string | undefined) {
   return (query: { state: { data?: unknown } }): number => {
-    const savedUnder = stampOf(query.state.data);
-    const known = savedUnder !== undefined && current !== undefined;
+    const data = query.state.data;
 
-    return known && savedUnder !== current ? 0 : PRICE_STALE_MS;
+    return current !== undefined &&
+      data !== undefined &&
+      stampOf(data) !== current
+      ? 0
+      : PRICE_STALE_MS;
   };
 }

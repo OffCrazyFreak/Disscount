@@ -68,9 +68,9 @@ export default function useInfiniteProducts(
     data,
     isLoading,
     isPlaceholderData,
+    isFetching,
     error,
     hasNextPage,
-    isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
   } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
@@ -150,7 +150,8 @@ export default function useInfiniteProducts(
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
-      !isFetchingNextPage &&
+      // Any fetch, so the check runs again once a refetch after a new rebuild settles.
+      !isFetching &&
       !isPlaceholderData &&
       // A page still being priced for a place shows none of its rows yet, which would look like the list's end.
       !isPricingPage &&
