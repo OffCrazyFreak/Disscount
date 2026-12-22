@@ -7,7 +7,9 @@ const product = (
   quantity: string | null,
   unit: string | null,
   unitPriceSize: number | null,
+  chain = "alpha",
 ) => ({
+  chain,
   name,
   quantity,
   unit,
@@ -27,10 +29,10 @@ describe("chooseSize", () => {
   it("takes the quantity when the unit price sides with it", () => {
     expect(
       chooseSize(
-        product("VREĆE ZA SMEĆE 50x65 20/1 ULTRA 40l", "20 kom", "KOMAD", 20),
+        product("DET. PERWOLL CAPS COLOR 21WL 0,28 kg", "21 kom", "KOM", 21),
       ),
     ).toEqual({
-      size: { amount: 20, unit: "kom" },
+      size: { amount: 21, unit: "kom" },
       source: "quantity",
     });
   });
@@ -53,6 +55,14 @@ describe("chooseSize", () => {
       size: { amount: 0.25, unit: "kg" },
       source: "unit_price",
     });
+  });
+
+  it("ignores Metro's unit price, which is for a case", () => {
+    expect(
+      chooseSize(
+        product("3000G ARO ANANAS KOMADIĆI", "9000 G", "KG", 9, "metro"),
+      ).size,
+    ).toEqual({ amount: 3, unit: "kg" });
   });
 
   it("keeps the name's size without a unit price, and says when nothing is known", () => {

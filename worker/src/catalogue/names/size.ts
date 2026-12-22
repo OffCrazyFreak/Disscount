@@ -22,24 +22,37 @@ const UNITS: Record<string, [SizeUnit, number]> = {
   KOM: ["kom", 1],
   KO: ["kom", 1],
   ST: ["kom", 1],
+  TBL: ["kom", 1],
+  TAB: ["kom", 1],
 };
 
 // Names abbreviate with dots, so "JAB.1L" is 1 l; only the chain's quantity column writes ",25" for 0.25.
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
-const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM)(?![A-ZČĆĐŠŽ\d])`;
+const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // Metres are left out, since "38x8m" is a roll's width and length.
-const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L)(?![A-ZČĆĐŠŽ\d])`;
+const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
 const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
 );
+// A number glued to one letter is a code, as in "TIP C2G", except the weight mark in "E300 G"; "ALL IN 1 TAB" counts none.
 const SINGLE = new RegExp(
-  String.raw`(?<![\d/X])(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
-  "g",
+  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])[^\P{L}E])(?<!\bIN\s+)(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  "gu",
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
 const GIFT_SET =
   /\d\s*(?:ML|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|G|KG|L)(?![A-Z])/;
+
+// "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops.
+const COUNT =
+  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+// The litres of a glass, pot or bag say how much it holds.
+const CONTAINER =
+  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|TEGL|KRIGL|TANJUR)/u;
+// Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
+const THOUSANDS =
+  /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
 
 function toNumber(text: string): number {
   return Number(text.replace(",", "."));
@@ -61,8 +74,15 @@ function sized(amount: number, unit: string): ISize | null {
 
 /** The pack size a chain's product name states, or null when it states none or several. */
 export function sizeFromName(name: string): ISize | null {
-  const text = name.toLocaleUpperCase("hr").replaceAll("×", "X");
+  const text = name
+    .toLocaleUpperCase("hr")
+    .replaceAll("×", "X")
+    .replace(THOUSANDS, "$1$2");
   if (GIFT_SET.test(text)) return null;
+
+  const count = Number(COUNT.exec(text)?.[1] ?? 0);
+  const pieces: ISize | null =
+    count > 1 ? { amount: count, unit: "kom" } : null;
 
   const multi = MULTIPACK.exec(text);
 
@@ -85,7 +105,9 @@ export function sizeFromName(name: string): ISize | null {
     found.map((size) => size && `${size.amount} ${size.unit}`),
   );
 
+  if (found.length === 0) return pieces;
   if (distinct.size !== 1 || !found[0]) return null;
+  if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.
   return packs

@@ -5,6 +5,8 @@ import { cleanName } from "./clean-name.js";
 // Real chain names from dev, 2026-12-21.
 const CASES: [string, string | null, string][] = [
   ["*AMARO RAMAZZOTTI 0,7L - 6/1-", null, "Amaro ramazzotti 0,7l"],
+  ["N-*PJENUŠAC CHAMPAGNE 0,75L", null, "Pjenušac champagne 0,75l"],
+  ["+HIPP BIO KAŠICA JABUKA 190G", null, "Hipp bio kašica jabuka 190g"],
   [
     "N-CILLIT BANG!  750ML ZAUKLANJANJE PLIJESNI",
     "BENCKISER",
