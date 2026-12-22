@@ -14,8 +14,6 @@ import pingai.price.PriceDtos.SearchFacetDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.resilience.annotation.ConcurrencyLimit;
-import org.springframework.resilience.annotation.ConcurrencyLimit.ThrottlePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -78,8 +76,6 @@ class ProductSearchService {
         return new SearchVersionDto(SearchCatalogue.rebuildVersion(jdbc));
     }
 
-    // Past 4 at once a scraper burst gets a quick 429; with search's own 4, at least 2 of the pool's 10 stay free.
-    @ConcurrencyLimit(limit = 4, policy = ThrottlePolicy.REJECT)
     public SearchResultDto search(String text, Collection<String> chains, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
