@@ -1,8 +1,8 @@
 ---
 name: researcher
-description: Researches decisions and verifies external facts on Sonnet at high effort. Use for docs, open source apps, competitors, practitioner evidence and audits that do not edit code.
+description: Researches decisions and verifies external facts on Sonnet at medium effort. Use for docs, open source apps, competitors, practitioner evidence and audits that do not edit code.
 model: sonnet
-effort: high
+effort: medium
 skills:
   - research
 disallowedTools: Edit, NotebookEdit, Agent

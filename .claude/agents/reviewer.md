@@ -1,8 +1,8 @@
 ---
 name: reviewer
-description: Reviews a diff for correctness bugs on Sonnet at high effort. Use for every code review, and give it the diff and the issue, not your conclusions.
+description: Reviews a diff for correctness bugs on Sonnet at medium effort. Use for every code review, and give it the diff and the issue, not your conclusions.
 model: sonnet
-effort: high
+effort: medium
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -16,7 +16,7 @@ Area: $ARGUMENTS (the whole repository if empty)
 3. Every removal has evidence and a one-line proof of why it is dead, such as "no importer: `rg useFoo` finds only its definition", a fallow finding, or "superseded by file:line". Evidence means no references in a search, and the repository's dead code tool where it has one. Also check what a search misses: public URLs, sent emails that link to an asset, reflection, config and framework file conventions. Check open issues, docs and comments for deliberate keeps. An unproven candidate goes in the table marked unconfirmed and is not deleted. Ask me before overriding any CI gate.
 4. Net lines must fall. A new abstraction is allowed only when it removes more than it adds. Guards from step 6 are reported on their own line and left out of the net count.
 5. One PR for the area, with many commits, one kind of removal per commit.
-6. Sonnet at high effort audits (`researcher`). Opus at medium effort removes (`coder`).
+6. Sonnet at medium effort audits (`researcher`). Opus at medium effort removes (`coder`).
 
 ## What counts as bloat
 
