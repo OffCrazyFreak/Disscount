@@ -55,17 +55,16 @@ const REBUILD = `
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
   -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
-  -- Each chain product's price over its own size, per unit, so a mislabelled size or another unit cannot set it.
-  unit_prices AS (
-    SELECT key, size_unit, min(round(cents / nullif(size_amount, 0))) AS min_unit_cents FROM keyed
-    WHERE size_amount > 0 AND cents / nullif(size_amount, 0) < ${MAX_UNIT_CENTS} GROUP BY key, size_unit),
   stores AS (
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
   built AS (
     SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
-         p.size[1] AS size_unit, u.min_unit_cents::integer AS min_unit_cents,
+         p.size[1] AS size_unit,
+         -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
+         CASE WHEN p.min_cents / nullif(p.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
+           THEN round(p.min_cents / nullif(p.size[2]::numeric, 0))::integer END AS min_unit_cents,
          t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
          ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
          p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
@@ -75,7 +74,6 @@ const REBUILD = `
            || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')) AS document
     FROM products p
     JOIN stores s ON s.key = p.key
-    LEFT JOIN unit_prices u ON u.key = p.key AND u.size_unit = p.size[1]
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
   ${RANKS}

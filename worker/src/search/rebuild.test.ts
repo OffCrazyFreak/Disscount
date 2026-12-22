@@ -92,4 +92,18 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(await sureAt(0.69)).toBe(false);
     expect(await sureAt(0.7)).toBe(true);
   });
+
+  it("prices a unit as the card does, the lowest price over the shown size, whatever one chain's own size", async () => {
+    await pool.query(`
+      UPDATE prices.chain_product cp SET size_amount = s.amount, size_unit = 'l'
+      FROM prices.product p, (VALUES ('3850000000001', 1), ('alpha:P2', 5)) AS s(key, amount)
+      WHERE p.id = cp.product_id AND p.key = s.key`);
+    await refreshSearch(pool);
+
+    const result = await pool.query<{ row: string }>(`
+      SELECT concat_ws(' ', size_amount::float8, size_unit, min_cents, min_unit_cents) AS row
+      FROM prices.search_product WHERE key = '3850000000001'`);
+
+    expect(result.rows.map(({ row }) => row)).toEqual(["1 l 99 99"]);
+  });
 });
