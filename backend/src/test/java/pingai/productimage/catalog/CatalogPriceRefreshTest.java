@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,7 +39,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
     @AfterEach
     void removeThePrices() throws SQLException {
         runAsWorker("""
-                delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
+                delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
     }
@@ -119,6 +120,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
                 insert into prices.current_price (chain_product_id, store_id, price_cents, available, changed_on) values
                     (971, 971, 129, null, '2026-12-11'), (972, 971, 129, false, '2026-12-11');
                 """.formatted(SOLD, UNAVAILABLE, DELISTED));
+        recordPriceHistory();
     }
 
     private List<String> listedEans() throws Exception {
