@@ -37,6 +37,8 @@ class CallSlotsTest {
         holding.await(5, TimeUnit.SECONDS);
 
         Future<String> second = callers.submit(() -> slots.run(() -> "second"));
+        Thread.sleep(200);
+        assertThat(second.isDone()).isFalse();
         finish.countDown();
 
         assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo("first");

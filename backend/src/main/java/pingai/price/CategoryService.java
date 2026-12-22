@@ -77,10 +77,16 @@ class CategoryService {
         List<String> keys = jdbc.queryForList(
                 "select key from prices.search_product where " + where + " order by " + order + ", key limit ? offset ?",
                 String.class, id, size, (long) page * size);
-        // The tree counts the same sure rows per type for this rebuild, so no listing counts them again.
-        long total = type.map(CategoryTypeDto::products).orElse(aisle.get().products());
+        // A type's count in the tree comes from the same rows; an aisle's follows the taxonomy, which can move ahead.
+        long total = type.isPresent() ? type.get().products() : count(where, id);
 
         return Optional.of(new CategoryProductsDto(SearchHits.read(jdbc, keys), total, meta));
+    }
+
+    private long count(String where, String id) {
+        Long total = jdbc.queryForObject("select count(*) from prices.search_product where " + where, Long.class, id);
+
+        return total == null ? 0 : total;
     }
 
     /** Empty when no checked label or sure guess places the product. */

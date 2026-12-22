@@ -14,11 +14,14 @@ class PricePageSlots {
     // A category page from the fourth on; a scraper walks deep pages, people mostly read the first ones.
     static final int FIRST_DEEP_PAGE = 3;
 
-    // These 8 of the pool's 10 connections leave 2 for sign-in, lists and the background jobs.
+    // A shopping list asks for every item's prices at once and the web app gives each 10 s, so these wait longer.
+    static final Duration PRODUCT_WAIT = Duration.ofSeconds(8);
+
+    // At most 8 of the pool's 10 connections go to these calls; the other public reads are not capped.
     final CallSlots firstPages = new CallSlots(3, WAIT);
     final CallSlots deepPages = new CallSlots(1, WAIT);
     final CallSlots searches = new CallSlots(2, WAIT);
-    final CallSlots products = new CallSlots(2, WAIT);
+    final CallSlots products = new CallSlots(2, PRODUCT_WAIT);
 
     CallSlots categoryPage(int page) {
         return page >= FIRST_DEEP_PAGE ? deepPages : firstPages;
