@@ -217,4 +217,33 @@ describe("getAisleFirstPages", () => {
       listings.map((listing) => listing?.products[0]?.ean ?? null),
     ).toEqual(["a1", "a2", null, "a4", "a5", "a6", "a7"]);
   });
+  it("gives up on the remaining aisles once the shared deadline has passed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let asked = 0;
+    server.use(
+      http.get(
+        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
+        ({ params }) => {
+          asked += 1;
+          // The first batch uses up the whole budget, as a backend that stopped answering would.
+          vi.setSystemTime(Date.now() + 3_000);
+
+          return HttpResponse.json({
+            items: [hit(String(params.aisle))],
+            total: 1,
+            meta: META,
+          });
+        },
+      ),
+    );
+
+    const listings = await getAisleFirstPages(
+      ["b1", "b2", "b3", "b4", "b5"],
+      2_500,
+    );
+    vi.useRealTimers();
+
+    expect(asked).toBe(3);
+    expect(listings.slice(3)).toEqual([null, null]);
+  });
 });
