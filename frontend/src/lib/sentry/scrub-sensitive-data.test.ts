@@ -64,10 +64,18 @@ describe("scrubString", () => {
     );
     expect(
       scrubString(
-        "Failed query: select 1 where key = $1 limit $2\nparams: 203.0.113.7/api/auth/sign-in,1\nat next line",
+        "Failed query: select 1 where key = $1 limit $2\nparams: 203.0.113.7/api/auth/sign-in,1\n    at query (pg.js:1:1)",
       ),
     ).toBe(
-      "Failed query: select 1 where key = $1 limit $2\nparams: [Filtered]\nat next line",
+      "Failed query: select 1 where key = $1 limit $2\nparams: [Filtered]\n    at query (pg.js:1:1)",
+    );
+    // A value with a line break must not let the values after it through.
+    expect(
+      scrubString(
+        "Failed query: insert into users values ($1, $2)\nparams: Ana\nMarić,ana@example.com",
+      ),
+    ).toBe(
+      "Failed query: insert into users values ($1, $2)\nparams: [Filtered]",
     );
   });
 
