@@ -43,9 +43,12 @@ class PriceController {
 
     private final PriceHistoryService history;
 
-    PriceController(PriceService prices, PriceHistoryService history) {
+    private final PricePageSlots slots;
+
+    PriceController(PriceService prices, PriceHistoryService history, PricePageSlots slots) {
         this.prices = prices;
         this.history = history;
+        this.slots = slots;
     }
 
     @Operation(summary = "Each store's current price for the given products, optionally only some chains or one city")
@@ -60,7 +63,10 @@ class PriceController {
 
         String place = city == null || city.isBlank() ? null : city.strip();
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(prices.offers(productKeys, commaList(chains), place));
+        List<String> chainCodes = commaList(chains);
+
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES)
+                .body(slots.products.run(() -> prices.offers(productKeys, chainCodes, place)));
     }
 
     @Operation(summary = "Each store's current price for the given products in stores within a radius of a position")
@@ -79,7 +85,9 @@ class PriceController {
     public ResponseEntity<PriceProductDto> product(
             @PathVariable String key,
             @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains) {
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(prices.product(key, commaList(chains)));
+        List<String> chainCodes = commaList(chains);
+
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.products.run(() -> prices.product(key, chainCodes)));
     }
 
     @Operation(summary = "Each chain's average, lowest and highest price of the given products from a day on, as change points")

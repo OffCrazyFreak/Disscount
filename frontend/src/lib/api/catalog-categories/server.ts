@@ -138,8 +138,8 @@ export const getCategoryProducts = cache(
   },
 );
 
-// The backend runs 4 category listings at once and refuses the rest, so a page asking for many goes 3 at a time.
-const LISTINGS_AT_ONCE = 3;
+// The backend runs 3 first-page listings at once, so a page asking for many takes 2 and leaves 1 for a visitor.
+const LISTINGS_AT_ONCE = 2;
 
 /** Each aisle's first page in order, null where it failed or ran past the one deadline all the batches share. */
 export async function getAisleFirstPages(

@@ -185,7 +185,7 @@ describe("getProductTaxonomy", () => {
 });
 
 describe("getAisleFirstPages", () => {
-  it("keeps under the backend's 4 listings at once and answers every aisle in order", async () => {
+  it("keeps under the backend's 3 first-page listings at once and answers every aisle in order", async () => {
     let running = 0;
     let most = 0;
     server.use(
@@ -212,7 +212,7 @@ describe("getAisleFirstPages", () => {
     const aisles = ["a1", "a2", "broken", "a4", "a5", "a6", "a7"];
     const listings = await getAisleFirstPages(aisles);
 
-    expect(most).toBeLessThanOrEqual(3);
+    expect(most).toBeLessThanOrEqual(2);
     expect(
       listings.map((listing) => listing?.products[0]?.ean ?? null),
     ).toEqual(["a1", "a2", null, "a4", "a5", "a6", "a7"]);
@@ -243,7 +243,7 @@ describe("getAisleFirstPages", () => {
     );
     vi.useRealTimers();
 
-    expect(asked).toBe(3);
-    expect(listings.slice(3)).toEqual([null, null]);
+    expect(asked).toBe(2);
+    expect(listings.slice(2)).toEqual([null, null, null]);
   });
 });

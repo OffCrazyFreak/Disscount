@@ -16,8 +16,6 @@ import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.price.ProductSearchService.SearchSort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.resilience.annotation.ConcurrencyLimit;
-import org.springframework.resilience.annotation.ConcurrencyLimit.ThrottlePolicy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,16 +60,16 @@ class CategoryService {
     }
 
     /** Empty for an aisle we do not have, or a type outside it. */
-    // Past 4 at once a scraper burst gets a quick 429; with search's own 4, at least 2 of the pool's 10 stay free.
-    @ConcurrencyLimit(limit = 4, policy = ThrottlePolicy.REJECT)
     public Optional<CategoryProductsDto> products(String aisleId, String typeId, SearchSort sort, int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         Optional<CategoryAisleDto> aisle = tree().aisle(aisleId);
 
         if (aisle.isEmpty()) return Optional.empty();
-        if (typeId != null && aisle.get().types().stream().noneMatch(type -> type.id().equals(typeId))) {
-            return Optional.empty();
-        }
+
+        Optional<CategoryTypeDto> type = typeId == null ? Optional.empty()
+                : aisle.get().types().stream().filter(candidate -> candidate.id().equals(typeId)).findFirst();
+
+        if (typeId != null && type.isEmpty()) return Optional.empty();
 
         String where = typeId == null ? "type_sure and aisle_id = ?" : "type_sure and type_id = ?";
         String id = typeId == null ? aisleId : typeId;
@@ -79,9 +77,10 @@ class CategoryService {
         List<String> keys = jdbc.queryForList(
                 "select key from prices.search_product where " + where + " order by " + order + ", key limit ? offset ?",
                 String.class, id, size, (long) page * size);
-        Long total = jdbc.queryForObject("select count(*) from prices.search_product where " + where, Long.class, id);
+        // The tree counts the same sure rows per type for this rebuild, so no listing counts them again.
+        long total = type.map(CategoryTypeDto::products).orElse(aisle.get().products());
 
-        return Optional.of(new CategoryProductsDto(SearchHits.read(jdbc, keys), total == null ? 0 : total, meta));
+        return Optional.of(new CategoryProductsDto(SearchHits.read(jdbc, keys), total, meta));
     }
 
     /** Empty when no checked label or sure guess places the product. */

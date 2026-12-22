@@ -3,6 +3,7 @@ package pingai.price;
 import pingai.price.PriceDtos.CategoriesDto;
 import pingai.price.PriceDtos.CategoryProductsDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
+import pingai.price.ProductSearchService.SearchSort;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,8 +27,11 @@ class CategoryController {
 
     private final CategoryService categories;
 
-    CategoryController(CategoryService categories) {
+    private final PricePageSlots slots;
+
+    CategoryController(CategoryService categories, PricePageSlots slots) {
         this.categories = categories;
+        this.slots = slots;
     }
 
     @Operation(summary = "Every aisle with its product types and how many products each lists")
@@ -48,7 +52,9 @@ class CategoryController {
             throw new BadRequestException("error.category.page");
         }
 
-        CategoryProductsDto products = categories.products(aisle, type, ProductSearchController.sort(sort), page, size)
+        SearchSort order = ProductSearchController.sort(sort);
+        CategoryProductsDto products = slots.categoryPage(page)
+                .run(() -> categories.products(aisle, type, order, page, size))
                 .orElseThrow(() -> new NotFoundException("error.category.notFound"));
 
         return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(products);
@@ -57,7 +63,7 @@ class CategoryController {
     @Operation(summary = "The aisle and type whose category page lists a product")
     @GetMapping("/products/{key}/category")
     public ResponseEntity<ProductTaxonomyDto> productCategory(@PathVariable String key) {
-        ProductTaxonomyDto category = categories.productCategory(key)
+        ProductTaxonomyDto category = slots.products.run(() -> categories.productCategory(key))
                 .orElseThrow(() -> new NotFoundException("error.category.productNotPlaced"));
 
         return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(category);

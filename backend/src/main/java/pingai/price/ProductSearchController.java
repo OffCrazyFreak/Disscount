@@ -33,8 +33,11 @@ class ProductSearchController {
 
     private final ProductSearchService search;
 
-    ProductSearchController(ProductSearchService search) {
+    private final PricePageSlots slots;
+
+    ProductSearchController(ProductSearchService search, PricePageSlots slots) {
         this.search = search;
+        this.slots = slots;
     }
 
     @Operation(summary = "Products matching a text, best match first, with facets by aisle and product type")
@@ -48,8 +51,10 @@ class ProductSearchController {
         if (q.isBlank() || q.length() > MAX_QUERY_LENGTH) throw new BadRequestException("error.search.query");
         if (page < 0 || page > MAX_PAGE || size < 1 || size > MAX_PAGE_SIZE) throw new BadRequestException("error.search.page");
 
+        ProductSearchService.SearchSort order = sort(sort);
+
         return ResponseEntity.ok().cacheControl(FIVE_MINUTES)
-                .body(search.search(q, commaList(chains), sort(sort), page, size));
+                .body(slots.searches.run(() -> search.search(q, commaList(chains), order, page, size)));
     }
 
     @Operation(summary = "When the search table was last rebuilt, so a client drops search results cached before it")

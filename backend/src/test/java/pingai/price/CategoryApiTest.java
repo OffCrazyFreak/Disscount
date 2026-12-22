@@ -1,5 +1,6 @@
 package pingai.price;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -118,7 +119,7 @@ class CategoryApiTest extends FullStackTest {
     }
 
     @Test
-    void answersBusyPastFourListingsAtOnceInsteadOfQueueingForAConnection() throws Exception {
+    void turnsAwayAFourthFirstPageAfterAWaitButKeepsASlotForDeepPages() throws Exception {
         // Loads the category tree first, so each held listing waits on the search table and not on the tree's lock.
         mvc.perform(get("/v1/categories/dairy/products")).andExpect(status().isOk());
 
@@ -129,28 +130,33 @@ class CategoryApiTest extends FullStackTest {
             worker.createStatement().execute("lock table prices.search_product in access exclusive mode");
 
             List<Future<Integer>> held = new ArrayList<>();
-            for (int i = 0; i < 4; i++) {
-                held.add(callers.submit(() -> mvc.perform(get("/v1/categories/dairy/products"))
-                        .andReturn().getResponse().getStatus()));
-            }
+            for (int i = 0; i < 3; i++) held.add(callers.submit(() -> listingStatus("0")));
+            awaitLockWaiters(worker, 3);
+
+            // A deep page has its own slot, so it gets through to the locked table while the first pages are full.
+            held.add(callers.submit(() -> listingStatus("3")));
             awaitLockWaiters(worker, 4);
 
             // Without the cap this one would wait on the held lock, so it runs aside and the lock goes either way.
-            Future<MvcResult> fifth = callers.submit(() -> mvc.perform(get("/v1/categories/dairy/products")).andReturn());
+            Future<MvcResult> fourth = callers.submit(() -> mvc.perform(get("/v1/categories/dairy/products")).andReturn());
             MvcResult busy;
             try {
-                busy = fifth.get(10, TimeUnit.SECONDS);
+                busy = fourth.get(10, TimeUnit.SECONDS);
             } finally {
                 worker.rollback();
             }
 
             assertThat(busy.getResponse().getStatus()).isEqualTo(429);
             assertThat(busy.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).isEqualTo("5");
-            assertThat(busy.getResponse().getContentAsString()).contains("\"code\":\"error.prices.busy\"");
+            assertThat(busy.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("Upravo je puno posjeta");
             for (Future<Integer> listing : held) assertThat(listing.get(30, TimeUnit.SECONDS)).isEqualTo(200);
         } finally {
             callers.shutdownNow();
         }
+    }
+
+    private int listingStatus(String page) throws Exception {
+        return mvc.perform(get("/v1/categories/dairy/products").param("page", page)).andReturn().getResponse().getStatus();
     }
 
     private static void awaitLockWaiters(Connection worker, int count) throws Exception {
