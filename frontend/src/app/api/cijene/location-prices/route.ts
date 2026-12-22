@@ -7,11 +7,12 @@ import {
 } from "@/lib/cijene-api/schemas";
 import { createPriceCache } from "@/lib/cijene-api/location-prices/price-cache";
 import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
+import { currentRebuild } from "@/lib/cijene-api/server/current-rebuild";
 import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 import { readListParam } from "@/utils/format/generic";
 
-// The worker imports at most every half hour, so an hour old is still current.
+// Keyed by the search rebuild too, so an hour old is current unless an import came since.
 const priceCache = createPriceCache({
   ttlMs: 60 * 60 * 1000,
   maxEntries: 5_000,
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
     locationPricesResponseSchema,
     async () => ({
       data: await loadLocationPrices(
-        { eans, chains, cities },
+        { eans, chains, cities, rebuiltAt: await currentRebuild() },
         fetchStorePrices,
         priceCache,
       ),

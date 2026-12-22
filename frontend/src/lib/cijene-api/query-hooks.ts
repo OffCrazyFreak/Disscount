@@ -1,8 +1,6 @@
 import {
   infiniteQueryOptions,
   keepPreviousData,
-  type Query,
-  type QueryFunctionContext,
   queryOptions,
   useInfiniteQuery,
   useQuery,
@@ -20,7 +18,6 @@ import {
   getProductByEan,
   getProductByName,
   getPrices,
-  getSearchVersion,
   getChainStats,
   healthCheck,
 } from "@/lib/cijene-api/queries";
@@ -28,6 +25,11 @@ import {
   CIJENE_QUERY_KEYS,
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
+import {
+  knownRebuild,
+  staleUnlessRebuilt,
+  useSearchRebuild,
+} from "@/lib/cijene-api/price-rebuild";
 
 export function chainsQueryOptions() {
   return queryOptions({
@@ -124,43 +126,6 @@ export function useGetProductByEan(params: GetProductParams) {
   return useQuery(productByEanQueryOptions(params));
 }
 
-const SEARCH_PAGES_STALE_MS = 6 * 60 * 60 * 1000;
-
-function stampOf(query: Query): string | undefined {
-  return (query.state.data as { pages?: { rebuiltAt?: string }[] } | undefined)
-    ?.pages?.[0]?.rebuiltAt;
-}
-
-// Set first, so refetched pages carry the new rebuild; by stamp, so pages restored before any version still refresh.
-async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
-  const previous = client.getQueryData<string>(queryKey);
-  const rebuiltAt = await getSearchVersion();
-  const changed = previous !== undefined && previous !== rebuiltAt;
-
-  client.setQueryData(queryKey, rebuiltAt);
-  void client.invalidateQueries({
-    queryKey: CIJENE_QUERY_KEYS.productSearchPagesRoot,
-    predicate: (query) => {
-      const stamp = stampOf(query);
-
-      return stamp === undefined ? changed : stamp !== rebuiltAt;
-    },
-  });
-
-  return rebuiltAt;
-}
-
-// The last answer is kept offline, as what the next answer is compared against and the rebuild requests carry.
-function searchVersionQueryOptions() {
-  return queryOptions({
-    queryKey: CIJENE_QUERY_KEYS.searchVersion,
-    queryFn: fetchSearchVersion,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
-    retry: 1,
-  });
-}
-
 // A full page means the backend may have more; the hosted fallback answers one page only.
 function productSearchPagesOptions(
   searchParams: Omit<SearchProductsParams, "page">,
@@ -172,9 +137,7 @@ function productSearchPagesOptions(
   return infiniteQueryOptions({
     queryKey: CIJENE_QUERY_KEYS.productSearchPages(searchParams),
     queryFn: async ({ client, pageParam }) => {
-      const rebuiltAt = client.getQueryData<string>(
-        CIJENE_QUERY_KEYS.searchVersion,
-      );
+      const rebuiltAt = knownRebuild(client);
       const page = await getProductByName(
         { ...searchParams, page: pageParam },
         rebuiltAt,
@@ -189,13 +152,7 @@ function productSearchPagesOptions(
         : undefined,
     enabled: hasQuery,
     placeholderData: hasQuery ? keepPreviousData : undefined,
-    // Pages saved under an older rebuild are stale, also after a reload; unstamped ones came before it was known.
-    staleTime: (query) => {
-      const savedUnder = query.state.data?.pages[0]?.rebuiltAt;
-      const older = savedUnder !== undefined && currentRebuild !== undefined;
-
-      return older && savedUnder !== currentRebuild ? 0 : SEARCH_PAGES_STALE_MS;
-    },
+    staleTime: staleUnlessRebuilt(currentRebuild),
   });
 }
 
@@ -203,7 +160,7 @@ function productSearchPagesOptions(
 export function useSearchProductPages(
   params: Omit<SearchProductsParams, "page">,
 ) {
-  const { data: currentRebuild } = useQuery(searchVersionQueryOptions());
+  const currentRebuild = useSearchRebuild();
 
   return useInfiniteQuery(
     productSearchPagesOptions(

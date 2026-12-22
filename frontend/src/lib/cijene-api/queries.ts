@@ -108,16 +108,21 @@ export async function getPrices(
 }
 
 /** One request for any number of cities; the route spends the upstream calls */
-export async function getLocationPrices(params: {
-  eans: string;
-  chains: string;
-  cities: string[];
-}): Promise<LocationPricesResponse> {
+export async function getLocationPrices(
+  params: {
+    eans: string;
+    chains: string;
+    cities: string[];
+  },
+  rebuiltAt?: string,
+): Promise<LocationPricesResponse> {
   const queryParams = new URLSearchParams({
     eans: params.eans,
     chains: params.chains,
   });
   params.cities.forEach((city) => queryParams.append("city", city));
+  // Only the URL changes, so the service worker's answer from an older rebuild is not reused.
+  if (rebuiltAt) queryParams.set("v", rebuiltAt);
 
   const response = await cijeneRouteClient.get(
     `/api/cijene/location-prices?${queryParams.toString()}`,

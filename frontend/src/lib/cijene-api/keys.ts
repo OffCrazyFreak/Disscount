@@ -71,4 +71,5 @@ export const CIJENE_QUERY_KEYS = {
     chains: string;
     cities: string[];
   }) => ["cijene", "prices", "locations", params] as const,
+  locationPricesRoot: ["cijene", "prices", "locations"] as const,
 };

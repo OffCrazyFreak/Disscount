@@ -393,4 +393,35 @@ describe("useInfiniteProducts after the search table is rebuilt", () => {
 
     await waitFor(() => expect(searchedFor).toEqual([before, after]));
   });
+
+  it("asks again for the city prices of a shown search after a new rebuild", async () => {
+    const pricedFor: (string | null)[] = [];
+    const queryClient = clientKnowing(before);
+
+    serveSearch({});
+    server.use(
+      http.get("*/api/cijene/location-prices", ({ request }) => {
+        pricedFor.push(new URL(request.url).searchParams.get("v"));
+
+        return HttpResponse.json({
+          prices: { [sugar.ean]: { min: 1.29, max: 1.49 } },
+          partial: false,
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(
+      () => useInfiniteProducts("šećer", inDakovo),
+      { queryClient },
+    );
+
+    await waitFor(() => expect(result.current.total).toBe(1));
+
+    rebuiltAt = after;
+    await queryClient.refetchQueries({
+      queryKey: CIJENE_QUERY_KEYS.searchVersion,
+    });
+
+    await waitFor(() => expect(pricedFor).toEqual([before, after]));
+  });
 });
