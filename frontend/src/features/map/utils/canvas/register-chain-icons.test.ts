@@ -22,8 +22,7 @@ async function resolve(id: string) {
     setMissingStyleImageResolver: (next: typeof resolver) => {
       resolver = next;
     },
-    once: () => {},
-    off: () => {},
+    style: {},
   } as unknown as MapLibreMap);
 
   await resolver(id);
@@ -43,29 +42,25 @@ describe("registerMissingChainIcons", () => {
 });
 
 describe("registerChainIcons", () => {
-  it("adds nothing once the map is gone, as when the page closes mid-draw", async () => {
+  it.each([
+    ["the map is removed", undefined],
+    ["the graphics context is lost", null],
+  ])("adds nothing once %s mid-draw", async (_case, lostStyle) => {
     const added: string[] = [];
-    let onRemove = () => {};
-    let removed = false;
+    const map = {
+      style: {} as object | null | undefined,
+      // MapLibre reads the style here, so a late lookup without one throws.
+      hasImage(image: string) {
+        if (!map.style) throw new TypeError("reading 'getImage'");
+        return added.includes(image);
+      },
+      addImage: (image: string) => added.push(image),
+    };
 
-    const drawing = registerChainIcons(
-      {
-        hasImage: (image: string) => {
-          // MapLibre clears its style on remove, so a late lookup throws.
-          if (removed) throw new TypeError("reading 'getImage'");
-          return added.includes(image);
-        },
-        addImage: (image: string) => added.push(image),
-        once: (_event: string, listener: () => void) => {
-          onRemove = listener;
-        },
-        off: () => {},
-      } as unknown as MapLibreMap,
-      ["konzum"],
-    );
-
-    removed = true;
-    onRemove();
+    const drawing = registerChainIcons(map as unknown as MapLibreMap, [
+      "konzum",
+    ]);
+    map.style = lostStyle;
 
     await expect(drawing).resolves.toBeUndefined();
     expect(added).not.toContain("chain-konzum");
