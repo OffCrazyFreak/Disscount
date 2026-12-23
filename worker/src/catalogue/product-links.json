@@ -5561,6 +5561,69 @@
       "score": null,
       "fromDay": "2026-12-23",
       "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "8606036000254",
+      "product": "8606036000278",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Chains' names show two products (Sonnet review, #938)"
+    },
+    {
+      "member": "9005800286778",
+      "product": "9005800406725",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Chains' names show two products (Sonnet review, #938)"
+    },
+    {
+      "member": "4603928000976",
+      "product": "3890000781019",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Shops or chains name the two barcodes differently, so not sure enough to join (Sonnet review, #938)"
+    },
+    {
+      "member": "5000204300949",
+      "product": "5000204458886",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Shops or chains name the two barcodes differently, so not sure enough to join (Sonnet review, #938)"
+    },
+    {
+      "member": "9005800223070",
+      "product": "4006000216454",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Shops or chains name the two barcodes differently, so not sure enough to join (Sonnet review, #938)"
+    },
+    {
+      "member": "5901041003003",
+      "product": "5901867816641",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Shops or chains name the two barcodes differently, so not sure enough to join (Sonnet review, #938)"
+    },
+    {
+      "member": "4027800892266",
+      "product": "4027800175208",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Shops or chains name the two barcodes differently, so not sure enough to join (Sonnet review, #938)"
     }
   ]
 }

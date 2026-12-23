@@ -85,7 +85,8 @@ class PriceApiTest extends FullStackTest {
                 .andExpect(status().isOk()));
         ApiContract.assertMatches("OffersDto", offers);
 
-        assertThat(offers.path("items")).hasSize(3);
+        // K1 sells the milk under two codes and answers once, with the cheaper one.
+        assertThat(offers.path("items")).hasSize(2);
         JsonNode konzum = offers.path("items").get(0);
         assertThat(konzum.path("productKey").asString()).isEqualTo(MILK);
         assertThat(konzum.path("store").path("code").asString()).isEqualTo("K1");
@@ -94,7 +95,7 @@ class PriceApiTest extends FullStackTest {
         assertThat(konzum.path("specialPrice").path("amountCents").asLong()).isEqualTo(99);
 
         // A zero special price means none, and Spar's newest file is from the day before.
-        JsonNode spar = offers.path("items").get(2);
+        JsonNode spar = offers.path("items").get(1);
         assertThat(spar.path("specialPrice").isNull()).isTrue();
         assertThat(spar.path("priceDate").asString()).isEqualTo("2026-12-06");
         assertThat(offers.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
@@ -102,11 +103,11 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void refusesAnAnswerWithMorePricesThanTheLimitInsteadOfCuttingItShort() {
-        var threeOffers = new PriceService(jdbc, 3, 0);
         var twoOffers = new PriceService(jdbc, 2, 0);
+        var oneOffer = new PriceService(jdbc, 1, 0);
 
-        assertThat(threeOffers.offers(List.of(MILK), List.of(), "zag").items()).hasSize(3);
-        assertThatThrownBy(() -> twoOffers.offers(List.of(MILK), List.of(), "zag"))
+        assertThat(twoOffers.offers(List.of(MILK), List.of(), "zag").items()).hasSize(2);
+        assertThatThrownBy(() -> oneOffer.offers(List.of(MILK), List.of(), "zag"))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -115,8 +116,8 @@ class PriceApiTest extends FullStackTest {
         runAsWorker("update prices.store set lat = 45.8131, lon = 15.9772, pin_source = 'dgu' where id = 911;");
         var near = new PriceService.Near(45.8130, 15.9775, 5);
 
-        assertThat(new PriceService(jdbc, 0, 2).offers(List.of(MILK), List.of(), null, near).items()).hasSize(2);
-        assertThatThrownBy(() -> new PriceService(jdbc, 0, 1).offers(List.of(MILK), List.of(), null, near))
+        assertThat(new PriceService(jdbc, 0, 1).offers(List.of(MILK), List.of(), null, near).items()).hasSize(1);
+        assertThatThrownBy(() -> new PriceService(jdbc, 0, 0).offers(List.of(MILK), List.of(), null, near))
                 .isInstanceOf(BadRequestException.class);
     }
 
@@ -176,30 +177,30 @@ class PriceApiTest extends FullStackTest {
         ApiContract.assertMatches("OffersDto", zagreb);
 
         assertThat(zagreb.path("items")).extracting(item -> item.path("store").path("code").asString())
-                .containsExactly("K1", "K1", "S1");
+                .containsExactly("K1", "S1");
         JsonNode ilica = zagreb.path("items").get(0).path("store");
         assertThat(ilica.path("lat").asDouble()).isEqualTo(45.8131);
         assertThat(ilica.path("distanceKm").asDouble()).isBetween(0.0, 0.1);
-        assertThat(zagreb.path("items").get(2).path("store").path("distanceKm").asDouble()).isBetween(4.0, 5.0);
+        assertThat(zagreb.path("items").get(1).path("store").path("distanceKm").asDouble()).isBetween(4.0, 5.0);
 
         // Avenija Dubrovnik lies inside the 4.3 km box but outside the circle, about 4.4 km away.
         JsonNode closeIn = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
                 .content(near.formatted(MILK, "4.3"))).andExpect(status().isOk()));
-        assertThat(closeIn.path("items")).hasSize(2);
+        assertThat(closeIn.path("items")).hasSize(1);
 
         // A store without a pin is never near, however wide the radius.
         runAsWorker("update prices.store set lat = null, lon = null, pin_source = null where id = 913;");
         JsonNode wide = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
                 .content(near.formatted(MILK, "50"))).andExpect(status().isOk()));
         assertThat(wide.path("items")).extracting(item -> item.path("store").path("code").asString())
-                .containsExactly("K1", "K1");
+                .containsExactly("K1");
 
         // 4.996 km due north: inside the circle, at the very edge of the box, which must not cut it off.
         runAsWorker("update prices.store set lat = 45.85793, lon = 15.9775 where id = 912;");
         JsonNode edge = body(mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
                 .content(near.formatted(MILK, "5"))).andExpect(status().isOk()));
         assertThat(edge.path("items")).extracting(item -> item.path("store").path("code").asString())
-                .containsExactly("K1", "K1", "K2");
+                .containsExactly("K1", "K2");
 
         // A request without a radius, with a position outside Croatia or with a null key never reaches the query.
         mvc.perform(post("/v1/offers/nearby").contentType(MediaType.APPLICATION_JSON)
@@ -237,25 +238,22 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
-    void aProductCarriesEachChainProductsLowestHighestAndAverageCurrentPrice() throws Exception {
+    void aProductCarriesEachChainOnceWithItsLowestHighestAndAverageCurrentPrice() throws Exception {
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         ApiContract.assertMatches("PriceProductDto", product);
 
         assertThat(product.path("name").asString()).isEqualTo("Mlijeko trajno 2,8% 1l");
         assertThat(product.path("brand").asString()).isEqualTo("Dukat");
-        assertThat(product.path("chains")).hasSize(3);
+        assertThat(product.path("chains")).hasSize(2);
 
-        // Per store the lower of the regular and the special price: 99 and 139.
-        JsonNode first = product.path("chains").get(0);
-        assertThat(first.path("code").asString()).isEqualTo("100");
-        assertThat(first.path("minPrice").path("amountCents").asLong()).isEqualTo(99);
-        assertThat(first.path("maxPrice").path("amountCents").asLong()).isEqualTo(139);
-        assertThat(first.path("avgPrice").path("amountCents").asLong()).isEqualTo(119);
-
-        // The chain's second product keeps its own prices under the first one's code and name.
-        JsonNode second = product.path("chains").get(1);
-        assertThat(second.path("code").asString()).isEqualTo("100");
-        assertThat(second.path("minPrice").path("amountCents").asLong()).isEqualTo(149);
+        // Per store and code the lower of the regular and the special price: 99, 139 and the second code's 149.
+        JsonNode konzum = product.path("chains").get(0);
+        assertThat(konzum.path("chain").asString()).isEqualTo("konzum");
+        assertThat(konzum.path("code").asString()).isEqualTo("100");
+        assertThat(konzum.path("minPrice").path("amountCents").asLong()).isEqualTo(99);
+        assertThat(konzum.path("maxPrice").path("amountCents").asLong()).isEqualTo(149);
+        assertThat(konzum.path("avgPrice").path("amountCents").asLong()).isEqualTo(129);
+        assertThat(product.path("chains").get(1).path("chain").asString()).isEqualTo("spar");
     }
 
     @Test
@@ -264,9 +262,8 @@ class PriceApiTest extends FullStackTest {
         runAsWorker("delete from prices.current_price where chain_product_id = 933");
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
-        assertThat(product.path("chains")).hasSize(2);
+        assertThat(product.path("chains")).hasSize(1);
         assertThat(product.path("chains").get(0).path("chain").asString()).isEqualTo("konzum");
-        assertThat(product.path("chains").get(1).path("chain").asString()).isEqualTo("konzum");
     }
 
     @Test
@@ -275,12 +272,12 @@ class PriceApiTest extends FullStackTest {
         runAsWorker("update prices.chain_product set replaced_on = '2026-12-07' where id = 931");
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
-        assertThat(product.path("chains")).hasSize(3);
+        assertThat(product.path("chains")).hasSize(2);
         assertThat(product.path("chains").get(0).path("code").asString()).isEqualTo("101");
 
         JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", MILK).param("chains", "konzum"))
                 .andExpect(status().isOk()));
-        assertThat(offers.path("items")).hasSize(3);
+        assertThat(offers.path("items")).hasSize(2);
     }
 
     @Test
@@ -302,15 +299,16 @@ class PriceApiTest extends FullStackTest {
         ApiContract.assertMatches("PriceProductDto", product);
         assertThat(product.path("key").asString()).isEqualTo(older);
         assertThat(product.path("canonicalKey").asString()).isEqualTo(MILK);
-        assertThat(product.path("chains")).hasSize(4);
+        assertThat(product.path("chains")).hasSize(2);
 
         JsonNode main = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         assertThat(main.path("canonicalKey").asString()).isEqualTo(MILK);
-        assertThat(main.path("chains")).hasSize(4);
+        assertThat(main.path("chains")).hasSize(2);
 
         JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", older).param("chains", "spar"))
                 .andExpect(status().isOk()));
-        assertThat(offers.path("items")).hasSize(2);
+        assertThat(offers.path("items")).hasSize(1);
+        assertThat(offers.path("items").get(0).path("regularPrice").path("amountCents").asLong()).isEqualTo(135);
         assertThat(offers.path("items").get(0).path("productKey").asString()).isEqualTo(older);
         assertThat(offers.path("items").get(0).path("canonicalKey").asString()).isEqualTo(MILK);
 

@@ -26,18 +26,20 @@ final class SearchHits {
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id),
             members as (select * from unnest(?::text[], ?::text[]) as m(key, member)),
             priced as (
-                select m.key, cp.id, cp.chain_id, h.min_cents, h.max_cents, h.avg_cents
+                select m.key, cp.chain_id, min(h.min_cents) as min_cents, max(h.max_cents) as max_cents,
+                       round(sum(h.avg_cents::numeric * h.stores) / sum(h.stores))::int as avg_cents
                 from members m
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
                 cross join lateral (
-                    select min_cents, max_cents, avg_cents from prices.chain_price_history
+                    select min_cents, max_cents, avg_cents, stores from prices.chain_price_history
                     where chain_product_id = cp.id order by data_date desc limit 1
                 ) h
                 -- The live check drops a chain whose file stopped coming, which leaves its last history row behind.
                 where h.avg_cents is not null and exists (
                     select 1 from prices.current_price a
                     where a.chain_product_id = cp.id and a.available is distinct from false)
+                group by m.key, cp.chain_id
             ), named as (
                 select distinct on (m.key, cp.chain_id) m.key, cp.chain_id, cp.code, cp.name, cp.brand, cp.category,
                        cp.unit, cp.quantity
@@ -52,7 +54,7 @@ final class SearchHits {
             join named n on n.key = v.key and n.chain_id = v.chain_id
             join prices.chain c on c.id = v.chain_id
             join shown s on s.chain_id = v.chain_id
-            order by v.key, c.code, v.id
+            order by v.key, c.code
             """;
 
     private SearchHits() {}
