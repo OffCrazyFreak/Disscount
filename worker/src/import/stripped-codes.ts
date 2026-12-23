@@ -8,7 +8,7 @@ import { log } from "../log.js";
 import { quote, readCsv } from "./sql.js";
 
 const MIN_CODES = 20;
-const MAX_HELD_DAYS = 7;
+const MAX_HELD_FILES = 7;
 
 // Only codes the disk copy still prices: long gone ones would hide that most of today's lost their zeros.
 async function pricedCodes(
@@ -35,20 +35,21 @@ async function pricedCodes(
   return rows.map(({ code }) => code);
 }
 
-// The day the chain's files began to lose their zeros, kept until a whole file comes.
-async function strippedSince(
+// Counts files, one per day, because days without any file say nothing about whether the chain changed its codes.
+async function strippedFiles(
   duck: DuckDBConnection,
   chain: string,
   dataDate: string,
-): Promise<string> {
-  await duck.run(`INSERT INTO stripped_chain SELECT ${quote(chain)}, DATE ${quote(dataDate)}
-    WHERE NOT EXISTS (SELECT 1 FROM stripped_chain WHERE chain = ${quote(chain)})`);
-
-  const since = await duck.runAndReadAll(
-    `SELECT strftime(since, '%Y-%m-%d') FROM stripped_chain WHERE chain = ${quote(chain)}`,
+): Promise<number> {
+  await duck.run(
+    `INSERT INTO stripped_file VALUES (${quote(chain)}, DATE ${quote(dataDate)})`,
   );
 
-  return String(since.getRows()[0]![0]);
+  const files = await duck.runAndReadAll(
+    `SELECT count(DISTINCT data_date) FROM stripped_file WHERE chain = ${quote(chain)}`,
+  );
+
+  return Number(files.getRows()[0]![0]);
 }
 
 function withoutZeros(code: string): string {
@@ -56,13 +57,13 @@ function withoutZeros(code: string): string {
 }
 
 async function forgetStripped(duck: DuckDBConnection, chain: string) {
-  await duck.run(`DELETE FROM stripped_chain WHERE chain = ${quote(chain)}`);
+  await duck.run(`DELETE FROM stripped_file WHERE chain = ${quote(chain)}`);
 }
 
 /**
  * Whether the chain's file passed through a spreadsheet that dropped the zeros its product codes start with, so a code
  * can name another product: on 4 days of 2026 Roto's wine keg 022247 came as 22247, the code of its Fanta. The chain
- * is then left out of the day, as if its file were missing, for a week at most: after that it changed its codes.
+ * is then left out of the day, as if its file were missing, for 7 such files in a row: after those it changed its codes.
  */
 export async function hasStrippedCodes(
   client: pg.PoolClient,
@@ -72,7 +73,7 @@ export async function hasStrippedCodes(
   dataDate: string,
 ): Promise<boolean> {
   await duck.run(
-    "CREATE TABLE IF NOT EXISTS stripped_chain (chain VARCHAR, since DATE)",
+    "CREATE TABLE IF NOT EXISTS stripped_file (chain VARCHAR, data_date DATE)",
   );
 
   // A code whose shorter twin the chain sells too is left out, since both then belong in the file.
@@ -97,14 +98,13 @@ export async function hasStrippedCodes(
     return false;
   }
 
-  const since = await strippedSince(duck, chain, dataDate);
-  const isHeld =
-    Date.parse(dataDate) - Date.parse(since) < MAX_HELD_DAYS * 86_400_000;
+  const files = await strippedFiles(duck, chain, dataDate);
+  const isHeld = files <= MAX_HELD_FILES;
 
   log.warn("product codes lost their leading zeros", {
     chain,
     dataDate,
-    since,
+    files,
     codes: stripped.length,
     held: isHeld,
   });

@@ -127,14 +127,21 @@ describe(
 
     it("is still left out after a week without any file", async () => {
       await importDay("2026-12-01", GOOD);
+      await importDay("2026-12-02", STRIPPED);
       await importDay("2026-12-10", STRIPPED);
 
       expect(await priceOf105()).toBe(100);
     });
 
-    it("is imported as published for good once the chain has sent only such files for a week", async () => {
+    it("is imported as published for good after 7 such files in a row", async () => {
       await importDay("2026-12-01", GOOD);
-      await importDay("2026-12-02", STRIPPED);
+
+      for (const day of ["02", "03", "04", "05", "06", "07", "08"]) {
+        await importDay(`2026-12-${day}`, STRIPPED);
+      }
+
+      expect(await importedDays()).toEqual(["12-01"]);
+
       await importDay("2026-12-09", STRIPPED);
       await importDay("2026-12-10", STRIPPED);
 
