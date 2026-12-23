@@ -2,6 +2,10 @@ package pingai.price;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import pingai.shared.errors.BadRequestException;
 import pingai.support.ApiContract;
@@ -10,6 +14,8 @@ import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PriceApiTest extends FullStackTest {
 
     @Autowired JdbcTemplate jdbc;
+    @Autowired PricePageSlots slots;
 
     static final String MILK = "3850000000001";
 
@@ -99,6 +106,45 @@ class PriceApiTest extends FullStackTest {
         assertThat(threeOffers.offers(List.of(MILK), List.of(), "zag").items()).hasSize(3);
         assertThatThrownBy(() -> twoOffers.offers(List.of(MILK), List.of(), "zag"))
                 .isInstanceOf(BadRequestException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            /v1/offers/nearby | {"keys": ["3850000000001"], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": 5}
+            /v1/basket-plans  | {"items": [{"key": "3850000000001", "amount": 1}], "chains": null, "lat": 45.8130, "lon": 15.9775, "radiusKm": 5}
+            """)
+    void aFourthRequestNearAPositionWaitsForAFreePlace(String path, String request) throws Exception {
+        var finish = new CountDownLatch(1);
+        var holding = new CountDownLatch(3);
+
+        try (var callers = Executors.newFixedThreadPool(4)) {
+            for (int i = 0; i < 3; i++) {
+                callers.submit(() -> slots.nearby.run(() -> {
+                    holding.countDown();
+                    return waitFor(finish);
+                }));
+            }
+            assertThat(waitFor(holding)).isTrue();
+
+            Future<Integer> fourth = callers.submit(() -> mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
+                    .content(request)).andReturn().getResponse().getStatus());
+            Thread.sleep(300);
+            assertThat(fourth.isDone()).isFalse();
+
+            finish.countDown();
+            assertThat(fourth.get(5, TimeUnit.SECONDS)).isEqualTo(200);
+        } finally {
+            finish.countDown();
+        }
+    }
+
+    private static boolean waitFor(CountDownLatch latch) {
+        try {
+            return latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     @Test

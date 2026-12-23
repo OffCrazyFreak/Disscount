@@ -77,7 +77,8 @@ class PriceController {
         var near = new PriceService.Near(request.lat(), request.lon(), request.radiusKm());
 
         // A position is personal, so neither a shared cache nor the browser keeps the answer.
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(prices.offers(productKeys, chains, null, near));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(slots.nearby.run(() -> prices.offers(productKeys, chains, null, near)));
     }
 
     @Operation(summary = "A product with each chain's lowest, highest and average current price, and no chains when no store offers it now")
