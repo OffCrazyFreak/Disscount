@@ -8,7 +8,7 @@ const EMPTY: string[] = [];
 type RecentSearchField = "mapRecentSearches" | "productRecentSearches";
 
 /** One list of a surface's last searches on this device, newest first. */
-export function createRecentSearchStore(field: RecentSearchField) {
+function createRecentSearchStore(field: RecentSearchField) {
   const listeners = new Set<() => void>();
   let snapshot: string[] | null = null;
 
@@ -70,6 +70,8 @@ export function createRecentSearchStore(field: RecentSearchField) {
     },
   };
 }
+
+export const mapRecentSearches = createRecentSearchStore("mapRecentSearches");
 
 export const productRecentSearches = createRecentSearchStore(
   "productRecentSearches",

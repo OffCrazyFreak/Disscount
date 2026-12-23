@@ -14,7 +14,10 @@ import {
 import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { renderWithProviders } from "@/test/render";
 import { peekFormDraft, setFormDraft } from "@/utils/browser/storage/drafts";
-import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
+import {
+  mapRecentSearches,
+  productRecentSearches,
+} from "@/utils/browser/storage/recent-searches";
 import {
   getWatchlistPriceSnapshot,
   setWatchlistPriceSnapshot,
@@ -96,6 +99,14 @@ describe("purgeOfflineCache", () => {
         .getAll()
         .map(({ queryKey }) => queryKey),
     ).toEqual([["cijene", "chains"]]);
+  });
+
+  it("forgets the places the departing person looked up on the map", async () => {
+    mapRecentSearches.add("Ilica 1");
+
+    await purgeOfflineCache(new QueryClient(), "leaving");
+
+    expect(localStorage.getItem("pingai_app")).not.toContain("Ilica");
   });
 
   it("forgets a lookup still on screen once its page lets go", async () => {
