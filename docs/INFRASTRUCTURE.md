@@ -665,6 +665,20 @@ Flyway owns the backend tables ([#429](https://github.com/OffCrazyFreak/Disscoun
 | **Reach the Dokploy panel**   | `https://dokploy.disscount.me`                                                                                                                                                                                                                               |
 | **Run a backup now**          | Dokploy, Backups, Run, or the Schedule, Run                                                                                                                                                                                                                  |
 
+### Update Dokploy and Traefik
+
+Neither updates on its own. Last done on 2026-12-23: Dokploy 0.31.4 to 0.31.13 and Traefik 3.6.25 to 3.8.3, with both sites down for about 4 seconds. Traefik's supported versions are on [its release page](https://doc.traefik.io/traefik/deprecation/releases/); 3.6 had stopped getting security fixes on 2026-08-16.
+
+1. Wait until no deploy is running, do not push to `dev` or `main` until the end, and read the release notes of every version in between.
+2. Back up into a private folder on the server: `pg_dump -Fc` of the `dokploy` database (container `dokploy-postgres`), `/etc/dokploy` as a tar (as root, because `acme.json` holds the certificates' keys), `docker inspect dokploy-traefik` and `docker service inspect dokploy`.
+3. Rehearse Traefik: start the new image with `--network none`, a copy of `traefik.yml` at `/etc/traefik/traefik.yml`, a copy of the `dynamic` folder at `/etc/dokploy/traefik/dynamic`, and the Docker socket read-only, because the sites' routes come from container labels. Compare `http://127.0.0.1:8080/api/http/routers` inside it with the live container's, then delete the container and the copy, which holds the certificates' keys.
+4. Stop and rename the old Traefik container and set its restart policy to `no`. Start the new image as `dokploy-traefik` with `--restart always` and the mounts, ports, environment and networks from the inspect output (on 2026-12-23: three mounts, ports 80, 443 and 443/udp, no environment of its own, network `dokploy-network`).
+5. Check that the production site, the dev site's `/health` and the panel answer 200. If one does not, remove the new container, rename the old one back, run `docker update --restart always dokploy-traefik` and start it. This works only the same day, because the [nightly cleanup](#docker-disk-cleanup) removes stopped containers and unused images; later, run the old version's image again the same way.
+6. Update the panel with `docker service update --image dokploy/dokploy:<version> dokploy`, then check that its container is healthy, the panel opens and the next deploy goes through. It migrates its own database, so going back means setting the old image and restoring the dump from step 2.
+7. Delete the backup folder once a deploy has gone through, because it holds the panel's secrets.
+
+> Changing Traefik's environment, ports or dashboard in the panel, or running Dokploy's setup script again, recreates it with the version Dokploy ships (3.8.0 in Dokploy 0.31.13), an older one than 3.8.3. Check `docker exec dokploy-traefik traefik version` afterwards.
+
 ### Disk management (don't let the VPS fill up)
 
 Production still builds on the VPS, and every deploy leaves old images behind, so images and build cache can fill the 80 GB disk, a common cause of failed deploys on small servers. Safeguards:
