@@ -77,14 +77,12 @@ public class UserService {
                     ? AccountType.ADMIN
                     : AccountType.CONSUMER;
             String username = seedUsername(name, email);
-            // Null as marketing needs opt-in, and a pre-set switch is not consent (GDPR Recital 32, ZEK Art. 50).
+            // Push, email and newsletter stay null: a switch turned on for someone is not consent (GDPR Recital 32, ZEK Art. 50).
             LocalDateTime now = Timestamps.nowUtc();
             User.UserBuilder profile = User.builder()
                     .id(id)
                     .image(signInImage(image))
                     .accountType(accountType)
-                    .notificationsPushEnabledAt(now)
-                    .notificationsEmailEnabledAt(now)
                     .feedbackContactEnabledAt(now)
                     .lastActiveAt(now);
 

@@ -39,6 +39,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.securityNotices",
   });
+  const tEmailDelivery = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.emailDelivery",
+  });
   const tSecurityLog = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.securityLog",
@@ -52,7 +56,7 @@ export default async function PrivacyPolicyPage() {
     <LegalPage
       title="Pravila privatnosti"
       intro="Ova pravila objašnjavaju koje podatke PingAI prikuplja i kako ih koristi."
-      lastUpdated="19. prosinca 2026."
+      lastUpdated="23. prosinca 2026."
     >
       <LegalSection heading="Koje podatke prikupljamo">
         <p>
@@ -100,6 +104,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading={tSecurityNotices("heading")}>
         <p>{tSecurityNotices("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tEmailDelivery("heading")}>
+        <p>{tEmailDelivery("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tSecurityLog("heading")}>
