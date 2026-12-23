@@ -12,7 +12,7 @@ const UNRELIABLE_PREFIXES = ["4000000000", "986"];
 const CUT_OFF_PREFIXES = ["385", "500"];
 
 const PACK_WORDS =
-  /\d+\s*[x×*]\s*\d|\bpac?k\b|\d\s*\/\s*1\b|-\d+\/\d+-|\(\d+\)|\b\d+\s*kom\b|stalak|\bdisplay\b|\bsort|\bmix\b|vrsta|gratis|\+\s*\d|\bset\b|poklon|asort|razn/i;
+  /\d+\s*[x×*]\s*\d|(?<!\p{L})pac?k(?!\p{L})|\d\s*\/\s*1\b|-\d+\/\d+-|\(\d+\)|\b\d+\s*kom\b|stalak|\bdisplay\b|\bsort|\bmix\b|vrsta|gratis|\+\s*\d|\bset\b|poklon|asort|razn/iu;
 
 /** A chain code's row on its old barcode beside its row on the new one. */
 export interface ISwitch {
@@ -86,7 +86,9 @@ function sizeDiffers(s: ISwitch): boolean {
 /** Whether both barcodes are one product, for a switch whose day, price and codes already line up. */
 export function isSameProduct(s: ISwitch): boolean {
   const name = comparableName(s.name);
-  const isPackOfInStoreCode = s.member.includes(":") && PACK_WORDS.test(s.name);
+  const isPackOfInStoreCode =
+    s.member.includes(":") &&
+    [s.name, s.newName].some((n) => PACK_WORDS.test(n));
 
   return (
     name !== "" &&

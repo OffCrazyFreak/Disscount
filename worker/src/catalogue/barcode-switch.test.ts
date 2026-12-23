@@ -108,7 +108,12 @@ describe("isSameProduct", () => {
     ).toBe(false);
   });
 
-  it.each(["KROFNA 12/1", "SHEBA MINI IZBOR RIBE 6*50G", "PIVO 6 PACK"])(
+  it.each([
+    "KROFNA 12/1",
+    "SHEBA MINI IZBOR RIBE 6*50G",
+    "PIVO 6 PACK",
+    "PIVO 6PACK",
+  ])(
     "refuses %s behind an in-store code, whose barcode may be one piece",
     (name) => {
       const names = { name, newName: name };
