@@ -1,21 +1,13 @@
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import type { IStoreLocation } from "@/typings/store-location";
 import { normalizeForSearch } from "@/utils/format/strings";
-import {
-  getProductBrands,
-  getProductCategories,
-  normalizeChainCode,
-} from "@/features/products/utils/product-filters";
+import { normalizeChainCode } from "@/features/products/utils/product-filters";
 import type {
   IFacetQuery,
   IFacetSelections,
   IIndexedProduct,
   ILocationChains,
 } from "@/features/products/utils/facets/facet-types";
-
-function toDisplayMap(values: string[]): Map<string, string> {
-  return new Map(values.map((value) => [normalizeForSearch(value), value]));
-}
 
 function indexProduct(product: ProductResponse): IIndexedProduct {
   return {
@@ -24,8 +16,6 @@ function indexProduct(product: ProductResponse): IIndexedProduct {
         normalizeChainCode(chainProduct.chain),
       ),
     ),
-    categories: toDisplayMap(getProductCategories(product)),
-    brands: toDisplayMap(getProductBrands(product)),
   };
 }
 
@@ -63,8 +53,6 @@ export function buildFacetQuery(
     indexed: products.map(indexProduct),
     locations: locationChains,
     selectedChains: new Set(selections.chains.map(normalizeChainCode)),
-    selectedCategories: new Set(selections.categories.map(normalizeForSearch)),
-    selectedBrands: new Set(selections.brands.map(normalizeForSearch)),
     selectedLocationChains: resolveLocationChains(
       locationChains,
       new Set(selections.locations.map(normalizeForSearch)),

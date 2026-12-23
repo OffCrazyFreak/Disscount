@@ -9,13 +9,19 @@ import {
   offersSchema,
   priceHistorySchema,
   priceProductSchema,
+  searchFacetsSchema,
   searchResultSchema,
   searchVersionSchema,
 } from "@/lib/api/schemas";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { CijeneApiError } from "@/lib/cijene-api/errors";
-import type { SearchProductsParams } from "@/lib/cijene-api/schemas";
+import type {
+  SearchFacetsParams,
+  SearchProductsParams,
+} from "@/lib/cijene-api/schemas";
+import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
+import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
   toHostedProduct,
   toHostedStorePrices,
@@ -176,7 +182,9 @@ export async function fetchOwnSearch(
     limit,
     sort,
     page,
-  }: Pick<SearchProductsParams, "q" | "chains" | "limit" | "sort" | "page">,
+    category,
+    brand,
+  }: Omit<SearchProductsParams, "date" | "fuzzy">,
   hosted: () => Promise<{ data: unknown }>,
 ) {
   return beforeFirstImport(async () => {
@@ -184,6 +192,8 @@ export async function fetchOwnSearch(
     const query = buildQueryString({
       q: q.slice(0, 100),
       chains,
+      ...splitCategoryValues(category),
+      brand,
       size: limit,
       sort,
       page,
@@ -196,6 +206,29 @@ export async function fetchOwnSearch(
 
     return { data: { products: result.items.map(toHostedProduct) } };
   }, hosted);
+}
+
+/** A search's aisles, types and brands; no fallback, since cijene.dev knows none of our aisles. */
+export async function fetchOwnSearchFacets({
+  q,
+  chains,
+  category,
+  brand,
+  locale,
+}: SearchFacetsParams) {
+  const query = buildQueryString({
+    q: q.slice(0, 100),
+    chains,
+    ...splitCategoryValues(category),
+    brand,
+  });
+  const facets = parseOrLog(
+    searchFacetsSchema,
+    await fromBackend(`/v1/search/facets?${query}`, BACKEND_TIMEOUT_MS),
+    "search facets",
+  );
+
+  return { data: await toShownFacets(facets, category ?? [], locale) };
 }
 
 /** When the backend last rebuilt its search table; no fallback, since the hosted search has no such version. */

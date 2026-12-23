@@ -4,7 +4,11 @@ import { useTranslations } from "next-intl";
 import FacetMultiSelect from "@/features/products/components/filters/facet-multi-select";
 import { getChainLabel } from "@/utils/format/labels";
 import { selectsEveryOption } from "@/features/products/utils/facets/selects-every-option";
-import type { IProductFacetSelects } from "@/features/products/hooks/filters/use-product-facets";
+import { resolveCategoryPick } from "@/features/products/utils/facets/category-pick";
+import type {
+  IFacetSelect,
+  IProductFacetSelects,
+} from "@/features/products/hooks/filters/use-product-facets";
 import type {
   IUseProductFiltersResult,
   ProductFilterKey,
@@ -26,9 +30,31 @@ const FACETS: IFacetConfig[] = [
     messageKey: "locations",
     allMeansNone: true,
   },
-  { key: "categories", filterKey: "category", messageKey: "categories" },
-  { key: "brands", filterKey: "brand", messageKey: "brands" },
+  {
+    key: "categories",
+    filterKey: "category",
+    messageKey: "categories",
+    allMeansNone: true,
+  },
+  {
+    key: "brands",
+    filterKey: "brand",
+    messageKey: "brands",
+    allMeansNone: true,
+  },
 ];
+
+function storedValues(
+  config: IFacetConfig,
+  facet: IFacetSelect,
+  values: string[],
+): string[] {
+  if (config.allMeansNone && selectsEveryOption(facet, values)) return [];
+
+  return config.key === "categories"
+    ? resolveCategoryPick(facet.selected, values)
+    : values;
+}
 
 interface IProductFacetSelectsProps {
   facets: IProductFacetSelects;
@@ -67,10 +93,7 @@ export default function ProductFacetSelects({
             onValuesChange={(values) =>
               filters.setFilter(
                 facet.filterKey,
-                facet.allMeansNone &&
-                  selectsEveryOption(facets[facet.key], values)
-                  ? []
-                  : values,
+                storedValues(facet, facets[facet.key], values),
               )
             }
             getLabel={facet.key === "chains" ? getChainLabel : undefined}

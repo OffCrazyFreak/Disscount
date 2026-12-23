@@ -167,7 +167,7 @@ describe("useInfiniteProducts while the next search loads", () => {
     serveSlowSugar();
     let q = "šećer";
     const { result, rerender } = renderHookWithProviders(() =>
-      useInfiniteProducts(q, { selectedBrands: ["Dukat"] }),
+      useInfiniteProducts(q, { allowedChains: ["spar"] }),
     );
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.total).toBe(0);

@@ -8,6 +8,8 @@ import {
   ChainStatsResponse,
   HealthCheckResponse,
   GetProductParams,
+  ProductSearchFacets,
+  SearchFacetsParams,
   SearchProductsParams,
   GetPricesParams,
   listChainsResponseSchema,
@@ -19,6 +21,8 @@ import {
   chainStatsResponseSchema,
   healthCheckResponseSchema,
   getProductParamsSchema,
+  productSearchFacetsSchema,
+  searchFacetsParamsSchema,
   searchProductsParamsSchema,
   getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
@@ -80,6 +84,19 @@ export async function getProductByName(
     `/api/cijene/products?${buildQueryString({ ...validatedParams, v: rebuiltAt })}`,
   );
   return productSearchResponseSchema.parse(response.data);
+}
+
+/** What a search can be narrowed to, counted over every match rather than the pages loaded so far. */
+export async function getSearchFacets(
+  params: SearchFacetsParams,
+  rebuiltAt?: string,
+): Promise<ProductSearchFacets> {
+  const validatedParams = searchFacetsParamsSchema.parse(params);
+
+  const response = await cijeneRouteClient.get(
+    `/api/cijene/search-facets?${buildQueryString({ ...validatedParams, v: rebuiltAt })}`,
+  );
+  return productSearchFacetsSchema.parse(response.data);
 }
 
 /** When the backend last rebuilt its search table, so cached search pages older than it are fetched again. */

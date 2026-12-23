@@ -14,9 +14,17 @@ function canBeBarcodeLookup({
   date,
   chains,
   page,
+  category,
+  brand,
 }: SearchProductsParams) {
   return (
-    fuzzy === undefined && !date && !chains && !page && isWellFormedProductId(q)
+    fuzzy === undefined &&
+    !date &&
+    !chains &&
+    !page &&
+    !category?.length &&
+    !brand?.length &&
+    isWellFormedProductId(q)
   );
 }
 

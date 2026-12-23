@@ -1,14 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
 import {
   MultiSelect,
   MultiSelectContent,
   MultiSelectGroup,
-  MultiSelectItem,
   MultiSelectTrigger,
   MultiSelectValue,
 } from "@/components/custom/form/multi-select/multi-select";
+import CategoryFacetOptions from "@/features/products/components/filters/category-facet-options";
+import FacetOption from "@/features/products/components/filters/facet-option";
 import { cn } from "@/lib/utils";
 import type { IFacetSelect } from "@/features/products/hooks/filters/use-product-facets";
 
@@ -34,8 +34,6 @@ export default function FacetMultiSelect({
   getLabel,
   className,
 }: IFacetMultiSelectProps) {
-  const t = useTranslations("products");
-
   return (
     <MultiSelect values={facet.selected} onValuesChange={onValuesChange}>
       <MultiSelectTrigger
@@ -49,35 +47,21 @@ export default function FacetMultiSelect({
       <MultiSelectContent
         search={{ placeholder: searchPlaceholder, emptyMessage }}
       >
-        <MultiSelectGroup>
-          {facet.options.map((value) => {
-            const optionLabel = getLabel?.(value) ?? value;
-            const count = facet.counts?.[value];
-
-            // A selected option at zero stays enabled so it can still be removed.
-            const isDisabled = count === 0 && !facet.selected.includes(value);
-
-            return (
-              <MultiSelectItem
+        {facet.aisles ? (
+          <CategoryFacetOptions aisles={facet.aisles} />
+        ) : (
+          <MultiSelectGroup>
+            {facet.options.map((value) => (
+              <FacetOption
                 key={value}
                 value={value}
-                badgeLabel={optionLabel}
-                // Chains are listed by code, so the visible label must be a keyword or it cannot be searched for.
-                keywords={[optionLabel]}
-                disabled={isDisabled}
-              >
-                <span className="flex w-full items-center justify-between gap-2">
-                  <span>{optionLabel}</span>
-                  {count !== undefined && (
-                    <span className="text-muted-foreground">
-                      {t("facets.count", { count })}
-                    </span>
-                  )}
-                </span>
-              </MultiSelectItem>
-            );
-          })}
-        </MultiSelectGroup>
+                label={getLabel?.(value) ?? value}
+                count={facet.counts?.[value]}
+                isSelected={facet.selected.includes(value)}
+              />
+            ))}
+          </MultiSelectGroup>
+        )}
       </MultiSelectContent>
     </MultiSelect>
   );

@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
+import { isAisleId } from "@/lib/aisles/aisle-order";
+import { aisleOfValue } from "@/lib/cijene-api/utils/category-values";
 import { readListParam } from "@/utils/format/generic";
 import { normalizeForSearch } from "@/utils/format/strings";
 import {
@@ -74,7 +76,11 @@ export default function useProductFilters({
   );
 
   const selectedCategories = useMemo(
-    () => readListParam(searchParams, "category"),
+    // A link shared before 2026-12-23 may name a chain's own category, which no longer filters anything.
+    () =>
+      readListParam(searchParams, "category").filter((value) =>
+        isAisleId(aisleOfValue(value)),
+      ),
     [searchParams],
   );
 

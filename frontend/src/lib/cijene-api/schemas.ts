@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@/i18n/locales";
 
 import { offerStoreSchema } from "@/lib/api/schemas/price";
 
@@ -232,6 +233,31 @@ export const searchProductsParamsSchema = z.object({
   limit: z.number().min(1).max(100).optional(),
   sort: z.enum(PRODUCT_SORTS).optional(),
   page: z.number().int().min(0).max(SEARCH_LAST_PAGE).optional(),
+  /** Aisles ("dairy-eggs") and types ("dairy-eggs/milk"), any of which a product may fit */
+  category: z.array(z.string()).optional(),
+  brand: z.array(z.string()).optional(),
+});
+
+export const searchFacetsParamsSchema = z.object({
+  q: z.string().min(1),
+  chains: z.string().optional(),
+  category: z.array(z.string()).optional(),
+  brand: z.array(z.string()).optional(),
+  locale: z.enum(LOCALES),
+});
+
+const categoryOptionSchema = z.object({
+  value: z.string(),
+  name: z.string(),
+  count: z.number(),
+});
+
+/** A search's aisles, types and brands with their counts over every match, named in the asked language. */
+export const productSearchFacetsSchema = z.object({
+  aisles: z.array(
+    categoryOptionSchema.extend({ types: z.array(categoryOptionSchema) }),
+  ),
+  brands: z.array(z.object({ name: z.string(), count: z.number() })),
 });
 
 // Our price backend has no store coordinates, so prices are filtered by chain and city only.
@@ -242,6 +268,9 @@ export const getPricesParamsSchema = z.object({
 });
 
 export type GetProductParams = z.infer<typeof getProductParamsSchema>;
+export type SearchFacetsParams = z.infer<typeof searchFacetsParamsSchema>;
+export type ProductSearchFacets = z.infer<typeof productSearchFacetsSchema>;
+export type AisleOption = ProductSearchFacets["aisles"][number];
 export type SearchProductsParams = z.infer<typeof searchProductsParamsSchema>;
 export type GetPricesParams = z.infer<typeof getPricesParamsSchema>;
 
