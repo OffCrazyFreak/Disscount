@@ -40,8 +40,12 @@ describe("createPriceCache", () => {
       maxEntries: 10,
       maxPrices: 3,
     });
-    const pricesOf = (...eans: string[]) =>
-      Promise.resolve(new Map(eans.map((ean) => [ean, { min: 1, max: 2 }])));
+    function pricesOf(...eans: string[]) {
+      return Promise.resolve(
+        new Map(eans.map((ean) => [ean, { min: 1, max: 2 }])),
+      );
+    }
+
     const second = pricesOf("3", "4");
 
     cache.set("a", pricesOf("1", "2"));
