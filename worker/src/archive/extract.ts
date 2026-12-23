@@ -31,10 +31,7 @@ async function writtenIn(dir: string) {
   };
 }
 
-/**
- * Info-ZIP streams each entry to disk, so 1.7 GB of CSV never sits in memory. What it has written is counted while it
- * runs, because the sizes an archive lists for its files can be false and unzip writes past them without an error.
- */
+/** Counts what unzip writes while it runs, because an archive can list false sizes and unzip writes past them. */
 export async function extractArchive(
   zipPath: string,
   targetDir: string,
@@ -44,7 +41,9 @@ export async function extractArchive(
     `the archive unpacks to over ${maxBytes} bytes or ${MAX_ENTRIES} files`,
   );
   let stopped = false;
+  let checking = false;
 
+  // Info-ZIP streams each entry to disk, so 1.7 GB of CSV never sits in memory.
   const unzip = run("unzip", ["-q", "-o", zipPath, "-d", targetDir], {
     maxBuffer: 1024 * 1024,
   });
@@ -56,8 +55,13 @@ export async function extractArchive(
   }
 
   async function stopPastLimit() {
+    // A slow disk must not pile up checks.
+    if (checking) return;
+    checking = true;
+
     // The folder appears with the first entry.
     const past = await isPastLimit().catch(() => false);
+    checking = false;
 
     // Killed rather than aborted: an abort rejects at once, while unzip may still write into the folder.
     if (past) stopped = unzip.child.kill("SIGKILL") || stopped;
