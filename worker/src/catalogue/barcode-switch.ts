@@ -12,7 +12,7 @@ const UNRELIABLE_PREFIXES = ["4000000000", "986"];
 const CUT_OFF_PREFIXES = ["385", "500"];
 
 const PACK_WORDS =
-  /\d+\s*[x×]\s*\d|\d\s*\/\s*1\b|-\d+\/\d+-|\(\d+\)|\b\d+\s*kom\b|stalak|\bdisplay\b|\bsort|\bmix\b|vrsta|gratis|\+\s*\d|\bset\b|poklon|asort|razn/i;
+  /\d+\s*[x×*]\s*\d|\bpac?k\b|\d\s*\/\s*1\b|-\d+\/\d+-|\(\d+\)|\b\d+\s*kom\b|stalak|\bdisplay\b|\bsort|\bmix\b|vrsta|gratis|\+\s*\d|\bset\b|poklon|asort|razn/i;
 
 /** A chain code's row on its old barcode beside its row on the new one. */
 export interface ISwitch {
@@ -70,15 +70,16 @@ function sizeDiffers(s: ISwitch): boolean {
     unitPriceSize: s.newUnitPriceSize,
   });
 
-  if (!next) return false;
-
   const { size: previous } = chooseSize(s);
-  const known = previous ? [previous, ...s.otherSizes] : s.otherSizes;
+  const known = [next, previous, ...s.otherSizes].filter(
+    (size) => size !== null,
+  );
 
-  return known.some(
-    (size) =>
-      size.unit === next.unit &&
-      Math.abs(size.amount / next.amount - 1) > SIZE_TOLERANCE,
+  return known.some((a) =>
+    known.some(
+      (b) =>
+        a.unit === b.unit && Math.abs(a.amount / b.amount - 1) > SIZE_TOLERANCE,
+    ),
   );
 }
 

@@ -90,11 +90,32 @@ describe("isSameProduct", () => {
     expect(isSameProduct(barcodeSwitch({ product: "28178041878" }))).toBe(true);
   });
 
-  it("refuses a pack behind an in-store code, whose barcode may be one piece", () => {
-    const names = { name: "KROFNA 12/1", newName: "KROFNA 12/1" };
+  it("compares the old size with other chains when the new row has none", () => {
+    const name = "MLIJEKO SVJEŽE";
 
     expect(
-      isSameProduct(barcodeSwitch({ ...names, member: "eurospin:10" })),
+      isSameProduct(
+        barcodeSwitch({
+          name,
+          newName: name,
+          quantity: "1 L",
+          newUnit: null,
+          newQuantity: null,
+          otherSizes: [{ amount: 0.75, unit: "l" }],
+        }),
+      ),
     ).toBe(false);
   });
+
+  it.each(["KROFNA 12/1", "SHEBA MINI IZBOR RIBE 6*50G", "PIVO 6 PACK"])(
+    "refuses %s behind an in-store code, whose barcode may be one piece",
+    (name) => {
+      const names = { name, newName: name };
+
+      expect(isSameProduct(barcodeSwitch(names))).toBe(true);
+      expect(
+        isSameProduct(barcodeSwitch({ ...names, member: "eurospin:10" })),
+      ).toBe(false);
+    },
+  );
 });
