@@ -15,6 +15,8 @@ const { tables, fake } = vi.hoisted(() => ({
     endOldAccess: vi.fn(async () => {}),
     hasSocial: vi.fn(async () => false),
     isForeign: vi.fn(async () => false),
+    marked: vi.fn(async (_token: string) => {}),
+    sendConfirmation: vi.fn(async (_mail: { token: string }) => {}),
   },
 }));
 
@@ -27,6 +29,10 @@ vi.mock("@/lib/auth/email/pending-email-change", async (importOriginal) => ({
   cancelledEmailChange: fake.cancelled,
   endOldEmailAccess: fake.endOldAccess,
 }));
+vi.mock("@/lib/auth/email/email-link-marker", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  markEmailChangeRequested: fake.marked,
+}));
 vi.mock("@/lib/auth/email/callbacks", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   hasLinkedSocialAccount: fake.hasSocial,
@@ -38,7 +44,10 @@ vi.mock("@/lib/security-events/record-security-event", () => ({
   recordSecurityEvent: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/email", () => ({
-  emailService: { sendEmailChanged: vi.fn(async () => {}) },
+  emailService: {
+    sendEmailChanged: vi.fn(async () => {}),
+    sendChangeEmailConfirmation: fake.sendConfirmation,
+  },
 }));
 
 vi.stubEnv("DATABASE_URL", "postgres://test:test@localhost:5432/test");
@@ -104,6 +113,25 @@ describe("the new address's link, opened signed out", () => {
 
     expect(fake.hasSocial).toHaveBeenCalledWith("user-1");
     expect(tables.user[0].email).toBe("old@example.com");
+  });
+});
+
+describe("asking for an email change", () => {
+  it("marks the link before its mail goes out, or the link would be refused", async () => {
+    const send = auth.options.user?.changeEmail?.sendChangeEmailConfirmation;
+
+    await send?.({
+      user: { id: "user-1", email: "old@example.com" },
+      newEmail: "new@example.com",
+      url: "http://localhost:3000/link",
+      token: "token-1",
+    } as Parameters<NonNullable<typeof send>>[0]);
+    await vi.waitFor(() => expect(fake.sendConfirmation).toHaveBeenCalled());
+
+    expect(fake.marked).toHaveBeenCalledWith("token-1");
+    expect(fake.marked.mock.invocationCallOrder[0]).toBeLessThan(
+      fake.sendConfirmation.mock.invocationCallOrder[0],
+    );
   });
 });
 
