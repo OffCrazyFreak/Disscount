@@ -1,3 +1,5 @@
 # Upstream republishes the day's archive after each crawl at about 9, 11, 15 and 20 o'clock (senko/cijene-api#126).
 CRON_TZ=Europe/Zagreb
 */30 9-23 * * * node /app/dist/main.js
+# Price alerts for the watchlist: its own job, so a long import or the opening hours crawl cannot hold it up.
+*/10 8-23 * * * node /app/dist/alerts/main.js

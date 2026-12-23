@@ -11,6 +11,9 @@ const STORE_PINS_LOCK = 7743;
 // Opening hours write only their own tables, and a weekly crawl runs over an hour.
 const STORE_HOURS_LOCK = 7744;
 
+// Price alerts write only their own tables in the app schema.
+const PRICE_ALERTS_LOCK = 7745;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -82,6 +85,15 @@ export function tryHoursLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     STORE_HOURS_LOCK,
+  );
+}
+
+// Null while another run still finds alerts.
+export function tryAlertLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    PRICE_ALERTS_LOCK,
   );
 }
 
