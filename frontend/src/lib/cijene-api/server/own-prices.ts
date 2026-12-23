@@ -20,6 +20,10 @@ import type {
   SearchFacetsParams,
   SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
+import {
+  createAnswerSlots,
+  type IAnswerSlots,
+} from "@/lib/cijene-api/server/answer-slots";
 import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
@@ -30,6 +34,13 @@ import { getStoreAttributes } from "@/lib/cijene-api/server/store-attributes";
 import { buildQueryString } from "@/utils/format/generic";
 
 const BACKEND_TIMEOUT_MS = 10_000;
+
+// All visitors share 1 GB and one answer can hold 300,000 prices; on globalThis, as each route may load its own copy.
+const shared = globalThis as { pingaiLargeAnswers?: IAnswerSlots };
+const largeAnswers = (shared.pingaiLargeAnswers ??= createAnswerSlots({
+  count: 2,
+  waitMs: 8_000,
+}));
 
 interface IOwnPriceRequest {
   eans: string;
@@ -100,6 +111,18 @@ export async function fetchOwnStorePrices(
   { eans, chains, city }: IOwnPriceRequest,
   timeoutMs = BACKEND_TIMEOUT_MS,
 ) {
+  function fetchPrices() {
+    return fetchStorePrices({ eans, chains, city }, timeoutMs);
+  }
+
+  // One product has at most a few thousand store prices, so a product page never waits.
+  return eans.includes(",") ? largeAnswers.run(fetchPrices) : fetchPrices();
+}
+
+function fetchStorePrices(
+  { eans, chains, city }: IOwnPriceRequest,
+  timeoutMs: number,
+) {
   return beforeFirstImport(
     async () => {
       const query = buildQueryString({ keys: eans, chains, city });
@@ -125,15 +148,17 @@ export async function fetchOwnStorePrices(
 
 /** Store prices within a radius of a position; cijene.dev has no radius, so it cannot stand in before an import. */
 export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
-  const [offers, attributes] = await Promise.all([
-    fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
-    getStoreAttributes(),
-  ]);
+  return largeAnswers.run(async () => {
+    const [offers, attributes] = await Promise.all([
+      fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
+      getStoreAttributes(),
+    ]);
 
-  return toHostedStorePrices(
-    parseOrLog(offersSchema, offers, "nearby offers"),
-    attributes,
-  );
+    return toHostedStorePrices(
+      parseOrLog(offersSchema, offers, "nearby offers"),
+      attributes,
+    );
+  });
 }
 
 /** A whole list planned over one store or two near a position (#277), in our own shape; cijene.dev has no such call. */

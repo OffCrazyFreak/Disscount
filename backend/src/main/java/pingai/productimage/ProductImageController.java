@@ -32,6 +32,7 @@ class ProductImageController {
 
     private final ProductImageQueryService queries;
     private final ProductImageWriteService writes;
+    private final ListedEans listed;
 
     @Operation(summary = "Photos shown for a product, main photo first")
     @GetMapping("/{ean}/images")
@@ -51,7 +52,7 @@ class ProductImageController {
     @GetMapping("/catalog/eans")
     public ResponseEntity<ListedEansDto> listedEans() {
         // The catalogue refreshes once a day, so an hour of caching costs nothing.
-        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic()).body(queries.listedEans());
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic()).body(listed.current());
     }
 
     @Operation(summary = "Upload a product photo (multipart field: photo, JPEG)")

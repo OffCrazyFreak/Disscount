@@ -49,7 +49,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
+@Import({ProductImageQueryService.class, ListedEans.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
         ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
         PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageServiceTest {
@@ -76,6 +76,7 @@ class ProductImageServiceTest {
     }
 
     @Autowired ProductImageQueryService queries;
+    @Autowired ListedEans listed;
     @Autowired ProductImageWriteService writes;
     @Autowired ProductImageAdminService admin;
     @Autowired ProductImageRepository images;
@@ -493,7 +494,7 @@ class ProductImageServiceTest {
         sets.save(ProductImageSet.builder().ean("3856021300547").chainCount(1).storeListings(0).build());
         sets.save(ProductImageSet.builder().ean("3856021300554").chainCount(1).storeListings(5).lastSeenOn(newest.minusDays(14)).build());
 
-        assertThat(queries.listedEans().eans()).containsExactly("5449000000996", EAN);
+        assertThat(listed.current().eans()).containsExactly("5449000000996", EAN);
     }
 
     private ProductImage candidate(String key, String rev, String lang) {

@@ -86,8 +86,15 @@ describe("limitByIp", () => {
     await limitByIp(from("2001:db8:1:2::9"), "/api/account/register", RULE);
 
     expect(store.keys).toEqual([
-      "2001:0db8:0001:0002::/64|/api/account/register",
+      "2001:0db8:0001:0002::/64|app:/api/account/register",
     ]);
+  });
+
+  // better-auth counts GET /api/auth/api/x under "<address>|/api/x" and restarts that row after 10 seconds.
+  it("never shares a key with a path a stranger asks better-auth for", async () => {
+    await limitByIp(from("203.0.113.7"), "/api/x", RULE);
+
+    expect(store.keys).not.toContain("203.0.113.7|/api/x");
   });
 
   it("puts requests with no trusted address in one shared bucket", async () => {
@@ -95,8 +102,8 @@ describe("limitByIp", () => {
     await limitByIp(from("not an address"), "/api/x", RULE);
 
     expect(store.keys).toEqual([
-      "no-trusted-ip|/api/x",
-      "no-trusted-ip|/api/x",
+      "no-trusted-ip|app:/api/x",
+      "no-trusted-ip|app:/api/x",
     ]);
   });
 });
