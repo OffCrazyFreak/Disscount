@@ -11,7 +11,7 @@ import pingai.user.ActiveUsers;
 import pingai.user.AuthIdentityDao;
 import pingai.user.User;
 import pingai.user.UserRepository;
-import pingai.user.UserService;
+import pingai.user.UserProvisioning;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +51,7 @@ class WatchlistItemOwnershipTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManager entityManager;
     @Autowired WatchlistGuard guard;
-    @MockitoBean UserService userService;
+    @MockitoBean UserProvisioning provisioning;
 
     private User alice;
     private User bob;

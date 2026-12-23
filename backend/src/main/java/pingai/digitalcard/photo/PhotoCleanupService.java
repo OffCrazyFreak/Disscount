@@ -1,6 +1,6 @@
 package pingai.digitalcard.photo;
 
-import pingai.shared.AfterCommit;
+import pingai.shared.BackgroundWork;
 import pingai.shared.photo.PhotoStore;
 import pingai.shared.photo.PhotoStoreConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -26,6 +26,7 @@ public class PhotoCleanupService {
     private final DigitalCardPhotoRepository photoRepository;
     @Qualifier(PhotoStoreConfig.CARD_PHOTOS)
     private final PhotoStore photoStore;
+    private final BackgroundWork background;
 
     /** Joins the caller's transaction, so the queue row commits or rolls back with the row delete. */
     public void enqueueKey(String key) {
@@ -64,7 +65,7 @@ public class PhotoCleanupService {
 
     private void enqueue(String keyOrPrefix, boolean prefix) {
         PhotoCleanup row = repository.save(PhotoCleanup.builder().keyOrPrefix(keyOrPrefix).prefix(prefix).build());
-        AfterCommit.run(() -> attempt(row));
+        background.afterCommit(() -> attempt(row));
     }
 
     private void attempt(PhotoCleanup row) {
