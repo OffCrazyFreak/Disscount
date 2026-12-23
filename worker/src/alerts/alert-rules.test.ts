@@ -183,6 +183,14 @@ describe("one alert per offer", () => {
     ]);
   });
 
+  it("does not repeat an offer after a day out of stock", () => {
+    const offer = [row("2026-01-01", 300), row("2026-12-01", 240)];
+
+    expect(
+      alertDays([...offer, row("2026-12-10", null), row("2026-12-11", 240)]),
+    ).toEqual(["2026-12-01"]);
+  });
+
   it("lets a long offer become the usual price without a new alert", () => {
     expect(alertDays([row("2026-01-01", 300), row("2026-11-22", 240)])).toEqual(
       ["2026-11-22"],

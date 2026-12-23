@@ -28,12 +28,15 @@ export function nextState(
   judged: IJudgement,
   day: string,
 ): { state: IOfferState; isAlert: boolean } {
+  // A day out of stock neither ends an offer nor starts one, or its return would be announced as news.
+  if (!judged.best) return { state: previous, isAlert: false };
+
   const onOffer = judged.offerChains.length > 0;
   const { lastAlertCents, lastAlertOn } = previous;
 
   if (!onOffer) return { state: { ...previous, onOffer }, isAlert: false };
 
-  const cents = judged.best!.avgCents;
+  const cents = judged.best.avgCents;
   const isFirst = lastAlertCents === null || lastAlertOn === null;
   const isLower = !isFirst && cents <= lastAlertCents * LOWER_AGAIN;
   const isNewOffer =

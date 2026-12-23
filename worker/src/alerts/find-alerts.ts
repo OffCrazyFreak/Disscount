@@ -1,6 +1,6 @@
 import type pg from "pg";
 
-import { chainDays } from "./chain-days.js";
+import { chainDays, type ChainDays } from "./chain-days.js";
 import { lastDays } from "./days.js";
 import { judgeOffer, USUAL_DAYS } from "./judge-offer.js";
 import { nextState, startState } from "./next-state.js";
@@ -48,26 +48,71 @@ async function lastRun(client: pg.PoolClient) {
   return rows[0];
 }
 
-/** A watch without a state starts from the prices of the last run, which were the ones shown when it was made. */
-function judgeWatch(
-  watch: IWatch,
-  prices: ReturnType<typeof chainDays>,
-  days: string[],
-  startDay: number,
-): IOutcome {
-  const chains = new Map(
+function chainsOf(watch: IWatch, prices: ChainDays): ChainDays {
+  return new Map(
     pinnedChains([...prices.keys()], watch.pinned).map((chain) => [
       chain,
       prices.get(chain)!,
     ]),
   );
-  const today = days.length - 1;
-  const previous =
-    watch.state ??
-    startState(judgeOffer(chains, watch.rules, startDay), days[startDay]!);
-  const judged = judgeOffer(chains, watch.rules, today);
+}
 
-  return { watch, judged, ...nextState(previous, judged, days[today]!) };
+async function forEachBatch(
+  client: pg.PoolClient,
+  watches: IWatch[],
+  days: string[],
+  judge: (watch: IWatch, chains: ChainDays) => IOutcome,
+  write: (outcomes: IOutcome[]) => Promise<void>,
+) {
+  const byProduct = Map.groupBy(watches, (watch) => watch.productKey);
+  const products = [...byProduct.keys()];
+
+  for (let from = 0; from < products.length; from += PRODUCTS_AT_A_TIME) {
+    const keys = products.slice(from, from + PRODUCTS_AT_A_TIME);
+    const history = await readHistory(client, keys, days[0]!, days.at(-1)!);
+
+    await write(
+      keys.flatMap((key) => {
+        const prices = chainDays(history.get(key) ?? [], days);
+
+        return byProduct
+          .get(key)!
+          .map((watch) => judge(watch, chainsOf(watch, prices)));
+      }),
+    );
+  }
+}
+
+/** Between versions: a new or changed watch starts from the prices shown now, before the next version replaces them. */
+async function startWatches(client: pg.PoolClient, days: string[]) {
+  const today = days.length - 1;
+
+  await forEachBatch(
+    client,
+    await readWatches(client, { onlyChanged: true }),
+    days,
+    (watch, chains) => {
+      const judged = judgeOffer(chains, watch.rules, today);
+
+      return {
+        watch,
+        judged,
+        state: startState(judged, days[today]!),
+        isAlert: false,
+      };
+    },
+    (outcomes) => writeStates(client, outcomes),
+  );
+}
+
+// A watch made while the version was importing has no state yet, and that version already replaced the day's prices.
+function startDay(days: string[], version: IVersion, last?: IVersion) {
+  // On the first run ever offers already running are only noted, so nobody gets a burst of old news.
+  if (!last) return days.length - 1;
+
+  const day = days.indexOf(last.date);
+
+  return Math.max(USUAL_DAYS, last.date === version.date ? day - 1 : day);
 }
 
 async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
@@ -75,36 +120,36 @@ async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
   const last = await lastRun(client);
 
   if (!version) return null;
+
+  const days = lastDays(version.date, WINDOW_DAYS);
+
   if (last?.date === version.date && last.updated === version.updated) {
+    await startWatches(client, days);
+
     return null;
   }
 
-  const days = lastDays(version.date, WINDOW_DAYS);
-  // On the first run ever this is today, so offers already running send nobody a burst of old news.
-  const startDay = Math.max(
-    USUAL_DAYS,
-    days.indexOf(last?.date ?? version.date),
-  );
-
-  const watches = await readWatches(client);
-  const byProduct = Map.groupBy(watches, (watch) => watch.productKey);
-  const products = [...byProduct.keys()];
+  const start = startDay(days, version, last);
+  const watches = await readWatches(client, { onlyChanged: false });
   let alerts = 0;
 
-  for (let from = 0; from < products.length; from += PRODUCTS_AT_A_TIME) {
-    const keys = products.slice(from, from + PRODUCTS_AT_A_TIME);
-    const history = await readHistory(client, keys, days[0]!, version.date);
-    const outcomes = keys.flatMap((key) => {
-      const prices = chainDays(history.get(key) ?? [], days);
+  await forEachBatch(
+    client,
+    watches,
+    days,
+    (watch, chains) => {
+      const previous =
+        watch.state ??
+        startState(judgeOffer(chains, watch.rules, start), days[start]!);
+      const judged = judgeOffer(chains, watch.rules, days.length - 1);
 
-      return byProduct
-        .get(key)!
-        .map((watch) => judgeWatch(watch, prices, days, startDay));
-    });
-
-    await writeStates(client, outcomes);
-    alerts += await writeAlerts(client, outcomes, version.date);
-  }
+      return { watch, judged, ...nextState(previous, judged, version.date) };
+    },
+    async (outcomes) => {
+      await writeStates(client, outcomes);
+      alerts += await writeAlerts(client, outcomes, version.date);
+    },
+  );
 
   await removeStale(client);
   await client.query(

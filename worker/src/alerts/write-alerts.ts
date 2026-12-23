@@ -35,8 +35,10 @@ const ALERTS = `
            JOIN prices.chain_product cp ON cp.product_id = m.id
            JOIN prices.chain c ON c.id = cp.chain_id AND c.code = r.chains[1]
            JOIN prices.current_price a ON a.chain_product_id = cp.id AND a.special_cents > 0
-           WHERE m.key = r.product_key OR m.key IN (
-             SELECT l.member_key FROM catalogue.current_link l WHERE l.product_key = r.product_key)),
+             AND a.available IS DISTINCT FROM false
+           WHERE m.key = ANY(ARRAY(
+             SELECT r.product_key UNION ALL
+             SELECT l.member_key FROM catalogue.current_link l WHERE l.product_key = r.product_key))),
          $2, now() AT TIME ZONE 'UTC'
   FROM jsonb_to_recordset($1::jsonb) AS r(user_id uuid, product_key text, chains text[], price_cents int,
     lowest_cents int, usual_cents int)

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { startPricesDatabase } from "../../test/postgres.js";
 
+import { isRunLockHeld, tryRunLock } from "../db/run-lock.js";
 import { findAlerts } from "./find-alerts.js";
 
 const ANA = "00000000-0000-0000-0000-000000000001";
@@ -157,19 +158,66 @@ describe("findAlerts", () => {
     expect(await alerts()).toEqual([]);
   });
 
-  it("tells a new watch about the next drop, and not about an offer it was made during", async () => {
+  it("tells a watch made after a run about a drop in the day's next version", async () => {
     await watch(IVO, MILK);
+    await findAlerts(pool);
+    await price(11, "2026-12-01", 240);
+    await version("2026-12-01", "11:00");
+    await findAlerts(pool);
+
+    expect(await alerts()).toEqual([
+      `1 ${MILK} 2026-12-01 konzum 240 300`,
+      `2 ${MILK} 2026-12-01 konzum 240 300`,
+    ]);
+  });
+
+  it("tells a watch made while that version was importing too", async () => {
+    await price(11, "2026-12-01", 240);
+    await watch(IVO, MILK);
+    await version("2026-12-01", "11:00");
+    await findAlerts(pool);
+
+    expect(await alerts()).toHaveLength(2);
+  });
+
+  it("says nothing about an offer that already ran when the watch was made", async () => {
     await price(11, "2026-12-02", 240);
     await version("2026-12-02");
     await findAlerts(pool);
-    expect(await alerts()).toHaveLength(2);
-
-    await pool.query(
-      "DELETE FROM app.watch_state; DELETE FROM app.price_alert",
-    );
+    await watch(IVO, MILK);
+    await findAlerts(pool);
     await version("2026-12-03");
     await findAlerts(pool);
-    expect(await alerts()).toEqual([]);
+
+    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-02 konzum 240 300`]);
+  });
+
+  it("keeps the last alert when another store of a pinned chain is added", async () => {
+    const pin = (name: string) =>
+      pool.query("INSERT INTO app.pinned_store VALUES ($1, $2)", [ANA, name]);
+
+    await pin("Konzum Ilica");
+    await findAlerts(pool);
+    await price(11, "2026-12-02", 240);
+    await version("2026-12-02");
+    await findAlerts(pool);
+    await pin("Konzum Vukovarska");
+    await price(11, "2026-12-03", 300);
+    await version("2026-12-03");
+    await findAlerts(pool);
+    await price(11, "2026-12-04", 240);
+    await version("2026-12-04");
+    await findAlerts(pool);
+
+    expect(await alerts()).toHaveLength(1);
+  });
+
+  it("catches up after days without a run", async () => {
+    await price(11, "2026-12-03", 240);
+    await version("2026-12-06");
+    await findAlerts(pool);
+
+    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-06 konzum 240 300`]);
   });
 
   it("watches an old and a new barcode as one product, with the rules of both", async () => {
@@ -212,5 +260,36 @@ describe("findAlerts", () => {
     expect((await pool.query("SELECT 1 FROM app.watch_state")).rowCount).toBe(
       0,
     );
+  });
+
+  it("forgets an alert after 90 days while its watch goes on", async () => {
+    await price(11, "2026-12-02", 240);
+    await version("2026-12-02");
+    await findAlerts(pool);
+    const age = (days: number) =>
+      pool.query(
+        "UPDATE app.price_alert SET created_at = now() - make_interval(days => $1)",
+        [days],
+      );
+
+    await age(89);
+    await version("2026-12-03");
+    await findAlerts(pool);
+    expect(await alerts()).toHaveLength(1);
+
+    await age(91);
+    await version("2026-12-04");
+    await findAlerts(pool);
+    expect(await alerts()).toEqual([]);
+  });
+});
+
+describe("isRunLockHeld", () => {
+  it("sees an import's lock without taking it", async () => {
+    const lock = await tryRunLock(pool);
+
+    expect(await isRunLockHeld(pool)).toBe(true);
+    await lock!.release();
+    expect(await isRunLockHeld(pool)).toBe(false);
   });
 });

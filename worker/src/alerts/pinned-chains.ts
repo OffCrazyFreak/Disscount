@@ -19,10 +19,7 @@ function matches(chain: string, pinned: string): boolean {
   return chain.includes(pinned) || pinned.includes(chain);
 }
 
-/**
- * The chains a person's pinned stores stand for, or every chain when nothing is pinned, matched as the app does
- * (frontend/src/utils/geo/pinned-stores.ts); contracts/pinned-chain-cases.json tests both.
- */
+/** Must match the app's own choice (frontend/src/utils/geo/pinned-stores.ts); nothing pinned means every chain. */
 export function pinnedChains(chains: string[], storeNames: string[]): string[] {
   const pinned = storeNames
     .map((name) => fold(name.trim().split(/\s+/)[0] ?? ""))

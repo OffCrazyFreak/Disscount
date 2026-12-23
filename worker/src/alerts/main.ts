@@ -1,19 +1,10 @@
 import { createPool } from "../db/pool.js";
-import { tryAlertLock, tryRunLock } from "../db/run-lock.js";
+import { isRunLockHeld, tryAlertLock } from "../db/run-lock.js";
 import { pingHealthcheck } from "../healthcheck.js";
 import { log } from "../log.js";
 import { findAlerts } from "./find-alerts.js";
 
 const CHECK = "pingai-price-alerts";
-
-// An import commits its prices before it joins changed barcodes, so a version is ready only once no writer runs.
-async function isImportRunning(pool: ReturnType<typeof createPool>) {
-  const lock = await tryRunLock(pool);
-
-  await lock?.release();
-
-  return lock === null;
-}
 
 async function run() {
   const pool = createPool("5min");
@@ -24,7 +15,8 @@ async function run() {
     if (!lock) return;
 
     try {
-      if (await isImportRunning(pool)) return;
+      // An import commits its prices before it joins changed barcodes, so a version is ready only once it is done.
+      if (await isRunLockHeld(pool)) return;
 
       const found = await findAlerts(pool);
 

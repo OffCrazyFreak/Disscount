@@ -56,10 +56,7 @@ function isRuleTrue(rule: IRule, usualCents: number, priceCents: number) {
   return saved >= rule.threshold - ROUNDING;
 }
 
-/**
- * Whether a product is cheaper than usual on a day, at the chains given. `day` indexes the chains' prices, and the
- * usual price is the middle of the best prices of the 30 days before it, so one odd day changes nothing.
- */
+/** The usual price is the middle of the best prices of the 30 days before, so one odd day changes nothing. */
 export function judgeOffer(
   chains: ChainDays,
   rules: IRule[],

@@ -88,6 +88,17 @@ export function tryHoursLock(pool: pg.Pool) {
   );
 }
 
+/** Only looks, since taking the lock for a moment could turn away an import that starts in the same second. */
+export async function isRunLockHeld(pool: pg.Pool): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND classid = 0 AND objid = $1 AND objsubid = 1 AND granted
+       AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+    [PRICES_WRITE_LOCK],
+  );
+
+  return rowCount !== 0;
+}
+
 // Null while another run still finds alerts.
 export function tryAlertLock(pool: pg.Pool) {
   return acquire(
