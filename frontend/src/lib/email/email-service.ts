@@ -27,6 +27,8 @@ interface IActionEmailArgs {
   locale: AppLocale;
   url: string;
   newEmail?: string;
+  // The same mail confirms a new sign-up and the new address of an existing account.
+  isEmailChange?: boolean;
 }
 
 interface ITokenEmailArgs extends IActionEmailArgs {
@@ -38,7 +40,7 @@ interface ICodeEmailArgs {
   to: string;
   locale: AppLocale;
   code: string;
-  // The stored code's row id, so a retried send cannot mail the same code twice.
+  // One id per code, so a retried send cannot mail the same code twice.
   codeId: string;
 }
 
@@ -121,10 +123,11 @@ export class EmailService {
   private async sendAction(
     kind: EmailKind,
     idempotencyKey: string,
-    { to, locale, url, newEmail }: IActionEmailArgs,
+    { to, locale, url, newEmail, isEmailChange }: IActionEmailArgs,
   ) {
     const { subject, props } = await buildActionEmail(locale, kind, url, {
       newEmail,
+      isEmailChange,
     });
 
     return this.send(
