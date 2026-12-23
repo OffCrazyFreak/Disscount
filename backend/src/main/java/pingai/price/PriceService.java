@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,7 +21,9 @@ import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.PriceProductDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.shared.CanonicalBarcode;
+import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
@@ -75,6 +78,7 @@ public class PriceService {
                                      and st.lon between h.lon - h.dlon and h.lon + h.dlon
                                      and d.km <= h.radius_km))
             order by m.key, c.code, st.code, cp.id
+            limit ?
             """;
 
     // One entry per chain product with prices, from the worker's newest history row as in SearchHits; the chain's
@@ -118,8 +122,21 @@ public class PriceService {
 
     private final JdbcTemplate jdbc;
 
-    PriceService(JdbcTemplate jdbc) {
+    // Reads rows in batches, because the driver otherwise holds the whole raw answer next to the objects made from it.
+    private final JdbcTemplate batched;
+
+    private final int maxOffers;
+
+    private final int maxNearbyOffers;
+
+    // An answer sits whole in memory here and in the web server; docs/INFRASTRUCTURE.md has the measured sizes.
+    PriceService(JdbcTemplate jdbc, @Value("${prices.max-offers:300000}") int maxOffers,
+                 @Value("${prices.max-nearby-offers:160000}") int maxNearbyOffers) {
         this.jdbc = jdbc;
+        this.batched = new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource()));
+        this.batched.setFetchSize(5_000);
+        this.maxOffers = maxOffers;
+        this.maxNearbyOffers = maxNearbyOffers;
     }
 
     /** A position and radius that limit offers to stores near it; the position is never logged or stored. */
@@ -154,8 +171,12 @@ public class PriceService {
         Double lat = near == null ? null : near.lat();
         Double lon = near == null ? null : near.lon();
         Double radius = near == null ? null : near.radiusKm();
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), lat, lon, radius, pairs.asked(),
-                pairs.members(), chainCodes, chainCodes, city, city);
+        int limit = near == null ? maxOffers : maxNearbyOffers;
+        Map<OfferStoreDto, OfferStoreDto> stores = new HashMap<>();
+        List<OfferDto> items = batched.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, pairs.asked(),
+                pairs.members(), chainCodes, chainCodes, city, city, limit + 1);
+
+        if (items.size() > limit) throw new BadRequestException("error.price.tooManyOffers");
 
         return new OffersDto(items, meta);
     }
@@ -229,13 +250,16 @@ public class PriceService {
         return codes.toArray(String[]::new);
     }
 
-    private static OfferDto offer(ResultSet rs, Map<String, ProductLinks.Linked> linked) throws SQLException {
+    // A store repeats for every product it sells, so equal stores share one object.
+    private static OfferDto offer(ResultSet rs, Map<String, ProductLinks.Linked> linked,
+                                  Map<OfferStoreDto, OfferStoreDto> stores) throws SQLException {
         long special = rs.getLong("special_cents");
         MoneyDto specialPrice = rs.wasNull() ? null : MoneyDto.euro(special);
-        OfferStoreDto store = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
+        OfferStoreDto read = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
                 rs.getString("city"), rs.getString("zipcode"), rs.getObject("lat", Double.class),
                 rs.getObject("lon", Double.class), rs.getObject("distance_km", Double.class));
 
+        OfferStoreDto store = stores.computeIfAbsent(read, same -> same);
         String key = rs.getString("key");
 
         return new OfferDto(key, linked.get(key).canonicalKey(), rs.getString("chain"), store, rs.getObject("price_date", LocalDate.class),
