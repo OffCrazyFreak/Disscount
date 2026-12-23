@@ -20,6 +20,7 @@ import { computeChainPrices } from "./chain-prices.js";
 import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
 import { ensureStateMatches } from "./rebuild-state.js";
 import { holdRenumberedStores } from "./store-codes.js";
+import { hasStrippedCodes } from "./stripped-codes.js";
 import { openState } from "./state.js";
 import { rememberPeerMedians } from "./peer-medians.js";
 import { markSuspectPrices } from "./suspect.js";
@@ -45,6 +46,18 @@ async function loadChains(
 
   for (const { chain } of input.entry.chains) {
     if (!existsSync(join(input.csvDir, chain, "prices.csv"))) {
+      continue;
+    }
+
+    if (
+      await hasStrippedCodes(
+        client,
+        duck,
+        input.csvDir,
+        chain,
+        input.entry.date,
+      )
+    ) {
       continue;
     }
 

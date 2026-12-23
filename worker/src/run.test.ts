@@ -622,6 +622,67 @@ describe("runOnce", { timeout: 30_000 }, () => {
     );
   });
 
+  it("hides a store price 10 times the chain's own median, unless the others are clearing the product out", async () => {
+    const store = createMemoryStore();
+    const hidden = async (files: typeof store) =>
+      (await rejects(files)).filter((row) => row.includes("chain_ratio"));
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,4.49,,,,,1,,",
+        "S2,P1,4.49,,,,,1,,",
+        "S9,P1,89.75,,,,,1,,",
+        "S1,P2,0.50,,,,0.50,1,,",
+        "S2,P2,0.50,,,,0.50,1,,",
+        "S9,P2,9.99,,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(await hidden(store)).toEqual(["alpha S9 P1 chain_ratio 8975 449"]);
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P2 999 t 12-01",
+    ]);
+  });
+
+  it("shows a regular price that returns after a sale in a file too small for its own medians", async () => {
+    const stores = ["S1", "S2", "S9"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        ...stores.map((code) => `${code},P1,10.00,,,,0.50,1,,`),
+        ...stores.map((code) => `${code},P2,0.99,,,,,1,,`),
+      ]),
+    );
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(stores.map((code) => `${code},P1,10.00,,,,,1,,`)),
+    );
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+      "S9 P1 1000 t 12-02",
+    ]);
+  });
+
+  it("judges no price by a chain median that is a placeholder", async () => {
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,0.01,,,,,1,,",
+        "S2,P1,0.01,,,,,1,,",
+        "S9,P1,2.59,,,,,1,,",
+      ]),
+    );
+
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P1 259 t 12-01",
+    ]);
+  });
+
   it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {
     const at = (price: string) => [
       `S1,P1,${price},,,,,1,,`,
