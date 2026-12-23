@@ -4,7 +4,7 @@ import pingai.digitalcard.photo.DigitalCardPhoto;
 import pingai.digitalcard.photo.DigitalCardPhotoRepository;
 import pingai.digitalcard.photo.PhotoCleanupService;
 import pingai.digitalcard.photo.PhotoKeys;
-import pingai.shared.AfterCommit;
+import pingai.shared.BackgroundWork;
 import pingai.shared.errors.NotFoundException;
 import pingai.shared.photo.PhotoStore;
 import pingai.shared.photo.PhotoStoreConfig;
@@ -43,6 +43,7 @@ public class DigitalCardService {
     private final DigitalCardPhotoRepository photoRepository;
     private final CardUserLock userLock;
     private final StoreNameService storeNameService;
+    private final BackgroundWork background;
     private final PhotoCleanupService cleanup;
     @Qualifier(PhotoStoreConfig.CARD_PHOTOS)
     private final PhotoStore photoStore;
@@ -100,7 +101,7 @@ public class DigitalCardService {
                 && (created || previousChain != null || !sameStore(previousStore, card.getStoreName()))) {
             String storeName = card.getStoreName();
             // A suggestion is a nicety; it must never fail the card save.
-            AfterCommit.run(() -> storeNameService.record(userId, storeName));
+            background.afterCommit(() -> storeNameService.record(userId, storeName));
         }
 
         return toDto(card);

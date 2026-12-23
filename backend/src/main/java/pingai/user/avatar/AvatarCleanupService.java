@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-import pingai.shared.AfterCommit;
+import pingai.shared.BackgroundWork;
 import pingai.shared.photo.PhotoStore;
 import pingai.shared.photo.PhotoStoreConfig;
 import pingai.user.UserRepository;
@@ -27,6 +27,7 @@ class AvatarCleanupService {
     private final UserRepository users;
     @Qualifier(PhotoStoreConfig.AVATARS)
     private final PhotoStore store;
+    private final BackgroundWork background;
 
     /** Joins the caller's transaction, so the queue row commits or rolls back with the profile change. */
     void enqueueKey(String key) {
@@ -53,7 +54,7 @@ class AvatarCleanupService {
 
     private void enqueue(String keyOrPrefix, boolean prefix) {
         AvatarCleanup row = repository.save(AvatarCleanup.builder().keyOrPrefix(keyOrPrefix).prefix(prefix).build());
-        AfterCommit.run(() -> attempt(row));
+        background.afterCommit(() -> attempt(row));
     }
 
     private void attempt(AvatarCleanup row) {

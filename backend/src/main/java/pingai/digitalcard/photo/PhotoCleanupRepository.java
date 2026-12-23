@@ -31,7 +31,7 @@ public interface PhotoCleanupRepository extends JpaRepository<PhotoCleanup, UUID
     @Query("DELETE FROM PhotoCleanup p WHERE p.prefix = false AND p.keyOrPrefix IN :keys")
     void removePendingKeys(Collection<String> keys);
 
-    // REQUIRES_NEW because an afterCommit callback joining the finished transaction would never commit.
+    // REQUIRES_NEW because with no background threads it runs in an afterCommit callback, whose own transaction is over.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Modifying
     @Query("DELETE FROM PhotoCleanup p WHERE p.id = :id")

@@ -3,13 +3,11 @@ package pingai.user;
 import java.util.Optional;
 import java.util.UUID;
 
-import pingai.user.avatar.AvatarService;
 import pingai.user.erasure.ErasureLedgerRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -19,14 +17,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** The token's name and image claims come from the user's own better-auth profile, so first login checks both. */
-class UserServiceSignInClaimsTest {
+class UserProvisioningClaimsTest {
 
     private final UserRepository userRepository = mock(UserRepository.class);
     private final UserProfileCreator profileCreator = mock(UserProfileCreator.class);
-    private final UserService userService = new UserService(userRepository, mock(AuthIdentityDao.class),
-            profileCreator, mock(ApplicationEventPublisher.class),
-            mock(ErasureLedgerRepository.class), mock(AvatarService.class),
-            mock(AdminAuditLog.class));
+    private final UserProvisioning provisioning = new UserProvisioning(userRepository, profileCreator,
+            mock(ErasureLedgerRepository.class));
 
     @Test
     void aValidNameIsSeededTrimmed() {
@@ -78,8 +74,8 @@ class UserServiceSignInClaimsTest {
 
     @Test
     void aPictureUrlPastTheCapIsDropped() {
-        String atCap = "https://example.com/" + "a".repeat(UserService.MAX_SIGN_IN_IMAGE_LENGTH - 20);
-        assertThat(atCap).hasSize(UserService.MAX_SIGN_IN_IMAGE_LENGTH);
+        String atCap = "https://example.com/" + "a".repeat(UserProvisioning.MAX_SIGN_IN_IMAGE_LENGTH - 20);
+        assertThat(atCap).hasSize(UserProvisioning.MAX_SIGN_IN_IMAGE_LENGTH);
 
         assertThat(firstLogin("ana@example.com", "Ana", atCap).getImage()).isEqualTo(atCap);
         assertThat(firstLogin("ana@example.com", "Ana", atCap + "a").getImage()).isNull();
@@ -90,7 +86,7 @@ class UserServiceSignInClaimsTest {
         UUID id = UUID.randomUUID();
         when(userRepository.findById(id)).thenReturn(Optional.empty());
 
-        userService.ensureActiveProfile(id, email, name, image);
+        provisioning.ensureActiveProfile(id, email, name, image);
 
         ArgumentCaptor<User> created = ArgumentCaptor.forClass(User.class);
         verify(profileCreator).create(created.capture());

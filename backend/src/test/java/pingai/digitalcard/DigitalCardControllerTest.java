@@ -9,7 +9,7 @@ import pingai.shared.errors.ServiceUnavailableException;
 import pingai.shared.photo.StoredPhoto;
 import pingai.shared.errors.TooManyRequestsException;
 import pingai.user.ActiveUsers;
-import pingai.user.UserService;
+import pingai.user.UserProvisioning;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -43,7 +43,7 @@ class DigitalCardControllerTest {
     @Autowired ObjectMapper json;
     @MockitoBean DigitalCardService cardService;
     @MockitoBean DigitalCardPhotoService photoService;
-    @MockitoBean UserService userService;
+    @MockitoBean UserProvisioning provisioning;
     @MockitoBean ActiveUsers activeUsers;
 
     private final UUID userId = UUID.randomUUID();
