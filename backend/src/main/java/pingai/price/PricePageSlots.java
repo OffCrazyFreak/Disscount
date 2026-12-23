@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /** How many price page calls of each kind run at once, shared by the controllers that answer them. */
 @Component
-class PricePageSlots {
+public class PricePageSlots {
 
     // Long enough to ride out a short burst, short of the frontend's 2.5 s budget for optional lookups.
     static final Duration WAIT = Duration.ofSeconds(2);
@@ -20,14 +20,14 @@ class PricePageSlots {
     // At most 8 of the pool's 10 connections go to these calls; the other public reads are not capped.
     final CallSlots firstPages = new CallSlots(3, WAIT);
     final CallSlots deepPages = new CallSlots(1, WAIT);
-    final CallSlots searches = new CallSlots(2, WAIT);
+    public final CallSlots searches = new CallSlots(2, WAIT);
 
     // Taken before a search slot, so counting the filters never fills both.
-    final CallSlots searchFacets = new CallSlots(1, WAIT);
+    public final CallSlots searchFacets = new CallSlots(1, WAIT);
 
     final CallSlots products = new CallSlots(2, PRODUCT_WAIT);
 
-    CallSlots categoryPage(int page) {
+    public CallSlots categoryPage(int page) {
         return page >= FIRST_DEEP_PAGE ? deepPages : firstPages;
     }
 }
