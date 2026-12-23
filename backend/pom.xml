@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.2.0</version>
+		<version>4.2.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>pingai</groupId>
@@ -25,10 +25,6 @@
 		<lombok.version>1.18.48</lombok.version>
 		<!-- The logback appender must match the starter's SDK version. -->
 		<sentry.version>8.67.0</sentry.version>
-		<!-- Boot 4.2.0 still manages Tomcat 11.0.27, which the Tomcat security page lists as affected by fixed CVEs. Drop when the BOM moves past it. -->
-		<tomcat.version>11.0.29</tomcat.version>
-		<!-- Boot 4.2.0 manages pgjdbc 42.7.14; 42.7.15 fixes CVE-2026-134841 and CVE-2026-134842. Keep in step with flyway/pom.xml. -->
-		<postgresql.version>42.7.15</postgresql.version>
 	</properties>
 	<dependencies>
 		<dependency>
