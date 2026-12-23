@@ -1,6 +1,7 @@
 package pingai.price;
 
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -25,6 +26,7 @@ import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -138,7 +140,7 @@ class PriceApiTest extends FullStackTest {
 
             Future<Integer> fourth = callers.submit(() -> mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON)
                     .content(request)).andReturn().getResponse().getStatus());
-            Thread.sleep(300);
+            await().atMost(Duration.ofSeconds(5)).until(() -> slots.nearby.waiting() == 1);
             assertThat(fourth.isDone()).isFalse();
 
             finish.countDown();

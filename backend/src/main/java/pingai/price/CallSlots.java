@@ -33,6 +33,10 @@ public final class CallSlots {
         }
     }
 
+    int waiting() {
+        return slots.getQueueLength();
+    }
+
     private boolean acquire() {
         try {
             return slots.tryAcquire(waitMillis, TimeUnit.MILLISECONDS);
