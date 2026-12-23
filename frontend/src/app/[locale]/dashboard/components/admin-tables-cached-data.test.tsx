@@ -17,6 +17,9 @@ import { storedUser } from "@/test/fixtures/stored-user";
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({ user: { id: "admin-1" } }),
 }));
+vi.mock("@/components/custom/settings/security/list-linked-accounts", () => ({
+  listLinkedAccounts: async () => [],
+}));
 
 const ANA = { ...storedUser, id: "ana", username: "ana" } satisfies UserDto;
 

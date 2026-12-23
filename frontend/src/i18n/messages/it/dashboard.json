@@ -41,7 +41,11 @@
     "photoCount": "{uploaded} · {deleted, plural, one {# eliminata} other {# eliminate}}",
     "deleteTitle": "Elimina account",
     "deleteDescription": "Vuoi davvero eliminare l'account {name}? L'azione non si può annullare.",
-    "deleteConfirm": "Elimina account"
+    "deleteConfirm": "Elimina account",
+    "deleteReauth": "Conferma che sei tu ed eliminiamo l'account {name}. L'azione non si può annullare.",
+    "typeReauthTitle": "Cambia tipo di account",
+    "typeReauth": "Conferma che sei tu e cambiamo il tipo dell'account {name}.",
+    "typeReauthConfirm": "Cambia tipo"
   },
   "userRow": {
     "you": "Tu",

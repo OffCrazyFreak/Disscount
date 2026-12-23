@@ -6,8 +6,12 @@ const mocks = vi.hoisted(() => ({
   proxyToBackend: vi.fn(),
   deleteErasedIdentity: vi.fn(),
   captureException: vi.fn(),
+  getSession: vi.fn(),
 }));
 
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { getSession: mocks.getSession } },
+}));
 vi.mock("@/lib/backend-proxy/proxy-to-backend", () => ({
   proxyToBackend: mocks.proxyToBackend,
 }));
@@ -25,6 +29,12 @@ function context(userId = TARGET_ID) {
   return { params: Promise.resolve({ userId }) };
 }
 
+function signedInMinutesAgo(minutes: number) {
+  mocks.getSession.mockResolvedValue({
+    session: { createdAt: new Date(Date.now() - minutes * 60_000) },
+  });
+}
+
 function springAnswers(status: number, body: unknown) {
   mocks.proxyToBackend.mockResolvedValue(Response.json(body, { status }));
 }
@@ -33,6 +43,7 @@ describe("DELETE /api/admin/users/[userId]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.deleteErasedIdentity.mockResolvedValue(undefined);
+    signedInMinutesAgo(1);
   });
 
   it("deletes the login after Spring erased the app data", async () => {
@@ -102,6 +113,11 @@ describe("DELETE /api/admin/users/[userId]", () => {
 });
 
 describe("PATCH /api/admin/users/[userId]", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    signedInMinutesAgo(1);
+  });
+
   it("still reaches Spring, as this file shadows the catch-all for the whole path", async () => {
     springAnswers(200, { id: TARGET_ID });
 
@@ -116,6 +132,23 @@ describe("PATCH /api/admin/users/[userId]", () => {
       "users",
       TARGET_ID,
     ]);
+    expect(mocks.deleteErasedIdentity).not.toHaveBeenCalled();
+  });
+});
+
+describe("a session proven more than 15 minutes ago", () => {
+  it.each([
+    ["DELETE", DELETE],
+    ["PATCH", PATCH],
+  ])("is asked for a new proof before %s runs", async (method, handler) => {
+    vi.clearAllMocks();
+    signedInMinutesAgo(16);
+
+    const response = await handler(new Request(URL, { method }), context());
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "reauth_required" });
+    expect(mocks.proxyToBackend).not.toHaveBeenCalled();
     expect(mocks.deleteErasedIdentity).not.toHaveBeenCalled();
   });
 });

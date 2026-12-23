@@ -10,6 +10,7 @@
     "badRequest": "Bad request",
     "tooManyRequests": "Too many tries, wait a moment",
     "tooLarge": "The request is too large",
-    "signInRequired": "Sign in and try again"
+    "signInRequired": "Sign in and try again",
+    "reauthRequired": "Confirm it's you, then try again"
   }
 }

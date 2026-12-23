@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
 import { deleteErasedIdentity } from "@/lib/auth/erasure/delete-erased-identity";
+import { refuseStaleSession } from "@/lib/auth/reauth/refuse-stale-session";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import { proxyToBackend } from "@/lib/backend-proxy/proxy-to-backend";
 
@@ -13,6 +14,10 @@ async function forwardToBackend(
   request: Request,
   { params }: IAdminUserRouteContext,
 ): Promise<Response> {
+  // Both actions cannot be undone by the person they hit, so a stolen admin session alone must not run them.
+  const refusal = await refuseStaleSession(request);
+  if (refusal) return refusal;
+
   const { userId } = await params;
 
   return proxyToBackend(request, ["admin", "users", userId]);

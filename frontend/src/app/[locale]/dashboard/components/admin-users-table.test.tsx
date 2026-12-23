@@ -14,6 +14,20 @@ import { storedUser } from "@/test/fixtures/stored-user";
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({ user: { id: "admin-1" } }),
 }));
+const auth = vi.hoisted(() => ({
+  verifyPassword: vi.fn(async () => ({ error: null })),
+}));
+
+vi.mock("@/lib/auth/client", () => ({
+  authClient: {
+    $store: { notify: () => {} },
+    listAccounts: async () => ({
+      data: [{ id: "1", providerId: "credential" }],
+      error: null,
+    }),
+    reauth: { verifyPassword: auth.verifyPassword },
+  },
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const ANA = { ...storedUser, id: "ana", username: "ana" } satisfies UserDto;
@@ -198,5 +212,59 @@ describe("AdminUsersTable reveal", () => {
     fireEvent.scroll(window);
 
     expect(await screen.findByText("korisnik60")).toBeInTheDocument();
+  });
+});
+
+describe("AdminUsersTable with an old proof", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    server.use(servePhotoCounts());
+  });
+
+  it("asks for the password, then deletes the account by itself", async () => {
+    const user = userEvent.setup();
+    let isProven = false;
+    let users = [ANA];
+    auth.verifyPassword.mockImplementation(async () => {
+      isProven = true;
+      return { error: null };
+    });
+    server.use(
+      serveUsers(() => users),
+      http.delete("*/api/admin/users/:id", () => {
+        if (!isProven)
+          return HttpResponse.json(
+            { status: 403, title: "t", code: "reauth_required" },
+            { status: 403 },
+          );
+
+        users = [];
+        return new HttpResponse(null, { status: 200 });
+      }),
+    );
+
+    renderWithProviders(<AdminUsersTable />);
+    await user.click(
+      await screen.findByRole("button", { name: "Obriši račun" }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Obriši račun",
+      }),
+    );
+
+    await user.type(await screen.findByLabelText(/lozinka/i), "my password");
+    expect(toast.success).not.toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Obriši račun",
+      }),
+    );
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
+    expect(auth.verifyPassword).toHaveBeenCalledWith({
+      password: "my password",
+    });
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

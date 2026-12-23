@@ -10,6 +10,9 @@ export const USER_HEADER = "X-Pingai-User";
 /** The proxy's answer when the session cookie names a different account than the tab. */
 export const SESSION_CHANGED = "session_changed";
 
+/** An admin action needs a password or emailed code from the last 15 minutes. */
+export const REAUTH_REQUIRED_PROBLEM = "reauth_required";
+
 /** The proxy's failures it reports to Sentry itself, so the browser does not report them again. */
 export const SERVER_REPORTED_PROBLEMS = [
   "auth_unavailable",

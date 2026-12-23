@@ -3,6 +3,7 @@ import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
 import {
+  REAUTH_REQUIRED_PROBLEM,
   SERVER_REPORTED_PROBLEMS,
   SESSION_CHANGED,
 } from "@/lib/backend-proxy/contract/proxy-contract";
@@ -33,6 +34,11 @@ export function isSessionChanged(error: unknown): boolean {
     error.response?.status === 401 &&
     parseProblem(error)?.code === SESSION_CHANGED
   );
+}
+
+/** The action needs a fresh proof that it is really this person. */
+export function isReauthRequired(error: unknown): boolean {
+  return parseProblem(error)?.code === REAUTH_REQUIRED_PROBLEM;
 }
 
 /** The proxy answered with a failure it already reported to Sentry, with better tags than the browser has. */

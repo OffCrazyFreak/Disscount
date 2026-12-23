@@ -10,6 +10,7 @@
     "badRequest": "Neispravan zahtjev",
     "tooManyRequests": "Previše pokušaja, pričekaj malo",
     "tooLarge": "Zahtjev je prevelik",
-    "signInRequired": "Prijavi se pa pokušaj ponovno"
+    "signInRequired": "Prijavi se pa pokušaj ponovno",
+    "reauthRequired": "Potvrdi da si to ti pa pokušaj ponovno"
   }
 }

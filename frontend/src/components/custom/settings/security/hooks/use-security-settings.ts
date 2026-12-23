@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
 
 import { useUser } from "@/context/user-context";
 import {
@@ -11,22 +10,16 @@ import {
   CredentialsFormValues,
 } from "@/components/custom/settings/security/credentials-schema";
 import { useCredentialsSubmit } from "@/components/custom/settings/security/hooks/use-credentials-submit";
+import { useLinkedAccounts } from "@/components/custom/settings/security/hooks/use-linked-accounts";
 import { usePasswordRecovery } from "@/components/custom/settings/security/hooks/use-password-recovery";
 import { useReauth } from "@/components/custom/settings/security/hooks/use-reauth";
-import { listLinkedAccounts } from "@/components/custom/settings/security/list-linked-accounts";
 
 export function useSecuritySettings(active: boolean) {
   const { user } = useUser();
   const currentEmail = user?.email ?? "";
 
-  const query = useQuery({
-    queryKey: ["linked-accounts"],
-    enabled: active,
-    queryFn: listLinkedAccounts,
-  });
-
-  const accounts = query.data ?? [];
-  const hasPassword = accounts.some((a) => a.providerId === "credential");
+  const { query, accounts, hasPassword, reauthMethod } =
+    useLinkedAccounts(active);
   const hasLinkedSocial = accounts.some((a) => a.providerId !== "credential");
 
   const schema = useMemo(
@@ -52,8 +45,7 @@ export function useSecuritySettings(active: boolean) {
     );
   }, [currentEmail, form]);
 
-  // A password is the proof when the account has one; otherwise a code mailed to it.
-  const reauth = useReauth(hasPassword ? "password" : "code");
+  const reauth = useReauth(reauthMethod);
 
   const { submit } = useCredentialsSubmit({
     hasPassword,

@@ -41,7 +41,11 @@
     "photoCount": "{uploaded} · {deleted} deleted",
     "deleteTitle": "Delete account",
     "deleteDescription": "Delete the account {name}? This can't be undone.",
-    "deleteConfirm": "Delete account"
+    "deleteConfirm": "Delete account",
+    "deleteReauth": "Confirm it's you, then we'll delete the account {name}. This can't be undone.",
+    "typeReauthTitle": "Change account type",
+    "typeReauth": "Confirm it's you, then we'll change the type of the account {name}.",
+    "typeReauthConfirm": "Change type"
   },
   "userRow": {
     "you": "You",

@@ -8,6 +8,7 @@ import hrErrors from "@/i18n/messages/hr/errors.json";
 import itErrors from "@/i18n/messages/it/errors.json";
 import slErrors from "@/i18n/messages/sl/errors.json";
 import {
+  REAUTH_REQUIRED_PROBLEM,
   SESSION_CHANGED,
   type SERVER_REPORTED_PROBLEMS,
 } from "@/lib/backend-proxy/contract/proxy-contract";
@@ -16,6 +17,7 @@ export type ProxyProblemCode =
   | "not_found"
   | "csrf_rejected"
   | typeof SESSION_CHANGED
+  | typeof REAUTH_REQUIRED_PROBLEM
   | (typeof SERVER_REPORTED_PROBLEMS)[number]
   | "upstream_unavailable"
   | "bad_request"
@@ -42,6 +44,7 @@ const PROBLEMS: Record<
   not_found: { status: 404, titleKey: "notFound" },
   csrf_rejected: { status: 403, titleKey: "refreshPage" },
   [SESSION_CHANGED]: { status: 401, titleKey: "sessionChanged" },
+  [REAUTH_REQUIRED_PROBLEM]: { status: 403, titleKey: "reauthRequired" },
   auth_unavailable: { status: 503, titleKey: "unavailable" },
   backend_unavailable: { status: 502, titleKey: "unavailable" },
   backend_timeout: { status: 504, titleKey: "unavailable" },
