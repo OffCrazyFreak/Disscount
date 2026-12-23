@@ -48,6 +48,9 @@ describe("describeOneProduct", () => {
     ["PELENE GAĆICE 14 M", "PELENE GAĆICE 14 L"],
     ["PELENE MINI", "PELENE MAXI"],
     ["MAJICA S", "MAJICA XXL"],
+    ["MAJICA XL", "MAJICA 2XL"],
+    ["MAJICA VEL.S", "MAJICA VEL.L"],
+    ["PELENE GAĆICE 14 S", "PELENE GAĆICE 14 L"],
   ])("tells %s from %s", (a, b) => {
     expect(describeOneProduct(listings(a, a), elsewhere(b, b))).toBe(false);
   });

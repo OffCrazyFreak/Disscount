@@ -44,8 +44,9 @@ const IN_BASE: Record<string, number> = {
   ml: 0.001,
 };
 
-// Clothing and nappy sizes, except "s", the Croatian word for "with", and an "l" after a number, which is litres.
-const LETTER_SIZE = /(?<!\p{L})(?:xs|m|xl|(?<![\d.,]\s*)l)(?!\p{L})/giu;
+// Clothing and nappy sizes: "s" only at the end, as it is Croatian for "with", and "l" after a number is litres.
+const LETTER_SIZE =
+  /(?<!\p{L})(?:(?:(?<!\d)\d)?x+[sl]|m|s(?=\s*$)|(?<!\d[.,]?\s*)l)(?!\p{L})/giu;
 
 function letterSizes(name: string): string[] {
   return [...name.matchAll(LETTER_SIZE)].map(([size]) => size.toLowerCase());
