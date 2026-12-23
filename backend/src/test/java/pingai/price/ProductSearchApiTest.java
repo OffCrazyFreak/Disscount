@@ -105,8 +105,6 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(result.path("items").get(3).path("typeId").isNull()).isTrue();
         assertThat(result.path("items").get(3).path("aisleId").isNull()).isTrue();
         assertThat(result.path("items").get(0).path("chains")).hasSize(2);
-        assertThat(result.path("aisles").get(0).path("id").asString()).isEqualTo("dairy");
-        assertThat(result.path("aisles").get(0).path("count").asLong()).isEqualTo(3);
     }
 
     @Test
@@ -215,6 +213,73 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode none = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("chains", "nobody"))
                 .andExpect(status().isOk()));
         assertThat(keys(none)).isEmpty();
+    }
+
+    private JsonNode facets(String... parameters) throws Exception {
+        var request = get("/v1/search/facets").param("q", "mlijeko");
+
+        for (int i = 0; i < parameters.length; i += 2) request.param(parameters[i], parameters[i + 1]);
+
+        return body(mvc.perform(request).andExpect(status().isOk()));
+    }
+
+    private void nameTheBrands() throws SQLException {
+        runAsWorker("""
+                update prices.search_product set brand = 'Dukat, d.d.' where key in ('3850000000001', '3850000000003');
+                update prices.search_product set brand = 'DUKAT, D.D.' where key = '3850000000004';
+                update prices.search_product set brand = 'Luminarc' where key = '3850000000002';
+                """);
+    }
+
+    @Test
+    void countsEveryMatchByAisleTypeAndBrand() throws Exception {
+        nameTheBrands();
+
+        JsonNode all = facets();
+        ApiContract.assertMatches("SearchFacetsDto", all);
+        assertThat(all.at("/aisles/0/id").asString()).isEqualTo("dairy");
+        assertThat(all.at("/aisles/0/count").asLong()).isEqualTo(3);
+        assertThat(all.at("/aisles/0/types/0/id").asString()).isEqualTo("milk");
+        assertThat(all.at("/aisles/0/types/0/count").asLong()).isEqualTo(2);
+        assertThat(all.at("/aisles/1/types/0/id").asString()).isEqualTo("jugs");
+        // Two spellings are one brand, shown as most products write it.
+        assertThat(all.path("brands")).hasSize(2);
+        assertThat(all.at("/brands/0/name").asString()).isEqualTo("Dukat, d.d.");
+        assertThat(all.at("/brands/0/count").asLong()).isEqualTo(3);
+    }
+
+    @Test
+    void countsEachFilterUnderTheOtherAndKeepsWhatItRulesOutAtZero() throws Exception {
+        nameTheBrands();
+
+        JsonNode dairy = facets("aisles", "dairy");
+        assertThat(dairy.at("/aisles/1/count").asLong()).isEqualTo(1);
+        assertThat(dairy.at("/brands/1/name").asString()).isEqualTo("Luminarc");
+        assertThat(dairy.at("/brands/1/count").asLong()).isZero();
+
+        JsonNode luminarc = facets("brand", "LUMINARC");
+        assertThat(luminarc.at("/aisles/0/id").asString()).isEqualTo("kitchen");
+        assertThat(luminarc.at("/aisles/1/count").asLong()).isZero();
+        assertThat(luminarc.at("/brands/0/count").asLong()).isEqualTo(3);
+
+        JsonNode spar = facets("chains", "spar");
+        assertThat(spar.path("aisles")).hasSize(1);
+        assertThat(facets("chains", "nobody").path("aisles")).isEmpty();
+    }
+
+    @Test
+    void narrowsTheMatchesToAnyOfTheAislesOrTypesAndAnyOfTheBrands() throws Exception {
+        nameTheBrands();
+
+        JsonNode either = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("aisles", "kitchen")
+                .param("types", "flavoured-milk")).andExpect(status().isOk()));
+        assertThat(keys(either)).containsExactly("3850000000003", "3850000000002");
+        assertThat(either.path("total").asLong()).isEqualTo(2);
+
+        // The comma belongs to the brand's name.
+        JsonNode brand = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("types", "milk")
+                .param("brand", "dukat, d.d.")).andExpect(status().isOk()));
+        assertThat(keys(brand)).containsExactly("3850000000001", "3850000000004");
     }
 
     @Test
