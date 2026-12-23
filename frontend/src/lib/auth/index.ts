@@ -395,16 +395,17 @@ export const auth = betterAuth({
       enabled: true,
       // Sent to the CURRENT address to approve the change before it applies.
       sendChangeEmailConfirmation: async ({ user, newEmail, url, token }) => {
-        void markEmailChangeRequested(token)
-          .then(() =>
-            emailService.sendChangeEmailConfirmation({
-              to: user.email,
-              locale: userLocale(user),
-              url,
-              token,
-              newEmail,
-            }),
-          )
+        // Awaited, so a password reset right after this request finds the marker and cancels the change.
+        await markEmailChangeRequested(token);
+
+        void emailService
+          .sendChangeEmailConfirmation({
+            to: user.email,
+            locale: userLocale(user),
+            url,
+            token,
+            newEmail,
+          })
           .catch(logEmailFailure("change-email confirmation"));
       },
     },
