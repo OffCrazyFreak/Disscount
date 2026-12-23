@@ -1,6 +1,6 @@
 # Postgres with a Croatian dictionary for product search (price platform plan, step 5 D; docs/SEARCH.md). Every compose
 # file builds it, so the database, the tests and the backup (backup/Dockerfile, kept in step) share one dictionary.
-FROM postgres:17-alpine@sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac
+FROM postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
 
 # LibreOffice's hr_HR Hunspell dictionary (GPL 2.0, LGPL 2.1 or MPL 1.1), pinned to a commit and checked by hash.
 ARG DICTIONARIES=https://raw.githubusercontent.com/LibreOffice/dictionaries/6c85a19c887b6147ec7d3a600b51cb2a44284fa2/hr_HR

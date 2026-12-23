@@ -236,7 +236,7 @@ Libraries (versions read from `frontend/package.json`):
 | `react-hook-form`       | `^7.90.0`  | owns every form's values, dirty state, and the `watch` drafts hook |
 | `@hookform/resolvers`   | `^7.0.12`  | bridges Zod schemas into the forms                                 |
 | `zod`                   | `^4.1.13`  | validates form values                                              |
-| `next`                  | `16.5.0`   | `useSearchParams` / `useRouter` power all URL state                |
+| `next`                  | `16.5.3`   | `useSearchParams` / `useRouter` power all URL state                |
 | `@tanstack/react-query` | `^5.108.4` | the offline data cache (layer 3, see PWA.md)                       |
 | `idb-keyval`            | `^6.2.5`   | IndexedDB backing store for the persisted cache (layer 3)          |
 
