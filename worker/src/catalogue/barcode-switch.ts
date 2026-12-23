@@ -35,7 +35,7 @@ export interface ISwitch {
 
 // The check digit weighs from the right, so the leading zeros a product key drops do not matter.
 function isGtin(key: string): boolean {
-  if (!/^(\d{8}|\d{11,14})$/.test(key)) return false;
+  if (!/^\d{8,14}$/.test(key)) return false;
 
   const sum = [...key]
     .reverse()

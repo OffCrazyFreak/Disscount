@@ -43,7 +43,7 @@ const HANDOVERS = `
     AND NOT EXISTS (SELECT 1 FROM prices.chain_product x WHERE x.product_id = s.new_product_id
                     AND x.chain_id = s.chain_id AND x.replaced_on IS NULL AND lower(x.name) <> lower(s.new_name))
     AND (SELECT count(*) FROM prices.chain_product x WHERE x.chain_id = s.chain_id AND x.code = s.code) <= 3
-  ORDER BY s.closed_on, ch.code, s.code`;
+  ORDER BY s.closed_on, ch.code, s.code, s.id, s.new_product_id`;
 
 /**
  * Joins a product's old and new barcode when a chain code moved between them and everything else stayed the same

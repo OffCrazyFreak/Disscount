@@ -88,6 +88,7 @@ describe("isSameProduct", () => {
 
   it("takes a barcode whose leading zeros the product key dropped", () => {
     expect(isSameProduct(barcodeSwitch({ product: "28178041878" }))).toBe(true);
+    expect(isSameProduct(barcodeSwitch({ product: "123456784" }))).toBe(true);
   });
 
   it("compares the old size with other chains when the new row has none", () => {

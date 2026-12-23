@@ -157,6 +157,28 @@ describe("the verdict file", () => {
     expect(await links()).toEqual(["b:1 d:1"]);
   });
 
+  it("swaps two members of apart groups once their old pairs are called apart too", async () => {
+    await withClient((c) =>
+      syncLinks(c, [same("a:1", "b:1"), same("c:1", "d:1")]),
+    );
+
+    const apart = (member: string, product: string) => ({
+      ...same(member, product),
+      verdict: "apart" as const,
+    });
+    const swapped = [
+      apart("a:1", "c:1"),
+      apart("a:1", "b:1"),
+      apart("c:1", "d:1"),
+      same("a:1", "d:1"),
+      same("c:1", "b:1"),
+    ];
+
+    await withClient((c) => syncLinks(c, swapped));
+
+    expect(await links()).toEqual(["a:1 d:1", "c:1 b:1"]);
+  });
+
   it("marks the search stale when a link changes, so an idle run rebuilds it", async () => {
     await pool.query("UPDATE prices.search_state SET rebuilt_at = now()");
     await withClient((c) => syncLinks(c, [same("a:1", "b:1")]));
