@@ -1,5 +1,6 @@
 package pingai.shared;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -38,6 +39,17 @@ class BackgroundWorkTest {
         background.afterCommit(done::countDown);
 
         assertThat(done.await(5, TimeUnit.SECONDS)).isTrue();
+        background.finish();
+    }
+
+    @Test
+    void anIdleThreadNeverKeepsAFinishedCommandAlive() throws Exception {
+        BackgroundWork background = new BackgroundWork(1);
+        CompletableFuture<Boolean> isDaemon = new CompletableFuture<>();
+
+        background.afterCommit(() -> isDaemon.complete(Thread.currentThread().isDaemon()));
+
+        assertThat(isDaemon.get(5, TimeUnit.SECONDS)).isTrue();
         background.finish();
     }
 

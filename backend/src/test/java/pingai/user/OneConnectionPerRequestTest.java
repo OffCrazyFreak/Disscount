@@ -26,6 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.jdbc.JdbcTestUtils;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,6 +58,8 @@ class OneConnectionPerRequestTest {
     @Autowired PhotoCleanupService cleanup;
     @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
+    @Autowired FakePhotoStore store;
+    @Autowired TransactionTemplate transactions;
 
     private final UUID userId = UUID.randomUUID();
 
@@ -76,6 +79,16 @@ class OneConnectionPerRequestTest {
         cards.upsert(userId, UUID.randomUUID(), cardOfAnUnlistedStore());
 
         assertThat(eventually("select count(*) from app.store_name_usage", 1)).isTrue();
+    }
+
+    @Test
+    void aDeletedPhotoIsClearedFromTheQueue() {
+        store.put("cards/old.jpg", new byte[] {1}, "image/jpeg");
+
+        transactions.executeWithoutResult(status -> cleanup.enqueueKey("cards/old.jpg"));
+
+        assertThat(eventually("select count(*) from app.photo_cleanup", 0)).isTrue();
+        assertThat(store.objects).isEmpty();
     }
 
     private static DigitalCardRequest cardOfAnUnlistedStore() {
