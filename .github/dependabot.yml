@@ -5,7 +5,7 @@ updates:
     directory: "/frontend"
     target-branch: "dev"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     open-pull-requests-limit: 10
     groups:
       frontend-minor-and-patch:
@@ -18,7 +18,7 @@ updates:
     directory: "/backend"
     target-branch: "dev"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
     open-pull-requests-limit: 10
     groups:
       backend-minor-and-patch:
@@ -37,4 +37,4 @@ updates:
     directory: "/"
     target-branch: "dev"
     schedule:
-      interval: "monthly"
+      interval: "weekly"
