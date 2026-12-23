@@ -8,11 +8,14 @@ import { pinnedChains } from "./pinned-chains.js";
 import { readHistory } from "./read-history.js";
 import { readWatches, type IWatch } from "./read-watches.js";
 import {
-  removeStale,
-  writeAlerts,
+  closeStaleNotifications,
+  writeNotifications,
+} from "./write-notifications.js";
+import {
+  removeStaleStates,
   writeStates,
   type IOutcome,
-} from "./write-alerts.js";
+} from "./write-states.js";
 
 interface IVersion {
   date: string;
@@ -55,6 +58,20 @@ function chainsOf(watch: IWatch, prices: ChainDays): ChainDays {
       prices.get(chain)!,
     ]),
   );
+}
+
+async function writeOutcomes(
+  client: pg.PoolClient,
+  outcomes: IOutcome[],
+  priceDate: string,
+) {
+  await writeStates(client, outcomes);
+  await writeNotifications(client, outcomes, priceDate);
+}
+
+async function removeStale(client: pg.PoolClient) {
+  await removeStaleStates(client);
+  await closeStaleNotifications(client);
 }
 
 async function forEachBatch(
@@ -101,7 +118,7 @@ async function startWatches(client: pg.PoolClient, days: string[]) {
         isAlert: false,
       };
     },
-    (outcomes) => writeStates(client, outcomes),
+    (outcomes) => writeOutcomes(client, outcomes, days[today]!),
   );
 }
 
@@ -125,6 +142,7 @@ async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
 
   if (last?.date === version.date && last.updated === version.updated) {
     await startWatches(client, days);
+    await removeStale(client);
 
     return null;
   }
@@ -146,8 +164,8 @@ async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
       return { watch, judged, ...nextState(previous, judged, version.date) };
     },
     async (outcomes) => {
-      await writeStates(client, outcomes);
-      alerts += await writeAlerts(client, outcomes, version.date);
+      await writeOutcomes(client, outcomes, version.date);
+      alerts += outcomes.filter(({ isAlert }) => isAlert).length;
     },
   );
 
@@ -160,8 +178,11 @@ async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
   return { date: version.date, watches: watches.length, alerts };
 }
 
-/** Works through the newest price version once, in one snapshot; null when there is nothing new. */
-export async function findAlerts(pool: pg.Pool): Promise<IAlertRun | null> {
+function isSerializationFailure(error: unknown) {
+  return (error as { code?: string }).code === "40001";
+}
+
+async function findInOneSnapshot(pool: pg.Pool): Promise<IAlertRun | null> {
   const client = await pool.connect();
   let failure: unknown;
 
@@ -177,5 +198,19 @@ export async function findAlerts(pool: pg.Pool): Promise<IAlertRun | null> {
     throw error;
   } finally {
     client.release(failure !== undefined);
+  }
+}
+
+const ATTEMPTS = 3;
+
+/** Works through the newest price version once, in one snapshot; null when there is nothing new. */
+export async function findAlerts(pool: pg.Pool): Promise<IAlertRun | null> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await findInOneSnapshot(pool);
+    } catch (error) {
+      // A person marked a row seen, or deleted their account, after the snapshot was taken.
+      if (!isSerializationFailure(error) || attempt === ATTEMPTS) throw error;
+    }
   }
 }

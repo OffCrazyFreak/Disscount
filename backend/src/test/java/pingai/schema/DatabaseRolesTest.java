@@ -128,14 +128,14 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.WORKER, "select user_id, store_name from app.pinned_store");
         allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.app_user");
         allowed(DatabaseRoles.WORKER, "update app.watch_state set on_offer = false where false");
-        allowed(DatabaseRoles.WORKER, "delete from app.price_alert where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.notification where false");
         allowed(DatabaseRoles.WORKER, "insert into app.alert_run (data_date, version_updated, watches, alerts) values ('2026-01-01', now(), 0, 0)");
 
         refused(DatabaseRoles.WORKER, "select username from app.app_user");
         refused(DatabaseRoles.WORKER, "select image from app.app_user");
         refused(DatabaseRoles.WORKER, "select * from app.pinned_place");
         refused(DatabaseRoles.WORKER, "update app.watchlist_item set deleted_at = deleted_at where false");
-        refused(DatabaseRoles.WEB, "select * from app.price_alert");
+        refused(DatabaseRoles.WEB, "select * from app.notification");
     }
 
     @Test

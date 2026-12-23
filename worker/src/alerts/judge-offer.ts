@@ -5,11 +5,15 @@ export interface IRule {
   threshold: number;
 }
 
+export interface IShopPrice extends IChainPrice {
+  chain: string;
+}
+
 export interface IJudgement {
-  best: (IChainPrice & { chain: string }) | null;
+  best: IShopPrice | null;
   usualCents: number | null;
   /** Chains where a rule is true, cheapest first; an offer runs while there is one. */
-  offerChains: string[];
+  offers: IShopPrice[];
 }
 
 /** The days before a day that make its usual price (owner, 2026-12-23: 30 days). */
@@ -73,20 +77,20 @@ export function judgeOffer(
 
   const usualCents = before.length >= MIN_PRICED_DAYS ? middle(before) : null;
 
-  if (!best || usualCents === null)
-    return { best, usualCents, offerChains: [] };
+  if (!best || usualCents === null) return { best, usualCents, offers: [] };
 
-  const offerChains = [...chains]
+  const offers = [...chains]
     .flatMap(([chain, prices]) => {
-      const cents = prices[day]?.avgCents;
+      const price = prices[day];
 
-      return cents !== undefined &&
-        rules.some((rule) => isRuleTrue(rule, usualCents, cents))
-        ? [{ chain, cents }]
+      return price &&
+        rules.some((rule) => isRuleTrue(rule, usualCents, price.avgCents))
+        ? [{ chain, ...price }]
         : [];
     })
-    .toSorted((a, b) => a.cents - b.cents || a.chain.localeCompare(b.chain))
-    .map(({ chain }) => chain);
+    .toSorted(
+      (a, b) => a.avgCents - b.avgCents || a.chain.localeCompare(b.chain),
+    );
 
-  return { best, usualCents, offerChains };
+  return { best, usualCents, offers };
 }

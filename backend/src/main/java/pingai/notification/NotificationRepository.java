@@ -7,9 +7,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
 
-interface PriceAlertRepository extends JpaRepository<PriceAlert, UUID> {
+interface NotificationRepository extends JpaRepository<Notification, UUID> {
 
     @Modifying
-    @Query("DELETE FROM PriceAlert a WHERE a.userId = :userId")
+    @Query("DELETE FROM Notification n WHERE n.userId = :userId")
     void deleteAllByUserId(@Param("userId") UUID userId);
 }

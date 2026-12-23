@@ -1,7 +1,7 @@
 {
   "priceAlerts": {
     "heading": "Ribassi dei prodotti seguiti",
-    "body": "Quando segui un prodotto, a ogni nuova pubblicazione dei prezzi confrontiamo il suo prezzo nei tuoi negozi con quello abituale degli ultimi 30 giorni. Registriamo quando costa meno, a che prezzo e in quali negozi. Per farlo usiamo solo i prodotti che segui, le tue regole e i negozi delle impostazioni. Finché segui un prodotto, conserviamo anche il suo ultimo confronto. Eliminiamo un ribasso registrato dopo 90 giorni, e tutti subito quando elimini l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."
+    "body": "Quando segui un prodotto, a ogni nuova pubblicazione dei prezzi confrontiamo il suo prezzo nei tuoi negozi con quello abituale degli ultimi 30 giorni. Registriamo quando costa meno, a che prezzo e in quali negozi. Per farlo usiamo solo i prodotti che segui, le tue regole e i negozi delle impostazioni. Finché segui un prodotto, conserviamo anche il suo ultimo confronto. Eliminiamo un ribasso registrato 90 giorni dopo la sua fine, e tutti subito quando elimini l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."
   },
   "ipAddresses": {
     "heading": "Indirizzi IP",
