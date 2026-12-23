@@ -158,9 +158,11 @@ class SchemaDriftTest extends FullStackTest {
                 "favorite_store.user_id",
                 "pinned_place.user_id",
                 "pinned_store.user_id",
+                "price_alert.user_id",
                 "shopping_list.owner_id",
                 "shopping_list_item.updated_by_user_id",
                 "wallet_card.user_id",
+                "watch_state.user_id",
                 "watchlist_item.user_id");
     }
 
