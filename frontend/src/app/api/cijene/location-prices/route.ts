@@ -18,14 +18,18 @@ import { readListParam } from "@/utils/format/generic";
 const priceCache = createPriceCache({
   ttlMs: 60 * 60 * 1000,
   maxEntries: 5_000,
+  maxPrices: 250_000,
 });
 
 // A request without the browser's rebuild cannot tell an entry from before an import apart, so it is never cached.
 const NO_CACHE: IPriceCache = { get: () => undefined, set: () => undefined };
 
+// The backend's own limit for one request, checked here so a longer list never becomes a cache key.
+const MAX_KEYS = 300;
+
 const paramsSchema = z.object({
-  eans: z.string().min(1),
-  chains: z.string().min(1),
+  eans: z.array(z.string().max(50)).min(1).max(MAX_KEYS),
+  chains: z.array(z.string().max(50)).min(1).max(50),
   cities: z.array(z.string()).min(1).max(1000),
 });
 
@@ -35,12 +39,8 @@ export async function GET(request: NextRequest) {
 
   // Sorted, so the same search always lands on the same cache entries.
   const parsed = paramsSchema.safeParse({
-    eans: readListParam(searchParams, "eans", { legacyCsv: true })
-      .sort()
-      .join(","),
-    chains: readListParam(searchParams, "chains", { legacyCsv: true })
-      .sort()
-      .join(","),
+    eans: readListParam(searchParams, "eans", { legacyCsv: true }).sort(),
+    chains: readListParam(searchParams, "chains", { legacyCsv: true }).sort(),
     cities: readListParam(searchParams, "city"),
   });
 
@@ -48,7 +48,9 @@ export async function GET(request: NextRequest) {
     return proxyProblem("bad_request", request);
   }
 
-  const { eans, chains, cities } = parsed.data;
+  const { cities } = parsed.data;
+  const eans = parsed.data.eans.join(",");
+  const chains = parsed.data.chains.join(",");
   // The browser's rebuild, learnt from the backend, so an entry under it was fetched after that import.
   const rebuiltAt = (searchParams.get("v") ?? "").slice(0, 40);
 
