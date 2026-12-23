@@ -10,11 +10,15 @@ export interface IRuleLink {
   note: string;
 }
 
-/** Writes the links a rule found, each key's whole group at once, and returns how many; `apart` verdicts always win. */
+/**
+ * Writes the links a rule found, each key's whole group at once, and returns how many; `apart` verdicts always win.
+ * With `keepLinked`, a key that already belongs to a newer barcode stays there instead of bringing that one along.
+ */
 export async function writeRuleLinks(
   client: pg.PoolClient,
   found: IRuleLink[],
   verdicts: Verdict[],
+  { keepLinked = false } = {},
 ): Promise<number> {
   let linked = 0;
 
@@ -25,6 +29,7 @@ export async function writeRuleLinks(
 
     for (const { member, product, fromDay, note } of found) {
       if (groups.mainOf(member) === groups.mainOf(product)) continue;
+      if (keepLinked && groups.isMember(member)) continue;
 
       const joined = await groups.join(groups.groupOf(member), product, {
         method: "rule",

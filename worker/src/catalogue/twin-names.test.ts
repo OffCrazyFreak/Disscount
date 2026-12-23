@@ -16,6 +16,10 @@ function elsewhere(...names: string[]): IListing[] {
   return listings(...names).map((l) => ({ ...l, chain: l.chain + 100 }));
 }
 
+function sized(size: number, chain: number): IListing {
+  return { chain, name: "SOK JABUKA", size, unit: "l" };
+}
+
 describe("describeOneProduct", () => {
   it("sees one product through chains' own abbreviations, units and case counts", () => {
     expect(
@@ -37,9 +41,27 @@ describe("describeOneProduct", () => {
     ["TIC TAC APPLE 54g", "TIC TAC ORANGE 54g"],
     ["OLIVAL KIDS MLIJEKO SPF50 200 ml", "OLIVAL KIDS MLIJEKO SPF30 200 ml"],
     ["SWIFFER MOKRE MARAMICE 20 KOM", "SWIFFER MOKRE MARAMICE 24 KOM"],
+    ["SWIFFER MOKRE MARAMICE 20KOM", "SWIFFER MOKRE MARAMICE 24KOM"],
     ["ZORINA KREMA ZA RUKE 50 ml", "ZORINA KREMA ZA RUKE 75 ml"],
+    ["PIVO SVIJETLO 6x0,5L", "PIVO SVIJETLO 0,5L"],
+    ["PELENE GAĆICE M 14 KOM", "PELENE GAĆICE L 14 KOM"],
   ])("tells %s from %s", (a, b) => {
     expect(describeOneProduct(listings(a, a), elsewhere(b, b))).toBe(false);
+  });
+
+  it("reads 12/1 as 12 pieces and ignores a number the other side never gives", () => {
+    expect(
+      describeOneProduct(
+        listings("GILLETTE PATRONE 12KOM"),
+        elsewhere("GILLETTE PATRONE 12/1"),
+      ),
+    ).toBe(true);
+    expect(
+      describeOneProduct(
+        listings("GILLETTE PATRONE 12KOM"),
+        elsewhere("GILLETTE PATRONE"),
+      ),
+    ).toBe(true);
   });
 
   it("lets one chain's odd name pass, but not a chain that names its two barcodes differently", () => {
@@ -76,14 +98,14 @@ describe("describeOneProduct", () => {
   });
 
   it("refuses sizes that differ when the names give none", () => {
-    const sized = (size: number, chain: number) => ({
-      chain,
-      name: "SOK JABUKA",
-      size,
-      unit: "l",
-    });
-
     expect(describeOneProduct([sized(1, 1)], [sized(1.5, 2)])).toBe(false);
     expect(describeOneProduct([sized(1, 1)], [sized(1, 2)])).toBe(true);
+  });
+
+  it("refuses a tie between sizes whichever chain comes first", () => {
+    const tied = [sized(1, 1), sized(1.5, 2)];
+
+    expect(describeOneProduct(tied, [sized(1, 3)])).toBe(false);
+    expect(describeOneProduct([...tied].reverse(), [sized(1, 3)])).toBe(false);
   });
 });

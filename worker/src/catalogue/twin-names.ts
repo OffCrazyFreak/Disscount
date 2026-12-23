@@ -26,7 +26,12 @@ const PACK_WORDS = new Set(
 // How many pieces a case holds (`#12`, `(6)`, `-8/1-`) says nothing about the product.
 const CASE_COUNTS = /#\s*\d+|\(\d+\)|\bt\d+\*\d+|-\s*\d+\/\d+-/g;
 
-const NUMBER = /(\d+(?:[.,]\d+)?)\s*(kg|gr|g|ml|cl|dl|dag|l)?(?![a-zčćđšž])/g;
+// "12/1" is how chains write 12 pieces in 1 pack.
+const PIECES_PER_PACK = /(\d+)\/1(?!\d)/g;
+
+// Every number, with its size unit when the letters after it are one: "20KOM" is 20 and "6x0,5L" is 6 and 0.5 litres.
+const NUMBER =
+  /(\d+(?:[.,]\d+)?)\s*(?:(kg|gr|g|ml|cl|dl|dag|l)(?![a-zčćđšž]))?/g;
 
 const IN_BASE: Record<string, number> = {
   kg: 1,
@@ -39,19 +44,29 @@ const IN_BASE: Record<string, number> = {
   ml: 0.001,
 };
 
+// Clothing and nappy sizes; "s" is left out because it is also the Croatian word for "with".
+const LETTER_SIZE = /(?<![\d.,]\s*)(?<!\p{L})(xs|m|l|xl)(?!\p{L})/giu;
+
+function letterSizes(name: string): string[] {
+  return [...name.matchAll(LETTER_SIZE)].map(([, size]) => size!.toLowerCase());
+}
+
 function stems(name: string): Set<string> {
-  return new Set(
-    foldText(name)
-      .split(" ")
-      .filter((word) => word.length >= 3 && !/^\d/.test(word))
-      .map((word) => word.slice(0, STEM_LENGTH))
-      .filter((stem) => !PACK_WORDS.has(stem)),
-  );
+  const words = foldText(name)
+    .split(" ")
+    .filter((word) => word.length >= 3 && !/^\d/.test(word))
+    .map((word) => word.slice(0, STEM_LENGTH))
+    .filter((stem) => !PACK_WORDS.has(stem));
+
+  return new Set([...words, ...letterSizes(name)]);
 }
 
 // Sizes in kilograms or litres, so "500 g" and "0,5 kg" are one number; the rest (SPF 30, 24 wipes) as written.
 function numbers(name: string): Set<number> {
-  const text = name.toLowerCase().replace(CASE_COUNTS, " ");
+  const text = name
+    .toLowerCase()
+    .replace(CASE_COUNTS, " ")
+    .replace(PIECES_PER_PACK, "$1");
 
   return new Set(
     [...text.matchAll(NUMBER)].map(([, value, unit]) => {
@@ -118,8 +133,14 @@ function ownNamesAgree(old: IListing[], next: IListing[]): boolean {
   );
 }
 
-function usualSize(listings: IListing[]): string | null {
-  const counts = new Map<string, number>();
+interface ISizeVote {
+  unit: string;
+  size: number;
+  votes: number;
+}
+
+function sizeVotes(listings: IListing[]): ISizeVote[] {
+  const votes = new Map<string, ISizeVote>();
 
   for (const { size, unit } of listings) {
     // A piece says nothing about the pack, and many chains sell by the piece.
@@ -127,36 +148,57 @@ function usualSize(listings: IListing[]): string | null {
 
     const key = `${unit} ${size}`;
 
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    votes.set(key, { unit, size, votes: (votes.get(key)?.votes ?? 0) + 1 });
   }
 
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return [...votes.values()].sort((a, b) => b.votes - a.votes);
+}
+
+// The size most chains give; when sizes tie, all of them must fit, so the answer never hangs on the row order.
+function usualSizes(listings: IListing[]): ISizeVote[] {
+  const votes = sizeVotes(listings);
+
+  return votes.filter((vote) => vote.votes === votes[0]!.votes);
 }
 
 function sizesDiffer(old: IListing[], next: IListing[]): boolean {
-  const [unit, size] = usualSize(old)?.split(" ") ?? [];
-  const [nextUnit, nextSize] = usualSize(next)?.split(" ") ?? [];
+  const theirs = usualSizes(next);
 
-  if (!size || !nextSize || unit !== nextUnit) return false;
+  return usualSizes(old).some((a) =>
+    theirs.some(
+      (b) =>
+        a.unit === b.unit && Math.abs(a.size / b.size - 1) > SIZE_TOLERANCE,
+    ),
+  );
+}
 
-  return Math.abs(Number(size) / Number(nextSize) - 1) > SIZE_TOLERANCE;
+/**
+ * A number one side usually gives and the other lacks counts only where the other side gives numbers too: "6x0,5 L"
+ * against "0,5 L" is a pack, while a name with no number at all was just shortened.
+ */
+function numbersDiffer(old: IListing[], next: IListing[]): boolean {
+  const givesNumbers = (side: IListing[]) =>
+    side.filter(({ name }) => numbers(name).size > 0).length >=
+    side.length * MAIN_SHARE;
+  const a = shares(old, numbers);
+  const b = shares(next, numbers);
+
+  return (
+    (hasOwnTrait(a, b, MAIN_NUMBER_SHARE) && givesNumbers(next)) ||
+    (hasOwnTrait(b, a, MAIN_NUMBER_SHARE) && givesNumbers(old))
+  );
 }
 
 /** Whether the chains selling two barcodes describe one product: same size, no word or number only one side uses. */
 export function describeOneProduct(old: IListing[], next: IListing[]): boolean {
   const oldStems = shares(old, stems);
   const nextStems = shares(next, stems);
-  const oldNumbers = shares(old, numbers);
-  const nextNumbers = shares(next, numbers);
 
   return (
     !sizesDiffer(old, next) &&
     !hasOwnTrait(oldStems, nextStems, MAIN_SHARE) &&
     !hasOwnTrait(nextStems, oldStems, MAIN_SHARE) &&
-    !(
-      hasOwnTrait(oldNumbers, nextNumbers, MAIN_NUMBER_SHARE) &&
-      hasOwnTrait(nextNumbers, oldNumbers, MAIN_NUMBER_SHARE)
-    ) &&
+    !numbersDiffer(old, next) &&
     ownNamesAgree(old, next)
   );
 }

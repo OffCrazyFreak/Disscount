@@ -81,6 +81,23 @@ describe("linkTwins", () => {
     expect(await link()).toEqual([`${NEW} ${OLD}`]);
   });
 
+  it("joins them when a chain that moved still sells both under the same name", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain_product (id, chain_id, code, product_id, name, first_seen) OVERRIDING SYSTEM VALUE
+        VALUES (106, 1, '11', 1, 'GEL ZA KOSU 150 ml', '2026-06-01');
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on) VALUES (106, 1, 299, '2026-12-01')`);
+
+    expect(await link()).toEqual([`${OLD} ${NEW}`]);
+  });
+
+  it("leaves a barcode that already belongs to another one where it is", async () => {
+    await pool.query(
+      `INSERT INTO catalogue.product_link (member_key, product_key, method, from_day) VALUES ('${OLD}', '${OTHER}', 'owner', '2026-05-01')`,
+    );
+
+    expect(await link()).toEqual([`${OLD} ${OTHER}`]);
+  });
+
   it("never joins a pair the reviewed file calls apart", async () => {
     expect(
       await link([

@@ -71,26 +71,28 @@ export async function linkTwins(
   verdicts: Verdict[] = VERDICTS,
 ): Promise<number> {
   const { rows } = await client.query<ITwin>(TWINS);
-  const twins = rows.filter(
+  const newer = rows.filter(
     (twin) =>
       isShelfBarcode(twin.member) &&
       isShelfBarcode(twin.product) &&
-      isNewerWay(twin, rows) &&
-      describeOneProduct(twin.oldListings, twin.newListings),
+      isNewerWay(twin, rows),
   );
-  // An old barcode that split into two new ones may stand for two variants, which joining it to both would mix.
-  const single = twins.filter(
-    (twin) => twins.filter((t) => t.member === twin.member).length === 1,
+  // An old barcode that split into two new ones may stand for two variants, whichever of them it resembles.
+  const twins = newer.filter(
+    (twin) =>
+      newer.filter((other) => other.member === twin.member).length === 1 &&
+      describeOneProduct(twin.oldListings, twin.newListings),
   );
 
   return writeRuleLinks(
     client,
-    single.map(({ member, product, chains, lastOn }) => ({
+    twins.map(({ member, product, chains, lastOn }) => ({
       member,
       product,
       fromDay: lastOn,
       note: `${chains} chains moved to the new barcode, both still sold under matching names`,
     })),
     verdicts,
+    { keepLinked: true },
   );
 }

@@ -191,22 +191,22 @@ async function sizeNew(deps: IRunDependencies): Promise<boolean> {
   }
 }
 
-// Codes only change barcode with an import, and a failed link must never fail it.
-async function linkNewSwitches(deps: IRunDependencies) {
+// Codes only change barcode with an import, and a failed rule must fail neither it nor the other rule.
+async function linkByRule(
+  deps: IRunDependencies,
+  name: string,
+  rule: (client: pg.PoolClient) => Promise<number>,
+) {
   let client: pg.PoolClient | undefined;
 
   try {
     client = await deps.pool.connect();
 
-    const linked = await linkSwitches(client);
+    const linked = await rule(client);
 
-    if (linked > 0) log.info("barcode switches linked", { linked });
-
-    const twins = await linkTwins(client);
-
-    if (twins > 0) log.info("barcodes sold side by side linked", { twins });
+    if (linked > 0) log.info(`${name} linked`, { linked });
   } catch (error) {
-    log.warn("barcode switches not linked", { error: String(error) });
+    log.warn(`${name} not linked`, { error: String(error) });
   } finally {
     client?.release();
   }
@@ -273,8 +273,12 @@ async function importPending(
 
   // Before the search refresh, so one rebuild shows the new prices, links and product types.
   if (imported.length > 0) {
-    // The rule compares sizes, so without them the switches wait for the next import.
-    if (await sizeNew(deps)) await linkNewSwitches(deps);
+    // The rules compare sizes, so without them the barcodes wait for the next import.
+    if (await sizeNew(deps)) {
+      await linkByRule(deps, "barcode switches", linkSwitches);
+      await linkByRule(deps, "barcodes sold side by side", linkTwins);
+    }
+
     await labelNew(deps, today, model);
   }
   await refreshStaleSearch(deps.pool);
