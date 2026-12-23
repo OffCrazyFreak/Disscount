@@ -73,8 +73,8 @@ class ProductSearchController {
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
         requireQuery(q);
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.searches.run(() ->
-                search.facets(q, commaList(chains), narrowing(aisles, types, parameters))));
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.searchFacets.run(() -> slots.searches.run(() ->
+                search.facets(q, commaList(chains), narrowing(aisles, types, parameters)))));
     }
 
     @Operation(summary = "When the search table was last rebuilt, so a client drops search results cached before it")
