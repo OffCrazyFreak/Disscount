@@ -35,8 +35,7 @@ import { buildQueryString } from "@/utils/format/generic";
 
 const BACKEND_TIMEOUT_MS = 10_000;
 
-// An answer can hold 300,000 store prices, and all visitors share this process and its 1 GB of memory. On globalThis,
-// because each route's bundle may load its own copy of this file.
+// All visitors share 1 GB and one answer can hold 300,000 prices; on globalThis, as each route may load its own copy.
 const shared = globalThis as { pingaiLargeAnswers?: IAnswerSlots };
 const largeAnswers = (shared.pingaiLargeAnswers ??= createAnswerSlots({
   count: 2,
