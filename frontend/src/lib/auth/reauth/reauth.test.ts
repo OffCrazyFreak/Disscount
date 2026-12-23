@@ -268,7 +268,7 @@ describe("reauth proofs", () => {
 
     await expect(auth.api.reauthSendCode({ headers })).rejects.toMatchObject({
       statusCode: 429,
-      body: { code: "EMAIL_LIMIT" },
+      body: { code: "DAILY_EMAIL_LIMIT" },
     });
     await expect(auth.api.reauthSendCode({ headers })).resolves.toEqual({
       status: true,

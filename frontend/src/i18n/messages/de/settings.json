@@ -214,6 +214,7 @@
       "codeSent": "Wir haben einen Code an <strong>{email}</strong> geschickt.",
       "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuche es erneut.",
       "codeEmailLimit": "Wir haben zu viele E-Mails an deine Adresse geschickt. Versuche es in einer Stunde erneut.",
+      "codeDailyLimit": "Heute können wir keine E-Mails mehr verschicken. Versuche es morgen erneut.",
       "codeLabel": "Code aus der E-Mail",
       "codeMissing": "Nicht angekommen?",
       "resend": "Erneut senden",

@@ -214,6 +214,7 @@
       "codeSent": "Poslali smo kod na <strong>{email}</strong>.",
       "codeSendFailed": "Kod nismo uspjeli poslati. Pokušaj ponovno.",
       "codeEmailLimit": "Na tvoju adresu poslali smo previše emailova. Pokušaj ponovno za sat vremena.",
+      "codeDailyLimit": "Danas više ne možemo slati emailove. Pokušaj ponovno sutra.",
       "codeLabel": "Kod iz emaila",
       "codeMissing": "Nije stigao?",
       "resend": "Pošalji ponovno",
