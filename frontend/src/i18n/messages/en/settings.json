@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Password changed. To change your email, confirm the link we sent to your current address.",
       "emailConfirmationSent": "We sent a link to your current address. We'll change your email once you confirm it.",
       "generic": "Something went wrong. Try again.",
-      "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes."
+      "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes.",
+      "tooManyEmailChanges": "Too many email change requests. Try again in 15 minutes."
     },
     "recovery": {
       "title": "Check your email",

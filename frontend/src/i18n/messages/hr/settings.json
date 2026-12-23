@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Lozinka je promijenjena. Za promjenu emaila potvrdi poveznicu poslanu na tvoju trenutnu adresu.",
       "emailConfirmationSent": "Poslali smo poveznicu na tvoju trenutnu adresu. Email mijenjamo čim je potvrdiš.",
       "generic": "Nešto je pošlo po krivu. Pokušaj ponovno.",
-      "tooManyAttempts": "Previše pogrešnih pokušaja. Pokušaj ponovno za 15 minuta."
+      "tooManyAttempts": "Previše pogrešnih pokušaja. Pokušaj ponovno za 15 minuta.",
+      "tooManyEmailChanges": "Previše zahtjeva za promjenu emaila. Pokušaj ponovno za 15 minuta."
     },
     "recovery": {
       "title": "Provjeri svoj email",

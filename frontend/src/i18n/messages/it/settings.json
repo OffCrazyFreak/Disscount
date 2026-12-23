@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Password cambiata. Per cambiare l'email, conferma il link inviato al tuo indirizzo attuale.",
       "emailConfirmationSent": "Abbiamo inviato un link al tuo indirizzo attuale. Cambiamo l'email appena confermi.",
       "generic": "Qualcosa è andato storto. Riprova.",
-      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti."
+      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti.",
+      "tooManyEmailChanges": "Troppe richieste di cambio email. Riprova tra 15 minuti."
     },
     "recovery": {
       "title": "Controlla la tua email",

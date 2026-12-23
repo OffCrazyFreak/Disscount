@@ -24,6 +24,8 @@ vi.mock("@/lib/email", () => ({
   },
 }));
 
+const { emailService } = await import("@/lib/email");
+const { DailyLinkCapReachedError } = await import("@/lib/email/daily-link-cap");
 const { guardSensitiveAction } =
   await import("@/lib/auth/reauth/sensitive-action-guard");
 const { reauth } = await import("@/lib/auth/reauth/reauth-plugin");
@@ -255,6 +257,22 @@ describe("reauth proofs", () => {
     await expect(
       auth.api.reauthVerifyCode({ body: { code: sentCodes[0] }, headers }),
     ).rejects.toMatchObject({ body: { code: "CODE_EXPIRED" } });
+  });
+
+  it("says to try later when the day's emails are spent, and keeps no unsent code", async () => {
+    const { headers, userId } = await signUp("spent@example.com");
+    dropPassword(userId);
+    vi.mocked(emailService.sendReauthCode).mockRejectedValueOnce(
+      new DailyLinkCapReachedError(),
+    );
+
+    await expect(auth.api.reauthSendCode({ headers })).rejects.toMatchObject({
+      statusCode: 429,
+      body: { code: "EMAIL_LIMIT" },
+    });
+    await expect(auth.api.reauthSendCode({ headers })).resolves.toEqual({
+      status: true,
+    });
   });
 
   it("waits a minute before mailing another code", async () => {

@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Passwort geändert. Bestätige den Link, den wir an deine aktuelle Adresse geschickt haben, um die E-Mail-Adresse zu ändern.",
       "emailConfirmationSent": "Wir haben einen Link an deine aktuelle Adresse geschickt. Wir ändern deine E-Mail, sobald du bestätigst.",
       "generic": "Etwas ist schiefgelaufen. Versuche es erneut.",
-      "tooManyAttempts": "Zu viele falsche Versuche. Versuch es in 15 Minuten noch mal."
+      "tooManyAttempts": "Zu viele falsche Versuche. Versuch es in 15 Minuten noch mal.",
+      "tooManyEmailChanges": "Zu viele Anfragen zum Ändern der E-Mail-Adresse. Versuch es in 15 Minuten noch mal."
     },
     "recovery": {
       "title": "Schau in dein Postfach",
