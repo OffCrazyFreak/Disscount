@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import {
+  getListedEans,
   getVerifiedMainPhotoUrl,
   getVerifiedProductImages,
 } from "@/lib/api/product-images/server";
@@ -80,5 +81,22 @@ describe("getVerifiedProductImages", () => {
     serveImages([photo("main", "PENDING"), photo("other", "VERIFIED")]);
 
     await expect(getVerifiedProductImages(EAN)).resolves.toBeNull();
+  });
+});
+
+describe("getListedEans", () => {
+  it("reads the list once for sitemap files asked for together or soon after", async () => {
+    let reads = 0;
+    server.use(
+      http.get(`${BACKEND_ORIGIN}/api/products/catalog/eans`, () => {
+        reads += 1;
+        return HttpResponse.json({ eans: [EAN] });
+      }),
+    );
+
+    await Promise.all([getListedEans(), getListedEans()]);
+
+    await expect(getListedEans()).resolves.toEqual([EAN]);
+    expect(reads).toBe(1);
   });
 });

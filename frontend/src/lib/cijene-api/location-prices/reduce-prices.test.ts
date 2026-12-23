@@ -11,7 +11,7 @@ async function* pages(...answers: StorePrice[][]) {
 }
 
 describe("reduceByCity", () => {
-  it("adds up pages and lets go of each before asking for the next", async () => {
+  it("adds up pages without reading an earlier one again", async () => {
     const page = [storePrice("1", "Zagreb", 2)];
 
     async function* emptiedAfterUse() {

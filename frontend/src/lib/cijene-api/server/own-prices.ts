@@ -20,7 +20,10 @@ import type {
   SearchFacetsParams,
   SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
-import { createAnswerSlots } from "@/lib/cijene-api/server/answer-slots";
+import {
+  createAnswerSlots,
+  type IAnswerSlots,
+} from "@/lib/cijene-api/server/answer-slots";
 import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
@@ -32,11 +35,13 @@ import { buildQueryString } from "@/utils/format/generic";
 
 const BACKEND_TIMEOUT_MS = 10_000;
 
-/** One product has at most a few thousand store prices, so an answer for this many stays small. */
-export const MAX_SMALL_ANSWER_KEYS = 10;
-
-// An answer can hold 300,000 store prices, and all visitors share this process and its 1 GB of memory.
-const largeAnswers = createAnswerSlots({ count: 2, waitMs: 8_000 });
+// An answer can hold 300,000 store prices, and all visitors share this process and its 1 GB of memory. On globalThis,
+// because each route's bundle may load its own copy of this file.
+const shared = globalThis as { pingaiLargeAnswers?: IAnswerSlots };
+const largeAnswers = (shared.pingaiLargeAnswers ??= createAnswerSlots({
+  count: 2,
+  waitMs: 8_000,
+}));
 
 interface IOwnPriceRequest {
   eans: string;
@@ -109,9 +114,8 @@ export async function fetchOwnStorePrices(
 ) {
   const fetchPrices = () => fetchStorePrices({ eans, chains, city }, timeoutMs);
 
-  return eans.split(",").length > MAX_SMALL_ANSWER_KEYS
-    ? largeAnswers.run(fetchPrices)
-    : fetchPrices();
+  // One product has at most a few thousand store prices, so a product page never waits.
+  return eans.includes(",") ? largeAnswers.run(fetchPrices) : fetchPrices();
 }
 
 function fetchStorePrices(

@@ -10,17 +10,16 @@ const mocks = vi.hoisted(() => ({ fetchOwnStorePrices: vi.fn() }));
 
 vi.mock("@/lib/cijene-api/server/own-prices", () => ({
   fetchOwnStorePrices: mocks.fetchOwnStorePrices,
-  MAX_SMALL_ANSWER_KEYS: 10,
 }));
 
 const { GET } = await import("@/app/api/cijene/prices/route");
 
-function request(eanCount: number) {
+function request(eanCount: number, city = "") {
   const eans = Array.from({ length: eanCount }, (_, ean) => `ean${ean}`);
 
   return GET(
     new NextRequest(
-      `http://localhost:3000/api/cijene/prices?eans=${eans.join(",")}`,
+      `http://localhost:3000/api/cijene/prices?eans=${eans.join(",")}&city=${city}`,
     ),
   );
 }
@@ -33,6 +32,11 @@ beforeEach(() => {
 describe("GET /api/cijene/prices", () => {
   it("answers for a few products", async () => {
     expect((await request(10)).status).toBe(200);
+  });
+
+  it("answers a page of products in one city, as older app versions ask", async () => {
+    expect((await request(100, "Zagreb")).status).toBe(200);
+    expect((await request(101, "Zagreb")).status).toBe(400);
   });
 
   it("refuses a list long enough for a country-wide answer", async () => {
