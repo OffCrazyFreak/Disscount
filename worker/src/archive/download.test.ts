@@ -89,6 +89,49 @@ describe("downloadArchive", () => {
     expect(requests).toEqual([undefined, "bytes=4000-"]);
   });
 
+  it("stops a transfer that sends more than the list promised", async () => {
+    const path = join(dir, "a.zip");
+    const smaller = {
+      date: "2026-12-06",
+      url,
+      size: 1000,
+      updated: "2026-12-06T11:07:00+01:00",
+    };
+
+    await expect(downloadArchive(smaller, path)).rejects.toThrow(
+      "went past 1000 bytes",
+    );
+    expect(requests).toEqual([undefined]);
+  });
+
+  it("counts what it already has when a resumed transfer sends too much", async () => {
+    const smaller = {
+      date: "2026-12-06",
+      url,
+      size: 5000,
+      updated: "2026-12-06T11:07:00+01:00",
+    };
+
+    await expect(downloadArchive(smaller, join(dir, "a.zip"))).rejects.toThrow(
+      "went past 1000 bytes",
+    );
+    expect(requests).toEqual([undefined, "bytes=4000-"]);
+  });
+
+  it("refuses an archive listed far above the usual size without asking for it", async () => {
+    const huge = {
+      date: "2026-12-06",
+      url,
+      size: 5_000_000_000,
+      updated: "2026-12-06T11:07:00+01:00",
+    };
+
+    await expect(downloadArchive(huge, join(dir, "a.zip"))).rejects.toThrow(
+      "over the limit",
+    );
+    expect(requests).toEqual([]);
+  });
+
   it("keeps the downloaded part when the server is busy for a moment", async () => {
     const path = join(dir, "a.zip");
     busyAnswers = 1;
