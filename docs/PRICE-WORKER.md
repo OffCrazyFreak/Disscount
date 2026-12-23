@@ -144,7 +144,7 @@ Measured on dev, 2026-12-10: the backfill replayed 574 archive days (2025-05-15 
 
 `current_price` has fillfactor 85 and an index led by store without prices in it, so daily updates stay heap-only (price platform plan, Storage). It has no foreign keys: the worker takes both ids from the tables above, and a check per row made a first load of 13M rows run for more than 8 minutes in a 512 MB Postgres (measured 2026-12-07).
 
-The `disscount_worker` login reads and writes `prices` and `catalogue`, and reads only the product, list and deletion columns of shopping list items, shopping lists and watchlist items, to count how many lists hold a product; Spring's login may only read it (`db/database-roles.sql`, [INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles)). Only the migrator owns the change log, so the worker adds and drops its monthly partitions through the function, which runs as the migrator.
+What the `disscount_worker` login and Spring's login may read and write is listed in [INFRASTRUCTURE.md, Database roles](INFRASTRUCTURE.md#database-roles). Only the migrator owns the change log, so the worker adds and drops its monthly partitions through the function, which runs as the migrator.
 
 ### Postgres, schema `catalogue` (`V20__product_links.sql`)
 
