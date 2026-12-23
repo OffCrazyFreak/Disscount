@@ -192,7 +192,7 @@ services:
     tmpfs:
       - /var/cache/nginx:size=8m
       - /run:size=1m
-    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    image: nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     restart: unless-stopped
     volumes:
       - photos-public:/data/photos-public:ro

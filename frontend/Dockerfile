@@ -71,13 +71,15 @@ RUN ./node_modules/.bin/esbuild scripts/migrate.mjs --bundle --platform=node --f
 # ---- migrator: one-shot job that applies drizzle/ and exits, no app source ----
 FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS migrator
 WORKDIR /app
+# The job runs on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=migrator-bundle /app/dist/migrate.mjs ./
 COPY drizzle ./drizzle
 USER node
 CMD ["node", "migrate.mjs"]
 
 # ---- runner: minimal runtime image with the standalone server ----
-FROM base AS runner
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runner
 ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 ENV NODE_ENV=production \
@@ -86,6 +88,8 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 WORKDIR /app
 
+# The server runs on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN useradd -r -u 1001 -m nextjs
 
 # Standalone server bundle + static assets + public dir (the three pieces a
