@@ -107,7 +107,7 @@ The shared, anonymous list of store names that people typed when their store is 
 A private companion table, `store_name_usage` (entity `StoreNameUsage`: `id`, `user_id`, `suggestion_id`, `created_at`, unique on `user_id` and `suggestion_id`), records which accounts used a name so `use_count` counts distinct people. It is never exposed by any endpoint, and account deletion removes the account's rows and lowers the counts. Suggestions that existed before this table keep their old counts.
 
 - `StoreNameNormalizer.normalize` lowercases, strips diacritics and maps `đ` to `d`, so "Žabac" and "zabac" are one entry.
-- `StoreNameService.record` runs in its own transaction (`REQUIRES_NEW`) so a concurrent duplicate insert can never roll back the card save, and `DigitalCardService` catches and logs a failure there instead of failing the card.
+- `StoreNameService.record` runs after the save, on a background thread (`BackgroundWork`), in its own transaction (`REQUIRES_NEW`) so a concurrent duplicate insert can never roll back the card save, and `DigitalCardService` catches and logs a failure there instead of failing the card.
 - A name is recorded after the card commits, and only when the card has no `chainCode` and is new, has a changed store name, or was a chain card that became custom. Plain edits and replays do not count.
 - A name is shown (in search and in the top list) only once `use_count >= 2`, that is two different accounts, so one person's custom store never leaks however many of their cards use it.
 - `hidden` exists for moderation; nothing sets it yet (see [§18](#18-future-improvements--todos)).
@@ -187,7 +187,7 @@ The hash in the key means a replaced photo gets a new key, so a cached copy can 
 
 ### Deletes after the commit
 
-Photo deletes are queued with the database change and attempted **after** the commit (`shared.AfterCommit`), so a rolled-back transaction never loses a photo. `FilesystemPhotoStore.deletePrefix` removes every file under the prefix, which is how account deletion clears `cards/{userId}/`.
+Photo deletes are queued with the database change and attempted **after** the commit on a background thread (`shared.BackgroundWork`), so a rolled-back transaction never loses a photo and a burst of deletes cannot take every database connection. A job every 15 minutes repeats what a restart or a failure left. `FilesystemPhotoStore.deletePrefix` removes every file under the prefix, which is how account deletion clears `cards/{userId}/`.
 
 ### Storage setup
 

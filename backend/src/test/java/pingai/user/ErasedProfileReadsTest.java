@@ -27,13 +27,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // Not transactional on purpose: the profile insert runs in its own transaction and must really commit or collide.
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({UserService.class, UserProfileCreator.class, ActiveUsers.class, AdminAuditLog.class})
+@Import({UserService.class, UserProvisioning.class, UserProfileCreator.class, ActiveUsers.class, AdminAuditLog.class})
 class ErasedProfileReadsTest {
 
     @MockitoBean AuthIdentityDao authIdentityDao;
     @MockitoBean AvatarService avatarService;
 
     @Autowired UserService userService;
+    @Autowired UserProvisioning provisioning;
     @Autowired UserRepository users;
     @Autowired ErasureLedgerRepository erasureLedger;
     @Autowired JdbcTemplate jdbc;
@@ -45,7 +46,7 @@ class ErasedProfileReadsTest {
     }
 
     private void signIn(UUID id) {
-        userService.ensureActiveProfile(id, "ana@example.com", "Ana", null);
+        provisioning.ensureActiveProfile(id, "ana@example.com", "Ana", null);
     }
 
     private AccountType accountTypeOf(UUID id) {

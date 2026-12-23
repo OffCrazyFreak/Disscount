@@ -1,7 +1,7 @@
 package pingai.security;
 
 import pingai.user.AccountErasedException;
-import pingai.user.UserService;
+import pingai.user.UserProvisioning;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class UserProvisioningFilter extends OncePerRequestFilter {
 
-    private final UserService userService;
+    private final UserProvisioning provisioning;
 
     @Override
     protected void doFilterInternal(
@@ -43,7 +43,7 @@ class UserProvisioningFilter extends OncePerRequestFilter {
             String image = jwtAuth.getToken().getClaimAsString("image");
 
             try {
-                userService.ensureActiveProfile(UUID.fromString(sub), email, name, image);
+                provisioning.ensureActiveProfile(UUID.fromString(sub), email, name, image);
             } catch (AccountErasedException erased) {
                 // Gone rather than 401, so the client finishes the deletion instead of refreshing its token.
                 response.setStatus(HttpServletResponse.SC_GONE);
