@@ -65,7 +65,7 @@ class OneConnectionPerRequestTest {
 
     @BeforeEach
     void signIn() {
-        JdbcTestUtils.deleteFromTables(jdbc, "app.erasure_ledger", "app.app_user");
+        JdbcTestUtils.deleteFromTables(jdbc, "app.wallet_card", "app.store_name_usage", "app.erasure_ledger", "app.app_user");
         provisioning.ensureActiveProfile(userId, "ana@example.com", "Ana", null);
     }
 
