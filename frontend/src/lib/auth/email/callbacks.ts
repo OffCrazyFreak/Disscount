@@ -3,7 +3,11 @@ import { and, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
 import { account, session, user } from "@/db/auth-schema";
-import { cancelEmailChanges } from "@/lib/auth/email/pending-email-change";
+import { readVerificationToken } from "@/lib/auth/email/verification-token";
+import {
+  cancelEmailChanges,
+  cancelResetLinks,
+} from "@/lib/auth/email/pending-email-change";
 import type { AppLocale } from "@/i18n/locales";
 import { localePath } from "@/i18n/locale-path";
 import { emailService } from "@/lib/email";
@@ -72,6 +76,7 @@ export async function dispatchVerificationEmail(
       locale,
       url: withEmailVerifiedLanding(url, locale),
       token,
+      isEmailChange: !!readVerificationToken(token).updateTo,
     });
   } catch (error) {
     // The send error is the one worth logging, not a failed release.
@@ -101,6 +106,7 @@ export async function secureAccountAfterReset(resetUser: {
     // One transaction, so the address is never verified with a squatter's link still on it.
     await db.transaction(async (tx) => {
       await cancelEmailChanges(tx, resetUser.id);
+      await cancelResetLinks(tx, resetUser.id);
       if (resetUser.emailVerified) return;
 
       await tx

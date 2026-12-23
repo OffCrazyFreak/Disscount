@@ -45,8 +45,13 @@ vi.mock("@/db", () => {
   };
 });
 
-const { claimResetEmail, claimSignUpNotice, claimVerificationEmail } =
-  await import("@/lib/auth/email/email-link-marker");
+const {
+  claimResetEmail,
+  claimSignUpNotice,
+  claimVerificationEmail,
+  isEmailChangeLive,
+  markEmailChangeRequested,
+} = await import("@/lib/auth/email/email-link-marker");
 
 function render(condition: unknown) {
   return new PgDialect().sqlToQuery(condition as SQL);
@@ -170,6 +175,50 @@ describe("claimVerificationEmail", () => {
     // The stale marker goes first, so a later lookup never meets two rows.
     expect(render(fake.deleted.mock.calls[0][0]).params).toEqual([
       "change-email:user-1:new@example.com",
+    ]);
+  });
+});
+
+describe("email change markers", () => {
+  const CONFIRMATION = {
+    email: "old@example.com",
+    updateTo: "new@example.com",
+    userId: "user-1",
+    requestType: "change-email-confirmation",
+    exp: 1_800_000_000,
+  };
+
+  function tokenOf(claims: object) {
+    return `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
+  }
+
+  it("marks the confirmation link until its token expires", async () => {
+    fake.inserted.mockClear();
+
+    await markEmailChangeRequested(tokenOf(CONFIRMATION));
+
+    expect(fake.inserted).toHaveBeenCalledWith({
+      identifier: "change-email:user-1:confirm:new@example.com",
+      value: "old@example.com",
+      expiresAt: new Date(CONFIRMATION.exp * 1000),
+    });
+  });
+
+  it("looks up each link of a change under its own marker", async () => {
+    fake.selectWheres.length = 0;
+    fake.selectResults.push([{ id: "marker-1" }], []);
+    const verification = {
+      ...CONFIRMATION,
+      requestType: "change-email-verification",
+    };
+
+    expect(await isEmailChangeLive(CONFIRMATION)).toBe(true);
+    expect(await isEmailChangeLive(verification)).toBe(false);
+    expect(
+      fake.selectWheres.map((where) => render(where).params.slice(0, 2)),
+    ).toEqual([
+      ["change-email:user-1:confirm:new@example.com", "old@example.com"],
+      ["change-email:user-1:new@example.com", "old@example.com"],
     ]);
   });
 });

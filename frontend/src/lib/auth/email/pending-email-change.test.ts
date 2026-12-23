@@ -67,6 +67,16 @@ describe("cancelledEmailChange", () => {
     expect(await cancelledEmailChange(opening(CLAIMS))).toBeUndefined();
   });
 
+  it("checks the confirmation link too, which would mint a new link", async () => {
+    fake.isLive.mockResolvedValueOnce(false);
+    const confirmation = {
+      ...CLAIMS,
+      requestType: "change-email-confirmation",
+    };
+
+    expect(await cancelledEmailChange(opening(confirmation))).toBeDefined();
+  });
+
   it("turns a cancelled link into an invalid token and keeps its landing page", async () => {
     fake.isLive.mockResolvedValueOnce(false);
 
@@ -85,7 +95,12 @@ describe("endOldEmailAccess", () => {
     );
     expect(params).toEqual([
       ["change-email:user-1:%"],
-      ["reset-email:user-1", "reset-password:%", "user-1"],
+      [
+        "reset-email:user-1",
+        "breach-recovery:user-1",
+        "reset-password:%",
+        "user-1",
+      ],
       ["user-1", "session-1"],
     ]);
   });

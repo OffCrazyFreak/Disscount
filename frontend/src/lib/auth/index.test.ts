@@ -203,6 +203,7 @@ describe("endpoints only server code may call", () => {
     ["/verify-password", { password: "a guess" }],
     ["/get-access-token", { accountId: "1" }],
     ["/refresh-token", { accountId: "1" }],
+    ["/account-info", {}],
   ])("answers 404 to %s, which the app never calls", async (path, body) => {
     const response = await auth.handler(
       new Request(`http://localhost:3000/api/auth${path}`, {

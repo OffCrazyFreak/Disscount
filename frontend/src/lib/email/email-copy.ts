@@ -27,6 +27,11 @@ export type EmailKind =
   | "passwordChanged"
   | "emailChanged";
 
+interface IActionEmailValues {
+  newEmail?: string;
+  isEmailChange?: boolean;
+}
+
 // A null or unknown stored locale falls back to Croatian rather than failing a send.
 function resolveLocale(value: unknown): AppLocale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
@@ -55,7 +60,7 @@ export async function buildActionEmail(
   locale: AppLocale,
   kind: EmailKind,
   url: string,
-  values: { newEmail?: string } = {},
+  values: IActionEmailValues = {},
 ): Promise<{ subject: string; props: IActionEmailProps }> {
   const messages = (await loadMessages(locale)) as typeof hrMessages;
   return actionEmailFrom(messages, locale, kind, url, values);
@@ -67,7 +72,7 @@ export function actionEmailFrom(
   locale: AppLocale,
   kind: EmailKind,
   url: string,
-  values: { newEmail?: string } = {},
+  values: IActionEmailValues = {},
 ): { subject: string; props: IActionEmailProps } {
   const t = createTranslator({ locale, messages, namespace: "emails" });
 
@@ -97,7 +102,10 @@ export function actionEmailFrom(
       buttonLabel: t(`${kind}.button`),
       buttonUrl: url,
       fallback: t.rich("layout.fallback", { url, link: linkTo(url) }),
-      footnote: t(`${kind}.footnote`),
+      footnote:
+        kind === "verification" && values.isEmailChange
+          ? t("verification.footnoteEmailChange")
+          : t(`${kind}.footnote`),
       footer: t.rich("layout.footer", homeLink(locale)),
     },
   };

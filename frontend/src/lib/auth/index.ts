@@ -28,6 +28,7 @@ import {
   openedEmailChange,
 } from "@/lib/auth/email/pending-email-change";
 import { isForeignIdentity } from "@/lib/auth/account/foreign-identity";
+import { markEmailChangeRequested } from "@/lib/auth/email/email-link-marker";
 import { notifyExistingAccount } from "@/lib/auth/email/existing-account-notice";
 import {
   BACKEND_TOKEN_TTL_MINUTES,
@@ -394,14 +395,16 @@ export const auth = betterAuth({
       enabled: true,
       // Sent to the CURRENT address to approve the change before it applies.
       sendChangeEmailConfirmation: async ({ user, newEmail, url, token }) => {
-        void emailService
-          .sendChangeEmailConfirmation({
-            to: user.email,
-            locale: userLocale(user),
-            url,
-            token,
-            newEmail,
-          })
+        void markEmailChangeRequested(token)
+          .then(() =>
+            emailService.sendChangeEmailConfirmation({
+              to: user.email,
+              locale: userLocale(user),
+              url,
+              token,
+              newEmail,
+            }),
+          )
           .catch(logEmailFailure("change-email confirmation"));
       },
     },

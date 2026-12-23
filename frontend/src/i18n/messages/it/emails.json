@@ -9,7 +9,8 @@
     "heading": "Che bello averti qui!",
     "intro": "Conferma il tuo indirizzo email e l'account PingAI è pronto. Poi potrai salvare le liste della spesa e seguire i prezzi dei prodotti che preferisci.",
     "button": "Conferma indirizzo email",
-    "footnote": "Non hai creato tu questo account? Non cliccare il pulsante, perché la password l'ha scelta qualcun altro. Ignora questa email oppure imposta la tua password con “Password dimenticata” nella pagina di accesso."
+    "footnote": "Non hai creato tu questo account? Non cliccare il pulsante, perché la password l'ha scelta qualcun altro. Ignora questa email oppure imposta la tua password con “Password dimenticata” nella pagina di accesso.",
+    "footnoteEmailChange": "Non riconosci questa richiesta? Non cliccare il pulsante e ignora questa email."
   },
   "passwordReset": {
     "subject": "Reimposta la password",

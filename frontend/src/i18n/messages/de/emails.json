@@ -9,7 +9,8 @@
     "heading": "Schön, dass du da bist!",
     "intro": "Bestätige deine E-Mail-Adresse, dann ist dein PingAI-Konto fertig. Danach kannst du Einkaufslisten speichern und Preise deiner Lieblingsprodukte im Blick behalten.",
     "button": "E-Mail-Adresse bestätigen",
-    "footnote": "Du kennst dieses Konto nicht? Dann klicke nicht auf den Button, denn das Passwort hat jemand anderes gewählt. Ignoriere diese E-Mail oder lege über „Passwort vergessen“ bei der Anmeldung dein eigenes Passwort fest."
+    "footnote": "Du kennst dieses Konto nicht? Dann klicke nicht auf den Button, denn das Passwort hat jemand anderes gewählt. Ignoriere diese E-Mail oder lege über „Passwort vergessen“ bei der Anmeldung dein eigenes Passwort fest.",
+    "footnoteEmailChange": "Du kennst diese Anfrage nicht? Dann klicke nicht auf den Button und ignoriere diese E-Mail."
   },
   "passwordReset": {
     "subject": "Passwort zurücksetzen",
