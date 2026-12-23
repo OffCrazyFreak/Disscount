@@ -32,13 +32,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class CategoryService {
 
+    // The worker numbers each type's listed products from 1, so the last number is the count; counting took 23 s on dev.
     private static final String TREE = """
             select a.id as aisle_id, a.name_hr as aisle_hr, a.name_en as aisle_en,
-                   t.id as type_id, t.name_hr as type_hr, t.name_en as type_en, coalesce(n.products, 0) as products
+                   t.id as type_id, t.name_hr as type_hr, t.name_en as type_en, coalesce((
+                       select max(s.type_rank) from prices.search_product s where s.type_id = t.id and s.type_sure
+                   ), 0) as products
             from catalogue.aisle a
             join catalogue.product_type t on t.aisle_id = a.id
-            left join (select type_id, count(*) as products from prices.search_product where type_sure group by type_id) n
-              on n.type_id = t.id
             order by a.position, a.id, t.position, t.id
             """;
 
@@ -81,13 +82,14 @@ class CategoryService {
                 "select key from prices.search_product where " + where + " order by " + order + ", key limit ? offset ?",
                 String.class, id, size, (long) page * size);
         // A type's count in the tree comes from the same rows; an aisle's follows the taxonomy, which can move ahead.
-        long total = type.isPresent() ? type.get().products() : count(where, id);
+        long total = type.isPresent() ? type.get().products() : productsIn(aisleId);
 
         return Optional.of(new CategoryProductsDto(SearchHits.read(jdbc, keys), total, meta));
     }
 
-    private long count(String where, String id) {
-        Long total = jdbc.queryForObject("select count(*) from prices.search_product where " + where, Long.class, id);
+    private long productsIn(String aisleId) {
+        Long total = jdbc.queryForObject(
+                "select max(aisle_rank) from prices.search_product where aisle_id = ? and type_sure", Long.class, aisleId);
 
         return total == null ? 0 : total;
     }

@@ -54,6 +54,10 @@ describe("category order", { timeout: 120_000 }, () => {
     expect(result.rows.map(({ type_rank }) => Number(type_rank))).toEqual([
       1, 1, 2, 3, 4,
     ]);
+    // The backend shows the last aisle rank as the aisle's product count.
+    expect(result.rows.map(({ aisle_rank }) => Number(aisle_rank))).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
   });
 
   it("names no type by a word under 3 letters, and finds a special variant at a word start only", async () => {

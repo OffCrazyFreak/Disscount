@@ -37,6 +37,7 @@ export function typeNamePatterns(): { types: string[]; patterns: string[] } {
 // Measured on 15 everyday types (2026-12-12, nDCG at 12 of 0.938 against 0.858 for most chains first): names that say
 // the type, then plain products, then most stores. An aisle takes turns between its types, biggest type first. These
 // close the search rebuild's CTE list over its "built" rows, so no row is written twice.
+// Both ranks run from 1 without gaps, because the backend reads the last one as the number of products.
 export const RANKS = `
   typed AS (SELECT * FROM unnest($2::text[], $3::text[]) AS t(type_id, pattern)),
   ranked AS (
