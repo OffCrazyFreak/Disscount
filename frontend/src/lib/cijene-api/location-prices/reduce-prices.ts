@@ -2,15 +2,26 @@ import type { PriceRange, StorePrice } from "@/lib/cijene-api/schemas";
 
 export type CityPrices = Map<string, PriceRange>;
 
-/** Upstream matches `city` as a substring, so only the exact name counts here. */
-export function reduceByCity(
-  rows: StorePrice[],
+/** Page by page, so only the lowest and highest prices outlive a page of up to 300,000 rows. */
+export async function reduceByCity(
+  pages: AsyncIterable<StorePrice[]>,
   onlyCities?: ReadonlySet<string>,
-): Map<string, CityPrices> {
+): Promise<Map<string, CityPrices>> {
   const byCity = new Map<string, CityPrices>(
     [...(onlyCities ?? [])].map((city) => [city, new Map()]),
   );
 
+  for await (const rows of pages) addPrices(byCity, rows, onlyCities);
+
+  return byCity;
+}
+
+/** Upstream matches `city` as a substring, so only the exact name counts here. */
+function addPrices(
+  byCity: Map<string, CityPrices>,
+  rows: StorePrice[],
+  onlyCities?: ReadonlySet<string>,
+) {
   for (const row of rows) {
     const city = row.store.city?.trim();
     if (!city || (onlyCities && !onlyCities.has(city))) continue;
@@ -29,8 +40,6 @@ export function reduceByCity(
     );
     byCity.set(city, prices);
   }
-
-  return byCity;
 }
 
 export function mergeCityPrices(

@@ -20,6 +20,7 @@ import type {
   SearchFacetsParams,
   SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
+import { createAnswerSlots } from "@/lib/cijene-api/server/answer-slots";
 import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
@@ -30,6 +31,12 @@ import { getStoreAttributes } from "@/lib/cijene-api/server/store-attributes";
 import { buildQueryString } from "@/utils/format/generic";
 
 const BACKEND_TIMEOUT_MS = 10_000;
+
+/** One product has at most a few thousand store prices, so an answer for this many stays small. */
+export const MAX_SMALL_ANSWER_KEYS = 10;
+
+// An answer can hold 300,000 store prices, and all visitors share this process and its 1 GB of memory.
+const largeAnswers = createAnswerSlots({ count: 2, waitMs: 8_000 });
 
 interface IOwnPriceRequest {
   eans: string;
@@ -100,6 +107,17 @@ export async function fetchOwnStorePrices(
   { eans, chains, city }: IOwnPriceRequest,
   timeoutMs = BACKEND_TIMEOUT_MS,
 ) {
+  const fetchPrices = () => fetchStorePrices({ eans, chains, city }, timeoutMs);
+
+  return eans.split(",").length > MAX_SMALL_ANSWER_KEYS
+    ? largeAnswers.run(fetchPrices)
+    : fetchPrices();
+}
+
+function fetchStorePrices(
+  { eans, chains, city }: IOwnPriceRequest,
+  timeoutMs: number,
+) {
   return beforeFirstImport(
     async () => {
       const query = buildQueryString({ keys: eans, chains, city });
@@ -125,15 +143,17 @@ export async function fetchOwnStorePrices(
 
 /** Store prices within a radius of a position; cijene.dev has no radius, so it cannot stand in before an import. */
 export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
-  const [offers, attributes] = await Promise.all([
-    fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
-    getStoreAttributes(),
-  ]);
+  return largeAnswers.run(async () => {
+    const [offers, attributes] = await Promise.all([
+      fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
+      getStoreAttributes(),
+    ]);
 
-  return toHostedStorePrices(
-    parseOrLog(offersSchema, offers, "nearby offers"),
-    attributes,
-  );
+    return toHostedStorePrices(
+      parseOrLog(offersSchema, offers, "nearby offers"),
+      attributes,
+    );
+  });
 }
 
 /** A whole list planned over one store or two near a position (#277), in our own shape; cijene.dev has no such call. */
