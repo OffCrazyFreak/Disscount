@@ -45,6 +45,9 @@ describe("describeOneProduct", () => {
     ["ZORINA KREMA ZA RUKE 50 ml", "ZORINA KREMA ZA RUKE 75 ml"],
     ["PIVO SVIJETLO 6x0,5L", "PIVO SVIJETLO 0,5L"],
     ["PELENE GAĆICE M 14 KOM", "PELENE GAĆICE L 14 KOM"],
+    ["PELENE GAĆICE 14 M", "PELENE GAĆICE 14 L"],
+    ["PELENE MINI", "PELENE MAXI"],
+    ["MAJICA S", "MAJICA XXL"],
   ])("tells %s from %s", (a, b) => {
     expect(describeOneProduct(listings(a, a), elsewhere(b, b))).toBe(false);
   });
@@ -94,6 +97,16 @@ describe("describeOneProduct", () => {
           { chain: 50, name: "LIMONCELLO AURA 30%", size: null, unit: null },
         ],
       ),
+    ).toBe(false);
+  });
+
+  it("refuses a word that exactly half of one side's chains use", () => {
+    const old = Array.from({ length: 12 }, (_, i) =>
+      i < 6 ? "GEL ALOE MENTA" : "GEL ALOE",
+    );
+
+    expect(
+      describeOneProduct(listings(...old), elsewhere("GEL ALOE", "GEL ALOE")),
     ).toBe(false);
   });
 

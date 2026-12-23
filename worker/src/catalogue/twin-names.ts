@@ -18,7 +18,7 @@ const STEM_LENGTH = 5;
 
 // Words about the pack or the season, which differ between chains for one product.
 const PACK_WORDS = new Set(
-  "akcij big boca brand can dozat editi grati kom lim limit maxi mini new nova novo pack pakir pak pcs pet plus pump pumpa spray sprej tuba vrec vreci xxl".split(
+  "akcij big boca brand can dozat editi grati kom limit new nova novo pack pakir pak pcs pet pump pumpa spray sprej tuba vrec vreci".split(
     " ",
   ),
 );
@@ -27,7 +27,7 @@ const PACK_WORDS = new Set(
 const CASE_COUNTS = /#\s*\d+|\(\d+\)|\bt\d+\*\d+|-\s*\d+\/\d+-/g;
 
 // "12/1" is how chains write 12 pieces in 1 pack.
-const PIECES_PER_PACK = /(\d+)\/1(?!\d)/g;
+const PIECES_PER_PACK = /(\d+)\/1(?![.,]?\d)/g;
 
 // Every number, with its size unit when the letters after it are one: "20KOM" is 20 and "6x0,5L" is 6 and 0.5 litres.
 const NUMBER =
@@ -44,11 +44,11 @@ const IN_BASE: Record<string, number> = {
   ml: 0.001,
 };
 
-// Clothing and nappy sizes; "s" is left out because it is also the Croatian word for "with".
-const LETTER_SIZE = /(?<![\d.,]\s*)(?<!\p{L})(xs|m|l|xl)(?!\p{L})/giu;
+// Clothing and nappy sizes, except "s", the Croatian word for "with", and an "l" after a number, which is litres.
+const LETTER_SIZE = /(?<!\p{L})(?:xs|m|xl|(?<![\d.,]\s*)l)(?!\p{L})/giu;
 
 function letterSizes(name: string): string[] {
-  return [...name.matchAll(LETTER_SIZE)].map(([, size]) => size!.toLowerCase());
+  return [...name.matchAll(LETTER_SIZE)].map(([size]) => size.toLowerCase());
 }
 
 function stems(name: string): Set<string> {
@@ -84,15 +84,17 @@ function shares<T>(
   listings: IListing[],
   traits: (name: string) => Set<T>,
 ): Map<T, number> {
-  const found = new Map<T, number>();
+  const counts = new Map<T, number>();
 
   for (const { name } of listings) {
     for (const trait of traits(name)) {
-      found.set(trait, (found.get(trait) ?? 0) + 1 / listings.length);
+      counts.set(trait, (counts.get(trait) ?? 0) + 1);
     }
   }
 
-  return found;
+  return new Map(
+    [...counts].map(([trait, count]) => [trait, count / listings.length]),
+  );
 }
 
 /** Whether many listings on one side have a trait that almost none on the other side has. */
