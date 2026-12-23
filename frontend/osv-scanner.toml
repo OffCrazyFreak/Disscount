@@ -1,0 +1,12 @@
+# domutils has no fix below 4.1.0, and html-to-text (through @react-email/render) still needs 3.x.
+# It only reads HTML rendered from our own email templates.
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-03-31
+reason = "Slow on hostile HTML, which our email templates never pass in"
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-03-31
+reason = "Only in the feed parser, which we never call"
