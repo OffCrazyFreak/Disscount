@@ -111,7 +111,9 @@ export async function fetchOwnStorePrices(
   { eans, chains, city }: IOwnPriceRequest,
   timeoutMs = BACKEND_TIMEOUT_MS,
 ) {
-  const fetchPrices = () => fetchStorePrices({ eans, chains, city }, timeoutMs);
+  function fetchPrices() {
+    return fetchStorePrices({ eans, chains, city }, timeoutMs);
+  }
 
   // One product has at most a few thousand store prices, so a product page never waits.
   return eans.includes(",") ? largeAnswers.run(fetchPrices) : fetchPrices();

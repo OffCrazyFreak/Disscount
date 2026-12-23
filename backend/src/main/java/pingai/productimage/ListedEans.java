@@ -9,10 +9,7 @@ import pingai.productimage.catalog.CatalogListing;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/**
- * The sitemap's half a million EANs, one copy for every caller, because anyone can ask for them and a copy per request
- * could fill the memory. It has no transaction of its own, so a caller waiting for the copy holds no connection.
- */
+/** Without a transaction on purpose, so a caller waiting for the shared copy holds no database connection. */
 @Component
 class ListedEans {
 
