@@ -1,4 +1,4 @@
-package pingai.alert;
+package pingai.notification;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

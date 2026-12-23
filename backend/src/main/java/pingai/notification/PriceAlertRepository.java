@@ -1,4 +1,4 @@
-package pingai.alert;
+package pingai.notification;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

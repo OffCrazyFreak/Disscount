@@ -1,4 +1,4 @@
-package pingai.alert;
+package pingai.notification;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

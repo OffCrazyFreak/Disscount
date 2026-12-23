@@ -186,7 +186,7 @@ The worker's login may read who watches what and at which chains, never a name o
 | `frontend/src/features/products/utils/watchlist-thresholds.ts`                                          | Ranges, defaults, threshold parsing                                           |
 | `frontend/src/context/notifications/use-watchlist-notifications.ts`, `build-watchlist-notifications.ts` | The bell's notification list and summary                                      |
 | `worker/src/alerts/`                                                                                    | Finding alerts on the server: reading, the rule, one alert per offer, writing |
-| `backend/src/main/java/pingai/alert/`                                                                   | The alert entities and their erasure                                          |
+| `backend/src/main/java/pingai/notification/`                                                            | The alert entities and their erasure                                          |
 | `frontend/src/utils/browser/storage/watchlist.ts`                                                       | The localStorage snapshot store, cached for `useSyncExternalStore`            |
 
 ---
