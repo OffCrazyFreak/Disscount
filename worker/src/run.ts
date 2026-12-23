@@ -3,6 +3,7 @@ import type pg from "pg";
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
 import { linkSwitches } from "./catalogue/link-switches.js";
+import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
 import { sizeChainProducts } from "./catalogue/names/size-products.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
@@ -200,6 +201,10 @@ async function linkNewSwitches(deps: IRunDependencies) {
     const linked = await linkSwitches(client);
 
     if (linked > 0) log.info("barcode switches linked", { linked });
+
+    const twins = await linkTwins(client);
+
+    if (twins > 0) log.info("barcodes sold side by side linked", { twins });
   } catch (error) {
     log.warn("barcode switches not linked", { error: String(error) });
   } finally {

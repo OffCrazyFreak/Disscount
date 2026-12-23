@@ -44,7 +44,8 @@ function isGtin(key: string): boolean {
   return sum % 10 === 0;
 }
 
-function namesOneProduct(key: string): boolean {
+/** Whether a barcode is well formed and not of a kind known to stand for several products. */
+export function namesOneProduct(key: string): boolean {
   const isCutOff =
     key.length === 12 && CUT_OFF_PREFIXES.some((p) => key.startsWith(p));
 

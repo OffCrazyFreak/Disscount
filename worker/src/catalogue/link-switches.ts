@@ -1,8 +1,8 @@
 import type pg from "pg";
 
 import { isSameProduct, type ISwitch } from "./barcode-switch.js";
-import { LinkGroups } from "./link-groups.js";
-import { apartPairs, VERDICTS, type Verdict } from "./links.js";
+import { VERDICTS, type Verdict } from "./links.js";
+import { writeRuleLinks } from "./rule-links.js";
 
 // Codes whose old price ends the day the next barcode's starts, at the same price, where nothing else sold the old one.
 // The next barcode need not be today's: an import that catches up on several days can bring two switches at once.
@@ -53,44 +53,16 @@ export async function linkSwitches(
   client: pg.PoolClient,
   verdicts: Verdict[] = VERDICTS,
 ): Promise<number> {
-  let linked = 0;
+  const { rows } = await client.query<ISwitch>(HANDOVERS);
 
-  await client.query("BEGIN");
-
-  try {
-    const { rows } = await client.query<ISwitch>(HANDOVERS);
-    const groups = await LinkGroups.load(client, apartPairs(verdicts));
-
-    for (const found of rows.filter(isSameProduct)) {
-      if (groups.mainOf(found.member) === groups.mainOf(found.product)) {
-        continue;
-      }
-
-      const joined = await groups.join(
-        groups.groupOf(found.member),
-        found.product,
-        {
-          method: "rule",
-          score: null,
-          fromDay: found.switchedOn,
-          note: `${found.chain} code ${found.code} changed barcode, same name and price`,
-        },
-      );
-
-      linked += joined ?? 0;
-    }
-
-    if (linked > 0) {
-      await client.query(
-        "UPDATE prices.search_state SET rebuilt_at = '-infinity'",
-      );
-    }
-
-    await client.query("COMMIT");
-
-    return linked;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  }
+  return writeRuleLinks(
+    client,
+    rows.filter(isSameProduct).map((found) => ({
+      member: found.member,
+      product: found.product,
+      fromDay: found.switchedOn,
+      note: `${found.chain} code ${found.code} changed barcode, same name and price`,
+    })),
+    verdicts,
+  );
 }
