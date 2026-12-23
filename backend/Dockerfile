@@ -28,7 +28,7 @@ COPY flyway/src ./src
 RUN mvn -B -q package
 
 # ---- flyway: migrates the backend tables and exits; its own image, so a Rollback never runs a web server in its place ----
-FROM eclipse-temurin:21-jre@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a AS flyway
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b AS flyway
 WORKDIR /flyway
 RUN useradd -r -u 1001 flyway
 COPY --from=flyway-build /flyway/target/flyway.jar ./
@@ -41,7 +41,7 @@ ENTRYPOINT ["java", "-jar", "flyway.jar"]
 CMD ["migrate"]
 
 # ---- Runtime stage: run the jar on a small JRE as a non-root user ----
-FROM eclipse-temurin:21-jre@sha256:0b99b3376fbb50dbf9c0af8535fdd5b8eb0d3fdfc8b1e4967f383b6919f6901a AS runtime
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b AS runtime
 WORKDIR /app
 
 # curl is used by the Docker healthcheck (compose probes /actuator/health).
