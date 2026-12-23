@@ -105,6 +105,8 @@ ESLint guards two of these rules on test files: any `setTimeout` with a non-zero
 
 `src/lib/api/schemas/backend-contract.test.ts` compares every zod schema that mirrors a backend DTO or enum with `contracts/backend-api.json`. That covers fields, types, nullability and enum values. A failure means the two sides disagree; [API-CONTRACT.md](API-CONTRACT.md) has the steps to fix it.
 
+Read a file from `contracts/` while the test runs, with `readFileSync`, and never import it. The frontend image is built from `frontend/` alone, so an import would pass the type check and the tests and then stop the dev deploy, as happened before #948 (Let dev deploy again after the price alert tests). ESLint refuses a static import of that folder.
+
 ## What unit tests do not cover
 
 - **Async Server Components, `generateMetadata` and server actions.** Vitest cannot render async Server Components (the Next.js testing guide says so too). Move the logic into a plain function and test that, and leave the page itself to end-to-end tests.
