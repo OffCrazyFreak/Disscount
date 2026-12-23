@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Password cambiata. Per cambiare l'email, conferma il link inviato al tuo indirizzo attuale.",
       "emailConfirmationSent": "Abbiamo inviato un link al tuo indirizzo attuale. Cambiamo l'email appena confermi.",
       "generic": "Qualcosa è andato storto. Riprova.",
-      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti."
+      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti.",
+      "tooManyEmailChanges": "Troppe richieste di cambio email. Riprova tra 15 minuti."
     },
     "recovery": {
       "title": "Controlla la tua email",
@@ -213,6 +214,7 @@
       "codeSent": "Abbiamo inviato un codice a <strong>{email}</strong>.",
       "codeSendFailed": "Non siamo riusciti a inviare il codice. Riprova.",
       "codeEmailLimit": "Abbiamo inviato troppe email al tuo indirizzo. Riprova tra un'ora.",
+      "codeDailyLimit": "Oggi non possiamo inviare altre email. Riprova domani.",
       "codeLabel": "Codice dell'email",
       "codeMissing": "Non è arrivato?",
       "resend": "Invia di nuovo",

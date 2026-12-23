@@ -45,6 +45,13 @@ export function changeEmailError(
     return { field: "email", message: "settings.security.submit.socialLinked" };
   }
 
+  if (code === "too_many_requests") {
+    return {
+      field: "email",
+      message: "settings.security.submit.tooManyEmailChanges",
+    };
+  }
+
   return {
     field: "email",
     message: "settings.security.submit.changeEmailFailed",

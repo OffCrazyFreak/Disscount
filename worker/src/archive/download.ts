@@ -11,6 +11,9 @@ import type { ArchiveVersion } from "./list.js";
 
 const ATTEMPTS = 5;
 
+// Archives are about 390 MB (2026-12-23); past this, something is wrong upstream and the shared disk is at risk.
+const MAX_ARCHIVE_BYTES = 1_500_000_000;
+
 export interface IDownloadedArchive {
   path: string;
   etag: string | null;
@@ -22,6 +25,27 @@ interface IDownloadState {
 
 // Not worth retrying: the archive was republished since the list was read, and the next run sees the new version.
 class ArchiveChangedError extends Error {}
+
+class ArchiveTooLargeError extends Error {}
+
+/** Ends a transfer that keeps sending past the size the list promised, before it fills the disk. */
+function stopPast(limit: number) {
+  let total = 0;
+
+  return async function* (chunks: AsyncIterable<Uint8Array>) {
+    for await (const chunk of chunks) {
+      total += chunk.byteLength;
+
+      if (total > limit) {
+        throw new ArchiveTooLargeError(
+          `the archive download went past ${limit} bytes`,
+        );
+      }
+
+      yield chunk;
+    }
+  };
+}
 
 async function sizeOnDisk(path: string): Promise<number> {
   try {
@@ -73,7 +97,9 @@ async function attempt(
   const body = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
   const flags = response.status === 206 ? "a" : "w";
 
-  await pipeline(body, createWriteStream(path, { flags }));
+  const left = version.size - (response.status === 206 ? have : 0);
+
+  await pipeline(body, stopPast(left), createWriteStream(path, { flags }));
 }
 
 async function download(
@@ -97,6 +123,12 @@ export async function downloadArchive(
   version: ArchiveVersion,
   path: string,
 ): Promise<IDownloadedArchive> {
+  if (version.size > MAX_ARCHIVE_BYTES) {
+    throw new ArchiveTooLargeError(
+      `the ${version.date} archive is listed at ${version.size} bytes, over the limit of ${MAX_ARCHIVE_BYTES}`,
+    );
+  }
+
   const state: IDownloadState = { etag: null };
 
   for (let tries = 1; ; tries++) {
@@ -105,7 +137,11 @@ export async function downloadArchive(
 
       return { path, etag: state.etag };
     } catch (error) {
-      if (error instanceof ArchiveChangedError || tries >= ATTEMPTS) {
+      const final =
+        error instanceof ArchiveChangedError ||
+        error instanceof ArchiveTooLargeError;
+
+      if (final || tries >= ATTEMPTS) {
         throw error;
       }
 

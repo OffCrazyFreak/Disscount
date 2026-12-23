@@ -70,7 +70,7 @@ flowchart TB
 Two caches, on purpose:
 
 - **Cache Storage (service worker):** the precached app shell and stored pages (HTML, JS, CSS), static assets, and **public** `/api/cijene/*` GET responses. Never authenticated responses.
-- **IndexedDB (React Query):** the dynamic and **private** data (shopping lists, watchlist, viewed products, recent searches, profile). This is what makes authed screens work offline, and it is purged whenever the session ends (logout, expiry, revoked cookie, or sign-out in another tab); the list queue is the exception, since an ended session keeps it (§6). The purge of a signed-in session also drops the recent product searches in localStorage and the in-memory product and price lookups, public data whose keys say what was searched and opened (one still on screen goes when its page lets go); the store map's recent searches stay.
+- **IndexedDB (React Query):** the dynamic and **private** data (shopping lists, watchlist, viewed products, recent searches, profile). This is what makes authed screens work offline, and it is purged whenever the session ends (logout, expiry, revoked cookie, or sign-out in another tab); the list queue is the exception, since an ended session keeps it (§6). The purge of a signed-in session also drops the recent product searches in localStorage and the in-memory product and price lookups, public data whose keys say what was searched and opened (one still on screen goes when its page lets go); the store map's recent searches go too, because one can be a home address.
 
 Everything is same-origin: the browser calls `/api/cijene/*` (Next.js route handlers to the external Cijene API) and `/api/*` (the Next.js backend proxy route to Spring, [BACKEND-PROXY.md](BACKEND-PROXY.md)), so the service worker can see and selectively cache them.
 
@@ -434,7 +434,7 @@ Read from `frontend/package.json`.
 | `@tanstack/query-async-storage-persister` | `^5.108.4` (pinned) | async persister used with IndexedDB                                                           |
 | `idb-keyval`                              | `^6.2.5`            | tiny IndexedDB key-value wrapper backing the persister                                        |
 | `sharp`                                   | `^0.35.6`           | image generation for icons and splash screens; also encodes the product share card at runtime |
-| `next`                                    | `16.5.0`            | App Router, dynamic manifest, metadata hoisting                                               |
+| `next`                                    | `16.5.3`            | App Router, dynamic manifest, metadata hoisting                                               |
 | `react`                                   | `19.3.1`            | renders and hoists the `<link>`/metadata tags                                                 |
 | `@yudiel/react-qr-scanner`                | `^2.6.0`            | barcode/QR scanning (used by digital cards; native Barcode Detection is a future option)      |
 

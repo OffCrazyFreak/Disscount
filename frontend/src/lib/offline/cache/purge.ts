@@ -8,7 +8,10 @@ import { deleteForIdentity } from "@/lib/offline/card-photos/card-photo-store";
 import { deleteOutboxForIdentity } from "@/lib/offline/card-photos/card-photo-outbox";
 import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
-import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
+import {
+  mapRecentSearches,
+  productRecentSearches,
+} from "@/utils/browser/storage/recent-searches";
 import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
 import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
 import { isStoredPagesCache } from "@/lib/pwa/stored-pages-keys";
@@ -119,6 +122,8 @@ async function runPurge(queryClient: QueryClient, identity: string) {
     Promise.resolve().then(() => {
       if (!wasSignedIn) return;
       productRecentSearches.clear();
+      // A map search can be a home address.
+      mapRecentSearches.clear();
       forgetSubmittedProductSearch();
     }),
   ]);

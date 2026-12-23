@@ -10,7 +10,11 @@ const CITIES = ["Osijek", "Pula", "Rijeka", "Split", "Zagreb"];
 const ROWS = CITIES.map((city, index) => storePrice("1", city, index + 1));
 
 function newCache() {
-  return createPriceCache({ ttlMs: 60_000, maxEntries: 100 });
+  return createPriceCache({
+    ttlMs: 60_000,
+    maxEntries: 100,
+    maxPrices: 100,
+  });
 }
 
 function fetcher() {

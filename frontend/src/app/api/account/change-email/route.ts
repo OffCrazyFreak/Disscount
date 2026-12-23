@@ -9,6 +9,7 @@ import { auth } from "@/lib/auth";
 import { parseAccountBody } from "@/lib/auth/account/parse-account-body";
 import { refuseCrossSite } from "@/lib/auth/account/refuse-cross-site";
 import { REAUTH_REQUIRED } from "@/lib/auth/reauth/security-policy";
+import { limitByIp } from "@/lib/rate-limit/limit-by-ip";
 import { db } from "@/db";
 import { account } from "@/db/auth-schema";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locales";
@@ -18,10 +19,25 @@ const bodySchema = z.object({
   newEmail: z.email(),
 });
 
+// The re-auth endpoints' rule: better-auth's limiter never sees this in-process call, and each one sends mail.
+const CHANGE_EMAIL_RATE_LIMIT = { windowSeconds: 15 * 60, max: 5 };
+
 // Blocks the change while a social account is linked, so provider login cannot later carry a different email.
 export async function POST(request: Request) {
   const crossSite = refuseCrossSite(request);
   if (crossSite) return crossSite;
+
+  const retryAfter = await limitByIp(
+    request,
+    "/api/account/change-email",
+    CHANGE_EMAIL_RATE_LIMIT,
+  );
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: "too_many_requests" },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } },
+    );
+  }
 
   const parsed = await parseAccountBody(request, bodySchema);
   if (parsed.response) return parsed.response;

@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Password changed. To change your email, confirm the link we sent to your current address.",
       "emailConfirmationSent": "We sent a link to your current address. We'll change your email once you confirm it.",
       "generic": "Something went wrong. Try again.",
-      "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes."
+      "tooManyAttempts": "Too many wrong attempts. Try again in 15 minutes.",
+      "tooManyEmailChanges": "Too many email change requests. Try again in 15 minutes."
     },
     "recovery": {
       "title": "Check your email",
@@ -213,6 +214,7 @@
       "codeSent": "We sent a code to <strong>{email}</strong>.",
       "codeSendFailed": "We couldn't send the code. Try again.",
       "codeEmailLimit": "We've sent too many emails to your address. Try again in an hour.",
+      "codeDailyLimit": "We can't send any more emails today. Try again tomorrow.",
       "codeLabel": "Code from the email",
       "codeMissing": "Didn't get it?",
       "resend": "Send again",

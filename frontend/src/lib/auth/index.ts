@@ -387,8 +387,8 @@ export const auth = betterAuth({
     },
   },
 
-  // Only the HTTP router reads these, so the proxy's token mint and the register route's sign-up still run in process.
-  disabledPaths: ["/token", "/sign-up/email"],
+  // Only the HTTP router reads these, so our own routes, which carry the limits and checks, still call them in process.
+  disabledPaths: ["/token", "/sign-up/email", "/change-email"],
 
   plugins: [
     jwt({

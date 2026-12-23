@@ -33,6 +33,16 @@ export async function withCijeneRoute<TSchema extends z.ZodType>(
   const refusal = await refuseOverCijeneLimit(request);
   if (refusal) return refusal;
 
+  return answerCijeneRoute(request, resource, schema, fetcher);
+}
+
+/** For a route that has already counted the call with refuseOverCijeneLimit, because it reads a body first. */
+export async function answerCijeneRoute<TSchema extends z.ZodType>(
+  request: Request,
+  resource: string,
+  schema: TSchema,
+  fetcher: () => Promise<{ data: unknown }>,
+) {
   try {
     const response = await fetcher();
     const parsed = schema.safeParse(response.data);

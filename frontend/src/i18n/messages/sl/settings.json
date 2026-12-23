@@ -174,7 +174,8 @@
       "passwordChangedConfirmEmail": "Geslo je spremenjeno. Spremembo e-naslova potrdi s povezavo, poslano na tvoj trenutni naslov.",
       "emailConfirmationSent": "Povezavo smo poslali na tvoj trenutni naslov. E-naslov zamenjamo, ko jo potrdiš.",
       "generic": "Nekaj je šlo narobe. Poskusi znova.",
-      "tooManyAttempts": "Preveč napačnih poskusov. Poskusi znova čez 15 minut."
+      "tooManyAttempts": "Preveč napačnih poskusov. Poskusi znova čez 15 minut.",
+      "tooManyEmailChanges": "Preveč zahtev za spremembo e-naslova. Poskusi znova čez 15 minut."
     },
     "recovery": {
       "title": "Preveri svojo e-pošto",
@@ -213,6 +214,7 @@
       "codeSent": "Kodo smo poslali na <strong>{email}</strong>.",
       "codeSendFailed": "Kode nismo uspeli poslati. Poskusi znova.",
       "codeEmailLimit": "Na tvoj naslov smo poslali preveč emailov. Poskusi znova čez eno uro.",
+      "codeDailyLimit": "Danes ne moremo več pošiljati emailov. Poskusi znova jutri.",
       "codeLabel": "Koda iz emaila",
       "codeMissing": "Ni prispela?",
       "resend": "Pošlji znova",

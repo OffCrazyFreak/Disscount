@@ -11,8 +11,10 @@ import {
 import { REAUTH_CODE_LENGTH } from "@/constants/auth/auth";
 import { emailService } from "@/lib/email";
 import { userLocale } from "@/lib/email/email-copy";
+import { DailyLinkCapReachedError } from "@/lib/email/daily-link-cap";
 import { RecipientCapReachedError } from "@/lib/email/recipient-send-cap";
 import { rotateSession } from "@/lib/auth/reauth/rotate-session";
+import { DAILY_EMAIL_LIMIT } from "@/lib/auth/reauth/security-policy";
 import {
   consumeReauthCode,
   discardReauthCode,
@@ -100,6 +102,12 @@ export function reauth() {
               throw new APIError("TOO_MANY_REQUESTS", {
                 code: "EMAIL_LIMIT",
                 message: "Too many emails to this address, try again later",
+              });
+            }
+            if (error instanceof DailyLinkCapReachedError) {
+              throw new APIError("TOO_MANY_REQUESTS", {
+                code: DAILY_EMAIL_LIMIT,
+                message: "No more emails today, try again tomorrow",
               });
             }
             throw new APIError("INTERNAL_SERVER_ERROR", {

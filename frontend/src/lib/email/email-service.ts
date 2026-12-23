@@ -15,6 +15,7 @@ import {
 import {
   DAILY_CAPPED_KINDS,
   DAILY_LINK_EMAIL_CAP,
+  DAILY_SIGNED_IN_EMAIL_CAP,
   DailyLinkCapReachedError,
 } from "@/lib/email/daily-link-cap";
 import type { AppLocale } from "@/i18n/locales";
@@ -54,6 +55,13 @@ interface IChangeEmailArgs extends ITokenEmailArgs {
   newEmail: string;
 }
 
+function dailyCapFor(kind: EmailKind): number | undefined {
+  if (DAILY_CAPPED_KINDS.has(kind)) return DAILY_LINK_EMAIL_CAP;
+  if (kind === "changeEmail") return DAILY_SIGNED_IN_EMAIL_CAP;
+
+  return undefined;
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Resend keeps request logs, so the key carries a hash: stable per token, useless as a link.
@@ -73,7 +81,7 @@ export class EmailService {
   ) {}
 
   private refuseOverDailyCap(): never {
-    console.warn("Daily link email cap reached; refused a link email");
+    console.warn("Daily email cap reached; refused a link or a code");
     this.reportCapOncePerDay();
     throw new DailyLinkCapReachedError();
   }
@@ -121,7 +129,7 @@ export class EmailService {
 
     return this.send(
       { to, subject, react: ActionEmail(props), idempotencyKey },
-      DAILY_CAPPED_KINDS.has(kind) ? DAILY_LINK_EMAIL_CAP : undefined,
+      dailyCapFor(kind),
     );
   }
 
@@ -186,12 +194,15 @@ export class EmailService {
   async sendReauthCode({ to, locale, code, codeId }: ICodeEmailArgs) {
     const { subject, props } = await buildCodeEmail(locale, code);
 
-    return this.send({
-      to,
-      subject,
-      react: CodeEmail(props),
-      idempotencyKey: `reauth-code/${codeId}`,
-    });
+    return this.send(
+      {
+        to,
+        subject,
+        react: CodeEmail(props),
+        idempotencyKey: `reauth-code/${codeId}`,
+      },
+      DAILY_SIGNED_IN_EMAIL_CAP,
+    );
   }
 
   // Security notice after a password change or reset, so a takeover does not go unseen.
