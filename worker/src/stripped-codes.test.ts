@@ -102,6 +102,29 @@ describe(
       expect(await importedDays()).toEqual(["12-01", "12-03"]);
     });
 
+    it("is told from a chain that sells both a code and its shorter twin", async () => {
+      const both = [
+        ...GOOD,
+        ...ZERO_CODES.slice(0, 20).map((code) => [code.slice(1), "2.00"]),
+      ];
+      const codes = new Map(both.map((row) => [row[0], row]));
+
+      await importDay("2026-12-01", [...codes.values()]);
+      await importDay("2026-12-02", [...codes.values()]);
+
+      expect(await importedDays()).toEqual(["12-01", "12-02"]);
+    });
+
+    it("is left out too when it holds the whole codes beside the shortened ones", async () => {
+      await importDay("2026-12-01", GOOD);
+      await importDay("2026-12-02", [
+        ...GOOD.filter(([code]) => code !== "105"),
+        ...STRIPPED,
+      ]);
+
+      expect(await importedDays()).toEqual(["12-01"]);
+    });
+
     it("is still left out after a week without any file", async () => {
       await importDay("2026-12-01", GOOD);
       await importDay("2026-12-10", STRIPPED);

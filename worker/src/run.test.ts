@@ -646,6 +646,28 @@ describe("runOnce", { timeout: 30_000 }, () => {
     ]);
   });
 
+  it("shows a regular price that returns after a sale in a file too small for its own medians", async () => {
+    const stores = ["S1", "S2", "S9"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        ...stores.map((code) => `${code},P1,10.00,,,,0.50,1,,`),
+        ...stores.map((code) => `${code},P2,0.99,,,,,1,,`),
+      ]),
+    );
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(stores.map((code) => `${code},P1,10.00,,,,,1,,`)),
+    );
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+      "S9 P1 1000 t 12-02",
+    ]);
+  });
+
   it("judges no price by a chain median that is a placeholder", async () => {
     await importDay(
       "2026-12-01",

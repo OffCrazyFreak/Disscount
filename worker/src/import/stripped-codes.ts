@@ -11,7 +11,7 @@ const MIN_CODES = 20;
 const MAX_HELD_DAYS = 7;
 
 // Only codes the disk copy still prices: long gone ones would hide that most of today's lost their zeros.
-async function zeroPrefixedCodes(
+async function pricedCodes(
   client: pg.PoolClient,
   duck: DuckDBConnection,
   chain: string,
@@ -28,7 +28,7 @@ async function zeroPrefixedCodes(
     `SELECT DISTINCT cp FROM state WHERE chain_id = ${chainId}`,
   );
   const { rows } = await client.query<{ code: string }>(
-    "SELECT code FROM prices.chain_product WHERE id = ANY($1::int[]) AND code LIKE '0%'",
+    "SELECT code FROM prices.chain_product WHERE id = ANY($1::int[])",
     [priced.getRows().map(([id]) => Number(id))],
   );
 
@@ -51,6 +51,10 @@ async function strippedSince(
   return String(since.getRows()[0]![0]);
 }
 
+function withoutZeros(code: string): string {
+  return code.replace(/^0+/, "");
+}
+
 async function forgetStripped(duck: DuckDBConnection, chain: string) {
   await duck.run(`DELETE FROM stripped_chain WHERE chain = ${quote(chain)}`);
 }
@@ -71,7 +75,11 @@ export async function hasStrippedCodes(
     "CREATE TABLE IF NOT EXISTS stripped_chain (chain VARCHAR, since DATE)",
   );
 
-  const known = await zeroPrefixedCodes(client, duck, chain);
+  // A code whose shorter twin the chain sells too is left out, since both then belong in the file.
+  const priced = new Set(await pricedCodes(client, duck, chain));
+  const known = [...priced].filter(
+    (code) => code.startsWith("0") && !priced.has(withoutZeros(code)),
+  );
 
   if (known.length < MIN_CODES) {
     await forgetStripped(duck, chain);
@@ -82,7 +90,7 @@ export async function hasStrippedCodes(
     `SELECT DISTINCT product_id FROM ${readCsv(join(csvDir, chain, "prices.csv"))} WHERE product_id IS NOT NULL`,
   );
   const today = new Set(listed.getRows().map(([code]) => String(code)));
-  const stripped = known.filter((code) => today.has(code.replace(/^0+/, "")));
+  const stripped = known.filter((code) => today.has(withoutZeros(code)));
 
   if (stripped.length * 2 < known.length) {
     await forgetStripped(duck, chain);

@@ -52,8 +52,9 @@ export async function markSuspectPrices(
       WHERE (s.special IS NOT NULL OR s.sale_type IS NOT NULL) AND s.cp IN (SELECT cp FROM spiked)
         AND least(d.price, coalesce(d.special, d.price)) <= s.price),
     -- Where most stores clear a product out on a declared sale, the median is the sale and a normal price sits far above.
+    -- Today's medians only: one carried over from a weak file's last full day can be a sale that has ended.
     above_chain AS (
-      SELECT d.cp FROM day d JOIN chain_median cm ON cm.cp = d.cp AND cm.stores >= ${MIN_PEERS} AND cm.median > ${PLACEHOLDER_MEDIAN_CENTS}
+      SELECT d.cp, cm.median FROM day d JOIN today_median cm ON cm.cp = d.cp AND cm.stores >= ${MIN_PEERS} AND cm.median > ${PLACEHOLDER_MEDIAN_CENTS}
       WHERE d.available IS NOT false AND least(d.price, coalesce(d.special, d.price)) > 0
       GROUP BY d.cp, cm.median
       HAVING max(least(d.price, coalesce(d.special, d.price))) >= cm.median::BIGINT * ${CHAIN_RATIO}
@@ -63,10 +64,10 @@ export async function markSuspectPrices(
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
              -- BIGINT, since Kaufland's 20,745,288.00 EUR on 2026-01-03 times either ratio overflows an integer.
              least(d.price, coalesce(d.special, d.price))::BIGINT AS shown,
-             cm.median AS chain_median,
+             a.median AS chain_median,
              greatest(coalesce(cm.median, 0), coalesce(pm.median, 0)) AS median,
              a.cp IS NOT NULL AND d.available IS NOT false
-               AND least(d.price, coalesce(d.special, d.price)) >= cm.median::BIGINT * ${CHAIN_RATIO} AS above,
+               AND least(d.price, coalesce(d.special, d.price)) >= a.median::BIGINT * ${CHAIN_RATIO} AS above,
              d.cp IN (SELECT cp FROM spiked) AND r.cp IS NULL AND o.cp IS NULL AS spike
       FROM day d
       LEFT JOIN repeated r ON r.cp = d.cp AND r.store = d.store
