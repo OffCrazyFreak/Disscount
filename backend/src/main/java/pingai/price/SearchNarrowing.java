@@ -3,10 +3,7 @@ package pingai.price;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * What a shopper narrowed a search to: any of the aisles or types, and any of the brands. An unsure type guess counts
- * here, though the product shows no type, because a filter that hides a match is worse than one that lists a neighbour.
- */
+/** Unsure type guesses count here, because a filter that hides a match is worse than one that lists a neighbour. */
 record SearchNarrowing(Collection<String> aisles, Collection<String> types, Collection<String> brands) {
 
     static final String FITS_CATEGORY = """
