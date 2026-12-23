@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.io.BufferedReader;
 import java.io.IOException;

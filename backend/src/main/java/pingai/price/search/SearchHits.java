@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +9,9 @@ import java.util.Objects;
 
 import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.SearchHitDto;
+import pingai.price.PriceService;
+import pingai.price.ProductLinks;
+import pingai.price.ShownProduct;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**

@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.util.Collection;
 import java.util.List;
