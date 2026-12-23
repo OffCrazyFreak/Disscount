@@ -183,6 +183,22 @@ describe("endpoints only server code may call", () => {
     expect(response.status).toBe(404);
   });
 
+  // /api/account/change-email holds the per-IP limit and the linked social account check.
+  it("answers 404 to an email change sent straight to the auth API", async () => {
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/change-email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({ newEmail: "new@example.com" }),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
   it("still mints for server code that calls auth.api directly", async () => {
     await expect(
       auth.api.getToken({ headers: new Headers() }),

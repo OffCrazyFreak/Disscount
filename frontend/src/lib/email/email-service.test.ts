@@ -7,6 +7,7 @@ vi.mock("@sentry/nextjs", () => sentry);
 
 import {
   DAILY_LINK_EMAIL_CAP,
+  DAILY_SIGNED_IN_EMAIL_CAP,
   DailyLinkCapReachedError,
 } from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
@@ -146,6 +147,32 @@ describe("EmailService daily link cap", () => {
 
     expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
     expect(sent).toHaveLength(1);
+  });
+
+  it("keeps the last sends of the day from mail a signed-in account can ask for", async () => {
+    const { gate, service } = recordingService();
+
+    await service.sendChangeEmailConfirmation({
+      ...args,
+      newEmail: "new@example.com",
+    });
+    await service.sendReauthCode({
+      to: args.to,
+      locale: args.locale,
+      code: "123456",
+      codeId: "code-1",
+    });
+
+    expect(gate.tryReserve).toHaveBeenNthCalledWith(
+      1,
+      args.to,
+      DAILY_SIGNED_IN_EMAIL_CAP,
+    );
+    expect(gate.tryReserve).toHaveBeenNthCalledWith(
+      2,
+      args.to,
+      DAILY_SIGNED_IN_EMAIL_CAP,
+    );
   });
 
   it("reserves security notices without the day's cap", async () => {
