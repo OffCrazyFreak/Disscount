@@ -92,7 +92,8 @@ export function reauth() {
             await mailReauthCode(user, code);
             await storeReauthCode(adapter, ctx.context.secret, user.id, code);
           } finally {
-            await releaseSend();
+            // It runs out by itself in a minute, and must not hide how the send went.
+            await releaseSend().catch(() => {});
           }
 
           return ctx.json({ status: true });
