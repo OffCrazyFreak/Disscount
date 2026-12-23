@@ -46,7 +46,8 @@ vi.mock("@/lib/email", () => ({
   },
 }));
 
-vi.mock("@/lib/auth/email/email-link-marker", () => ({
+vi.mock("@/lib/auth/email/email-link-marker", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   claimResetEmail: mocks.claimResetEmail,
   claimVerificationEmail: mocks.claimVerificationEmail,
 }));
@@ -54,7 +55,7 @@ vi.mock("@/lib/auth/email/email-link-marker", () => ({
 const {
   dispatchResetPasswordEmail,
   dispatchVerificationEmail,
-  claimUnverifiedAccountOnReset,
+  secureAccountAfterReset,
 } = await import("@/lib/auth/email/callbacks");
 
 const args = [
@@ -179,41 +180,54 @@ describe("verification link landing", () => {
   });
 });
 
-describe("claimUnverifiedAccountOnReset", () => {
-  it("drops every social link and verifies the address the reset just proved", async () => {
+function deletedRows() {
+  return mocks.deleteAccounts.mock.calls.map(([condition]) => {
+    const { sql, params } = new PgDialect().sqlToQuery(condition as SQL);
+    return { sql, params };
+  });
+}
+
+const OPEN_EMAIL_CHANGES = {
+  sql: '"auth"."verification"."identifier" like $1',
+  params: ["change-email:user-1:%"],
+};
+
+describe("secureAccountAfterReset", () => {
+  it("drops what a squatter prepared and verifies the address the reset just proved", async () => {
     mocks.deleteAccounts.mockClear();
 
-    await claimUnverifiedAccountOnReset({ id: "user-1", emailVerified: false });
+    await secureAccountAfterReset({ id: "user-1", emailVerified: false });
 
-    const [condition] = mocks.deleteAccounts.mock.calls[0];
-    const query = new PgDialect().sqlToQuery(condition as SQL);
-    expect(query.sql).toBe(
-      '("auth"."account"."user_id" = $1 and "auth"."account"."provider_id" <> $2)',
-    );
-    expect(query.params).toEqual(["user-1", "credential"]);
+    expect(deletedRows()).toEqual([
+      OPEN_EMAIL_CHANGES,
+      {
+        sql: '("auth"."account"."user_id" = $1 and "auth"."account"."provider_id" <> $2)',
+        params: ["user-1", "credential"],
+      },
+      { sql: '"auth"."session"."user_id" = $1', params: ["user-1"] },
+    ]);
     expect(mocks.updateUser).toHaveBeenCalledWith({ emailVerified: true });
   });
 
-  it("leaves a verified account's links alone", async () => {
+  it("cancels only open email changes on a verified account", async () => {
     mocks.updateUser.mockClear();
     mocks.deleteAccounts.mockClear();
 
-    await claimUnverifiedAccountOnReset({ id: "user-1", emailVerified: true });
+    await secureAccountAfterReset({ id: "user-1", emailVerified: true });
 
-    expect(mocks.deleteAccounts).not.toHaveBeenCalled();
+    expect(deletedRows()).toEqual([OPEN_EMAIL_CHANGES]);
     expect(mocks.updateUser).not.toHaveBeenCalled();
   });
 
-  // better-auth revokes the sessions only after this callback returns.
-  it("never throws and reports the failure, so the session revocation still runs", async () => {
+  it("never throws and reports the failure, as the password is already changed", async () => {
     mocks.deleteAccounts.mockRejectedValueOnce(new Error("db down"));
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
 
     await expect(
-      claimUnverifiedAccountOnReset({ id: "user-1", emailVerified: false }),
+      secureAccountAfterReset({ id: "user-1", emailVerified: false }),
     ).resolves.toBeUndefined();
     expect(mocks.captureMessage).toHaveBeenCalledWith(
-      "Account claim after reset failed: Error",
+      "Securing the account after reset failed: Error",
       "error",
     );
   });

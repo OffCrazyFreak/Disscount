@@ -1,5 +1,6 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { BetterAuthPlugin } from "better-auth";
 import {
@@ -17,8 +18,8 @@ import { rotateSession } from "@/lib/auth/reauth/rotate-session";
 import { DAILY_EMAIL_LIMIT } from "@/lib/auth/reauth/security-policy";
 import {
   consumeReauthCode,
-  discardReauthCode,
-  issueReauthCode,
+  newReauthCode,
+  storeReauthCode,
 } from "@/lib/auth/reauth/reauth-code";
 
 const CREDENTIAL_PROVIDER = "credential";
@@ -83,21 +84,16 @@ export function reauth() {
           }
 
           const adapter = ctx.context.internalAdapter;
-          const { code, codeId } = await issueReauthCode(
-            adapter,
-            ctx.context.secret,
-            user.id,
-          );
+          const code = await newReauthCode(adapter, user.id);
 
           try {
             await emailService.sendReauthCode({
               to: user.email,
               locale: userLocale(user),
               code,
-              codeId,
+              codeId: randomUUID(),
             });
           } catch (error) {
-            await discardReauthCode(adapter, user.id);
             if (error instanceof RecipientCapReachedError) {
               throw new APIError("TOO_MANY_REQUESTS", {
                 code: "EMAIL_LIMIT",
@@ -116,6 +112,7 @@ export function reauth() {
             });
           }
 
+          await storeReauthCode(adapter, ctx.context.secret, user.id, code);
           return ctx.json({ status: true });
         },
       ),

@@ -275,6 +275,22 @@ describe("reauth proofs", () => {
     });
   });
 
+  it("has no code to guess until its email went out", async () => {
+    const { headers, userId } = await signUp("early@example.com");
+    dropPassword(userId);
+    let codesWhileSending = -1;
+    vi.mocked(emailService.sendReauthCode).mockImplementationOnce(async () => {
+      codesWhileSending = tables.verification.length;
+      throw new DailyLinkCapReachedError();
+    });
+
+    await expect(auth.api.reauthSendCode({ headers })).rejects.toMatchObject({
+      statusCode: 429,
+    });
+    expect(codesWhileSending).toBe(0);
+    expect(tables.verification).toHaveLength(0);
+  });
+
   it("waits a minute before mailing another code", async () => {
     const { headers, userId } = await signUp("resend@example.com");
     dropPassword(userId);

@@ -2,6 +2,8 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
+import { RESET_TOKEN_TTL_SECONDS } from "@/constants/auth/auth";
+
 vi.mock("server-only", () => ({}));
 
 // Each select resolves to the next queued rows; where clauses are kept for inspection.
@@ -177,7 +179,7 @@ describe("claimSignUpNotice", () => {
     fake.selectWheres.length = 0;
     fake.selectResults.push([{ value: "notice-1" }]);
 
-    expect(await claimSignUpNotice("user-1", "notice-2")).toBeNull();
+    expect(await claimSignUpNotice("user-1", "notice-2", false)).toBeNull();
     expect(render(fake.selectWheres[0]).params[0]).toBe(
       "sign-up-notice:user-1",
     );
@@ -187,7 +189,7 @@ describe("claimSignUpNotice", () => {
     fake.inserted.mockClear();
     const before = Date.now();
 
-    expect(await claimSignUpNotice("user-1", "notice-2")).toBeTypeOf(
+    expect(await claimSignUpNotice("user-1", "notice-2", false)).toBeTypeOf(
       "function",
     );
     const [row] = fake.inserted.mock.calls[0];
@@ -198,5 +200,15 @@ describe("claimSignUpNotice", () => {
     expect(row.expiresAt.getTime()).toBeGreaterThanOrEqual(
       before + 60 * 60 * 1000,
     );
+  });
+
+  it("blocks no longer than the set-password link it mailed lives", async () => {
+    fake.inserted.mockClear();
+    const latest = Date.now() + RESET_TOKEN_TTL_SECONDS * 1000 + 5_000;
+
+    await claimSignUpNotice("user-1", "notice-2", true);
+
+    const [row] = fake.inserted.mock.calls[0];
+    expect(row.expiresAt.getTime()).toBeLessThanOrEqual(latest);
   });
 });

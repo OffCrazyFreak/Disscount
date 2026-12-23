@@ -58,13 +58,11 @@ function parseStored(value: string): IStoredCode | null {
   return null;
 }
 
-export async function issueReauthCode(
+export async function newReauthCode(
   adapter: InternalAdapter,
-  secret: string,
   userId: string,
-): Promise<{ code: string; codeId: string }> {
-  const identifier = identifierFor(userId);
-  const previous = await adapter.findVerificationValue(identifier);
+): Promise<string> {
+  const previous = await adapter.findVerificationValue(identifierFor(userId));
   const resendAt =
     previous &&
     previous.createdAt.getTime() + REAUTH_CODE_RESEND_SECONDS * 1000;
@@ -77,10 +75,20 @@ export async function issueReauthCode(
     });
   }
 
-  const code = String(randomInt(0, 10 ** REAUTH_CODE_LENGTH)).padStart(
+  return String(randomInt(0, 10 ** REAUTH_CODE_LENGTH)).padStart(
     REAUTH_CODE_LENGTH,
     "0",
   );
+}
+
+/** Only after its email went out: a code that exists before the email caps are checked can be guessed past them. */
+export async function storeReauthCode(
+  adapter: InternalAdapter,
+  secret: string,
+  userId: string,
+  code: string,
+): Promise<void> {
+  const identifier = identifierFor(userId);
 
   await adapter.deleteVerificationByIdentifier(identifier);
   const stored = await adapter.createVerificationValue({
@@ -92,21 +100,12 @@ export async function issueReauthCode(
     expiresAt: new Date(Date.now() + REAUTH_CODE_TTL_MINUTES * 60 * 1000),
   });
 
-  // better-auth 1.7.29 returns null when a hook vetoes the write; mailing that code could never verify.
+  // better-auth 1.7.29 returns null when a hook vetoes the write, and that code could never verify.
   if (!stored) {
     throw new APIError("INTERNAL_SERVER_ERROR", {
       message: "Failed to store the code",
     });
   }
-
-  return { code, codeId: stored.id };
-}
-
-export async function discardReauthCode(
-  adapter: InternalAdapter,
-  userId: string,
-) {
-  await adapter.deleteVerificationByIdentifier(identifierFor(userId));
 }
 
 /** The row is consumed atomically first, so two parallel guesses can never both count as one try. */
