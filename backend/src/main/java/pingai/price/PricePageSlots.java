@@ -22,7 +22,7 @@ class PricePageSlots {
     final CallSlots deepPages = new CallSlots(1, WAIT);
     final CallSlots searches = new CallSlots(2, WAIT);
 
-    // Taken before a search slot, so counting the filters never fills both and holds up the results.
+    // Taken before a search slot, so counting the filters never fills both.
     final CallSlots searchFacets = new CallSlots(1, WAIT);
 
     final CallSlots products = new CallSlots(2, PRODUCT_WAIT);

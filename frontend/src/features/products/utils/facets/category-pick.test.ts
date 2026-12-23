@@ -27,6 +27,15 @@ describe("resolveCategoryPick", () => {
     ]);
   });
 
+  it("keeps a picked aisle when select all adds its types with others", () => {
+    expect(
+      resolveCategoryPick(
+        ["bakery"],
+        ["bakery", "bakery/bread", "bakery/rolls", "pets"],
+      ),
+    ).toEqual(["bakery", "pets"]);
+  });
+
   it("leaves the rest alone when a pick is removed", () => {
     expect(
       resolveCategoryPick(["bakery/bread", "pets"], ["bakery/bread"]),

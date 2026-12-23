@@ -9,7 +9,12 @@ export function storedFilterValues(
   allMeansNone = false,
 ): string[] {
   if (!facet.aisles) {
-    return allMeansNone && selectsEveryOption(facet, values) ? [] : values;
+    // Options that are only the picks mean the rest are not loaded, so choosing them all is no "everything".
+    const hasOthers = facet.options.length > facet.selected.length;
+
+    return allMeansNone && hasOthers && selectsEveryOption(facet, values)
+      ? []
+      : values;
   }
 
   const picks = resolveCategoryPick(facet.selected, values);

@@ -115,6 +115,16 @@ describe("CategoryFacetOptions", () => {
     expect(screen.getByRole("option", { name: /Sapuni/ })).toBeVisible();
   });
 
+  it("does not pass off a type without a name yet as its whole aisle", async () => {
+    await openList(["bakery/bread"], []);
+
+    expect(
+      screen.getByRole("option", {
+        name: "Pekarski proizvodi: odabrana vrsta",
+      }),
+    ).toBeVisible();
+  });
+
   it("lists a pick that has no counts yet, so it can be removed", async () => {
     const user = await openList(["bakery"], []);
 

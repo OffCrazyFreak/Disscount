@@ -66,6 +66,15 @@ export default function CategoryFacetOptions({
       ...types.map((type) => type.value),
     ]),
   );
+  // Type names come with the counts, so until then a type is named by its aisle, marked as one of its types.
+  function unlistedLabel(value: string): string {
+    const aisle = tAisles(aisleOfValue(value) as AisleId);
+
+    return isTypeValue(value)
+      ? t("facets.categories.pickedType", { aisle })
+      : aisle;
+  }
+
   const unlisted = picked.filter((value) => !listed.has(value));
 
   return (
@@ -75,7 +84,7 @@ export default function CategoryFacetOptions({
         <FacetOption
           key={value}
           value={value}
-          label={tAisles(aisleOfValue(value) as AisleId)}
+          label={unlistedLabel(value)}
           isSelected
         />
       ))}

@@ -30,6 +30,28 @@ describe("storedFilterValues", () => {
     ).toEqual([]);
   });
 
+  it("does so with an aisle already picked", () => {
+    expect(
+      storedFilterValues(
+        { ...facet, selected: ["dairy-eggs"] },
+        ["dairy-eggs", "dairy-eggs/milk", "pets", "pets/cat-treats"],
+        true,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps picked brands while the other brands are not loaded", () => {
+    const picked = ["Dukat", "Vindija"];
+
+    expect(
+      storedFilterValues(
+        { options: picked, selected: picked, disabled: false },
+        picked,
+        true,
+      ),
+    ).toEqual(picked);
+  });
+
   it("keeps a pick that leaves an aisle out", () => {
     expect(
       storedFilterValues(facet, ["dairy-eggs/milk", "pets"], true),

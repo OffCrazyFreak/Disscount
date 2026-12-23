@@ -133,7 +133,8 @@
       "placeholder": "Scegli le categorie",
       "search": "Cerca categorie",
       "empty": "Nessuna categoria",
-      "showTypes": "Mostra i tipi: {aisle}"
+      "showTypes": "Mostra i tipi: {aisle}",
+      "pickedType": "{aisle}: tipo scelto"
     },
     "brands": {
       "label": "Marca",

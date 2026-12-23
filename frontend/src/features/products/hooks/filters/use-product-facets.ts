@@ -8,6 +8,7 @@ import {
   useSearchProductPages,
 } from "@/lib/cijene-api";
 import type { AisleOption } from "@/lib/cijene-api/schemas";
+import { brandKey } from "@/features/products/utils/brand-key";
 import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import useSortParam from "@/features/products/hooks/filters/use-sort-param";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
@@ -48,12 +49,13 @@ function toFacetSelect(
   facetOptions: IFacetOption[] | null,
   fallbackValues: string[],
   selectedRaw: string[],
+  keyOf?: (value: string) => string,
 ): IFacetSelect {
   const values = facetOptions
     ? facetOptions.map((option) => option.value)
     : fallbackValues;
 
-  const selected = canonicalizeSelection(selectedRaw, values);
+  const selected = canonicalizeSelection(selectedRaw, values, keyOf);
   const known = new Set(values);
   const missing = selected.filter((value) => !known.has(value));
   const options = [...values, ...missing];
@@ -162,7 +164,12 @@ export default function useProductFacets(
         ),
         aisles,
       },
-      brands: toFacetSelect(brands ?? null, [], filters.selectedBrands),
+      brands: toFacetSelect(
+        brands ?? null,
+        [],
+        filters.selectedBrands,
+        brandKey,
+      ),
     };
   }, [
     query,

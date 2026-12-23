@@ -133,7 +133,8 @@
       "placeholder": "Izberi kategorije",
       "search": "Išči kategorije",
       "empty": "Ni kategorij",
-      "showTypes": "Prikaži vrste: {aisle}"
+      "showTypes": "Prikaži vrste: {aisle}",
+      "pickedType": "{aisle}: izbrana vrsta"
     },
     "brands": {
       "label": "Znamka",

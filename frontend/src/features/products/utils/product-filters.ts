@@ -10,22 +10,19 @@ export function normalizeChainCode(code: string): string {
 export function canonicalizeSelection(
   selected: string[],
   options: string[],
+  keyOf: (value: string) => string = normalizeForSearch,
 ): string[] {
   if (selected.length === 0) return selected;
 
-  const exact = new Set(options);
   const byNormalized = new Map(
-    options.map((option) => [normalizeForSearch(option), option]),
+    options.map((option) => [keyOf(option), option]),
   );
 
   return [
     ...new Set(
       selected.map((value) => {
         const trimmed = value.trim();
-        // "Kraš" and "Kras" are two brands, so an option written the same way wins over a folded match.
-        if (exact.has(trimmed)) return trimmed;
-
-        return byNormalized.get(normalizeForSearch(trimmed)) ?? trimmed;
+        return byNormalized.get(keyOf(trimmed)) ?? trimmed;
       }),
     ),
   ];
