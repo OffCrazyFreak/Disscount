@@ -46,6 +46,7 @@ vi.mock("@/db", () => {
 });
 
 const {
+  claimReauthCodeSend,
   claimResetEmail,
   claimSignUpNotice,
   claimVerificationEmail,
@@ -204,6 +205,18 @@ describe("email change markers", () => {
     });
   });
 
+  it("matches a link by its own expiry, so a newer request does not revive a cancelled one", async () => {
+    fake.selectWheres.length = 0;
+
+    await isEmailChangeLive(CONFIRMATION);
+
+    const lookup = render(fake.selectWheres[0]);
+    expect(lookup.sql).toContain('"expires_at" = $3');
+    expect(lookup.params[2]).toBe(
+      new Date(CONFIRMATION.exp * 1000).toISOString(),
+    );
+  });
+
   it("looks up each link of a change under its own marker", async () => {
     fake.selectWheres.length = 0;
     fake.selectResults.push([{ id: "marker-1" }], []);
@@ -220,6 +233,18 @@ describe("email change markers", () => {
       ["change-email:user-1:confirm:new@example.com", "old@example.com"],
       ["change-email:user-1:new@example.com", "old@example.com"],
     ]);
+  });
+});
+
+describe("claimReauthCodeSend", () => {
+  it("refuses a second send while the first is on its way", async () => {
+    fake.selectWheres.length = 0;
+    fake.selectResults.push([{ value: "user-1" }]);
+
+    expect(await claimReauthCodeSend("user-1")).toBeNull();
+    expect(render(fake.selectWheres[0]).params[0]).toBe(
+      "reauth-code-send:user-1",
+    );
   });
 });
 

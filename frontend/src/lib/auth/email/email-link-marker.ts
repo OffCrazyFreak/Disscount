@@ -4,7 +4,10 @@ import { and, eq, gt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { verification } from "@/db/auth-schema";
-import { RESET_TOKEN_TTL_SECONDS } from "@/constants/auth/auth";
+import {
+  REAUTH_CODE_RESEND_SECONDS,
+  RESET_TOKEN_TTL_SECONDS,
+} from "@/constants/auth/auth";
 import { inboxKey } from "@/lib/email/recipient-send-cap";
 import {
   readVerificationToken,
@@ -97,17 +100,11 @@ function changeEmailMarker({
 /** Call before mailing the confirmation, whose link works only while this row stands. */
 export async function markEmailChangeRequested(token: string) {
   const claims = readVerificationToken(token);
-  const identifier = changeEmailMarker(claims);
 
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(verification)
-      .where(eq(verification.identifier, identifier));
-    await tx.insert(verification).values({
-      identifier,
-      value: claims.email,
-      expiresAt: new Date(claims.exp * 1000),
-    });
+  await db.insert(verification).values({
+    identifier: changeEmailMarker(claims),
+    value: claims.email,
+    expiresAt: new Date(claims.exp * 1000),
   });
 }
 
@@ -122,6 +119,8 @@ export async function isEmailChangeLive(
       and(
         eq(verification.identifier, changeEmailMarker(claims)),
         eq(verification.value, claims.email),
+        // The link's own expiry, so asking again after a cancellation does not revive an older link.
+        eq(verification.expiresAt, new Date(claims.exp * 1000)),
         gt(verification.expiresAt, new Date()),
       ),
     )
@@ -143,6 +142,16 @@ export async function claimVerificationEmail(userId: string, token: string) {
     value,
     new Date(exp * 1000),
     async (_tx, markedValue) => markedValue === value,
+  );
+}
+
+/** Held only while a code is being mailed, so an overlapping request cannot replace the code just sent. */
+export function claimReauthCodeSend(userId: string) {
+  return claimMarker(
+    `reauth-code-send:${userId}`,
+    userId,
+    new Date(Date.now() + REAUTH_CODE_RESEND_SECONDS * 1000),
+    async () => true,
   );
 }
 
