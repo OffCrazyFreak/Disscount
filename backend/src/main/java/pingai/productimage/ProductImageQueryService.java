@@ -1,6 +1,5 @@
 package pingai.productimage;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -9,11 +8,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import pingai.productimage.ProductImageDtos.ListedEansDto;
 import pingai.productimage.ProductImageDtos.ProductImagesDto;
 import pingai.productimage.ProductImageDtos.ProductThumbnailsDto;
 import pingai.productimage.catalog.Barcodes;
-import pingai.productimage.catalog.CatalogListing;
 import pingai.shared.CanonicalBarcode;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.photo.PhotoStore;
@@ -66,11 +63,6 @@ class ProductImageQueryService {
             askedByCanonical.getOrDefault(image.getEan(), List.of()).forEach(asked -> result.put(asked, url));
         }
         return new ProductThumbnailsDto(result);
-    }
-
-    public ListedEansDto listedEans() {
-        LocalDate since = CatalogListing.listedSince(sets.findNewestArchiveDate());
-        return new ListedEansDto(since == null ? List.of() : sets.findListedEans(since));
     }
 
     /** The one spelling photos are stored under, so a code padded with zeros finds the same photos. */

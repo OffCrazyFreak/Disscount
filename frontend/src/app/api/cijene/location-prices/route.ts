@@ -4,7 +4,6 @@ import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import {
   locationPricesResponseSchema,
   storePricesResponseSchema,
-  type StorePrice,
 } from "@/lib/cijene-api/schemas";
 import {
   createPriceCache,
@@ -64,19 +63,19 @@ export async function GET(request: NextRequest) {
     return storePricesResponseSchema.parse(response.data).store_prices;
   }
 
-  async function fetchStorePrices(city?: string) {
-    if (city) return fetchPage(eans, city);
+  async function* fetchStorePrices(city?: string) {
+    if (city) {
+      yield await fetchPage(eans, city);
+      return;
+    }
 
-    const rows: StorePrice[] = [];
     const keys = eans.split(",");
 
     // One after another, so the backend never holds two halves of one page at once.
     for (let start = 0; start < keys.length; start += COUNTRY_WIDE_KEYS) {
       const page = keys.slice(start, start + COUNTRY_WIDE_KEYS).join(",");
-      for (const row of await fetchPage(page)) rows.push(row);
+      yield await fetchPage(page);
     }
-
-    return rows;
   }
 
   return withCijeneRoute(

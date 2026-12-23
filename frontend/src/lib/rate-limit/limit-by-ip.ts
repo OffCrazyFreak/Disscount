@@ -44,8 +44,8 @@ export async function limitByIp(
   { windowSeconds, max }: IRateLimitRule,
 ): Promise<number | null> {
   const ip = resolveClientIp(request.headers);
-  // better-auth keys are "<ip>|<path under /api/auth>", so an /api/ bucket never meets one.
-  const key = `${ip ? rateLimitAddress(ip) : NO_TRUSTED_IP}|${bucket}`;
+  // better-auth keys are "<ip>|/<path under /api/auth>" and a stranger picks that path, so ours never starts with "/".
+  const key = `${ip ? rateLimitAddress(ip) : NO_TRUSTED_IP}|app:${bucket}`;
 
   try {
     const { count, startedAt, now } = await countRequest(key, windowSeconds);

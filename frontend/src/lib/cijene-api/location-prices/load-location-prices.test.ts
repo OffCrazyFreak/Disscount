@@ -18,9 +18,9 @@ function newCache() {
 }
 
 function fetcher() {
-  return vi.fn(async (city?: string) =>
-    city ? ROWS.filter((row) => row.store.city?.includes(city)) : ROWS,
-  );
+  return vi.fn(async function* (city?: string) {
+    yield city ? ROWS.filter((row) => row.store.city?.includes(city)) : ROWS;
+  });
 }
 
 function load(
@@ -83,9 +83,9 @@ describe("loadLocationPrices", () => {
   });
 
   it("reports a partial answer when some cities fail", async () => {
-    const fetch = vi.fn(async (city?: string) => {
+    const fetch = vi.fn(async function* (city?: string) {
       if (city === "Split") throw new Error("upstream down");
-      return ROWS.filter((row) => row.store.city === city);
+      yield ROWS.filter((row) => row.store.city === city);
     });
 
     const result = await load(["Split", "Zagreb"], fetch);
@@ -98,7 +98,7 @@ describe("loadLocationPrices", () => {
 
   it("rethrows when nothing loaded, so the route keeps the upstream status", async () => {
     const error = new Error("upstream down");
-    const fetch = vi.fn(async () => {
+    const fetch = fetcher().mockImplementation(async function* () {
       throw error;
     });
 
