@@ -54,7 +54,9 @@ public class PriceService {
                        radius_km / (111.195 * cos(radians(abs(lat) + radius_km / 111.195))) as dlon
                 from asked
             )
-            select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
+            -- A store that sells the product under two codes, often its old and new barcode, answers with the cheaper one.
+            select distinct on (m.key, c.code, st.code)
+                   m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
                    d.km as distance_km, s.price_date, a.price_cents, nullif(a.special_cents, 0) as special_cents
             from unnest(?::text[], ?::text[]) as m(key, member)
             join prices.product p on p.key = m.member
@@ -77,26 +79,28 @@ public class PriceService {
               and (h.lat is null or (st.lat between h.lat - h.dlat and h.lat + h.dlat
                                      and st.lon between h.lon - h.dlon and h.lon + h.dlon
                                      and d.km <= h.radius_km))
-            order by m.key, c.code, st.code, cp.id
+            order by m.key, c.code, st.code, least(a.price_cents, nullif(a.special_cents, 0)), cp.id
             limit ?
             """;
 
-    // One entry per chain product with prices, from the worker's newest history row as in SearchHits; the chain's
-    // lowest-id current code names them all, as cijene.dev keeps one.
+    // One entry per chain, its codes combined as in ChainHistory, from the worker's newest history rows as in SearchHits;
+    // the chain's lowest-id current code names it, as cijene.dev keeps one.
     // A code moved to another barcode keeps its prices until the day's import commits and clears them, so readers see
     // the last published day whole.
     private static final String CHAINS = SHOWN + """
             , priced as (
-                select cp.id, cp.chain_id, h.min_cents, h.max_cents, h.avg_cents
+                select cp.chain_id, min(h.min_cents) as min_cents, max(h.max_cents) as max_cents,
+                       round(sum(h.avg_cents::numeric * h.stores) / sum(h.stores))::int as avg_cents
                 from prices.chain_product cp
                 cross join lateral (
-                    select min_cents, max_cents, avg_cents from prices.chain_price_history
+                    select min_cents, max_cents, avg_cents, stores from prices.chain_price_history
                     where chain_product_id = cp.id order by data_date desc limit 1
                 ) h
                 -- The live check drops a chain whose file stopped coming, which leaves its last history row behind.
                 where cp.product_id = any(?) and h.avg_cents is not null and exists (
                     select 1 from prices.current_price a
                     where a.chain_product_id = cp.id and a.available is distinct from false)
+                group by cp.chain_id
             ), named as (
                 select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
                 from prices.chain_product where product_id = any(?) order by chain_id, replaced_on is not null, id
@@ -108,7 +112,7 @@ public class PriceService {
             join prices.chain c on c.id = v.chain_id
             join shown s on s.chain_id = v.chain_id
             where cardinality(?::text[]) = 0 or c.code = any(?)
-            order by c.code, v.id
+            order by c.code
             """;
 
     // A code that moved to another barcode names this one only when no current code does.

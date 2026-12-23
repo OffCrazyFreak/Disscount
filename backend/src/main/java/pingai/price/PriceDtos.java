@@ -48,7 +48,7 @@ public final class PriceDtos {
 
     public record OffersDto(List<OfferDto> items, PriceMetaDto meta) {}
 
-    /** One chain product's prices over the chain's stores: the lower of the regular and the special price per store. */
+    /** A chain's prices over its stores and its codes for the product: the lower of the regular and the special price. */
     public record ChainPriceDto(String chain, String code, @Schema(nullable = true) String name,
                                 @Schema(nullable = true) String brand, @Schema(nullable = true) String category,
                                 @Schema(nullable = true) String unit, @Schema(nullable = true) String quantity,
