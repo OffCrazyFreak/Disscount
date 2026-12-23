@@ -51,6 +51,10 @@ async function strippedSince(
   return String(since.getRows()[0]![0]);
 }
 
+async function forgetStripped(duck: DuckDBConnection, chain: string) {
+  await duck.run(`DELETE FROM stripped_chain WHERE chain = ${quote(chain)}`);
+}
+
 /**
  * Whether the chain's file passed through a spreadsheet that dropped the zeros its product codes start with, so a code
  * can name another product: on 4 days of 2026 Roto's wine keg 022247 came as 22247, the code of its Fanta. The chain
@@ -69,7 +73,10 @@ export async function hasStrippedCodes(
 
   const known = await zeroPrefixedCodes(client, duck, chain);
 
-  if (known.length < MIN_CODES) return false;
+  if (known.length < MIN_CODES) {
+    await forgetStripped(duck, chain);
+    return false;
+  }
 
   const listed = await duck.runAndReadAll(
     `SELECT DISTINCT product_id FROM ${readCsv(join(csvDir, chain, "prices.csv"))} WHERE product_id IS NOT NULL`,
@@ -78,7 +85,7 @@ export async function hasStrippedCodes(
   const stripped = known.filter((code) => today.has(code.replace(/^0+/, "")));
 
   if (stripped.length * 2 < known.length) {
-    await duck.run(`DELETE FROM stripped_chain WHERE chain = ${quote(chain)}`);
+    await forgetStripped(duck, chain);
     return false;
   }
 
