@@ -52,6 +52,23 @@ describe("extractArchive", () => {
     ).rejects.toThrow("unpacks to over 100 bytes");
   });
 
+  it("refuses an archive of very many empty files", async () => {
+    const source = await mkdtemp(join(tmpdir(), "worker-many-"));
+    await run(
+      "sh",
+      ["-c", "mkdir many && cd many && seq 10001 | xargs touch"],
+      {
+        cwd: source,
+      },
+    );
+    await run("zip", ["-q", "-r", "many.zip", "many"], { cwd: source });
+
+    await expect(extractArchive(join(source, "many.zip"), dir)).rejects.toThrow(
+      "10000 files",
+    );
+    await rm(source, { recursive: true, force: true });
+  });
+
   it("stops unpacking once the limit is passed, whatever sizes the archive lists", async () => {
     const source = await mkdtemp(join(tmpdir(), "worker-large-"));
     const bytes = 200_000_000;
