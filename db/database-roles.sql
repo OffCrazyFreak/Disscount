@@ -5,7 +5,8 @@
 --             cleans, runs the two audit purge functions
 --   web       the Next.js runtime: reads and writes auth and web, reads app.erasure_ledger's user ids
 --   worker    the price worker: reads and writes prices and catalogue, keeps its change partitions, reads the product
---             and deletion columns of shopping lists and watchlists to count them, reaches nothing else
+--             and deletion columns of shopping lists to count them, reads who watches what at which chains and writes the
+--             price alerts from it, reaches nothing else: no name, no email address
 --   Neither runtime login may update, delete or truncate app.admin_audit or web.security_event.
 --
 -- Run it as the database owner (POSTGRES_USER) with psql 15 or newer. It is idempotent: it creates what is missing,
@@ -244,7 +245,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT USAGE, S
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA catalogue GRANT SELECT ON TABLES TO :"backend";
 
 -- The worker counts how many lists and watchlists hold a product to order the unsure-type export (owner, 2026-12-13):
--- product and deletion columns only, never a user, a list's name or who shares it.
+-- product and deletion columns only, never a list's name or who shares it.
 GRANT USAGE ON SCHEMA app TO :"worker";
 
 SELECT format('GRANT SELECT (shopping_list_id, ean, deleted_at) ON app.shopping_list_item TO %I', :'worker')
@@ -255,8 +256,23 @@ SELECT format('GRANT SELECT (id, deleted_at) ON app.shopping_list TO %I', :'work
 WHERE to_regclass('app.shopping_list') IS NOT NULL
 \gexec
 
-SELECT format('GRANT SELECT (product_api_id, deleted_at) ON app.watchlist_item TO %I', :'worker')
+-- It finds price alerts from the watches and pinned chains of live accounts, known only by their id (owner, 2026-12-23).
+SELECT format('GRANT SELECT (user_id, product_api_id, watch_type, threshold_value, deleted_at) ON app.watchlist_item TO %I',
+              :'worker')
 WHERE to_regclass('app.watchlist_item') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT (user_id, store_name) ON app.pinned_store TO %I', :'worker')
+WHERE to_regclass('app.pinned_store') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT (id, deleted_at) ON app.app_user TO %I', :'worker')
+WHERE to_regclass('app.app_user') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO %I', written, :'worker')
+FROM unnest(array['app.watch_state', 'app.price_alert', 'app.alert_run']) AS written
+WHERE to_regclass(written) IS NOT NULL
 \gexec
 
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
