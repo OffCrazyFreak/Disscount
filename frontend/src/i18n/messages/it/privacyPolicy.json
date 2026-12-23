@@ -14,7 +14,7 @@
   },
   "emailDelivery": {
     "heading": "Invio delle email",
-    "body": "Le email sul tuo account, come la conferma dell'indirizzo, il cambio della password e gli avvisi di sicurezza, le inviamo tramite Resend (Plus Five Five, Inc.), il nostro responsabile del trattamento negli Stati Uniti. Per farlo riceve il tuo indirizzo email e il contenuto del messaggio, insieme ai dati di consegna, che conserva per 30 giorni. Il trasferimento è coperto dalle clausole contrattuali standard della Commissione europea. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR) e, per gli avvisi di sicurezza, il legittimo interesse (articolo 6, paragrafo 1, lettera f del GDPR)."
+    "body": "Le email sul tuo account, come la conferma dell'indirizzo, il cambio della password e gli avvisi di sicurezza, le inviamo tramite Resend (Plus Five Five, Inc.), il nostro responsabile del trattamento negli Stati Uniti. Per farlo Resend riceve il tuo indirizzo email, il contenuto del messaggio e i dati di consegna. Conserva tutto questo per 30 giorni. Il trasferimento è coperto dalle clausole contrattuali standard della Commissione europea. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR) e, per gli avvisi di sicurezza, il legittimo interesse (articolo 6, paragrafo 1, lettera f del GDPR)."
   },
   "securityLog": {
     "heading": "Registro di sicurezza",

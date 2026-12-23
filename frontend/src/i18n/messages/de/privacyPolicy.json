@@ -14,7 +14,7 @@
   },
   "emailDelivery": {
     "heading": "Versand von E-Mails",
-    "body": "E-Mails zu deinem Konto, etwa die Bestätigung der Adresse, Passwortänderungen und Sicherheitshinweise, versenden wir über Resend (Plus Five Five, Inc.), unseren Auftragsverarbeiter in den Vereinigten Staaten. Dafür erhält Resend deine E-Mail-Adresse und den Inhalt der Nachricht sowie Zustelldaten und speichert sie 30 Tage. Die Übermittlung ist durch die Standardvertragsklauseln der Europäischen Kommission abgedeckt. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO), und bei Sicherheitshinweisen das berechtigte Interesse (Artikel 6 Absatz 1 Buchstabe f DSGVO)."
+    "body": "E-Mails zu deinem Konto, etwa die Bestätigung der Adresse, Passwortänderungen und Sicherheitshinweise, versenden wir über Resend (Plus Five Five, Inc.), unseren Auftragsverarbeiter in den Vereinigten Staaten. Dafür erhält Resend deine E-Mail-Adresse, den Inhalt der Nachricht und Zustelldaten. All das speichert Resend 30 Tage. Die Übermittlung ist durch die Standardvertragsklauseln der Europäischen Kommission abgedeckt. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO), und bei Sicherheitshinweisen das berechtigte Interesse (Artikel 6 Absatz 1 Buchstabe f DSGVO)."
   },
   "securityLog": {
     "heading": "Sicherheitsprotokoll",

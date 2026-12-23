@@ -14,7 +14,7 @@
   },
   "emailDelivery": {
     "heading": "Slanje emailova",
-    "body": "Emailove vezane uz tvoj račun, poput potvrde adrese, promjene lozinke i sigurnosnih obavijesti, šaljemo putem Resenda (Plus Five Five, Inc.), našeg izvršitelja obrade u Sjedinjenim Američkim Državama. Za to dobiva tvoju email adresu i sadržaj poruke te podatke o dostavi, koje čuva 30 dana. Prijenos podataka pokrivaju standardne ugovorne klauzule Europske komisije. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a), a za sigurnosne obavijesti legitimni interes (članak 6. stavak 1. točka (f) GDPR-a)."
+    "body": "Emailove vezane uz tvoj račun, poput potvrde adrese, promjene lozinke i sigurnosnih obavijesti, šaljemo putem Resenda (Plus Five Five, Inc.), našeg izvršitelja obrade u Sjedinjenim Američkim Državama. Za to Resend dobiva tvoju email adresu, sadržaj poruke i podatke o dostavi. Sve to čuva 30 dana. Prijenos podataka pokrivaju standardne ugovorne klauzule Europske komisije. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a), a za sigurnosne obavijesti legitimni interes (članak 6. stavak 1. točka (f) GDPR-a)."
   },
   "securityLog": {
     "heading": "Sigurnosni zapisnik",

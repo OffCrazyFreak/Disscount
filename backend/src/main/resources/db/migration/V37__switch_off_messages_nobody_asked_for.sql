@@ -1,5 +1,4 @@
--- Sign-up switched push and email on for everyone, which is not consent (GDPR Recital 32), and nothing has used them yet.
--- Every account starts again from off, the newsletter too, and turns on what it wants (owner, 2026-12-23, #942).
+-- Sign-up switched push and email on, which is not consent, so every account starts from off (owner, 2026-12-23, #942).
 UPDATE app.app_user
 SET notifications_push_enabled_at = NULL,
     notifications_email_enabled_at = NULL,

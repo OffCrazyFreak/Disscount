@@ -14,7 +14,7 @@
   },
   "emailDelivery": {
     "heading": "Sending emails",
-    "body": "We send emails about your account, such as address confirmation, password changes and security notices, through Resend (Plus Five Five, Inc.), our data processor in the United States. For that it receives your email address and the content of the message, along with delivery data, which it keeps for 30 days. The transfer is covered by the European Commission's standard contractual clauses. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR), and for security notices our legitimate interest (Article 6(1)(f) GDPR)."
+    "body": "We send emails about your account, such as address confirmation, password changes and security notices, through Resend (Plus Five Five, Inc.), our data processor in the United States. For that Resend receives your email address, the content of the message and delivery data. It keeps all of this for 30 days. The transfer is covered by the European Commission's standard contractual clauses. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR), and for security notices our legitimate interest (Article 6(1)(f) GDPR)."
   },
   "securityLog": {
     "heading": "Security log",
