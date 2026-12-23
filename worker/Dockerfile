@@ -29,6 +29,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir /work && chown node:node /work
 
+# The jobs run on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 ENV NODE_ENV=production TZ=Europe/Zagreb
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
