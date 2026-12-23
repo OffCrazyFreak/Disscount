@@ -124,4 +124,13 @@ describe("describeOneProduct", () => {
     expect(describeOneProduct(tied, [sized(1, 3)])).toBe(false);
     expect(describeOneProduct([...tied].reverse(), [sized(1, 3)])).toBe(false);
   });
+
+  it("gives a chain with two codes one vote on the size", () => {
+    expect(
+      describeOneProduct(
+        [sized(1, 1), sized(1, 1), sized(1.5, 2)],
+        [sized(1, 3)],
+      ),
+    ).toBe(false);
+  });
 });

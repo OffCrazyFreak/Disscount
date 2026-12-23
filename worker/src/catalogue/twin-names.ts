@@ -139,29 +139,31 @@ function ownNamesAgree(old: IListing[], next: IListing[]): boolean {
 interface ISizeVote {
   unit: string;
   size: number;
-  votes: number;
+  chains: Set<number>;
 }
 
 function sizeVotes(listings: IListing[]): ISizeVote[] {
   const votes = new Map<string, ISizeVote>();
 
-  for (const { size, unit } of listings) {
+  for (const { chain, size, unit } of listings) {
     // A piece says nothing about the pack, and many chains sell by the piece.
     if (!size || !unit || unit === "kom") continue;
 
     const key = `${unit} ${size}`;
+    const vote = votes.get(key) ?? { unit, size, chains: new Set() };
 
-    votes.set(key, { unit, size, votes: (votes.get(key)?.votes ?? 0) + 1 });
+    vote.chains.add(chain);
+    votes.set(key, vote);
   }
 
-  return [...votes.values()].sort((a, b) => b.votes - a.votes);
+  return [...votes.values()].sort((a, b) => b.chains.size - a.chains.size);
 }
 
 // The size most chains give; when sizes tie, all of them must fit, so the answer never hangs on the row order.
 function usualSizes(listings: IListing[]): ISizeVote[] {
   const votes = sizeVotes(listings);
 
-  return votes.filter((vote) => vote.votes === votes[0]!.votes);
+  return votes.filter((vote) => vote.chains.size === votes[0]!.chains.size);
 }
 
 function sizesDiffer(old: IListing[], next: IListing[]): boolean {
