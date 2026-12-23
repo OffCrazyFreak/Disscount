@@ -106,6 +106,7 @@ All of the proxy's own answers are `application/problem+json` with `status`, `ti
 | 413    | `payload_too_large`   | The body is over the route's cap, declared or counted.                                   | no     |
 | 401    | `sign_in_required`    | A photo upload or profile change with no session; the body is never read.                | no     |
 | 408    | `request_timeout`     | The browser stalled while sending the body past the 30 second deadline.                  | no     |
+| 403    | `reauth_required`     | An admin changes or deletes a user more than 15 minutes after the last proof.            | no     |
 | 401    | `session_changed`     | The cookie names another account than the pin.                                           | no     |
 | 503    | `auth_unavailable`    | Reading the session failed (database down, or no free pool connection within 5 seconds). | yes    |
 | 502    | `backend_unavailable` | Spring could not be reached.                                                             | yes    |

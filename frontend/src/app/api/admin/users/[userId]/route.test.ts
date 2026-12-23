@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { USER_HEADER } from "@/lib/backend-proxy/contract/proxy-contract";
+
 vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
@@ -23,6 +25,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException: mocks.captureException }));
 const { DELETE, PATCH } = await import("@/app/api/admin/users/[userId]/route");
 
 const TARGET_ID = "7f1c2d3e-4b5a-4c6d-8e9f-0a1b2c3d4e5f";
+const ADMIN_ID = "11111111-2222-4333-8444-555555555555";
 const URL = `http://localhost/api/admin/users/${TARGET_ID}`;
 
 function context(userId = TARGET_ID) {
@@ -31,6 +34,7 @@ function context(userId = TARGET_ID) {
 
 function signedInMinutesAgo(minutes: number) {
   mocks.getSession.mockResolvedValue({
+    user: { id: ADMIN_ID },
     session: { createdAt: new Date(Date.now() - minutes * 60_000) },
   });
 }
@@ -144,11 +148,29 @@ describe("a session proven more than 15 minutes ago", () => {
     vi.clearAllMocks();
     signedInMinutesAgo(16);
 
-    const response = await handler(new Request(URL, { method }), context());
+    const request = new Request(URL, {
+      method,
+      headers: { [USER_HEADER]: ADMIN_ID },
+    });
+    const response = await handler(request, context());
 
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({ code: "reauth_required" });
     expect(mocks.proxyToBackend).not.toHaveBeenCalled();
     expect(mocks.deleteErasedIdentity).not.toHaveBeenCalled();
+  });
+
+  it("leaves a tab of another account to the proxy, which says the account changed", async () => {
+    vi.clearAllMocks();
+    signedInMinutesAgo(16);
+    springAnswers(401, { code: "session_changed" });
+
+    const request = new Request(URL, {
+      method: "PATCH",
+      headers: { [USER_HEADER]: TARGET_ID },
+    });
+    const response = await PATCH(request, context());
+
+    expect(await response.json()).toMatchObject({ code: "session_changed" });
   });
 });
