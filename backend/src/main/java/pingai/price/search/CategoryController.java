@@ -1,9 +1,10 @@
-package pingai.price;
+package pingai.price.search;
 
 import pingai.price.PriceDtos.CategoriesDto;
 import pingai.price.PriceDtos.CategoryProductsDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
-import pingai.price.ProductSearchService.SearchSort;
+import pingai.price.PricePageSlots;
+import pingai.price.search.ProductSearchService.SearchSort;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
 import io.swagger.v3.oas.annotations.Operation;

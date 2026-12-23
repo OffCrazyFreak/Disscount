@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.sql.SQLException;
 import java.util.ArrayList;

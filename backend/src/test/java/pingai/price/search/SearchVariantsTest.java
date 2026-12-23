@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

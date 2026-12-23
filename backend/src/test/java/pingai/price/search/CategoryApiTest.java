@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;

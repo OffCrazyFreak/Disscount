@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -9,10 +9,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import pingai.price.ImportedVersion;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.SearchFacetsDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
+import pingai.price.ProductLinks;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;

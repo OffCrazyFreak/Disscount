@@ -1,7 +1,7 @@
 const FROM = "čćđšžäöüßéèêëáàâíìîóòôúùûñ";
 const TO = "ccdszaouseeeeaaaiiiooouuun";
 
-// Lower case without diacritics, as the backend folds a query (pingai.price.SearchFolding).
+// Lower case without diacritics, as the backend folds a query (pingai.price.search.SearchFolding).
 export function foldSql(column: string): string {
   return `translate(lower(${column}), '${FROM}', '${TO}')`;
 }

@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -8,13 +8,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import pingai.price.ImportedVersion;
 import pingai.price.PriceDtos.CategoriesDto;
 import pingai.price.PriceDtos.CategoryAisleDto;
 import pingai.price.PriceDtos.CategoryProductsDto;
 import pingai.price.PriceDtos.CategoryTypeDto;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
-import pingai.price.ProductSearchService.SearchSort;
+import pingai.price.ProductLinks;
+import pingai.price.ProductPlacements;
+import pingai.price.search.ProductSearchService.SearchSort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;

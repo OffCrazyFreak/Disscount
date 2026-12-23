@@ -1,4 +1,4 @@
-package pingai.price;
+package pingai.price.search;
 
 import java.time.Duration;
 import java.util.Arrays;
@@ -8,6 +8,7 @@ import java.util.Locale;
 import pingai.price.PriceDtos.SearchFacetsDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
+import pingai.price.PricePageSlots;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
