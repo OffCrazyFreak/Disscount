@@ -100,11 +100,21 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void refusesAnAnswerWithMorePricesThanTheLimitInsteadOfCuttingItShort() {
-        var threeOffers = new PriceService(jdbc, 3);
-        var twoOffers = new PriceService(jdbc, 2);
+        var threeOffers = new PriceService(jdbc, 3, 0);
+        var twoOffers = new PriceService(jdbc, 2, 0);
 
         assertThat(threeOffers.offers(List.of(MILK), List.of(), "zag").items()).hasSize(3);
         assertThatThrownBy(() -> twoOffers.offers(List.of(MILK), List.of(), "zag"))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void refusesMorePricesNearAPositionThanTheirOwnLimit() throws Exception {
+        runAsWorker("update prices.store set lat = 45.8131, lon = 15.9772, pin_source = 'dgu' where id = 911;");
+        var near = new PriceService.Near(45.8130, 15.9775, 5);
+
+        assertThat(new PriceService(jdbc, 0, 2).offers(List.of(MILK), List.of(), null, near).items()).hasSize(2);
+        assertThatThrownBy(() -> new PriceService(jdbc, 0, 1).offers(List.of(MILK), List.of(), null, near))
                 .isInstanceOf(BadRequestException.class);
     }
 

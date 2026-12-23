@@ -122,12 +122,21 @@ public class PriceService {
 
     private final JdbcTemplate jdbc;
 
+    // Reads rows in batches, because the driver otherwise holds the whole raw answer next to the objects made from it.
+    private final JdbcTemplate batched;
+
     private final int maxOffers;
 
-    // The whole answer sits in memory here and in the web server; real requests reach 272,000 prices (dev, 2026-12-23).
-    PriceService(JdbcTemplate jdbc, @Value("${prices.max-offers:400000}") int maxOffers) {
+    private final int maxNearbyOffers;
+
+    // An answer sits whole in memory here and in the web server; docs/INFRASTRUCTURE.md has the measured sizes.
+    PriceService(JdbcTemplate jdbc, @Value("${prices.max-offers:300000}") int maxOffers,
+                 @Value("${prices.max-nearby-offers:160000}") int maxNearbyOffers) {
         this.jdbc = jdbc;
+        this.batched = new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource()));
+        this.batched.setFetchSize(5_000);
         this.maxOffers = maxOffers;
+        this.maxNearbyOffers = maxNearbyOffers;
     }
 
     /** A position and radius that limit offers to stores near it; the position is never logged or stored. */
@@ -162,11 +171,12 @@ public class PriceService {
         Double lat = near == null ? null : near.lat();
         Double lon = near == null ? null : near.lon();
         Double radius = near == null ? null : near.radiusKm();
+        int limit = near == null ? maxOffers : maxNearbyOffers;
         Map<OfferStoreDto, OfferStoreDto> stores = new HashMap<>();
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, pairs.asked(),
-                pairs.members(), chainCodes, chainCodes, city, city, maxOffers + 1);
+        List<OfferDto> items = batched.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, pairs.asked(),
+                pairs.members(), chainCodes, chainCodes, city, city, limit + 1);
 
-        if (items.size() > maxOffers) throw new BadRequestException("error.price.tooManyOffers");
+        if (items.size() > limit) throw new BadRequestException("error.price.tooManyOffers");
 
         return new OffersDto(items, meta);
     }
