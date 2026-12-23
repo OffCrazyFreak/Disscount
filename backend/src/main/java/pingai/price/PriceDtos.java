@@ -97,12 +97,20 @@ public final class PriceDtos {
                                @Schema(nullable = true, allowableValues = {"kg", "l", "kom", "m"}) String unit,
                                List<ChainPriceDto> chains) {}
 
-    /** How many of all the search's matches have this type or aisle. */
-    public record SearchFacetDto(String id, long count) {}
+    /** One page of matches, best first, with the count over every match. */
+    public record SearchResultDto(List<SearchHitDto> items, long total, PriceMetaDto meta) {}
 
-    /** One page of matches, best first, with the count and facets over every match. */
-    public record SearchResultDto(List<SearchHitDto> items, long total, List<SearchFacetDto> aisles,
-                                  List<SearchFacetDto> types, PriceMetaDto meta) {}
+    /** How many of all the search's matches have this product type. */
+    public record SearchTypeFacetDto(String id, long count) {}
+
+    /** How many of all the search's matches are in this aisle, with its types, most matches first. */
+    public record SearchAisleFacetDto(String id, long count, List<SearchTypeFacetDto> types) {}
+
+    /** How many of all the search's matches carry this brand, in its most common spelling. */
+    public record SearchBrandFacetDto(String name, long count) {}
+
+    /** What a search can be narrowed to; an aisle or brand the other filter rules out stays, at zero. */
+    public record SearchFacetsDto(List<SearchAisleFacetDto> aisles, List<SearchBrandFacetDto> brands) {}
 
     /** When the worker last rebuilt the search table, or "none" before its first rebuild. */
     public record SearchVersionDto(String rebuiltAt) {}

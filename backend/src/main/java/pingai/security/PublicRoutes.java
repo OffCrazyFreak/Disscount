@@ -62,6 +62,7 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/v1/products/*"),
             new Route(HttpMethod.GET, "/v1/price-history"),
             new Route(HttpMethod.GET, "/v1/search"),
+            new Route(HttpMethod.GET, "/v1/search/facets"),
             new Route(HttpMethod.GET, "/v1/search/version"),
             new Route(HttpMethod.GET, "/v1/categories"),
             new Route(HttpMethod.GET, "/v1/categories/*/products"),

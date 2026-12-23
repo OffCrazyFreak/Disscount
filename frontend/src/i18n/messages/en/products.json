@@ -132,7 +132,9 @@
       "label": "Categories",
       "placeholder": "Choose categories",
       "search": "Search categories",
-      "empty": "No categories"
+      "empty": "No categories",
+      "showTypes": "Show types: {aisle}",
+      "pickedType": "{aisle}: picked type"
     },
     "brands": {
       "label": "Brand",

@@ -167,7 +167,7 @@ describe("useInfiniteProducts while the next search loads", () => {
     serveSlowSugar();
     let q = "šećer";
     const { result, rerender } = renderHookWithProviders(() =>
-      useInfiniteProducts(q, { selectedBrands: ["Dukat"] }),
+      useInfiniteProducts(q, { allowedChains: ["spar"] }),
     );
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.total).toBe(0);
@@ -177,6 +177,30 @@ describe("useInfiniteProducts while the next search loads", () => {
 
     expect(result.current.isRefreshing).toBe(true);
     expect(result.current.isLoading).toBe(true);
+  });
+});
+
+describe("useInfiniteProducts with a category and a brand", () => {
+  it("asks the backend for them, so a pick searches every match", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ products: [sugar] });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", {
+        selectedCategories: ["staples/sugar", "bakery"],
+        selectedBrands: ["Viro, d.d."],
+      }),
+    );
+
+    await waitFor(() => expect(result.current.total).toBe(1));
+    expect(asked?.getAll("category")).toEqual(["bakery", "staples/sugar"]);
+    expect(asked?.getAll("brand")).toEqual(["Viro, d.d."]);
   });
 });
 

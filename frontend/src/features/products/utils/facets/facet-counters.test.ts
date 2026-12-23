@@ -6,11 +6,9 @@ import type {
   IIndexedProduct,
 } from "@/features/products/utils/facets/facet-types";
 
-function product(chains: string[], categories: string[] = []): IIndexedProduct {
+function product(chains: string[]): IIndexedProduct {
   return {
     chainCodes: new Set(chains),
-    categories: new Map(categories.map((c) => [c, c])),
-    brands: new Map(),
   };
 }
 
@@ -19,8 +17,6 @@ function query(overrides: Partial<IFacetQuery>): IFacetQuery {
     indexed: [],
     locations: [],
     selectedChains: new Set(),
-    selectedCategories: new Set(),
-    selectedBrands: new Set(),
     selectedLocationChains: null,
     ...overrides,
   };
@@ -62,20 +58,5 @@ describe("countLocations", () => {
       { value: "Split", count: 1 },
       { value: "Zagreb", count: 0 },
     ]);
-  });
-
-  it("skips products that fail the other facets", () => {
-    const result = countLocations(
-      query({
-        locations,
-        indexed: [
-          product(["konzum"], ["milk"]),
-          product(["konzum"], ["bread"]),
-        ],
-        selectedCategories: new Set(["milk"]),
-      }),
-    );
-
-    expect(result.find((option) => option.value === "Zagreb")?.count).toBe(1);
   });
 });

@@ -5,12 +5,7 @@ import type {
   IIndexedProduct,
   ILocationChains,
 } from "@/features/products/utils/facets/facet-types";
-import {
-  matchesBrands,
-  matchesCategories,
-  matchesChainOnly,
-  matchesLocationOnly,
-} from "@/features/products/utils/facets/facet-matchers";
+import { matchesLocationOnly } from "@/features/products/utils/facets/facet-matchers";
 
 type CountsByKey = Map<string, IFacetOption>;
 
@@ -36,22 +31,6 @@ function toSortedOptions(counts: CountsByKey): IFacetOption[] {
   return [...counts.values()].sort((a, b) => compareHr(a.value, b.value));
 }
 
-// Every value seen, so another facet zeroes a count rather than dropping the option.
-function collectUniverse(
-  query: IFacetQuery,
-  pick: (product: IIndexedProduct) => Map<string, string>,
-): Map<string, string> {
-  const universe = new Map<string, string>();
-
-  for (const product of query.indexed) {
-    for (const [key, display] of pick(product)) {
-      if (!universe.has(key)) universe.set(key, display);
-    }
-  }
-
-  return universe;
-}
-
 export function countChains(
   query: IFacetQuery,
   universe: string[],
@@ -62,12 +41,7 @@ export function countChains(
   const { selectedLocationChains } = query;
 
   for (const product of query.indexed) {
-    const matchesOthers =
-      matchesLocationOnly(query, product) &&
-      matchesCategories(query, product) &&
-      matchesBrands(query, product);
-
-    if (!matchesOthers) continue;
+    if (!matchesLocationOnly(query, product)) continue;
 
     for (const code of product.chainCodes) {
       if (selectedLocationChains && !selectedLocationChains.has(code)) continue;
@@ -105,34 +79,9 @@ export function countLocations(query: IFacetQuery): IFacetOption[] {
 
   for (const location of query.locations) {
     for (const product of query.indexed) {
-      const matchesOthers =
-        matchesChainOnly(query, product) &&
-        matchesCategories(query, product) &&
-        matchesBrands(query, product);
-
-      if (!matchesOthers) continue;
-
       if (stocksInLocation(product, location, selectedChains)) {
         increment(counts, location.name, location.name);
       }
-    }
-  }
-
-  return toSortedOptions(counts);
-}
-
-export function countValues(
-  query: IFacetQuery,
-  pick: (product: IIndexedProduct) => Map<string, string>,
-  matchesOthers: (product: IIndexedProduct) => boolean,
-): IFacetOption[] {
-  const counts = seedOptions(collectUniverse(query, pick));
-
-  for (const product of query.indexed) {
-    if (!matchesOthers(product)) continue;
-
-    for (const [key, display] of pick(product)) {
-      increment(counts, key, display);
     }
   }
 

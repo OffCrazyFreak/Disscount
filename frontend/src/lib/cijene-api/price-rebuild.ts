@@ -13,12 +13,13 @@ export const PRICE_STALE_MS = 6 * 60 * 60 * 1000;
 
 const STAMPED_ROOTS = [
   CIJENE_QUERY_KEYS.productSearchPagesRoot,
+  CIJENE_QUERY_KEYS.searchFacetsRoot,
   CIJENE_QUERY_KEYS.locationPricesRoot,
 ];
 
 type Stamped = { rebuiltAt?: string; pages?: { rebuiltAt?: string }[] };
 
-/** The rebuild a cached answer was fetched under: on its first page for a search, on itself for city prices. */
+/** The rebuild a cached answer was fetched under: on a search's first page, otherwise on the answer itself. */
 export function stampOf(data: unknown): string | undefined {
   const stamped = data as Stamped | undefined;
 

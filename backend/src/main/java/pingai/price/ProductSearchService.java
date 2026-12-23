@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import pingai.price.PriceDtos.PriceMetaDto;
-import pingai.price.PriceDtos.SearchFacetDto;
+import pingai.price.PriceDtos.SearchFacetsDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -76,20 +76,26 @@ class ProductSearchService {
         return new SearchVersionDto(SearchCatalogue.rebuildVersion(jdbc));
     }
 
-    public SearchResultDto search(String text, Collection<String> chains, SearchSort sort, int page, int size) {
+    /** The aisles, types and brands a search can be narrowed to, counted over every match in the asked chains. */
+    public SearchFacetsDto facets(String text, Collection<String> chains, SearchNarrowing narrowing) {
+        ImportedVersion.read(jdbc);
+        SearchQuery query = parse(text, catalogue.current(), new HashMap<>());
+        Short[] chainIds = chainIds(chains);
+
+        if (matchesNothing(query, chains, chainIds)) return new SearchFacetsDto(List.of(), List.of());
+
+        return SearchFacets.read(jdbc, MATCHES, matchArguments(query, mainKey(query.key()), chainIds), narrowing);
+    }
+
+    public SearchResultDto search(String text, Collection<String> chains, SearchNarrowing narrowing, SearchSort sort,
+                                  int page, int size) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
         Map<String, List<String>> lemmas = new HashMap<>();
-        SearchQuery query = SearchQuery.parse(text, snapshot.vocabulary(), catalogue.synonyms(), words -> {
-            lemmas.putAll(lemmas(words));
-            return lemmas.keySet();
-        });
-
-        if (query.isEmpty()) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
-
+        SearchQuery query = parse(text, snapshot, lemmas);
         Short[] chainIds = chainIds(chains);
 
-        if (!chains.isEmpty() && chainIds.length == 0) return new SearchResultDto(List.of(), 0, List.of(), List.of(), meta);
+        if (matchesNothing(query, chains, chainIds)) return new SearchResultDto(List.of(), 0, meta);
 
         Object[] match = matchArguments(query, mainKey(query.key()), chainIds);
         List<String> typeWords = new ArrayList<>(query.words());
@@ -103,7 +109,10 @@ class ProductSearchService {
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
         // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
         // over the products with every word, then over the rest.
-        List<Object> arguments = new ArrayList<>(List.of(match));
+        List<Object> filtered = new ArrayList<>(List.of(match));
+        filtered.addAll(narrowing.arguments());
+
+        List<Object> arguments = new ArrayList<>(filtered);
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
@@ -124,38 +133,24 @@ class ProductSearchService {
         arguments.add(size);
         arguments.add((long) page * size);
 
-        List<String> keys = jdbc.queryForList(MATCHES + "select key from hits order by " + order + " limit ? offset ?",
-                String.class, arguments.toArray());
-        Facets facets = facets(match);
+        List<String> keys = jdbc.queryForList(MATCHES + "select key from hits where " + SearchNarrowing.FITS
+                + " order by " + order + " limit ? offset ?", String.class, arguments.toArray());
+        Long total = jdbc.queryForObject(MATCHES + "select count(*) from hits where " + SearchNarrowing.FITS, Long.class,
+                filtered.toArray());
 
-        return new SearchResultDto(SearchHits.read(jdbc, keys), facets.total, facets.aisles, facets.types, meta);
+        return new SearchResultDto(SearchHits.read(jdbc, keys), total, meta);
     }
 
-    private record Facets(long total, List<SearchFacetDto> aisles, List<SearchFacetDto> types) {}
+    // Collects the lemmas of the query's words on the way, for finding the type they name.
+    private SearchQuery parse(String text, SearchCatalogue.Snapshot snapshot, Map<String, List<String>> lemmas) {
+        return SearchQuery.parse(text, snapshot.vocabulary(), catalogue.synonyms(), words -> {
+            lemmas.putAll(lemmas(words));
+            return lemmas.keySet();
+        });
+    }
 
-    // The count and both facets in one pass over the matches.
-    private Facets facets(Object[] match) {
-        long[] total = {0};
-        List<SearchFacetDto> aisles = new ArrayList<>();
-        List<SearchFacetDto> types = new ArrayList<>();
-
-        jdbc.query(MATCHES + """
-                select grouping(aisle_id) as no_aisle, grouping(type_id) as no_type, aisle_id, type_id, count(*) as n
-                from hits group by grouping sets ((aisle_id), (type_id), ()) order by n desc, aisle_id, type_id
-                """, rs -> {
-            boolean byAisle = rs.getInt("no_aisle") == 0;
-            boolean byType = rs.getInt("no_type") == 0;
-            long count = rs.getLong("n");
-
-            String aisle = rs.getString("aisle_id");
-            String type = rs.getString("type_id");
-
-            if (byAisle && aisle != null) aisles.add(new SearchFacetDto(aisle, count));
-            if (byType && type != null) types.add(new SearchFacetDto(type, count));
-            if (!byAisle && !byType) total[0] = count;
-        }, match);
-
-        return new Facets(total[0], aisles, types);
+    private static boolean matchesNothing(SearchQuery query, Collection<String> chains, Short[] chainIds) {
+        return query.isEmpty() || (!chains.isEmpty() && chainIds.length == 0);
     }
 
     // The words the Croatian dictionary knows, each with its lemmas: "kruhovi" is "kruh".

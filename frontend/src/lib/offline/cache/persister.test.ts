@@ -377,11 +377,20 @@ describe("persistOptions.dehydrateOptions", () => {
       "search-pages",
       "{}",
     ]);
+    const facets = await failRefresh([
+      "cijene",
+      "products",
+      "search-facets",
+      "{}",
+    ]);
     const version = await failRefresh(["cijene", "search-version"]);
 
     expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(pages)).toBe(
       true,
     );
+    expect(
+      persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(facets),
+    ).toBe(true);
     expect(
       persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(version),
     ).toBe(true);

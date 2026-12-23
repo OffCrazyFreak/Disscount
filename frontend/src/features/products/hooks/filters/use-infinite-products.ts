@@ -7,8 +7,9 @@ import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
-  productMatchesFilters,
+  isSoldInChains,
 } from "@/features/products/utils/product-filters";
+import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
@@ -63,7 +64,7 @@ export default function useInfiniteProducts(
     sort = "best",
   } = options ?? {};
 
-  // Unfiltered pages, filtered client-side, so facet counts match results; the backend caps a page at 100.
+  // Chains and places are filtered here, so their facet counts match the results; the backend caps a page at 100.
   const {
     data,
     isLoading,
@@ -73,7 +74,12 @@ export default function useInfiniteProducts(
     hasNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useSearchProductPages({ q, limit: PRODUCT_SEARCH_LIMIT, sort });
+  } = useSearchProductPages({
+    q,
+    limit: PRODUCT_SEARCH_LIMIT,
+    sort,
+    ...searchNarrowing(selectedCategories, selectedBrands),
+  });
 
   const allProducts = useMemo(
     () => data?.pages.flatMap((page) => page.products) ?? [],
@@ -97,17 +103,12 @@ export default function useInfiniteProducts(
     if (allowedChains === null) return allProducts;
 
     return allProducts.filter((product) =>
-      productMatchesFilters(
-        product,
-        allowedChains,
-        EMPTY_SELECTION,
-        EMPTY_SELECTION,
-      ),
+      isSoldInChains(product, allowedChains),
     );
   }, [allProducts, allowedChains]);
 
   const {
-    items: pricedItems,
+    items: filteredItems,
     isLoading: pricesLoading,
     isPricingPage,
     error: pricesError,
@@ -119,16 +120,6 @@ export default function useInfiniteProducts(
     selectedLocations,
     selectedSourceCities,
   });
-
-  const filteredItems = useMemo(() => {
-    if (selectedCategories.length === 0 && selectedBrands.length === 0) {
-      return pricedItems;
-    }
-
-    return pricedItems.filter(({ product }) =>
-      productMatchesFilters(product, null, selectedCategories, selectedBrands),
-    );
-  }, [pricedItems, selectedBrands, selectedCategories]);
 
   const batchKey = [
     q,
@@ -163,8 +154,6 @@ export default function useInfiniteProducts(
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
     selectedChains,
     selectedLocations,
-    selectedCategories,
-    selectedBrands,
     isPriceDataPartial: hasPartialError,
   });
 

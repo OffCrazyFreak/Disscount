@@ -6,14 +6,8 @@ import type {
 } from "@/features/products/utils/facets/facet-types";
 import { buildFacetQuery } from "@/features/products/utils/facets/facet-query";
 import {
-  matchesBrands,
-  matchesCategories,
-  matchesChainAndLocation,
-} from "@/features/products/utils/facets/facet-matchers";
-import {
   countChains,
   countLocations,
-  countValues,
 } from "@/features/products/utils/facets/facet-counters";
 
 export type { IFacetOption } from "@/features/products/utils/facets/facet-types";
@@ -30,19 +24,5 @@ export function computeProductFacets(
   return {
     chains: countChains(query, chainUniverse),
     locations: countLocations(query),
-    categories: countValues(
-      query,
-      (product) => product.categories,
-      (product) =>
-        matchesChainAndLocation(query, product) &&
-        matchesBrands(query, product),
-    ),
-    brands: countValues(
-      query,
-      (product) => product.brands,
-      (product) =>
-        matchesChainAndLocation(query, product) &&
-        matchesCategories(query, product),
-    ),
   };
 }

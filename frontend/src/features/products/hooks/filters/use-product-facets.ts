@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { useListChains, useSearchProductPages } from "@/lib/cijene-api";
+import { useLocale } from "next-intl";
+import {
+  useListChains,
+  useSearchFacets,
+  useSearchProductPages,
+} from "@/lib/cijene-api";
+import type { AisleOption } from "@/lib/cijene-api/schemas";
+import { brandKey } from "@/features/products/utils/brand-key";
+import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import useSortParam from "@/features/products/hooks/filters/use-sort-param";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
 import { getChainLabel } from "@/utils/format/labels";
@@ -22,6 +30,8 @@ export interface IFacetSelect {
   selected: string[];
   counts?: Record<string, number>;
   disabled: boolean;
+  /** The options as aisles with their types, for the one facet that folds */
+  aisles?: AisleOption[];
 }
 
 export interface IProductFacetSelects {
@@ -31,17 +41,21 @@ export interface IProductFacetSelects {
   brands: IFacetSelect;
 }
 
+// The filters share no chain, which an empty list would tell the backend as "every chain".
+const NO_CHAIN = "none";
+
 /** Selected values stay visible/removable even when no longer in the options */
 function toFacetSelect(
   facetOptions: IFacetOption[] | null,
   fallbackValues: string[],
   selectedRaw: string[],
+  keyOf?: (value: string) => string,
 ): IFacetSelect {
   const values = facetOptions
     ? facetOptions.map((option) => option.value)
     : fallbackValues;
 
-  const selected = canonicalizeSelection(selectedRaw, values);
+  const selected = canonicalizeSelection(selectedRaw, values, keyOf);
   const known = new Set(values);
   const missing = selected.filter((value) => !known.has(value));
   const options = [...values, ...missing];
@@ -62,7 +76,7 @@ function toFacetSelect(
   };
 }
 
-/** With a query, options facet the unfiltered results; without one, the full lists apply. */
+/** Categories and brands count every match on the backend; chains and places count the results loaded so far. */
 export default function useProductFacets(
   query: string,
   filters: IUseProductFiltersResult,
@@ -70,13 +84,27 @@ export default function useProductFacets(
   const { data: chainsData } = useListChains();
   const { data: locations } = useAllLocations();
 
+  const locale = useLocale();
   const [sort] = useSortParam();
+  const narrowing = searchNarrowing(
+    filters.selectedCategories,
+    filters.selectedBrands,
+  );
+  const { data: searchFacets } = useSearchFacets({
+    q: query.trim(),
+    chains: filters.allowedChains
+      ? [...filters.allowedChains].sort().join(",") || NO_CHAIN
+      : undefined,
+    ...narrowing,
+    locale,
+  });
 
   // Same pages as the results list, so both derive from one cache entry.
   const { data: pagesData } = useSearchProductPages({
     q: query,
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
+    ...narrowing,
   });
   const facetData = useMemo(
     () =>
@@ -97,12 +125,16 @@ export default function useProductFacets(
             {
               chains: filters.selectedChains,
               locations: filters.selectedLocations,
-              categories: filters.selectedCategories,
-              brands: filters.selectedBrands,
             },
             chainUniverse,
           )
         : null;
+
+    const counted = query ? searchFacets : undefined;
+    const aisles = counted?.aisles ?? [];
+    const brands = counted?.brands
+      .map(({ name, count }) => ({ value: name, count }))
+      .sort((a, b) => compareHr(a.value, b.value));
 
     const allLocations = [...(locations ?? [])].sort((a, b) =>
       compareHr(a.name, b.name),
@@ -124,16 +156,25 @@ export default function useProductFacets(
         allLocations.map((location) => location.name),
         filters.selectedLocations,
       ),
-      categories: toFacetSelect(
-        facets?.categories ?? null,
+      categories: {
+        ...toFacetSelect(
+          counted ? aisles.flatMap((aisle) => [aisle, ...aisle.types]) : null,
+          [],
+          filters.selectedCategories,
+        ),
+        aisles,
+      },
+      brands: toFacetSelect(
+        brands ?? null,
         [],
-        filters.selectedCategories,
+        filters.selectedBrands,
+        brandKey,
       ),
-      brands: toFacetSelect(facets?.brands ?? null, [], filters.selectedBrands),
     };
   }, [
     query,
     facetData,
+    searchFacets,
     locations,
     chainsData,
     filters.selectedChains,

@@ -129,18 +129,34 @@ export const searchHitSchema = z.object({
   chains: z.array(chainPriceSchema),
 });
 
-export const searchFacetSchema = z.object({
+export const searchResultSchema = z.object({
+  items: z.array(searchHitSchema),
+  total: z.number().int(),
+  meta: priceMetaSchema,
+});
+
+export const searchTypeFacetSchema = z.object({
   id: z.string(),
   count: z.number().int(),
 });
 
-export const searchResultSchema = z.object({
-  items: z.array(searchHitSchema),
-  total: z.number().int(),
-  aisles: z.array(searchFacetSchema),
-  types: z.array(searchFacetSchema),
-  meta: priceMetaSchema,
+export const searchAisleFacetSchema = z.object({
+  id: z.string(),
+  count: z.number().int(),
+  types: z.array(searchTypeFacetSchema),
 });
+
+export const searchBrandFacetSchema = z.object({
+  name: z.string(),
+  count: z.number().int(),
+});
+
+export const searchFacetsSchema = z.object({
+  aisles: z.array(searchAisleFacetSchema),
+  brands: z.array(searchBrandFacetSchema),
+});
+
+export type SearchFacets = z.infer<typeof searchFacetsSchema>;
 
 export const searchVersionSchema = z.object({
   rebuiltAt: z.string(),

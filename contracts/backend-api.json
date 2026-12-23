@@ -1371,7 +1371,7 @@
       },
       "type" : "object"
     },
-    "SearchFacetDto" : {
+    "SearchAisleFacetDto" : {
       "properties" : {
         "count" : {
           "format" : "int64",
@@ -1379,6 +1379,41 @@
         },
         "id" : {
           "type" : "string"
+        },
+        "types" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchTypeFacetDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchBrandFacetDto" : {
+      "properties" : {
+        "count" : {
+          "format" : "int64",
+          "type" : "integer"
+        },
+        "name" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchFacetsDto" : {
+      "properties" : {
+        "aisles" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchAisleFacetDto"
+          },
+          "type" : "array"
+        },
+        "brands" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchBrandFacetDto"
+          },
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -1419,12 +1454,6 @@
     },
     "SearchResultDto" : {
       "properties" : {
-        "aisles" : {
-          "items" : {
-            "$ref" : "#/components/schemas/SearchFacetDto"
-          },
-          "type" : "array"
-        },
         "items" : {
           "items" : {
             "$ref" : "#/components/schemas/SearchHitDto"
@@ -1437,12 +1466,18 @@
         "total" : {
           "format" : "int64",
           "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchTypeFacetDto" : {
+      "properties" : {
+        "count" : {
+          "format" : "int64",
+          "type" : "integer"
         },
-        "types" : {
-          "items" : {
-            "$ref" : "#/components/schemas/SearchFacetDto"
-          },
-          "type" : "array"
+        "id" : {
+          "type" : "string"
         }
       },
       "type" : "object"

@@ -12,12 +12,14 @@ export function readSearchParam(
 }
 
 export function buildQueryString(
-  params: Record<string, string | number | boolean | undefined>,
+  params: Record<string, string | string[] | number | boolean | undefined>,
 ): string {
   const queryParams = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => queryParams.append(key, entry));
+    } else if (value !== undefined) {
       queryParams.set(key, String(value));
     }
   });

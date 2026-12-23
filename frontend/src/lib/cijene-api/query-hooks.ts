@@ -8,6 +8,7 @@ import {
 import {
   GetProductParams,
   SEARCH_LAST_PAGE,
+  SearchFacetsParams,
   SearchProductsParams,
   GetPricesParams,
   ProductResponse,
@@ -17,6 +18,7 @@ import {
   listStoresByChain,
   getProductByEan,
   getProductByName,
+  getSearchFacets,
   getPrices,
   getChainStats,
   healthCheck,
@@ -168,6 +170,24 @@ export function useSearchProductPages(
       currentRebuild,
     ),
   );
+}
+
+/** The search's filter options; the last ones stay while the next load, as the results do. */
+export function useSearchFacets(params: SearchFacetsParams) {
+  const hasQuery = params.q.length > 0;
+  const currentRebuild = useSearchRebuild(hasQuery);
+
+  return useQuery({
+    queryKey: CIJENE_QUERY_KEYS.searchFacets(params),
+    queryFn: async ({ client }) => {
+      const rebuiltAt = knownRebuild(client);
+
+      return { ...(await getSearchFacets(params, rebuiltAt)), rebuiltAt };
+    },
+    enabled: hasQuery,
+    placeholderData: hasQuery ? keepPreviousData : undefined,
+    staleTime: staleUnlessRebuilt(currentRebuild),
+  });
 }
 
 export function useGetProductByName(params: SearchProductsParams) {
