@@ -69,12 +69,12 @@ Four switches, each stored on `app_user` as a timestamp of when it was turned on
 
 | Switch             | State in the UI          | New profile default |
 | ------------------ | ------------------------ | ------------------- |
-| Push notifications | Disabled, "USKORO" badge | On                  |
-| Email alerts       | Disabled, "USKORO" badge | On                  |
+| Push notifications | Disabled, "USKORO" badge | Off                 |
+| Email alerts       | Disabled, "USKORO" badge | Off                 |
 | Newsletter         | Disabled, "USKORO" badge | Off                 |
 | Feedback contact   | Usable                   | On                  |
 
-Nothing reads the push, email or newsletter values yet: no price alert is sent by push or email ([WATCHLIST.md](WATCHLIST.md)), and no newsletter exists. See the consent gotcha in [Section 13](#13-gotchas-and-lessons-learned).
+Nothing reads the push, email or newsletter values yet: no price alert is sent by push or email ([WATCHLIST.md](WATCHLIST.md)), and no newsletter exists. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
 
 ---
 
@@ -221,19 +221,18 @@ No settings-specific environment variables. The auth variables the security tab 
 
 ## 13. Gotchas and lessons learned
 
-| Gotcha                                                            | Why it bites                                                                                                                                                                                                           | What to do                                                       |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| **Push and email default to on, and their switches are disabled** | A new profile gets `notifications_push_enabled_at` and `notifications_email_enabled_at` set, while the UI shows both as "USKORO" and cannot turn them off. Nothing sends yet, but the stored value is not real consent | Fix before any alert is sent; #216 tracks it                     |
-| **Read form state with `useWatch` and `useFormState`**            | The React Compiler caches reads off the stable `form` object                                                                                                                                                           | Keep using them; the modal already does                          |
-| **Merge, never replace, the user after a profile save**           | The PATCH response has no pins, and the pin jobs run in parallel                                                                                                                                                       | Keep `mergeUser` in `use-settings-save-runners.ts`               |
-| **Onboarding must PATCH once**                                    | A second user PATCH could land after the pin jobs and undo them                                                                                                                                                        | Keep the outcome in the same patch                               |
-| **The server refuses to un-finish onboarding**                    | A late `skipped:<step>` ping could otherwise lock a user back into the required flow                                                                                                                                   | `UserService.updateProfile` ignores a downgrade from `completed` |
-| **Tab ids are Croatian everywhere**                               | `?modal=settings/security` opens Profil, not Sigurnost                                                                                                                                                                 | Use `profil`, `obavijesti`, `preference`, `sigurnost`            |
-| **Pinned stores are chain codes**                                 | Loading names and saving codes once made every save look dirty                                                                                                                                                         | `useSettingsDefaults` maps to `storeApiId`                       |
+| Gotcha                                                  | Why it bites                                                                         | What to do                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| **Read form state with `useWatch` and `useFormState`**  | The React Compiler caches reads off the stable `form` object                         | Keep using them; the modal already does                          |
+| **Merge, never replace, the user after a profile save** | The PATCH response has no pins, and the pin jobs run in parallel                     | Keep `mergeUser` in `use-settings-save-runners.ts`               |
+| **Onboarding must PATCH once**                          | A second user PATCH could land after the pin jobs and undo them                      | Keep the outcome in the same patch                               |
+| **The server refuses to un-finish onboarding**          | A late `skipped:<step>` ping could otherwise lock a user back into the required flow | `UserService.updateProfile` ignores a downgrade from `completed` |
+| **Tab ids are Croatian everywhere**                     | `?modal=settings/security` opens Profil, not Sigurnost                               | Use `profil`, `obavijesti`, `preference`, `sigurnost`            |
+| **Pinned stores are chain codes**                       | Loading names and saving codes once made every save look dirty                       | `useSettingsDefaults` maps to `storeApiId`                       |
 
 ---
 
 ## 14. Future improvements and TODOs
 
-- [ ] #216: fix the pre-set notification consent and build a compliant email path; #221: Web Push. Until then the push, email and newsletter switches stay disabled.
+- [ ] #942: push and a weekly email for price alerts, each turned on by the person (#221 Web Push, #216 email path). Until then the push, email and newsletter switches stay disabled.
 - [ ] #218: a self-service personal data export in settings.

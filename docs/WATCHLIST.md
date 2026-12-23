@@ -201,6 +201,6 @@ No environment variables or feature flags. The watchlist uses the app's common s
 ## 14. Future improvements and TODOs
 
 - [ ] #222: move alerts to a server-side notification inbox with read state, shared by in-app, push and email. This is the planned replacement for both browser-only signals above.
-- [ ] #221: deliver alerts as Web Push notifications. #216: fix notification consent and build a compliant email alert path. Both need a backend job that checks prices, which does not exist.
+- [ ] #221: deliver alerts as Web Push notifications. #216: build a compliant email alert path; push and email start switched off for everyone since V37. Both need a job that checks prices, which does not exist yet; #942 has the plan.
 - [ ] #63: base discount detection on price history instead of the cross-chain average. #278: show sale prices.
 - [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).
