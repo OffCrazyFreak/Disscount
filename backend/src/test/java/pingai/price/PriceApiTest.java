@@ -1,19 +1,24 @@
 package pingai.price;
 
 import java.sql.SQLException;
+import java.util.List;
 
+import pingai.shared.errors.BadRequestException;
 import pingai.support.ApiContract;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
 @MigratedPostgres
 class PriceApiTest extends FullStackTest {
+
+    @Autowired JdbcTemplate jdbc;
 
     static final String MILK = "3850000000001";
 
@@ -82,6 +89,16 @@ class PriceApiTest extends FullStackTest {
         assertThat(spar.path("specialPrice").isNull()).isTrue();
         assertThat(spar.path("priceDate").asString()).isEqualTo("2026-12-06");
         assertThat(offers.path("meta").path("version").asString()).isEqualTo("2026-12-07|2026-12-07T14:07:32Z");
+    }
+
+    @Test
+    void refusesAnAnswerWithMorePricesThanTheLimitInsteadOfCuttingItShort() {
+        var threeOffers = new PriceService(jdbc, 3);
+        var twoOffers = new PriceService(jdbc, 2);
+
+        assertThat(threeOffers.offers(List.of(MILK), List.of(), "zag").items()).hasSize(3);
+        assertThatThrownBy(() -> twoOffers.offers(List.of(MILK), List.of(), "zag"))
+                .isInstanceOf(BadRequestException.class);
     }
 
     @Test
