@@ -9,7 +9,7 @@
     "heading": "Drago nam je što si tu!",
     "intro": "Potvrdi svoju email adresu i tvoj PingAI račun je spreman. Nakon toga možeš spremati popise za kupnju i pratiti cijene omiljenih proizvoda.",
     "button": "Potvrdi email adresu",
-    "footnote": "Ne prepoznaješ ovaj račun? Slobodno zanemari ovaj email, ništa se neće promijeniti."
+    "footnote": "Ne prepoznaješ ovaj račun? Nemoj kliknuti gumb, jer je lozinku postavio netko drugi. Zanemari ovaj email ili postavi svoju lozinku preko „Zaboravljena lozinka” na prijavi."
   },
   "passwordReset": {
     "subject": "Postavi novu lozinku",
