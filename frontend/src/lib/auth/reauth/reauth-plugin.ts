@@ -1,6 +1,5 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { BetterAuthPlugin } from "better-auth";
 import {
@@ -9,16 +8,17 @@ import {
   sensitiveSessionMiddleware,
 } from "better-auth/api";
 
-import { REAUTH_CODE_LENGTH } from "@/constants/auth/auth";
-import { emailService } from "@/lib/email";
-import { userLocale } from "@/lib/email/email-copy";
-import { DailyLinkCapReachedError } from "@/lib/email/daily-link-cap";
-import { RecipientCapReachedError } from "@/lib/email/recipient-send-cap";
+import {
+  REAUTH_CODE_LENGTH,
+  REAUTH_CODE_RESEND_SECONDS,
+} from "@/constants/auth/auth";
+import { claimReauthCodeSend } from "@/lib/auth/email/email-link-marker";
+import { mailReauthCode } from "@/lib/auth/reauth/mail-reauth-code";
 import { rotateSession } from "@/lib/auth/reauth/rotate-session";
-import { DAILY_EMAIL_LIMIT } from "@/lib/auth/reauth/security-policy";
 import {
   consumeReauthCode,
   newReauthCode,
+  resendTooSoon,
   storeReauthCode,
 } from "@/lib/auth/reauth/reauth-code";
 
@@ -83,36 +83,18 @@ export function reauth() {
             });
           }
 
-          const adapter = ctx.context.internalAdapter;
-          const code = await newReauthCode(adapter, user.id);
+          const releaseSend = await claimReauthCodeSend(user.id);
+          if (!releaseSend) throw resendTooSoon(REAUTH_CODE_RESEND_SECONDS);
 
           try {
-            await emailService.sendReauthCode({
-              to: user.email,
-              locale: userLocale(user),
-              code,
-              codeId: randomUUID(),
-            });
-          } catch (error) {
-            if (error instanceof RecipientCapReachedError) {
-              throw new APIError("TOO_MANY_REQUESTS", {
-                code: "EMAIL_LIMIT",
-                message: "Too many emails to this address, try again later",
-              });
-            }
-            if (error instanceof DailyLinkCapReachedError) {
-              throw new APIError("TOO_MANY_REQUESTS", {
-                code: DAILY_EMAIL_LIMIT,
-                message: "No more emails today, try again tomorrow",
-              });
-            }
-            throw new APIError("INTERNAL_SERVER_ERROR", {
-              code: "CODE_SEND_FAILED",
-              message: "Failed to send the code",
-            });
+            const adapter = ctx.context.internalAdapter;
+            const code = await newReauthCode(adapter, user.id);
+            await mailReauthCode(user, code);
+            await storeReauthCode(adapter, ctx.context.secret, user.id, code);
+          } finally {
+            await releaseSend();
           }
 
-          await storeReauthCode(adapter, ctx.context.secret, user.id, code);
           return ctx.json({ status: true });
         },
       ),

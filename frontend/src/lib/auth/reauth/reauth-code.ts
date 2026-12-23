@@ -58,6 +58,14 @@ function parseStored(value: string): IStoredCode | null {
   return null;
 }
 
+export function resendTooSoon(retryAfter: number) {
+  return new APIError("TOO_MANY_REQUESTS", {
+    code: CODE_RESEND_TOO_SOON,
+    message: "Wait before asking for another code",
+    retryAfter,
+  });
+}
+
 export async function newReauthCode(
   adapter: InternalAdapter,
   userId: string,
@@ -68,11 +76,7 @@ export async function newReauthCode(
     previous.createdAt.getTime() + REAUTH_CODE_RESEND_SECONDS * 1000;
 
   if (resendAt && resendAt > Date.now()) {
-    throw new APIError("TOO_MANY_REQUESTS", {
-      code: CODE_RESEND_TOO_SOON,
-      message: "Wait before asking for another code",
-      retryAfter: Math.ceil((resendAt - Date.now()) / 1000),
-    });
+    throw resendTooSoon(Math.ceil((resendAt - Date.now()) / 1000));
   }
 
   return String(randomInt(0, 10 ** REAUTH_CODE_LENGTH)).padStart(
