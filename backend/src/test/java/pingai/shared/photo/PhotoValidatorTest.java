@@ -132,6 +132,21 @@ class PhotoValidatorTest {
     }
 
     @Test
+    void refusesAJpegWithTooManyScansBeforeDecodingIt() {
+        assertRejected(withScanMarkers(jpeg(32, 32), JpegSanitizer.MAX_SCANS + 1));
+    }
+
+    @Test
+    void acceptsAsManyScansAsAPhotoAndItsThumbnailHave() {
+        assertThat(validator.validate(withScanMarkers(jpeg(32, 32), 20)).contentType()).isEqualTo("image/jpeg");
+    }
+
+    // In a metadata segment, so the picture itself stays readable and only the count can refuse it.
+    private static byte[] withScanMarkers(byte[] jpeg, int count) {
+        return jpegWithApp1(jpeg, "\u00FF\u00DA".repeat(count));
+    }
+
+    @Test
     void rejectsPng() {
         assertRejected(png(10, 10));
     }
