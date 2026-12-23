@@ -13,9 +13,7 @@ export function useRecentSearches(query: string, hasResults: boolean) {
   useEffect(() => {
     if (!query.trim() || !hasResults) return;
 
-    const timer = setTimeout(() => mapRecentSearches.add(query), SETTLE_MS);
-
-    return () => clearTimeout(timer);
+    return mapRecentSearches.addAfter(query, SETTLE_MS);
   }, [query, hasResults]);
 
   return { recent, clear: mapRecentSearches.clear };

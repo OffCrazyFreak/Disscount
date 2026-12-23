@@ -109,6 +109,18 @@ describe("purgeOfflineCache", () => {
     expect(localStorage.getItem("pingai_app")).not.toContain("Ilica");
   });
 
+  it("keeps a map search that was about to be saved from coming back", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    mapRecentSearches.addAfter("Ilica 1", 2_000);
+
+    const purge = purgeOfflineCache(new QueryClient(), "leaving");
+    await vi.runAllTimersAsync();
+    await purge;
+    vi.useRealTimers();
+
+    expect(localStorage.getItem("pingai_app") ?? "").not.toContain("Ilica");
+  });
+
   it("forgets a lookup still on screen once its page lets go", async () => {
     const key = ["cijene", "products", "search", "{}"];
     const queryClient = new QueryClient();
