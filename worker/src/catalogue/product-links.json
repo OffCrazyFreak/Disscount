@@ -5489,6 +5489,78 @@
       "score": null,
       "fromDay": "2026-12-09",
       "note": "Same chain code and name, older barcode from the archive (Sonnet review, #873 batch 2)"
+    },
+    {
+      "member": "8717432509781",
+      "product": "8717953008602",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "5707294365550",
+      "product": "5712342293655",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "3858882765121",
+      "product": "3858882769006",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "8015831264950",
+      "product": "8015831264899",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "9001414230039",
+      "product": "9001414030004",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "3859891760190",
+      "product": "3857500082572",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "5999006914235",
+      "product": "5999006914860",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
+    },
+    {
+      "member": "3014260279264",
+      "product": "5010622010795",
+      "verdict": "apart",
+      "method": "builder",
+      "score": null,
+      "fromDay": "2026-12-23",
+      "note": "Same chain code and name, but other chains' names show another product (Sonnet review, #873)"
     }
   ]
 }

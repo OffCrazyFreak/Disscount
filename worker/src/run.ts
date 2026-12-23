@@ -1,5 +1,8 @@
+import type pg from "pg";
+
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { linkSwitches } from "./catalogue/link-switches.js";
 import { syncLinks } from "./catalogue/links.js";
 import { sizeChainProducts } from "./catalogue/names/size-products.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
@@ -173,13 +176,34 @@ function sharedModel() {
 }
 
 // New products and unit prices only arrive with an import, and a failed sizing must never fail it.
-async function sizeNew(deps: IRunDependencies) {
+async function sizeNew(deps: IRunDependencies): Promise<boolean> {
   try {
     const sized = await sizeChainProducts(deps.pool);
 
     if (sized > 0) log.info("chain products sized", { sized });
+
+    return true;
   } catch (error) {
     log.warn("chain products not sized", { error: String(error) });
+
+    return false;
+  }
+}
+
+// Codes only change barcode with an import, and a failed link must never fail it.
+async function linkNewSwitches(deps: IRunDependencies) {
+  let client: pg.PoolClient | undefined;
+
+  try {
+    client = await deps.pool.connect();
+
+    const linked = await linkSwitches(client);
+
+    if (linked > 0) log.info("barcode switches linked", { linked });
+  } catch (error) {
+    log.warn("barcode switches not linked", { error: String(error) });
+  } finally {
+    client?.release();
   }
 }
 
@@ -242,9 +266,10 @@ async function importPending(
 
   const { imported, failures } = await importAll(pending, history, deps);
 
-  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
+  // Before the search refresh, so one rebuild shows the new prices, links and product types.
   if (imported.length > 0) {
-    await sizeNew(deps);
+    // The rule compares sizes, so without them the switches wait for the next import.
+    if (await sizeNew(deps)) await linkNewSwitches(deps);
     await labelNew(deps, today, model);
   }
   await refreshStaleSearch(deps.pool);
@@ -296,7 +321,7 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       }
 
       if (links.blocked.length > 0) {
-        log.warn("product links waiting on a chain", {
+        log.warn("product links held back by an apart verdict", {
           blocked: links.blocked,
         });
       }
