@@ -5,40 +5,56 @@ import type pg from "pg";
 
 import { log } from "../log.js";
 
-import { readCsv } from "./sql.js";
+import { quote, readCsv } from "./sql.js";
 
 const MIN_CODES = 20;
 const MAX_HELD_DAYS = 7;
 
-async function zeroPrefixedCodes(client: pg.PoolClient, chain: string) {
-  const { rows } = await client.query<{ code: string }>(
-    `SELECT cp.code FROM prices.chain_product cp JOIN prices.chain c ON c.id = cp.chain_id
-     WHERE c.code = $1 AND cp.replaced_on IS NULL AND cp.code LIKE '0%'`,
+// Only codes the disk copy still prices: long gone ones would hide that most of today's lost their zeros.
+async function zeroPrefixedCodes(
+  client: pg.PoolClient,
+  duck: DuckDBConnection,
+  chain: string,
+) {
+  const chainRow = await client.query<{ id: number }>(
+    "SELECT id FROM prices.chain WHERE code = $1",
     [chain],
+  );
+  const chainId = chainRow.rows[0]?.id;
+
+  if (chainId === undefined) return [];
+
+  const priced = await duck.runAndReadAll(
+    `SELECT DISTINCT cp FROM state WHERE chain_id = ${chainId}`,
+  );
+  const { rows } = await client.query<{ code: string }>(
+    "SELECT code FROM prices.chain_product WHERE id = ANY($1::int[]) AND code LIKE '0%'",
+    [priced.getRows().map(([id]) => Number(id))],
   );
 
   return rows.map(({ code }) => code);
 }
 
-// Counted from the chain's last imported day, so a chain that drops its zeros for good is held for a week at most.
-async function daysSinceImport(
-  client: pg.PoolClient,
+// The day the chain's files began to lose their zeros, kept until a whole file comes.
+async function strippedSince(
+  duck: DuckDBConnection,
   chain: string,
   dataDate: string,
-) {
-  const { rows } = await client.query<{ days: number | null }>(
-    `SELECT $2::date - max(d.data_date) AS days FROM prices.chain_day d JOIN prices.chain c ON c.id = d.chain_id
-     WHERE c.code = $1 AND d.data_date < $2::date`,
-    [chain, dataDate],
+): Promise<string> {
+  await duck.run(`INSERT INTO stripped_chain SELECT ${quote(chain)}, DATE ${quote(dataDate)}
+    WHERE NOT EXISTS (SELECT 1 FROM stripped_chain WHERE chain = ${quote(chain)})`);
+
+  const since = await duck.runAndReadAll(
+    `SELECT strftime(since, '%Y-%m-%d') FROM stripped_chain WHERE chain = ${quote(chain)}`,
   );
 
-  return rows[0]?.days ?? 0;
+  return String(since.getRows()[0]![0]);
 }
 
 /**
  * Whether the chain's file passed through a spreadsheet that dropped the zeros its product codes start with, so a code
  * can name another product: on 4 days of 2026 Roto's wine keg 022247 came as 22247, the code of its Fanta. The chain
- * is then left out of the day, as if its file were missing.
+ * is then left out of the day, as if its file were missing, for a week at most: after that it changed its codes.
  */
 export async function hasStrippedCodes(
   client: pg.PoolClient,
@@ -47,7 +63,11 @@ export async function hasStrippedCodes(
   chain: string,
   dataDate: string,
 ): Promise<boolean> {
-  const known = await zeroPrefixedCodes(client, chain);
+  await duck.run(
+    "CREATE TABLE IF NOT EXISTS stripped_chain (chain VARCHAR, since DATE)",
+  );
+
+  const known = await zeroPrefixedCodes(client, duck, chain);
 
   if (known.length < MIN_CODES) return false;
 
@@ -57,14 +77,19 @@ export async function hasStrippedCodes(
   const today = new Set(listed.getRows().map(([code]) => String(code)));
   const stripped = known.filter((code) => today.has(code.replace(/^0+/, "")));
 
-  if (stripped.length * 2 < known.length) return false;
+  if (stripped.length * 2 < known.length) {
+    await duck.run(`DELETE FROM stripped_chain WHERE chain = ${quote(chain)}`);
+    return false;
+  }
 
-  const days = await daysSinceImport(client, chain, dataDate);
-  const isHeld = days < MAX_HELD_DAYS;
+  const since = await strippedSince(duck, chain, dataDate);
+  const isHeld =
+    Date.parse(dataDate) - Date.parse(since) < MAX_HELD_DAYS * 86_400_000;
 
   log.warn("product codes lost their leading zeros", {
     chain,
     dataDate,
+    since,
     codes: stripped.length,
     held: isHeld,
   });

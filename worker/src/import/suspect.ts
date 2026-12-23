@@ -24,6 +24,8 @@ const SPIKE_RATIO = 5;
 // At least this many times the chain's own median for the product (owner, 2026-12-23: "Build both (Recommended)"): four
 // Roto stores list over 500 products at exactly 20 times the price of its other five, such as tagliatelle at 89.75 EUR.
 const CHAIN_RATIO = 10;
+// Medians up to here are placeholders (Konzum lists a 2.59 EUR frisbee at 0.01 in most stores), so nothing is judged by them.
+const PLACEHOLDER_MEDIAN_CENTS = 10;
 
 // Marks the day's implausible prices, which the import then keeps out of Postgres, and lists them as rejected.
 export async function markSuspectPrices(
@@ -51,7 +53,8 @@ export async function markSuspectPrices(
         AND least(d.price, coalesce(d.special, d.price)) <= s.price),
     -- Where most stores clear a product out on a declared sale, the median is the sale and a normal price sits far above.
     above_chain AS (
-      SELECT d.cp FROM day d JOIN chain_median cm ON cm.cp = d.cp AND cm.stores >= ${MIN_PEERS}
+      SELECT d.cp FROM day d JOIN chain_median cm ON cm.cp = d.cp AND cm.stores >= ${MIN_PEERS} AND cm.median > ${PLACEHOLDER_MEDIAN_CENTS}
+      WHERE d.available IS NOT false AND least(d.price, coalesce(d.special, d.price)) > 0
       GROUP BY d.cp, cm.median
       HAVING max(least(d.price, coalesce(d.special, d.price))) >= cm.median::BIGINT * ${CHAIN_RATIO}
          AND count(*) FILTER (WHERE d.sale_type IS NOT NULL OR d.special IS NOT NULL) * 2 < count(*)),
@@ -60,6 +63,7 @@ export async function markSuspectPrices(
              d.sale_type IS NOT NULL OR d.special IS NOT NULL AS declared,
              -- BIGINT, since Kaufland's 20,745,288.00 EUR on 2026-01-03 times either ratio overflows an integer.
              least(d.price, coalesce(d.special, d.price))::BIGINT AS shown,
+             cm.median AS chain_median,
              greatest(coalesce(cm.median, 0), coalesce(pm.median, 0)) AS median,
              a.cp IS NOT NULL AND d.available IS NOT false
                AND least(d.price, coalesce(d.special, d.price)) >= cm.median::BIGINT * ${CHAIN_RATIO} AS above,
@@ -89,7 +93,8 @@ export async function markSuspectPrices(
     "UPDATE day SET suspect = true FROM suspect s WHERE day.cp = s.cp AND day.store = s.store",
   );
   await duck.run(`INSERT INTO rejected
-    SELECT s.chain_id, st.code, pr.code, s.reason, s.price, s.special, s.anchor, nullif(s.median, 0)
+    SELECT s.chain_id, st.code, pr.code, s.reason, s.price, s.special, s.anchor,
+           CASE WHEN s.reason = 'chain_ratio' THEN s.chain_median ELSE nullif(s.median, 0) END
     FROM suspect s
     JOIN codes st ON st.kind = 'store' AND st.id = s.store
     JOIN codes pr ON pr.kind = 'product' AND pr.id = s.cp`);

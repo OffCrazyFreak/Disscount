@@ -646,6 +646,21 @@ describe("runOnce", { timeout: 30_000 }, () => {
     ]);
   });
 
+  it("judges no price by a chain median that is a placeholder", async () => {
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,0.01,,,,,1,,",
+        "S2,P1,0.01,,,,,1,,",
+        "S9,P1,2.59,,,,,1,,",
+      ]),
+    );
+
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P1 259 t 12-01",
+    ]);
+  });
+
   it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {
     const at = (price: string) => [
       `S1,P1,${price},,,,,1,,`,
