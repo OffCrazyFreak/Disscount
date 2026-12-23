@@ -2,7 +2,12 @@ import * as Sentry from "@sentry/nextjs";
 import { and, eq, ne } from "drizzle-orm";
 
 import { db } from "@/db";
-import { account, user } from "@/db/auth-schema";
+import { account, session, user } from "@/db/auth-schema";
+import { readVerificationToken } from "@/lib/auth/email/verification-token";
+import {
+  cancelEmailChanges,
+  cancelResetLinks,
+} from "@/lib/auth/email/pending-email-change";
 import type { AppLocale } from "@/i18n/locales";
 import { localePath } from "@/i18n/locale-path";
 import { emailService } from "@/lib/email";
@@ -71,6 +76,7 @@ export async function dispatchVerificationEmail(
       locale,
       url: withEmailVerifiedLanding(url, locale),
       token,
+      isEmailChange: !!readVerificationToken(token).updateTo,
     });
   } catch (error) {
     // The send error is the one worth logging, not a failed release.
@@ -91,16 +97,18 @@ function withEmailVerifiedLanding(url: string, locale: AppLocale) {
   return link.toString();
 }
 
-// A reset proves the inbox, so it drops social links; never throws, as sessions are revoked after this.
-export async function claimUnverifiedAccountOnReset(resetUser: {
+// A reset proves the inbox, so whatever a squatter prepared goes; never throws, as the password is already changed.
+export async function secureAccountAfterReset(resetUser: {
   id: string;
   emailVerified: boolean;
 }) {
-  if (resetUser.emailVerified) return;
-
   try {
     // One transaction, so the address is never verified with a squatter's link still on it.
     await db.transaction(async (tx) => {
+      await cancelEmailChanges(tx, resetUser.id);
+      await cancelResetLinks(tx, resetUser.id);
+      if (resetUser.emailVerified) return;
+
       await tx
         .delete(account)
         .where(
@@ -113,12 +121,14 @@ export async function claimUnverifiedAccountOnReset(resetUser: {
         .update(user)
         .set({ emailVerified: true })
         .where(eq(user.id, resetUser.id));
+      // better-auth ended the sessions before this ran, so a social sign-in in between could have made a new one.
+      await tx.delete(session).where(eq(session.userId, resetUser.id));
     });
   } catch (error) {
     const reason = error instanceof Error ? error.name : typeof error;
-    console.error("Failed to claim the account after reset:", reason);
+    console.error("Failed to secure the account after reset:", reason);
     Sentry.captureMessage(
-      `Account claim after reset failed: ${reason}`,
+      `Securing the account after reset failed: ${reason}`,
       "error",
     );
   }

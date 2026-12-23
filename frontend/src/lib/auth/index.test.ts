@@ -199,6 +199,42 @@ describe("endpoints only server code may call", () => {
     expect(response.status).toBe(404);
   });
 
+  it.each([
+    ["/verify-password", { password: "a guess" }],
+    ["/get-access-token", { accountId: "1" }],
+    ["/refresh-token", { accountId: "1" }],
+    ["/account-info", {}],
+  ])("answers 404 to %s, which the app never calls", async (path, body) => {
+    const response = await auth.handler(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("refuses a sign-in with a Google token instead of Google's page", async () => {
+    await expect(
+      auth.api.signInSocial({
+        body: { provider: "google", idToken: { token: "stolen" } },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("limits password changes like the other password checks", () => {
+    const rules = auth.options.rateLimit?.customRules;
+
+    expect(rules?.["/change-password"]).toEqual(
+      rules?.["/reauth/verify-password"],
+    );
+  });
+
   it("still mints for server code that calls auth.api directly", async () => {
     await expect(
       auth.api.getToken({ headers: new Headers() }),

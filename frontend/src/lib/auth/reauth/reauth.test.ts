@@ -15,6 +15,15 @@ vi.mock("@/db", () => ({
   },
 }));
 
+const sendsInFlight = vi.hoisted(() => new Set<string>());
+vi.mock("@/lib/auth/email/email-link-marker", () => ({
+  claimReauthCodeSend: async (userId: string) => {
+    if (sendsInFlight.has(userId)) return null;
+    sendsInFlight.add(userId);
+    return async () => void sendsInFlight.delete(userId);
+  },
+}));
+
 const sentCodes: string[] = [];
 vi.mock("@/lib/email", () => ({
   emailService: {
@@ -87,6 +96,7 @@ beforeEach(() => {
   for (const key of Object.keys(tables)) tables[key] = [];
   erasedIds.clear();
   sentCodes.length = 0;
+  sendsInFlight.clear();
 });
 
 describe("sensitive action guard", () => {
@@ -273,6 +283,41 @@ describe("reauth proofs", () => {
     await expect(auth.api.reauthSendCode({ headers })).resolves.toEqual({
       status: true,
     });
+  });
+
+  it("has no code to guess until its email went out", async () => {
+    const { headers, userId } = await signUp("early@example.com");
+    dropPassword(userId);
+    let codesWhileSending = -1;
+    vi.mocked(emailService.sendReauthCode).mockImplementationOnce(async () => {
+      codesWhileSending = tables.verification.length;
+      throw new DailyLinkCapReachedError();
+    });
+
+    await expect(auth.api.reauthSendCode({ headers })).rejects.toMatchObject({
+      statusCode: 429,
+    });
+    expect(codesWhileSending).toBe(0);
+    expect(tables.verification).toHaveLength(0);
+  });
+
+  it("mails one code when a second request overlaps the first, and that code works", async () => {
+    const { headers, userId } = await signUp("overlap@example.com");
+    dropPassword(userId);
+
+    const answers = await Promise.allSettled([
+      auth.api.reauthSendCode({ headers }),
+      auth.api.reauthSendCode({ headers }),
+    ]);
+
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    expect(sentCodes).toHaveLength(1);
+    await expect(
+      auth.api.reauthVerifyCode({ body: { code: sentCodes[0] }, headers }),
+    ).resolves.toEqual({ status: true });
   });
 
   it("waits a minute before mailing another code", async () => {

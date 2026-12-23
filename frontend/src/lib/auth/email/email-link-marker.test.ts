@@ -2,6 +2,8 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
+import { RESET_TOKEN_TTL_SECONDS } from "@/constants/auth/auth";
+
 vi.mock("server-only", () => ({}));
 
 // Each select resolves to the next queued rows; where clauses are kept for inspection.
@@ -43,8 +45,14 @@ vi.mock("@/db", () => {
   };
 });
 
-const { claimResetEmail, claimSignUpNotice, claimVerificationEmail } =
-  await import("@/lib/auth/email/email-link-marker");
+const {
+  claimReauthCodeSend,
+  claimResetEmail,
+  claimSignUpNotice,
+  claimVerificationEmail,
+  isEmailChangeLive,
+  markEmailChangeRequested,
+} = await import("@/lib/auth/email/email-link-marker");
 
 function render(condition: unknown) {
   return new PgDialect().sqlToQuery(condition as SQL);
@@ -172,12 +180,80 @@ describe("claimVerificationEmail", () => {
   });
 });
 
+describe("email change markers", () => {
+  const CONFIRMATION = {
+    email: "old@example.com",
+    updateTo: "new@example.com",
+    userId: "user-1",
+    requestType: "change-email-confirmation",
+    exp: 1_800_000_000,
+  };
+
+  function tokenOf(claims: object) {
+    return `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
+  }
+
+  it("marks the confirmation link until its token expires", async () => {
+    fake.inserted.mockClear();
+
+    await markEmailChangeRequested(tokenOf(CONFIRMATION));
+
+    expect(fake.inserted).toHaveBeenCalledWith({
+      identifier: "change-email:user-1:confirm:new@example.com",
+      value: "old@example.com",
+      expiresAt: new Date(CONFIRMATION.exp * 1000),
+    });
+  });
+
+  it("matches a link by its own expiry, so a newer request does not revive a cancelled one", async () => {
+    fake.selectWheres.length = 0;
+
+    await isEmailChangeLive(CONFIRMATION);
+
+    const lookup = render(fake.selectWheres[0]);
+    expect(lookup.sql).toContain('"expires_at" = $3');
+    expect(lookup.params[2]).toBe(
+      new Date(CONFIRMATION.exp * 1000).toISOString(),
+    );
+  });
+
+  it("looks up each link of a change under its own marker", async () => {
+    fake.selectWheres.length = 0;
+    fake.selectResults.push([{ id: "marker-1" }], []);
+    const verification = {
+      ...CONFIRMATION,
+      requestType: "change-email-verification",
+    };
+
+    expect(await isEmailChangeLive(CONFIRMATION)).toBe(true);
+    expect(await isEmailChangeLive(verification)).toBe(false);
+    expect(
+      fake.selectWheres.map((where) => render(where).params.slice(0, 2)),
+    ).toEqual([
+      ["change-email:user-1:confirm:new@example.com", "old@example.com"],
+      ["change-email:user-1:new@example.com", "old@example.com"],
+    ]);
+  });
+});
+
+describe("claimReauthCodeSend", () => {
+  it("refuses a second send while the first is on its way", async () => {
+    fake.selectWheres.length = 0;
+    fake.selectResults.push([{ value: "user-1" }]);
+
+    expect(await claimReauthCodeSend("user-1")).toBeNull();
+    expect(render(fake.selectWheres[0]).params[0]).toBe(
+      "reauth-code-send:user-1",
+    );
+  });
+});
+
 describe("claimSignUpNotice", () => {
   it("skips while any notice from the last hour is unexpired", async () => {
     fake.selectWheres.length = 0;
     fake.selectResults.push([{ value: "notice-1" }]);
 
-    expect(await claimSignUpNotice("user-1", "notice-2")).toBeNull();
+    expect(await claimSignUpNotice("user-1", "notice-2", false)).toBeNull();
     expect(render(fake.selectWheres[0]).params[0]).toBe(
       "sign-up-notice:user-1",
     );
@@ -187,7 +263,7 @@ describe("claimSignUpNotice", () => {
     fake.inserted.mockClear();
     const before = Date.now();
 
-    expect(await claimSignUpNotice("user-1", "notice-2")).toBeTypeOf(
+    expect(await claimSignUpNotice("user-1", "notice-2", false)).toBeTypeOf(
       "function",
     );
     const [row] = fake.inserted.mock.calls[0];
@@ -198,5 +274,15 @@ describe("claimSignUpNotice", () => {
     expect(row.expiresAt.getTime()).toBeGreaterThanOrEqual(
       before + 60 * 60 * 1000,
     );
+  });
+
+  it("blocks no longer than the set-password link it mailed lives", async () => {
+    fake.inserted.mockClear();
+    const latest = Date.now() + RESET_TOKEN_TTL_SECONDS * 1000 + 5_000;
+
+    await claimSignUpNotice("user-1", "notice-2", true);
+
+    const [row] = fake.inserted.mock.calls[0];
+    expect(row.expiresAt.getTime()).toBeLessThanOrEqual(latest);
   });
 });

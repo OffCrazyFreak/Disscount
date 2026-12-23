@@ -9,7 +9,8 @@
     "heading": "Lepo, da si tu!",
     "intro": "Potrdi svoj e-naslov in račun PingAI je pripravljen. Potem lahko shranjuješ nakupovalne sezname in spremljaš cene priljubljenih izdelkov.",
     "button": "Potrdi e-naslov",
-    "footnote": "Ne prepoznaš tega računa? Prezri to sporočilo, nič se ne bo spremenilo."
+    "footnote": "Ne prepoznaš tega računa? Ne klikni gumba, ker je geslo nastavil nekdo drug. Prezri to sporočilo ali nastavi svoje geslo prek „Pozabljeno geslo” pri prijavi.",
+    "footnoteEmailChange": "Ne prepoznaš te zahteve? Ne klikni gumba in prezri to sporočilo."
   },
   "passwordReset": {
     "subject": "Ponastavi geslo",

@@ -2,20 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { issueReauthCode } = await import("@/lib/auth/reauth/reauth-code");
+const { storeReauthCode } = await import("@/lib/auth/reauth/reauth-code");
 
-type InternalAdapter = Parameters<typeof issueReauthCode>[0];
+type InternalAdapter = Parameters<typeof storeReauthCode>[0];
 
-describe("issueReauthCode", () => {
-  it("refuses to hand out a code the adapter did not store", async () => {
+describe("storeReauthCode", () => {
+  it("fails when the adapter did not store the code", async () => {
     const adapter = {
-      findVerificationValue: vi.fn(async () => null),
       deleteVerificationByIdentifier: vi.fn(async () => {}),
       createVerificationValue: vi.fn(async () => null),
     } as unknown as InternalAdapter;
 
-    await expect(issueReauthCode(adapter, "secret", "user-1")).rejects.toThrow(
-      "Failed to store the code",
-    );
+    await expect(
+      storeReauthCode(adapter, "secret", "user-1", "123456"),
+    ).rejects.toThrow("Failed to store the code");
   });
 });

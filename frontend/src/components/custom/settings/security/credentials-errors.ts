@@ -23,6 +23,10 @@ export function changePasswordError(
     return { field: "newPassword", message: messageForCode(error.code) };
   }
 
+  if (error.status === 429) {
+    return { field: "currentPassword", message: TOO_MANY_ATTEMPTS };
+  }
+
   return {
     field: "currentPassword",
     message:

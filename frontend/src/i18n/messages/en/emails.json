@@ -9,7 +9,8 @@
     "heading": "We're glad you're here!",
     "intro": "Confirm your email address and your PingAI account is ready. After that, you can save shopping lists and add your favorite products to your watchlist.",
     "button": "Confirm email address",
-    "footnote": "If you didn't create this account, you can ignore this email. Nothing will change."
+    "footnote": "Didn't create this account? Don't click the button, because someone else set the password. Ignore this email, or set your own password with “Forgot password” at sign-in.",
+    "footnoteEmailChange": "Don't recognize this request? Don't click the button, and feel free to ignore this email."
   },
   "passwordReset": {
     "subject": "Reset your password",
