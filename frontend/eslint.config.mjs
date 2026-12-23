@@ -218,14 +218,13 @@ const eslintConfig = defineConfig([
   },
   // The frontend image holds only frontend/, so such an import passes the tests and then fails the dev deploy.
   {
-    files: ["src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              regex: "(^|/)\\.\\./contracts/",
+              regex: "(^|/)\\.\\./(\\./)*contracts/",
               message:
                 "The frontend image has no contracts folder. Read the file in the test instead: readFileSync(new URL(..., import.meta.url)).",
             },
