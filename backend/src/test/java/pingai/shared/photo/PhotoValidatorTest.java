@@ -15,6 +15,7 @@ import java.util.Arrays;
 import static pingai.shared.photo.TestImages.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class PhotoValidatorTest {
 
@@ -133,17 +134,15 @@ class PhotoValidatorTest {
 
     @Test
     void refusesAJpegWithTooManyScansBeforeDecodingIt() {
-        assertRejected(withScanMarkers(jpeg(32, 32), JpegSanitizer.MAX_SCANS + 1));
+        byte[] slow = jpegWithRepeatedScans(1024, 5_000);
+
+        assertThat(slow.length).isLessThan(PhotoValidator.MAX_BYTES);
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertRejected(slow));
     }
 
     @Test
-    void acceptsAsManyScansAsAPhotoAndItsThumbnailHave() {
-        assertThat(validator.validate(withScanMarkers(jpeg(32, 32), 20)).contentType()).isEqualTo("image/jpeg");
-    }
-
-    // In a metadata segment, so the picture itself stays readable and only the count can refuse it.
-    private static byte[] withScanMarkers(byte[] jpeg, int count) {
-        return jpegWithApp1(jpeg, "\u00FF\u00DA".repeat(count));
+    void acceptsAProgressivePhotoWithAFewMoreScansThanUsual() {
+        assertThat(validator.validate(jpegWithRepeatedScans(64, 10)).contentType()).isEqualTo("image/jpeg");
     }
 
     @Test
