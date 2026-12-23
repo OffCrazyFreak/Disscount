@@ -4,8 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import {
-  JSON_BODY_LIMIT,
-  readBodyWithin,
+  readJsonBody,
   TOO_LARGE,
 } from "@/lib/backend-proxy/request/request-body";
 
@@ -15,13 +14,6 @@ function refusal(error: string, status: number): { response: NextResponse } {
   return { response: NextResponse.json({ error }, { status }) };
 }
 
-async function readJson(request: Request): Promise<unknown> {
-  const body = await readBodyWithin(request, JSON_BODY_LIMIT, request.signal);
-  if (body === TOO_LARGE) return TOO_LARGE;
-
-  return JSON.parse(new TextDecoder().decode(body));
-}
-
 // For our own account routes: an oversized body, unreadable JSON and a schema miss are separate refusals.
 export async function parseAccountBody<T>(
   request: Request,
@@ -29,7 +21,7 @@ export async function parseAccountBody<T>(
 ): Promise<ParsedBody<T>> {
   let body: unknown;
   try {
-    body = await readJson(request);
+    body = await readJsonBody(request);
   } catch {
     return refusal("invalid_request", 400);
   }

@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/msw-server";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
-  limitByIp: async () => null,
+const mocks = vi.hoisted(() => ({
+  limitByIp: vi.fn(async (): Promise<number | null> => null),
 }));
+
+vi.mock("@/lib/rate-limit/limit-by-ip", () => ({ limitByIp: mocks.limitByIp }));
 
 const { POST } = await import("@/app/api/cijene/nearby-prices/route");
 
@@ -105,5 +107,25 @@ describe("POST /api/cijene/nearby-prices", () => {
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it("refuses a body over the JSON limit instead of parsing it", async () => {
+    const response = await nearby({ keys: ["1".repeat(70 * 1024)] });
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({ code: "payload_too_large" });
+  });
+
+  it("refuses a visitor over the limit before reading the body", async () => {
+    mocks.limitByIp.mockResolvedValueOnce(12);
+    const request = new NextRequest(
+      "http://localhost:3000/api/cijene/nearby-prices",
+      { method: "POST", body: "{}" },
+    );
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(429);
+    expect(request.bodyUsed).toBe(false);
   });
 });
