@@ -180,6 +180,30 @@ describe("useInfiniteProducts while the next search loads", () => {
   });
 });
 
+describe("useInfiniteProducts with a category and a brand", () => {
+  it("asks the backend for them, so a pick searches every match", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+
+        return HttpResponse.json({ products: [sugar] });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer", {
+        selectedCategories: ["staples/sugar", "bakery"],
+        selectedBrands: ["Viro, d.d."],
+      }),
+    );
+
+    await waitFor(() => expect(result.current.total).toBe(1));
+    expect(asked?.getAll("category")).toEqual(["bakery", "staples/sugar"]);
+    expect(asked?.getAll("brand")).toEqual(["Viro, d.d."]);
+  });
+});
+
 describe("useInfiniteProducts paging", () => {
   it("asks for the next page once a full page has been scrolled through", async () => {
     const pages: string[] = [];

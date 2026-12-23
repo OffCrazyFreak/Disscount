@@ -48,7 +48,7 @@ export default function FacetMultiSelect({
         search={{ placeholder: searchPlaceholder, emptyMessage }}
       >
         {facet.aisles ? (
-          <CategoryFacetOptions aisles={facet.aisles} />
+          <CategoryFacetOptions aisles={facet.aisles} picked={facet.selected} />
         ) : (
           <MultiSelectGroup>
             {facet.options.map((value) => (

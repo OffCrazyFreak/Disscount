@@ -128,8 +128,9 @@ export default function useProductFacets(
           )
         : null;
 
-    const aisles = (query && searchFacets?.aisles) || [];
-    const brands = ((query && searchFacets?.brands) || [])
+    const counted = query ? searchFacets : undefined;
+    const aisles = counted?.aisles ?? [];
+    const brands = counted?.brands
       .map(({ name, count }) => ({ value: name, count }))
       .sort((a, b) => compareHr(a.value, b.value));
 
@@ -155,13 +156,13 @@ export default function useProductFacets(
       ),
       categories: {
         ...toFacetSelect(
-          aisles.flatMap((aisle) => [aisle, ...aisle.types]),
+          counted ? aisles.flatMap((aisle) => [aisle, ...aisle.types]) : null,
           [],
           filters.selectedCategories,
         ),
         aisles,
       },
-      brands: toFacetSelect(brands, [], filters.selectedBrands),
+      brands: toFacetSelect(brands ?? null, [], filters.selectedBrands),
     };
   }, [
     query,

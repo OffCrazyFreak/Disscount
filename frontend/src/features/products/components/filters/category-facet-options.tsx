@@ -8,37 +8,80 @@ import { MultiSelectGroup } from "@/components/custom/form/multi-select/multi-se
 import { useMultiSelectContext } from "@/components/custom/form/multi-select/multi-select-context";
 import { Button } from "@/components/ui/button";
 import FacetOption from "@/features/products/components/filters/facet-option";
+import type { AisleId } from "@/lib/aisles/aisle-order";
 import type { AisleOption } from "@/lib/cijene-api/schemas";
+import {
+  aisleOfValue,
+  isTypeValue,
+} from "@/lib/cijene-api/utils/category-values";
 import { cn } from "@/lib/utils";
 
 interface ICategoryFacetOptionsProps {
   /** Most matches first */
   aisles: AisleOption[];
+  picked: string[];
+}
+
+/** The aisles that open by themselves: the first one, and any holding a picked type. */
+function openedBy(aisles: AisleOption[], picked: string[]): string[] {
+  return [
+    ...aisles.slice(0, 1).map(({ value }) => value),
+    ...picked.filter(isTypeValue),
+  ];
 }
 
 /** The aisles with their types folded under them; the first is open, and typing looks through every type. */
 export default function CategoryFacetOptions({
   aisles,
+  picked,
 }: ICategoryFacetOptionsProps) {
   const t = useTranslations("products");
-  const { searchValue, selectedValues } = useMultiSelectContext();
-  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const tAisles = useTranslations("aisles");
+  const { searchValue } = useMultiSelectContext();
+  const openers = openedBy(aisles, picked);
+  const [lastOpeners, setLastOpeners] = useState<string[]>([]);
+  const [openAisles, setOpenAisles] = useState(new Set<string>());
+
+  // Only a new opener unfolds an aisle, so unticking a type never folds the list under the pointer.
+  if (openers.join() !== lastOpeners.join()) {
+    const added = openers.filter((value) => !lastOpeners.includes(value));
+
+    setLastOpeners(openers);
+    setOpenAisles(new Set([...openAisles, ...added.map(aisleOfValue)]));
+  }
 
   const isSearching = searchValue.trim() !== "";
 
-  function isOpen(aisle: AisleOption, index: number): boolean {
-    return (
-      toggled[aisle.value] ??
-      (index === 0 ||
-        aisle.types.some((type) => selectedValues.has(type.value)))
-    );
+  function toggle(aisle: string) {
+    const next = new Set(openAisles);
+    if (!next.delete(aisle)) next.add(aisle);
+
+    setOpenAisles(next);
   }
+
+  // Before the counts arrive, or without a search, a pick is still listed so it can be read and removed.
+  const listed = new Set(
+    aisles.flatMap(({ value, types }) => [
+      value,
+      ...types.map((type) => type.value),
+    ]),
+  );
+  const unlisted = picked.filter((value) => !listed.has(value));
 
   return (
     // cmdk moves rows while it ranks a search and never moves them back, so each mode mounts its own list.
     <MultiSelectGroup key={isSearching ? "search" : "aisles"}>
-      {aisles.map((aisle, index) => {
-        const open = isSearching || isOpen(aisle, index);
+      {unlisted.map((value) => (
+        <FacetOption
+          key={value}
+          value={value}
+          label={tAisles(aisleOfValue(value) as AisleId)}
+          isSelected
+        />
+      ))}
+
+      {aisles.map((aisle) => {
+        const open = isSearching || openAisles.has(aisle.value);
 
         return [
           <div key={aisle.value} className="flex items-center">
@@ -59,7 +102,7 @@ export default function CategoryFacetOptions({
                 onKeyDown={(event) => {
                   if (event.key === "Enter") event.stopPropagation();
                 }}
-                onClick={() => setToggled({ ...toggled, [aisle.value]: !open })}
+                onClick={() => toggle(aisle.value)}
               >
                 <ChevronRight
                   aria-hidden="true"
@@ -72,7 +115,7 @@ export default function CategoryFacetOptions({
               value={aisle.value}
               label={aisle.name}
               count={aisle.count}
-              isSelected={selectedValues.has(aisle.value)}
+              isSelected={picked.includes(aisle.value)}
               className="min-w-0 flex-1 pl-0"
               labelClassName="font-semibold"
             />
@@ -83,7 +126,7 @@ export default function CategoryFacetOptions({
               value={type.value}
               label={type.name}
               count={type.count}
-              isSelected={selectedValues.has(type.value)}
+              isSelected={picked.includes(type.value)}
               className={cn(!isSearching && "pl-10")}
             />
           )),

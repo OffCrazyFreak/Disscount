@@ -27,8 +27,6 @@ function searchResult(items: { key: string; name: string }[]) {
       chains: [],
     })),
     total: items.length,
-    aisles: [],
-    types: [],
     meta: META,
   };
 }
@@ -179,5 +177,26 @@ describe("GET /api/cijene/products", () => {
     expect(await response.json()).toMatchObject({
       products: [{ name: "Bananko" }],
     });
+  });
+
+  it("passes the picked aisles, types and brands on, also for a typed barcode", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get("*/v1/search", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+
+        return HttpResponse.json(searchResult([]));
+      }),
+    );
+
+    await GET(
+      new NextRequest(
+        `http://localhost:3000/api/cijene/products?q=${BARCODE}&category=bakery&category=dairy-eggs/milk&brand=Dukat,%20d.d.`,
+      ),
+    );
+
+    expect(asked?.get("aisles")).toBe("bakery");
+    expect(asked?.get("types")).toBe("milk");
+    expect(asked?.getAll("brand")).toEqual(["Dukat, d.d."]);
   });
 });

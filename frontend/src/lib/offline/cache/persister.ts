@@ -150,12 +150,13 @@ function isOfflineStoreData(queryKey: readonly unknown[]): boolean {
   );
 }
 
-// Saved searches and the rebuild they compare against, refetched after each import, which a weak signal can fail.
+// Saved searches, their filters and the rebuild they compare against, whose refetch a weak signal can fail.
 function isSearchData(queryKey: readonly unknown[]): boolean {
   return (
     queryKey[0] === "cijene" &&
     (queryKey[1] === "search-version" ||
-      (queryKey[1] === "products" && queryKey[2] === "search-pages"))
+      (queryKey[1] === "products" &&
+        (queryKey[2] === "search-pages" || queryKey[2] === "search-facets")))
   );
 }
 

@@ -36,19 +36,25 @@ const AISLES = [
   },
 ];
 
-function Harness({ initial = [] }: { initial?: string[] }) {
+function Harness({
+  initial = [],
+  aisles = AISLES,
+}: {
+  initial?: string[];
+  aisles?: typeof AISLES;
+}) {
   const [selected, setSelected] = useState(initial);
 
   return (
     <FacetMultiSelect
       facet={{
-        options: AISLES.flatMap((aisle) => [
+        options: aisles.flatMap((aisle) => [
           aisle.value,
           ...aisle.types.map((type) => type.value),
         ]),
         selected,
         disabled: false,
-        aisles: AISLES,
+        aisles,
       }}
       label="Kategorije"
       placeholder="Odaberi kategorije"
@@ -59,9 +65,9 @@ function Harness({ initial = [] }: { initial?: string[] }) {
   );
 }
 
-async function openList(initial?: string[]) {
+async function openList(initial?: string[], aisles?: typeof AISLES) {
   const user = userEvent.setup();
-  renderWithProviders(<Harness initial={initial} />);
+  renderWithProviders(<Harness initial={initial} aisles={aisles} />);
   await user.click(screen.getByRole("combobox", { name: "Kategorije" }));
 
   return user;
@@ -99,5 +105,25 @@ describe("CategoryFacetOptions", () => {
     await openList(["personal-care/soap"]);
 
     expect(screen.getByRole("option", { name: /Sapuni/ })).toBeVisible();
+  });
+
+  it("keeps the aisle open when its picked type is unticked", async () => {
+    const user = await openList(["personal-care/soap"]);
+
+    await user.click(screen.getByRole("option", { name: /Sapuni/ }));
+
+    expect(screen.getByRole("option", { name: /Sapuni/ })).toBeVisible();
+  });
+
+  it("lists a pick that has no counts yet, so it can be removed", async () => {
+    const user = await openList(["bakery"], []);
+
+    await user.click(
+      screen.getByRole("option", { name: "Pekarski proizvodi" }),
+    );
+
+    expect(
+      screen.queryByRole("option", { name: "Pekarski proizvodi" }),
+    ).toBeNull();
   });
 });

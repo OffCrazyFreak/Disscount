@@ -934,7 +934,7 @@ Together those are the general rule: a measured-overflow container can only meas
 
 ### Still open
 
-- **Filters count only the loaded pages.** Search pages through every match 100 at a time (#871), but the chain, place, category and brand filters still filter and count in the browser over the pages loaded so far; a place filter prices each page in its own request.
+- **Store and place filters count only the loaded pages.** Search pages through every match 100 at a time (#871), but the chain and place filters still filter and count in the browser over the pages loaded so far, while categories and brands are filtered and counted on the backend over every match (#911); a place filter prices each page in its own request.
 - **`viewportFit: "cover"` beyond the bottom inset.** The bar now consumes the horizontal insets, which are 0 except on a notched device in landscape, but the fixed header and side controls have not been checked on real hardware.
 
 ---
