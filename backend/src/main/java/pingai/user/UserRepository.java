@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import pingai.shared.errors.UnauthorizedException;
 
@@ -29,6 +30,11 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("SELECT u.id FROM User u")
     List<UUID> findActiveIds();
+
+    @Transactional
+    @Modifying
+    @Query("UPDATE User u SET u.lastActiveAt = :now WHERE u.id = :id")
+    void stampActivity(UUID id, LocalDateTime now);
 
     /** Live names only; deleteAccount nulls the name of a deleted profile, so none is left to collide with. */
     boolean existsByUsername(String username);

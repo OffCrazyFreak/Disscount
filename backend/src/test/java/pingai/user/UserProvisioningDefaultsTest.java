@@ -9,15 +9,15 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class UserServiceNewProfileDefaultsTest extends FullStackTest {
+class UserProvisioningDefaultsTest extends FullStackTest {
 
-    @Autowired UserService userService;
+    @Autowired UserProvisioning provisioning;
 
     @Test
     void newProfileStartsWithPushEmailAndNewsletterOff() {
         UUID id = UUID.randomUUID();
 
-        userService.ensureActiveProfile(id, id + "@example.com", "Ana", null);
+        provisioning.ensureActiveProfile(id, id + "@example.com", "Ana", null);
 
         User profile = users.findById(id).orElseThrow();
         assertThat(profile.getNewsletterEnabledAt()).isNull();
@@ -34,8 +34,8 @@ class UserServiceNewProfileDefaultsTest extends FullStackTest {
         deleted.setDeletedAt(Timestamps.nowUtc());
         users.save(deleted);
 
-        userService.ensureActiveProfile(unknown, null, null, null);
-        userService.ensureActiveProfile(deleted.getId(), null, null, null);
+        provisioning.ensureActiveProfile(unknown, null, null, null);
+        provisioning.ensureActiveProfile(deleted.getId(), null, null, null);
 
         assertThat(users.findById(unknown)).isEmpty();
         assertThat(users.findById(deleted.getId())).isEmpty();
