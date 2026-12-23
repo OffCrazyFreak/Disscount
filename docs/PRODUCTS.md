@@ -322,5 +322,5 @@ Not covered: the proxy routes against real upstream responses, the fuzzy fallbac
 - [ ] `getServerProduct` uses the client's 30 second timeout, while prices and the photo have their own short ones; a slow upstream holds the HTML that long.
 - [ ] #278: show sale prices and flag sales that are not below the 30-day low. #63: base discount detection on price history.
 - [ ] #279: each store's price level against its chain on the map. #277: where a whole shopping list is cheapest.
-- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#14-future-improvements-and-todos) (#222, #221, #216).
+- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#15-future-improvements-and-todos) (#222, #221, #216).
 - [ ] #83, #84: browse by discount and by brand.

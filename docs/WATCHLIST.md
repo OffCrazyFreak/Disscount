@@ -2,23 +2,23 @@
 
 A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): how a user follows a product, how the app decides a watched product is cheap, where that shows up, and what the backend does and does not do. Written for someone still learning the codebase.
 
-> **Mental model in one sentence:** the backend stores only the rule ("tell me when this EAN is at least 10 % off"), while the browser fetches today's prices, checks every rule and shows the result, so an alert exists only while the app is open; no server job, email or push sends one.
+> **Mental model in one sentence:** the backend stores only the rule ("tell me when this EAN is at least 10 % off"), while the browser fetches today's prices, checks every rule and shows the result, so an alert shows only while the app is open. The price worker already finds and stores alerts on the server too (section 7), but nothing shows or sends them yet.
 
 ---
 
 ## 1. Quick reference
 
-| Thing                 | Value                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                                                        |
-| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                                                 |
-| Backend table         | `watchlist_item`, soft deleted                                                                                                              |
-| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))                                 |
-| Backend endpoints     | `POST /api/watchlist`, `PUT /api/watchlist/{id}`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}` |
-| Where alerts are made | In the browser, every time the watched products' prices load                                                                                |
-| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                                                   |
-| Server-side alerts    | None. The notification table was removed in #487; the server inbox is parked in #222                                                        |
-| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                                                        |
+| Thing                 | Value                                                                                                                                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                                                                                                                                 |
+| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                                                                                                                          |
+| Backend table         | `watchlist_item`, soft deleted                                                                                                                                                                                       |
+| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))                                                                                                          |
+| Backend endpoints     | `POST /api/watchlist`, `PUT /api/watchlist/{id}`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}`                                                                          |
+| Where alerts are made | In the browser, every time the watched products' prices load                                                                                                                                                         |
+| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                                                                                                                            |
+| Server-side alerts    | Found by the price worker after each import and stored in `price_alert`; nothing shows or sends them yet (#942, price alerts reach shoppers while the app is closed), see [Section 7](#7-alerts-found-on-the-server) |
+| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                                                                                                                                 |
 
 ---
 
@@ -122,7 +122,27 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 
 ---
 
-## 7. The watchlist page
+## 7. Alerts found on the server
+
+The first server-side step of #942 (price alerts reach shoppers while the app is closed): the price worker works out who should hear about what, with a better rule than the browser's, and stores it. Until the bell reads these rows, users see only the browser's alerts of sections 5 and 6.
+
+**When.** `node dist/alerts/main.js` runs in the worker's container every 10 minutes from 8:00 to 23:50, apart from the import, with its own lock. It does nothing while an import still writes, because an import commits its prices before it joins changed barcodes, and nothing when the newest price version is already in `alert_run`.
+
+**The rule** (`worker/src/alerts/`, owner 2026-12-23). For each watch it takes the cheapest chain average among the person's pinned chains, or among all chains when nothing is pinned, and compares it with the middle value of the same number over the 30 days before. With under 14 days of prices there is no usual price and no alert. Any one of a product's rules is enough. An old and a new barcode of one product are one watch, with the rules of both.
+
+**One alert per offer.** An alert is stored when an offer starts, at the earliest 7 days after the last alert for that product, or at any time when the price is 5% under the last alert. A new watch, or one whose rules or pinned stores changed, starts from the prices of the last run, so an offer that was already running is noted silently. The very first run does this for everyone. A chain missing from a day's file keeps its last price, so a missing file neither starts nor ends an offer.
+
+| Table         | Holds                                                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `watch_state` | one row per person and product: today's best and usual price, whether an offer runs, the last alert, and a hash of the settings it was worked out with         |
+| `price_alert` | one row per person, product and day, with the name, size, chains on offer (cheapest first), prices and whether the shop declared a sale; deleted after 90 days |
+| `alert_run`   | one row per price version worked through                                                                                                                       |
+
+The worker's login may read who watches what and at which chains, never a name or address (`db/database-roles.sql`), and logs only counts. Deleting an account deletes its rows in both tables at once (`PriceAlertErasure`). Which chains a pinned store stands for is decided twice, in the app and in the worker, and `contracts/pinned-chain-cases.json` tests both.
+
+---
+
+## 8. The watchlist page
 
 `app/[locale]/(user)/watchlist/page.tsx` is a server component that only sets metadata and reads `?q=`; everything else is `WatchlistClient`.
 
@@ -135,7 +155,7 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 
 ---
 
-## 8. Offline and caching
+## 9. Offline and caching
 
 - The `watchlist` query root is persisted to IndexedDB (`lib/offline/cache/cached-query-keys.ts`), so the list renders offline from the last fetch. Product prices come from the persisted `cijene` cache ([PRODUCTS.md](PRODUCTS.md#11-caching-and-offline)).
 - Adding, changing and removing a watch go through the durable list queue (`useWatchlistChanges` in `lib/api/watchlist/hooks.ts`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), from the product modal and the watchlist page alike. The watch shows at once, and the watched product gets a red "Nije spremljeno" chip if the server refuses it.
@@ -144,31 +164,34 @@ The hook's own comment calls it a stand-in until the server inbox (#222) can ret
 
 ---
 
-## 9. What is automatic vs manual
+## 10. What is automatic vs manual
 
-| Task                                     | Automatic or manual       | Notes                                                                             |
-| ---------------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
-| Checking rules against prices            | Automatic, in the browser | Whenever the watched products load: any page with the bell or the badge           |
-| Telling the user while the app is closed | Not built                 | No push, email or server job; see [Section 14](#14-future-improvements-and-todos) |
-| Resetting the price-drop badge           | Automatic                 | On a visible visit to `/watchlist`, or a change of pinned stores                  |
-| Sending offline adds and removes         | Automatic                 | The durable list queue, at start, on reconnect and on return to the app           |
-| Purging soft-deleted rows                | Not built                 | Soft-deleted rules stay in the table                                              |
-| Changing threshold ranges                | Manual code change        | `watchlist-thresholds.ts`; the backend only caps a percentage at 100              |
-
----
-
-## 10. Key files
-
-| Path                                                                                                    | Role                                                               |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `frontend/src/features/products/components/forms/watchlist/watchlist-*.tsx`                             | The rule modal, type picker and threshold input                    |
-| `frontend/src/features/products/utils/watchlist-thresholds.ts`                                          | Ranges, defaults, threshold parsing                                |
-| `frontend/src/context/notifications/use-watchlist-notifications.ts`, `build-watchlist-notifications.ts` | The bell's notification list and summary                           |
-| `frontend/src/utils/browser/storage/watchlist.ts`                                                       | The localStorage snapshot store, cached for `useSyncExternalStore` |
+| Task                                     | Automatic or manual       | Notes                                                                           |
+| ---------------------------------------- | ------------------------- | ------------------------------------------------------------------------------- |
+| Checking rules against prices            | Automatic, in the browser | Whenever the watched products load: any page with the bell or the badge         |
+| Finding alerts on the server             | Automatic                 | The price worker, every 10 minutes ([Section 7](#7-alerts-found-on-the-server)) |
+| Telling the user while the app is closed | Not built                 | No push or email; see [Section 15](#15-future-improvements-and-todos)           |
+| Resetting the price-drop badge           | Automatic                 | On a visible visit to `/watchlist`, or a change of pinned stores                |
+| Sending offline adds and removes         | Automatic                 | The durable list queue, at start, on reconnect and on return to the app         |
+| Purging soft-deleted rows                | Not built                 | Soft-deleted rules stay in the table                                            |
+| Changing threshold ranges                | Manual code change        | `watchlist-thresholds.ts`; the backend only caps a percentage at 100            |
 
 ---
 
-## 11. Config, env vars and libraries
+## 11. Key files
+
+| Path                                                                                                    | Role                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `frontend/src/features/products/components/forms/watchlist/watchlist-*.tsx`                             | The rule modal, type picker and threshold input                               |
+| `frontend/src/features/products/utils/watchlist-thresholds.ts`                                          | Ranges, defaults, threshold parsing                                           |
+| `frontend/src/context/notifications/use-watchlist-notifications.ts`, `build-watchlist-notifications.ts` | The bell's notification list and summary                                      |
+| `worker/src/alerts/`                                                                                    | Finding alerts on the server: reading, the rule, one alert per offer, writing |
+| `backend/src/main/java/pingai/alert/`                                                                   | The alert entities and their erasure                                          |
+| `frontend/src/utils/browser/storage/watchlist.ts`                                                       | The localStorage snapshot store, cached for `useSyncExternalStore`            |
+
+---
+
+## 12. Config, env vars and libraries
 
 No environment variables or feature flags. The watchlist uses the app's common stack, versions from `frontend/package.json`, the lockfile and `backend/pom.xml`:
 
@@ -180,13 +203,13 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ---
 
-## 12. Tests
+## 13. Tests
 
-`build-watchlist-notifications.test.ts` covers the bell's grouping. The threshold modal's ranges have no dedicated test.
+`build-watchlist-notifications.test.ts` covers the bell's grouping. `worker/src/alerts/alert-rules.test.ts` covers the server's rule with plain numbers, and `find-alerts.test.ts` whole runs on a real Postgres. The threshold modal's ranges have no dedicated test.
 
 ---
 
-## 13. Gotchas and lessons learned
+## 14. Gotchas and lessons learned
 
 | Gotcha                                              | Why it bites                                                                                                        | What to do                                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -198,7 +221,7 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ---
 
-## 14. Future improvements and TODOs
+## 15. Future improvements and TODOs
 
 - [ ] #222: move alerts to a server-side notification inbox with read state, shared by in-app, push and email. This is the planned replacement for both browser-only signals above.
 - [ ] #221: deliver alerts as Web Push notifications. #216: build a compliant email alert path; push and email start switched off for everyone since V37. Both need a job that checks prices, which does not exist yet; #942 has the plan.
