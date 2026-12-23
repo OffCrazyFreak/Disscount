@@ -52,6 +52,18 @@ describe("storedFilterValues", () => {
     ).toEqual(picked);
   });
 
+  it("stores no brand once every loaded brand is chosen", () => {
+    const options = ["Dukat", "Vindija"];
+
+    expect(
+      storedFilterValues(
+        { options, selected: ["Dukat"], disabled: false },
+        options,
+        true,
+      ),
+    ).toEqual([]);
+  });
+
   it("keeps a pick that leaves an aisle out", () => {
     expect(
       storedFilterValues(facet, ["dairy-eggs/milk", "pets"], true),
