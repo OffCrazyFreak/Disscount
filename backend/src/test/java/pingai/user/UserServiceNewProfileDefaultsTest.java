@@ -14,15 +14,15 @@ class UserServiceNewProfileDefaultsTest extends FullStackTest {
     @Autowired UserService userService;
 
     @Test
-    void newProfileStartsWithTheNewsletterOffAndTheOtherSwitchesOn() {
+    void newProfileStartsWithPushEmailAndNewsletterOff() {
         UUID id = UUID.randomUUID();
 
         userService.ensureActiveProfile(id, id + "@example.com", "Ana", null);
 
         User profile = users.findById(id).orElseThrow();
         assertThat(profile.getNewsletterEnabledAt()).isNull();
-        assertThat(profile.getNotificationsPushEnabledAt()).isNotNull();
-        assertThat(profile.getNotificationsEmailEnabledAt()).isNotNull();
+        assertThat(profile.getNotificationsPushEnabledAt()).isNull();
+        assertThat(profile.getNotificationsEmailEnabledAt()).isNull();
         assertThat(profile.getFeedbackContactEnabledAt()).isNotNull();
     }
 

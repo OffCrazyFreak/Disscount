@@ -299,6 +299,31 @@ class MigrationPathsTest {
         }
     }
 
+    @Test
+    void messagesNobodyAskedForAreSwitchedOffAndNothingElseOnTheProfileChanges() throws Exception {
+        String database = createDatabase();
+        flyway(database).target("36").load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    insert into app_user (id, username, account_type, created_at, notifications_push_enabled_at,
+                            notifications_email_enabled_at, newsletter_enabled_at, feedback_contact_enabled_at)
+                    values (gen_random_uuid(), 'all-on', 'CONSUMER', now(), now(), now(), now(), now()),
+                           (gen_random_uuid(), 'newsletter-only', 'CONSUMER', now(), null, null, now(), null)
+                    """);
+        }
+
+        flyway(database).load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            assertThat(strings(statement, """
+                    select username || ' ' || num_nonnulls(notifications_push_enabled_at, notifications_email_enabled_at,
+                            newsletter_enabled_at) || ' ' || num_nonnulls(feedback_contact_enabled_at)
+                    from app_user order by username
+                    """)).containsExactly("all-on 0 1", "newsletter-only 0 0");
+        }
+    }
+
     private static void insertCatalogueRow(Statement statement, String ean, int storeListings) throws SQLException {
         statement.execute("""
                 insert into app.product_image_set (ean, chain_count, needs_review, pinned, store_listings)
