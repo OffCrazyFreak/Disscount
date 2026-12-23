@@ -1,4 +1,8 @@
 {
+  "priceAlerts": {
+    "heading": "Znižanja spremljanih izdelkov",
+    "body": "Ko spremljaš izdelek, ob vsaki novi objavi cen primerjamo njegovo ceno v tvojih trgovinah z običajno ceno v zadnjih 30 dneh. Zabeležimo, kdaj se poceni, po kakšni ceni in v katerih trgovinah. Za to uporabljamo samo izdelke, ki jih spremljaš, tvoja pravila in trgovine iz nastavitev. Dokler spremljaš izdelek, hranimo tudi njegovo zadnjo primerjavo. Zapis o znižanju izbrišemo po 90 dneh, vse zapise pa takoj, ko izbrišeš račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
   "ipAddresses": {
     "heading": "IP-naslovi",
     "body": "Ob prijavi skupaj s sejo shranimo IP-naslov tvoje naprave, da lahko preverimo sumljive prijave v tvoj račun. Naslov izbrišemo najpozneje 30 dni po prijavi, potečeno sejo pa izbrišemo v celoti. IP-naslov shranimo tudi v varnostni dnevnik, opisan spodaj, prav tako največ 30 dni. Za zaščito pred zlorabo IP-naslov kratek čas uporabljamo tudi za omejevanje ponavljajočih se poskusov: pri prijavi in podobnih dejanjih do 15 minut v bazi, pri obrazcu za stik pa do 24 ur samo v pomnilniku strežnika. Ko varna povezava z našim strežnikom ne uspe, dnevnik napak strežnika zabeleži naslov te povezave. Te zapise uporabljamo samo za odpravljanje okvar. Varnostne kopije baze lahko te podatke vsebujejo še največ 31 dni. Ko pride do napake, IP-naslov prejme tudi Sentry in ga hrani največ 30 dni. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
@@ -14,7 +18,7 @@
   },
   "emailDelivery": {
     "heading": "Pošiljanje e-pošte",
-    "body": "E-pošto o tvojem računu, na primer potrditev naslova, spremembo gesla in varnostna obvestila, pošiljamo prek storitve Resend (Plus Five Five, Inc.), našega obdelovalca podatkov v Združenih državah Amerike. Za to Resend prejme tvoj e-poštni naslov, vsebino sporočila in podatke o dostavi. Vse to hrani 30 dni. Prenos podatkov krijejo standardne pogodbene klavzule Evropske komisije. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR), za varnostna obvestila pa zakoniti interes (člen 6(1)(f) GDPR)."
+    "body": "E-pošto o tvojem računu, na primer potrditev naslova, spremembo gesla in varnostna obvestila, pošiljamo prek storitve Resend (Plus Five Five, Inc.), našega obdelovalca podatkov v Združenih državah Amerike. Za to Resend prejme tvoj e-poštni naslov, vsebino sporočila in podatke o dostavi. Vse to hrani 30 dni. Prenos podatkov krijejo standardne pogodbene klavzule Evropske komisije. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR), za varnostna obvestila pa zakoniti interes (člen 6(1)(f) GDPR). Resend hrani tudi seznam naslovov, prijavljenih na čakalni seznam in novosti, dokler se ne odjaviš ali zahtevaš izbrisa. Pravna podlaga za ta seznam je tvoja privolitev (člen 6(1)(a) GDPR)."
   },
   "securityLog": {
     "heading": "Varnostni dnevnik",

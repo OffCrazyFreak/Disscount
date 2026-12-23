@@ -1,4 +1,8 @@
 {
+  "priceAlerts": {
+    "heading": "Sniženja praćenih proizvoda",
+    "body": "Kad pratiš proizvod, nakon svake nove objave cijena uspoređujemo njegovu cijenu u tvojim trgovinama s uobičajenom cijenom u zadnjih 30 dana. Zabilježimo kad pojeftini, po kojoj cijeni i u kojim trgovinama. Za to koristimo samo popis praćenih proizvoda, tvoja pravila i trgovine iz postavki. Dok pratiš proizvod, čuvamo i njegovu zadnju usporedbu. Zapis o sniženju brišemo nakon 90 dana, a sve zapise odmah kad obrišeš račun. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a)."
+  },
   "ipAddresses": {
     "heading": "IP adrese",
     "body": "Pri prijavi uz sesiju spremamo IP adresu uređaja kako bismo mogli provjeriti sumnjive prijave u tvoj račun. Adresu brišemo najkasnije 30 dana nakon prijave, a isteklu sesiju brišemo cijelu. IP adresu spremamo i u sigurnosni zapisnik (opisan niže), također najkasnije 30 dana. Za zaštitu od zlouporabe IP adresu kratko koristimo i za ograničenje broja pokušaja: kod prijave i sličnih radnji do 15 minuta u bazi, a kod obrasca za kontakt do 24 sata samo u memoriji poslužitelja. Kad sigurna veza s našim poslužiteljem ne uspije, zapis grešaka poslužitelja bilježi adresu te veze. Te zapise koristimo samo za otklanjanje kvarova. Sigurnosne kopije baze te podatke mogu sadržavati još do 31 dan. Kad se dogodi greška, IP adresu dobiva i Sentry, koji je čuva najviše 30 dana. Pravna osnova je legitimni interes (članak 6. stavak 1. točka (f) GDPR-a)."
@@ -14,7 +18,7 @@
   },
   "emailDelivery": {
     "heading": "Slanje emailova",
-    "body": "Emailove vezane uz tvoj račun, poput potvrde adrese, promjene lozinke i sigurnosnih obavijesti, šaljemo putem Resenda (Plus Five Five, Inc.), našeg izvršitelja obrade u Sjedinjenim Američkim Državama. Za to Resend dobiva tvoju email adresu, sadržaj poruke i podatke o dostavi. Sve to čuva 30 dana. Prijenos podataka pokrivaju standardne ugovorne klauzule Europske komisije. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a), a za sigurnosne obavijesti legitimni interes (članak 6. stavak 1. točka (f) GDPR-a)."
+    "body": "Emailove vezane uz tvoj račun, poput potvrde adrese, promjene lozinke i sigurnosnih obavijesti, šaljemo putem Resenda (Plus Five Five, Inc.), našeg izvršitelja obrade u Sjedinjenim Američkim Državama. Za to Resend dobiva tvoju email adresu, sadržaj poruke i podatke o dostavi. Sve to čuva 30 dana. Prijenos podataka pokrivaju standardne ugovorne klauzule Europske komisije. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a), a za sigurnosne obavijesti legitimni interes (članak 6. stavak 1. točka (f) GDPR-a). Resend čuva i popis adresa prijavljenih na listu čekanja i novosti, dok se ne odjaviš ili ne zatražiš brisanje. Pravna osnova za taj popis je tvoja privola (članak 6. stavak 1. točka (a) GDPR-a)."
   },
   "securityLog": {
     "heading": "Sigurnosni zapisnik",

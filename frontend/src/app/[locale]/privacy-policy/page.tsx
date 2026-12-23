@@ -31,6 +31,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.errorTracking",
   });
+  const tPriceAlerts = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.priceAlerts",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -96,6 +100,10 @@ export default async function PrivacyPolicyPage() {
           ni preglednik ne sprema trajno. Pravna osnova je izvršenje usluge koju
           tražiš (članak 6. stavak 1. točka (b) GDPR-a).
         </p>
+      </LegalSection>
+
+      <LegalSection heading={tPriceAlerts("heading")}>
+        <p>{tPriceAlerts("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tIpAddresses("heading")}>

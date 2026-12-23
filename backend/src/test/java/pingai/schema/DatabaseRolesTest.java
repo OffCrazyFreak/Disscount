@@ -109,8 +109,6 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.WORKER, "select * from app.app_user");
         allowed(DatabaseRoles.WORKER, "select ean, deleted_at, shopping_list_id from app.shopping_list_item");
         allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.shopping_list");
-        allowed(DatabaseRoles.WORKER, "select product_api_id, deleted_at from app.watchlist_item");
-        refused(DatabaseRoles.WORKER, "select user_id from app.watchlist_item");
         refused(DatabaseRoles.WORKER, "select name from app.shopping_list_item");
         refused(DatabaseRoles.WORKER, "select * from app.shopping_list");
         refused(DatabaseRoles.WORKER, "update app.shopping_list_item set deleted_at = deleted_at where false");
@@ -122,6 +120,22 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.BACKEND, "insert into prices.chain (code, first_seen) values ('backend', current_date)");
         refused(DatabaseRoles.BACKEND, "select prices.keep_price_change_partitions(current_date)");
         refused(DatabaseRoles.WEB, "select * from prices.current_price");
+    }
+
+    @Test
+    void theWorkerReadsWhoWatchesWhatToWriteAlertsAndNeverANameOrAddress() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "select user_id, product_api_id, watch_type, threshold_value, deleted_at from app.watchlist_item");
+        allowed(DatabaseRoles.WORKER, "select user_id, store_name from app.pinned_store");
+        allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.app_user");
+        allowed(DatabaseRoles.WORKER, "update app.watch_state set on_offer = false where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.price_alert where false");
+        allowed(DatabaseRoles.WORKER, "insert into app.alert_run (data_date, version_updated, watches, alerts) values ('2026-01-01', now(), 0, 0)");
+
+        refused(DatabaseRoles.WORKER, "select username from app.app_user");
+        refused(DatabaseRoles.WORKER, "select image from app.app_user");
+        refused(DatabaseRoles.WORKER, "select * from app.pinned_place");
+        refused(DatabaseRoles.WORKER, "update app.watchlist_item set deleted_at = deleted_at where false");
+        refused(DatabaseRoles.WEB, "select * from app.price_alert");
     }
 
     @Test
