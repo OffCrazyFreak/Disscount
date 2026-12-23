@@ -235,5 +235,5 @@ No settings-specific environment variables. The auth variables the security tab 
 
 ## 14. Future improvements and TODOs
 
-- [ ] #942: push and a weekly email for price alerts, each turned on by the person (#221 Web Push, #216 email path). Until then the push, email and newsletter switches stay disabled.
+- [ ] #942 (price alerts reach shoppers while the app is closed): push and a weekly email, each turned on by the person (#221 Web Push, #216 email consent and alerts). Until then the push, email and newsletter switches stay disabled.
 - [ ] #218: a self-service personal data export in settings.
