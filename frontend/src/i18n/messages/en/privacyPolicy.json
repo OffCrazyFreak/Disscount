@@ -1,4 +1,8 @@
 {
+  "priceAlerts": {
+    "heading": "Price drops of products you watch",
+    "body": "When you watch a product, we compare its price in your stores with its usual price over the last 30 days each time new prices come out. We record when it gets cheaper, at what price and in which stores. For this we use only the products you watch, your rules and the stores in your settings. We delete a recorded price drop after 90 days, and all of them as soon as you delete your account. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR)."
+  },
   "ipAddresses": {
     "heading": "IP addresses",
     "body": "When you sign in, we store your device's IP address with the session so we can check suspicious sign-ins to your account. We remove the address no later than 30 days after sign-in, and we delete an expired session entirely. We also store the IP address in the security log described below, again for no more than 30 days. To prevent abuse we also use your IP address briefly to limit repeated attempts: up to 15 minutes in our database for sign-in and similar actions, and up to 24 hours for the contact form, kept only in the server's memory. When a secure connection to our server fails, the server's error log records the address of that connection. We use those entries only to fix faults. Database backups may hold this data for up to 31 more days. When an error happens, Sentry also receives your IP address and keeps it for at most 30 days. The legal basis is legitimate interest (GDPR Article 6(1)(f))."

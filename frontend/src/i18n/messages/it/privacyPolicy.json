@@ -1,4 +1,8 @@
 {
+  "priceAlerts": {
+    "heading": "Ribassi dei prodotti seguiti",
+    "body": "Quando segui un prodotto, a ogni nuova pubblicazione dei prezzi confrontiamo il suo prezzo nei tuoi negozi con quello abituale degli ultimi 30 giorni. Registriamo quando costa meno, a che prezzo e in quali negozi. Per farlo usiamo solo i prodotti che segui, le tue regole e i negozi delle impostazioni. Eliminiamo un ribasso registrato dopo 90 giorni, e tutti subito quando elimini l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."
+  },
   "ipAddresses": {
     "heading": "Indirizzi IP",
     "body": "Quando accedi, salviamo l'indirizzo IP del tuo dispositivo insieme alla sessione, per poter verificare gli accessi sospetti al tuo account. Cancelliamo l'indirizzo al più tardi 30 giorni dopo l'accesso e cancelliamo per intero una sessione scaduta. Salviamo l'indirizzo IP anche nel registro di sicurezza descritto sotto, sempre per non più di 30 giorni. Per proteggerci dagli abusi usiamo l'indirizzo IP anche per poco tempo per limitare i tentativi ripetuti: fino a 15 minuti nel nostro database per l'accesso e azioni simili, e fino a 24 ore per il modulo di contatto, solo nella memoria del server. Quando una connessione sicura al nostro server non riesce, il registro degli errori del server annota l'indirizzo di quella connessione. Usiamo queste voci solo per risolvere i guasti. I backup del database possono contenere questi dati per altri 31 giorni al massimo. Quando si verifica un errore, anche Sentry riceve il tuo indirizzo IP e lo conserva per al massimo 30 giorni. La base giuridica è il legittimo interesse (art. 6, par. 1, lett. f del GDPR)."
