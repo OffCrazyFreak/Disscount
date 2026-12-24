@@ -264,6 +264,18 @@ class PushEndpointsTest extends FullStackTest {
     }
 
     @Test
+    void signingOutJustBeforeTheSessionWouldExpireStillEndsPush() throws Exception {
+        save(ana, phone, address, CHOICE);
+
+        withLoginTables(login -> {
+            jdbc.update("update app.push_subscription set session_expires_at = (now() at time zone 'UTC') - interval '1 minute' where session_id = ?", phone);
+            cleanup.run();
+
+            assertThat(sessions()).isEmpty();
+        });
+    }
+
+    @Test
     void aNewPasswordAlsoEndsPushWhereTheSessionHadExpired() throws Exception {
         save(ana, laptop, address, CHOICE);
 

@@ -28,9 +28,11 @@ class PushDeviceCleanup {
             from auth.session s where s.id = p.session_id and p.session_expires_at is distinct from s.expires_at
             """;
 
+    // A session missing right after its end may have been signed out just before, so only a longer gone one is kept.
     private static final String KEEP_EXPIRED = """
-            update app.push_subscription set session_id = null
-            where session_id is not null and session_expires_at <= ?
+            update app.push_subscription p set session_id = null
+            where p.session_id is not null and p.session_expires_at <= ?
+              and (p.session_expires_at <= ? or exists (select 1 from auth.session s where s.id = p.session_id))
             """;
 
     // No foreign key, because Flyway makes this table and drizzle the sessions, so neither may need the other first.
@@ -55,7 +57,7 @@ class PushDeviceCleanup {
     public void run() {
         LocalDateTime now = Timestamps.nowUtc();
         jdbc.update(NOTE_SESSION_END);
-        jdbc.update(KEEP_EXPIRED, now);
+        jdbc.update(KEEP_EXPIRED, now, now.minusMinutes(10));
 
         int forgotten = jdbc.update(FORGET_ENDED) + jdbc.update(FORGET_AFTER_NEW_PASSWORD)
                 + jdbc.update(FORGET_UNSEEN, now.minusDays(KEEP_UNSEEN_DAYS));
