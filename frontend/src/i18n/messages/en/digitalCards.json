@@ -41,6 +41,7 @@
     "moreDetails": "More details",
     "validFrom": "Valid from",
     "validUntil": "Valid until",
+    "validUntilHint": "We'll let you know in your notifications 7 days before.",
     "balanceLabel": "Balance",
     "unitLabel": "Unit",
     "unitPoints": "Points"

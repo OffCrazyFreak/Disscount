@@ -9,6 +9,7 @@ import CardTypeField from "@/features/digital-cards/components/forms/card-type-f
 import CodePreview from "@/features/digital-cards/components/forms/code-preview";
 import CodeTypeField from "@/features/digital-cards/components/forms/code-type-field";
 import CodeValueField from "@/features/digital-cards/components/forms/code-value-field";
+import GiftExpiryField from "@/features/digital-cards/components/forms/gift-expiry-field";
 import CardPhotosField from "@/features/digital-cards/components/forms/photos/card-photos-field";
 import StoreField from "@/features/digital-cards/components/forms/store-field/store-field";
 
@@ -28,6 +29,7 @@ export default function DigitalCardFields({
       <StoreField autoColor={!isEdit} />
       <CardNameField />
       <CardTypeField />
+      <GiftExpiryField />
 
       <CodeValueField />
       <CodeTypeField />

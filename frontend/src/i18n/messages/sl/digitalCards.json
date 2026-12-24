@@ -41,6 +41,7 @@
     "moreDetails": "Več podrobnosti",
     "validFrom": "Velja od",
     "validUntil": "Velja do",
+    "validUntilHint": "V obvestilih te opomnimo 7 dni prej.",
     "balanceLabel": "Stanje",
     "unitLabel": "Enota",
     "unitPoints": "Točke"

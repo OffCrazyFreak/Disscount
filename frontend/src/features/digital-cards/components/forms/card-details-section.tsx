@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
 import CardBalanceFields from "@/features/digital-cards/components/forms/card-balance-fields";
-import CardDatesFields from "@/features/digital-cards/components/forms/card-dates-fields";
+import CardDateField from "@/features/digital-cards/components/forms/card-date-field";
 import {
   Collapsible,
   CollapsibleContent,
@@ -30,12 +30,14 @@ export default function CardDetailsSection() {
 
   // Starts open when the card already has details; the user's own toggle wins after that.
   const [toggled, setToggled] = useState<boolean | null>(null);
-  const hasDetails = !!validFrom || !!expiresOn || balance != null;
+  const isGift = cardType === "gift";
+  // A gift card has its end date above, right under the type.
+  const hasDetails = !!validFrom || (!isGift && !!expiresOn) || balance != null;
   // A collapsed field with an error would block Save with no visible reason.
   const hasError =
     !!errors.validFrom ||
-    !!errors.expiresOn ||
-    (cardType === "gift" && (!!errors.balance || !!errors.balanceUnit));
+    (!isGift && !!errors.expiresOn) ||
+    (isGift && (!!errors.balance || !!errors.balanceUnit));
   const open = hasError || (toggled ?? hasDetails);
 
   return (
@@ -52,8 +54,12 @@ export default function CardDetailsSection() {
       </CollapsibleTrigger>
 
       <CollapsibleContent className="space-y-4 px-0.5">
-        <CardDatesFields />
-        {cardType === "gift" && <CardBalanceFields />}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <CardDateField name="validFrom" />
+          {!isGift && <CardDateField name="expiresOn" />}
+        </div>
+
+        {isGift && <CardBalanceFields />}
       </CollapsibleContent>
     </Collapsible>
   );

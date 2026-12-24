@@ -41,6 +41,7 @@
     "moreDetails": "Više detalja",
     "validFrom": "Vrijedi od",
     "validUntil": "Vrijedi do",
+    "validUntilHint": "Javit ćemo ti u obavijestima 7 dana prije.",
     "balanceLabel": "Stanje",
     "unitLabel": "Jedinica",
     "unitPoints": "Bodovi"
