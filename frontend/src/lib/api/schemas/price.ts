@@ -180,4 +180,3 @@ export const priceRangesSchema = z.object({
 });
 
 export type PriceRanges = z.infer<typeof priceRangesSchema>;
-export type SearchResult = z.infer<typeof searchResultSchema>;
