@@ -33,7 +33,7 @@ const WORTH_BELOW = 0.7;
 // 24 saves 1.6% of the largest file for nearly three times the memory.
 const WINDOW_BITS = 22;
 
-// A week of files takes about 0.5 GB, so this only stops something that went wrong.
+// A week of files takes about 0.6 GB, so this only stops something that went wrong.
 const LIMIT_BYTES = 1_000_000_000;
 
 // Changes are written for phones this many days behind too.
@@ -132,8 +132,7 @@ export async function publishManifest(dir: string, manifest: IManifest) {
 
 function filesOf({ names, squares }: IManifest): string[] {
   return [
-    names.shared,
-    names.recent,
+    names,
     ...Object.values(squares).flatMap((square) => [
       square.prices,
       square.names,

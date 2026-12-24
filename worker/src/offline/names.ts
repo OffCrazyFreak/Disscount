@@ -4,7 +4,7 @@ import type pg from "pg";
 // download for one town.
 const SHARED_FROM_SQUARES = 8;
 
-export interface INameGroups {
+interface INameGroups {
   shared: number[];
   squares: Map<string, number[]>;
 }
@@ -28,54 +28,6 @@ export function groupNames(soldIn: Map<string, Int32Array>): INameGroups {
       ]),
     ),
   };
-}
-
-/** Products a phone would find no name for in the week's files: new ones, and ones new to a square. */
-export function missingNames(
-  soldIn: Map<string, Int32Array>,
-  written: INameGroups,
-): number[] {
-  const shared = new Set(written.shared);
-  const missing = new Set<number>();
-
-  for (const [square, ids] of soldIn) {
-    const own = new Set(written.squares.get(square));
-
-    for (const id of ids) {
-      if (!shared.has(id) && !own.has(id)) missing.add(id);
-    }
-  }
-
-  return [...missing];
-}
-
-/** Each product's other barcodes, as one text per main product. */
-export async function otherBarcodes(
-  pool: pg.Pool,
-): Promise<Map<number, string>> {
-  const { rows } = await pool.query<{ id: number; others: string }>(
-    `SELECT p.id, string_agg(l.member_key, ' ' ORDER BY l.member_key) AS others
-     FROM catalogue.current_link l JOIN prices.product p ON p.key = l.product_key GROUP BY p.id`,
-  );
-
-  return new Map(rows.map(({ id, others }) => [id, others]));
-}
-
-/** Sold products that gained or lost a barcode since the week's files, which must be named again. */
-export function relinked(
-  now: Map<number, string>,
-  before: Map<number, string>,
-  soldIn: Map<string, Int32Array>,
-): number[] {
-  const changed = new Set(
-    [...now.keys(), ...before.keys()].filter(
-      (id) => now.get(id) !== before.get(id),
-    ),
-  );
-
-  return [...soldIn.values()].flatMap((ids) =>
-    [...ids].filter((id) => changed.has(id)),
-  );
 }
 
 // The product's other barcodes get a line of their own, without a name but with its main one. In byte order, which the

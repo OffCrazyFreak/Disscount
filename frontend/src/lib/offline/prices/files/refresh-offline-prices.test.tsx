@@ -60,7 +60,7 @@ function serve(day: string, squares: string[], damaged?: string) {
           {
             form: 1,
             version: day,
-            names: { shared: [named(`shared ${day}`), 10], recent: null },
+            names: [named(`shared ${day}`), 10],
             squares: Object.fromEntries(
               squares.map((square) => [
                 square,
@@ -142,7 +142,7 @@ describe("keeping prices on the phone", () => {
               {
                 form: 1,
                 version: "day",
-                names: { shared: [named("names"), 1], recent: null },
+                names: [named("names"), 1],
                 squares: {
                   "1_1": {
                     prices: [named(content), 10],

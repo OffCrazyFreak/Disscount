@@ -13,13 +13,7 @@ export interface IManifest {
   /** The archive version the prices come from */
   version: string;
   writtenAt: string;
-  names: {
-    /** Written once a week, since a new set costs every phone the whole download */
-    writtenAt: string;
-    /** Products sold in many squares, one file for the whole country */
-    shared: FileEntry;
-    /** Products that came since, for the whole country */
-    recent: FileEntry | null;
-  };
+  /** The names of products sold in many squares, one file for the whole country */
+  names: FileEntry;
   squares: Record<string, ISquareFiles>;
 }

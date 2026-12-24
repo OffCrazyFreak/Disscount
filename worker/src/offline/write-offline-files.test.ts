@@ -116,16 +116,9 @@ it("holds the prices shown online, day after day, and names every product", asyn
     );
   }
 
-  // The week's names stay as they were, and a product that came since is in the small file.
-  expect(second.squares[square]!.names).toEqual(first.squares[square]!.names);
-
   const named = new Set<number>();
 
-  for (const file of [
-    second.names.shared,
-    second.squares[square]!.names,
-    second.names.recent,
-  ]) {
+  for (const file of [second.names, second.squares[square]!.names]) {
     let id = 0;
 
     if (!file) continue;
@@ -141,13 +134,13 @@ it("holds the prices shown online, day after day, and names every product", asyn
 
 it("finds a product by its other barcode too, in byte order", async () => {
   const { rows } = await pool.query<{ id: number; key: string }>(
-    "SELECT id, key FROM prices.product ORDER BY id LIMIT 1",
+    "INSERT INTO prices.product (key) VALUES ('99999998') RETURNING id, key",
   );
   const { id, key } = rows[0]!;
 
   await pool.query(
     `INSERT INTO catalogue.product_link (member_key, product_key, method, from_day)
-     VALUES ('99999999', $1, 'owner', '2026-12-01')`,
+     VALUES ('88888888', $1, 'owner', '2026-12-01')`,
     [key],
   );
 
@@ -156,7 +149,7 @@ it("finds a product by its other barcode too, in byte order", async () => {
     .split("\n")
     .map((line) => line.split("\t"));
 
-  expect(lines[0]).toEqual([String(id), "99999999", "", key]);
+  expect(lines[0]).toEqual([String(id), "88888888", "", key]);
   expect(lines[1]!.slice(0, 2)).toEqual(["0", key]);
 });
 
@@ -166,7 +159,7 @@ it("drops a file a week after the last list that named it, but never a published
   function listed(day: string, file: string) {
     return {
       writtenAt: `${day}T10:00:00.000Z`,
-      names: { shared: [file, 1], recent: null },
+      names: [file, 1],
       squares: {},
     } as unknown as IManifest;
   }

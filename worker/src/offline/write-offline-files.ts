@@ -18,7 +18,7 @@ import {
 } from "./file-store.js";
 import { encodePrices, PRICES_FORM } from "./format/encode-prices.js";
 import type { FileEntry, IManifest } from "./manifest.js";
-import { saveAllNames } from "./names-store.js";
+import { saveNames } from "./names-store.js";
 import { readSquares } from "./read-prices.js";
 import { saveWithChanges } from "./save-with-changes.js";
 
@@ -94,7 +94,7 @@ async function findDue(pool: pg.Pool, offlineDir: string, now: Date) {
   const last =
     written?.ids === ids && written.form === PRICES_FORM ? written : null;
 
-  return isOfflineDue(now, version, last) ? { version, ids, last } : null;
+  return isOfflineDue(now, version, last) ? { version, ids } : null;
 }
 
 /** Writes the day's files for phones without signal, once a day. True when it wrote them. */
@@ -105,7 +105,7 @@ export async function writeOfflineFiles(
   const due = await findDue(pool, offlineDir, now);
   if (!due) return false;
 
-  const { version, ids, last } = due;
+  const { version, ids } = due;
 
   // First, so a full volume can free itself.
   await removeOldFiles(offlineDir, now);
@@ -127,18 +127,13 @@ export async function writeOfflineFiles(
       older,
       tmpDir,
     );
-    const names = await saveAllNames(
-      { pool, dir: offlineDir, now },
-      soldIn,
-      last,
-      older,
-    );
+    const names = await saveNames(pool, offlineDir, soldIn, older);
     const manifest: IManifest = {
       form: PRICES_FORM,
       ids,
       version,
       writtenAt: now.toISOString(),
-      names: names.names,
+      names: names.shared,
       squares: Object.fromEntries(
         [...files].map(([square, prices]) => [
           square,

@@ -13,10 +13,7 @@ export const offlineManifestSchema = z.object({
   form: z.literal(PRICES_FORM),
   // "2026-12-24|<when the archive was published>"
   version: z.string(),
-  names: z.object({
-    shared: fileEntrySchema,
-    recent: fileEntrySchema.nullable(),
-  }),
+  names: fileEntrySchema,
   squares: z.record(
     z.string(),
     z.object({

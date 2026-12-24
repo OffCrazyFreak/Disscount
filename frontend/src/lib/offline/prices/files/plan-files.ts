@@ -26,7 +26,7 @@ export function planFiles(
   const plan: IFilePlan = {
     prices: [],
     names: [],
-    byContent: { names: manifest.names.shared[0] },
+    byContent: { names: manifest.names[0] },
     squares: [],
     leftOut: [],
     bytes: 0,
@@ -44,12 +44,8 @@ export function planFiles(
     for (const [name, bytes] of entries) sizes.set(name, bytes);
   }
 
-  // The recent ones first, since a barcode that moved to another product is named anew there.
-  const forEveryone = [manifest.names.recent, manifest.names.shared].flatMap(
-    (entry) => (entry ? [entry] : []),
-  );
-  take(forEveryone);
-  plan.names.push(...forEveryone.map(([name]) => name));
+  take([manifest.names]);
+  plan.names.push(manifest.names[0]);
 
   for (const square of wanted) {
     const files = manifest.squares[square];
