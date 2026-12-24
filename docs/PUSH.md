@@ -27,7 +27,7 @@ sequenceDiagram
 1. **Who is due.** The worker looks for people with news who have not had a push today, whose hour has come, and who have at least one saved device. News is a `notification` row that has not ended, was not seen in the bell, was not pushed before, and became news today or yesterday. Yesterday counts because a drop found in the evening can come after the person's hour. A card that has already expired does not count.
 2. **The hour** is 12 unless the person picked another from 8 to 21, always Croatian time. Someone whose first news comes later that day gets it on the next run, until 21:54. At 12 the run waits for the prices the chains publish around 11, and stops waiting at 14.
 3. **The day is claimed first.** The row in `push_message` and `pushed_on` on the news are written before anything goes out, 50 people at a time. A crash can therefore lose up to 50 people's message for a day, and it can never send one twice.
-4. **The text** is written in each device's language (`worker/src/push/compose-message.ts`). One product: its name as the title, then the shop, the price and the usual price. Several: the best product "and 3 more", then how many each shop has, at most four shops. A card adds a line, or is the whole message when no price dropped. Prices of an earlier day say which day.
+4. **The text** is written in each device's language (`worker/src/push/compose-message.ts`). One product: its name as the title, then the shop, the price and the usual price. Several: the best product "and 3 more", then how many each shop has, at most four shops. Up to three cards add a line each, or a card is the whole message when no price dropped. Prices of an earlier day say which day.
 5. **Sending** is encrypted and signed by `web-push` and sent with `fetch`, 20 at a time and 10 seconds each. A phone that stays off for 6 hours gets nothing, and one that was off for a while gets only the newest message.
 6. **The answer** decides what happens to the device (section 2).
 
@@ -41,18 +41,18 @@ Push is one switch per account: on anywhere is on for the account, off anywhere 
 
 A device belongs to the session that saved it. The backend knows the session from the `sid` claim in its token ([AUTH.md](AUTH.md)).
 
-| What happened                                    | What happens to the device                                                                         |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| Push turned off in the app                       | Every device of the person is deleted at once                                                      |
-| Signed out, or the session was revoked           | Deleted by `PushDeviceCleanup` within 5 minutes; `DELETE /api/push/me/device` does it at once      |
-| New password                                     | Same, and devices whose session had already expired go too                                         |
-| Session expired because the person did not visit | Kept until 90 days after the last visit, because push is what brings them back (owner, 2026-12-24) |
-| Someone else saves the same browser              | The earlier person's row is deleted                                                                |
-| Push service answers 404 or 410                  | Deleted; the browser gave the address up                                                           |
-| Push service unreachable, or answers 500 and up  | Counted; deleted after 5 failures in a row over more than a day                                    |
-| Push service answers 429                         | Nothing; it wants fewer messages to that device                                                    |
-| Any other answer                                 | Nothing; it means a mistake of ours, such as a wrong key, and the health check goes red            |
-| Account deleted                                  | Devices, sent days, the switch and the choices are all deleted (`PushErasure`)                     |
+| What happened                                                                       | What happens to the device                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Push turned off in the app                                                          | Every device of the person is deleted at once                                                                                                                                                                                |
+| Signed out, or the session was revoked                                              | Deleted by `PushDeviceCleanup` within 5 minutes; `DELETE /api/push/me/device` does it at once                                                                                                                                |
+| New password                                                                        | Same, and devices whose session had already expired go too                                                                                                                                                                   |
+| Session expired because the person did not visit                                    | Kept until 90 days after the last visit, because push is what brings them back (owner, 2026-12-24)                                                                                                                           |
+| Someone else signs in on the same browser                                           | The earlier person's row is deleted when the app reports the browser, also when the new person has push off                                                                                                                  |
+| Push service answers 404 or 410                                                     | Deleted; the browser gave the address up                                                                                                                                                                                     |
+| Push service unreachable, answers 500 and up, or the device's key is not a real key | Counted; deleted after 5 failures in a row over more than a day                                                                                                                                                              |
+| Push service answers 429                                                            | Nothing; it wants fewer messages to that device                                                                                                                                                                              |
+| Any other answer                                                                    | Counted the same way when other devices got theirs. When everyone is refused it is our mistake, such as a wrong key: no device is blamed, nobody loses their day, sending stops and the health check goes red until it works |
+| Account deleted                                                                     | Devices, sent days, the switch and the choices are all deleted (`PushErasure`)                                                                                                                                               |
 
 ## 3. Tables and API
 
@@ -85,7 +85,7 @@ All endpoints are under `/api/push/me` and act on the signed-in person.
 | Turning it on for a server |                                                                                                               | make a key pair, set the three variables, run `db/database-roles.sql` once after the migration                              |
 | Noticing a failure         | healthchecks.io check `pingai-push`                                                                           | the first ping makes it with a period of one day; give it the schedule of the crontab, Zagreb time, so silence shows sooner |
 
-The check fails when a push service refused a message, or when five or more people were due in one run and no device answered. A few phones out of reach are no alarm.
+The check fails when push services refused messages and nothing was delivered, or when five or more people were due in one run and no device answered. A few phones out of reach are no alarm.
 
 ## 5. Key files
 
@@ -116,6 +116,9 @@ VAPID is the standard by which a server proves to a push service who it is. Make
 
 - **Never replace the key pair.** Every saved device is tied to the public key it signed up with, so a new pair silently ends push for everyone until each person's browser signs up again. Keep the private key where the other production secrets are.
 - **The address is a request our server makes to a place a browser named.** `PushServiceAddress` lets through only the known push services, without a port or login, and the worker follows no redirect, so nobody can point the sender at another server. A new browser with its own push service has to be added there.
+- **The app must report the browser on every start, also while push is off.** That is how the server learns that someone else uses it now, and how a device comes back after a new password or a confirmed one, which replace the session.
+- **`docker-compose.prod.yml` has no push settings**, because it has no price worker to send anything.
+- **Run `db/database-roles.sql` right after the migration.** Until then the cleanup and the sender may not read their tables, and the backend can still edit `notification_choice`.
 - **A `choice` belongs only to a tap.** The app may save a browser again by itself, for example after a new password; it must leave `choice` out, or it would record a yes nobody gave.
 - **`push_subscription.session_id` has no foreign key.** Flyway makes this table and drizzle the sessions, and neither may need the other to run first. The cleanup compares the two instead.
 - **Expired sessions stay in `auth.session` for an hour** (`SessionRetentionJob`). The cleanup needs that hour to see that a session expired and was not ended; shortening it below 5 minutes would delete the devices of people who only stayed away.
