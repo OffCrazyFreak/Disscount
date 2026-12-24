@@ -153,10 +153,10 @@ async function importAll(
 }
 
 // Older than the newest imported archive version, or never built: read from the database, so a version that committed
-// in a run that then failed, a restore and a new environment all get a rebuild.
+// in a run that then failed, a restore, a new environment and a rolled back worker all get a rebuild.
 async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
   const result = await pool.query<{ stale: boolean }>(
-    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state) <
+    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared) <
                      (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
   );
 

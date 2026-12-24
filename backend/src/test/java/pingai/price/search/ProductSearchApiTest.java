@@ -251,7 +251,7 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",
                     "price_date": "2026-12-06", "min_cents": 77, "max_cents": 79, "avg_cents": 78}]');
                 delete from prices.search_state;
-                insert into prices.search_state values (now());
+                insert into prices.search_state values (now(), true);
                 """);
 
         // The long-life milk was not prepared, so it is looked up live.
@@ -260,6 +260,14 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(prepared.at("/items/1/chains/0/chain").asString()).isEqualTo("spar");
         assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
         assertThat(prepared.at("/items/1/chains/0/brand").isNull()).isTrue();
+
+        // A rolled back worker rebuilds the search without preparing results.
+        runAsWorker("update prices.search_state set results_prepared = false");
+
+        JsonNode unprepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(unprepared.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+
+        runAsWorker("update prices.search_state set results_prepared = true");
 
         // An import after the rebuild makes the prepared prices a day old.
         runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");

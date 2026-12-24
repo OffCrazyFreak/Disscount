@@ -95,7 +95,7 @@ final class SearchHits {
     private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
         Map<String, List<ChainPriceDto>> chains = new HashMap<>();
 
-        if (SearchCatalogue.isCurrent(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
+        if (SearchCatalogue.areResultsPrepared(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
 
         String[] missing = keys.stream().filter(key -> !chains.containsKey(key)).toArray(String[]::new);
 

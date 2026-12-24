@@ -168,7 +168,9 @@ async function rebuildSearch(
     // The backend reloads its words and type names when this changes.
     // Replaced, never updated: a restore leaves prices tables empty, this one included.
     await client.query("DELETE FROM prices.search_state");
-    await client.query("INSERT INTO prices.search_state VALUES (now())");
+    await client.query(
+      "INSERT INTO prices.search_state (rebuilt_at, results_prepared) VALUES (now(), true)",
+    );
 
     await client.query("COMMIT");
 

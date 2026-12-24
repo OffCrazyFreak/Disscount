@@ -23,7 +23,7 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
 
     // "za" alone matches 188,000 products (dev, 2026-12-24). Words that change the meaning, such as "bez", are not here.
     private static final Set<String> WEAK_WORDS = Set.of("i", "u", "o", "a", "s", "sa", "z", "za", "od", "do", "na", "iz",
-            "po", "ili", "te", "k", "g", "ml", "l", "kg", "m", "cm", "mm", "kom", "d");
+            "po", "ili", "te", "k", "g", "dag", "kg", "ml", "cl", "dl", "l", "mm", "cm", "m", "kom", "d");
 
     // "100", or a size written together: "1l", "500g".
     private static final Pattern NUMBER_OR_SIZE = Pattern.compile("\\d{1,3}|\\d+(g|dag|kg|ml|cl|dl|l|mm|cm|m|kom|d)");

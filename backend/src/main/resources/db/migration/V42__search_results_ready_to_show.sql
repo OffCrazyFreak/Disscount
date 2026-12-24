@@ -6,4 +6,7 @@ CREATE TABLE prices.search_hit (
     chains jsonb NOT NULL
 );
 
+-- True only when the rebuild also filled search_hit: a rolled back worker rebuilds without knowing the table.
+ALTER TABLE prices.search_state ADD COLUMN results_prepared boolean NOT NULL DEFAULT false;
+
 UPDATE prices.search_state SET rebuilt_at = '-infinity';

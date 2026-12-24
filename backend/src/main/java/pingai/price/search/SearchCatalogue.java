@@ -82,11 +82,11 @@ class SearchCatalogue {
                 .stream().filter(Objects::nonNull).findFirst().orElse("none");
     }
 
-    /** False until a rebuild has followed the newest import and the newest change of product links or taxonomy. */
-    static boolean isCurrent(JdbcTemplate jdbc) {
+    /** Whether the results were prepared after the newest import and the newest change of product links or taxonomy. */
+    static boolean areResultsPrepared(JdbcTemplate jdbc) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 """
-                select coalesce((select max(rebuilt_at) from prices.search_state)
+                select coalesce((select max(rebuilt_at) from prices.search_state where results_prepared)
                     >= (select max(imported_at) from prices.archive_version), false)
                 """, Boolean.class));
     }
