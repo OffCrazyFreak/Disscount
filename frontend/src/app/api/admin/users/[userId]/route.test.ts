@@ -173,4 +173,18 @@ describe("a session proven more than 15 minutes ago", () => {
 
     expect(await response.json()).toMatchObject({ code: "session_changed" });
   });
+
+  it("reports a session that could not be read, which the browser leaves to the server", async () => {
+    vi.clearAllMocks();
+    mocks.getSession.mockRejectedValue(new Error("database down"));
+
+    const response = await PATCH(
+      new Request(URL, { method: "PATCH" }),
+      context(),
+    );
+
+    expect(await response.json()).toMatchObject({ code: "auth_unavailable" });
+    expect(mocks.captureException).toHaveBeenCalledOnce();
+    expect(mocks.proxyToBackend).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,7 @@
 import "server-only";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { auth } from "@/lib/auth";
 import { isFreshSession } from "@/lib/auth/reauth/security-policy";
 import { REAUTH_REQUIRED_PROBLEM } from "@/lib/backend-proxy/contract/proxy-contract";
@@ -17,7 +19,11 @@ export async function refuseStaleSession(
 
   try {
     signedIn = await auth.api.getSession({ headers: request.headers });
-  } catch {
+  } catch (error) {
+    // The browser does not report this code, because the proxy reports its own.
+    Sentry.captureException(error, {
+      tags: { flow: "admin-reauth", proxyFailure: "auth_unavailable" },
+    });
     return proxyProblem("auth_unavailable", request);
   }
 
