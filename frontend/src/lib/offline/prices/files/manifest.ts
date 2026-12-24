@@ -21,8 +21,6 @@ export const offlineManifestSchema = z.object({
     z.string(),
     z.object({
       prices: fileEntrySchema,
-      // What turns the last day's file, named here, into this one.
-      change: z.object({ from: z.string(), file: fileEntrySchema }).nullable(),
       names: fileEntrySchema.nullable(),
     }),
   ),

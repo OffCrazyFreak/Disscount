@@ -54,6 +54,13 @@ function findName(files: NameIndex[], key: string): INamedProduct | null {
   return null;
 }
 
+const SHOWN_FOR_MS = 14 * 24 * 60 * 60 * 1000;
+
+// Prices of a phone that could not update for weeks would mislead more than none.
+function isTooOld({ day }: IHeldPrices): boolean {
+  return Date.now() - Date.parse(day) > SHOWN_FOR_MS;
+}
+
 async function findIn(
   held: IHeldPrices,
   keys: string[],
@@ -90,7 +97,7 @@ export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
   // A download can replace the files while they are read; the second time it finds the new ones complete.
   for (let attempt = 0; attempt < 2; attempt++) {
     const held = await readHeld();
-    if (!held) return [];
+    if (!held || isTooOld(held)) return [];
 
     const found = await findIn(held, keys);
     if (found) return found;

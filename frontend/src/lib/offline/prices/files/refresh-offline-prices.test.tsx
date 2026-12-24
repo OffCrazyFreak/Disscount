@@ -55,7 +55,7 @@ function serve(day: string, squares: string[], damaged?: string) {
     http.get("https://api.example/v1/offline/:file", ({ params }) => {
       const file = String(params.file);
 
-      if (file === "manifest.json") {
+      if (file === "manifest-1.json") {
         return HttpResponse.json(
           {
             form: 1,
@@ -67,7 +67,6 @@ function serve(day: string, squares: string[], damaged?: string) {
                 {
                   prices: [named(`${square} ${day}`), 10],
                   names: null,
-                  change: null,
                 },
               ]),
             ),
@@ -129,19 +128,16 @@ describe("keeping prices on the phone", () => {
     ) as { patch: { old: string; next: string; file: string } };
     const { old, next, file } = example.patch;
     const patch = new Uint8Array(Buffer.from(file, "base64"));
-    const patchName = createHash("sha256")
-      .update(patch)
-      .digest("base64url")
-      .slice(0, 22);
+    const change = `${named(next)}.${named(old)}`;
     const asked: string[] = [];
     const onChange = vi.fn();
 
-    function serveDay(content: string, from: string | null) {
+    function serveDay(content: string) {
       server.use(
         http.get("https://api.example/v1/offline/:file", ({ params }) => {
           const name = String(params.file);
 
-          if (name === "manifest.json") {
+          if (name === "manifest-1.json") {
             return HttpResponse.json(
               {
                 form: 1,
@@ -150,7 +146,6 @@ describe("keeping prices on the phone", () => {
                 squares: {
                   "1_1": {
                     prices: [named(content), 10],
-                    change: from && { from, file: [patchName, 1] },
                     names: null,
                   },
                 },
@@ -160,8 +155,12 @@ describe("keeping prices on the phone", () => {
           }
 
           asked.push(name);
-          if (name === patchName) onChange();
-          const body = { [patchName]: patch, [named("names")]: "names" }[name];
+          if (name === change) onChange();
+          if (name.includes(".") && name !== change) {
+            return new HttpResponse(null, { status: 404, headers });
+          }
+
+          const body = { [change]: patch, [named("names")]: "names" }[name];
 
           return HttpResponse.arrayBuffer(
             new Uint8Array(Buffer.from(body ?? content)).buffer,
@@ -171,12 +170,16 @@ describe("keeping prices on the phone", () => {
       );
     }
 
-    serveDay(old, null);
+    function holdOld() {
+      db.set("held", { ...held(), byContent: { "1_1": named(old) } });
+    }
+
+    serveDay(old);
     await refresh(["1_1"]);
-    serveDay(next, named(old));
+    serveDay(next);
     await refresh(["1_1"], true);
 
-    expect(asked).toEqual([named("names"), named(old), patchName]);
+    expect(asked).toEqual([named("names"), named(old), change]);
     expect(held()?.prices).toEqual([named(next)]);
 
     // A phone whose kept file is not the one the change starts from.
@@ -185,9 +188,10 @@ describe("keeping prices on the phone", () => {
       content: new TextEncoder().encode("something else entirely").buffer,
     });
     db.delete(named(next));
+    holdOld();
     await refresh(["1_1"], true);
 
-    expect(asked.slice(3)).toEqual([patchName, named(next)]);
+    expect(asked.slice(3)).toEqual([change, named(next)]);
 
     // Switched off while the change downloads, which must not start the whole file instead.
     db.delete(named(next));
@@ -195,10 +199,11 @@ describe("keeping prices on the phone", () => {
       isPacked: false,
       content: new Uint8Array(Buffer.from(old)).buffer,
     });
+    holdOld();
     onChange.mockImplementation(() => void deleteOfflinePrices());
     await expect(refresh(["1_1"], true)).rejects.toThrow();
 
-    expect(asked.slice(5)).toEqual([patchName]);
+    expect(asked.slice(5)).toEqual([change]);
   });
 
   it("keeps yesterday's prices when a file comes damaged", async () => {
@@ -253,6 +258,19 @@ describe("keeping prices on the phone", () => {
 
     expect(requested).not.toContain("2_2 monday");
     expect(db.size).toBe(0);
+  });
+
+  it("downloads nothing new once no place is left, and keeps what is there for its two weeks", async () => {
+    serve("monday", ["1_1"]);
+    await refresh(["1_1"]);
+
+    requested.length = 0;
+    vi.mocked(Date.now).mockReturnValue(102 * DAY);
+    serve("wednesday", ["1_1"]);
+    await refresh([]);
+
+    expect(requested).toEqual([]);
+    expect(held()?.day).toBe("monday");
   });
 
   it("forgets everything two weeks after the last place was unpinned", async () => {

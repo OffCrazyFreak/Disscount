@@ -1,5 +1,6 @@
 import {
   type OfflineManifest,
+  PRICES_FORM,
   offlineManifestSchema,
 } from "@/lib/offline/prices/files/manifest";
 import { clientEnv } from "@/lib/env";
@@ -43,16 +44,20 @@ async function fetchWhole<T>(
   }
 }
 
-/** Null while the server has none, or has a form this version does not know until the app updates. */
+/** Null while the server has none in the form this version reads. */
 export function fetchManifest(): Promise<OfflineManifest | null> {
-  return fetchWhole("manifest.json", "no-cache", async (response) => {
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error(`offline list ${response.status}`);
+  return fetchWhole(
+    `manifest-${PRICES_FORM}.json`,
+    "no-cache",
+    async (response) => {
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`offline list ${response.status}`);
 
-    const parsed = offlineManifestSchema.safeParse(await response.json());
+      const parsed = offlineManifestSchema.safeParse(await response.json());
 
-    return parsed.success ? parsed.data : null;
-  });
+      return parsed.success ? parsed.data : null;
+    },
+  );
 }
 
 /** A file is named by the hash of its content, so a damaged one is noticed and never kept. */
@@ -82,4 +87,14 @@ export async function fetchPriceFile(
   }
 
   return content;
+}
+
+/** What turns the file this phone holds into the new one, null when the server has no such change. */
+export function fetchChange(
+  from: string,
+  to: string,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  return fetchWhole(`${to}.${from}`, "no-store", async (response) =>
+    response.ok ? new Uint8Array(await response.arrayBuffer()) : null,
+  );
 }

@@ -8,9 +8,9 @@ const LIMIT_BYTES = 40_000_000;
 
 export interface IFilePlan {
   prices: string[];
-  /** By price file: the last day's file and the one that turns it into this one */
-  changes: Map<string, { from: string; file: string }>;
   names: string[];
+  /** Each file by what it holds, so the next one can be made from it */
+  byContent: Record<string, string>;
   squares: string[];
   /** Squares that did not fit */
   leftOut: string[];
@@ -25,8 +25,8 @@ export function planFiles(
   const sizes = new Map<string, number>();
   const plan: IFilePlan = {
     prices: [],
-    changes: new Map(),
     names: [],
+    byContent: { names: manifest.names.shared[0] },
     squares: [],
     leftOut: [],
     bytes: 0,
@@ -66,13 +66,12 @@ export function planFiles(
     take(entries);
     plan.squares.push(square);
     plan.prices.push(files.prices[0]);
-    if (files.change) {
-      plan.changes.set(files.prices[0], {
-        from: files.change.from,
-        file: files.change.file[0],
-      });
+    plan.byContent[square] = files.prices[0];
+
+    if (files.names) {
+      plan.names.push(files.names[0]);
+      plan.byContent[`${square} names`] = files.names[0];
     }
-    if (files.names) plan.names.push(files.names[0]);
   }
 
   return plan;

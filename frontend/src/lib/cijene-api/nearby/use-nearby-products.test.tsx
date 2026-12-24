@@ -9,6 +9,7 @@ import {
 } from "@/lib/cijene-api/nearby/use-nearby-products";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
+import { httpStatusError } from "@/lib/api/http-status-error";
 import { renderHookWithProviders } from "@/test/render";
 
 const EAN = "036000291452";
@@ -80,7 +81,9 @@ function renderNearby(first: IProductRead) {
   return renderHookWithProviders(() => useNearbyProducts(EANS, reads));
 }
 
-beforeEach(() => phone.ask.mockReset().mockResolvedValue([onPhone]));
+beforeEach(() => {
+  phone.ask.mockReset().mockResolvedValue([onPhone]);
+});
 
 afterEach(() => vi.useRealTimers());
 
@@ -112,11 +115,11 @@ describe("products from the files on this phone", () => {
     expect(result.current.products.size).toBe(0);
   });
 
-  it("wait 4 seconds for a slow connection and leave once the online answer is there", async () => {
+  it("wait 2 seconds for a slow connection and leave once the online answer is there", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { result, rerender } = renderNearby(read("fetching"));
 
-    await act(() => vi.advanceTimersByTimeAsync(3_000));
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
     expect(phone.ask).not.toHaveBeenCalled();
 
     await act(() => vi.advanceTimersByTimeAsync(1_500));
@@ -137,6 +140,14 @@ describe("products from the files on this phone", () => {
     reads = [read("fetching")];
     rerender();
     expect(result.current.products.size).toBe(1);
+  });
+
+  it.each([429, 503])("stand in when the server answers %i", async (status) => {
+    const { result } = renderNearby(
+      read("idle", undefined, httpStatusError("busy", status)),
+    );
+
+    await waitFor(() => expect(result.current.products.size).toBe(1));
   });
 
   it("leave an answer from before the files alone, as it covers every store", async () => {

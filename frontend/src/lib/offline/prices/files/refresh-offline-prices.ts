@@ -1,4 +1,5 @@
 import {
+  fetchChange,
   fetchManifest,
   fetchPriceFile,
   isStopped,
@@ -46,18 +47,19 @@ function lastWanted(
   };
 }
 
-// Null when this phone does not hold the last day's file, or the change does not lead to the file it should.
+// Null when this phone holds no older file, or no change leads from it to the file it should become.
 async function updatedFile(
-  change: { from: string; file: string } | undefined,
+  from: string | undefined,
   name: string,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  if (!change) return null;
+  if (!from) return null;
 
   try {
-    const old = await readPriceFile(change.from);
-    if (!old) return null;
+    const old = await readPriceFile(from);
+    const change = old && (await fetchChange(from, name));
+    if (!change) return null;
 
-    const next = applyPatch(old, await fetchPriceFile(change.file));
+    const next = applyPatch(old, change);
 
     return (await nameOf(next)) === name ? next : null;
   } catch (error) {
@@ -89,12 +91,19 @@ function isDue(
 // One after another, so the pages on screen keep most of the connection.
 async function fetchMissing(plan: IFilePlan, isOff: () => boolean) {
   const stored = await storedFileNames();
+  const before = (await readHeld())?.byContent ?? {};
+  const older = new Map(
+    Object.entries(plan.byContent).map(([content, name]) => [
+      name,
+      before[content],
+    ]),
+  );
 
   for (const name of filesOf(plan)) {
     if (isOff()) return;
     if (stored.has(name)) continue;
 
-    const updated = await updatedFile(plan.changes.get(name), name);
+    const updated = await updatedFile(older.get(name), name);
 
     await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
   }
@@ -123,7 +132,7 @@ async function switchTo(
 
     // Lists and cards need the room more; noted as checked, so the next opening does not download it all again.
     await deleteFiles();
-    await writeHeld({ ...next, prices: [], names: [] });
+    await writeHeld({ ...next, prices: [], names: [], byContent: {} });
   }
 }
 
@@ -140,6 +149,9 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   const squares = [...wanted, ...visited];
   if (squares.length === 0) return deleteFiles();
 
+  // Nothing is chosen or allowed any more, so nothing new is downloaded and what is here goes after its two weeks.
+  if (wanted.length === 0) return;
+
   const manifest = await fetchManifest();
   if (!manifest) return;
 
@@ -151,6 +163,7 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
       day: manifest.version.slice(0, 10),
       prices: plan.prices,
       names: plan.names,
+      byContent: plan.byContent,
       bytes: 0,
       wantedAt,
       leftOut: plan.leftOut,
