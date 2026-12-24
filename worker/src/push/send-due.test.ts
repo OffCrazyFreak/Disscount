@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startPricesDatabase } from "../../test/postgres.js";
 
 import type { IDevice, Outcome } from "./deliver.js";
+import { forgetOldDays } from "./record-outcomes.js";
 import { sendDue } from "./send-due.js";
 
 const ANA = "00000000-0000-0000-0000-000000000001";
@@ -195,6 +196,19 @@ describe("sendDue", () => {
     await offer(ANA, "Kava", "2026-12-25 08:40");
     await run("09:04", "gone", "2026-12-25");
     expect(await endpoints()).toEqual([]);
+  });
+
+  it("forgets the days older than ninety", async () => {
+    await pool.query(`
+      INSERT INTO app.push_message (user_id, local_date, claimed_at)
+      VALUES ('${ANA}', '2026-09-01', now()), ('${ANA}', '2026-12-01', now())`);
+
+    await forgetOldDays(pool, "2026-12-24");
+
+    const { rows } = await pool.query(
+      "SELECT local_date::text AS day FROM app.push_message",
+    );
+    expect(rows).toEqual([{ day: "2026-12-01" }]);
   });
 
   it("stays silent about a product no longer watched", async () => {

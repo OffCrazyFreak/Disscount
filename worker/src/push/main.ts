@@ -2,8 +2,10 @@ import { createPool } from "../db/pool.js";
 import { tryPushLock } from "../db/run-lock.js";
 import { pingHealthcheck } from "../healthcheck.js";
 import { log } from "../log.js";
+import { toZagrebDate } from "../zagreb-date.js";
 import { deliverWith } from "./deliver.js";
 import { loadVapidKeys } from "./push-config.js";
+import { forgetOldDays } from "./record-outcomes.js";
 import { sendDue, type SendCounts } from "./send-due.js";
 
 const CHECK = "pingai-push";
@@ -16,12 +18,14 @@ function isHealthy({ people, delivered, gone, isKeyRefused }: SendCounts) {
 /** Whether the run was healthy; null when this site sends no push. */
 async function run(): Promise<boolean | null> {
   const keys = loadVapidKeys();
-
-  if (!keys) return null;
-
   const pool = createPool("1min");
 
   try {
+    // Before the keys count, because the privacy policy's 90 days hold after push is taken away too.
+    await forgetOldDays(pool, toZagrebDate(new Date()));
+
+    if (!keys) return null;
+
     const lock = await tryPushLock(pool);
 
     // Another run still sends, and reports for itself.

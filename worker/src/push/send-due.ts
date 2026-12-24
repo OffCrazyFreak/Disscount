@@ -7,7 +7,6 @@ import type { Deliver, IDevice, Outcome } from "./deliver.js";
 import { pushPayload } from "./payload.js";
 import { PUSH_LOCALES } from "./push-texts.js";
 import {
-  forgetOldDays,
   hasDeliveredOn,
   recordOutcomes,
   releaseDay,
@@ -87,8 +86,6 @@ export async function sendDue(
     busy: 0,
     refused: 0,
   };
-
-  await forgetOldDays(pool, toZagrebDate(options.now ?? new Date()));
 
   for (;;) {
     // Read again each time, so a long run stops at 22:00 too.
