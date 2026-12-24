@@ -24,7 +24,7 @@ import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
 import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
 import { keepWorkerScriptAddress } from "@/lib/pwa/worker-script-address";
 import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
-import { openFromPush } from "@/lib/push/open-from-push";
+import { openFromPush } from "@/lib/push/opening/open-from-push";
 import { readPushContent } from "@/lib/push/push-content";
 import { PUSH_LOOK } from "@/lib/push/push-look";
 import {

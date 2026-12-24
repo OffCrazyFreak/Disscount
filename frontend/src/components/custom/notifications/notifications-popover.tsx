@@ -17,7 +17,8 @@ import { useUser } from "@/context/user-context";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useExpiringCards } from "@/lib/notifications/use-expiring-cards";
 import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
-import { useOpenBellFromPush } from "@/lib/push/use-open-bell-from-push";
+import { useOpenBellAfterLostTap } from "@/lib/push/opening/use-open-bell-after-lost-tap";
+import { useOpenBellFromPush } from "@/lib/push/opening/use-open-bell-from-push";
 
 interface INotificationsPopoverProps {
   /** Only one mounted bell should opt in, or they all open together. */
@@ -47,6 +48,10 @@ export default function NotificationsPopover({
   const openOnRequest = useEffectEvent(() => setIsOpen(true));
 
   useOpenBellFromPush(openViaContext, () => setIsOpen(true));
+  useOpenBellAfterLostTap({
+    isEnabled: openViaContext && isAuthenticated,
+    open: () => setIsOpen(true),
+  });
 
   function handleSelect() {
     setIsOpen(false);

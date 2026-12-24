@@ -1685,6 +1685,10 @@
         "isOn" : {
           "type" : [ "boolean", "null" ]
         },
+        "lastSentOn" : {
+          "format" : "date",
+          "type" : [ "string", "null" ]
+        },
         "publicKey" : {
           "type" : [ "string", "null" ]
         }

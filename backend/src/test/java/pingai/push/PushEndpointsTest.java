@@ -78,6 +78,16 @@ class PushEndpointsTest extends FullStackTest {
     }
 
     @Test
+    void theLastDayAMessageReachedSomeoneIsNamedAndADayNobodyWasReachedIsNot() throws Exception {
+        assertThat(pushOf(phone).at("/lastSentOn").isNull()).isTrue();
+
+        jdbc.update("insert into app.push_message (user_id, local_date, claimed_at, delivered) values (?, '2026-12-23', now(), 1), (?, '2026-12-24', now(), 0)",
+                ana.getId(), ana.getId());
+
+        assertThat(pushOf(phone).at("/lastSentOn").stringValue()).isEqualTo("2026-12-23");
+    }
+
+    @Test
     void renewingAnUnchangedBrowserKeepsItsRowAndOnlyNotesTheVisit() throws Exception {
         save(ana, phone, address, CHOICE);
         Object id = devices(ana).getFirst().get("id");

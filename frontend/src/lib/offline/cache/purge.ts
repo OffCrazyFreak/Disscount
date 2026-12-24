@@ -118,7 +118,10 @@ async function runPurge(queryClient: QueryClient, identity: string) {
     purgeServiceWorkerCaches(),
     // Written by the app until 2026-12, and it lists every watched EAN.
     Promise.resolve().then(() =>
-      setAppStorage({ watchlistPriceSnapshots: undefined }),
+      setAppStorage({
+        watchlistPriceSnapshots: undefined,
+        lastPushOpenedOn: undefined,
+      }),
     ),
     Promise.resolve().then(() => removeFormDraftsFor(identity)),
     Promise.resolve().then(() => {

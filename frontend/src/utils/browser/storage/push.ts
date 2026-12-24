@@ -7,3 +7,11 @@ export function isPushCardDismissed(): boolean {
 export function dismissPushCard() {
   setAppStorage({ pushCardDismissedAt: Date.now() });
 }
+
+export function getLastPushOpenedOn(): string | undefined {
+  return getAppStorage().lastPushOpenedOn;
+}
+
+export function setLastPushOpenedOn(day: string) {
+  setAppStorage({ lastPushOpenedOn: day });
+}

@@ -55,6 +55,7 @@ export interface IAppData {
   lastSession?: IKnownSession | null; // The session this device last saw, so an offline sign-out can name it
   pendingSignOut?: IPendingSignOut | null; // A sign-out until a session read shows that session is gone
   installBannerDismissedAt?: number;
+  lastPushOpenedOn?: string; // The day of the last push the lost tap check has dealt with; cleared on sign-out
   pushCardDismissedAt?: number; // "Ne sada" on this device; the card never comes back by itself
   storeOptimizeMode?: string;
   preferredCameraId?: string; // Manually chosen scanner camera; absent means auto-pick

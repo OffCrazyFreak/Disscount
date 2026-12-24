@@ -7,6 +7,8 @@ export const pushSchema = z.object({
   isOn: z.boolean().nullable(),
   isDeviceSaved: z.boolean(),
   hour: z.number().int(),
+  /** The day of the last message that reached one of the person's browsers, which is also its tag. */
+  lastSentOn: z.string().nullable(),
 });
 
 export type PushDto = z.infer<typeof pushSchema>;
