@@ -18,6 +18,7 @@ import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.price.ProductLinks;
 import pingai.price.ProductPlacements;
 import pingai.price.search.ProductSearchService.SearchSort;
+import pingai.price.SearchRebuild;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -102,7 +103,7 @@ class CategoryService {
     }
 
     private Tree tree() {
-        String version = SearchCatalogue.rebuildVersion(jdbc);
+        String version = SearchRebuild.version(jdbc);
         Tree current = tree;
 
         if (current != null && current.version().equals(version)) return current;

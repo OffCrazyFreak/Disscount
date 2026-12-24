@@ -17,13 +17,6 @@ public class KeptAnswers {
 
     static final String EDGE_HEADER = "CDN-Cache-Control";
 
-    // Prices are saved minutes before the search is rebuilt, so an import newer than the rebuild stops the keeping.
-    private static final String IS_CURRENT = """
-            select coalesce((select max(rebuilt_at) from prices.search_state where results_prepared)
-                                >= (select max(imported_at) from prices.archive_version)
-                            and (select max(rebuilt_at)::text from prices.search_state) = ?, false)
-            """;
-
     private static final Duration IN_BROWSER = Duration.ofMinutes(5);
 
     private final JdbcTemplate jdbc;
@@ -43,7 +36,8 @@ public class KeptAnswers {
                 .body(answer);
     }
 
+    // Prices are saved minutes before the search is rebuilt, so an import newer than the rebuild stops the keeping.
     private boolean isCurrent(String rebuiltAt) {
-        return rebuiltAt != null && Boolean.TRUE.equals(jdbc.queryForObject(IS_CURRENT, Boolean.class, rebuiltAt));
+        return rebuiltAt != null && rebuiltAt.equals(SearchRebuild.version(jdbc)) && SearchRebuild.isCurrent(jdbc);
     }
 }

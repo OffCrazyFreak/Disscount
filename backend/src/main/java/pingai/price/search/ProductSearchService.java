@@ -15,6 +15,7 @@ import pingai.price.PriceDtos.SearchFacetsDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
 import pingai.price.ProductLinks;
+import pingai.price.SearchRebuild;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -87,7 +88,7 @@ class ProductSearchService {
 
     /** Changes with every rebuild of the search table, so a client can tell its cached results are older. */
     public SearchVersionDto version() {
-        return new SearchVersionDto(SearchCatalogue.rebuildVersion(jdbc));
+        return new SearchVersionDto(SearchRebuild.version(jdbc));
     }
 
     /** The aisles, types and brands a search can be narrowed to, counted over every match in the asked chains. */

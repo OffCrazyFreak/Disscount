@@ -5,9 +5,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
+import pingai.price.SearchRebuild;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -75,24 +75,8 @@ class SearchCatalogue {
         return synonyms;
     }
 
-    /** When the worker last rebuilt the search table, which changes whatever is cached from it. */
-    static String rebuildVersion(JdbcTemplate jdbc) {
-        // A restore empties prices, this table included, until the worker's next rebuild.
-        return jdbc.queryForList("select max(rebuilt_at)::text from prices.search_state", String.class)
-                .stream().filter(Objects::nonNull).findFirst().orElse("none");
-    }
-
-    /** Whether the results were prepared after the newest import and the newest change of product links or taxonomy. */
-    static boolean areResultsPrepared(JdbcTemplate jdbc) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
-                """
-                select coalesce((select max(rebuilt_at) from prices.search_state where results_prepared)
-                    >= (select max(imported_at) from prices.archive_version), false)
-                """, Boolean.class));
-    }
-
     Snapshot current() {
-        String version = rebuildVersion(jdbc);
+        String version = SearchRebuild.version(jdbc);
         Snapshot current = snapshot;
 
         if (current != null && current.version().equals(version)) return current;
