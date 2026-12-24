@@ -188,7 +188,9 @@ services:
         condition: service_completed_successfully
     volumes:
       - prices-work:/work
+      - prices-offline:/offline
 
 volumes:
   pgdata:
   prices-work:
+  prices-offline:

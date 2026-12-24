@@ -6,8 +6,9 @@ import { log } from "./log.js";
 // A version takes minutes, so a folder this old belongs to a run that crashed, never to one still going.
 const ABANDONED_AFTER_MS = 6 * 60 * 60 * 1000;
 
-// <YYYY-MM-DD>-<random>, as createImportDir names them, and dgu-<random>, the store pin lookup's address download.
-const IMPORT_DIR = /^(\d{4}-\d{2}-\d{2}|dgu)-[A-Za-z0-9]+$/;
+// <YYYY-MM-DD>-<random>, as createImportDir names them, dgu-<random>, the store pin lookup's address download, and
+// offline-<random>, the lists the offline files are built from.
+const IMPORT_DIR = /^(\d{4}-\d{2}-\d{2}|dgu|offline)-[A-Za-z0-9]+$/;
 
 // Its own folder per import, so a manual run next to the scheduled one never deletes the other's files.
 export async function createImportDir(workDir: string, date: string) {

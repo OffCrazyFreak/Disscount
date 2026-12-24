@@ -26,6 +26,8 @@ import { previousDate, toZagrebDate } from "./zagreb-date.js";
 export type IRunDependencies = IImportDependencies & {
   // Absent in tests that only import prices; a null key leaves new products with our model's guess.
   labelling?: { geminiKey: string | null; decide?: typeof decide };
+  /** The files phones keep for shops without signal, from the disk copy the import just moved on. */
+  writeOffline?: (pool: IImportDependencies["pool"]) => Promise<unknown>;
   /** Store pins, after the import; left out where a test has no network. */
   syncPins?: (pool: IImportDependencies["pool"]) => Promise<void>;
   /** Opening hours, after the pins, whose positions the OpenStreetMap step matches against. */
@@ -343,7 +345,15 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
     const model = sharedModel();
 
     try {
-      return await importPending(deps, model);
+      const outcome = await importPending(deps, model);
+
+      await deps
+        .writeOffline?.(deps.pool)
+        .catch((error: unknown) =>
+          log.warn("offline files not written", { error: String(error) }),
+        );
+
+      return outcome;
     } finally {
       await checkLabels(deps, model);
     }

@@ -7,6 +7,8 @@ import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
+import { offlineIsOld } from "./offline/offline-age.js";
+import { writeOfflineFiles } from "./offline/write-offline-files.js";
 import { stalePrices } from "./price-freshness.js";
 import { runOnce } from "./run.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
@@ -16,6 +18,9 @@ import { toZagrebDate } from "./zagreb-date.js";
 
 // The prices-work volume in docker-compose.images.yml.
 const WORK_DIR = "/work";
+
+// The prices-offline volume, which the price API's gateway serves.
+const OFFLINE_DIR = "/offline";
 
 const HISTORY_CHECK = "pingai-prices-history";
 const AVAILABILITY_CHECK = "pingai-prices-availability";
@@ -62,7 +67,11 @@ async function reportAvailabilityDrops(
 
 // Its own check: when upstream stops publishing, a run finds nothing new and still reports green.
 async function reportStalePrices(pool: pg.Pool, pingKey: string | undefined) {
-  const stale = await stalePrices(pool, toZagrebDate(new Date()));
+  const now = new Date();
+  const stale = [
+    ...(await stalePrices(pool, toZagrebDate(now))),
+    ...((await offlineIsOld(OFFLINE_DIR, now)) ? ["offline"] : []),
+  ];
 
   if (stale.length > 0) {
     log.warn("shoppers see old data", { stale });
@@ -95,6 +104,13 @@ async function main() {
         now: () => new Date(),
         fetchArchiveList: () => fetchArchiveList(),
         labelling: { geminiKey: config.geminiKey },
+        writeOffline: (offlinePool) =>
+          writeOfflineFiles({
+            pool: offlinePool,
+            workDir: WORK_DIR,
+            offlineDir: OFFLINE_DIR,
+            now: new Date(),
+          }),
         syncPins: (pinPool) =>
           syncPins(pinPool, {
             geoapifyApiKey: config.geoapifyApiKey,

@@ -233,6 +233,15 @@ services:
     configs:
       - source: api_nginx
         target: /etc/nginx/conf.d/default.conf
+    # Without the worker it stays empty and the addresses of the offline files answer 404. nocopy leaves the first
+    # start, which hands the folder to its user, to the worker.
+    volumes:
+      - type: volume
+        source: prices-offline
+        target: /srv/offline
+        read_only: true
+        volume:
+          nocopy: true
     expose:
       - "80"
     # The backend stays off dokploy-network, which both environments share, and is reached over internal.
@@ -505,6 +514,8 @@ services:
     # the last known prices in /work/state, which stays.
     volumes:
       - prices-work:/work
+      # The files phones keep for shops without signal, at most 1 GB, served by the api service.
+      - prices-offline:/offline
     # The internet and the db service.
     networks: [internal]
 
@@ -518,6 +529,7 @@ volumes:
   photos-private:
   photos-public:
   prices-work:
+  prices-offline:
 
 configs:
   api_nginx:
