@@ -89,5 +89,18 @@
     "intro": "Il tuo account PingAI ora usa <email>{newEmail}</email>. Non invieremo più email sull'account a questo indirizzo.",
     "button": "Scrivici",
     "footnote": "La modifica non l'hai fatta tu? Scrivici subito e ti aiutiamo a recuperare l'account."
+  },
+  "weekly": {
+    "subjectOffer": "{product}: {price}, {usual}",
+    "subjectOffers": "Questa settimana costa meno: {product} e {count, plural, one {un altro} other {altri #}}",
+    "subjectCard": "In scadenza: {card}",
+    "subjectCards": "In scadenza: {card} e {count, plural, one {un'altra} other {altre #}}",
+    "preview": "{shop}: {product} {price}, {usual}.",
+    "pricesOf": "Prezzi del {date}",
+    "more": "e {count, plural, one {un altro} other {altri #}} nell'app",
+    "button": "Apri PingAI",
+    "reason": "Ricevi questa email perché l'email settimanale è attiva nelle tue impostazioni.",
+    "links": "<off>Disattiva l'email settimanale</off> · <day>Cambia giorno</day>",
+    "photoCredit": "Foto: <source>Open Food Facts</source>, <licence>CC BY-SA 3.0</licence>"
   }
 }

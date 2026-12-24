@@ -7,7 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.UUID;
 
-interface NotificationChoiceRepository extends JpaRepository<NotificationChoice, UUID> {
+public interface NotificationChoiceRepository extends JpaRepository<NotificationChoice, UUID> {
 
     @Modifying
     @Query("DELETE FROM NotificationChoice e WHERE e.userId = :userId")

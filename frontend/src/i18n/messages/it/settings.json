@@ -48,11 +48,7 @@
   },
   "notifications": {
     "emailSection": "Email e contatto",
-    "hint": "Scegli come, su cosa e quando ricevere notifiche su offerte e novità.",
-    "email": {
-      "label": "Consenti le notifiche via email",
-      "description": "Ti scriviamo via email solo per le offerte sui prodotti che segui, senza spam."
-    },
+    "hint": "Email occasionali sull'app.",
     "newsletter": {
       "label": "Novità e aggiornamenti",
       "description": "Ogni tanto una novità su PingAI nella tua email, senza spam."

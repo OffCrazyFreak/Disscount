@@ -405,17 +405,17 @@ While `true`, Facebook is shown as "uskoro" and disabled in the login modal and 
 
 Frontend (`frontend/.env.local`, mirrored in `.env.local.example`). They are validated by the zod schema in `lib/server-env.ts`, read at module load and checked as a whole when the server starts, so a missing value fails the boot rather than a request:
 
-| Variable                                                | Purpose                                                                                         |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_URL`                                       | Base URL Better Auth builds links and callbacks from.                                           |
-| `BETTER_AUTH_SECRET`                                    | Signs Better Auth internals and keys the stored OAuth token encryption. Keep secret; 32+ chars. |
-| `NEXT_PUBLIC_APP_URL`                                   | Public app origin, used for email links and trusted origins.                                    |
-| `DATABASE_URL`                                          | Shared Postgres, used by Better Auth via Drizzle.                                               |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth app.                                                                               |
-| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`         | Meta app (server only, no `NEXT_PUBLIC_`).                                                      |
-| `RESEND_API_KEY`                                        | Resend API key for sending email.                                                               |
-| `EMAIL_FROM`                                            | Sender, must exactly match a verified Resend domain, e.g. `PingAI <noreply@pingai.eu>`.         |
-| `RESEND_WEBHOOK_SECRET`, `UNSUBSCRIBE_SECRET`           | Optional, see [EMAIL.md](EMAIL.md).                                                             |
+| Variable                                                                                                       | Purpose                                                                                         |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_URL`                                                                                              | Base URL Better Auth builds links and callbacks from.                                           |
+| `BETTER_AUTH_SECRET`                                                                                           | Signs Better Auth internals and keys the stored OAuth token encryption. Keep secret; 32+ chars. |
+| `NEXT_PUBLIC_APP_URL`                                                                                          | Public app origin, used for email links and trusted origins.                                    |
+| `DATABASE_URL`                                                                                                 | Shared Postgres, used by Better Auth via Drizzle.                                               |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`                                                        | Google OAuth app.                                                                               |
+| `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`                                                                | Meta app (server only, no `NEXT_PUBLIC_`).                                                      |
+| `RESEND_API_KEY`                                                                                               | Resend API key for sending email.                                                               |
+| `EMAIL_FROM`                                                                                                   | Sender, must exactly match a verified Resend domain, e.g. `PingAI <noreply@pingai.eu>`.         |
+| `RESEND_WEBHOOK_SECRET`, `UNSUBSCRIBE_SECRET`, `RESEND_NEWS_API_KEY`, `NEWS_EMAIL_FROM`, `INTERNAL_API_SECRET` | None is required; for the weekly email, see [EMAIL.md](EMAIL.md).                               |
 
 Backend (`backend/.env`, referenced in `application.properties`):
 
@@ -518,4 +518,4 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 - **Enable Facebook (re-audit account linking first):** complete Meta Business Verification (needs a registered entity, for example a Croatian obrt), then set `FACEBOOK_COMING_SOON = false`. Before flipping it, decide whether `facebook` belongs in `trustedProviders`: as a trusted provider its logins auto-link into any verified account with the same email, even though Facebook sends no verified-email claim (new Facebook users are stored unverified). Facebook does not guarantee a verified email and phone-only users have none; the better-auth core auto-link CVE was patched in `1.6.14` and the pin has moved on since, and the flow stays gated behind `FACEBOOK_COMING_SOON`, on the server as well as in the UI, until then. Issue #43 tracks the audit.
 - **Deliverability hardening before any marketing mail:** SPF, DKIM and DMARC are in place, with DMARC now at `p=quarantine; np=reject` (see [INFRASTRUCTURE.md](INFRASTRUCTURE.md#6-domains-dns--https)). Still open: a dedicated sending subdomain, one-click unsubscribe, and moving DMARC to `p=reject`. Templates go out in the language stored on the account (see [I18N.md](I18N.md#emails)).
 - **Known gaps in the breached-password check:** a session that is already live is only checked at the next password entry; a Spring JWT keeps working for up to its 2 minutes plus the 60 second skew; an HIBP outage lets passwords through; `/api/account/set-password` is not throttled yet (#206).
-- **USKORO email features need backend work:** newsletter (Resend Broadcasts/Topics), price alerts by email (the price worker already finds the offers and stores them in `app.notification`, see [WATCHLIST.md](WATCHLIST.md); sending is not built), and a feedback-contact flag. Keep the database as the source of truth for preferences.
+- **USKORO email features need backend work:** newsletter (Resend Broadcasts/Topics), and a feedback-contact flag. Keep the database as the source of truth for preferences.

@@ -8,3 +8,5 @@ CRON_TZ=Europe/Zagreb
 5,35 9-23 * * * node --max-old-space-size=384 /app/dist/offline/main.js
 # Push: after the alerts, and off the quarter hours, when the push services are busiest (docs/PUSH.md).
 4-59/10 8-21 * * * node /app/dist/push/main.js
+# Weekly email: from 9 o'clock on each person's day, after push (docs/EMAIL.md).
+8-59/10 9-20 * * * node /app/dist/weekly-email/main.js

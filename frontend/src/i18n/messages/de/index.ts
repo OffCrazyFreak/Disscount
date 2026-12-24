@@ -30,6 +30,7 @@ import ui from "./ui.json";
 import unsubscribe from "./unsubscribe.json";
 import updates from "./updates.json";
 import watchlist from "./watchlist.json";
+import weeklyEmail from "./weeklyEmail.json";
 
 const messages = {
   aisles,
@@ -64,6 +65,7 @@ const messages = {
   unsubscribe,
   updates,
   watchlist,
+  weeklyEmail,
 };
 
 export default messages;

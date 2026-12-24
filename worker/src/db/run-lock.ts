@@ -17,6 +17,9 @@ const PRICE_ALERTS_LOCK = 7745;
 // Push sends what the alerts found, and a long send may not hold the next search back.
 const PUSH_LOCK = 7746;
 
+// The weekly email waits on the web app, which may not hold push back.
+const WEEKLY_EMAIL_LOCK = 7747;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -114,6 +117,15 @@ export function tryAlertLock(pool: pg.Pool) {
 // Null while another run still sends push messages.
 export function tryPushLock(pool: pg.Pool) {
   return acquire(pool, "SELECT pg_try_advisory_lock($1) AS locked", PUSH_LOCK);
+}
+
+// Null while another run still sends weekly emails.
+export function tryWeeklyEmailLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    WEEKLY_EMAIL_LOCK,
+  );
 }
 
 export async function waitForRunLock(pool: pg.Pool): Promise<IRunLock> {

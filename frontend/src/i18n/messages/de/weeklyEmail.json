@@ -1,0 +1,13 @@
+{
+  "label": "Wöchentliche E-Mail",
+  "description": "Preissenkungen und Karten, die in der App noch neu sind. Ohne Neues keine E-Mail.",
+  "day": "Tag",
+  "dayDescription": "Kommt ab 9 Uhr.",
+  "failed": "Das hat nicht geklappt. Versuch es noch einmal.",
+  "loadFailed": "Die Einstellung wurde nicht geladen. Lade die Seite neu.",
+  "card": {
+    "title": "Wöchentliche E-Mail einschalten",
+    "text": "Einmal pro Woche sagen wir dir, welche beobachteten Produkte günstiger sind und welche Karten bald ablaufen.",
+    "done": "Die wöchentliche E-Mail kommt {day, select, 1 {montags} 2 {dienstags} 3 {mittwochs} 4 {donnerstags} 5 {freitags} 6 {samstags} other {sonntags}}. Den Tag kannst du in den Einstellungen ändern."
+  }
+}

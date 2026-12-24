@@ -156,6 +156,7 @@ class SchemaDriftTest extends FullStackTest {
         assertThat(toUsers).containsExactlyInAnyOrder(
                 "alert_settings.user_id",
                 "notification_choice.user_id",
+                "email_message.user_id",
                 "push_message.user_id",
                 "push_subscription.user_id",
                 "contact_message.user_id",

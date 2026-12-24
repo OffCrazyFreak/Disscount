@@ -25,7 +25,6 @@ export function useSettingsDefaults() {
     () => ({
       username: user?.username ?? "",
       acquisitionChannel: user?.acquisitionChannel ?? null,
-      notificationsEmail: !!user?.notificationsEmailEnabledAt,
       newsletter: !!user?.newsletterEnabledAt,
       feedbackContact: !!user?.feedbackContactEnabledAt,
       pinnedStores: pinnedStores.map((store) => store.storeApiId),

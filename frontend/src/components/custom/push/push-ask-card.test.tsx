@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,13 @@ import PushAskCard from "@/components/custom/push/push-ask-card";
 import { sayWatchedOnAskCard } from "@/lib/push/ask-card-state";
 import { renderWithProviders } from "@/test/render";
 
-const { push, watches } = vi.hoisted(() => ({
+const { push, watches, weeklyEmail } = vi.hoisted(() => ({
+  weeklyEmail: {
+    isLoaded: true,
+    isOn: null as boolean | null,
+    day: 6,
+    turn: vi.fn(async () => undefined),
+  },
   push: {
     current: {
       isOffered: true,
@@ -20,6 +26,9 @@ const { push, watches } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/push/use-push", () => ({ usePush: () => push.current }));
+vi.mock("@/lib/weekly-email/use-weekly-email", () => ({
+  useWeeklyEmail: () => weeklyEmail,
+}));
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/lib/api", () => ({
   watchlistService: {
@@ -40,6 +49,8 @@ beforeEach(() => {
   localStorage.clear();
   watches.current = [{}];
   BASE.turnOn.mockClear();
+  weeklyEmail.isOn = null;
+  weeklyEmail.turn.mockReset();
 });
 
 describe("PushAskCard", () => {
@@ -90,6 +101,17 @@ describe("PushAskCard", () => {
     expect(screen.getByRole("region")).toBeInTheDocument();
   });
 
+  it("closes when the browser blocks it, and asks nothing else in its place", async () => {
+    BASE.turnOn.mockImplementationOnce(async () => {
+      push.current = { ...BASE, permission: "denied" };
+      return "blocked";
+    });
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Uključi" }));
+
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
   it("shows an iPhone tab how to add the app instead of asking", async () => {
     show({ support: "needsHomeScreen" });
 
@@ -97,5 +119,55 @@ describe("PushAskCard", () => {
     expect(
       screen.getByRole("button", { name: "Pokaži kako" }),
     ).toBeInTheDocument();
+  });
+
+  describe("where push cannot work", () => {
+    const TITLE = "Uključi tjedni email";
+
+    it.each([
+      ["the browser blocks it", { permission: "denied" }],
+      ["the browser has none", { support: "unsupported" }],
+    ])("offers the weekly email when %s", async (_, state) => {
+      show(state);
+      expect(screen.getByRole("region", { name: TITLE })).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole("button", { name: "Uključi" }));
+      expect(weeklyEmail.turn).toHaveBeenCalledWith(true, "CARD");
+      expect(BASE.turnOn).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["push is on elsewhere", { isOn: true }, null],
+      ["push was turned off", { isOn: false }, null],
+      ["the weekly email was turned off", {}, false],
+      ["it is on already", {}, true],
+    ])("asks nothing when %s", (_, state, isEmailOn) => {
+      weeklyEmail.isOn = isEmailOn;
+      show({ permission: "denied", ...state });
+
+      expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("keeps an iPhone's browser on how to add the app", () => {
+      show({ support: "needsHomeScreen" });
+
+      expect(screen.queryByRole("region", { name: TITLE })).toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Pokaži kako" }),
+      ).toBeInTheDocument();
+    });
+
+    it("takes its own no, apart from the one said to push", async () => {
+      show();
+      await userEvent.click(screen.getByRole("button", { name: "Ne sada" }));
+      cleanup();
+
+      show({ permission: "denied" });
+      await userEvent.click(screen.getByRole("button", { name: "Ne sada" }));
+      cleanup();
+
+      show({ permission: "denied" });
+      expect(screen.queryByRole("region")).toBeNull();
+    });
   });
 });

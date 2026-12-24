@@ -83,6 +83,7 @@ jobs:
               - contracts/barcode-vectors.json
               - contracts/chain-names.json
               - contracts/pinned-chain-cases.json
+              - contracts/weekly-email.json
               - backend/src/main/resources/db/migration/**
             # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the nginx configs and the compose files.
             smoke:
