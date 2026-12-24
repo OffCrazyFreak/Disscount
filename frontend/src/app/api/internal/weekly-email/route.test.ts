@@ -74,10 +74,15 @@ describe("POST /api/internal/weekly-email", () => {
     },
   );
 
-  it("refuses to send with a key that is none", async () => {
-    vi.stubEnv("RESEND_NEWS_API_KEY", "re_news and more");
+  it.each([
+    ["RESEND_NEWS_API_KEY", "re_news and more"],
+    ["NEWS_EMAIL_FROM", "PingAI akcije <akcije@news.pingai.example"],
+    ["NEWS_EMAIL_FROM", '"PingAI akcije <akcije@news.pingai.example>"'],
+  ])("refuses to send with a malformed %s: %s", async (name, value) => {
+    vi.stubEnv(name, value);
 
     expect(await (await handOver()).json()).toEqual({ outcome: "refused" });
+    expect(sendWeeklyEmail).not.toHaveBeenCalled();
   });
 
   it("says it is unclear when the email may have gone out", async () => {

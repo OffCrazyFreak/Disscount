@@ -8,8 +8,9 @@ import { serverEnv } from "@/lib/server-env";
 import { weeklyEmailSchema } from "@/lib/weekly-email/sending/request-schema";
 import { sendWeeklyEmail } from "@/lib/weekly-email/sending/send-weekly-email";
 
-// Resend answers a malformed key as it does a bad address, which would cost each person their week.
+// Resend answers a malformed key or sender as it does a bad address, which would cost each person their week.
 const RESEND_KEY = /^re_\w+$/;
+const SENDER = /^[^<>"]+ <[^\s@<>]+@[^\s@<>]+>$/;
 
 function digest(text: string) {
   return createHash("sha256").update(text).digest();
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
     !RESEND_NEWS_API_KEY ||
     !RESEND_KEY.test(RESEND_NEWS_API_KEY) ||
     !NEWS_EMAIL_FROM ||
+    !SENDER.test(NEWS_EMAIL_FROM) ||
     !serverEnv.UNSUBSCRIBE_SECRET
   ) {
     return NextResponse.json({ outcome: "refused" });
