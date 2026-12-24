@@ -1,3 +1,5 @@
+import type { AxiosInstance } from "axios";
+
 import {
   ListChainsResponse,
   ListStoresResponse,
@@ -26,6 +28,7 @@ import {
   searchProductsParamsSchema,
   getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
+import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
 import {
   priceHistorySchema,
@@ -67,10 +70,22 @@ export async function getPriceHistory(
   eans: string[],
   from: string,
 ): Promise<PriceHistory> {
-  const response = await cijeneRouteClient.get(
-    `/api/cijene/price-history?${buildQueryString({ eans: eans.join(","), from })}`,
+  const keys = eans.join(",");
+
+  return readPrices(
+    async (api) => {
+      const query = buildQueryString({ keys, from });
+      const { data } = await api.get(`/v1/price-history?${query}`);
+
+      return priceHistorySchema.parse(data);
+    },
+    async (routes) => {
+      const query = buildQueryString({ eans: keys, from });
+      const { data } = await routes.get(`/api/cijene/price-history?${query}`);
+
+      return priceHistorySchema.parse(data);
+    },
   );
-  return priceHistorySchema.parse(response.data);
 }
 
 /** rebuiltAt only changes the URL, so the service worker's cached answer from an older search table is not reused. */
@@ -101,9 +116,16 @@ export async function getSearchFacets(
 
 /** When the backend last rebuilt its search table, so cached search pages older than it are fetched again. */
 export async function getSearchVersion(): Promise<string> {
-  const response = await cijeneRouteClient.get("/api/cijene/search-version");
+  async function read(client: AxiosInstance, path: string) {
+    const { data } = await client.get(path);
 
-  return searchVersionSchema.parse(response.data).rebuiltAt;
+    return searchVersionSchema.parse(data).rebuiltAt;
+  }
+
+  return readPrices(
+    (api) => read(api, "/v1/search/version"),
+    (routes) => read(routes, "/api/cijene/search-version"),
+  );
 }
 
 export async function getPrices(
