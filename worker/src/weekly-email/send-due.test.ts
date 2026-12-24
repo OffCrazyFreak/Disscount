@@ -47,7 +47,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await pool.query(`
-    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.alert_settings, app.email_message CASCADE;
+    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.alert_settings, app.email_message, app.alert_run CASCADE;
     INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
   await wants(ANA);
   await offer(ANA, "Maslac");
@@ -89,7 +89,14 @@ async function run(
   time: string,
   answer: HandOverOutcome | ((to: string) => HandOverOutcome) = "sent",
   offset = "+01:00",
+  pricesOf = time.slice(0, 10),
 ) {
+  await pool.query(
+    `INSERT INTO app.alert_run (data_date, version_updated, watches, alerts)
+     VALUES ($1, now(), 0, 0) ON CONFLICT DO NOTHING`,
+    [pricesOf],
+  );
+
   const handed: IWeeklyEmail[] = [];
   const counts = await sendDue(pool, {
     now: new Date(`${time}:00${offset}`),
@@ -221,6 +228,38 @@ describe("sendDue", () => {
 
     expect((await run("2026-12-29T09:08")).people).toEqual([]);
     expect((await run("2027-01-02T09:08")).people).toEqual([ANA]);
+  });
+
+  it("leaves news of the late evening for the next week", async () => {
+    await pool.query(
+      "UPDATE app.notification SET news_at = '2026-12-26 21:00'",
+    );
+
+    expect((await run("2026-12-27T09:08")).people).toEqual([]);
+    expect((await run("2027-01-02T09:08")).people).toEqual([ANA]);
+  });
+
+  it("waits for the day's prices, until noon at the latest", async () => {
+    const yesterday = "2026-12-25";
+
+    expect(
+      (await run("2026-12-26T11:58", "sent", "+01:00", yesterday)).people,
+    ).toEqual([]);
+    expect(
+      (await run("2026-12-26T12:08", "sent", "+01:00", yesterday)).people,
+    ).toEqual([ANA]);
+  });
+
+  it("never sends two close together, as a late one and a new day would", async () => {
+    await wants(ANA, { day: 7, since: "2026-12-01" });
+    expect((await run("2026-12-28T09:08")).people).toEqual([ANA]);
+
+    await offer(ANA, "Kruh", "2026-12-28 10:00");
+    await wants(ANA, { day: 1, since: "2026-12-28" });
+    expect((await run("2026-12-28T12:08")).people).toEqual([]);
+
+    await wants(ANA, { day: 7, since: "2026-12-01" });
+    expect((await run("2027-01-03T09:08")).people).toEqual([ANA]);
   });
 
   it("goes on past the new year, one email a week", async () => {

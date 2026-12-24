@@ -31,14 +31,20 @@ function isMailable(day: string, since: string) {
 }
 
 // The last date that was the person's weekday, today included, so a day over the daily cap is made up for within six;
-// a day without news is not, or an email would come on any day. Whoever has waited longest goes first (docs/EMAIL.md).
+// a day without news by its last run is not, or an email would come on any day. Two never come within four days, as a
+// late one or a new day would allow. It waits for the day's prices until noon (docs/EMAIL.md).
 const NEXT_DUE = `
   WITH clock AS (
     SELECT $1::timestamptz AT TIME ZONE 'Europe/Zagreb' AS local, $1::timestamptz AT TIME ZONE 'UTC' AS utc),
+  prices AS (
+    SELECT extract(hour FROM c.local) >= 12
+      OR EXISTS (SELECT 1 FROM app.alert_run r WHERE r.data_date = c.local::date) AS are_ready
+    FROM clock c),
   people AS (
     SELECT s.user_id, s.email_since, c.utc, c.local::date AS today,
            c.local::date - (extract(isodow FROM c.local)::int - s.email_day + 7) % 7 AS due_on
     FROM clock c
+    JOIN prices ON prices.are_ready
     JOIN app.alert_settings s ON s.email_on AND extract(hour FROM c.local) BETWEEN 9 AND 20
     JOIN app.app_user u ON u.id = s.user_id AND u.deleted_at IS NULL)
   SELECT p.user_id AS "userId", p.today::text, date_trunc('week', p.due_on)::date::text AS "weekStart", w.since::text
@@ -46,13 +52,15 @@ const NEXT_DUE = `
   CROSS JOIN LATERAL (
     SELECT greatest(max(m.claimed_at), p.utc - interval '7 days') AS since, max(m.claimed_at) AS last
     FROM app.email_message m WHERE m.user_id = p.user_id) w
-  WHERE p.due_on >= p.email_since AND p.user_id <> ALL($2::uuid[])
+  WHERE p.due_on >= p.email_since
+    AND (w.last IS NULL OR p.due_on - (w.last AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb')::date >= 4)
+    AND p.user_id <> ALL($2::uuid[])
     AND NOT EXISTS (
       SELECT 1 FROM app.email_message m
       WHERE m.user_id = p.user_id AND m.week_start = date_trunc('week', p.due_on)::date)
     AND EXISTS (
       SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since")}
-        AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' < p.due_on + 1)
+        AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' < p.due_on + interval '21 hours')
   ORDER BY p.due_on, w.last NULLS FIRST, p.user_id
   LIMIT 1`;
 

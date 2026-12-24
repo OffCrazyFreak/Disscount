@@ -1,7 +1,4 @@
-/**
- * Whether a message `n` still holds on a day: the card runs, or the product is still watched. The watch is checked here
- * too, as the bell does, because the alerts job closes a removed one's row only after new prices.
- */
+/** Whether a message `n` still holds on a day; the alerts job closes a removed watch only after new prices. */
 export function isStillTrue(day: string) {
   return `CASE n.kind
       WHEN 'CARD_EXPIRY' THEN (n.data->>'expiresOn')::date >= ${day}

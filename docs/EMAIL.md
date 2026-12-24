@@ -11,6 +11,8 @@ Account mail, such as sign-up links and new passwords, is described in [AUTH.md]
 - It holds what the bell still shows as new and that became news within 7 days and since the last email: offers that still run on products they still watch, and cards that have not run out. Nothing new, no email.
 - An email that did not fit the daily limit goes out on one of the next six days, the longest wait first. A day that had no news is not made up for, or an email would come on any day.
 - Turning it on, or changing the day, after this week's day has passed waits for the next one (`email_since`).
+- It waits for the day's prices, until noon at the latest, so an offer that ended overnight is not in it.
+- News after 21:00 on their day waits for the next week, and two emails never come within four days, not even after a late one or a new day.
 - News in an email still counts as new in the bell and may still come as a push.
 
 ## 2. How one goes out
@@ -38,7 +40,7 @@ The week is claimed before anything goes out, so a crash loses an email and neve
 | nobody answered (deploy)            | nothing was sent                                                    | given back        | ends         |
 | 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red    |
 
-They stop once 40 emails of any kind went out in the last 24 hours, which leaves at least 60 of Resend's 100 a day for sign-ups and passwords (owner, 2026-12-23).
+They stop once 40 emails of any kind went out in the last 24 hours, which leaves at least 60 of Resend's 100 a day for account mail (owner, 2026-12-23): sign-in links stop at 80, and the last 20 are for security notices.
 
 The route is on the public web app, so it answers 404 without `INTERNAL_API_SECRET` and to everything that came through Cloudflare. Sentry never gets its body, which holds card names.
 
