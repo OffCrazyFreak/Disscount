@@ -134,7 +134,7 @@ describe("keeping prices on the phone", () => {
       .digest("base64url")
       .slice(0, 22);
     const asked: string[] = [];
-    let onChange: (() => void) | undefined;
+    const onChange = vi.fn();
 
     function serveDay(content: string, from: string | null) {
       server.use(
@@ -160,7 +160,7 @@ describe("keeping prices on the phone", () => {
           }
 
           asked.push(name);
-          if (name === patchName) onChange?.();
+          if (name === patchName) onChange();
           const body = { [patchName]: patch, [named("names")]: "names" }[name];
 
           return HttpResponse.arrayBuffer(
@@ -195,7 +195,7 @@ describe("keeping prices on the phone", () => {
       isPacked: false,
       content: new Uint8Array(Buffer.from(old)).buffer,
     });
-    onChange = () => void deleteOfflinePrices();
+    onChange.mockImplementation(() => void deleteOfflinePrices());
     await expect(refresh(["1_1"], true)).rejects.toThrow();
 
     expect(asked.slice(5)).toEqual([patchName]);

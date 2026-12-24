@@ -140,11 +140,12 @@ describe("products from the files on this phone", () => {
   });
 
   it("leave an answer from before the files alone, as it covers every store", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const { result } = renderNearby(
       read("idle", online("2026-12-23"), null, 500),
     );
 
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    await act(() => vi.advanceTimersByTimeAsync(50));
     expect(result.current.products.size).toBe(0);
     expect(phone.ask).not.toHaveBeenCalled();
   });
