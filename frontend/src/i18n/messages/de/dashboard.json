@@ -41,7 +41,11 @@
     "photoCount": "{uploaded} · {deleted} gelöscht",
     "deleteTitle": "Konto löschen",
     "deleteDescription": "Möchtest du das Konto {name} wirklich löschen? Das kann nicht rückgängig gemacht werden.",
-    "deleteConfirm": "Konto löschen"
+    "deleteConfirm": "Konto löschen",
+    "deleteReauth": "Bestätige, dass du es bist, dann löschen wir das Konto {name}. Das kann nicht rückgängig gemacht werden.",
+    "typeReauthTitle": "Kontotyp ändern",
+    "typeReauth": "Bestätige, dass du es bist, dann ändern wir den Typ des Kontos {name}.",
+    "typeReauthConfirm": "Typ ändern"
   },
   "userRow": {
     "you": "Du",

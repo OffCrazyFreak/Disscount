@@ -31,7 +31,7 @@ interface IAdminUserRowProps {
   isUpdating: boolean;
   /** Missing while the counts load or after they failed. */
   photos?: ContributorPhotoCount;
-  onAccountTypeChange: (userId: string, accountType: AccountType) => void;
+  onAccountTypeChange: (user: UserDto, accountType: AccountType) => void;
   onDelete: (user: UserDto) => void;
 }
 
@@ -78,7 +78,7 @@ export default function AdminUserRow({
         <Select
           value={user.accountType}
           onValueChange={(value) =>
-            onAccountTypeChange(user.id, value as AccountType)
+            onAccountTypeChange(user, value as AccountType)
           }
           disabled={isSelf || isUpdating}
         >
