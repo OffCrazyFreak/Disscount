@@ -37,6 +37,7 @@ class PushService {
     @Transactional
     public void saveDevice(UUID userId, UUID sessionId, SubscriptionRequest request) {
         activeUsers.lockActive(userId);
+        devices.deleteOfOthers(request.endpoint(), userId);
 
         if (request.choice() != null) {
             choose(userId, true, request.choice(), request.locale());
@@ -50,7 +51,7 @@ class PushService {
             return;
         }
 
-        // Whoever used this browser before, and this session's older address; flushed so the new row can take both.
+        // This browser under an older session, and this session's older address; flushed so the new row can take both.
         devices.deleteAll(known);
         devices.flush();
         devices.save(PushSubscription.of(userId, sessionId, request));

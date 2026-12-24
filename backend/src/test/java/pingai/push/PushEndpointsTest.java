@@ -116,6 +116,17 @@ class PushEndpointsTest extends FullStackTest {
     }
 
     @Test
+    void someoneElseSigningInEndsTheEarlierPersonsPushThereEvenWithTheirOwnOff() throws Exception {
+        User ivo = newUser("ivo");
+        save(ana, phone, address, CHOICE);
+
+        save(ivo, laptop, address, null).andExpect(status().isNoContent());
+
+        assertThat(devices(ana)).isEmpty();
+        assertThat(devices(ivo)).isEmpty();
+    }
+
+    @Test
     void aBrowserBelongsToWhoeverSignedInLast() throws Exception {
         User ivo = newUser("ivo");
         save(ana, phone, address, CHOICE);

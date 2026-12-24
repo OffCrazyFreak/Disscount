@@ -18,6 +18,11 @@ interface PushSubscriptionRepository extends JpaRepository<PushSubscription, UUI
 
     int deleteByUserIdAndSessionId(UUID userId, UUID sessionId);
 
+    /** Whoever used this browser before the person who uses it now. */
+    @Modifying
+    @Query("DELETE FROM PushSubscription d WHERE d.endpoint = :endpoint AND d.userId <> :userId")
+    void deleteOfOthers(@Param("endpoint") String endpoint, @Param("userId") UUID userId);
+
     /** Every browser of the person but the one they are using. */
     @Modifying
     @Query("DELETE FROM PushSubscription d WHERE d.userId = :userId AND (d.sessionId IS NULL OR d.sessionId <> :sessionId)")
