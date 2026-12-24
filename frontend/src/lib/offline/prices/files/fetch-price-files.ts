@@ -23,7 +23,10 @@ export async function fetchManifest(): Promise<OfflineManifest | null> {
   return parsed.success ? parsed.data : null;
 }
 
-async function nameOf(content: Uint8Array<ArrayBuffer>): Promise<string> {
+/** A file is named by the hash of its content, so a damaged one is noticed and never kept. */
+export async function nameOf(
+  content: Uint8Array<ArrayBuffer>,
+): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", content);
 
   return btoa(String.fromCharCode(...new Uint8Array(hash)))
@@ -32,7 +35,6 @@ async function nameOf(content: Uint8Array<ArrayBuffer>): Promise<string> {
     .slice(0, 22);
 }
 
-/** A file is named by the hash of its content, so a damaged one is noticed here and never kept. */
 export async function fetchPriceFile(name: string): Promise<Uint8Array> {
   // Kept in our own database, so the browser's cache need not hold it a second time.
   const response = await fetchOk(name, { cache: "no-store" });

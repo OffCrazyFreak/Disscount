@@ -1,12 +1,15 @@
 import {
   fetchManifest,
   fetchPriceFile,
+  nameOf,
 } from "@/lib/offline/prices/files/fetch-price-files";
+import { applyPatch } from "@/lib/offline/prices/files/apply-patch";
 import { planFiles } from "@/lib/offline/prices/files/plan-files";
 import {
   deleteOfflinePrices,
   dropFilesExcept,
   readHeld,
+  readPriceFile,
   storedFileNames,
   writeHeld,
   writePriceFile,
@@ -36,6 +39,19 @@ function lastWanted(
   };
 }
 
+// Null when this phone does not hold the last day's file, or the result is not the file it should be.
+async function updatedFile(
+  change: { from: string; file: string } | undefined,
+  name: string,
+): Promise<Uint8Array | null> {
+  const old = change && (await readPriceFile(change.from));
+  if (!old) return null;
+
+  const next = applyPatch(old, await fetchPriceFile(change.file));
+
+  return (await nameOf(next)) === name ? next : null;
+}
+
 async function download(wanted: string[], force: boolean): Promise<void> {
   const now = Date.now();
   const held = await readHeld();
@@ -48,7 +64,8 @@ async function download(wanted: string[], force: boolean): Promise<void> {
   const manifest = await fetchManifest();
   if (!manifest) return;
 
-  const wantedAt = lastWanted(wanted, held?.wantedAt ?? {}, now);
+  // Asked for by hand, only the places chosen now stay, so a smaller radius frees its room at once.
+  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
   const visited = Object.keys(wantedAt).filter(
     (square) => !wanted.includes(square),
   );
@@ -58,13 +75,15 @@ async function download(wanted: string[], force: boolean): Promise<void> {
 
   // One after another, so the pages on screen keep most of the connection.
   for (const name of files) {
-    if (!stored.has(name)) {
-      await writePriceFile(name, await fetchPriceFile(name));
-    }
+    if (stored.has(name)) continue;
+
+    const updated = await updatedFile(plan.changes.get(name), name);
+
+    await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
   }
 
   await writeHeld({
-    writtenAt: manifest.writtenAt,
+    day: manifest.version.slice(0, 10),
     prices: plan.prices,
     names: plan.names,
     bytes: plan.bytes,

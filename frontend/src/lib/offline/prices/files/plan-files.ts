@@ -8,6 +8,8 @@ const LIMIT_BYTES = 40_000_000;
 
 export interface IFilePlan {
   prices: string[];
+  /** By price file: the last day's file and the one that turns it into this one */
+  changes: Map<string, { from: string; file: string }>;
   names: string[];
   squares: string[];
   /** Squares that did not fit */
@@ -23,6 +25,7 @@ export function planFiles(
   const sizes = new Map<string, number>();
   const plan: IFilePlan = {
     prices: [],
+    changes: new Map(),
     names: [],
     squares: [],
     leftOut: [],
@@ -62,6 +65,12 @@ export function planFiles(
     take(entries);
     plan.squares.push(square);
     plan.prices.push(files.prices[0]);
+    if (files.change) {
+      plan.changes.set(files.prices[0], {
+        from: files.change.from,
+        file: files.change.file[0],
+      });
+    }
     if (files.names) plan.names.push(files.names[0]);
   }
 

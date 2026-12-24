@@ -11,14 +11,20 @@ export type FileEntry = z.infer<typeof fileEntrySchema>;
 /** worker/src/offline/manifest.ts */
 export const offlineManifestSchema = z.object({
   form: z.literal(PRICES_FORM),
-  writtenAt: z.string(),
+  // "2026-12-24|<when the archive was published>"
+  version: z.string(),
   names: z.object({
     shared: fileEntrySchema,
     recent: fileEntrySchema.nullable(),
   }),
   squares: z.record(
     z.string(),
-    z.object({ prices: fileEntrySchema, names: fileEntrySchema.nullable() }),
+    z.object({
+      prices: fileEntrySchema,
+      // What turns the last day's file, named here, into this one.
+      change: z.object({ from: z.string(), file: fileEntrySchema }).nullable(),
+      names: fileEntrySchema.nullable(),
+    }),
   ),
 });
 

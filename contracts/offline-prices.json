@@ -45,5 +45,10 @@
       ]
     }
   ],
-  "file": "twF7ImZvcm0iOjEsImNoYWlucyI6W3siY29kZSI6Imtvbnp1bSIsImRhdGUiOiIyMDI2LTEyLTI0Iiwic3RvcmVzIjpbIjEiLCIyMCIsIjAzMDEiXX0seyJjb2RlIjoic3BhciIsImRhdGUiOiIyMDI2LTEyLTIzIiwic3RvcmVzIjpbIkEwIiwiQTEiLCJBMiIsIkEzIiwiQTQiLCJBNSIsIkE2IiwiQTciLCJBOCIsIkE5Il19XX0DB3udjAbHAaCNBi0AAgDgIKAgACAoHQIBBGQBAgd7vQEFAAWAwABAAIAAACgA"
+  "file": "twF7ImZvcm0iOjEsImNoYWlucyI6W3siY29kZSI6Imtvbnp1bSIsImRhdGUiOiIyMDI2LTEyLTI0Iiwic3RvcmVzIjpbIjEiLCIyMCIsIjAzMDEiXX0seyJjb2RlIjoic3BhciIsImRhdGUiOiIyMDI2LTEyLTIzIiwic3RvcmVzIjpbIkEwIiwiQTEiLCJBMiIsIkEzIiwiQTQiLCJBNSIsIkE2IiwiQTciLCJBOCIsIkE5Il19XX0DB3udjAbHAaCNBi0AAgDgIKAgACAoHQIBBGQBAgd7vQEFAAWAwABAAIAAACgA",
+  "patch": {
+    "old": "yesterday's prices were 1.99 and 2.49 in every store",
+    "next": "today's prices were 1.89 and 2.49 in every store, and 0.99",
+    "file": "OgICARQZCAB0bzgsIGFuZCAwLjk5"
+  }
 }

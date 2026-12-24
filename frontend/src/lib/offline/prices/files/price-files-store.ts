@@ -2,7 +2,8 @@ import { clear, createStore, delMany, get, keys, set } from "idb-keyval";
 
 /** What the phone holds and reads from; it moves on in one write, once every new file is in. */
 export interface IHeldPrices {
-  writtenAt: string;
+  /** The day of the prices */
+  day: string;
   /** File names */
   prices: string[];
   names: string[];

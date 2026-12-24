@@ -1,6 +1,13 @@
 /** A file's name, taken from its unpacked content, and its size as downloaded. */
 export type FileEntry = [name: string, bytes: number];
 
+export interface ISquareFiles {
+  prices: FileEntry;
+  /** What turns the last day's price file, named here, into this one */
+  change: { from: string; file: FileEntry } | null;
+  names: FileEntry | null;
+}
+
 export interface IManifest {
   form: number;
   /** Which numbering of products the files use; another one means every kept file is worthless */
@@ -16,5 +23,5 @@ export interface IManifest {
     /** Products that came since, for the whole country */
     recent: FileEntry | null;
   };
-  squares: Record<string, { prices: FileEntry; names: FileEntry | null }>;
+  squares: Record<string, ISquareFiles>;
 }

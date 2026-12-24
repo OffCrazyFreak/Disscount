@@ -10,11 +10,12 @@ import {
 } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { brotliCompress, constants } from "node:zlib";
+import { brotliCompress, brotliDecompress, constants } from "node:zlib";
 
 import type { FileEntry, IManifest } from "./manifest.js";
 
 const compress = promisify(brotliCompress);
+const decompress = promisify(brotliDecompress);
 
 const MANIFEST = "manifest.json";
 const HISTORY = "history";
@@ -71,6 +72,16 @@ export async function saveFile(
   return [name, packed.length];
 }
 
+/** A saved file's content, null when it is gone. */
+export async function openFile(
+  dir: string,
+  name: string,
+): Promise<Uint8Array | null> {
+  const packed = await readFile(join(dir, name)).catch(() => null);
+
+  return packed && decompress(packed);
+}
+
 export async function readManifest(dir: string): Promise<IManifest | null> {
   const text = await readFile(join(dir, MANIFEST), "utf8").catch(
     (error: NodeJS.ErrnoException) => {
@@ -100,6 +111,7 @@ function filesOf({ names, squares }: IManifest): string[] {
     names.recent,
     ...Object.values(squares).flatMap((square) => [
       square.prices,
+      square.change?.file,
       square.names,
     ]),
   ].flatMap((entry) => (entry ? [entry[0]] : []));

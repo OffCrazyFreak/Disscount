@@ -5,26 +5,45 @@ import { expect, it } from "vitest";
 import { chainBlock, type IExampleChain } from "../../../test/chain-block.js";
 
 import { encodePrices } from "./encode-prices.js";
+import { makePatch } from "./make-patch.js";
 
 const PATH = new URL(
   "../../../../contracts/offline-prices.json",
   import.meta.url,
 );
 
-// The web app reads the same example (find-prices.test.ts), so a changed layout fails on one side until both follow.
-// A layout old phones cannot read needs a new PRICES_FORM; then write the example anew with UPDATE_EXAMPLE=1.
+interface IExample {
+  chains: IExampleChain[];
+  file: string;
+  patch: { old: string; next: string; file: string };
+}
+
+function base64(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString("base64");
+}
+
+// The web app reads the same example (find-prices.test.ts, apply-patch.test.ts), so a changed layout fails on one side
+// until both follow. A layout old phones cannot read needs a new PRICES_FORM; UPDATE_EXAMPLE=1 writes the example anew.
 it("writes the example both sides agree on", () => {
-  const example = JSON.parse(readFileSync(PATH, "utf8")) as {
-    chains: IExampleChain[];
-    file: string;
+  const example = JSON.parse(readFileSync(PATH, "utf8")) as IExample;
+  const written: IExample = {
+    ...example,
+    file: base64(encodePrices(example.chains.map(chainBlock))),
+    patch: {
+      ...example.patch,
+      file: base64(
+        makePatch(
+          Buffer.from(example.patch.old),
+          Buffer.from(example.patch.next),
+        ),
+      ),
+    },
   };
-  const file = Buffer.from(
-    encodePrices(example.chains.map(chainBlock)),
-  ).toString("base64");
 
   if (process.env.UPDATE_EXAMPLE) {
-    writeFileSync(PATH, `${JSON.stringify({ ...example, file }, null, 2)}\n`);
+    writeFileSync(PATH, `${JSON.stringify(written, null, 2)}\n`);
+    return;
   }
 
-  expect(file).toBe(process.env.UPDATE_EXAMPLE ? file : example.file);
+  expect(written).toEqual(example);
 });

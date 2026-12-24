@@ -8,6 +8,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { fixtureArchive } from "../../test/archive.js";
+import { applyPatch } from "../../test/apply-patch.js";
 import { decodePrices } from "../../test/decode-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
@@ -99,6 +100,19 @@ it("holds the prices shown online, day after day, and names every product", asyn
   const lines = decodePrices(await unpacked(second.squares[square]!.prices));
 
   expect(lines.sort()).toEqual(await shownOnline());
+
+  // A phone that holds the first day's file gets the second one from the change alone, where that is smaller.
+  const { change, prices } = second.squares[square]!;
+
+  if (change) {
+    expect(change.from).toBe(first.squares[square]!.prices[0]);
+    expect(
+      applyPatch(
+        await unpacked(first.squares[square]!.prices),
+        await unpacked(change.file),
+      ),
+    ).toEqual(new Uint8Array(await unpacked(prices)));
+  }
 
   // The week's names stay as they were, and a product that came since is in the small file.
   expect(second.squares[square]!.names).toEqual(first.squares[square]!.names);

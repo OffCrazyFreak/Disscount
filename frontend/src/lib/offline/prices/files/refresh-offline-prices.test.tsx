@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,12 +49,16 @@ function serve(day: string, squares: string[], damaged?: string) {
         return HttpResponse.json(
           {
             form: 1,
-            writtenAt: day,
+            version: day,
             names: { shared: [named(`shared ${day}`), 10], recent: null },
             squares: Object.fromEntries(
               squares.map((square) => [
                 square,
-                { prices: [named(`${square} ${day}`), 10], names: null },
+                {
+                  prices: [named(`${square} ${day}`), 10],
+                  names: null,
+                  change: null,
+                },
               ]),
             ),
           },
@@ -94,7 +99,7 @@ describe("keeping prices on the phone", () => {
     await refreshOfflinePrices(["1_1"]);
 
     expect(requested).toEqual(["shared monday", "1_1 monday"]);
-    expect(held()).toMatchObject({ writtenAt: "monday", bytes: 20 });
+    expect(held()).toMatchObject({ bytes: 20 });
 
     vi.mocked(Date.now).mockReturnValue(101 * DAY);
     serve("tuesday", ["1_1"]);
@@ -104,6 +109,68 @@ describe("keeping prices on the phone", () => {
     expect([...db.keys()].sort()).toEqual(
       ["held", named("1_1 tuesday"), named("shared tuesday")].sort(),
     );
+  });
+
+  it("gets only the change when it holds the last day's file, and the whole file when that fails", async () => {
+    const example = JSON.parse(
+      readFileSync("../contracts/offline-prices.json", "utf8"),
+    ) as { patch: { old: string; next: string; file: string } };
+    const { old, next, file } = example.patch;
+    const patch = new Uint8Array(Buffer.from(file, "base64"));
+    const patchName = createHash("sha256")
+      .update(patch)
+      .digest("base64url")
+      .slice(0, 22);
+    const asked: string[] = [];
+
+    function serveDay(content: string, from: string | null) {
+      server.use(
+        http.get("https://api.example/v1/offline/:file", ({ params }) => {
+          const name = String(params.file);
+
+          if (name === "manifest.json") {
+            return HttpResponse.json(
+              {
+                form: 1,
+                version: "day",
+                names: { shared: [named("names"), 1], recent: null },
+                squares: {
+                  "1_1": {
+                    prices: [named(content), 10],
+                    change: from && { from, file: [patchName, 1] },
+                    names: null,
+                  },
+                },
+              },
+              { headers },
+            );
+          }
+
+          asked.push(name);
+          const body = { [patchName]: patch, [named("names")]: "names" }[name];
+
+          return HttpResponse.arrayBuffer(
+            new Uint8Array(Buffer.from(body ?? content)).buffer,
+            { headers },
+          );
+        }),
+      );
+    }
+
+    serveDay(old, null);
+    await refreshOfflinePrices(["1_1"]);
+    serveDay(next, named(old));
+    await refreshOfflinePrices(["1_1"], { force: true });
+
+    expect(asked).toEqual([named("names"), named(old), patchName]);
+    expect(held()?.prices).toEqual([named(next)]);
+
+    // A phone whose kept file is not the one the change starts from.
+    db.set(named(old), new TextEncoder().encode("something else entirely"));
+    db.delete(named(next));
+    await refreshOfflinePrices(["1_1"], { force: true });
+
+    expect(asked.slice(3)).toEqual([patchName, named(next)]);
   });
 
   it("keeps yesterday's prices when a file comes damaged", async () => {
