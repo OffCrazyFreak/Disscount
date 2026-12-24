@@ -65,16 +65,17 @@ The avatar is user-owned after the profile is created: `ensureActiveProfile` nev
 
 ## 4. Obavijesti
 
-Four switches, each stored on `app_user` as a timestamp of when it was turned on (`notifications_push_enabled_at`, `notifications_email_enabled_at`, `newsletter_enabled_at`, `feedback_contact_enabled_at`). The PATCH sends booleans; `UserService.applyToggle` keeps the original time when a switch that is already on is sent as on again, and clears it when sent as off.
+**Obavijesti aplikacije** stands first, in a part of its own that applies at once: the push switch and, while it is on, the hour ([PUSH.md](PUSH.md#3-turning-it-on)). It is hidden in onboarding, which uses this tab too.
 
-| Switch             | State in the UI          | New profile default |
-| ------------------ | ------------------------ | ------------------- |
-| Push notifications | Disabled, "USKORO" badge | Off                 |
-| Email alerts       | Disabled, "USKORO" badge | Off                 |
-| Newsletter         | Disabled, "USKORO" badge | Off                 |
-| Feedback contact   | Usable                   | On                  |
+Below it are three switches that wait for "Spremi", each stored on `app_user` as a timestamp of when it was turned on (`notifications_email_enabled_at`, `newsletter_enabled_at`, `feedback_contact_enabled_at`). The PATCH sends booleans; `UserService.applyToggle` keeps the original time when a switch that is already on is sent as on again, and clears it when sent as off.
 
-Nothing reads the push, email or newsletter values yet: push will use a switch of its own ([PUSH.md](PUSH.md)), no alert email is sent, and no newsletter exists. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
+| Switch           | State in the UI          | New profile default |
+| ---------------- | ------------------------ | ------------------- |
+| Email alerts     | Disabled, "USKORO" badge | Off                 |
+| Newsletter       | Disabled, "USKORO" badge | Off                 |
+| Feedback contact | Usable                   | On                  |
+
+Nothing reads the email and newsletter values yet: no alert email is sent, and no newsletter exists. `notifications_push_enabled_at` is left from an older design, and no screen sets it any more. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
 
 ---
 
@@ -236,5 +237,5 @@ No settings-specific environment variables. The auth variables the security tab 
 
 ## 14. Future improvements and TODOs
 
-- [ ] #942 (price alerts reach shoppers while the app is closed): push and a weekly email, each turned on by the person (#221 Web Push, #216 email consent and alerts). Until then the push, email and newsletter switches stay disabled.
+- [ ] #942 (price alerts reach shoppers while the app is closed): a weekly email the person turns on (#216, email consent and alerts). Until then the email and newsletter switches stay disabled. Drop the unused `notifications_push_enabled_at` with it.
 - [ ] #218: a self-service personal data export in settings.
