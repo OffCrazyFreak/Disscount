@@ -43,10 +43,14 @@ function keyOf(subscription: PushSubscription): string {
     .replaceAll("=", "");
 }
 
+// A sign-up waits for this, or it would find the subscription that is just being ended.
+let ending: Promise<void> = Promise.resolve();
+
 /** Signs this browser up, or finds the sign-up it has; needs the person's permission first. */
 export async function subscribeBrowser(
   publicKey: string,
 ): Promise<IBrowserAddress> {
+  await ending.catch(() => undefined);
   const current = await registration();
 
   if (!current?.active || !(await canShowPush(current.active))) {
@@ -78,13 +82,23 @@ export async function isBrowserSubscribed(): Promise<boolean> {
 }
 
 /** Ends the sign-up in the browser itself, which works offline too, and clears what still waits to be read. */
-export async function unsubscribeBrowser(): Promise<void> {
-  const current = await registration();
-  const shown = await current?.getNotifications?.();
-  shown?.forEach((notification) => notification.close());
+export function unsubscribeBrowser(): Promise<void> {
+  ending = endSubscription();
 
-  const subscription = await current?.pushManager?.getSubscription();
-  await subscription?.unsubscribe();
+  return ending;
+}
+
+async function endSubscription() {
+  const current = await registration();
+
+  try {
+    const subscription = await current?.pushManager?.getSubscription();
+    await subscription?.unsubscribe();
+  } finally {
+    // Last, so a message that arrives meanwhile goes too.
+    const shown = await current?.getNotifications?.();
+    shown?.forEach((notification) => notification.close());
+  }
 }
 
 export async function showOnThisDevice(

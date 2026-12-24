@@ -7,9 +7,12 @@ export function useUnblockText() {
   const t = useTranslations("push.blocked");
 
   return function unblockText(): string {
-    if (detectStandalone()) return t("installedApp");
-
     const platform = detectPlatform();
+    // An app that Chrome or Edge installed on a computer still asks the browser, not the device.
+    if (detectStandalone()) {
+      return platform === "desktop" ? t("other") : t("installedApp");
+    }
+
     if (platform === "android") return t("android");
 
     return platform === "desktop" ? t("computer") : t("other");

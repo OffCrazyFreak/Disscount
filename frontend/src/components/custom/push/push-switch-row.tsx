@@ -55,6 +55,8 @@ export default function PushSwitchRow({
   }
 
   function statusText(): string | null {
+    // First, because off can be chosen, and fail, where on cannot.
+    if (problem === "offFailed") return t("status.offFailed");
     if (push.support === "unsupported") return t("status.unsupported");
     if (push.support === "needsHomeScreen") return t("status.needsHomeScreen");
     if (isBlocked) return unblockText();
