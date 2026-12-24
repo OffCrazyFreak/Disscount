@@ -65,7 +65,7 @@ class ProductImageViews {
     String previewUrl(ProductImage image) {
         if (image.isRendered()) return store.publicUrl(image.listKey());
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
-            return OffImageUrls.preview(image.getEan(), image.getExternalKey(), image.getExternalRev());
+            return OffImageUrls.preview(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
         return null;
     }

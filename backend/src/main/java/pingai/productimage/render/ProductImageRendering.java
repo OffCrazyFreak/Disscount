@@ -121,6 +121,7 @@ public class ProductImageRendering {
     /** True while the row is still the uncopied candidate the job loaded, so the job may write to it. */
     public static boolean stillWaiting(ProductImage current, ProductImage loaded) {
         return current.getStatus() == ImageStatus.CANDIDATE && !current.isRendered()
+                && current.getOffDatabase() == loaded.getOffDatabase()
                 && Objects.equals(current.getExternalRev(), loaded.getExternalRev());
     }
 
@@ -203,7 +204,7 @@ public class ProductImageRendering {
 
     public String originalUrl(ProductImage image) {
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
-            return OffImageUrls.full(image.getEan(), image.getExternalKey(), image.getExternalRev());
+            return OffImageUrls.full(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
         return null;
     }

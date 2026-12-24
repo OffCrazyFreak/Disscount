@@ -3,6 +3,10 @@ package pingai.productimage.openfoodfacts;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
@@ -48,12 +52,33 @@ class OpenFoodFactsParsingTest {
     }
 
     @Test
+    void anExportThatStopsArrivingIsClosedAtItsDeadline() throws InterruptedException {
+        CountDownLatch closed = new CountDownLatch(1);
+        InputStream body = new ByteArrayInputStream(new byte[0]) {
+            @Override
+            public void close() {
+                closed.countDown();
+            }
+        };
+
+        OpenFoodFactsClient.closingAfter(body, Duration.ofMillis(10));
+
+        assertThat(closed.await(5, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Test
+    void aSisterDatabaseServesItsPhotosFromItsOwnHost() {
+        assertThat(OffImageUrls.full(OffDatabase.PET_FOOD, "8076800195057", "front_hr", "3"))
+                .isEqualTo("https://images.openpetfoodfacts.org/images/products/807/680/019/5057/front_hr.3.full.jpg");
+    }
+
+    @Test
     void buildsUrlsFromTheDocumentedFolderLayout() {
-        assertThat(OffImageUrls.full("8076800195057", "front_hr", "3570"))
+        assertThat(OffImageUrls.full(OffDatabase.FOOD, "8076800195057", "front_hr", "3570"))
                 .isEqualTo("https://images.openfoodfacts.org/images/products/807/680/019/5057/front_hr.3570.full.jpg");
-        assertThat(OffImageUrls.preview("8076800195057", "raw:100", null))
+        assertThat(OffImageUrls.preview(OffDatabase.FOOD, "8076800195057", "raw:100", null))
                 .isEqualTo("https://images.openfoodfacts.org/images/products/807/680/019/5057/100.400.jpg");
-        assertThat(OffImageUrls.full("20123956", "raw:1", null))
+        assertThat(OffImageUrls.full(OffDatabase.FOOD, "20123956", "raw:1", null))
                 .isEqualTo("https://images.openfoodfacts.org/images/products/000/002/012/3956/1.jpg");
     }
 

@@ -28,7 +28,7 @@ export default function TermsOfServicePage() {
     <LegalPage
       title="Uvjeti korištenja"
       intro="Korištenjem aplikacije PingAI prihvaćaš ove uvjete."
-      lastUpdated="2. studenoga 2026."
+      lastUpdated="24. prosinca 2026."
     >
       <LegalSection heading="Prihvaćanje uvjeta">
         <p>
@@ -63,14 +63,15 @@ export default function TermsOfServicePage() {
           >
             Open Food Facts
           </a>{" "}
-          i dostupan je pod licencom{" "}
+          i njezinih sestrinskih baza Open Beauty Facts, Open Products Facts i
+          Open Pet Food Facts te je dostupan pod licencom{" "}
           <a
             className="text-primary underline"
-            href="https://creativecommons.org/licenses/by-sa/4.0/deed.hr"
+            href="https://creativecommons.org/licenses/by-sa/3.0/deed.hr"
             target="_blank"
             rel="noopener noreferrer"
           >
-            CC BY-SA 4.0
+            CC BY-SA 3.0
           </a>
           . Te slike prilagođavamo (obrezujemo, smanjujemo i stavljamo na bijelu
           podlogu) i dijelimo ih pod istom licencom. Dizajn pakiranja i zaštitni
@@ -82,6 +83,16 @@ export default function TermsOfServicePage() {
           besplatno i bez vremenskog ograničenja prikazujemo u aplikaciji i
           prilagođavamo na isti način. Slike koje ne prikazuju proizvod ili krše
           ova pravila možemo ukloniti.
+        </p>
+        <p>
+          Ako imaš prava na neku sliku ili misliš da krši pravila, javi nam na{" "}
+          <a
+            className="text-primary underline"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
+            {CONTACT_EMAIL}
+          </a>{" "}
+          uz poveznicu na proizvod. Račun ti ne treba.
         </p>
       </LegalSection>
 

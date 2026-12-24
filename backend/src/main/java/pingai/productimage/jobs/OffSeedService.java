@@ -11,6 +11,7 @@ import java.util.Set;
 import pingai.productimage.MainPicker;
 import pingai.productimage.ProductImageRepository;
 import pingai.productimage.ProductImageSetRepository;
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.productimage.openfoodfacts.OffExportReader;
 import pingai.productimage.openfoodfacts.OffExportReader.Front;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
@@ -36,22 +37,43 @@ class OffSeedService {
     public int seed() throws IOException, InterruptedException {
         Set<String> wanted = new HashSet<>(sets.findAllEans());
 
-        Map<String, Front> fronts;
-        try (InputStream export = off.openProductsExport()) {
-            fronts = OffExportReader.read(export, wanted);
+        // Each database is saved before the next is read, so a sister export that stalls never holds back food.
+        Set<String> found = new HashSet<>();
+        for (OffDatabase database : OffDatabase.values()) {
+            try {
+                Map<String, Front> fronts = read(database, wanted);
+                fronts.keySet().removeAll(found);
+                save(database, fronts);
+                found.addAll(fronts.keySet());
+            } catch (IOException e) {
+                // Food holds nearly all of them; a sister database that is down waits for the next weekly run.
+                if (database == OffDatabase.FOOD) throw e;
+                // The ones after it rank lower, and must not take its barcodes while it cannot be read.
+                log.warn("Stopping at the {} photo export until next week: {}", database, e.getMessage());
+                break;
+            }
         }
 
+        log.info("Open Food Facts seed: {} of {} catalogue EANs have a front photo", found.size(), wanted.size());
+        return found.size();
+    }
+
+    private void save(OffDatabase database, Map<String, Front> fronts) {
         List<Map.Entry<String, Front>> entries = new ArrayList<>(fronts.entrySet());
         for (int from = 0; from < entries.size(); from += CHUNK) {
             List<Map.Entry<String, Front>> chunk = entries.subList(from, Math.min(entries.size(), from + CHUNK));
-            tx.executeWithoutResult(status -> chunk.forEach(e -> apply(e.getKey(), e.getValue())));
+            tx.executeWithoutResult(status -> chunk.forEach(e -> apply(database, e.getKey(), e.getValue())));
         }
-        log.info("Open Food Facts seed: {} of {} catalogue EANs have a front photo", fronts.size(), wanted.size());
-        return fronts.size();
     }
 
-    void apply(String ean, Front front) {
-        candidates.upsert(ean, front.externalKey(), front.rev(), front.lang());
+    private Map<String, Front> read(OffDatabase database, Set<String> wanted) throws IOException, InterruptedException {
+        try (InputStream export = off.openProductsExport(database)) {
+            return OffExportReader.read(export, wanted);
+        }
+    }
+
+    void apply(OffDatabase database, String ean, Front front) {
+        candidates.upsert(database, ean, front.externalKey(), front.rev(), front.lang());
         sets.findById(ean).filter(set -> !set.isPinned()).ifPresent(set -> {
             MainPicker.pick(images.findByEanOrderByCreatedAtAsc(ean)).ifPresent(best -> {
                 set.setMainImageId(best.getId());

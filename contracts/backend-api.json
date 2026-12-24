@@ -13,6 +13,7 @@
     "LinkReason" : [ "BOUNCE", "EMAIL_LINK" ],
     "ListAccess" : [ "EDIT", "NONE", "OWNER", "SHOP", "VIEW" ],
     "NotificationKind" : [ "CARD_EXPIRY", "PRICE_DROP" ],
+    "OffDatabase" : [ "BEAUTY", "FOOD", "PET_FOOD", "PRODUCTS" ],
     "QueueFilter" : [ "PENDING", "REPORTED", "TODO" ],
     "ScreenSource" : [ "CARD", "SETTINGS", "WATCH_WINDOW" ],
     "SearchSort" : [ "BEST", "NAME", "PRICE_ASC", "PRICE_DESC", "UNIT_PRICE" ],

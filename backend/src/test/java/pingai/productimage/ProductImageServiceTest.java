@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.AdminImageDto;
 import pingai.productimage.ProductImageDtos.AdminProductDto;
@@ -419,10 +420,10 @@ class ProductImageServiceTest {
         front.setRenderAttempts(5);
         images.save(front);
 
-        candidates.upsert(EAN, "front_hr", "4", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "4", "hr");
         assertThat(images.findById(front.getId())).get().extracting(ProductImage::getStatus).isEqualTo(ImageStatus.HIDDEN);
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.CANDIDATE);
             assertThat(i.getExternalRev()).isEqualTo("5");
@@ -437,7 +438,7 @@ class ProductImageServiceTest {
         ProductImage front = candidate("front_hr", "4", "hr");
         admin.setStatus(adminId, front.getId(), "HIDDEN");
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.HIDDEN);
@@ -451,7 +452,7 @@ class ProductImageServiceTest {
         front.setStatus(ImageStatus.HIDDEN);
         images.save(front);
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().extracting(ProductImage::getStatus).isEqualTo(ImageStatus.HIDDEN);
     }
@@ -463,7 +464,7 @@ class ProductImageServiceTest {
         admin.setMain(adminId, EAN, front.getId());
         admin.setStatus(adminId, front.getId(), "HIDDEN");
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.HIDDEN);

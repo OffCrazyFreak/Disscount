@@ -2,6 +2,7 @@ package pingai.productimage.jobs;
 
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.productimage.HiddenReason;
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -30,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** An admin may act on a photo while the job is still downloading it; the job must not write its stale copy back. */
@@ -112,6 +114,45 @@ class ProductImageJobsStaleWriteTest {
         assertThat(images.findById(photoId)).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.VERIFIED);
             assertThat(i.getRenderAttempts()).isNull();
+        });
+    }
+
+    @Test
+    void aCopyFromOneDatabaseIsDroppedWhenTheRowMovedToAnother() {
+        when(off.download(anyString())).thenAnswer(call -> {
+            ProductImage image = images.findById(photoId).orElseThrow();
+            image.setOffDatabase(OffDatabase.BEAUTY);
+            images.save(image);
+            return TestImages.jpeg(300, 200);
+        });
+
+        jobs.renderMainPhotos();
+
+        assertThat(images.findById(photoId)).get().extracting(ProductImage::isRendered).isEqualTo(false);
+        assertThat(publicStore.objects).isEmpty();
+    }
+
+    @Test
+    void aSisterHostThatIsDownStepsAsideWithoutCostingThePhotoAnAttempt() {
+        ProductImage image = images.findById(photoId).orElseThrow();
+        image.setOffDatabase(OffDatabase.BEAUTY);
+        images.save(image);
+        when(off.download(anyString())).thenThrow(new OffImageUnavailableException("url", 503));
+
+        UUID other = images.save(ProductImage.builder().ean("4008429000000").source(ImageSource.OPEN_FOOD_FACTS)
+                .offDatabase(OffDatabase.BEAUTY).status(ImageStatus.CANDIDATE).externalKey("front_hr").externalRev("1")
+                .build()).getId();
+        sets.save(ProductImageSet.builder().ean("4008429000000").storeListings(1).mainImageId(other).build());
+
+        jobs.renderMainPhotos();
+
+        // One request for the whole database, whose other photos wait less long than the one that failed.
+        verify(off).download(anyString());
+        assertThat(images.findById(other).orElseThrow().getRenderRetryAt())
+                .isBefore(images.findById(photoId).orElseThrow().getRenderRetryAt());
+        assertThat(images.findById(photoId)).get().satisfies(i -> {
+            assertThat(i.getRenderRetryAt()).isNotNull();
+            assertThat(i.getRenderAttempts()).isEqualTo(2);
         });
     }
 

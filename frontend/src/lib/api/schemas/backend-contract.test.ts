@@ -288,6 +288,7 @@ const BACKEND_ONLY_ENUMS = [
   "ChoiceSource",
   "ScreenSource",
   "LinkReason",
+  "OffDatabase",
 ];
 
 function enumValues(schema: z.ZodType): string[] {
