@@ -1,3 +1,4 @@
+import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
 import {
   fetchChange,
   fetchManifest,
@@ -127,6 +128,7 @@ async function switchTo(
     await writeHeld({ ...next, bytes: await storedBytes(files) });
     // Only now, so yesterday's prices stay readable until today's are complete.
     await dropFilesExcept(files);
+    if (files.length > 0) requestPersistentStorage();
   } catch (error) {
     if (!isFull(error)) throw error;
 
