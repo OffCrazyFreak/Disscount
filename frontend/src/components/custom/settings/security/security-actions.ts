@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import { forgetOtherPushDevices } from "@/lib/api/push/queries";
 import { authClient } from "@/lib/auth/client";
 import { useUser } from "@/context/user-context";
 import {
@@ -12,6 +13,15 @@ import {
   type IProofFailure,
   type ReauthProof,
 } from "@/components/custom/settings/security/reauth/reauth-requests";
+
+async function stopsPushElsewhere() {
+  try {
+    await forgetOtherPushDevices();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function useSecurityActions() {
   const t = useTranslations("settings");
@@ -22,9 +32,10 @@ export function useSecurityActions() {
   async function revokeOtherSessions() {
     setRevoking(true);
     const { error } = await authClient.revokeOtherSessions();
+    const isDone = !error && (await stopsPushElsewhere());
     setRevoking(false);
 
-    if (error) {
+    if (!isDone) {
       toast.error(t("security.actions.revokeFailed"));
       return false;
     }
