@@ -7,6 +7,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import pingai.price.PriceDtos.SearchVersionDto;
 
 /** Lets Cloudflare keep a price answer until the next import, when its address names the rebuild it belongs to. */
 @Component
@@ -38,6 +39,8 @@ public class KeptAnswers {
 
     // Prices are saved minutes before the search is rebuilt, so an import newer than the rebuild stops the keeping.
     private boolean isCurrent(String rebuiltAt) {
-        return rebuiltAt != null && rebuiltAt.equals(SearchRebuild.version(jdbc)) && SearchRebuild.isCurrent(jdbc);
+        SearchVersionDto last = SearchRebuild.read(jdbc);
+
+        return last.current() && last.rebuiltAt().equals(rebuiltAt);
     }
 }

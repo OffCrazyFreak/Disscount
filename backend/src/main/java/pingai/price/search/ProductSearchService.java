@@ -88,7 +88,7 @@ class ProductSearchService {
 
     /** Changes with every rebuild of the search table, so a client can tell its cached results are older. */
     public SearchVersionDto version() {
-        return new SearchVersionDto(SearchRebuild.version(jdbc), SearchRebuild.isCurrent(jdbc));
+        return SearchRebuild.read(jdbc);
     }
 
     /** The aisles, types and brands a search can be narrowed to, counted over every match in the asked chains. */
