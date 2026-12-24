@@ -70,7 +70,8 @@ export function deliverWith(
         redirect: "manual",
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      await response.body?.cancel();
+      // The answer is known by now, so an error while closing it changes nothing.
+      await response.body?.cancel().catch(() => undefined);
 
       return outcomeOf(response.status);
     } catch {

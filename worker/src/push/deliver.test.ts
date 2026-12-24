@@ -73,6 +73,17 @@ describe("deliverWith", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
+  it("counts a message as delivered when only the answer's text breaks off", async () => {
+    const broken = new ReadableStream({
+      start: (controller) => controller.error(new TypeError("reset")),
+    });
+    const { deliver } = answering(
+      async () => new Response(broken, { status: 201 }),
+    );
+
+    expect(await deliver(DEVICE, "{}")).toBe("delivered");
+  });
+
   it("reads a lost connection as the service's side", async () => {
     const { deliver } = answering(() => Promise.reject(new TypeError("reset")));
 
