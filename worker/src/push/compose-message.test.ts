@@ -73,6 +73,13 @@ describe("composeMessage", () => {
     ]);
   });
 
+  it("names at most three ending cards beside a product", () => {
+    const cards = Array.from({ length: 40 }, () => card);
+    const [, body] = shown({ offers: [butter], cards }, "hr", TODAY);
+
+    expect(body!.split("\n")).toHaveLength(4);
+  });
+
   it("adds an ending card as a line of its own, or sends it alone", () => {
     expect(shown({ offers: [butter], cards: [card] }, "hr", TODAY)[1]).toBe(
       "Konzum 2,19 €, obično 2,89 €\nPoklon kartica dm vrijedi do 31.12.2026.",

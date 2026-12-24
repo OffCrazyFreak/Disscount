@@ -9,6 +9,7 @@ import { PUSH_LOCALES } from "./push-texts.js";
 import {
   forgetOldDays,
   recordOutcomes,
+  releaseDay,
   type ISent,
 } from "./record-outcomes.js";
 
@@ -83,14 +84,19 @@ export async function sendDue(
       due.map(({ userId }) => userId),
     ]);
     const sent = await sendTo(rows, due, options, today);
-    await recordOutcomes(pool, sent, today);
-
     counts.people += due.length;
     for (const { outcome } of sent) counts[outcome] += 1;
 
-    // A wrong key is refused everywhere, so the rest keep their message for the next run.
+    // A wrong key is refused everywhere, so everyone keeps their message until it is right.
     if (sent.length > 0 && sent.every(({ outcome }) => outcome === "refused")) {
+      await releaseDay(
+        pool,
+        due.map(({ userId }) => userId),
+        today,
+      );
       return counts;
     }
+
+    await recordOutcomes(pool, sent, today);
   }
 }

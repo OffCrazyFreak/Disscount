@@ -40,6 +40,9 @@ const INTL_LOCALES: Record<PushLocale, string> = {
 // More never fits a phone's line, and the ones left out have the fewest products.
 const SHOPS_NAMED = 4;
 
+// Push services refuse a message over about 4 KB, and the bell has the rest.
+const CARDS_NAMED = 3;
+
 function dateIn(locale: PushLocale, date: string) {
   return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     dateStyle: "short",
@@ -158,9 +161,11 @@ export function composeMessage(
   if (offers.length === 0) return cardMessage(soonest, locale, today);
 
   const message = offerMessage(offers, locale, today);
-  const cardLines = soonest.map(({ cardName, expiresOn }) =>
-    PUSH_TEXTS[locale].cardUntil(cardName, dateIn(locale, expiresOn)),
-  );
+  const cardLines = soonest
+    .slice(0, CARDS_NAMED)
+    .map(({ cardName, expiresOn }) =>
+      PUSH_TEXTS[locale].cardUntil(cardName, dateIn(locale, expiresOn)),
+    );
 
   return { ...message, body: [message.body, ...cardLines].join("\n") };
 }

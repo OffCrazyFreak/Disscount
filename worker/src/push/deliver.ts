@@ -12,7 +12,7 @@ export interface IDevice {
 }
 
 /**
- * gone: the browser gave the address up. unavailable: the push service's side. busy: too many to this device.
+ * gone: the browser gave the address up. unavailable: the push service's side, or a key we cannot use. busy: too many to this device.
  * refused: our own mistake, such as a wrong key, so it never counts against a device.
  */
 export type Outcome = "delivered" | "gone" | "unavailable" | "busy" | "refused";
@@ -36,7 +36,7 @@ export function deliverWith(
   keys: VapidKeys,
   request: typeof fetch = fetch,
 ): Deliver {
-  return async function deliver({ endpoint, p256dh, auth }, payload) {
+  function prepare({ endpoint, p256dh, auth }: IDevice, payload: string) {
     const { headers, body } = generateRequestDetails(
       { endpoint, keys: { p256dh, auth } },
       payload,
@@ -53,8 +53,14 @@ export function deliverWith(
     // fetch counts the length itself.
     const { "Content-Length": _, ...sent } = headers;
 
+    return { sent, body };
+  }
+
+  return async function deliver(device, payload) {
     try {
-      const response = await request(endpoint, {
+      // Inside the try, because a device's key that is no real key throws, and must not stop everyone else's push.
+      const { sent, body } = prepare(device, payload);
+      const response = await request(device.endpoint, {
         method: "POST",
         headers: Object.fromEntries(
           Object.entries(sent).map(([name, value]) => [name, String(value)]),

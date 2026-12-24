@@ -25,6 +25,11 @@ const COUNT = `
   FROM jsonb_to_recordset($1::jsonb) AS r(user_id uuid, delivered int, failed int)
   WHERE m.user_id = r.user_id AND m.local_date = $2::date`;
 
+const RELEASE_DAY = `
+  WITH released AS (
+    DELETE FROM app.push_message WHERE user_id = ANY($1::uuid[]) AND local_date = $2::date)
+  UPDATE app.notification SET pushed_on = NULL WHERE user_id = ANY($1::uuid[]) AND pushed_on = $2::date`;
+
 const FORGET_OLD_DAYS = `
   DELETE FROM app.push_message WHERE local_date < $1::date - 90`;
 
@@ -40,7 +45,9 @@ export async function recordOutcomes(
   }
 
   await pool.query(DELIVERED, [idsOf("delivered")]);
-  await pool.query(FAILED, [idsOf("unavailable")]);
+  // Our key works for the others, so a refusal is about this device, such as one signed up with an older key.
+  const refused = idsOf("delivered").length > 0 ? idsOf("refused") : [];
+  await pool.query(FAILED, [[...idsOf("unavailable"), ...refused]]);
   await pool.query(FORGET, [idsOf("gone")]);
 
   const byPerson = Map.groupBy(sent, ({ device }) => device.userId);
@@ -53,6 +60,15 @@ export async function recordOutcomes(
   });
 
   await pool.query(COUNT, [JSON.stringify(counts), today]);
+}
+
+/** Gives people their day back when nothing reached anyone, so the next run tries again. */
+export async function releaseDay(
+  pool: pg.Pool,
+  userIds: string[],
+  today: string,
+) {
+  await pool.query(RELEASE_DAY, [userIds, today]);
 }
 
 export async function forgetOldDays(pool: pg.Pool, today: string) {

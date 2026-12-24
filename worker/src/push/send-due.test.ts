@@ -85,7 +85,7 @@ function hour(userId: string, pushHour: number) {
 
 async function run(
   time: string,
-  outcome: Outcome = "delivered",
+  outcome: Outcome | ((to: IDevice) => Outcome) = "delivered",
   date = "2026-12-24",
 ) {
   const before = sent.length;
@@ -97,7 +97,7 @@ async function run(
         notification: { title: string };
       };
       sent.push({ device: to, title: notification.title });
-      return outcome;
+      return typeof outcome === "function" ? outcome(to) : outcome;
     },
   });
 
@@ -189,6 +189,23 @@ describe("sendDue", () => {
     expect(await endpoints()).toEqual([]);
   });
 
+  it("counts a refusal against a device when the others got theirs", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "laptop");
+
+    await run("09:04", ({ endpoint }) =>
+      endpoint === "laptop" ? "refused" : "delivered",
+    );
+
+    const { rows } = await pool.query(
+      "SELECT endpoint, failures FROM app.push_subscription ORDER BY endpoint",
+    );
+    expect(rows).toEqual([
+      { endpoint: "laptop", failures: 1 },
+      { endpoint: "phone", failures: 0 },
+    ]);
+  });
+
   it("holds our own mistake against no device, and stops after the first people", async () => {
     await pool.query(`
       INSERT INTO app.app_user (id) SELECT ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 60) n;
@@ -203,7 +220,7 @@ describe("sendDue", () => {
     expect(await endpoints()).toHaveLength(61);
 
     await run("12:24");
-    expect(sent).toHaveLength(61);
+    expect(sent).toHaveLength(50 + 61);
   });
 });
 

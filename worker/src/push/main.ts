@@ -8,9 +8,9 @@ import { sendDue, type SendCounts } from "./send-due.js";
 
 const CHECK = "pingai-push";
 
-/** One phone out of reach is no alarm; a refusal is, because it means a mistake of ours. */
+/** One phone out of reach is no alarm; refusals with nothing delivered are, because they mean a mistake of ours. */
 function isHealthy({ people, delivered, gone, refused }: SendCounts) {
-  return refused === 0 && (people < 5 || delivered + gone > 0);
+  return delivered > 0 || (refused === 0 && (people < 5 || gone > 0));
 }
 
 /** Whether the run was healthy; null when this site sends no push. */

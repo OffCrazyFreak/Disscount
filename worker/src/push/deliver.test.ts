@@ -65,6 +65,14 @@ describe("deliverWith", () => {
     expect(await deliver(DEVICE, "{}")).toBe(outcome);
   });
 
+  it("counts a key that is no real key against that device only", async () => {
+    const { request, deliver } = answering(async () => new Response());
+    const p256dh = Buffer.alloc(65, 1).toString("base64url");
+
+    expect(await deliver({ ...DEVICE, p256dh }, "{}")).toBe("unavailable");
+    expect(request).not.toHaveBeenCalled();
+  });
+
   it("reads a lost connection as the service's side", async () => {
     const { deliver } = answering(() => Promise.reject(new TypeError("reset")));
 
