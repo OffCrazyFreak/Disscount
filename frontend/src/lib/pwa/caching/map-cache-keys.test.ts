@@ -4,7 +4,7 @@ import {
   deleteRetiredMapCaches,
   skipEmptyBody,
   tileCacheKey,
-} from "@/lib/pwa/map-cache-keys";
+} from "@/lib/pwa/caching/map-cache-keys";
 
 const TILE =
   "https://tiles.openfreemap.org/planet/20261122_124456_pt/14/8919/5841.pbf";

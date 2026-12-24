@@ -20,9 +20,9 @@ import {
   storedPagesCacheName,
 } from "@/lib/pwa/stored-pages";
 import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
-import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
-import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
-import { priceApiCaching, savedPrices } from "@/lib/pwa/price-caching";
+import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
+import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
+import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {

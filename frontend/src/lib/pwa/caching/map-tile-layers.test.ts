@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   dropUnstyledLayers,
   forgetStyledLayers,
-} from "@/lib/pwa/map-tile-layers";
+} from "@/lib/pwa/caching/map-tile-layers";
 import { layer, tile } from "@/test/fixtures/vector-tile";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";

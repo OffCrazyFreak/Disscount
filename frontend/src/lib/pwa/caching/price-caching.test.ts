@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isPriceApi, isSavedPrice } from "@/lib/pwa/price-caching";
+import { isPriceApi, isSavedPrice } from "@/lib/pwa/caching/price-caching";
 
 function at(path: string) {
   return new URL(path, "https://api.pingai.eu");

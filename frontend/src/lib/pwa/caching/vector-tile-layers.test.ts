@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { keepTileLayers } from "@/lib/pwa/vector-tile-layers";
+import { keepTileLayers } from "@/lib/pwa/caching/vector-tile-layers";
 import {
   bytesField,
   fixed32Field,

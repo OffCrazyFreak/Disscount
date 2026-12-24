@@ -6,7 +6,7 @@ import {
   StaleWhileRevalidate,
 } from "serwist";
 
-import { skipNoStore } from "@/lib/pwa/skip-no-store";
+import { skipNoStore } from "@/lib/pwa/caching/skip-no-store";
 
 // Named here because the service worker is built without the public variables.
 const PRICE_API_HOSTS = new Set(["api.pingai.eu", "api-dev.pingai.eu"]);
