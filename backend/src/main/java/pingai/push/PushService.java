@@ -8,6 +8,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import pingai.push.NotificationChoice.ChoiceChannel;
+import pingai.push.NotificationChoice.ChoiceSource;
 import pingai.user.ActiveUsers;
 
 /** Turns push on and off for the browser of the caller's session; the price worker does the sending (docs/PUSH.md). */
@@ -27,7 +29,7 @@ class PushService {
 
     @Transactional(readOnly = true)
     public PushDto pushOf(UUID userId, UUID sessionId) {
-        AlertSettings chosen = settingsOf(userId);
+        AlertSettings chosen = settings.of(userId);
 
         return new PushDto(
                 properties.publicKey(), chosen.getPushOn(),
@@ -43,7 +45,7 @@ class PushService {
 
         if (request.choice() != null) {
             choose(userId, true, request.choice(), request.locale());
-        } else if (!Boolean.TRUE.equals(settingsOf(userId).getPushOn())) {
+        } else if (!Boolean.TRUE.equals(settings.of(userId).getPushOn())) {
             return;
         }
 
@@ -83,22 +85,19 @@ class PushService {
     @Transactional
     public void setHour(UUID userId, int hour) {
         activeUsers.lockActive(userId);
-        AlertSettings chosen = settingsOf(userId);
+        AlertSettings chosen = settings.of(userId);
         chosen.setPushHour(hour);
         settings.save(chosen);
     }
 
     /** Saying the same again, as a second browser does, is no new choice, so the record grows only with real ones. */
     private void choose(UUID userId, boolean isOn, ChoiceRequest choice, String locale) {
-        AlertSettings chosen = settingsOf(userId);
+        AlertSettings chosen = settings.of(userId);
         if (Boolean.valueOf(isOn).equals(chosen.getPushOn())) return;
 
         chosen.setPushOn(isOn);
         settings.save(chosen);
-        choices.save(NotificationChoice.push(userId, isOn, choice, locale));
-    }
-
-    private AlertSettings settingsOf(UUID userId) {
-        return settings.findById(userId).orElseGet(() -> AlertSettings.notChosen(userId));
+        choices.save(NotificationChoice.of(
+                userId, ChoiceChannel.PUSH, isOn, choice.textVersion(), ChoiceSource.valueOf(choice.source().name()), locale));
     }
 }

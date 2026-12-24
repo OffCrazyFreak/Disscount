@@ -14,15 +14,15 @@ import java.util.UUID;
 
 import pingai.shared.Timestamps;
 
-/** That a person asked for push or turned it off, and which text was on screen; never changed afterwards. */
+/** That a person asked for push or the weekly email or turned it off, and which text was on screen; never changed afterwards. */
 @Entity
 @Table(name = "notification_choice", indexes = @Index(name = "idx_notification_choice_user", columnList = "user_id"))
 @Getter
 class NotificationChoice {
 
-    enum ChoiceChannel { PUSH }
+    enum ChoiceChannel { PUSH, EMAIL }
 
-    enum ChoiceSource { CARD, SETTINGS, WATCH_WINDOW }
+    enum ChoiceSource { CARD, SETTINGS, WATCH_WINDOW, EMAIL_LINK, BOUNCE }
 
     @Id
     private UUID id;
@@ -50,16 +50,17 @@ class NotificationChoice {
     @Column(name = "source", nullable = false)
     private ChoiceSource source;
 
-    static NotificationChoice push(UUID userId, boolean turnedOn, ChoiceRequest request, String locale) {
+    static NotificationChoice of(
+            UUID userId, ChoiceChannel channel, boolean turnedOn, String textVersion, ChoiceSource source, String locale) {
         NotificationChoice choice = new NotificationChoice();
         choice.id = UUID.randomUUID();
         choice.userId = userId;
-        choice.channel = ChoiceChannel.PUSH;
+        choice.channel = channel;
         choice.turnedOn = turnedOn;
         choice.occurredAt = Timestamps.nowUtc();
-        choice.textVersion = request.textVersion();
+        choice.textVersion = textVersion;
         choice.locale = locale;
-        choice.source = request.source();
+        choice.source = source;
         return choice;
     }
 }

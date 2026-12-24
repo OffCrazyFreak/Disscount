@@ -8,6 +8,8 @@ final class TokenPurpose {
     // Shared with frontend/src/lib/auth/erase-backend-account.ts, which signs the token.
     static final String CLAIM = "purpose";
     static final String ACCOUNT_ERASURE = "account-erasure";
+    // Shared with frontend/src/lib/weekly-email/switch-by-link.ts.
+    static final String EMAIL_LINK = "email-link";
 
     private TokenPurpose() {
     }
@@ -16,7 +18,7 @@ final class TokenPurpose {
         return jwt.hasClaim(CLAIM);
     }
 
-    static boolean isAccountErasure(Jwt jwt) {
-        return ACCOUNT_ERASURE.equals(jwt.getClaimAsString(CLAIM));
+    static boolean is(String purpose, Jwt jwt) {
+        return purpose.equals(jwt.getClaimAsString(CLAIM));
     }
 }
