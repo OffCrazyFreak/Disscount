@@ -25,6 +25,11 @@ import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
 import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
 import { openFromPush } from "@/lib/push/open-from-push";
 import { readPushContent } from "@/lib/push/push-content";
+import { PUSH_LOOK } from "@/lib/push/push-look";
+import {
+  CAN_SHOW_PUSH_MESSAGE,
+  isWorkerMessage,
+} from "@/lib/push/worker-messages";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -166,6 +171,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (isWorkerMessage(event.data, CAN_SHOW_PUSH_MESSAGE)) {
+    event.ports[0]?.postMessage(CAN_SHOW_PUSH_MESSAGE);
+    return;
+  }
+
   if (!isStorePagesMessage(event.data)) return;
 
   event.waitUntil(
@@ -182,8 +192,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       ...options,
-      icon: "/brand/icons/icon-192.png",
-      badge: "/brand/icons/badge-96.png",
+      ...PUSH_LOOK,
       data: { address },
     }),
   );

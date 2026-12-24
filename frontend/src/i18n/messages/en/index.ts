@@ -16,6 +16,7 @@ import privacyPolicy from "./privacyPolicy.json";
 import productDetail from "./productDetail.json";
 import productPhotos from "./productPhotos.json";
 import products from "./products.json";
+import push from "./push.json";
 import scanner from "./scanner.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
@@ -48,6 +49,7 @@ const messages = {
   productDetail,
   productPhotos,
   products,
+  push,
   scanner,
   settings,
   shell,

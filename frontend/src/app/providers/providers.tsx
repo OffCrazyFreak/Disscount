@@ -14,6 +14,7 @@ import RequestPersistentStorage from "@/components/custom/pwa/request-persistent
 import StorePagesForLocale from "@/components/custom/pwa/store-pages-for-locale";
 import ScanShortcut from "@/components/custom/pwa/scan-shortcut";
 import AppUpdatePrompt from "@/components/custom/pwa/app-update-prompt";
+import PushSync from "@/components/custom/push/push-sync";
 import ComponentStackBoundary from "@/components/custom/common/shell/component-stack-boundary";
 
 interface IProvidersProps {
@@ -49,6 +50,7 @@ export default function Providers({ children }: IProvidersProps) {
                       <StorePagesForLocale />
                       <ScanShortcut />
                       <AppUpdatePrompt />
+                      <PushSync />
 
                       {children}
                     </ToasterProvider>

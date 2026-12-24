@@ -12,7 +12,6 @@ const PINS_MAX = 50;
 export const settingsFormSchema = z.object({
   username: usernameSchema,
   acquisitionChannel: acquisitionChannelSchema.nullable().optional(),
-  notificationsPush: z.boolean(),
   notificationsEmail: z.boolean(),
   newsletter: z.boolean(),
   feedbackContact: z.boolean(),
@@ -35,12 +34,7 @@ export const SECTION_FIELDS: Record<
   (keyof SettingsFormValues)[]
 > = {
   profil: ["username", "acquisitionChannel"],
-  obavijesti: [
-    "notificationsPush",
-    "notificationsEmail",
-    "newsletter",
-    "feedbackContact",
-  ],
+  obavijesti: ["notificationsEmail", "newsletter", "feedbackContact"],
   preference: ["pinnedStores", "pinnedPlaces"],
 };
 

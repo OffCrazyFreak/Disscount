@@ -1,0 +1,38 @@
+{
+  "section": "Obvestila aplikacije",
+  "appliesAtOnce": "Velja takoj, brez shranjevanja.",
+  "label": "Obvestila aplikacije",
+  "description": "Popusti na izdelke, ki jih spremljaš, in kartice, ki potečejo. Največ eno na dan.",
+  "offDescription": "Izklopljena so. Popuste vidiš, ko odpreš aplikacijo.",
+  "allowHere": "Dovoli v tej napravi",
+  "showHow": "Pokaži, kako",
+  "card": {
+    "title": "Vklopi obvestila",
+    "text": "Javimo ti, ko se spremljani izdelek poceni ali ko ti bo kmalu potekla kartica.",
+    "notNow": "Ne zdaj",
+    "turnOn": "Vklopi"
+  },
+  "hour": {
+    "label": "Čas obvestila",
+    "description": "Okoli te ure, v vseh tvojih napravah.",
+    "failed": "Sprememba ni uspela. Poskusi znova."
+  },
+  "status": {
+    "unsupported": "Ta brskalnik ne podpira obvestil. Odpri PingAI v Chromu, Safariju ali Firefoxu.",
+    "needsHomeScreen": "Na iPhonu obvestila delujejo šele, ko je PingAI na začetnem zaslonu. Dodaj ga, odpri ga od tam in te znova vprašamo.",
+    "missingHere": "Vklopljena so, v tej napravi pa jih je treba še dovoliti.",
+    "undecided": "Brskalnik ni dobil dovoljenja. Poskusi znova.",
+    "failed": "Vklop ni uspel. Poskusi znova.",
+    "offFailed": "Izklop ni uspel. Poskusi znova."
+  },
+  "blocked": {
+    "computer": "Obvestila za PingAI so blokirana. Klikni ikono levo od naslova, vklopi Obvestila in se vrni sem.",
+    "android": "Obvestila za PingAI so blokirana. Tapni ikono levo od naslova, odpri dovoljenja, vklopi Obvestila in se vrni sem.",
+    "installedApp": "Obvestila za PingAI so blokirana. Odpri nastavitve naprave, poišči PingAI, vklopi obvestila in se vrni sem.",
+    "other": "Obvestila za PingAI so blokirana. Dovoli jih v nastavitvah brskalnika in se vrni sem."
+  },
+  "confirmation": {
+    "title": "Obvestila so vklopljena",
+    "body": "Tako ti javljamo popuste."
+  }
+}

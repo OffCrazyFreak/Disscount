@@ -1,0 +1,113 @@
+"use client";
+
+import { useId, useState } from "react";
+import { useTranslations } from "next-intl";
+
+import { useUnblockText } from "@/components/custom/push/use-unblock-text";
+import InstallInstructionsSheet from "@/components/custom/pwa/install-instructions-sheet";
+import SettingRow from "@/components/custom/settings/ui/setting-row";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { usePush, type TurnOnOutcome } from "@/lib/push/use-push";
+
+interface IPushSwitchRowProps {
+  description: string;
+}
+
+/** The account's push switch. It applies at once, because the browser asks only right after a tap. */
+export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
+  const t = useTranslations("push");
+  const id = useId();
+  const push = usePush();
+  const unblockText = useUnblockText();
+
+  // What the person asked for while the answer is on its way.
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const [problem, setProblem] = useState<
+    Exclude<TurnOnOutcome, "on"> | "offFailed" | null
+  >(null);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+
+  const isOn = push.isOn === true;
+  const isBlocked = push.permission === "denied";
+  const isReady = push.support === "ready" && !isBlocked;
+  const isMissingHere = isOn && isReady && push.permission !== "granted";
+
+  async function change(isWanted: boolean) {
+    setWanted(isWanted);
+    setProblem(null);
+
+    if (isWanted) {
+      const outcome = await push.turnOn("SETTINGS");
+      if (outcome !== "on") setProblem(outcome);
+    } else {
+      await push.turnOff().catch(() => setProblem("offFailed"));
+    }
+
+    setWanted(null);
+  }
+
+  function statusText(): string | null {
+    if (push.support === "unsupported") return t("status.unsupported");
+    if (push.support === "needsHomeScreen") return t("status.needsHomeScreen");
+    if (isBlocked) return unblockText();
+    if (problem && problem !== "blocked") return t(`status.${problem}`);
+
+    return isMissingHere ? t("status.missingHere") : null;
+  }
+
+  return (
+    <div className="space-y-2 py-2">
+      <SettingRow
+        id={id}
+        label={t("label")}
+        description={description}
+        control={
+          <Switch
+            checked={wanted ?? isOn}
+            onCheckedChange={(isWanted) => void change(isWanted)}
+            disabled={wanted !== null || (!isOn && !isReady)}
+            aria-labelledby={`${id}-label`}
+            aria-describedby={`${id}-description ${id}-status`}
+          />
+        }
+      />
+
+      {/* Stays mounted, so a screen reader hears the line when it appears. */}
+      <p id={`${id}-status`} role="status" className="text-xs">
+        {statusText()}
+      </p>
+
+      {isMissingHere && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={wanted !== null}
+          onClick={() => void change(true)}
+        >
+          {t("allowHere")}
+        </Button>
+      )}
+
+      {push.support === "needsHomeScreen" && (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setIsGuideOpen(true)}
+          >
+            {t("showHow")}
+          </Button>
+
+          <InstallInstructionsSheet
+            open={isGuideOpen}
+            onOpenChange={setIsGuideOpen}
+            platform="ios"
+          />
+        </>
+      )}
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ import BackToTopButton from "@/components/custom/fab/back-to-top-button";
 import OAuthErrorToast from "@/components/custom/common/shell/oauth-error-toast";
 import ModalRouter from "@/app/[locale]/components/modal-router/modal-router";
 import InstallBanner from "@/components/custom/pwa/install-banner";
+import PushAskCard from "@/components/custom/push/push-ask-card";
 import Providers from "@/app/providers/providers";
 import LocaleSync from "@/components/custom/locale/locale-sync";
 import ZodLocale from "@/components/custom/locale/zod-locale";
@@ -159,6 +160,7 @@ export default async function RootLayout({
             <ZodLocale />
             <TouchKeyboardDismissal />
             <InstallBanner />
+            <PushAskCard />
 
             <Suspense fallback={null}>
               <OAuthErrorToast />

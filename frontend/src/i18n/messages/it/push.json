@@ -1,0 +1,38 @@
+{
+  "section": "Notifiche dell'app",
+  "appliesAtOnce": "Vale subito, senza salvare.",
+  "label": "Notifiche dell'app",
+  "description": "Sconti sui prodotti che segui e carte in scadenza. Al massimo una al giorno.",
+  "offDescription": "Sono disattivate. Vedrai gli sconti quando apri l'app.",
+  "allowHere": "Consenti su questo dispositivo",
+  "showHow": "Mostrami come",
+  "card": {
+    "title": "Attiva le notifiche",
+    "text": "Ti avvisiamo quando un prodotto che segui costa meno o quando una tua carta sta per scadere.",
+    "notNow": "Non ora",
+    "turnOn": "Attiva"
+  },
+  "hour": {
+    "label": "Orario delle notifiche",
+    "description": "Intorno a quell'ora, su tutti i tuoi dispositivi.",
+    "failed": "La modifica non è riuscita. Riprova."
+  },
+  "status": {
+    "unsupported": "Questo browser non supporta le notifiche. Apri PingAI in Chrome, Safari o Firefox.",
+    "needsHomeScreen": "Su iPhone le notifiche funzionano solo quando PingAI è nella schermata Home. Aggiungilo, aprilo da lì e te lo chiederemo di nuovo.",
+    "missingHere": "Sono attive, ma su questo dispositivo vanno ancora consentite.",
+    "undecided": "Il browser non ha ricevuto il permesso. Riprova.",
+    "failed": "L'attivazione non è riuscita. Riprova.",
+    "offFailed": "La disattivazione non è riuscita. Riprova."
+  },
+  "blocked": {
+    "computer": "Le notifiche di PingAI sono bloccate. Fai clic sull'icona a sinistra dell'indirizzo, attiva Notifiche e torna qui.",
+    "android": "Le notifiche di PingAI sono bloccate. Tocca l'icona a sinistra dell'indirizzo, apri le autorizzazioni, attiva Notifiche e torna qui.",
+    "installedApp": "Le notifiche di PingAI sono bloccate. Apri le impostazioni del dispositivo, trova PingAI, attiva le notifiche e torna qui.",
+    "other": "Le notifiche di PingAI sono bloccate. Consentile nelle impostazioni del browser e torna qui."
+  },
+  "confirmation": {
+    "title": "Le notifiche sono attive",
+    "body": "Ecco come ti segnaliamo gli sconti."
+  }
+}

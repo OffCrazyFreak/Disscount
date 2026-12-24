@@ -1,3 +1,4 @@
+import { pushSchema } from "@/lib/api/schemas/push/push";
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -178,6 +179,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   PinnedPlaceDto: pinnedPlaceDtoSchema,
   PinnedStoreDto: pinnedStoreDtoSchema,
   ProductImageDto: productImageSchema,
+  PushDto: pushSchema,
   ProductImagesDto: productImagesResponseSchema,
   ProductThumbnailsDto: productThumbnailsResponseSchema,
   SeenRequest: seenRequestSchema,
@@ -211,8 +213,6 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
-  // No screen turns push on yet (#942).
-  "PushDto",
   "PushHourRequest",
   "SetMainRequest",
   "SubscriptionRequest",
