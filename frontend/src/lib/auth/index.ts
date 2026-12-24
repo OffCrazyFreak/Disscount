@@ -83,7 +83,7 @@ const NEW_PASSWORD_FIELDS: Record<string, string> = {
 };
 
 // Signed with better-auth's own JWKS keys, which the backend already trusts.
-const signAccountErasureToken: SignJwt = async (payload) => {
+export const signServerToken: SignJwt = async (payload) => {
   const { token } = await auth.api.signJWT({ body: { payload } });
   return token;
 };
@@ -389,7 +389,7 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       beforeDelete: (deletedUser) =>
-        eraseBackendAccount(deletedUser.id, signAccountErasureToken),
+        eraseBackendAccount(deletedUser.id, signServerToken),
     },
     changeEmail: {
       enabled: true,

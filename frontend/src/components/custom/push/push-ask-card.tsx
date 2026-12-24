@@ -33,8 +33,8 @@ export default function PushAskCard() {
   const push = usePush();
   const unblockText = useUnblockText();
   const isAfterWatch = useIsAskAfterWatch();
-  // The map needs the whole screen, and nobody starts watching a product there.
-  const isMap = usePathname() === "/map";
+  // The map needs the whole screen, and whoever is turning a message off should not be asked for another.
+  const isQuietPage = ["/map", "/unsubscribe"].includes(usePathname());
 
   // Starts dismissed, so it cannot flash before this device's answer is read.
   const [isDismissed, setIsDismissed] = useState(true);
@@ -48,7 +48,7 @@ export default function PushAskCard() {
       : push.isOn && push.permission === "default";
   const mayAsk =
     !isDismissed &&
-    !isMap &&
+    !isQuietPage &&
     push.isOffered &&
     (needsHomeScreen
       ? push.isOn !== false

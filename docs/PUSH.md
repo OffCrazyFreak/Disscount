@@ -82,7 +82,7 @@ Migrations `V44__push_notifications.sql` and `V45__push_choice_in_the_watch_wind
 | --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                                            |
 | `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                                         |
-| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`                                                                                   |
+| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`; the weekly email's are in [EMAIL.md](EMAIL.md)                                   |
 | `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card, settings or the watch window; the backend cannot edit it |
 
 All endpoints are under `/api/push/me` and act on the signed-in person.

@@ -3,6 +3,7 @@ export const BACKEND_ROOTS = new Set([
   "admin",
   "contact",
   "digital-cards",
+  "email",
   "favorite-stores",
   "notifications",
   "pinned-places",

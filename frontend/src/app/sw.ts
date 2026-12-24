@@ -120,6 +120,12 @@ const runtimeCaching: RuntimeCaching[] = [
       storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
+  // Its address can hold the token of the link, which must not stay in Cache Storage.
+  {
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin && url.pathname.endsWith("/unsubscribe"),
+    handler: new NetworkOnly(),
+  },
   ...mapRuntimeCaching,
   ...ignoreDeploymentParam(defaultCache),
 ];

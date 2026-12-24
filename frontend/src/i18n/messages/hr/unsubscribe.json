@@ -1,0 +1,21 @@
+{
+  "title": "Tjedni email",
+  "ask": {
+    "heading": "Isključiti tjedni email?",
+    "text": "Više ti nećemo slati tjedni pregled. Sve ostalo ostaje isto.",
+    "button": "Isključi tjedni email"
+  },
+  "off": {
+    "heading": "Gotovo, tjedni email je isključen.",
+    "undo": "Ponovno uključi"
+  },
+  "backOn": {
+    "heading": "Tjedni email je opet uključen."
+  },
+  "invalid": {
+    "heading": "Ovaj link ne radi.",
+    "text": "Otvori link iz najnovijeg emaila ili isključi email u postavkama.",
+    "settings": "Otvori postavke"
+  },
+  "failed": "Nije uspjelo. Pokušaj ponovno."
+}

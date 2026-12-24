@@ -415,6 +415,7 @@ Frontend (`frontend/.env.local`, mirrored in `.env.local.example`). They are val
 | `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`         | Meta app (server only, no `NEXT_PUBLIC_`).                                                      |
 | `RESEND_API_KEY`                                        | Resend API key for sending email.                                                               |
 | `EMAIL_FROM`                                            | Sender, must exactly match a verified Resend domain, e.g. `PingAI <noreply@pingai.eu>`.         |
+| `RESEND_WEBHOOK_SECRET`, `UNSUBSCRIBE_SECRET`           | Optional, see [EMAIL.md](EMAIL.md).                                                             |
 
 Backend (`backend/.env`, referenced in `application.properties`):
 
