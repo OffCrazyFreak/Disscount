@@ -40,7 +40,7 @@ const LIMIT_BYTES = 1_000_000_000;
 const KEPT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Written aside first, so nobody is ever served half a file.
-export async function replaceFile(path: string, content: Uint8Array | string) {
+async function replaceFile(path: string, content: Uint8Array | string) {
   await writeFile(`${path}${PART}`, content);
   await rename(`${path}${PART}`, path);
 }
