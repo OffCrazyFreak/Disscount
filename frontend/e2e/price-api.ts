@@ -1,13 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import type { BrowserContext, Route } from "@playwright/test";
 
 const example = JSON.parse(
-  readFileSync(
-    new URL("../../contracts/offline-prices.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(join(__dirname, "../../contracts/offline-prices.json"), "utf8"),
 ) as { file: string };
 
 export const POSITION = { latitude: 45.813, longitude: 15.977 };
