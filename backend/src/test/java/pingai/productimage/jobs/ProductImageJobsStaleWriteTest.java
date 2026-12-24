@@ -2,6 +2,7 @@ package pingai.productimage.jobs;
 
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.productimage.HiddenReason;
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -112,6 +113,36 @@ class ProductImageJobsStaleWriteTest {
         assertThat(images.findById(photoId)).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.VERIFIED);
             assertThat(i.getRenderAttempts()).isNull();
+        });
+    }
+
+    @Test
+    void aCopyFromOneDatabaseIsDroppedWhenTheRowMovedToAnother() {
+        when(off.download(anyString())).thenAnswer(call -> {
+            ProductImage image = images.findById(photoId).orElseThrow();
+            image.setOffDatabase(OffDatabase.BEAUTY);
+            images.save(image);
+            return TestImages.jpeg(300, 200);
+        });
+
+        jobs.renderMainPhotos();
+
+        assertThat(images.findById(photoId)).get().extracting(ProductImage::isRendered).isEqualTo(false);
+        assertThat(publicStore.objects).isEmpty();
+    }
+
+    @Test
+    void aSisterHostThatIsDownStepsAsideWithoutCostingThePhotoAnAttempt() {
+        ProductImage image = images.findById(photoId).orElseThrow();
+        image.setOffDatabase(OffDatabase.BEAUTY);
+        images.save(image);
+        when(off.download(anyString())).thenThrow(new OffImageUnavailableException("url", 503));
+
+        jobs.renderMainPhotos();
+
+        assertThat(images.findById(photoId)).get().satisfies(i -> {
+            assertThat(i.getRenderRetryAt()).isNotNull();
+            assertThat(i.getRenderAttempts()).isEqualTo(2);
         });
     }
 

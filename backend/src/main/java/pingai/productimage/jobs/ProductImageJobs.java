@@ -17,6 +17,7 @@ import pingai.productimage.ProductImageSetRepository;
 import pingai.productimage.catalog.CatalogImportResult;
 import pingai.productimage.catalog.CatalogImportService;
 import pingai.productimage.catalog.PriceRefreshResult;
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.productimage.openfoodfacts.OffImageGoneException;
 import pingai.productimage.openfoodfacts.OffImageUnavailableException;
 import pingai.productimage.render.PhotoRenderFailedException;
@@ -168,14 +169,17 @@ class ProductImageJobs {
                 } catch (OffImageUnavailableException e) {
                     if (!e.concernsThisImageOnly()) {
                         log.warn("Product photo rendering paused: {}", e.getMessage());
-                        return;
+                        if (!onSisterHost(image)) return;
+                        pauseSister(image);
+                        continue;
                     }
                     // A 403 or 500 for one file says nothing about the next one, so only this photo waits.
                     postpone(image, e);
                 } catch (RuntimeException e) {
                     // Network or disk trouble: stop here and try the same photos at the next tick.
                     log.warn("Product photo rendering paused: {}", e.getMessage());
-                    return;
+                    if (!onSisterHost(image)) return;
+                    pauseSister(image);
                 }
             }
             if (held != null) postpone(held.image(), held.cause());
@@ -207,14 +211,17 @@ class ProductImageJobs {
             } catch (OffImageUnavailableException e) {
                 if (!e.concernsThisImageOnly()) {
                     log.warn("Re-rendering older product photos paused: {}", e.getMessage());
-                    return;
+                    if (!onSisterHost(image)) return;
+                    images.findById(image.getId()).ifPresent(this::waitBriefly);
+                    continue;
                 }
                 retryOlderLater(image, e);
             } catch (BadRequestException | OffImageGoneException | IllegalArgumentException | NotFoundException e) {
                 retryOlderLater(image, e);
             } catch (RuntimeException e) {
                 log.warn("Re-rendering older product photos paused: {}", e.getMessage());
-                return;
+                if (!onSisterHost(image)) return;
+                images.findById(image.getId()).ifPresent(this::waitBriefly);
             }
         }
         if (held != null) retryOlderLater(held.image(), held.cause());
@@ -241,6 +248,16 @@ class ProductImageJobs {
         }
 
         images.findById(held.image().getId()).ifPresent(this::waitBriefly);
+    }
+
+    /** A sister host that is down must not hold back the photos on the other hosts. */
+    private static boolean onSisterHost(ProductImage image) {
+        return image.getOffDatabase() != OffDatabase.FOOD;
+    }
+
+    private void pauseSister(ProductImage loaded) {
+        ProductImage image = current(loaded);
+        if (image != null) waitBriefly(image);
     }
 
     /** Lets the photos behind it in the queue have a turn without counting an attempt against this one. */

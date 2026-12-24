@@ -1,6 +1,10 @@
 package pingai.productimage.openfoodfacts;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
+import java.io.UncheckedIOException;
+import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,6 +30,8 @@ public class OpenFoodFactsClient {
     // Their terms ask every app to identify itself: https://openfoodfacts.github.io/openfoodfacts-server/api/
     static final String USER_AGENT = "PingAI/1.0 (https://pingai.eu)";
     static final int MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+    // The request timeout ends at the headers, so a body that stops arriving is cut off here.
+    static final Duration EXPORT_DEADLINE = Duration.ofHours(1);
 
     // Open Food Facts allows 15 product reads a minute per IP and may ban an IP that goes over.
     static final int PRODUCT_READS_PER_MINUTE = 10;
@@ -108,7 +114,28 @@ public class OpenFoodFactsClient {
             response.body().close();
             throw new IOException(database + " export answered " + response.statusCode());
         }
-        return response.body();
+        return closingAfter(response.body(), EXPORT_DEADLINE);
+    }
+
+    /** Closing from another thread is what releases a read that waits for bytes which never come. */
+    static InputStream closingAfter(InputStream body, Duration deadline) {
+        CompletableFuture<Void> timer = CompletableFuture.runAsync(() -> close(body),
+                CompletableFuture.delayedExecutor(deadline.toMillis(), TimeUnit.MILLISECONDS));
+        return new FilterInputStream(body) {
+            @Override
+            public void close() throws IOException {
+                timer.cancel(false);
+                super.close();
+            }
+        };
+    }
+
+    private static void close(InputStream body) {
+        try {
+            body.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private synchronized void reserveProductRead() {

@@ -48,7 +48,9 @@ class OffSeedService {
             } catch (IOException e) {
                 // Food holds nearly all of them; a sister database that is down waits for the next weekly run.
                 if (database == OffDatabase.FOOD) throw e;
-                log.warn("Skipping the {} photo export this week: {}", database, e.getMessage());
+                // The ones after it rank lower, and must not take its barcodes while it cannot be read.
+                log.warn("Stopping at the {} photo export until next week: {}", database, e.getMessage());
+                break;
             }
         }
 

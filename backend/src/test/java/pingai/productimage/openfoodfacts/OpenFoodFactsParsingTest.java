@@ -3,6 +3,10 @@ package pingai.productimage.openfoodfacts;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +49,21 @@ class OpenFoodFactsParsingTest {
             assertThat(front.rev()).isEmpty();
             assertThat(front.imgid()).isEqualTo("44");
         });
+    }
+
+    @Test
+    void anExportThatStopsArrivingIsClosedAtItsDeadline() throws InterruptedException {
+        CountDownLatch closed = new CountDownLatch(1);
+        InputStream body = new ByteArrayInputStream(new byte[0]) {
+            @Override
+            public void close() {
+                closed.countDown();
+            }
+        };
+
+        OpenFoodFactsClient.closingAfter(body, Duration.ofMillis(10));
+
+        assertThat(closed.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
