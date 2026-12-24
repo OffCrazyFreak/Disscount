@@ -1,11 +1,30 @@
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearbyStoresPlan from "@/features/shopping-lists/detail/components/stores/nearby/nearby-stores-plan";
 import type { ShoppingListDto } from "@/lib/api/types";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
+
+const phone = vi.hoisted(() => ({
+  held: undefined as object | undefined,
+  ask: vi.fn(),
+}));
+
+vi.mock("@/lib/offline/prices/files/price-files-store", () => ({
+  readHeld: async () => phone.held,
+}));
+
+vi.mock("@/lib/offline/prices/lookup/ask-nearby", () => ({
+  askNearby: phone.ask,
+}));
+
+vi.mock("@/lib/api/store-directory", () => ({
+  useStoreDirectory: () => ({
+    data: { stores: [{ chain: "spar", ...store("spar", "S1", 0) }] },
+  }),
+}));
 
 const MILK = "3850000000001";
 const BREAD = "3850000000002";
@@ -54,7 +73,42 @@ function renderPlan() {
   );
 }
 
+beforeEach(() => {
+  phone.held = undefined;
+});
+
 describe("NearbyStoresPlan", () => {
+  it("ranks the stores from the phone's prices while the server cannot answer", async () => {
+    phone.held = { day: "2026-12-24", prices: ["a"], heldSince: 0 };
+    phone.ask.mockResolvedValue([
+      {
+        askedKey: MILK,
+        product: { id: 1, key: MILK, name: "Mlijeko" },
+        prices: [
+          {
+            productId: 1,
+            chain: "spar",
+            store: "S1",
+            date: "2026-12-24",
+            priceCents: 135,
+            specialCents: null,
+          },
+        ],
+      },
+    ]);
+    server.use(
+      http.post("*/api/cijene/basket-plans", () => HttpResponse.error()),
+    );
+
+    renderPlan();
+
+    expect(
+      await screen.findByRole("button", { name: "Spar" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Nema 1 od 2")).toBeInTheDocument();
+    expect(screen.getByText(/2,70/)).toBeInTheDocument();
+  });
+
   it("sends a rounded position and shows the stores, the missing items and a worthwhile split", async () => {
     let sent: unknown = null;
     server.use(
