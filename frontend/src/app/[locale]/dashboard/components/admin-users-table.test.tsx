@@ -293,4 +293,27 @@ describe("AdminUsersTable with an old proof", () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
     expect(screen.getByRole("dialog")).toHaveTextContent("ana");
   });
+
+  it("asks again for the next change after the window was closed without a password", async () => {
+    const user = userEvent.setup();
+    server.use(
+      serveUsers(() => [ANA]),
+      http.patch("*/api/admin/users/:id", () =>
+        HttpResponse.json(
+          { status: 403, title: "t", code: "reauth_required" },
+          { status: 403 },
+        ),
+      ),
+    );
+
+    renderWithProviders(<AdminUsersTable />);
+    await chooseAdmin("ana");
+    await user.click(await screen.findByRole("button", { name: "Odustani" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await chooseAdmin("ana");
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 });
