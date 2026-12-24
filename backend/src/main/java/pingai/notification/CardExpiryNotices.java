@@ -30,6 +30,9 @@ class CardExpiryNotices {
     /** A card is good until the end of its day in Croatia, whatever the server's clock is set to. */
     static final ZoneId ZAGREB = ZoneId.of("Europe/Zagreb");
 
+    /** The privacy policy's promise; the price worker clears old rows too, but it does not run everywhere. */
+    private static final int KEEP_ENDED_DAYS = 90;
+
     private static final String CARDS = """
             select id, card_name, card_type, chain_code, store_name, expires_on, archived_at is not null as archived
             from app.wallet_card where user_id = ? and deleted_at is null
@@ -65,6 +68,13 @@ class CardExpiryNotices {
         return jdbc.queryForList(USERS_TO_CHECK, UUID.class, today, today.plusDays(WARNING_DAYS));
     }
 
+    @Transactional
+    public int deleteLongEnded() {
+        return jdbc.update(
+                "delete from app.notification where kind = 'CARD_EXPIRY' and ended_at < ?",
+                Timestamps.nowUtc().minusDays(KEEP_ENDED_DAYS));
+    }
+
     private void refresh(UUID userId, UUID changedCard) {
         List<SavedCard> cards = cardsOf(userId);
         LocalDate today = LocalDate.now(ZAGREB);
@@ -76,7 +86,7 @@ class CardExpiryNotices {
             SavedCard card = ending.remove(notice.getSubject());
 
             if (card != null) {
-                notice.keepOpen(card.data());
+                notice.keepOpen(card.data(), Timestamps.nowUtc());
             } else if (cards.stream().anyMatch(saved -> notice.getSubject().startsWith(saved.id().toString()))) {
                 notice.end(Timestamps.nowUtc());
             } else {

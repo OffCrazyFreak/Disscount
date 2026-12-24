@@ -33,6 +33,7 @@ class CardExpiryJob {
             }
         }
 
-        log.info("Checked ending cards of {} accounts, {} failed", users.size(), failed);
+        int deleted = notices.deleteLongEnded();
+        log.info("Checked ending cards of {} accounts, {} failed; deleted {} old messages", users.size(), failed, deleted);
     }
 }

@@ -139,8 +139,8 @@ The worker's login may read who watches what and at which chains and every notif
 
 - A row is open from 7 days before the card's date until the end of that day in Croatia, for a card that is not archived. Its subject is the card's id and date, so a new date is a new message.
 - `CardExpiryJob` runs hourly and opens rows as news. Saving a card or taking it out of the archive checks that person's cards at once and opens that card's row silently, because they have the card in front of them; another card that is due is still news. Both only change what differs, so a missed run repairs itself.
-- A closed row opens again with its marks, so an archived card that comes back is not news twice. Deleting a card deletes its rows, because they hold its name.
-- Writes take the same lock as every card write. The worker only deletes them 90 days after they end, as it does every row; `find-alerts.test.ts` checks that it leaves an open one alone.
+- A closed row opens again as seen, so an archived card that comes back is not news twice. Deleting a card deletes its rows, because they hold its name.
+- Writes take the same lock as every card write. The job deletes them 90 days after they end, because the worker, which clears every old row, does not run everywhere; `find-alerts.test.ts` checks that it leaves an open one alone.
 
 **Reading it.** `GET /api/notifications/me` (`BellService`) answers `priceDrops`, the open rows of offers, `expiringCards`, the open rows of cards, and `watchedPrices`, today's best and the usual price per watched barcode. Offers and prices are joined to the person's live watches, so a removed one is gone at once, and a joined barcode answers under the one the person watches. A watch without a price has not been checked yet. `PUT /api/notifications/me/seen` takes at most 500 pairs of `id` and `newsAt`, and marks the caller's own rows whose news is still that one.
 

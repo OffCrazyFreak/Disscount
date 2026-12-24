@@ -2,15 +2,18 @@ package pingai.notification;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 import pingai.notification.SeenRequest.ShownNews;
@@ -30,6 +33,8 @@ class CardExpiryNoticesTest extends FullStackTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired CardExpiryJob job;
+    @Autowired NotificationRepository notifications;
+    @Autowired TransactionTemplate transaction;
 
     private final LocalDate today = LocalDate.now(CardExpiryNotices.ZAGREB);
     private final UUID card = UUID.randomUUID();
@@ -138,7 +143,38 @@ class CardExpiryNoticesTest extends FullStackTest {
         job.announceEndingCards();
         assertThat(cardsInBell()).hasSize(1);
         assertThat(newsAt()).isEqualTo(news);
+        assertThat(isNew()).as("the person has just taken it out of the archive").isFalse();
         assertThat(rows()).hasSize(1);
+    }
+
+    @Test
+    void aRenameKeepsAMarkAnotherDeviceMadeMeanwhile() throws Exception {
+        announce();
+        JsonNode shown = bell().at("/expiringCards/0");
+
+        transaction.executeWithoutResult(status -> {
+            Notification loaded = notifications.findByUserIdAndKind(ana.getId(), NotificationKind.CARD_EXPIRY).getFirst();
+            CompletableFuture.runAsync(() -> markSeenElsewhere(shown)).join();
+            Map<String, Object> renamed = new HashMap<>(loaded.getData());
+            renamed.put("cardName", "Za mamu");
+            loaded.keepOpen(renamed, LocalDateTime.now());
+        });
+
+        assertThat(bell().at("/expiringCards/0/cardName").stringValue()).isEqualTo("Za mamu");
+        assertThat(isNew()).isFalse();
+    }
+
+    @Test
+    void theJobDeletesARowNinetyDaysAfterItEnded() throws Exception {
+        announce();
+        archive(true);
+        jdbc.update("update app.notification set ended_at = ended_at - interval '89 days'");
+        job.announceEndingCards();
+        assertThat(rows()).hasSize(1);
+
+        jdbc.update("update app.notification set ended_at = ended_at - interval '2 days'");
+        job.announceEndingCards();
+        assertThat(rows()).isEmpty();
     }
 
     @Test
@@ -188,6 +224,14 @@ class CardExpiryNoticesTest extends FullStackTest {
                 UUID.fromString(shown.at("/id").stringValue()), LocalDateTime.parse(shown.at("/newsAt").stringValue()));
         mvc.perform(put("/api/notifications/me/seen").with(as(ana)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(new SeenRequest(List.of(news))))).andExpect(status().isNoContent());
+    }
+
+    private void markSeenElsewhere(JsonNode shown) {
+        try {
+            seen(shown);
+        } catch (Exception failure) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     private JsonNode bell() throws Exception {
