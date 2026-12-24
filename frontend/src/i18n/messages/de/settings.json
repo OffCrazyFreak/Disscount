@@ -80,6 +80,18 @@
       "label": "Sprache",
       "hint": "Die Sprache der App und der E-Mails, die wir dir schicken.",
       "locked": "Speichere oder setze deine Änderungen zuerst zurück, dann kannst du die Sprache wechseln."
+    },
+    "offlinePrices": {
+      "label": "Preise ohne Empfang",
+      "hint": "Wir behalten die Preise der Läden rund um deine Orte auf diesem Gerät, damit du sie auch ohne Empfang im Laden siehst.",
+      "keep": "Preise auf diesem Gerät behalten",
+      "radius": "Wie weit",
+      "radiusOption": "{km} km",
+      "held": "{size} MB, Preise vom {date}",
+      "empty": "Noch nichts heruntergeladen. Die Preise laden im Hintergrund, sobald du einen Ort wählst.",
+      "leftOut": "Einige Orte passen nicht in 40 MB, für sie gibt es ohne Empfang keine Preise.",
+      "update": "Aktualisieren",
+      "updating": "Wird geladen"
     }
   },
   "save": {

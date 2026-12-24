@@ -276,5 +276,8 @@
   "shopPrice": {
     "from": "from {price}",
     "usual": "usually {price}"
+  },
+  "nearbyPrices": {
+    "note": "Weak or no signal. Showing prices from {date} in nearby stores."
   }
 }

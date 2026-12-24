@@ -7,7 +7,10 @@ import {
   findCheapestStoreFromProduct,
   getStorePricesFromProduct,
 } from "@/utils/price/product-store-prices";
-import { getAveragePrice } from "@/utils/price/product-price-utils";
+import {
+  getAveragePrice,
+  getNearbyPriceDate,
+} from "@/utils/price/product-price-utils";
 import { catalogEans } from "@/features/shopping-lists/utils/catalog-items";
 import {
   isSettledLookupError,
@@ -187,6 +190,9 @@ export function useShoppingListData(listId: string) {
     storePrices,
     priceStates,
     itemAisles,
+    nearbyPricesFrom: getNearbyPriceDate(
+      productsData.map(([, product]) => product),
+    ),
     retryFailedPrices,
     isRetryingPrices,
     isPricesLoading,

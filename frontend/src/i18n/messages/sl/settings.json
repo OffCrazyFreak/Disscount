@@ -80,6 +80,18 @@
       "label": "Jezik",
       "hint": "Jezik aplikacije in e-poštnih sporočil, ki ti jih pošiljamo.",
       "locked": "Najprej shrani ali ponastavi spremembe, nato zamenjaj jezik."
+    },
+    "offlinePrices": {
+      "label": "Cene brez signala",
+      "hint": "Cene iz trgovin okoli tvojih lokacij hranimo na tej napravi, zato jih vidiš tudi, ko v trgovini ni signala.",
+      "keep": "Hrani cene na tej napravi",
+      "radius": "Kako daleč",
+      "radiusOption": "{km} km",
+      "held": "{size} MB, cene z dne {date}",
+      "empty": "Nič še ni preneseno. Cene se prenesejo v ozadju, ko izbereš lokacijo.",
+      "leftOut": "Nekatere lokacije ne gredo v 40 MB, zato zanje ni cen brez signala.",
+      "update": "Osveži",
+      "updating": "Prenašanje"
     }
   },
   "save": {

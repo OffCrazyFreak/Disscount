@@ -8,6 +8,7 @@ import {
   compareProductChains,
   type ProductChainSortMode,
 } from "@/features/products/utils/product-chain-sort";
+import { getNearbyPriceDate } from "@/utils/price/product-price-utils";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
 
 // One array for every render, so the distance memo is not rebuilt each time.
@@ -70,6 +71,9 @@ export function useProductDetail(ean: string) {
     pricesError,
     pricesOffline,
     pricesUpdatedAt,
+    nearbyPricesFrom:
+      (product && getNearbyPriceDate([product])) ??
+      (pricesData?.nearby ? pricesData.store_prices[0].price_date : null),
     sortedChains,
     sortBy: distance.chosen,
     setSortBy: distance.choose,

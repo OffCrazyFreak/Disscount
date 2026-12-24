@@ -276,5 +276,8 @@
   "shopPrice": {
     "from": "ab {price}",
     "usual": "sonst {price}"
+  },
+  "nearbyPrices": {
+    "note": "Schwacher oder kein Empfang. Wir zeigen Preise vom {date} aus Läden in der Nähe."
   }
 }

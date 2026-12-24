@@ -18,6 +18,15 @@ export function getNewestPriceDate(product: ProductResponse): string | null {
   );
 }
 
+/** The newest price day among products answered from this phone's own files, null when none was. */
+export function getNearbyPriceDate(products: ProductResponse[]): string | null {
+  return products.reduce<string | null>((newest, product) => {
+    const date = product.nearby ? getNewestPriceDate(product) : null;
+
+    return date !== null && (newest === null || date > newest) ? date : newest;
+  }, null);
+}
+
 export function getMinPrice(product: ProductResponse): number | null {
   if (product.chains.length === 0) return null;
 

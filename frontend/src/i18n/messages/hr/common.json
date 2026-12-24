@@ -276,5 +276,8 @@
   "shopPrice": {
     "from": "od {price}",
     "usual": "obično {price}"
+  },
+  "nearbyPrices": {
+    "note": "Slab ili nikakav signal. Prikazujemo cijene od {date} iz trgovina u blizini."
   }
 }

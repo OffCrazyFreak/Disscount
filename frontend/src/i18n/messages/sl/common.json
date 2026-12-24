@@ -276,5 +276,8 @@
   "shopPrice": {
     "from": "od {price}",
     "usual": "običajno {price}"
+  },
+  "nearbyPrices": {
+    "note": "Šibek signal ali brez njega. Prikazujemo cene z dne {date} iz bližnjih trgovin."
   }
 }

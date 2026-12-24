@@ -31,7 +31,7 @@ async function allowedPosition(): Promise<ILatLon | null> {
   );
 }
 
-interface IPlaces {
+export interface IKeptPlaces {
   stores: DirectoryStoreDto[];
   towns: string[];
   favorites: string[];
@@ -39,7 +39,7 @@ interface IPlaces {
 
 /** Downloads the prices around the person's places when they are a day old or a place is new. */
 export async function keepPricesNear(
-  places: IPlaces,
+  places: IKeptPlaces,
   { force = false } = {},
 ): Promise<void> {
   const { isOff, radiusKm = DEFAULT_RADIUS_KM } =
