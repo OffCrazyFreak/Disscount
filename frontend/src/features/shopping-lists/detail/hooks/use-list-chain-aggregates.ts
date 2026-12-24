@@ -30,10 +30,11 @@ export function useListChainAggregates(shoppingList: ShoppingListDto) {
       enabled: Boolean(ean),
     })),
     combine: (results) => ({
-      reads: results.map(({ data, fetchStatus, error }) => ({
+      reads: results.map(({ data, fetchStatus, error, dataUpdatedAt }) => ({
         data,
         fetchStatus,
         error,
+        dataUpdatedAt,
       })),
       // Matches the rows: a refetch after a failure is not a first load.
       isFirstLoad: results.some(

@@ -14,23 +14,22 @@ export interface IOnlineRead {
 /** Whether any of the reads waits for a connection, failed for lack of one, or has been on its way too long. */
 export function useIsStuck(reads: IOnlineRead[]): boolean {
   const isFetching = reads.some((read) => read.fetchStatus === "fetching");
-  const [isSlow, setIsSlow] = useState(false);
+  const isBlocked = reads.some(
+    (read) => read.fetchStatus === "paused" || isNetworkFailure(read.error),
+  );
+  const [wasStuck, setWasStuck] = useState(false);
+
+  // Kept through the next try, which clears the error, so the prices do not vanish until it answers.
+  if (isBlocked && !wasStuck) setWasStuck(true);
+  if (!isBlocked && !isFetching && wasStuck) setWasStuck(false);
 
   useEffect(() => {
     if (!isFetching) return;
 
-    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
+    const timer = setTimeout(() => setWasStuck(true), SLOW_AFTER_MS);
 
-    return () => {
-      clearTimeout(timer);
-      setIsSlow(false);
-    };
+    return () => clearTimeout(timer);
   }, [isFetching]);
 
-  return (
-    isSlow ||
-    reads.some(
-      (read) => read.fetchStatus === "paused" || isNetworkFailure(read.error),
-    )
-  );
+  return isBlocked || (isFetching && wasStuck);
 }

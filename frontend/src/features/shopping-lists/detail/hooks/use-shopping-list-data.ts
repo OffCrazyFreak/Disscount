@@ -66,10 +66,11 @@ export function useShoppingListData(listId: string) {
       );
 
       return {
-        reads: results.map(({ data, fetchStatus, error }) => ({
+        reads: results.map(({ data, fetchStatus, error, dataUpdatedAt }) => ({
           data,
           fetchStatus,
           error,
+          dataUpdatedAt,
         })),
         lookupStates: lookups,
         /** Resolves true when every retried EAN loaded. */

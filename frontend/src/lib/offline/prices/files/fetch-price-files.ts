@@ -11,6 +11,11 @@ function addressOf(file: string): string {
 // Long enough for the largest file at 0.3 Mbit/s; a stalled one would keep later downloads and deleting waiting.
 const GIVE_UP_AFTER_MS = 3 * 60 * 1000;
 
+/** Switched off on the way, or given up as stalled. */
+export function isStopped(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
 const running = new Set<AbortController>();
 
 /** Ends every download of this tab at once. */

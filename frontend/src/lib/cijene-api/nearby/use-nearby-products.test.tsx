@@ -1,5 +1,6 @@
 import { act, waitFor } from "@testing-library/react";
 import type { FetchStatus } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -20,7 +21,12 @@ vi.mock("@/lib/offline/prices/lookup/ask-nearby", () => ({
 }));
 
 vi.mock("@/lib/offline/prices/files/price-files-store", () => ({
-  readHeld: async () => ({ day: "2026-12-24", prices: [], names: [] }),
+  readHeld: async () => ({
+    day: "2026-12-24",
+    prices: [],
+    names: [],
+    checkedAt: 1_000,
+  }),
 }));
 
 function price(store: string, priceCents: number, specialCents?: number) {
@@ -59,8 +65,9 @@ function read(
   fetchStatus: FetchStatus,
   data?: ProductResponse,
   error: unknown = null,
+  dataUpdatedAt = 2_000,
 ): IProductRead {
-  return { fetchStatus, data, error };
+  return { fetchStatus, data, error, dataUpdatedAt };
 }
 
 const EANS = [EAN];
@@ -118,6 +125,28 @@ describe("products from the files on this phone", () => {
     reads = [read("idle", online("2026-12-24"))];
     rerender();
     expect(result.current.products.size).toBe(0);
+  });
+
+  it("stay while a failed read is tried again", async () => {
+    const { result, rerender } = renderNearby(
+      read("idle", undefined, new AxiosError("Network Error")),
+    );
+
+    await waitFor(() => expect(result.current.products.size).toBe(1));
+
+    reads = [read("fetching")];
+    rerender();
+    expect(result.current.products.size).toBe(1);
+  });
+
+  it("leave an answer from before the files alone, as it covers every store", async () => {
+    const { result } = renderNearby(
+      read("idle", online("2026-12-23"), null, 500),
+    );
+
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(result.current.products.size).toBe(0);
+    expect(phone.ask).not.toHaveBeenCalled();
   });
 
   it("replace an older answer the service worker had kept", async () => {

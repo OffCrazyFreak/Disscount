@@ -12,29 +12,30 @@ import { isSameProduct } from "@/utils/links/product-id";
 
 interface ISearchRead extends IOnlineRead {
   products: ProductResponse[] | undefined;
+  dataUpdatedAt: number;
 }
 
 /** For a scanned or typed barcode, the product as this phone knows it until the search answers. */
 export function useNearbyMatch(
   search: SearchProductsParams,
-  { products, fetchStatus, error }: ISearchRead,
+  { products, fetchStatus, error, dataUpdatedAt }: ISearchRead,
 ): ProductResponse | undefined {
   const queryClient = useQueryClient();
   const isBarcode = canBeBarcodeLookup(search);
   const online = products?.find(({ ean }) => isSameProduct(ean, search.q));
-  const saved = isBarcode
-    ? queryClient.getQueryData<ProductResponse>(
-        CIJENE_QUERY_KEYS.productByEan(search.q),
-      )
-    : undefined;
+  const isUnanswered = fetchStatus !== "idle" || Boolean(error);
+  const saved =
+    isBarcode && isUnanswered
+      ? queryClient.getQueryData<ProductResponse>(
+          CIJENE_QUERY_KEYS.productByEan(search.q),
+        )
+      : undefined;
   const nearby = useNearbyProducts(
     isBarcode ? [search.q] : [],
-    isBarcode ? [{ data: online ?? saved, fetchStatus, error }] : [],
+    isBarcode
+      ? [{ data: online ?? saved, fetchStatus, error, dataUpdatedAt }]
+      : [],
   ).products.get(search.q);
 
-  if (nearby) return nearby;
-
-  const isUnanswered = fetchStatus !== "idle" || Boolean(error);
-
-  return online || !isUnanswered ? undefined : saved;
+  return nearby ?? (online ? undefined : saved);
 }

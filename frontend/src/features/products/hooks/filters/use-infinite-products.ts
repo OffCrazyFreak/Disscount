@@ -71,6 +71,7 @@ export default function useInfiniteProducts(
     data: onlineData,
     isLoading: isOnlineLoading,
     fetchStatus,
+    dataUpdatedAt,
     isPlaceholderData,
     isFetching,
     error,
@@ -85,7 +86,12 @@ export default function useInfiniteProducts(
   });
   const nearbyMatch = useNearbyMatch(
     { q, ...narrowing },
-    { products: onlineData?.pages[0]?.products, fetchStatus, error },
+    {
+      products: onlineData?.pages[0]?.products,
+      fetchStatus,
+      error,
+      dataUpdatedAt,
+    },
   );
   const data = useMemo(
     () => (nearbyMatch ? { pages: [{ products: [nearbyMatch] }] } : onlineData),
@@ -109,7 +115,8 @@ export default function useInfiniteProducts(
     [data?.pages],
   );
 
-  const isTruncated = hasNextPage;
+  // A match from this phone is whole, whatever the search before it still shows.
+  const isTruncated = hasNextPage && !nearbyMatch;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -177,7 +184,7 @@ export default function useInfiniteProducts(
       isLoading ||
       pricesLoading ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
-    isRefreshing: isPlaceholderData,
+    isRefreshing: isPlaceholderData && !nearbyMatch,
     // A failed later page keeps the pages already shown.
     error: (data ? null : error) || pricesError,
     hasPartialPriceData: hasPartialError,

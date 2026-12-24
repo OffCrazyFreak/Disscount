@@ -134,6 +134,7 @@ describe("keeping prices on the phone", () => {
       .digest("base64url")
       .slice(0, 22);
     const asked: string[] = [];
+    let onChange: (() => void) | undefined;
 
     function serveDay(content: string, from: string | null) {
       server.use(
@@ -159,6 +160,7 @@ describe("keeping prices on the phone", () => {
           }
 
           asked.push(name);
+          if (name === patchName) onChange?.();
           const body = { [patchName]: patch, [named("names")]: "names" }[name];
 
           return HttpResponse.arrayBuffer(
@@ -186,6 +188,17 @@ describe("keeping prices on the phone", () => {
     await refresh(["1_1"], true);
 
     expect(asked.slice(3)).toEqual([patchName, named(next)]);
+
+    // Switched off while the change downloads, which must not start the whole file instead.
+    db.delete(named(next));
+    db.set(named(old), {
+      isPacked: false,
+      content: new Uint8Array(Buffer.from(old)).buffer,
+    });
+    onChange = () => void deleteOfflinePrices();
+    await expect(refresh(["1_1"], true)).rejects.toThrow();
+
+    expect(asked.slice(5)).toEqual([patchName]);
   });
 
   it("keeps yesterday's prices when a file comes damaged", async () => {

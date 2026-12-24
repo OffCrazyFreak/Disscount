@@ -8,6 +8,7 @@ import { getNewestPriceDate } from "@/utils/price/product-price-utils";
 
 export interface IProductRead extends IOnlineRead {
   data: ProductResponse | undefined;
+  dataUpdatedAt: number;
 }
 
 interface INearbyProducts {

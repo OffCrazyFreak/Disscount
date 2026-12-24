@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
 import { isOffline } from "@/lib/api/query-client-defaults";
+import { isStopped } from "@/lib/offline/prices/files/fetch-price-files";
 import { refreshOfflinePrices } from "@/lib/offline/prices/files/refresh-offline-prices";
 import {
   DEFAULT_RADIUS_KM,
@@ -62,8 +63,14 @@ export async function keepPricesNear(
 
     return true;
   } catch (error) {
-    // A dropped connection is ordinary, and the next opening tries again.
-    if (!isOffline() && !(error instanceof TypeError)) {
+    // Switched off while downloading, which is what the person asked for.
+    if (isOff()) return true;
+
+    // A dropped or stalled connection is ordinary, and the next opening tries again.
+    const isConnection =
+      isOffline() || error instanceof TypeError || isStopped(error);
+
+    if (!isConnection) {
       Sentry.captureException(error, { tags: { source: "offline-prices" } });
     }
 

@@ -21,6 +21,7 @@ function fileKey(ean: string): string {
 export interface IDatedRead extends IOnlineRead {
   /** The newest day of the online prices at hand, null without any */
   day: string | null;
+  dataUpdatedAt: number;
 }
 
 /** Apart from the online answers, which every screen and the saved copy take as covering all stores. */
@@ -30,10 +31,14 @@ export function useNearby(
 ): INearbyProduct[] | undefined {
   const isStuck = useIsStuck(reads);
   const { data: held } = useHeldPrices();
-  // For example when the service worker answered from its own older copy.
+  // An answer older than files downloaded before it came from the service worker's saved copy, not from the internet.
   const isBehind = reads.some(
-    ({ day, fetchStatus }) =>
-      fetchStatus === "idle" && held && day !== null && day < held.day,
+    ({ day, fetchStatus, dataUpdatedAt }) =>
+      fetchStatus === "idle" &&
+      held &&
+      day !== null &&
+      day < held.day &&
+      dataUpdatedAt > held.checkedAt,
   );
   const isNeeded = Boolean(held) && eans.length > 0 && (isStuck || isBehind);
   const keys = eans.map(fileKey);

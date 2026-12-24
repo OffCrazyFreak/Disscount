@@ -1,6 +1,7 @@
 import {
   fetchManifest,
   fetchPriceFile,
+  isStopped,
   nameOf,
   stopDownloads,
 } from "@/lib/offline/prices/files/fetch-price-files";
@@ -59,7 +60,9 @@ async function updatedFile(
     const next = applyPatch(old, await fetchPriceFile(change.file));
 
     return (await nameOf(next)) === name ? next : null;
-  } catch {
+  } catch (error) {
+    if (isStopped(error)) throw error;
+
     // The kept file or the change is damaged, and the whole file replaces both.
     return null;
   }
