@@ -10,6 +10,9 @@ final class PublicPriceApi {
 
     static final Path FILE = Path.of("..", "contracts", "openapi-v1.json");
 
+    // api/nginx.conf leaves it out too, as no screen asks for it.
+    private static final String CLOSED = "/v1/offers/nearby";
+
     private static final String SCHEMAS = "#/components/schemas/";
 
     private PublicPriceApi() {}
@@ -22,7 +25,7 @@ final class PublicPriceApi {
 
         ObjectNode paths = api.putObject("paths");
         for (String path : apiDocs.path("paths").propertyNames()) {
-            if (path.startsWith("/v1/")) paths.set(path, apiDocs.path("paths").get(path));
+            if (path.startsWith("/v1/") && !path.equals(CLOSED)) paths.set(path, apiDocs.path("paths").get(path));
         }
 
         // Nobody signs in here, and the login schemes are described in the full document only.

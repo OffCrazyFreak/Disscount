@@ -47,7 +47,9 @@ class StoreDirectoryService {
     static String withoutTrailer(String address) {
         if (address == null) return null;
 
-        return address.replaceFirst(",\\s*\\d{5}\\s+.*$", "").replaceFirst("\\s+\\d{4,6}\\s+\\p{L}+$", "").strip();
+        // (?U) counts a non-breaking space, which some price files hold, as a space.
+        return address.replaceFirst("(?U),\\s*\\d{5}\\s+.*$", "").replaceFirst("(?U)\\s+\\d{4,6}\\s+\\p{L}+$", "")
+                .replaceAll("(?U)^\\s+|\\s+$", "");
     }
 
     // Only the map credit shows it, so a failed read leaves the credit undated instead of failing the store list.

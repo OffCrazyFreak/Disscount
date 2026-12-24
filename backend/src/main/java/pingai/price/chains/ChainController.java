@@ -2,6 +2,7 @@ package pingai.price.chains;
 
 import java.time.Duration;
 
+import pingai.price.PricePageSlots;
 import pingai.price.chains.ChainDtos.ChainsDto;
 import pingai.price.chains.ChainDtos.FreshnessDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,19 +22,22 @@ class ChainController {
 
     private final ChainService chains;
 
-    ChainController(ChainService chains) {
+    private final PricePageSlots slots;
+
+    ChainController(ChainService chains, PricePageSlots slots) {
         this.chains = chains;
+        this.slots = slots;
     }
 
     @Operation(summary = "Every chain with its newest day of prices and how many stores and prices that day holds")
     @GetMapping("/chains")
     public ResponseEntity<ChainsDto> chains() {
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(chains.chains());
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.plainReads.run(chains::chains));
     }
 
     @Operation(summary = "Whether prices are current, and each chain's newest day, for the public status page")
     @GetMapping("/freshness")
     public ResponseEntity<FreshnessDto> freshness() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chains.freshness());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(slots.plainReads.run(chains::freshness));
     }
 }

@@ -25,7 +25,7 @@ public class PricePageSlots {
     // Taken before a search slot, so counting the filters never fills both.
     public final CallSlots searchFacets = new CallSlots(1, WAIT);
 
-    // The store list and the opening hours, which every page with a map or a store needs.
+    // The chains, the store list and the opening hours, which every page with a map or a store needs.
     public final CallSlots plainReads = new CallSlots(3, PRODUCT_WAIT);
 
     final CallSlots histories = new CallSlots(2, PRODUCT_WAIT);

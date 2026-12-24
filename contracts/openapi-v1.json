@@ -507,50 +507,6 @@
         },
         "type" : "object"
       },
-      "NearbyOffersRequest" : {
-        "properties" : {
-          "chains" : {
-            "items" : {
-              "maxLength" : 50,
-              "minLength" : 0,
-              "type" : "string"
-            },
-            "maxItems" : 50,
-            "minItems" : 0,
-            "type" : [ "array", "null" ]
-          },
-          "keys" : {
-            "items" : {
-              "maxLength" : 50,
-              "minLength" : 0,
-              "type" : "string"
-            },
-            "maxItems" : 300,
-            "minItems" : 1,
-            "type" : "array"
-          },
-          "lat" : {
-            "format" : "double",
-            "maximum" : 47,
-            "minimum" : 42,
-            "type" : "number"
-          },
-          "lon" : {
-            "format" : "double",
-            "maximum" : 20,
-            "minimum" : 13,
-            "type" : "number"
-          },
-          "radiusKm" : {
-            "format" : "double",
-            "maximum" : 50,
-            "minimum" : 0.1,
-            "type" : "number"
-          }
-        },
-        "required" : [ "keys", "lat", "lon", "radiusKm" ],
-        "type" : "object"
-      },
       "OfferDto" : {
         "properties" : {
           "canonicalKey" : {
@@ -1205,35 +1161,6 @@
           }
         },
         "summary" : "Each store's current price for the given products, optionally only some chains or one city",
-        "tags" : [ "Prices" ]
-      }
-    },
-    "/v1/offers/nearby" : {
-      "post" : {
-        "operationId" : "nearbyOffers",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/NearbyOffersRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/OffersDto"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Each store's current price for the given products in stores within a radius of a position",
         "tags" : [ "Prices" ]
       }
     },
