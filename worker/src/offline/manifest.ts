@@ -3,8 +3,6 @@ export type FileEntry = [name: string, bytes: number];
 
 export interface ISquareFiles {
   prices: FileEntry;
-  /** What turns the last day's price file, named here, into this one */
-  change: { from: string; file: FileEntry } | null;
   names: FileEntry | null;
 }
 

@@ -9,7 +9,7 @@ import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { OFFLINE_DIR, WORK_DIR } from "./volumes.js";
 import { offlineIsOld } from "./offline/offline-age.js";
-import { stalePrices } from "./price-freshness.js";
+import { stalePrices, stalledChains } from "./price-freshness.js";
 import { runOnce } from "./run.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
@@ -41,20 +41,23 @@ async function reportHistoryGaps(pool: pg.Pool, pingKey: string | undefined) {
   await ping(pingKey, gaps.length > 0 ? "fail" : "success", HISTORY_CHECK);
 }
 
-// Its own check, red for a week after a chain stops flagging availability, which the import then reads as available.
-async function reportAvailabilityDrops(
-  pool: pg.Pool,
-  pingKey: string | undefined,
-) {
-  const chains = await availabilityDrops(pool);
+// Its own check, red for about a week after one chain stops flagging availability, which the import then reads as
+// available, or stops publishing at all.
+async function reportChainProblems(pool: pg.Pool, pingKey: string | undefined) {
+  const unflagged = await availabilityDrops(pool);
+  const stalled = await stalledChains(pool);
 
-  if (chains.length > 0) {
-    log.warn("chains stopped publishing availability", { chains });
+  if (unflagged.length > 0) {
+    log.warn("chains stopped publishing availability", { chains: unflagged });
+  }
+
+  if (stalled.length > 0) {
+    log.warn("chains stopped publishing prices", { chains: stalled });
   }
 
   await ping(
     pingKey,
-    chains.length > 0 ? "fail" : "success",
+    unflagged.length + stalled.length > 0 ? "fail" : "success",
     AVAILABILITY_CHECK,
   );
 }
@@ -115,7 +118,7 @@ async function main() {
         await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
           log.warn("history gap check failed", { error: String(error) }),
         );
-        await reportAvailabilityDrops(pool, pingKey).catch((error: unknown) =>
+        await reportChainProblems(pool, pingKey).catch((error: unknown) =>
           log.warn("availability check failed", { error: String(error) }),
         );
         await reportStalePrices(pool, pingKey).catch((error: unknown) =>

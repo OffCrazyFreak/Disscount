@@ -41,14 +41,16 @@ async function writeOn(
   last: IManifest | null,
 ) {
   const saved = await saveAllNames(
-    pool,
-    dir,
+    { pool, dir, now: day(date) },
     new Map(Object.entries(soldIn)),
     last,
-    day(date),
+    last ? [last] : [],
   );
 
-  return { ...saved, manifest: { names: saved.names } as IManifest };
+  return {
+    ...saved,
+    manifest: { names: saved.names, squares: {} } as unknown as IManifest,
+  };
 }
 
 it("keeps a square's names when it had no prices for a day", async () => {

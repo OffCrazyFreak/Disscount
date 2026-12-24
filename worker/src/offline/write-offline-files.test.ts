@@ -61,12 +61,16 @@ async function importAndWrite(date: string, fixture: "day1" | "day2") {
 
 async function manifest() {
   return JSON.parse(
-    await readFile(join(offlineDir, "manifest.json"), "utf8"),
+    await readFile(join(offlineDir, "manifest-1.json"), "utf8"),
   ) as IManifest;
 }
 
-async function unpacked([name]: FileEntry) {
+async function unpackedFile(name: string) {
   return brotliDecompressSync(await readFile(join(offlineDir, name)));
+}
+
+function unpacked([name]: FileEntry) {
+  return unpackedFile(name);
 }
 
 // What a store asks for a product online, which the files must repeat.
@@ -102,16 +106,14 @@ it("holds the prices shown online, day after day, and names every product", asyn
   expect(lines.sort()).toEqual(await shownOnline());
 
   // A phone that holds the first day's file gets the second one from the change alone, where that is smaller.
-  const { change, prices } = second.squares[square]!;
+  const { prices } = second.squares[square]!;
+  const old = first.squares[square]!.prices;
+  const change = `${prices[0]}.${old[0]}`;
 
-  if (change) {
-    expect(change.from).toBe(first.squares[square]!.prices[0]);
-    expect(
-      applyPatch(
-        await unpacked(first.squares[square]!.prices),
-        await unpacked(change.file),
-      ),
-    ).toEqual(new Uint8Array(await unpacked(prices)));
+  if ((await readdir(offlineDir)).includes(change)) {
+    expect(applyPatch(await unpacked(old), await unpackedFile(change))).toEqual(
+      new Uint8Array(await unpacked(prices)),
+    );
   }
 
   // The week's names stay as they were, and a product that came since is in the small file.
@@ -173,7 +175,17 @@ it("drops a file a week after the last list that named it, but never a published
     letter.repeat(22),
   ) as [string, string, string];
 
-  for (const file of [older, newer, stray, `${stray}.part`]) {
+  const change = `${newer}.${older}`;
+  const oldChange = `${older}.${stray}`;
+
+  for (const file of [
+    older,
+    newer,
+    stray,
+    `${stray}.part`,
+    change,
+    oldChange,
+  ]) {
     await writeFile(join(dir, file), "");
   }
   await publishManifest(dir, listed("2026-12-01", older));
@@ -181,11 +193,11 @@ it("drops a file a week after the last list that named it, but never a published
 
   await removeOldFiles(dir, new Date("2026-12-05T10:00:00Z"));
   expect((await readdir(dir)).sort()).toEqual(
-    ["history", "manifest.json", newer, older].sort(),
+    ["history", "manifest-1.json", newer, older, change].sort(),
   );
 
   await removeOldFiles(dir, new Date("2026-12-20T10:00:00Z"));
   expect((await readdir(dir)).sort()).toEqual(
-    ["history", "manifest.json", newer].sort(),
+    ["history", "manifest-1.json", newer, change].sort(),
   );
 });

@@ -11,15 +11,16 @@ import { productNumbering, readCatalogue } from "./catalogue.js";
 import { isOfflineDue } from "./due.js";
 import {
   publishManifest,
+  readKeptManifests,
   readManifest,
   refuseWhenFull,
   removeOldFiles,
 } from "./file-store.js";
 import { encodePrices, PRICES_FORM } from "./format/encode-prices.js";
-import type { IManifest, ISquareFiles } from "./manifest.js";
+import type { FileEntry, IManifest } from "./manifest.js";
 import { saveAllNames } from "./names-store.js";
 import { readSquares } from "./read-prices.js";
-import { saveSquarePrices } from "./square-files.js";
+import { saveWithChanges } from "./save-with-changes.js";
 
 export interface IOfflineInput {
   pool: pg.Pool;
@@ -33,10 +34,10 @@ async function savePrices(
   input: IOfflineInput,
   catalogue: Awaited<ReturnType<typeof readCatalogue>>,
   version: string,
-  last: IManifest | null,
+  older: IManifest[],
   tmpDir: string,
 ) {
-  const files = new Map<string, Omit<ISquareFiles, "names">>();
+  const files = new Map<string, FileEntry>();
   const soldIn = new Map<string, Int32Array>();
   const state = await openState(input.workDir);
 
@@ -56,11 +57,10 @@ async function savePrices(
     )) {
       files.set(
         square,
-        await saveSquarePrices(
+        await saveWithChanges(
           input.offlineDir,
-          square,
           encodePrices(chains),
-          last,
+          older.map(({ squares }) => squares[square]?.prices[0]),
         ),
       );
       soldIn.set(
@@ -112,6 +112,10 @@ export async function writeOfflineFiles(
   await refuseWhenFull(offlineDir);
   await mkdir(input.workDir, { recursive: true });
 
+  // Files of another numbering or form share nothing with these.
+  const older = (await readKeptManifests(offlineDir)).filter(
+    (manifest) => manifest.ids === ids && manifest.form === PRICES_FORM,
+  );
   const tmpDir = await mkdtemp(join(input.workDir, "offline-"));
 
   try {
@@ -120,10 +124,15 @@ export async function writeOfflineFiles(
       input,
       catalogue,
       version,
-      last,
+      older,
       tmpDir,
     );
-    const names = await saveAllNames(pool, offlineDir, soldIn, last, now);
+    const names = await saveAllNames(
+      { pool, dir: offlineDir, now },
+      soldIn,
+      last,
+      older,
+    );
     const manifest: IManifest = {
       form: PRICES_FORM,
       ids,
@@ -133,7 +142,7 @@ export async function writeOfflineFiles(
       squares: Object.fromEntries(
         [...files].map(([square, prices]) => [
           square,
-          { ...prices, names: names.squares.get(square) ?? null },
+          { prices, names: names.squares.get(square) ?? null },
         ]),
       ),
     };

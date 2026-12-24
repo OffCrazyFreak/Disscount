@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type pg from "pg";
 import { z } from "zod";
 
-import { replaceFile, saveFile } from "./file-store.js";
+import { replaceFile } from "./file-store.js";
 import type { FileEntry, IManifest } from "./manifest.js";
 import {
   groupNames,
@@ -14,6 +14,7 @@ import {
   relinked,
   type INameGroups,
 } from "./names.js";
+import { saveWithChanges } from "./save-with-changes.js";
 
 // Which names the week's files hold; the gateway serves only the manifest and files named by a hash.
 const GROUPS = "names-groups.json";
@@ -54,23 +55,46 @@ async function readWeek(dir: string): Promise<Week | null> {
   }
 }
 
-async function saveNames(pool: pg.Pool, dir: string, ids: number[]) {
-  return ids.length === 0 ? null : saveFile(dir, await namesFile(pool, ids));
+interface INamesInput {
+  pool: pg.Pool;
+  dir: string;
+  now: Date;
+}
+
+async function saveNames(
+  { pool, dir }: INamesInput,
+  ids: number[],
+  older: (string | undefined)[],
+) {
+  return ids.length === 0
+    ? null
+    : saveWithChanges(dir, await namesFile(pool, ids), older);
 }
 
 async function writeWeek(
-  pool: pg.Pool,
-  dir: string,
+  input: INamesInput,
   groups: INameGroups,
-  now: Date,
+  older: IManifest[],
 ): Promise<ISavedNames> {
+  const { pool, dir, now } = input;
   const squares = new Map<string, FileEntry | null>();
 
   for (const [square, ids] of groups.squares) {
-    squares.set(square, await saveNames(pool, dir, ids));
+    squares.set(
+      square,
+      await saveNames(
+        input,
+        ids,
+        older.map((manifest) => manifest.squares[square]?.names?.[0]),
+      ),
+    );
   }
 
-  const shared = await saveFile(dir, await namesFile(pool, groups.shared));
+  const shared = await saveWithChanges(
+    dir,
+    await namesFile(pool, groups.shared),
+    older.map(({ names }) => names.shared[0]),
+  );
 
   const week: Week = {
     writtenAt: now.toISOString(),
@@ -92,12 +116,12 @@ async function writeWeek(
 
 /** A new set of names once a week, and in between one small file with the products that came since. */
 export async function saveAllNames(
-  pool: pg.Pool,
-  dir: string,
+  input: INamesInput,
   soldIn: Map<string, Int32Array>,
   last: IManifest | null,
-  now: Date,
+  older: IManifest[],
 ): Promise<ISavedNames> {
+  const { pool, dir, now } = input;
   const week = last && (await readWeek(dir));
 
   if (
@@ -105,7 +129,7 @@ export async function saveAllNames(
     week?.writtenAt !== last.names.writtenAt ||
     now.getTime() - Date.parse(week.writtenAt) >= WEEK_MS
   ) {
-    return writeWeek(pool, dir, groupNames(soldIn), now);
+    return writeWeek(input, groupNames(soldIn), older);
   }
 
   const files = new Map(week.squares.map(([square, , file]) => [square, file]));
@@ -118,7 +142,7 @@ export async function saveAllNames(
   ]);
 
   return {
-    names: { ...last.names, recent: await saveNames(pool, dir, [...recent]) },
+    names: { ...last.names, recent: await saveNames(input, [...recent], []) },
     squares: new Map(
       [...soldIn.keys()].map((square) => [square, files.get(square) ?? null]),
     ),
