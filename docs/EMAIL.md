@@ -48,9 +48,11 @@ The route is on the public web app, so it answers 404 without `INTERNAL_API_SECR
 
 `weekly-email-copy.ts` turns the news into texts, `emails/components/weekly-email.tsx` draws it.
 
-- Shops as in the bell, at most 20 rows, then "i još N u aplikaciji": Gmail cuts an email at about 102 KB and would hide the unsubscribe link. Twenty rows take about 37 KB.
-- The subject names the product with the biggest saving. Prices say "od" where a chain's stores differ, as in the bell.
-- Photos are the 256 px files shown at 40 px, only those somebody confirmed, and a grey square otherwise. Outlook on Windows cannot draw WebP, so a comment only it understands hides them there. A photo from Open Food Facts brings a credit line, which its licence asks for.
+Every email, account mail included, has the same frame (`email-layout.tsx`): a green header with the logo and the heading, white rounded cards (`email-card.tsx`), a full-width green button (`email-button.tsx`) and a grey footer. The owner chose it from three drawings on 2026-12-24 ("B: app cards", "everything should be consistent"), and lets mail apps recolour it in dark mode. What mail apps cannot do decided the rest: Gmail shows no web font, so the wordmark is a picture (`public/email/logo-white.png`) whose alt text looks like it; Outlook on Windows draws square corners and no shadow, and ignores margins and block links, so space is padding and the button's cell is green too.
+
+- Shops as in the bell, at most 20 rows, then "i još N u aplikaciji": Gmail cuts an email at about 102 KB and would hide the unsubscribe link. Twenty rows take about 43 KB.
+- The subject names the product with the biggest saving. Prices say "od" where a chain's stores differ, as in the bell. The usual price is struck through with the saving beside it, and the plain text version says "obično" instead (`isText`).
+- Photos are the 256 px files shown at 54 px, only those somebody confirmed, and a grey square otherwise. Outlook on Windows cannot draw WebP, so a comment only it understands hides them there. A photo from Open Food Facts brings a credit line, which its licence asks for.
 - The plain text version keeps a product and its price on one line, so it is made here and not by Resend.
 - See it with `pnpm email` in `frontend/`.
 
@@ -114,6 +116,7 @@ Resend stops sending to an address after a permanent bounce or a spam report, fo
 | `worker/src/weekly-email/`                                                                                              | who is due, the claim, the call to the web app                                             |
 | `contracts/weekly-email.json`                                                                                           | an example of the call that tests on both sides check                                      |
 | `frontend/src/lib/weekly-email/`                                                                                        | the signed links and the switch in the browser; `sending/` holds the texts and the sending |
+| `frontend/src/emails/components/email-{layout,card,button}.tsx`                                                         | the frame of every email, account mail included                                            |
 | `frontend/src/emails/components/weekly-email.tsx`                                                                       | the template                                                                               |
 | `frontend/src/app/api/internal/weekly-email/`                                                                           | the worker's route                                                                         |
 | `frontend/src/app/[locale]/unsubscribe/`, `frontend/src/app/api/weekly-email/`, `frontend/src/app/api/webhooks/resend/` | ending it                                                                                  |

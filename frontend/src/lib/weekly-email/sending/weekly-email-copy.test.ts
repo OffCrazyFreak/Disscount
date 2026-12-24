@@ -92,6 +92,39 @@ describe("weeklyEmailFrom", () => {
     ]);
 
     expect(plain(props.shops[0].rows[0].price)).toBe("od 2,19 €");
+    // Of the price shown, so the reader's own sum agrees.
+    expect(plain(props.shops[0].rows[0].saved)).toBe("−24 %");
+  });
+
+  it("strikes the usual price through, and says it in words in plain text", async () => {
+    const { props } = build([offer("Maslac")]);
+    const html = plain(await render(WeeklyEmailTemplate(props)));
+    const text = plain(
+      await render(WeeklyEmailTemplate({ ...props, isText: true })),
+    );
+
+    expect(html).toContain("<s>2,89 €</s>");
+    expect(html).toContain("−24 %");
+    expect(html).toContain('aria-label="obično 2,89 €"');
+    expect(text).toContain("obično 2,89 €");
+    expect(text).not.toContain("<s>");
+  });
+
+  it("counts each product once, however many shops have it", () => {
+    const { props } = build([
+      offer("Maslac", {
+        shops: [
+          { chain: "konzum", avgCents: 219, lowestCents: 219 },
+          { chain: "lidl", avgCents: 229, lowestCents: 229 },
+        ],
+      }),
+    ]);
+
+    expect(props.products).toBe("1 proizvod koji pratiš");
+    expect(props.shops.map(({ logoUrl }) => logoUrl)).toEqual([
+      expect.stringMatching(/^https?:\/\/.+\/store-chains\/konzum\.png$/),
+      expect.stringMatching(/^https?:\/\/.+\/store-chains\/lidl\.png$/),
+    ]);
   });
 
   it("lists twenty rows at most and counts the rest", () => {

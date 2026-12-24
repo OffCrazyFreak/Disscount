@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Section, Text } from "react-email";
 
+import EmailCard from "@/emails/components/email-card";
 import EmailLayout from "@/emails/components/email-layout";
 
 export interface ICodeEmailProps {
@@ -24,22 +25,25 @@ export default function CodeEmail({
   footer,
 }: ICodeEmailProps) {
   return (
-    <EmailLayout locale={locale} preview={preview} footer={footer}>
-      <Text className="m-0 mb-2 text-xl font-bold text-gray-800">
-        {heading}
-      </Text>
-
-      <Text className="m-0 mb-6 text-sm leading-relaxed text-gray-600">
-        {intro}
-      </Text>
-
-      <Section className="mb-6 rounded-md bg-gray-100 py-4 text-center">
-        <Text className="m-0 font-mono text-3xl font-bold tracking-widest text-gray-800">
-          {code}
+    <EmailLayout
+      locale={locale}
+      preview={preview}
+      heading={heading}
+      footer={footer}
+    >
+      <EmailCard>
+        <Text className="m-0 mb-5 text-base leading-relaxed text-gray-700">
+          {intro}
         </Text>
-      </Section>
 
-      <Text className="m-0 text-xs text-gray-500">{footnote}</Text>
+        <Section className="mb-5 rounded-xl bg-gray-100 py-4 text-center">
+          <Text className="m-0 font-mono text-3xl font-bold tracking-widest text-gray-900">
+            {code}
+          </Text>
+        </Section>
+
+        <Text className="m-0 text-xs text-gray-600">{footnote}</Text>
+      </EmailCard>
     </EmailLayout>
   );
 }

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { Button, Heading, Section, Text } from "react-email";
+import { Section, Text } from "react-email";
 
+import EmailButton from "@/emails/components/email-button";
+import EmailCard from "@/emails/components/email-card";
 import EmailLayout from "@/emails/components/email-layout";
 import WeeklyCardsTable, {
   type IWeeklyCardRow,
@@ -13,9 +15,11 @@ export interface IWeeklyEmailProps {
   locale: string;
   preview: string;
   heading: string;
+  /** How many watched products got cheaper; null when only cards are in it. */
+  products: string | null;
   /** Null when only cards are in it. */
   pricesOf: string | null;
-  shops: { name: string; rows: IWeeklyOfferRow[] }[];
+  shops: { name: string; logoUrl: string; rows: IWeeklyOfferRow[] }[];
   /** Null when every offer is listed. */
   more: string | null;
   cardsHeading: string;
@@ -23,14 +27,15 @@ export interface IWeeklyEmailProps {
   buttonLabel: string;
   buttonUrl: string;
   footer: ReactNode;
+  /** The plain text version, where nothing can be struck through and words have to say it. */
+  isText?: boolean;
 }
-
-const SECTION_HEADING = "m-0 mt-5 mb-1 text-base font-bold text-gray-900";
 
 export default function WeeklyEmail({
   locale,
   preview,
   heading,
+  products,
   pricesOf,
   shops,
   more,
@@ -39,50 +44,43 @@ export default function WeeklyEmail({
   buttonLabel,
   buttonUrl,
   footer,
+  isText = false,
 }: IWeeklyEmailProps) {
   return (
-    <EmailLayout locale={locale} preview={preview} footer={footer}>
-      <Heading
-        as="h1"
-        className="m-0 mb-1 text-xl leading-7 font-bold text-gray-900"
-      >
-        {heading}
-      </Heading>
-
-      {pricesOf && (
-        <Text className="m-0 text-sm text-gray-600">{pricesOf}</Text>
-      )}
-
-      {shops.map(({ name, rows }) => (
-        <Section key={name}>
-          <Heading as="h2" className={SECTION_HEADING}>
-            {name}
-          </Heading>
-          <WeeklyOffersTable rows={rows} />
-        </Section>
+    <EmailLayout
+      locale={locale}
+      preview={preview}
+      heading={heading}
+      subheading={products}
+      footer={footer}
+    >
+      {shops.map(({ name, logoUrl, rows }) => (
+        <EmailCard key={name} title={name} logoUrl={logoUrl}>
+          <WeeklyOffersTable rows={rows} isText={isText} />
+        </EmailCard>
       ))}
 
-      {more && <Text className="m-0 mt-3 text-sm text-gray-600">{more}</Text>}
-
-      {cards.length > 0 && (
-        <Section>
-          {shops.length > 0 && (
-            <Heading as="h2" className={SECTION_HEADING}>
-              {cardsHeading}
-            </Heading>
-          )}
-          <WeeklyCardsTable rows={cards} />
-        </Section>
+      {more && (
+        <Text className="m-0 mt-3 text-center text-sm text-gray-600">
+          {more}
+        </Text>
       )}
 
-      <Section className="mt-6">
-        <Button
-          href={buttonUrl}
-          className="box-border block rounded-md bg-brand px-6 py-3 text-center text-sm font-semibold text-white no-underline"
-        >
-          {buttonLabel}
-        </Button>
+      {cards.length > 0 && (
+        <EmailCard title={shops.length > 0 ? cardsHeading : null}>
+          <WeeklyCardsTable rows={cards} />
+        </EmailCard>
+      )}
+
+      <Section className="mt-4">
+        <EmailButton href={buttonUrl} label={buttonLabel} />
       </Section>
+
+      {pricesOf && (
+        <Text className="m-0 mt-3 text-center text-xs text-gray-600">
+          {pricesOf}
+        </Text>
+      )}
     </EmailLayout>
   );
 }

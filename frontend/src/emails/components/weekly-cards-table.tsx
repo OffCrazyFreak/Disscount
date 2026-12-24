@@ -4,8 +4,7 @@ export interface IWeeklyCardRow {
   until: string;
 }
 
-const CELL =
-  "border-0 border-t border-solid border-gray-200 py-2 align-top text-sm leading-5";
+const CELL = "border-0 py-1.5 align-top text-sm leading-5";
 
 interface IWeeklyCardsTableProps {
   rows: IWeeklyCardRow[];
