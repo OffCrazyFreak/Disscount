@@ -52,15 +52,15 @@ class BellApiTest extends FullStackTest {
 
     @Test
     void answersARunningOfferWithEveryShopAndTheWatchedPrice() throws Exception {
-        UUID offer = offer(ana, MILK, "now()", "null");
+        UUID offer = offer(ana, MILK, "'2026-12-24 08:00:00.123456'", "null");
 
         JsonNode bell = bellOf(ana);
 
         ApiContract.assertMatches("BellDto", bell);
         assertThat(bell.at("/priceDrops/0")).isEqualTo(json.readTree("""
                 {"id": "%s", "productApiIds": ["%s"], "name": "Mlijeko", "sizeAmount": 1, "sizeUnit": "l", "usualCents": 300,
-                 "shops": [{"chain": "konzum", "avgCents": 240, "lowestCents": 230, "isSale": true}], "isNew": true, "newsAt": "%s"}
-                """.formatted(offer, MILK, newsAt(offer))));
+                 "shops": [{"chain": "konzum", "avgCents": 240, "lowestCents": 230, "isSale": true}], "isNew": true, "newsAt": "2026-12-24T08:00:00.123456"}
+                """.formatted(offer, MILK)));
         assertThat(bell.at("/watchedPrices")).isEqualTo(json.readTree("""
                 [{"productApiId": "%s", "bestAvgCents": 240, "bestLowestCents": 230, "usualCents": 300}]
                 """.formatted(MILK)));
