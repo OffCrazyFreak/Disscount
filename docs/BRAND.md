@@ -96,6 +96,7 @@ frontend/public/brand/
 ├── icons/                     # favicon + PWA / home-screen icons (auto-wired)
 │   ├── icon.svg               # primary favicon (white plate + green cart)
 │   ├── mask-icon.svg          # Safari pinned-tab silhouette (tinted brand green)
+│   ├── badge-96.png           # the same silhouette in white, for Android's status bar
 │   ├── icon-192.png
 │   ├── icon-512.png
 │   ├── icon-maskable-192.png
@@ -177,12 +178,13 @@ These need no manual upload; the app references them directly.
 
 **Favicon** is declared in `src/app/[locale]/layout.tsx` `metadata.icons` as three layers, on purpose:
 
-| Layer      | File                                   | Why it exists                                                                                                                                         |
-| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary    | `brand/icons/icon.svg`                 | Crisp at any size; used by Chrome, Edge, Firefox. Always a white rounded plate with the green cart (kept consistent across light/dark browser themes) |
-| Fallback   | `src/app/favicon.ico`                  | Safari before v26, Google's crawler, and email/RSS clients ignore SVG favicons                                                                        |
-| Apple      | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                  |
-| Safari tab | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                               |
+| Layer              | File                                   | Why it exists                                                                                                                                                        |
+| ------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary            | `brand/icons/icon.svg`                 | Crisp at any size; used by Chrome, Edge, Firefox. Always a white rounded plate with the green cart (kept consistent across light/dark browser themes)                |
+| Fallback           | `src/app/favicon.ico`                  | Safari before v26, Google's crawler, and email/RSS clients ignore SVG favicons                                                                                       |
+| Apple              | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                                 |
+| Safari tab         | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                                              |
+| Android status bar | `brand/icons/badge-96.png`             | White cart on nothing, next to the clock while a push notification waits; Android keeps only the shape, and without it shows the browser's icon ([PUSH.md](PUSH.md)) |
 
 The theme colour is set in `layout.tsx` `viewport.themeColor` as a light/dark pair (`#ffffff` / `#121212`) so the mobile browser chrome matches the page. The OG and Twitter link-preview images are generated dynamically (see section 8), and their alt text is exported from the same modules.
 
@@ -246,7 +248,7 @@ All live in `frontend/scripts/` and are run manually with `node`. They share fou
 | `lib/brand.mjs`               | (helper) `GREEN`, `GREEN_RGB`                             | The one definition of the brand green, so a palette change cannot land in one generator and be missed in another                   |
 | `lib/srgb.mjs`                | (helper) `SRGB`, `srgbPng()`, `writeSrgbPng()`            | One sRGB tagging convention for every output; an untagged PNG is read as device-native and over-saturates the green                |
 | `generate-logos.mjs`          | The 40-file logo matrix                                   | A `markFile()` router sends each output into its per-mark subfolder; `flood()` fixes edge fringe (see gotchas)                     |
-| `generate-pwa-icons.mjs`      | PWA icons + `favicon.ico`                                 | Green cart on a white plate throughout; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico`             |
+| `generate-pwa-icons.mjs`      | PWA icons, the notification badge, `favicon.ico`          | Green cart on a white plate throughout; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico`             |
 | `generate-ios-splash.mjs`     | 18 iOS splash screens                                     | Composites the cart + a smaller wordmark label centred on white, per device from the JSON list                                     |
 | `generate-shortcut-icons.mjs` | `brand/shortcuts/*`, 2 tiles per shortcut                 | The one generator that does not start from the cart: it renders the nav item's own `lucide-react` component, white on a green tile |
 
