@@ -23,6 +23,7 @@ class PushService {
     private final PushSubscriptionRepository devices;
     private final AlertSettingsRepository settings;
     private final NotificationChoiceRepository choices;
+    private final PushMessageRepository messages;
 
     @Transactional(readOnly = true)
     public PushDto pushOf(UUID userId, UUID sessionId) {
@@ -30,7 +31,8 @@ class PushService {
 
         return new PushDto(
                 properties.publicKey(), chosen.getPushOn(),
-                devices.existsByUserIdAndSessionId(userId, sessionId), chosen.getPushHour());
+                devices.existsByUserIdAndSessionId(userId, sessionId), chosen.getPushHour(),
+                messages.findLastDeliveredDay(userId));
     }
 
     /** Without a fresh choice a browser is saved only while the account has push on, or it would undo "off". */

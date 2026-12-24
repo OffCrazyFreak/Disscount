@@ -87,6 +87,14 @@ export async function unsubscribeBrowser(): Promise<void> {
   await subscription?.unsubscribe();
 }
 
+/** The tags of the messages the device still shows; a tapped or swiped one is gone. */
+export async function shownMessageTags(): Promise<string[]> {
+  const current = await registration();
+  const shown = (await current?.getNotifications?.()) ?? [];
+
+  return shown.map(({ tag }) => tag);
+}
+
 export async function showOnThisDevice(
   title: string,
   options: NotificationOptions,
