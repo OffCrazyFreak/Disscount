@@ -4,6 +4,7 @@
   "day": "Dan",
   "dayDescription": "Stiže od 9 sati.",
   "failed": "Promjena nije uspjela. Pokušaj ponovno.",
+  "loadFailed": "Postavka se nije učitala. Osvježi stranicu.",
   "card": {
     "title": "Uključi tjedni email",
     "text": "Jednom tjedno javit ćemo ti koji su praćeni proizvodi pojeftinili i koje ti kartice uskoro istječu.",

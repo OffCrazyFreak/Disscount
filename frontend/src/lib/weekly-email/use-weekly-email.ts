@@ -22,7 +22,7 @@ export function useWeeklyEmail() {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { isAuthenticated } = useUser();
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: WEEKLY_EMAIL_KEY,
     queryFn: getWeeklyEmail,
     enabled: isAuthenticated,
@@ -53,6 +53,7 @@ export function useWeeklyEmail() {
 
   return {
     isLoaded: data !== undefined,
+    hasLoadFailed: isError && data === undefined,
     isOn: data?.isOn ?? null,
     day: data?.day ?? DEFAULT_DAY,
     turn,

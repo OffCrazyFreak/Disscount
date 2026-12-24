@@ -101,6 +101,17 @@ describe("PushAskCard", () => {
     expect(screen.getByRole("region")).toBeInTheDocument();
   });
 
+  it("closes when the browser blocks it, and asks nothing else in its place", async () => {
+    BASE.turnOn.mockImplementationOnce(async () => {
+      push.current = { ...BASE, permission: "denied" };
+      return "blocked";
+    });
+    show();
+    await userEvent.click(screen.getByRole("button", { name: "Uključi" }));
+
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
   it("shows an iPhone tab how to add the app instead of asking", async () => {
     show({ support: "needsHomeScreen" });
 

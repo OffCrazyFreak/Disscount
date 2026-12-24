@@ -4,6 +4,7 @@
   "day": "Dan",
   "dayDescription": "Prispe od 9. ure.",
   "failed": "Sprememba ni uspela. Poskusi znova.",
+  "loadFailed": "Nastavitev se ni naložila. Osveži stran.",
   "card": {
     "title": "Vklopi tedensko e-pošto",
     "text": "Enkrat na teden ti sporočimo, kateri spremljani izdelki so cenejši in katere kartice kmalu potečejo.",

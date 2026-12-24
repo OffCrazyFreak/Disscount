@@ -20,6 +20,7 @@ export function useAskOffer() {
   const push = usePush();
   const weeklyEmail = useWeeklyEmail();
   const [dismissed, setDismissed] = useState(UNREAD);
+  const [isResting, setIsResting] = useState(false);
 
   useEffect(() => {
     // On the client because storage is; the install banner does the same.
@@ -33,7 +34,7 @@ export function useAskOffer() {
   const offer = currentOffer();
 
   function currentOffer(): AskOffer | null {
-    if (!push.isOffered) return null;
+    if (!push.isOffered || isResting) return null;
 
     const isBlocked = push.support === "ready" && push.permission === "denied";
     if (push.support === "unsupported" || isBlocked) return emailOffer();
@@ -70,5 +71,10 @@ export function useAskOffer() {
     setDismissed((all) => ({ ...all, push: true }));
   }
 
-  return { offer, dismiss, push, weeklyEmail };
+  /** Until the next visit, so a card never turns into another question under the same finger. */
+  function rest() {
+    setIsResting(true);
+  }
+
+  return { offer, dismiss, rest, push, weeklyEmail };
 }

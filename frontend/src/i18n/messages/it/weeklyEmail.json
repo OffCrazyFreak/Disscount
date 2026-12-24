@@ -4,6 +4,7 @@
   "day": "Giorno",
   "dayDescription": "Arriva dalle 9.",
   "failed": "Non ha funzionato. Riprova.",
+  "loadFailed": "L'impostazione non si è caricata. Aggiorna la pagina.",
   "card": {
     "title": "Attiva l'email settimanale",
     "text": "Una volta a settimana ti diremo quali prodotti che segui costano meno e quali carte stanno per scadere.",

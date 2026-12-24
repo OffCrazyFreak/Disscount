@@ -4,6 +4,7 @@
   "day": "Day",
   "dayDescription": "Arrives from 9:00.",
   "failed": "That didn't work. Try again.",
+  "loadFailed": "This setting did not load. Refresh the page.",
   "card": {
     "title": "Turn on the weekly email",
     "text": "Once a week we'll tell you which products you follow got cheaper and which cards run out soon.",

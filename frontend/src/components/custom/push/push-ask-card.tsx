@@ -27,7 +27,8 @@ export default function PushAskCard() {
   const tEmail = useTranslations("weeklyEmail");
   const addedText = useTranslations("products")("watchlistModal.toast.added");
   const titleId = useId();
-  const { offer, dismiss: dismissOffer, push, weeklyEmail } = useAskOffer();
+  const ask = useAskOffer();
+  const { offer, push, weeklyEmail } = ask;
   const unblockText = useUnblockText();
   const isAfterWatch = useIsAskAfterWatch();
   // The map needs the whole screen, and whoever is turning a message off should not be asked for another.
@@ -57,7 +58,7 @@ export default function PushAskCard() {
   }, [isShown, offer]);
 
   function dismiss() {
-    dismissOffer();
+    ask.dismiss();
     // On an iPhone both ask for the same thing, so one "no" is enough.
     if (offer === "homeScreen") snoozeInstallBanner();
   }
@@ -69,7 +70,10 @@ export default function PushAskCard() {
   async function turnOnPush() {
     const outcome = await push.turnOn("CARD");
 
-    if (outcome === "blocked") toast.error(unblockText());
+    if (outcome === "blocked") {
+      ask.rest();
+      toast.error(unblockText());
+    }
     if (outcome === "failed") toast.error(t("status.failed"));
   }
 

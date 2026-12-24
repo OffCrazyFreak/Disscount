@@ -11,7 +11,7 @@ import { useWeeklyEmail } from "@/lib/weekly-email/use-weekly-email";
 export default function WeeklyEmailSwitchRow() {
   const t = useTranslations("weeklyEmail");
   const id = useId();
-  const { isLoaded, isOn, turn } = useWeeklyEmail();
+  const { isLoaded, hasLoadFailed, isOn, turn } = useWeeklyEmail();
   const [pendingChoice, setPendingChoice] = useState<boolean | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -45,6 +45,7 @@ export default function WeeklyEmailSwitchRow() {
       {/* Stays mounted, so a screen reader hears the line when it appears. */}
       <p id={`${id}-status`} role="status" className="text-xs">
         {hasFailed && t("failed")}
+        {hasLoadFailed && t("loadFailed")}
       </p>
     </div>
   );

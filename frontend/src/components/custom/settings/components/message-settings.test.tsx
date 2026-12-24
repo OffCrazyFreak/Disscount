@@ -73,6 +73,17 @@ describe("MessageSettings", () => {
     expect(weeklySwitch()).not.toBeChecked();
   });
 
+  it("says so when the setting did not load", async () => {
+    server.use(
+      http.get("*/api/email/me", () => HttpResponse.json({}, { status: 500 })),
+    );
+    renderWithProviders(<MessageSettings showPush />);
+
+    expect(
+      await screen.findByText("Postavka se nije učitala. Osvježi stranicu."),
+    ).toBeInTheDocument();
+  });
+
   it("leaves push out of the account's setup", () => {
     renderWithProviders(<MessageSettings showPush={false} />);
 
