@@ -97,7 +97,7 @@ public class DigitalCardService {
         apply(card, request);
         // Flushed so @PreUpdate stamps updatedAt once, before the reply is built from it.
         card = cardRepository.saveAndFlush(card);
-        events.publishEvent(new DigitalCardChanged(userId));
+        events.publishEvent(new DigitalCardChanged(userId, id));
 
         // Only a new custom name counts as a use, so edits and replays cannot inflate a suggestion.
         if (card.getChainCode() == null
@@ -127,7 +127,7 @@ public class DigitalCardService {
         if (cardRepository.updateArchivedAt(id, userId, archived ? Timestamps.nowUtc() : null) == 0) {
             throw new NotFoundException(NOT_FOUND);
         }
-        events.publishEvent(new DigitalCardChanged(userId));
+        events.publishEvent(new DigitalCardChanged(userId, id));
         return toDto(requireActive(userId, id));
     }
 
@@ -149,7 +149,7 @@ public class DigitalCardService {
 
         card.setDeletedAt(Timestamps.nowUtc());
         cardRepository.saveAndFlush(card);
-        events.publishEvent(new DigitalCardChanged(userId));
+        events.publishEvent(new DigitalCardChanged(userId, id));
     }
 
     @Transactional

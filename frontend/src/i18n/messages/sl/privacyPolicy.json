@@ -5,7 +5,7 @@
   },
   "cardReminders": {
     "heading": "Opomniki za kartice",
-    "body": "Ko shranjeni kartici vpišeš datum, do katerega velja, 7 dni prej zabeležimo opomnik z imenom, vrsto in trgovino kartice ter tem datumom in ti ga pokažemo v obvestilih. Opomnik izbrišemo 90 dni po tem, ko kartica poteče ali jo arhiviraš, in takoj, ko izbrišeš kartico ali račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+    "body": "Ko shranjeni kartici vpišeš datum, do katerega velja, 7 dni prej zabeležimo opomnik z imenom, vrsto in trgovino kartice ter tem datumom in ti ga pokažemo v obvestilih. Opomnik izbrišemo 90 dni po tem, ko kartica poteče, jo arhiviraš ali ji spremeniš datum, in takoj, ko izbrišeš kartico ali račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
   },
   "ipAddresses": {
     "heading": "IP-naslovi",

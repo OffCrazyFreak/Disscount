@@ -103,7 +103,7 @@ Every stated percent uses the chain's average price, as the rule does. The price
 
 **New.** An offer is new until the person has looked. Opening the bell, or having the offer listed on `/watchlist` with the tab visible, marks it as seen (`use-mark-news-seen.ts`); offers behind the suggestions tab, a search or a spinner stay new. The app sends the row's id with the `newsAt` it showed, because a further price fall is news again under the same id, and only that news is marked. It waits for the server's fresh answer, so nothing is marked offline. The number clears at once on this device and on the others with their next answer. When the server never hears of it, the next answer brings the number back. The "novo" marks stay until the bell closes.
 
-**Ending cards** (`expiring-cards-list.tsx`) stand above the shops in a section of their own, because a busy day would push them out of sight while opening the bell counts them as seen (owner, 2026-12-24: "A: on top"). The device counts the days from the date, so a bell saved offline stays right, and a tap opens the card. With a card and no offer, one line says that nothing is cheaper. The number on the bell counts new products and new cards.
+**Ending cards** (`expiring-cards-list.tsx`) stand above the shops in a section of their own, because a busy day would push them out of sight while opening the bell counts them as seen (owner, 2026-12-24: "A: on top"). The device counts the days from the date, so a bell saved offline stays right, and a tap opens the card. With a card and no offer, one line says that nothing is cheaper, or that nothing is watched yet. The number on the bell counts new products and new cards.
 
 **The Praćenje badge** shows the number of new products (`useNewPriceDrops`, `lib/notifications/use-new-price-drops.ts`), and `price-drop-status.tsx` announces a change of it.
 
@@ -119,7 +119,7 @@ The first server-side step of #942 (price alerts reach shoppers while the app is
 
 **One alert per offer.** An offer is news when it starts, at the earliest 7 days after the last alert for that product, or at any time when the price is 5% under the last alert. A new watch, or one whose rules or pinned stores changed, starts from the prices shown at that moment, and an offer that was already running is never news. The very first run did this for everyone. A chain missing from a day's file keeps its last price, so a missing file neither starts nor ends an offer.
 
-**One table for every message** (owner, 2026-12-24: "A general list of messages"). `notification` holds what the bell, push and email will show, one row per message with a `kind`: `PRICE_DROP`, written by the worker, and `CARD_EXPIRY`, written by the backend. A row is open while it is true, and at most one is open per person, kind and `subject` (the product's main key).
+**One table for every message** (owner, 2026-12-24: "A general list of messages"). `notification` holds what the bell, push and email will show, one row per message with a `kind`: `PRICE_DROP`, written by the worker, and `CARD_EXPIRY`, written by the backend. A row is open while it is true, and at most one is open per person, kind and `subject` (the product's main key, or the card's id and date).
 
 - A watch on offer has an open row with the usual price and every shop on offer in `data`: `{ name, sizeAmount, sizeUnit, usualCents, priceDate, shops: [{ chain, avgCents, lowestCents, isSale }] }`, cheapest shop first. Each new price version refreshes it.
 - `news_at` says when it last became news. It is empty when the row opened silently, and while it is empty the row does not count as new and is not sent. A silent row becomes news when the price falls 5% under the last alert, or under the price the watch started from. News empties `seen_at` and `pushed_on`; a silent refresh keeps them.
@@ -138,7 +138,7 @@ The worker's login may read who watches what and at which chains and every notif
 **Saved cards** (`CardExpiryNotices`, owner 2026-12-24: a warning 7 days ahead, once, for every card with a date). The backend writes these rows, because the worker cannot read cards.
 
 - A row is open from 7 days before the card's date until the end of that day in Croatia, for a card that is not archived. Its subject is the card's id and date, so a new date is a new message.
-- `CardExpiryJob` runs hourly and opens rows as news. Saving a card or taking it out of the archive checks that person's cards at once and opens rows silently, because they have the card in front of them. Both only change what differs, so a missed run repairs itself.
+- `CardExpiryJob` runs hourly and opens rows as news. Saving a card or taking it out of the archive checks that person's cards at once and opens that card's row silently, because they have the card in front of them; another card that is due is still news. Both only change what differs, so a missed run repairs itself.
 - A closed row opens again with its marks, so an archived card that comes back is not news twice. Deleting a card deletes its rows, because they hold its name.
 - Writes take the same lock as every card write. The worker only deletes them 90 days after they end, as it does every row; `find-alerts.test.ts` checks that it leaves an open one alone.
 

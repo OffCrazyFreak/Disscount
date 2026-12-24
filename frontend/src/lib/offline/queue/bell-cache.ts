@@ -51,6 +51,8 @@ export function updateExpiringCard(
   { change }: IQueuedChange,
 ) {
   if (!("cardId" in change) || change.kind === "cardPin") return;
+  // Only the server knows whether a card out of the archive is about to end.
+  if (change.kind === "cardArchive" && !change.archived) return;
 
   function updated(card: ExpiringCardDto): ExpiringCardDto[] {
     if (!("cardId" in change) || card.cardId !== change.cardId) return [card];

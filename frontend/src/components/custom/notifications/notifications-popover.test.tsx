@@ -265,14 +265,26 @@ describe("NotificationsPopover", () => {
 
   it("shows a card alone, with a line that nothing is cheaper", async () => {
     vi.setSystemTime("2026-12-24T10:00:00Z");
-    serve([], 0, [expiringCard("Poklon dm", "2026-12-25", { isNew: false })]);
+    serve([], 2, [expiringCard("Poklon dm", "2026-12-25", { isNew: false })]);
 
     const panel = await openBell("Obavijesti");
     expect(panel).toHaveTextContent("Vrijedi još 1 dan, do 25.12.2026.");
-    expect(panel).toHaveTextContent(
-      "Danas ništa nije jeftinije u tvojim trgovinama.",
-    );
-    expect(panel).not.toHaveTextContent("Još ne pratiš");
+    expect(
+      await within(panel).findByText(
+        "Danas ništa nije jeftinije u tvojim trgovinama.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("helps someone with a card and no watched product to find one", async () => {
+    vi.setSystemTime("2026-12-24T10:00:00Z");
+    serve([], 0, [expiringCard("Poklon dm", "2026-12-25", { isNew: false })]);
+
+    const panel = await openBell("Obavijesti");
+    expect(
+      await within(panel).findByRole("link", { name: "Pronađi proizvod" }),
+    ).toHaveAttribute("href", "/products");
+    expect(panel).toHaveTextContent("Još ne pratiš nijedan proizvod");
   });
 
   it.each([

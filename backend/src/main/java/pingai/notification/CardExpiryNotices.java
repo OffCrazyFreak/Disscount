@@ -47,17 +47,17 @@ class CardExpiryNotices {
     private final ActiveUsers activeUsers;
     private final JdbcTemplate jdbc;
 
-    /** Silent, because the person has the card in front of them right now. */
+    /** Silent for the changed card, which the person has in front of them; any other that is due is still news. */
     @EventListener
     @Transactional
     public void onCardChanged(DigitalCardChanged changed) {
-        refresh(changed.userId(), false);
+        refresh(changed.userId(), changed.cardId());
     }
 
     /** Takes the lock every card write takes, so a card changed meanwhile is read before or after, never in between. */
     @Transactional
     public void announce(UUID userId) {
-        if (activeUsers.lockIfActive(userId)) refresh(userId, true);
+        if (activeUsers.lockIfActive(userId)) refresh(userId, null);
     }
 
     List<UUID> usersToCheck() {
@@ -65,7 +65,7 @@ class CardExpiryNotices {
         return jdbc.queryForList(USERS_TO_CHECK, UUID.class, today, today.plusDays(WARNING_DAYS));
     }
 
-    private void refresh(UUID userId, boolean asNews) {
+    private void refresh(UUID userId, UUID changedCard) {
         List<SavedCard> cards = cardsOf(userId);
         LocalDate today = LocalDate.now(ZAGREB);
         Map<String, SavedCard> ending = cards.stream()
@@ -87,7 +87,8 @@ class CardExpiryNotices {
 
         for (SavedCard card : ending.values()) {
             notifications.save(Notification.opened(
-                    userId, NotificationKind.CARD_EXPIRY, card.subject(), card.data(), Timestamps.nowUtc(), asNews));
+                    userId, NotificationKind.CARD_EXPIRY, card.subject(), card.data(), Timestamps.nowUtc(),
+                    !card.id().equals(changedCard)));
         }
     }
 

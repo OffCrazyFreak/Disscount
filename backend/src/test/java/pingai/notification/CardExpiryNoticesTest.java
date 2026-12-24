@@ -103,8 +103,27 @@ class CardExpiryNoticesTest extends FullStackTest {
         assertThat(bell().at("/expiringCards/0/cardName").stringValue()).isEqualTo("Poklon za mamu");
         assertThat(isNew()).isFalse();
 
-        save(card, "Poklon za mamu", today.plusDays(30));
+        save(card, "Poklon za mamu", today.plusDays(3));
+        assertThat(cardsInBell()).hasSize(1);
+        assertThat(rows()).hasSize(2);
+
+        save(card, "Poklon za mamu", today.plusDays(8));
         assertThat(cardsInBell()).isEmpty();
+        // Not today plus 7, which was announced above.
+        jdbc.update("update app.wallet_card set expires_on = ? where id = ?", today.plusDays(6), card);
+        job.announceEndingCards();
+        assertThat(isNew()).isTrue();
+    }
+
+    @Test
+    void changingOneCardStillAnnouncesAnotherThatIsDue() throws Exception {
+        save(card, "Poklon dm", today.plusDays(8));
+        aDayPasses();
+
+        save(UUID.randomUUID(), "Druga", null);
+
+        assertThat(cardsInBell()).hasSize(1);
+        assertThat(isNew()).isTrue();
     }
 
     @Test

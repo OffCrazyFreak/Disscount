@@ -329,6 +329,7 @@ describe("the list queue", () => {
     expect(shown()).toEqual(["Za mamu", "Bon"]);
 
     await changes.pinCard(voucher.cardId, true);
+    await changes.archiveCard(voucher.cardId, false);
     await save("Za mamu", "2027-06-30");
     expect(shown()).toEqual(["Bon"]);
 
