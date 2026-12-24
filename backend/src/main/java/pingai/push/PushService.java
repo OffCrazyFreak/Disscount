@@ -86,8 +86,11 @@ class PushService {
         settings.save(chosen);
     }
 
+    /** Saying the same again, as a second browser does, is no new choice, so the record grows only with real ones. */
     private void choose(UUID userId, boolean isOn, ChoiceRequest choice, String locale) {
         AlertSettings chosen = settingsOf(userId);
+        if (Boolean.valueOf(isOn).equals(chosen.getPushOn())) return;
+
         chosen.setPushOn(isOn);
         settings.save(chosen);
         choices.save(NotificationChoice.push(userId, isOn, choice, locale));

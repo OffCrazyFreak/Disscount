@@ -138,6 +138,16 @@ class PushEndpointsTest extends FullStackTest {
     }
 
     @Test
+    void onlyAChangeOfTheSwitchIsRecordedAsAChoice() throws Exception {
+        save(ana, phone, address, CHOICE);
+        save(ana, laptop, address(), CHOICE).andExpect(status().isNoContent());
+        turnOff().andExpect(status().isNoContent());
+        turnOff().andExpect(status().isNoContent());
+
+        assertThat(choices()).extracting(choice -> choice.get("turned_on")).containsExactlyInAnyOrder(true, false);
+    }
+
+    @Test
     void theOldestDeviceGoesPastTen() throws Exception {
         save(ana, phone, address, CHOICE);
         for (int device = 0; device < PushService.MAX_DEVICES; device++) {
