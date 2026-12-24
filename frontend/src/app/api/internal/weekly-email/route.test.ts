@@ -7,7 +7,9 @@ const withPrivateRequest = vi.fn();
 vi.mock("@/lib/sentry/with-private-request", () => ({ withPrivateRequest }));
 
 const sendWeeklyEmail = vi.fn();
-vi.mock("@/lib/weekly-email/send-weekly-email", () => ({ sendWeeklyEmail }));
+vi.mock("@/lib/weekly-email/sending/send-weekly-email", () => ({
+  sendWeeklyEmail,
+}));
 
 const { POST } = await import("@/app/api/internal/weekly-email/route");
 

@@ -1,6 +1,6 @@
 import { CATALOGS, PREVIEW_LOCALE } from "@/emails/_preview/preview-props";
-import type { WeeklyEmail } from "@/lib/weekly-email/request-schema";
-import { weeklyEmailFrom } from "@/lib/weekly-email/weekly-email-copy";
+import type { WeeklyEmail } from "@/lib/weekly-email/sending/request-schema";
+import { weeklyEmailFrom } from "@/lib/weekly-email/sending/weekly-email-copy";
 
 const NEWS: Pick<WeeklyEmail, "offers" | "cards"> = {
   offers: [

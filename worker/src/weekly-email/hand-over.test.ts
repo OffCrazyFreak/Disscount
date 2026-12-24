@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { IWeeklyEmail } from "./claim-next.js";
 import { handOverWith } from "./hand-over.js";
 
-// The web app checks the same example (weekly-email/request-schema.test.ts), so both follow a change together.
+// The web app checks the same example (sending/request-schema.test.ts), so both follow a change together.
 const { request: EMAIL, outcomes } = JSON.parse(
   readFileSync(
     new URL("../../../contracts/weekly-email.json", import.meta.url),

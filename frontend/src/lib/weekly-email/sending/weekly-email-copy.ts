@@ -12,12 +12,12 @@ import {
   type IShopOffer,
 } from "@/lib/notifications/group-by-shop";
 import { daysBetween } from "@/lib/store-hours/zagreb-clock";
-import { chooseRows } from "@/lib/weekly-email/choose-rows";
-import type { IEmailPhoto } from "@/lib/weekly-email/find-photos";
+import { chooseRows } from "@/lib/weekly-email/sending/choose-rows";
+import type { IEmailPhoto } from "@/lib/weekly-email/sending/find-photos";
 import type {
   WeeklyEmail,
   WeeklyOffer,
-} from "@/lib/weekly-email/request-schema";
+} from "@/lib/weekly-email/sending/request-schema";
 import { getChainLabel } from "@/utils/format/labels";
 import { formatDate, formatQuantity } from "@/utils/format/strings";
 import { isWellFormedProductId } from "@/utils/links/product-id";

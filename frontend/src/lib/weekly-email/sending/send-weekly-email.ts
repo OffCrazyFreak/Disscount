@@ -15,14 +15,14 @@ import type { IEmailProvider, IEmailResult } from "@/lib/email/provider";
 import { recipientSendLog } from "@/lib/email/recipient-send-log";
 import { appUrl } from "@/lib/env";
 import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
-import { chooseRows } from "@/lib/weekly-email/choose-rows";
-import { findPhotos } from "@/lib/weekly-email/find-photos";
+import { chooseRows } from "@/lib/weekly-email/sending/choose-rows";
+import { findPhotos } from "@/lib/weekly-email/sending/find-photos";
 import { signOffToken } from "@/lib/weekly-email/link-token";
 import type {
   WeeklyEmail,
   WeeklyEmailOutcome,
-} from "@/lib/weekly-email/request-schema";
-import { weeklyEmailFrom } from "@/lib/weekly-email/weekly-email-copy";
+} from "@/lib/weekly-email/sending/request-schema";
+import { weeklyEmailFrom } from "@/lib/weekly-email/sending/weekly-email-copy";
 
 // Resend's free plan sends 100 a day, so this keeps at least 60 for sign-ups and passwords (owner, 2026-12-23).
 const DAILY_CAP = 40;

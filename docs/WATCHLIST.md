@@ -229,6 +229,6 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 15. Future improvements and TODOs
 
-- [ ] #216 (email alerts and consent): build a compliant weekly email. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
+- [x] #216 (email alerts and consent): the weekly email, see [EMAIL.md](EMAIL.md).
 - [ ] #278: show sale prices.
 - [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).

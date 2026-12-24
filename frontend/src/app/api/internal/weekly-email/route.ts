@@ -5,8 +5,8 @@ import { NextResponse } from "next/server";
 import { ResendProvider } from "@/lib/email/resend-provider";
 import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { serverEnv } from "@/lib/server-env";
-import { weeklyEmailSchema } from "@/lib/weekly-email/request-schema";
-import { sendWeeklyEmail } from "@/lib/weekly-email/send-weekly-email";
+import { weeklyEmailSchema } from "@/lib/weekly-email/sending/request-schema";
+import { sendWeeklyEmail } from "@/lib/weekly-email/sending/send-weekly-email";
 
 function digest(text: string) {
   return createHash("sha256").update(text).digest();

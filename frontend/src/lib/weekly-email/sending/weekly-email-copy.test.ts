@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import WeeklyEmailTemplate from "@/emails/components/weekly-email";
 import { CATALOGS } from "@/emails/_preview/preview-props";
 import { LOCALES, type AppLocale } from "@/i18n/locales";
-import { MOST_ROWS } from "@/lib/weekly-email/choose-rows";
-import type { WeeklyOffer } from "@/lib/weekly-email/request-schema";
-import { weeklyEmailFrom } from "@/lib/weekly-email/weekly-email-copy";
+import { MOST_ROWS } from "@/lib/weekly-email/sending/choose-rows";
+import type { WeeklyOffer } from "@/lib/weekly-email/sending/request-schema";
+import { weeklyEmailFrom } from "@/lib/weekly-email/sending/weekly-email-copy";
 
 const UNSUBSCRIBE = "https://pingai.example/unsubscribe?token=v1.a.b";
 const PHOTO = "https://images.pingai.example/a.webp";

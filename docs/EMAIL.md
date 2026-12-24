@@ -106,15 +106,15 @@ Resend stops sending to an address after a permanent bounce or a spam report, fo
 
 ## 9. Key files
 
-| Path                                                                                                                    | Role                                                                |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `worker/src/weekly-email/`                                                                                              | who is due, the claim, the call to the web app                      |
-| `contracts/weekly-email.json`                                                                                           | an example of the call that tests on both sides check               |
-| `frontend/src/lib/weekly-email/`                                                                                        | the texts, the sending, the signed links, the switch in the browser |
-| `frontend/src/emails/components/weekly-email.tsx`                                                                       | the template                                                        |
-| `frontend/src/app/api/internal/weekly-email/`                                                                           | the worker's route                                                  |
-| `frontend/src/app/[locale]/unsubscribe/`, `frontend/src/app/api/weekly-email/`, `frontend/src/app/api/webhooks/resend/` | ending it                                                           |
-| `backend/src/main/java/pingai/push/email/`                                                                              | the switch, the day and the record of each change                   |
+| Path                                                                                                                    | Role                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `worker/src/weekly-email/`                                                                                              | who is due, the claim, the call to the web app                                             |
+| `contracts/weekly-email.json`                                                                                           | an example of the call that tests on both sides check                                      |
+| `frontend/src/lib/weekly-email/`                                                                                        | the signed links and the switch in the browser; `sending/` holds the texts and the sending |
+| `frontend/src/emails/components/weekly-email.tsx`                                                                       | the template                                                                               |
+| `frontend/src/app/api/internal/weekly-email/`                                                                           | the worker's route                                                                         |
+| `frontend/src/app/[locale]/unsubscribe/`, `frontend/src/app/api/weekly-email/`, `frontend/src/app/api/webhooks/resend/` | ending it                                                                                  |
+| `backend/src/main/java/pingai/push/email/`                                                                              | the switch, the day and the record of each change                                          |
 
 ## 10. Gotchas
 

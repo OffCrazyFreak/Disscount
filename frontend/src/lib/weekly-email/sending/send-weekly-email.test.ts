@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { IEmailMessage, IEmailResult } from "@/lib/email/provider";
-import type { WeeklyEmail } from "@/lib/weekly-email/request-schema";
+import type { WeeklyEmail } from "@/lib/weekly-email/sending/request-schema";
 
 vi.mock("server-only", () => ({}));
 
@@ -17,12 +17,12 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/lib/email/recipient-send-log", () => ({ recipientSendLog: log }));
-vi.mock("@/lib/weekly-email/find-photos", () => ({
+vi.mock("@/lib/weekly-email/sending/find-photos", () => ({
   findPhotos: async () => new Map(),
 }));
 
 const { sendWeeklyEmail } =
-  await import("@/lib/weekly-email/send-weekly-email");
+  await import("@/lib/weekly-email/sending/send-weekly-email");
 const { readOffToken } = await import("@/lib/weekly-email/link-token");
 
 const ANA = "3f2b8c1e-0000-4000-8000-000000000001";
