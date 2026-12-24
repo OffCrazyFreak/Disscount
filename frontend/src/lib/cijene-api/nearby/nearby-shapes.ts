@@ -3,7 +3,7 @@ import type { ProductResponse, StorePrice } from "@/lib/cijene-api/schemas";
 import type { INearbyPrice } from "@/lib/offline/prices/lookup/find-prices";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
 
-function shelfCents({ priceCents, specialCents }: INearbyPrice): number {
+export function shelfCents({ priceCents, specialCents }: INearbyPrice): number {
   return Math.min(priceCents, specialCents ?? priceCents);
 }
 
