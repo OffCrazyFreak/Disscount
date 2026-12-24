@@ -8,7 +8,6 @@ import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -65,13 +64,13 @@ class PublicPriceGuardTest extends FullStackTest {
     @Test
     void capsTheProductsAVisitorAsksForAtOnceButNotOurWebServer() throws Exception {
         mvc.perform(from("192.0.2.3", get("/v1/offers").param("keys", keys(11)))).andExpect(status().isBadRequest());
-        mvc.perform(from("192.0.2.3", get("/v1/offers").param("keys", keys(10)))).andExpect(status().is(not(400)));
+        mvc.perform(from("192.0.2.3", get("/v1/offers").param("keys", keys(10)))).andExpect(status().isServiceUnavailable());
 
         mvc.perform(from("192.0.2.3", get("/v1/offers").param("keys", keys(100)).param("city", "Zagreb")))
-                .andExpect(status().is(not(400)));
+                .andExpect(status().isServiceUnavailable());
         mvc.perform(from("192.0.2.3", get("/v1/offers").param("keys", keys(101)).param("city", "Zagreb")))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(get("/v1/offers").param("keys", keys(300))).andExpect(status().is(not(400)));
+        mvc.perform(get("/v1/offers").param("keys", keys(300))).andExpect(status().isServiceUnavailable());
     }
 }

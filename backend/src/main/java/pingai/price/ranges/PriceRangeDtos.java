@@ -18,7 +18,7 @@ public final class PriceRangeDtos {
                                      @NotNull @Size(min = 1, max = 50) List<@NotBlank @Size(max = 50) String> chains,
                                      @NotNull @Size(min = 1, max = 1_000) List<@NotBlank @Size(max = 100) String> cities) {}
 
-    /** A product's lowest and highest shelf price over the stores asked for, under the key it was asked for. */
+    /** A product's lowest and highest shelf price over the stores asked for, under the key it was asked for, a barcode without leading zeros. */
     public record PriceRangeDto(String productKey, MoneyDto minPrice, MoneyDto maxPrice) {}
 
     /** Products no store in those towns sells are left out. */

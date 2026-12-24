@@ -25,6 +25,11 @@ final class PublicPriceApi {
             if (path.startsWith("/v1/")) paths.set(path, apiDocs.path("paths").get(path));
         }
 
+        // Nobody signs in here, and the login schemes are described in the full document only.
+        for (JsonNode path : paths) {
+            for (JsonNode operation : path) ((ObjectNode) operation).remove("security");
+        }
+
         ObjectNode schemas = api.putObject("components").putObject("schemas");
         addReferenced(paths, apiDocs.at("/components/schemas"), schemas);
 

@@ -18,7 +18,7 @@ final class RecentRanges {
     // At the largest request (300 products, 1,000 towns) this stays around 20 MB.
     static final int MAX_ENTRIES = 200;
 
-    /** The import is part of it, so an answer never outlives the prices it came from. */
+    /** The newest import is part of it; a corrected older day or product link shows within the hour. */
     record Asked(String version, List<String> keys, List<String> chains, List<String> cities) {}
 
     private record Kept(List<PriceRangeDto> items, Instant until) {}

@@ -1040,13 +1040,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Where a whole list costs least near a position, in one store or, when it pays, two",
         "tags" : [ "Prices" ]
       }
@@ -1066,13 +1059,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Every aisle with its product types and how many products each lists",
         "tags" : [ "Prices" ]
       }
@@ -1136,13 +1122,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "An aisle's products, or one of its types', sold in most chains first",
         "tags" : [ "Prices" ]
       }
@@ -1162,13 +1141,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Every chain with its newest day of prices and how many stores and prices that day holds",
         "tags" : [ "Prices" ]
       }
@@ -1188,13 +1160,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Whether prices are current, and each chain's newest day, for the public status page",
         "tags" : [ "Prices" ]
       }
@@ -1239,13 +1204,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Each store's current price for the given products, optionally only some chains or one city",
         "tags" : [ "Prices" ]
       }
@@ -1275,13 +1233,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Each store's current price for the given products in stores within a radius of a position",
         "tags" : [ "Prices" ]
       }
@@ -1319,13 +1270,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Each chain's average, lowest and highest price of the given products from a day on, as change points",
         "tags" : [ "Prices" ]
       }
@@ -1355,13 +1299,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "The lowest and highest price of each given product in the stores of whole towns",
         "tags" : [ "Prices" ]
       }
@@ -1397,13 +1334,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "A product with each chain's lowest, highest and average current price, and no chains when no store offers it now",
         "tags" : [ "Prices" ]
       }
@@ -1431,13 +1361,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "The aisle and type whose category page lists a product",
         "tags" : [ "Prices" ]
       }
@@ -1517,13 +1440,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Products matching a text, best match first",
         "tags" : [ "Prices" ]
       }
@@ -1576,13 +1492,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "The aisles, types and brands of a search's matches, each counted under the other filters",
         "tags" : [ "Prices" ]
       }
@@ -1602,13 +1511,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "When the search table was last rebuilt, so a client drops search results cached before it",
         "tags" : [ "Prices" ]
       }
@@ -1628,13 +1530,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Every store's opening hours and announced Sunday or holiday hours, as the worker crawled them",
         "tags" : [ "Prices" ]
       }
@@ -1654,13 +1549,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "The opening hours in the web app's small form, as docs/STORE-HOURS.md describes it",
         "tags" : [ "Prices" ]
       }
@@ -1680,13 +1568,6 @@
             "description" : "OK"
           }
         },
-        "security" : [ {
-          "webClient" : [ ]
-        }, {
-          "accountPin" : [ ],
-          "sessionCookie" : [ ],
-          "webClient" : [ ]
-        } ],
         "summary" : "Every store in the price files with its map pin, phone and where the pin came from",
         "tags" : [ "Prices" ]
       }

@@ -452,7 +452,7 @@ jobs:
           answers 503 /v1/chains
           answers 404 /actuator/health
           answers 404 /api/products/catalog/eans
-          answers 404 /v3/api-docs
+          answers 404 /api/v3/api-docs
 
       - name: Show container logs
         if: failure()

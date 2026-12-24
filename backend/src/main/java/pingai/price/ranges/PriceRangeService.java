@@ -36,13 +36,13 @@ class PriceRangeService {
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
             ), shelf as (
-                select distinct on (n.key, a.store_id) n.key, coalesce(nullif(a.special_cents, 0), a.price_cents) as cents
+                select distinct on (n.key, a.store_id) n.key, least(a.price_cents, nullif(a.special_cents, 0)) as cents
                 from codes n
                 -- Only the chain's own stores; without it every code is looked up in every store in town.
                 join places s on s.chain_id = n.chain_id
                 join prices.current_price a on a.chain_product_id = n.id and a.store_id = s.id
                 where a.available is distinct from false
-                order by n.key, a.store_id, least(a.price_cents, nullif(a.special_cents, 0)), n.id
+                order by n.key, a.store_id, cents
             )
             select key, min(cents) as min_cents, max(cents) as max_cents from shelf group by key order by key
             """;

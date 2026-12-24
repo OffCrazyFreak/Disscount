@@ -135,10 +135,10 @@ The API docs are open on every environment so anyone can read the API. Their pat
 `/v1` needs no login, and `api.pingai.eu` lets visitors call it directly. A request that carries `X-Forwarded-For` came from outside, since Traefik always writes that header and our own web server's calls never have it. Such a request gets:
 
 - at most 300 calls a minute per visitor address (`PublicPriceGuard`), the limit the web app's own price routes have, with IPv6 visitors counted per /64;
-- at most 10 products per `/v1/offers` call, or 100 with a town named, as the web app's route allows;
+- at most 10 products per `/v1/offers` call, or 100 with a town named, as the web app's route allows, and 100 per `/v1/price-ranges` call;
 - a CORS answer only for the web app's own address, without cookies (`PriceCorsFilter`).
 
-`PricePageSlots` caps how many calls of each kind run at once, whoever sends them.
+`PricePageSlots` caps how many calls of each kind run at once, whoever sends them. The caps add up to 18 and the connection pool holds 20 (`spring.datasource.hikari.maximum-pool-size`), so price reads never keep a signed-in call waiting for a connection.
 
 ### 5.1 Admin routes: a URL rule and a guard bean
 

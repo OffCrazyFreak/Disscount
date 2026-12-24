@@ -78,6 +78,16 @@ class PriceRangeApiTest extends FullStackTest {
         assertThat(both.at("/items/0/maxPrice/amountCents").asInt()).isEqualTo(99);
     }
 
+    @Test
+    void aVisitorAsksForOnePageOfProductsAtMost() throws Exception {
+        String keys = "\"1\"" + ", \"1\"".repeat(PriceRangeController.MAX_PUBLIC_KEYS);
+
+        ask(keys, "\"spar\"", "\"Zagreb\"").andExpect(status().isOk());
+        mvc.perform(post("/v1/price-ranges").header("X-Forwarded-For", "198.51.100.7").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"keys\": [%s], \"chains\": [\"spar\"], \"cities\": [\"Zagreb\"]}".formatted(keys)))
+                .andExpect(status().isBadRequest());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"keys\": [], \"chains\": [\"spar\"], \"cities\": [\"Zagreb\"]}",

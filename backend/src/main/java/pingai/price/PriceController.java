@@ -114,7 +114,7 @@ class PriceController {
             throw new BadRequestException("error.price.historyKeys");
         }
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.plainReads.run(() -> history.history(productKeys, from)));
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.histories.run(() -> history.history(productKeys, from)));
     }
 
     private static List<String> commaList(String value) {
