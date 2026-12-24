@@ -99,13 +99,14 @@ public class OpenFoodFactsClient {
         }
     }
 
-    /** The gzipped tab-separated export of every product, about 1.5 GB; the caller streams and closes it. */
-    public InputStream openProductsExport() throws IOException, InterruptedException {
+    /** One database's gzipped export of every product (food is about 1.5 GB); the caller streams and closes it. */
+    public InputStream openProductsExport(OffDatabase database) throws IOException, InterruptedException {
+        String url = database == OffDatabase.FOOD ? exportUrl : database.exportUrl();
         HttpResponse<InputStream> response =
-                http.send(request(exportUrl).timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofInputStream());
+                http.send(request(url).timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofInputStream());
         if (response.statusCode() != 200) {
             response.body().close();
-            throw new IOException("Open Food Facts export answered " + response.statusCode());
+            throw new IOException(database + " export answered " + response.statusCode());
         }
         return response.body();
     }

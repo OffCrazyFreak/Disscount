@@ -2,6 +2,7 @@ package pingai.productimage;
 
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.ContributorPhotoCountDto;
 import pingai.productimage.jobs.OffCandidateWriter;
@@ -155,7 +156,7 @@ class ProductImageDeletionTest {
                 .status(ImageStatus.CANDIDATE).externalKey("front_hr").externalRev("3570").lang("hr").build());
 
         admin.delete(adminId, candidate.getId());
-        candidates.upsert(EAN, "front_hr", "3571", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "3571", "hr");
 
         assertThat(images.findByEanOrderByCreatedAtAsc(EAN)).singleElement().satisfies(row -> {
             assertThat(row.isDeleted()).isTrue();

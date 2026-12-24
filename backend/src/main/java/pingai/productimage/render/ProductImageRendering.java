@@ -203,7 +203,7 @@ public class ProductImageRendering {
 
     public String originalUrl(ProductImage image) {
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
-            return OffImageUrls.full(image.getEan(), image.getExternalKey(), image.getExternalRev());
+            return OffImageUrls.full(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
         return null;
     }

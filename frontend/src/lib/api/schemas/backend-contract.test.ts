@@ -280,6 +280,7 @@ const BACKEND_ONLY_ENUMS = [
   "NotificationKind",
   "ChoiceChannel",
   "ChoiceSource",
+  "OffDatabase",
 ];
 
 function enumValues(schema: z.ZodType): string[] {
