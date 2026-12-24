@@ -1,7 +1,6 @@
 import type { HoursSource } from "./hours-source-types.js";
 
-// Chains whose own sites we read, with each one's store finder. Removing one honours a request to stop and hides its
-// hours; also turn it off in the web app's `HOURS_CHAINS`, which builds the hours while the worker's are missing.
+// Remove a chain that asks us to stop, and turn it off in the web app's `HOURS_CHAINS`, which stands in for the worker.
 const CHAINS_READ = new Map([
   ["boso", "https://www.boso.hr/"],
   ["branka", "https://www.branka.hr/"],

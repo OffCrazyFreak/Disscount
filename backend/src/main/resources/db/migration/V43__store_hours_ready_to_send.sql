@@ -1,5 +1,4 @@
--- Every store's opening hours in the small form the web app reads (docs/STORE-HOURS.md, The compact payload), written by
--- the worker on every run. Building it from 3 MB of rows for each reader is work only the worker needs to do once.
+-- Building this answer reads 3 MB of rows, so the worker does it once instead of every reader (docs/STORE-HOURS.md).
 CREATE TABLE prices.store_hours_compact (
     -- One row, replaced whole.
     only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row),

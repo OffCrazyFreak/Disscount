@@ -8,10 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.filter.CorsFilter;
 
-/**
- * Lets the web app's own pages read prices from the API's address, without cookies. Every other site is refused, and
- * the signed-in API answers other origins as if this filter were not there.
- */
+/** Only the web app's own pages may read prices from the API's address, and never with cookies. */
 class PriceCorsFilter extends CorsFilter {
 
     // The longest Chrome keeps one; it asks again after 2 hours whatever we say.

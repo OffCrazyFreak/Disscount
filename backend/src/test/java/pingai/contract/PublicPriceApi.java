@@ -11,7 +11,7 @@ final class PublicPriceApi {
     static final Path FILE = Path.of("..", "contracts", "openapi-v1.json");
 
     // api/nginx.conf leaves it out too, as no screen asks for it.
-    private static final String CLOSED = "/v1/offers/nearby";
+    static final String CLOSED = "/v1/offers/nearby";
 
     private static final String SCHEMAS = "#/components/schemas/";
 

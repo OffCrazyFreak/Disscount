@@ -54,6 +54,15 @@ describe("stale prices", { timeout: 60_000 }, () => {
     expect(await stalePrices(pool, "2026-12-24")).toEqual([]);
   });
 
+  it("still names search when a new import follows one that waited for hours", async () => {
+    await pool.query(`
+      UPDATE prices.search_state SET results_prepared = false;
+      INSERT INTO prices.archive_version (data_date, updated, size, etag, imported_at, chains)
+      VALUES ('2026-12-25', now(), 1, NULL, now() - interval '10 minutes', '[]')`);
+
+    expect(await stalePrices(pool, "2026-12-24")).toEqual(["search"]);
+  });
+
   it("is stale before anything was imported", async () => {
     await pool.query(
       "DELETE FROM prices.chain_day; DELETE FROM prices.archive_version",

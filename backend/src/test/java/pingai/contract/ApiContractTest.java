@@ -14,11 +14,13 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -62,6 +64,20 @@ class ApiContractTest extends FullStackTest {
 
         assertThat(json.readTree(PublicPriceApi.FILE.toFile()))
                 .as("%s is stale; refresh it with: %s", PublicPriceApi.FILE, REFRESH).isEqualTo(current);
+    }
+
+    @Test
+    void theGatewayLetsThroughExactlyThePublicPriceAddresses() throws Exception {
+        List<Pattern> open = Files.readAllLines(Path.of("..", "api", "nginx.conf")).stream().map(String::strip)
+                .filter(line -> line.startsWith("location ~ "))
+                .map(line -> Pattern.compile(line.substring("location ~ ".length(), line.lastIndexOf(" {")))).toList();
+        ObjectNode docs = (ObjectNode) body(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk()));
+
+        for (String path : docs.path("paths").propertyNames()) {
+            boolean passes = open.stream().anyMatch(rule -> rule.matcher(path).find());
+
+            assertThat(passes).as(path).isEqualTo(path.startsWith("/v1/") && !path.equals(PublicPriceApi.CLOSED));
+        }
     }
 
     @Test

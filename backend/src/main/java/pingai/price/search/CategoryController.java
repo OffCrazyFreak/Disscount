@@ -38,7 +38,7 @@ class CategoryController {
     @Operation(summary = "Every aisle with its product types and how many products each lists")
     @GetMapping("/categories")
     public ResponseEntity<CategoriesDto> categories() {
-        return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(categories.categories());
+        return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(slots.plainReads.run(categories::categories));
     }
 
     @Operation(summary = "An aisle's products, or one of its types', sold in most chains first")
@@ -64,7 +64,7 @@ class CategoryController {
     @Operation(summary = "The aisle and type whose category page lists a product")
     @GetMapping("/products/{key}/category")
     public ResponseEntity<ProductTaxonomyDto> productCategory(@PathVariable String key) {
-        ProductTaxonomyDto category = categories.productCategory(key)
+        ProductTaxonomyDto category = slots.plainReads.run(() -> categories.productCategory(key))
                 .orElseThrow(() -> new NotFoundException("error.category.productNotPlaced"));
 
         return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(category);

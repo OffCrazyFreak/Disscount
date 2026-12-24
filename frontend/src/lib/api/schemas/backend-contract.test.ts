@@ -195,6 +195,8 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "CardPinRequest",
   "CardUsedEntry",
   "ChainFreshnessDto",
+  // compactStoreHoursResponse checks its nested shapes, which Java only passes on.
+  "CompactStoreHoursDto",
   "CropRequest",
   "FavoriteStoreRequest",
   "FreshnessDto",

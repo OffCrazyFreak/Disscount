@@ -9,9 +9,9 @@ const REBUILD_WITHIN_HOURS = 2;
 const FRESHNESS = `
   SELECT coalesce((SELECT max(data_date) FROM prices.chain_day WHERE price_rows > 0) > $1::date - ${STALE_AFTER_DAYS}, false)
            AS prices_fresh,
-         coalesce((SELECT max(imported_at) FROM prices.archive_version)
-           > greatest((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared), '-infinity')
-           AND (SELECT max(imported_at) FROM prices.archive_version) < now() - interval '${REBUILD_WITHIN_HOURS} hours', false)
+         EXISTS (SELECT 1 FROM prices.archive_version
+                 WHERE imported_at < now() - interval '${REBUILD_WITHIN_HOURS} hours'
+                   AND imported_at > coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared), '-infinity'))
            AS search_behind`;
 
 /** What shoppers see that is too old: prices when upstream stopped publishing, search when its rebuild keeps failing. */

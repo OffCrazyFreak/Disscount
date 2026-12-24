@@ -15,7 +15,7 @@ final class RecentRanges {
 
     static final Duration KEPT = Duration.ofHours(1);
 
-    // At the largest request (300 products, 1,000 towns) this stays around 20 MB.
+    // At the largest request (100 products, 1,000 towns) this stays around 20 MB.
     static final int MAX_ENTRIES = 200;
 
     /** The newest import is part of it; a corrected older day or product link shows within the hour. */

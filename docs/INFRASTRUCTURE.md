@@ -250,12 +250,12 @@ Read DMARC reports with the zone GraphQL `dmarcReportsSourcesAdaptiveGroups`, wh
 
 `api-dev.pingai.eu` (and `api.pingai.eu` from the release on) answers price reads straight from the backend, without a stop in the web app's server. A request goes through Cloudflare, Traefik and the `api` service, a small nginx (`api/nginx.conf`), to Spring.
 
-- **Only listed addresses pass.** Everything but the public `/v1` price reads is a 404 there, so `/actuator`, `/api` and the API description stay unreachable. A new public price address needs a line in `api/nginx.conf`; the image smoke test in CI checks both sides.
-- **Why a service of its own.** Traefik reaches services over `dokploy-network`, which both environments share under the same service names. A backend on it could answer for the wrong environment, so only the gateway joins it and reaches its own backend over `internal`.
-- **After a deploy** that recreates only the backend, nginx looks its address up again (`resolve` with Docker's name server); in a local test it answered again within 4 seconds.
-- **Nothing is logged,** since addresses and searched words can be personal. `X-Forwarded-For` passes unchanged, because the backend reads the visitor's address from its last entry.
-- **Limits** live in the backend ([BACKEND.md](BACKEND.md)): 300 requests a minute per visitor, small product counts per request, and pages of other websites get no CORS header.
-- **When only `api/nginx.conf` changed,** restart `api` after the deploy, as with `images`.
+- Only the listed addresses pass. Everything but the public `/v1` price reads is a 404 there, so `/actuator`, `/api` and the API description stay unreachable. A new public price address needs a line in `api/nginx.conf`; the image smoke test in CI checks both sides.
+- The gateway is a service of its own because Traefik reaches services over `dokploy-network`, which both environments share under the same service names. A backend on it could answer for the wrong environment, so only the gateway joins it and reaches its own backend over `internal`.
+- After a deploy that recreates only the backend, nginx looks its address up again (`resolve` with Docker's name server); in a local test it answered again within 4 seconds.
+- Nothing is logged, since addresses and searched words can be personal. `X-Forwarded-For` passes unchanged, because the backend reads the visitor's address from its last entry.
+- The limits live in the backend ([BACKEND.md](BACKEND.md)): 300 requests a minute per visitor, small product counts per request, and pages of other websites get no CORS header.
+- When only `api/nginx.conf` changed, restart `api` after the deploy, as with `images`.
 
 ### The old domain, disscount.me
 

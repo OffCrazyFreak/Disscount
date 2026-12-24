@@ -368,6 +368,54 @@
         },
         "type" : "object"
       },
+      "CompactStoreHoursDto" : {
+        "properties" : {
+          "baseDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "checkUrls" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "complete" : {
+            "type" : "boolean"
+          },
+          "datedLists" : {
+            "items" : { },
+            "type" : "array"
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "holidays" : {
+            "items" : {
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "stores" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "verifiedTimes" : {
+            "items" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "weeklyTemplates" : {
+            "items" : { },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
       "DatedRangesDto" : {
         "properties" : {
           "date" : {
@@ -713,7 +761,7 @@
               "minLength" : 0,
               "type" : "string"
             },
-            "maxItems" : 300,
+            "maxItems" : 100,
             "minItems" : 1,
             "type" : "array"
           }
@@ -1469,7 +1517,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/CompactStoreHoursDto"
                 }
               }
             },

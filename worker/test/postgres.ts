@@ -56,7 +56,10 @@ export async function startPricesDatabase(): Promise<{
   ]);
   await built;
 
-  const container = await new PostgreSqlContainer(DATABASE_IMAGE).start();
+  const container = await new PostgreSqlContainer(DATABASE_IMAGE)
+    .withTmpFs({ "/var/lib/postgresql/data": "rw,size=512m" })
+    .withResourcesQuota({ memory: 1 })
+    .start();
   const pool = new pg.Pool({
     connectionString: container.getConnectionUri(),
     max: 4,

@@ -8,7 +8,7 @@ import pingai.price.PriceDtos.PriceMetaDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /** The chains and how fresh their prices are. */
-public final class ChainDtos {
+final class ChainDtos {
 
     private ChainDtos() {}
 

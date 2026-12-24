@@ -3,6 +3,7 @@ package pingai.price.stores;
 import java.time.Duration;
 
 import pingai.price.PricePageSlots;
+import pingai.price.stores.StoreDtos.CompactStoreHoursDto;
 import pingai.price.stores.StoreDtos.StoreDirectoryDto;
 import pingai.price.stores.StoreDtos.StoreHoursRowsDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,7 +55,7 @@ class StoreController {
     }
 
     @Operation(summary = "The opening hours in the web app's small form, as docs/STORE-HOURS.md describes it")
-    @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(type = "object")))
+    @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = CompactStoreHoursDto.class)))
     @GetMapping(value = "/store-hours/compact", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> compactStoreHours() {
         StoreHoursService.CompactHours body = slots.plainReads.run(hours::compact);

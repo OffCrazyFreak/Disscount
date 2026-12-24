@@ -46,8 +46,11 @@ export async function saveCompactHours(
 ): Promise<void> {
   const { finished, rows, overlays } = await readCrawled(pool);
 
-  // Before the first crawl there is nothing to send, and the web app says so itself.
-  if (rows.length === 0) return;
+  // With nothing to send, an old copy must not go on either; the web app says itself that hours are missing.
+  if (rows.length === 0) {
+    await pool.query("DELETE FROM prices.store_hours_compact");
+    return;
+  }
 
   const today = zagrebClock(now).date;
   const window = hoursWindow(today);

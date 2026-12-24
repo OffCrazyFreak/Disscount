@@ -9,12 +9,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /** The /v1/price-ranges shapes: what each product costs at least and at most in the chosen towns. */
-public final class PriceRangeDtos {
+final class PriceRangeDtos {
 
     private PriceRangeDtos() {}
 
-    /** Names of so many towns do not fit in an address, so they travel in the body. */
-    public record PriceRangesRequest(@NotNull @Size(min = 1, max = 300) List<@NotBlank @Size(max = 50) String> keys,
+    /** One page of search results, the most the web app asks for; so many town names do not fit in an address. */
+    public record PriceRangesRequest(@NotNull @Size(min = 1, max = 100) List<@NotBlank @Size(max = 50) String> keys,
                                      @NotNull @Size(min = 1, max = 50) List<@NotBlank @Size(max = 50) String> chains,
                                      @NotNull @Size(min = 1, max = 1_000) List<@NotBlank @Size(max = 100) String> cities) {}
 

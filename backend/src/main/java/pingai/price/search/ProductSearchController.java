@@ -81,7 +81,7 @@ class ProductSearchController {
     @Operation(summary = "When the search table was last rebuilt, so a client drops search results cached before it")
     @GetMapping("/search/version")
     public ResponseEntity<SearchVersionDto> version() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(search.version());
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(slots.plainReads.run(search::version));
     }
 
     static ProductSearchService.SearchSort sort(String value) {

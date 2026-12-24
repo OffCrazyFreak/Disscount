@@ -107,5 +107,10 @@ describe("saveCompactHours", () => {
       complete: true,
       body: { baseDate: "2026-11-05", complete: true },
     });
+
+    await pool.query("TRUNCATE prices.store_hours");
+    await saveCompactHours(pool, NOW);
+
+    expect(await saved()).toBeUndefined();
   });
 });
