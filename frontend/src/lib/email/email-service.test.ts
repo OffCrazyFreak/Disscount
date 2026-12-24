@@ -118,6 +118,9 @@ describe("EmailService verification email", () => {
     await service.sendVerificationEmail({ ...args, isEmailChange });
 
     expect(sent[0]?.subject).toBe(copy.subject);
+    expect(JSON.stringify(sent[0]?.react)).toContain(
+      JSON.stringify(copy.footnote),
+    );
     expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
   });
 });
