@@ -89,7 +89,7 @@ All endpoints are under `/api/push/me` and act on the signed-in person.
 
 | Endpoint                | What it does                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`                   | the public key, whether push is on, whether this browser is saved, the hour                                                        |
+| `GET`                   | the public key, whether push is on, whether this browser is saved, the hour, the day of the last message                           |
 | `PUT /device`           | saves this browser; with a `choice` it also turns push on, without one it does nothing while push is off, so it cannot undo an off |
 | `DELETE /device`        | forgets this browser; the switch stays                                                                                             |
 | `DELETE /other-devices` | forgets every other browser                                                                                                        |
