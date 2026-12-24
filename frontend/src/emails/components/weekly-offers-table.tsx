@@ -100,7 +100,9 @@ export default function WeeklyOffersTable({
               ) : (
                 <>
                   <br />
-                  <s>{row.usualPrice}</s>{" "}
+                  <span role="img" aria-label={row.usual}>
+                    <s>{row.usualPrice}</s>
+                  </span>{" "}
                   <span className="inline-block rounded-full bg-green-100 px-1.5 font-bold text-green-800">
                     {row.saved}
                   </span>

@@ -60,7 +60,7 @@ export default function EmailLayout({
                 width="160"
                 height="45"
                 alt="pingai"
-                className="mx-auto text-2xl font-bold text-white"
+                className="inline-block text-2xl font-bold text-white"
               />
 
               <Heading

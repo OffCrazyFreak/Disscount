@@ -92,6 +92,8 @@ describe("weeklyEmailFrom", () => {
     ]);
 
     expect(plain(props.shops[0].rows[0].price)).toBe("od 2,19 €");
+    // Of the price shown, so the reader's own sum agrees.
+    expect(plain(props.shops[0].rows[0].saved)).toBe("−24 %");
   });
 
   it("strikes the usual price through, and says it in words in plain text", async () => {
@@ -103,7 +105,7 @@ describe("weeklyEmailFrom", () => {
 
     expect(html).toContain("<s>2,89 €</s>");
     expect(html).toContain("−24 %");
-    expect(html).not.toContain("obično 2,89 €</");
+    expect(html).toContain('aria-label="obično 2,89 €"');
     expect(text).toContain("obično 2,89 €");
     expect(text).not.toContain("<s>");
   });
@@ -120,8 +122,8 @@ describe("weeklyEmailFrom", () => {
 
     expect(props.products).toBe("1 proizvod koji pratiš");
     expect(props.shops.map(({ logoUrl }) => logoUrl)).toEqual([
-      expect.stringMatching(/\/store-chains\/konzum\.png$/),
-      expect.stringMatching(/\/store-chains\/lidl\.png$/),
+      expect.stringMatching(/^https?:\/\/.+\/store-chains\/konzum\.png$/),
+      expect.stringMatching(/^https?:\/\/.+\/store-chains\/lidl\.png$/),
     ]);
   });
 

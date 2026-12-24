@@ -76,7 +76,7 @@ export function weeklyEmailFrom(
       usual: tCommon("shopPrice.usual", { price: money(drop.usualCents) }),
       usualPrice: money(drop.usualCents),
       saved: percent.format(
-        -savedPercent(drop.usualCents, price.avgCents) / 100,
+        -savedPercent(drop.usualCents, price.lowestCents) / 100,
       ),
     };
   }
