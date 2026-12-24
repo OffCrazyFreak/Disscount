@@ -455,6 +455,11 @@ jobs:
           answers 404 /actuator/health
           answers 404 /api/products/catalog/eans
           answers 404 /api/v3/api-docs
+          # The worker, which fills this volume, does not run here.
+          docker run --rm --volume "$(docker volume ls --quiet --filter name=prices-offline):/offline" alpine:3.22 \
+            sh -c 'echo {} > /offline/manifest.json; echo {} > /offline/names-groups.json'
+          answers 200 /v1/offline/manifest.json
+          answers 404 /v1/offline/names-groups.json
 
       - name: Show container logs
         if: failure()

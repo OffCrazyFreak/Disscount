@@ -1,4 +1,8 @@
 {
+  "offlinePrices": {
+    "heading": "Prezzi senza segnale",
+    "body": "Perché i prezzi siano disponibili anche in un negozio senza segnale, l'app scarica una volta al giorno sul tuo dispositivo i prezzi dei negozi intorno alle località e ai negozi che scegli e, se l'accesso alla posizione è già consentito, intorno a dove ti trovi. Per questo la Croazia è divisa in quadrati di circa 11 km. È il dispositivo stesso a stabilire quali quadrati servono; non ci invia la tua posizione esatta e non la salva. Il nostro server può quindi vedere da una richiesta solo di quali quadrati si tratta, e non registriamo quelle richieste. I prezzi scaricati e i codici dei quadrati restano sul dispositivo, anche dopo la disconnessione. Nelle impostazioni puoi disattivare il download, che elimina tutto questo. La base giuridica è l'esecuzione del servizio che richiedi (articolo 6, paragrafo 1, lettera b), del GDPR)."
+  },
   "priceAlerts": {
     "heading": "Ribassi dei prodotti seguiti",
     "body": "Quando segui un prodotto, a ogni nuova pubblicazione dei prezzi confrontiamo il suo prezzo nei tuoi negozi con quello abituale degli ultimi 30 giorni. Registriamo quando costa meno, a che prezzo e in quali negozi. Per farlo usiamo solo i prodotti che segui, le tue regole e i negozi delle impostazioni. Finché segui un prodotto, conserviamo anche il suo ultimo confronto. Eliminiamo un ribasso registrato 90 giorni dopo che è finito o che smetti di seguire il prodotto, e tutti subito quando elimini l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."

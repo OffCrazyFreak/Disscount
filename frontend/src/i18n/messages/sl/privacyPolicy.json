@@ -1,4 +1,8 @@
 {
+  "offlinePrices": {
+    "heading": "Cene brez signala",
+    "body": "Da so cene na voljo tudi v trgovini brez signala, aplikacija enkrat na dan na tvojo napravo prenese cene trgovin okoli krajev in trgovin, ki jih izbereš, in, če je dostop do lokacije že dovoljen, okoli mesta, kjer si. Hrvaška je za to razdeljena na kvadrate, velike približno 11 km. Katere kvadrate potrebuje, določi naprava sama; tvoje točne lokacije nam ne pošlje in je ne shrani. Naš strežnik lahko zato iz zahteve vidi le, za katere kvadrate gre, teh zahtev pa ne beležimo. Prenesene cene in oznake kvadratov ostanejo na napravi, tudi po odjavi. V nastavitvah lahko prenos izklopiš, s čimer se vse to izbriše. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
   "priceAlerts": {
     "heading": "Znižanja spremljanih izdelkov",
     "body": "Ko spremljaš izdelek, ob vsaki novi objavi cen primerjamo njegovo ceno v tvojih trgovinah z običajno ceno v zadnjih 30 dneh. Zabeležimo, kdaj se poceni, po kakšni ceni in v katerih trgovinah. Za to uporabljamo samo izdelke, ki jih spremljaš, tvoja pravila in trgovine iz nastavitev. Dokler spremljaš izdelek, hranimo tudi njegovo zadnjo primerjavo. Zapis o znižanju izbrišemo 90 dni po koncu znižanja ali po tem, ko nehaš spremljati izdelek, vse zapise pa takoj, ko izbrišeš račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
