@@ -1,14 +1,12 @@
 import "server-only";
 
-import type { z } from "zod";
-
 import { chainsSchema, storeDirectoryDtoSchema } from "@/lib/api/schemas";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
-import type {
-  ChainStatsResponse,
-  ListChainsResponse,
-  ListStoresResponse,
-} from "@/lib/cijene-api/schemas";
+import {
+  toChainList,
+  toChainStats,
+  toChainStores,
+} from "@/lib/cijene-api/price-api/chain-shapes";
 import {
   BACKEND_TIMEOUT_MS,
   beforeFirstImport,
@@ -16,22 +14,16 @@ import {
   parseOrLog,
 } from "@/lib/cijene-api/server/backend/price-backend";
 
-async function fetchChainSummaries(): Promise<
-  z.infer<typeof chainsSchema>["items"]
-> {
+async function fetchChainSummaries() {
   const chains = await fromBackend("/v1/chains", BACKEND_TIMEOUT_MS);
 
-  return parseOrLog(chainsSchema, chains, "chains").items;
+  return parseOrLog(chainsSchema, chains, "chains");
 }
 
 /** The chains we have prices for, in the shape /v1/chains of cijene.dev answers. */
 export async function fetchOwnChains() {
   return beforeFirstImport(
-    async () => ({
-      data: {
-        chains: (await fetchChainSummaries()).map(({ chain }) => chain),
-      } satisfies ListChainsResponse,
-    }),
+    async () => ({ data: toChainList(await fetchChainSummaries()) }),
     () => cijeneApiV1Client.get("/chains/"),
   );
 }
@@ -39,17 +31,7 @@ export async function fetchOwnChains() {
 /** Each chain's newest day with its price and store counts, in the shape /v1/chain-stats of cijene.dev answers. */
 export async function fetchOwnChainStats() {
   return beforeFirstImport(
-    async () => ({
-      data: {
-        chain_stats: (await fetchChainSummaries()).map((summary) => ({
-          chain_code: summary.chain,
-          price_date: summary.priceDate,
-          price_count: summary.prices,
-          store_count: summary.stores,
-          created_at: summary.publishedAt,
-        })),
-      } satisfies ChainStatsResponse,
-    }),
+    async () => ({ data: toChainStats(await fetchChainSummaries()) }),
     () => cijeneApiV1Client.get("/chain-stats/"),
   );
 }
@@ -58,22 +40,10 @@ export async function fetchOwnChainStats() {
 export async function fetchOwnChainStores(chainCode: string) {
   return beforeFirstImport(
     async () => {
-      const directory = parseOrLog(
-        storeDirectoryDtoSchema,
-        await fromBackend("/v1/stores", BACKEND_TIMEOUT_MS),
-        "stores",
-      );
+      const stores = await fromBackend("/v1/stores", BACKEND_TIMEOUT_MS);
+      const directory = parseOrLog(storeDirectoryDtoSchema, stores, "stores");
 
-      return {
-        data: {
-          stores: directory.stores
-            .filter((store) => store.chain === chainCode)
-            .map(({ chain, locationSource: _, ...store }) => ({
-              ...store,
-              chain_code: chain,
-            })),
-        } satisfies ListStoresResponse,
-      };
+      return { data: toChainStores(directory, chainCode) };
     },
     () => cijeneApiV1Client.get(`/${encodeURIComponent(chainCode)}/stores/`),
   );

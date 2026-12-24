@@ -1,4 +1,3 @@
-import axios from "axios";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import {
@@ -6,12 +5,14 @@ import {
   compactStoreHoursResponse,
 } from "@/lib/api/schemas";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
 import { decodeStoreHours } from "@/lib/store-hours/compact-store-hours";
 
 async function getStoreHours(): Promise<CompactStoreHoursResponse> {
-  const response = await axios.get("/api/cijene/store-hours");
-
-  return compactStoreHoursResponse.parse(response.data);
+  return readPrices(compactStoreHoursResponse, {
+    priceApi: { path: "/v1/store-hours/compact" },
+    ourRoute: { path: "/api/cijene/store-hours" },
+  });
 }
 
 // Under the "cijene" root so the hours persist offline; the status function turns them unconfirmed once two weeks old.

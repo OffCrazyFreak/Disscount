@@ -14,11 +14,11 @@ import {
   skipEmptyBody,
   tileCacheKey,
   unversionedTileKey,
-} from "@/lib/pwa/map-cache-keys";
+} from "@/lib/pwa/caching/map-cache-keys";
 import {
   dropUnstyledLayers,
   forgetStyledLayers,
-} from "@/lib/pwa/map-tile-layers";
+} from "@/lib/pwa/caching/map-tile-layers";
 
 const DAY_SECONDS = 24 * 60 * 60;
 

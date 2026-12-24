@@ -4,14 +4,7 @@ import type {
   RuntimeCaching,
   SerwistGlobalConfig,
 } from "serwist";
-import {
-  CacheableResponsePlugin,
-  ExpirationPlugin,
-  NetworkOnly,
-  Serwist,
-  StaleWhileRevalidate,
-  Strategy,
-} from "serwist";
+import { NetworkOnly, Serwist, Strategy } from "serwist";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import {
   DEPLOYMENT_PARAM_PATTERN,
@@ -27,9 +20,9 @@ import {
   storedPagesCacheName,
 } from "@/lib/pwa/stored-pages";
 import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
-import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
-import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
-import { skipNoStore } from "@/lib/pwa/skip-no-store";
+import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
+import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
+import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -94,18 +87,9 @@ const runtimeCaching: RuntimeCaching[] = [
       url.pathname.startsWith("/api/cijene/") &&
       url.pathname !== "/api/cijene/price-history" &&
       url.pathname !== "/api/cijene/search-version",
-    handler: new StaleWhileRevalidate({
-      cacheName: "cijene-api",
-      plugins: [
-        new CacheableResponsePlugin({ statuses: [0, 200] }),
-        skipNoStore,
-        new ExpirationPlugin({
-          maxEntries: 200,
-          maxAgeSeconds: 7 * 24 * 60 * 60,
-        }),
-      ],
-    }),
+    handler: savedPrices(),
   },
+  ...priceApiCaching,
   // Authed data belongs to the React Query IndexedDB cache, never Cache Storage.
   {
     matcher: ({ url, sameOrigin }) =>

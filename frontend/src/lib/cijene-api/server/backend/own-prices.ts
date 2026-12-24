@@ -10,6 +10,7 @@ import {
   searchResultSchema,
   searchVersionSchema,
 } from "@/lib/api/schemas";
+import { loadCategoryNames } from "@/i18n/load-category-names";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import type {
   SearchFacetsParams,
@@ -25,13 +26,12 @@ import {
   fromBackend,
   parseOrLog,
 } from "@/lib/cijene-api/server/backend/price-backend";
-import { toShownFacets } from "@/lib/cijene-api/server/backend/search-facet-names";
+import { toShownFacets } from "@/lib/cijene-api/price-api/shown-facets";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
   toHostedProduct,
   toHostedStorePrices,
-} from "@/lib/cijene-api/server/backend/own-price-shapes";
-import { getStoreAttributes } from "@/lib/cijene-api/server/store-attributes";
+} from "@/lib/cijene-api/price-api/price-shapes";
 import { buildQueryString } from "@/utils/format/generic";
 
 // All visitors share 1 GB and one answer can hold 300,000 prices; on globalThis, as each route may load its own copy.
@@ -67,16 +67,10 @@ function fetchStorePrices(
   return beforeFirstImport(
     async () => {
       const query = buildQueryString({ keys: eans, chains, city });
-      const [offers, attributes] = await Promise.all([
-        fromBackend(`/v1/offers?${query}`, timeoutMs),
-        getStoreAttributes(),
-      ]);
+      const offers = await fromBackend(`/v1/offers?${query}`, timeoutMs);
 
       return {
-        data: toHostedStorePrices(
-          parseOrLog(offersSchema, offers, "offers"),
-          attributes,
-        ),
+        data: toHostedStorePrices(parseOrLog(offersSchema, offers, "offers")),
       };
     },
     () =>
@@ -179,7 +173,13 @@ export async function fetchOwnSearchFacets({
     "search facets",
   );
 
-  return { data: await toShownFacets(facets, category ?? [], locale) };
+  return {
+    data: toShownFacets(
+      facets,
+      category ?? [],
+      await loadCategoryNames(locale),
+    ),
+  };
 }
 
 /** When the backend last rebuilt its search table; no fallback, since the hosted search has no such version. */

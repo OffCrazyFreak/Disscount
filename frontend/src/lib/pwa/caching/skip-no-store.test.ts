@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { skipNoStore } from "@/lib/pwa/skip-no-store";
+import { skipNoStore } from "@/lib/pwa/caching/skip-no-store";
 
 function update(cacheControl: string | null) {
   const response = new Response("{}", {

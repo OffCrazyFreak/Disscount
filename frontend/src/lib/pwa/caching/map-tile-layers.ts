@@ -1,7 +1,10 @@
 import type { SerwistPlugin } from "serwist";
 
-import { MAP_STYLE_CACHE, MAP_TILES_CACHE } from "@/lib/pwa/map-cache-keys";
-import { keepTileLayers } from "@/lib/pwa/vector-tile-layers";
+import {
+  MAP_STYLE_CACHE,
+  MAP_TILES_CACHE,
+} from "@/lib/pwa/caching/map-cache-keys";
+import { keepTileLayers } from "@/lib/pwa/caching/vector-tile-layers";
 
 interface IStyleLayer {
   "source-layer"?: unknown;

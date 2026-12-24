@@ -13,7 +13,7 @@ import {
   productRecentSearches,
 } from "@/utils/browser/storage/recent-searches";
 import { setAppStorage } from "@/utils/browser/storage/core";
-import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
+import { MAP_CACHE_NAMES } from "@/lib/pwa/caching/map-cache-keys";
 import { isStoredPagesCache } from "@/lib/pwa/stored-pages-keys";
 
 // Public data is identical logged in or out, so it survives logout.

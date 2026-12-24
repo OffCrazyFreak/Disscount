@@ -6,28 +6,8 @@ import {
 } from "@/lib/cijene-api/schemas";
 import { getServerProductData } from "@/lib/cijene-api/server/get-product";
 import { fetchOwnSearch } from "@/lib/cijene-api/server/backend/own-prices";
+import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
 import { searchProductsWithFuzzyFallback } from "@/lib/cijene-api/utils/product-search-fallback";
-import { isWellFormedProductId } from "@/utils/links/product-id";
-
-function canBeBarcodeLookup({
-  q,
-  fuzzy,
-  date,
-  chains,
-  page,
-  category,
-  brand,
-}: SearchProductsParams) {
-  return (
-    fuzzy === undefined &&
-    !date &&
-    !chains &&
-    !page &&
-    !category?.length &&
-    !brand?.length &&
-    isWellFormedProductId(q)
-  );
-}
 
 // cijene.dev answers one page in its own order, so a later page of its fallback is empty.
 async function hostedFirstPage(params: SearchProductsParams) {

@@ -34,8 +34,8 @@ export function buildContentSecurityPolicy(isDevelopment: boolean): string {
   const connectSources = [
     "'self'",
     ...CONNECT_ORIGINS,
-    // Hot reload talks to the dev server over a WebSocket.
-    ...(isDevelopment ? ["ws:", "wss:"] : []),
+    // Hot reload talks to the dev server over a WebSocket, and prices may come straight from a local backend.
+    ...(isDevelopment ? ["ws:", "wss:", "http://localhost:8080"] : []),
   ];
 
   return [

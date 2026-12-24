@@ -258,6 +258,7 @@ Read DMARC reports with the zone GraphQL `dmarcReportsSourcesAdaptiveGroups`, wh
 - After a deploy that recreates only the backend, nginx looks its address up again (`resolve` with Docker's name server); in a local test it answered again within 4 seconds.
 - Nothing is logged, since addresses and searched words can be personal. `X-Forwarded-For` passes unchanged, because the backend reads the visitor's address from its last entry.
 - The limits live in the backend ([BACKEND.md](BACKEND.md)): 300 requests a minute per visitor, small product counts per request, and pages of other websites get no CORS header.
+- The app uses it when the frontend is built with `NEXT_PUBLIC_PRICE_API_URL` (GitHub environment variable; no trailing slash). Empty the variable and run the whole CI workflow on the branch again (or push) to go back; Dokploy's Redeploy alone keeps the built-in value. That brings the app back to the web app's own routes. The service worker names both hosts in `lib/pwa/caching/price-caching.ts`, since it is built without public variables, and the content security policy allows `*.pingai.eu` and, in development, `localhost:8080`; any other host needs both.
 - When only `api/nginx.conf` changed, restart `api` after the deploy, as with `images`.
 
 ### The old domain, disscount.me

@@ -9,7 +9,7 @@ export const listChainsResponseSchema = z.object({
 
 export type ListChainsResponse = z.infer<typeof listChainsResponseSchema>;
 
-// Our offers fill this shape by spreading the offer's store (own-price-shapes.ts), so it shares their fields.
+// Our offers fill this shape by spreading the offer's store (price-shapes.ts), so it shares their fields.
 const storeFields = {
   ...offerStoreSchema.omit({ distanceKm: true }).shape,
   phone: z.string().nullable(),
@@ -26,7 +26,6 @@ export const listStoresResponseSchema = z.object({
   stores: z.array(storeResponseSchema),
 });
 
-export type StoreResponse = z.infer<typeof storeResponseSchema>;
 export type ListStoresResponse = z.infer<typeof listStoresResponseSchema>;
 
 // Upstream serialises Python Decimals: dot-decimal text such as "1.29", rarely "1E+1".

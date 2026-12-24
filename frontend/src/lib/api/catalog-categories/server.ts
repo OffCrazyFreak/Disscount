@@ -14,7 +14,7 @@ import {
   productResponseSchema,
   type ProductResponse,
 } from "@/lib/cijene-api/schemas";
-import { toHostedProduct } from "@/lib/cijene-api/server/backend/own-price-shapes";
+import { toHostedProduct } from "@/lib/cijene-api/price-api/price-shapes";
 
 // Listings carry prices and counts bound the pages, so both catch up with a day's import within minutes.
 const CATALOG_REVALIDATE_SECONDS = 10 * 60;
