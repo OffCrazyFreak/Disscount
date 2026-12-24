@@ -17,17 +17,24 @@ vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
     userLoading: false,
     watchlistLoading: false,
     hasWatchedProducts: true,
+    pinnedStoreChainCodes: [],
     hasPinnedStores: false,
     productsLoading: false,
+    pricesLoading: false,
+    hasPrices: true,
     pricesUpdatedAt: 0,
     filteredItems: [],
-    discountedItems: [],
+    watchedItems: [],
   }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/watchlist" }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/features/watchlist/hooks/use-mark-price-drops-seen", () => ({
+  useMarkPriceDropsSeen: () => undefined,
 }));
 
 // The rule itself is covered with the page that owns it; here only whether it applies.

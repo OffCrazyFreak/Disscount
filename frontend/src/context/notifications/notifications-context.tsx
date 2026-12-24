@@ -1,8 +1,19 @@
 "use client";
 
-import { createContext, useContext, ReactNode } from "react";
-import { useWatchlistNotifications } from "@/context/notifications/use-watchlist-notifications";
-import { INotificationsContext } from "@/context/notifications/notifications-types";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+
+interface INotificationsContext {
+  /** A counter, not an open flag, so a remount can never resurrect a stale open bell. */
+  openBellSignal: number;
+  requestOpenBell: () => void;
+}
 
 const NotificationsContext = createContext<INotificationsContext | undefined>(
   undefined,
@@ -12,10 +23,20 @@ interface INotificationsProviderProps {
   children: ReactNode;
 }
 
+/** Lets a button elsewhere on the page open the bell in the header. */
 export function NotificationsProvider({
   children,
 }: INotificationsProviderProps) {
-  const value = useWatchlistNotifications();
+  const [openBellSignal, setOpenBellSignal] = useState(0);
+
+  const requestOpenBell = useCallback(() => {
+    setOpenBellSignal((signal) => signal + 1);
+  }, []);
+
+  const value = useMemo(
+    () => ({ openBellSignal, requestOpenBell }),
+    [openBellSignal, requestOpenBell],
+  );
 
   return (
     <NotificationsContext.Provider value={value}>

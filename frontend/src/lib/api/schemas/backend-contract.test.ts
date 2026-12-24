@@ -239,7 +239,7 @@ const MIRRORED_ENUMS: Record<string, string[]> = {
   WatchType: enumValues(watchlistItemDtoSchema.shape.watchType),
 };
 
-// Never in a response: hidden photo reasons, audit actions, notification kinds, file visibility and the lowercase search sort parameter.
+// Never in a response: photo reasons, audit actions, notification kinds, file visibility and the search sort.
 const BACKEND_ONLY_ENUMS = [
   "AdminAction",
   "HiddenReason",

@@ -168,11 +168,21 @@
     "label": "Benachrichtigungen",
     "labelWithCount": "Benachrichtigungen ({count})",
     "loading": "Wird geladen...",
-    "emptyWatching": "Heute ist nichts auf deiner Merkliste reduziert.",
-    "emptyNotWatching": "Füge Produkte deiner Merkliste hinzu, wir sagen dir Bescheid, sobald sie bei deinen Händlern reduziert sind.",
-    "addProducts": "Produkte hinzufügen",
-    "totalSavings": "Heute gespart:",
-    "savingsDetail": "(≥ {amount} bei {count, plural, one {# Produkt} other {# Produkten}})"
+    "new": "neu",
+    "title": "Günstiger bei deinen Händlern",
+    "titleAllShops": "Günstiger bei Händlern",
+    "productCount": "{count, plural, one {# Produkt} other {# Produkte}}",
+    "more": "und {count} weitere",
+    "allShops": "Alle Händler zeigen",
+    "pinStores": "Wähle deine Händler",
+    "allWatched": "Alle beobachteten Produkte",
+    "loadError": "Benachrichtigungen wurden nicht geladen. Versuch es später noch einmal.",
+    "emptyWatching": "Heute ist nichts günstiger",
+    "emptyWatchingHint": "Du beobachtest {count, plural, one {# Produkt} other {# Produkte}}. Wird eines bei deinen Händlern günstiger, siehst du es hier.",
+    "openWatchlist": "Merkliste",
+    "emptyNotWatching": "Du beobachtest noch kein Produkt",
+    "emptyNotWatchingHint": "Füge hinzu, was du oft kaufst, und sieh hier, wo es günstiger ist.",
+    "findProduct": "Produkt finden"
   },
   "install": {
     "actionDesktop": "App installieren",
@@ -262,5 +272,9 @@
   },
   "aisleGroups": {
     "other": "Sonstiges"
+  },
+  "shopPrice": {
+    "from": "ab {price}",
+    "usual": "sonst {price}"
   }
 }

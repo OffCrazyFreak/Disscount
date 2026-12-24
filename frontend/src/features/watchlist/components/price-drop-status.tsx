@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useUser } from "@/context/user-context";
-import { useWatchlistPriceDropCount } from "@/lib/watchlist/use-watchlist-price-drop-count";
+import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 
 interface ISettledCount {
   userId: string | undefined;
@@ -14,7 +14,7 @@ interface ISettledCount {
 export default function PriceDropStatus() {
   const t = useTranslations("shell");
   const { user } = useUser();
-  const { count, isSettled } = useWatchlistPriceDropCount();
+  const { count, isSettled } = useNewPriceDrops();
   const [settled, setSettled] = useState<ISettledCount | null>(null);
   const [isAnnouncing, setIsAnnouncing] = useState(false);
 

@@ -7,22 +7,19 @@ import {
 } from "@/components/ui/popover";
 import PriceInfoButton from "@/components/custom/price/price-info-button";
 import StorePriceList from "@/components/custom/price/store-price-list";
-import type { INotificationStore } from "@/context/notifications/notifications-types";
-import { cn } from "@/lib/utils";
+import type { PriceDropDto } from "@/lib/api/types";
 
 interface IStorePricePopoverProps {
-  stores: INotificationStore[];
+  offer: PriceDropDto;
   label: string;
-  className?: string;
 }
 
 export default function StorePricePopover({
-  stores,
+  offer,
   label,
-  className,
 }: IStorePricePopoverProps) {
   return (
-    <span className={cn("relative z-20 inline-flex", className)}>
+    <span className="relative z-20 inline-flex text-green-700">
       <Popover>
         <PopoverTrigger asChild>
           <PriceInfoButton
@@ -33,7 +30,7 @@ export default function StorePricePopover({
         </PopoverTrigger>
 
         <PopoverContent align="end" className="w-auto max-w-72 px-3 py-2">
-          <StorePriceList stores={stores} />
+          <StorePriceList offer={offer} />
         </PopoverContent>
       </Popover>
     </span>

@@ -18,12 +18,9 @@ import {
   mapRecentSearches,
   productRecentSearches,
 } from "@/utils/browser/storage/recent-searches";
-import {
-  getWatchlistPriceSnapshot,
-  setWatchlistPriceSnapshot,
-} from "@/utils/browser/storage/watchlist";
+import { setAppStorage } from "@/utils/browser/storage/core";
 
-// IndexedDB buckets have their own tests; this one covers the localStorage baseline.
+// IndexedDB buckets have their own tests; this one covers localStorage.
 vi.mock("@/lib/offline/cache/persister", () => ({
   removePersistedCacheFor: vi.fn(async () => {}),
 }));
@@ -163,15 +160,12 @@ describe("purgeOfflineCache", () => {
     productRecentSearches.clear();
   });
 
-  it("deletes the departing account's watched-price baseline", async () => {
-    const snapshot = { scope: "", prices: { "385": 99 } };
-    setWatchlistPriceSnapshot("leaving", snapshot);
-    setWatchlistPriceSnapshot("staying", snapshot);
+  it("deletes the watched prices an older version of the app stored", async () => {
+    setAppStorage({ watchlistPriceSnapshots: { leaving: { "385": 99 } } });
 
     await purgeOfflineCache(new QueryClient(), "leaving");
 
-    expect(getWatchlistPriceSnapshot("leaving")).toBeNull();
-    expect(getWatchlistPriceSnapshot("staying")).toEqual(snapshot);
+    expect(localStorage.getItem("pingai_app")).not.toContain("385");
   });
 
   it("deletes the departing account's form drafts and keeps the next one's", async () => {

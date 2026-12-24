@@ -3,27 +3,22 @@ import { useQueries } from "@tanstack/react-query";
 import { shoppingListService } from "@/lib/api";
 import { productByEanQueryOptions } from "@/lib/cijene-api";
 import { rankByFields, type IRankedItem } from "@/utils/format/generic";
+import { compareHr } from "@/utils/format/strings";
 import { byDesc, chainComparators } from "@/utils/search/rank";
-import {
-  calculateDiscountInfo,
-  getMaxDiscountPercentage,
+import type {
   IWatchlistItemWithProduct,
-} from "@/features/watchlist/utils/watchlist-utils";
-import type { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
+  IWatchlistSearchItem,
+} from "@/lib/watchlist/watchlist-types";
 
 interface IUseWatchlistSuggestionsParams {
   query: string;
   watchedProductApiIds: Set<string>;
-  pinnedStoreChainCodes: string[];
-  hasPinnedStores: boolean;
   isAuthenticated: boolean;
 }
 
 export function useWatchlistSuggestions({
   query,
   watchedProductApiIds,
-  pinnedStoreChainCodes,
-  hasPinnedStores,
   isAuthenticated,
 }: IUseWatchlistSuggestionsParams) {
   const { data: shoppingListItems = [], isLoading: shoppingListItemsLoading } =
@@ -88,9 +83,6 @@ export function useWatchlistSuggestions({
         productApiId,
         watchlistItems: [],
         product,
-        discountInfo: product
-          ? calculateDiscountInfo(product, pinnedStoreChainCodes)
-          : null,
         isLoading: productQuery?.isLoading ?? false,
         // A failed background refetch keeps the cached prices on screen.
         error: !product && queryError instanceof Error ? queryError : null,
@@ -115,9 +107,7 @@ export function useWatchlistSuggestions({
             suggestionOccurrenceByProductApiId.get(rated.item.productApiId) ||
             0,
         ),
-        byDesc((rated) =>
-          getMaxDiscountPercentage(rated.item.discountInfo, hasPinnedStores),
-        ),
+        (a, b) => compareHr(a.item.productName, b.item.productName),
       ),
     )
     .map((rated) => rated.item);

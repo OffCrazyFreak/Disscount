@@ -56,7 +56,7 @@ export interface IRankedItem<T> {
 }
 
 /** Scores are coarse, a tier ladder, so equally good matches tie and a caller's own tie-breakers still decide. */
-export function rankByFields<T extends Record<string, unknown>>(
+export function rankByFields<T extends object>(
   items: T[],
   query: string | null,
   fields: Array<keyof T>,
@@ -79,7 +79,7 @@ export function rankByFields<T extends Record<string, unknown>>(
 }
 
 /** A stable sort with coarse scores, so the caller's order survives among equal matches. */
-export function filterByFields<T extends Record<string, unknown>>(
+export function filterByFields<T extends object>(
   items: T[],
   query: string | null,
   fields: Array<keyof T>,

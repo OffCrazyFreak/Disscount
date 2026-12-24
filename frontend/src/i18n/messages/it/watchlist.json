@@ -26,16 +26,18 @@
     "watch": "Segui prodotto",
     "remove": "Smetti di seguire"
   },
-  "discountRow": {
-    "srSuffix": ", {infoLabel}, apri le preferenze dei negozi"
-  },
-  "discountInfo": {
+  "price": {
     "loadError": "Non caricato",
-    "noData": "Nessun dato",
-    "unavailable": "Non disponibile",
+    "checking": "Controlliamo i prezzi...",
+    "soldOut": "Non c'è nei tuoi negozi",
+    "shortHistory": "Troppo pochi prezzi passati",
     "setPreferences": "Imposta preferenze",
-    "preferredStoresInfo": "Sconti nei tuoi negozi",
-    "allStoresInfo": "Tutti i negozi in sconto"
+    "offersInfo": "Negozi in cui costa meno",
+    "srSuffix": ", apri le preferenze dei negozi"
+  },
+  "shopView": {
+    "cheaperCount": "{count, plural, one {# più economico} other {# più economici}}",
+    "others": "Altri prodotti che segui"
   },
   "item": {
     "loading": "Caricamento...",

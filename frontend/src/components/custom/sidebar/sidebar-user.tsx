@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import UserMenu from "@/components/custom/user-menu/user-menu";
-import NotificationsDropdown from "@/components/custom/notifications/notifications-dropdown";
+import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
 import { useUser } from "@/context/user-context";
 
 /** Mobile-only, because the header's menu trigger is not reachable from the sheet. */
@@ -51,7 +51,7 @@ export default function SidebarUser() {
           }
         />
 
-        <NotificationsDropdown />
+        <NotificationsPopover />
       </SidebarMenuItem>
     </SidebarMenu>
   );

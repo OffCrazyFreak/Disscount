@@ -12,8 +12,8 @@ vi.mock("@/context/user-context", () => ({
 }));
 
 // The count has its own tests; this one covers when and how it is announced.
-vi.mock("@/lib/watchlist/use-watchlist-price-drop-count", () => ({
-  useWatchlistPriceDropCount: () => ({ ...drops }),
+vi.mock("@/lib/notifications/use-new-price-drops", () => ({
+  useNewPriceDrops: () => ({ ...drops }),
 }));
 
 function renderSettledAt(count: number, locale?: "sl") {

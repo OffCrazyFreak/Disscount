@@ -12,7 +12,7 @@ import {
   mapRecentSearches,
   productRecentSearches,
 } from "@/utils/browser/storage/recent-searches";
-import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
+import { setAppStorage } from "@/utils/browser/storage/core";
 import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
 import { isStoredPagesCache } from "@/lib/pwa/stored-pages-keys";
 
@@ -116,8 +116,10 @@ async function runPurge(queryClient: QueryClient, identity: string) {
     deleteOutboxForIdentity(identity),
     deleteUsedQueueForIdentity(identity),
     purgeServiceWorkerCaches(),
-    // The baseline lists every watched EAN, the same leak the buckets above guard against.
-    Promise.resolve().then(() => setWatchlistPriceSnapshot(identity, null)),
+    // Written by the app until 2026-12, and it lists every watched EAN.
+    Promise.resolve().then(() =>
+      setAppStorage({ watchlistPriceSnapshots: undefined }),
+    ),
     Promise.resolve().then(() => removeFormDraftsFor(identity)),
     Promise.resolve().then(() => {
       if (!wasSignedIn) return;

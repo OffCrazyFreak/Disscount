@@ -168,11 +168,21 @@
     "label": "Obvestila",
     "labelWithCount": "Obvestila ({count})",
     "loading": "Nalaganje...",
-    "emptyWatching": "Danes ni popustov na spremljanih izdelkih.",
-    "emptyNotWatching": "Spremljaj izdelke in javimo ti, ko bodo na popustu v tvojih trgovinah.",
-    "addProducts": "Dodaj izdelke",
-    "totalSavings": "Skupni prihranek danes:",
-    "savingsDetail": "(≥ {amount} pri {count, plural, one {# izdelku} two {# izdelkih} few {# izdelkih} other {# izdelkih}})"
+    "new": "novo",
+    "title": "Ceneje v tvojih trgovinah",
+    "titleAllShops": "Ceneje v trgovinah",
+    "productCount": "{count, plural, one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}}",
+    "more": "in še {count}",
+    "allShops": "Prikaži vse trgovine",
+    "pinStores": "Izberi svoje trgovine",
+    "allWatched": "Vsi spremljani izdelki",
+    "loadError": "Obvestila se niso naložila. Poskusi znova pozneje.",
+    "emptyWatching": "Danes ni nič ceneje",
+    "emptyWatchingHint": "Spremljaš {count, plural, one {# izdelek} two {# izdelka} few {# izdelke} other {# izdelkov}}. Ko se kateri poceni v tvojih trgovinah, se to pokaže tukaj.",
+    "openWatchlist": "Spremljani izdelki",
+    "emptyNotWatching": "Ne spremljaš še nobenega izdelka",
+    "emptyNotWatchingHint": "Dodaj, kar pogosto kupuješ, in tukaj se pokaže, kje je ceneje.",
+    "findProduct": "Poišči izdelek"
   },
   "install": {
     "actionDesktop": "Namesti aplikacijo",
@@ -262,5 +272,9 @@
   },
   "aisleGroups": {
     "other": "Drugo"
+  },
+  "shopPrice": {
+    "from": "od {price}",
+    "usual": "običajno {price}"
   }
 }

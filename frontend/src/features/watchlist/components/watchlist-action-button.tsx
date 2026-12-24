@@ -10,24 +10,22 @@ import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loadi
 import { cn } from "@/lib/utils";
 
 interface IWatchlistActionButtonProps {
-  visibilityClassName: string;
-  isAddMode: boolean;
-  isRemoving: boolean;
-  hasProduct: boolean;
-  onAdd: () => void;
-  onRemove: () => void;
+  action: "add" | "remove";
+  isDisabled: boolean;
+  isBusy?: boolean;
+  onClick: () => void;
 }
 
 export default function WatchlistActionButton({
-  visibilityClassName,
-  isAddMode,
-  isRemoving,
-  hasProduct,
-  onAdd,
-  onRemove,
+  action,
+  isDisabled,
+  isBusy = false,
+  onClick,
 }: IWatchlistActionButtonProps) {
   const t = useTranslations("watchlist");
-  const label = isAddMode ? t("actionButton.watch") : t("actionButton.remove");
+  const isAdd = action === "add";
+  const label = isAdd ? t("actionButton.watch") : t("actionButton.remove");
+  const Icon = isAdd ? Eye : X;
 
   return (
     <Tooltip>
@@ -36,26 +34,24 @@ export default function WatchlistActionButton({
           size="icon"
           aria-label={label}
           className={cn(
-            visibilityClassName,
-            isAddMode
+            "shrink-0",
+            isAdd
               ? "bg-primary hover:bg-primary/90"
               : "bg-red-600 hover:bg-red-700",
           )}
-          onClick={isAddMode ? onAdd : onRemove}
-          disabled={isAddMode ? !hasProduct : isRemoving}
+          onClick={onClick}
+          disabled={isDisabled}
         >
-          {isAddMode ? (
-            <Eye />
-          ) : isRemoving ? (
+          {isBusy ? (
             <BlockLoadingSpinner size={24} className="text-inherit" />
           ) : (
-            <X />
+            <Icon />
           )}
         </Button>
       </TooltipTrigger>
 
       <TooltipContent
-        variant={isAddMode ? "primary" : "destructive"}
+        variant={isAdd ? "primary" : "destructive"}
         className="px-2 py-1 text-xs"
       >
         {label}

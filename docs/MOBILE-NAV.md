@@ -502,7 +502,7 @@ The timer lives outside React because the bar and the product cards own very dif
 
 | Indicator                     | Source                                                                            | Behaviour                                                             |
 | ----------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Badge on **Praćenje**         | `useWatchlistPriceDropCount()`, the same count the sidebar and header show        | only above zero, shown as `9+` from ten, cleared on `/watchlist`      |
+| Badge on **Praćenje**         | `useNewPriceDrops()`, the same count the sidebar and header show                  | only above zero, shown as `9+` from ten, cleared on `/watchlist`      |
 | Completion ring on **Popisi** | `useGetShoppingListById`, keyed off the pathname                                  | only on `/shopping-lists/[id]`, and only for a list that has items    |
 | Active disc                   | `isRouteActive(pathname, item.href)`, the scrubbed cell, or a settling navigation | slides between cells via `layoutId`, and fades out on the search cell |
 | Chevron on the active icon    | `useTabReentry`                                                                   | only while a return position is held                                  |
@@ -537,15 +537,11 @@ return { from: wasSearchActive ? 0 : 1, to: isSearchActive ? 0 : 1 };
 
 The completion ring is scoped to a list's own page on purpose: it tracks the list you are actually shopping, so you can glance at the bar in a store and see how far through you are without opening anything. It is the fainter of the two rings on Popisi, ticked items over all items, and stays while you are on the list; the brighter one is the long-press ring, which fills only during a hold. The ring is drawn only, so the count goes into the cell's name ("Popisi, 5 od 17 stavki kupljeno").
 
-The badge counts watched products whose best price fell since you last opened `/watchlist` on this device. "Best price" is the cheapest chain inside your scope: your pinned stores' chains if you have any, otherwise every chain. It is computed in the browser from the product prices the app already fetches for the watchlist, so it adds no price requests and needs no endpoint (each surface does observe the watchlist query, so opening the mobile drawer refetches `/api/watchlist/me` when it is stale):
+The badge counts the watched products on offer that the person has not looked at yet, the same number as on the header bell and the same on every device (`lib/notifications/use-new-price-drops.ts`). The price worker finds the offers, see [WATCHLIST.md](WATCHLIST.md#6-where-alerts-show-up):
 
-- `lib/watchlist/use-watchlist-price-drop-count.ts` compares today's prices with a per-account snapshot in localStorage (`watchlistPriceSnapshots`, see [STATE-PERSISTENCE.md](STATE-PERSISTENCE.md#4b-device-preferences)).
-- Opening `/watchlist` resets the snapshot to today's prices, which clears the badge. Only a visible tab counts as a visit, so a background tab left on the page that refetches on reconnect does not clear drops nobody saw. Elsewhere, a product seen for the first time only gets its baseline, so it never counts on the day you add it. A product whose price failed to load keeps its old baseline, so it can still count after a visit. Unwatched products leave the snapshot, so re-watching one starts fresh.
-- The snapshot records the store scope (the sorted pinned chain codes) its prices were read in. Pinning or unpinning a store rebases it silently instead of reporting every product that is cheaper at another chain.
-- A tab writes the snapshot only when its own prices, watchlist, scope or route change, and merges against a fresh read when it does, so a visit in one tab survives and two tabs that disagree never overwrite each other in a loop. Other tabs pick the write up through the `storage` event. Nothing is written while the pinned stores failed to load, since that would read as "every chain" and rebase away unseen drops. The sign-out purge deletes the departing account's snapshot, because it lists every watched EAN, and a write only happens while the cache identity matches the account, so a profile that has not caught up with a switch cannot recreate it.
+- Opening the bell or `/watchlist` clears it. Only a visible tab counts as a visit, so a background tab left on the page does not clear offers nobody saw.
 - The visual badge stops at `9+` (`utils/ui/badge-count.ts`) and is `aria-hidden`. The cell's accessible name carries the exact count instead (`Praćenje, 12 novih popusta`), and one polite `role="status"` region in the layout (`features/watchlist/components/price-drop-status.tsx`) announces a change, since a changed `aria-label` is never read out. It stays quiet about the first count each account settles on (no fetch in flight, and no product still waiting for its first price), so a cold start or a sign-in does not talk over the page.
-- The header bell still shows threshold alerts from `useNotifications()`. The two numbers answer different questions: "what is on sale for me now" and "what got cheaper since I last looked".
-- It is per device: a visit on the phone does not clear the laptop. The server-side inbox (#222) is meant to replace the hook's body with an unseen count shared across devices, and the app icon badge (#133) should read that same source.
+- The app icon badge (#133) should read the same number.
 
 ---
 
@@ -626,7 +622,6 @@ Recorded so the next person does not re-litigate them. Each of these was an expl
 | Karta holds the store preferences                         | Nothing map-specific, since the map loads pinned stores and centres on the first pinned place by itself. A "nearby stores" hold was considered and dropped as redundant for the same reason                                                                                             |
 | Compaction on scroll, never hiding                        | iOS 26's full minimize behaviour, which trades away the discoverability this feature exists to buy                                                                                                                                                                                      |
 | Completion ring on Popisi                                 | A full "active list" accessory strip above the bar (iOS 26's `tabViewBottomAccessory`), which is higher value but needs a product answer for what "active" means                                                                                                                        |
-| A client-side price-drop count for the badge              | A last-seen timestamp on the user (a backend column, plus one extra historical price fetch per watched product to know what the price was), or a snapshot column on each watchlist row (half of the server-side inbox, in a shape it would not keep)                                    |
 | No haptics                                                | Android-only `navigator.vibrate`, which is inconsistent across platforms for no gain                                                                                                                                                                                                    |
 | Sheet runs behind the bar                                 | Ending the sheet at the bar's top edge (a visible gap), or covering the bar like a normal modal sheet                                                                                                                                                                                   |
 | Only the products and map store sheets are non-modal      | All non-modal, which was shipped first and made the modal sheets pay for a property they do not need; or all modal, which contradicts what the products sheet is for. Cost paid: two modes to remember, keyed on one question, does the page behind change                              |
@@ -670,14 +665,14 @@ The mobile FAB's jobs moved into the bar: the per-page create action became a lo
 
 ### The bar
 
-| File                                                           | Role                                                           |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
-| `lib/watchlist/use-watchlist-price-drop-count.ts`              | The Praćenje badge count, shared with the sidebar and header   |
-| `components/custom/common/controls/hold-progress-ring.tsx`     | One ring, shared by long-press feedback and list completion    |
-| `components/custom/bottom-nav/bottom-nav-items.ts`             | The five-cell order and the long-press mapping                 |
-| `components/custom/bottom-nav/hooks/use-bottom-nav-pointer.ts` | One pointer stream for tap, scrub and long press               |
-| `hooks/gestures/use-long-press-timer.ts`                       | Hold timing, and the ring progress written to the pressed cell |
-| `components/custom/bottom-nav/resolve-hold-target.ts`          | What a hold does, or null if the cell has none                 |
+| File                                                           | Role                                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `lib/notifications/use-new-price-drops.ts`                     | The Praćenje badge count, shared with the sidebar, the header and the bell |
+| `components/custom/common/controls/hold-progress-ring.tsx`     | One ring, shared by long-press feedback and list completion                |
+| `components/custom/bottom-nav/bottom-nav-items.ts`             | The five-cell order and the long-press mapping                             |
+| `components/custom/bottom-nav/hooks/use-bottom-nav-pointer.ts` | One pointer stream for tap, scrub and long press                           |
+| `hooks/gestures/use-long-press-timer.ts`                       | Hold timing, and the ring progress written to the pressed cell             |
+| `components/custom/bottom-nav/resolve-hold-target.ts`          | What a hold does, or null if the cell has none                             |
 
 ### Shared primitives
 
@@ -785,7 +780,7 @@ There is **no shadcn bottom-navigation component** and no suitable Radix primiti
 | Swapping a hold's target on a product page    | ✅ auto    | `productPageTarget` is resolved from the path at press time                                 |
 | **Adding or reordering a cell**               | ❌ manual  | Edit `bottom-nav-items.ts`, and remember a shipped tab set should not change                |
 | **Enabling a long press on a new cell**       | ❌ manual  | Flip `longPressEnabled` in `bottom-nav-items.ts`, and drop `comingSoon` so the cell unlocks |
-| Clearing the price-drop badge on a visit      | ✅ auto    | `useWatchlistPriceDropCount` resets the snapshot while `/watchlist` is open                 |
+| Clearing the price-drop badge on a visit      | ✅ auto    | `useMarkPriceDropsSeen` marks the offers seen on the server while `/watchlist` is open      |
 | **Turning the React Query devtools back on**  | ❌ manual  | `NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS=true`, then restart the dev server                 |
 | **Verifying the iOS keyboard and safe areas** | ❌ manual  | Needs a real iPhone; DevTools emulation cannot show either                                  |
 

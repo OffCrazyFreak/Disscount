@@ -26,16 +26,18 @@
     "watch": "Add to Watchlist",
     "remove": "Remove from Watchlist"
   },
-  "discountRow": {
-    "srSuffix": ", {infoLabel}, open store preferences"
-  },
-  "discountInfo": {
+  "price": {
     "loadError": "Couldn't load",
-    "noData": "No data",
-    "unavailable": "Unavailable",
+    "checking": "Checking prices...",
+    "soldOut": "Not in your stores",
+    "shortHistory": "Too few older prices",
     "setPreferences": "Set preferences",
-    "preferredStoresInfo": "Discounts in your stores",
-    "allStoresInfo": "All discounted stores"
+    "offersInfo": "Stores where it's cheaper",
+    "srSuffix": ", open store preferences"
+  },
+  "shopView": {
+    "cheaperCount": "{count} cheaper",
+    "others": "Other watched products"
   },
   "item": {
     "loading": "Loading...",

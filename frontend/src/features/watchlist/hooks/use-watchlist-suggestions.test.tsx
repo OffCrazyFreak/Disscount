@@ -48,8 +48,6 @@ describe("useWatchlistSuggestions", () => {
         useWatchlistSuggestions({
           query: "",
           watchedProductApiIds: new Set(),
-          pinnedStoreChainCodes: [],
-          hasPinnedStores: false,
           isAuthenticated: true,
         }),
       { queryClient },

@@ -33,15 +33,6 @@ export interface IFormDraft {
   values: Record<string, unknown>;
 }
 
-// Watched product EAN -> best price in the user's store scope, in cents
-export type WatchlistPriceSnapshot = Record<string, number>;
-
-export interface IWatchlistPriceSnapshot {
-  // The pinned chain codes the prices were read in; a different scope is a rebase, not a drop
-  scope: string;
-  prices: WatchlistPriceSnapshot;
-}
-
 export interface IKnownSession {
   userId: string;
   sessionId: string | null; // Null when signed out before this device saw the session's id
@@ -64,6 +55,5 @@ export interface IAppData {
   formDrafts?: Record<string, IFormDraft>;
   mapRecentSearches?: string[];
   productRecentSearches?: string[]; // Cleared when a session ends
-  watchlistPriceSnapshots?: Record<string, IWatchlistPriceSnapshot>; // User id -> prices at the last watchlist visit
   [key: string]: unknown;
 }

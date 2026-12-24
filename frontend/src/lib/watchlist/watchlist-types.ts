@@ -1,44 +1,19 @@
-import { WatchlistItemDto } from "@/lib/api/types";
-import {
-  ChainProductResponse,
-  ProductResponse,
-} from "@/lib/cijene-api/schemas";
+import type {
+  PriceDropDto,
+  WatchedPriceDto,
+  WatchlistItemDto,
+} from "@/lib/api/types";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 
 export interface IGroupedWatchlistItems {
   productApiId: string;
   watchlistItems: WatchlistItemDto[];
 }
 
-export interface IScopedDiscountedStore {
-  chain: ChainProductResponse;
-  currentPrice: number;
-  discountAmount: number;
-  discountPercentage: number;
-}
-
-export interface IDiscountInfo {
-  // Signed value: negative means discounted vs average, positive means above average.
-  preferredDifference: number | null;
-  // Absolute percentage only (requested UI behavior).
-  preferredPercentage: number | null;
-  // Kept for notification compatibility (positive only when discounted).
-  preferredDiscount: number | null;
-  preferredMinPrice: number | null;
-  preferredBestChain: ChainProductResponse | null;
-  hasPreferredDiscount: boolean;
-  totalDifference: number | null;
-  totalPercentage: number | null;
-  totalDiscount: number | null;
-  totalMinPrice: number | null;
-  totalBestChain: ChainProductResponse | null;
-  avgPrice: number;
-}
-
 export interface IWatchlistItemWithProduct {
   productApiId: string;
   watchlistItems: WatchlistItemDto[];
   product: ProductResponse | undefined;
-  discountInfo: IDiscountInfo | null;
   isLoading: boolean;
   error: Error | null;
 }
@@ -46,4 +21,18 @@ export interface IWatchlistItemWithProduct {
 export interface IWatchlistSearchItem extends IWatchlistItemWithProduct {
   productName: string;
   brand: string;
+}
+
+export interface IWatchedItem extends IWatchlistSearchItem {
+  /** Absent until the first price check after the watch was made, at most 10 minutes during the day. */
+  price: WatchedPriceDto | undefined;
+  offer: PriceDropDto | undefined;
+}
+
+/** What every card of the page needs to know about the prices as a whole. */
+export interface IPriceContext {
+  pricesLoading: boolean;
+  /** False when the prices were never loaded, so a missing one says nothing about its product. */
+  hasPrices: boolean;
+  hasPinnedStores: boolean;
 }

@@ -13,7 +13,7 @@ import { formatPrice } from "@/utils/price/price";
 interface IWatchlistThresholdBadgesProps {
   items: WatchlistItemDto[];
   disabled: boolean;
-  isAchieved: (thresholdValue: number, watchType: WatchType) => boolean;
+  isAchieved: (rule: WatchlistItemDto) => boolean;
   onEdit: (event: MouseEvent<HTMLButtonElement>, watchType: WatchType) => void;
 }
 
@@ -40,7 +40,7 @@ export default function WatchlistThresholdBadges({
           asChild
           className={cn(
             "text-xs cursor-pointer gap-2",
-            isAchieved(item.thresholdValue, item.watchType) &&
+            isAchieved(item) &&
               "border-green-600 bg-green-50 text-green-700 font-bold",
           )}
         >

@@ -2,7 +2,7 @@ import { usePathname } from "@/i18n/navigation";
 import { useUser } from "@/context/user-context";
 import { useTranslations } from "next-intl";
 import { canAccessDashboard } from "@/lib/api/schemas/user/auth-user";
-import { useWatchlistPriceDropCount } from "@/lib/watchlist/use-watchlist-price-drop-count";
+import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 import {
   userNavItems,
   dashboardNavItem,
@@ -14,7 +14,7 @@ export default function HeaderNav() {
   const t = useTranslations("shell");
   const { user } = useUser();
   const pathname = usePathname();
-  const { count: priceDropCount } = useWatchlistPriceDropCount();
+  const { count: priceDropCount } = useNewPriceDrops();
 
   // Admins take the dashboard branch, so these items are non-admin; the lock still uses the shared rule.
   const showDashboard = canAccessDashboard(user?.accountType);
