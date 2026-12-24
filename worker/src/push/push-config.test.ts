@@ -24,6 +24,7 @@ describe("loadVapidKeys", () => {
   it.each([
     ["a missing private key", { VAPID_PRIVATE_KEY: "" }],
     ["a cut off private key", { VAPID_PRIVATE_KEY: privateKey.slice(0, 20) }],
+    ["a key with a stray sign", { VAPID_PRIVATE_KEY: `${privateKey}=` }],
     ["a key of another pair", generateOther()],
     ["an address that is no site", { VAPID_SUBJECT: "mailto:a@b.example" }],
   ])("fails on %s", (_, wrong) => {

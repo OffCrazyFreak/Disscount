@@ -8,12 +8,16 @@ import { pushPayload } from "./payload.js";
 import { PUSH_LOCALES } from "./push-texts.js";
 import {
   forgetOldDays,
+  hasDeliveredOn,
   recordOutcomes,
   releaseDay,
   type ISent,
 } from "./record-outcomes.js";
 
-export type SendCounts = Record<Outcome, number> & { people: number };
+export type SendCounts = Record<Outcome, number> & {
+  people: number;
+  isKeyRefused: boolean;
+};
 
 interface ISendOptions {
   deliver: Deliver;
@@ -78,6 +82,7 @@ export async function sendDue(
   const today = toZagrebDate(now);
   const counts: SendCounts = {
     people: 0,
+    isKeyRefused: false,
     delivered: 0,
     gone: 0,
     unavailable: 0,
@@ -93,21 +98,21 @@ export async function sendDue(
     if (due.length === 0) return counts;
 
     const sent = await sendTo(pool, due, options, today);
-    await recordOutcomes(pool, sent, today);
-
     counts.people += due.length;
     for (const { outcome } of sent) counts[outcome] += 1;
 
-    const outcomes = new Set(sent.map(({ outcome }) => outcome));
+    const isKeyWorking =
+      counts.delivered > 0 || (await hasDeliveredOn(pool, today));
+    await recordOutcomes(pool, sent, { today, isKeyWorking });
 
     // A wrong key of ours is refused everywhere, so everyone keeps their message until it is right.
-    if (outcomes.has("refused") && !outcomes.has("delivered")) {
+    if (!isKeyWorking && counts.refused > 0) {
       await releaseDay(
         pool,
         due.map(({ userId }) => userId),
         today,
       );
-      return counts;
+      return { ...counts, isKeyRefused: true };
     }
   }
 }

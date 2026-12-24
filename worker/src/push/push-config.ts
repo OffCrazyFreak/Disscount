@@ -15,10 +15,13 @@ function isPair({ publicKey, privateKey }: Record<string, string>) {
   return curve.getPublicKey("base64url") === publicKey;
 }
 
+// Node reads past a stray "=" or space in a key, but web-push refuses it on every send.
+const URL_SAFE_BASE64 = /^[\w-]+$/;
+
 const vapidSchema = z
   .object({
-    publicKey: z.string().min(1),
-    privateKey: z.string().min(1),
+    publicKey: z.string().regex(URL_SAFE_BASE64),
+    privateKey: z.string().regex(URL_SAFE_BASE64),
     /** The site's own address: where a push service finds us, and what a tap on a message opens. */
     subject: z.url({ protocol: /^https$/ }),
   })

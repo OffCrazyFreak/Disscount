@@ -257,6 +257,22 @@ describe("sendDue", () => {
     ]);
   });
 
+  it("counts a refusal against a device alone in its run once others got theirs that day", async () => {
+    await hour(ANA, 8);
+    await run("09:04");
+    await hour(IVO, 10);
+    await device(IVO, "tablet");
+    await offer(IVO, "Ulje");
+
+    await run("10:04", "refused");
+    expect(await run("10:14")).toEqual([]);
+
+    const { rows } = await pool.query(
+      "SELECT failures FROM app.push_subscription WHERE endpoint = 'tablet'",
+    );
+    expect(rows).toEqual([{ failures: 1 }]);
+  });
+
   it("holds our own mistake against no device, and stops after the first people", async () => {
     await pool.query(`
       INSERT INTO app.app_user (id) SELECT ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 60) n;

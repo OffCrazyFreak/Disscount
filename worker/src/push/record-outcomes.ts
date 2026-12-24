@@ -30,13 +30,16 @@ const RELEASE_DAY = `
     DELETE FROM app.push_message WHERE user_id = ANY($1::uuid[]) AND local_date = $2::date)
   UPDATE app.notification SET pushed_on = NULL WHERE user_id = ANY($1::uuid[]) AND pushed_on = $2::date`;
 
+const DELIVERED_TODAY = `
+  SELECT EXISTS (SELECT 1 FROM app.push_message WHERE local_date = $1::date AND delivered > 0) AS "isDelivered"`;
+
 const FORGET_OLD_DAYS = `
   DELETE FROM app.push_message WHERE local_date < $1::date - 90`;
 
 export async function recordOutcomes(
   pool: pg.Pool,
   sent: ISent[],
-  today: string,
+  { today, isKeyWorking }: { today: string; isKeyWorking: boolean },
 ) {
   function idsOf(wanted: Outcome) {
     return sent
@@ -45,8 +48,8 @@ export async function recordOutcomes(
   }
 
   await pool.query(DELIVERED, [idsOf("delivered")]);
-  // Our key works for the others, so a refusal is about this device, such as one signed up with an older key.
-  const refused = idsOf("delivered").length > 0 ? idsOf("refused") : [];
+  // Our key works, so a refusal is about this device, such as one signed up with an older key.
+  const refused = isKeyWorking ? idsOf("refused") : [];
   await pool.query(FAILED, [[...idsOf("unavailable"), ...refused]]);
   await pool.query(FORGET, [idsOf("gone")]);
 
@@ -60,6 +63,14 @@ export async function recordOutcomes(
   });
 
   await pool.query(COUNT, [JSON.stringify(counts), today]);
+}
+
+export async function hasDeliveredOn(pool: pg.Pool, day: string) {
+  const { rows } = await pool.query<{ isDelivered: boolean }>(DELIVERED_TODAY, [
+    day,
+  ]);
+
+  return rows[0]!.isDelivered;
 }
 
 /** Gives people their day back when nothing reached anyone, so the next run tries again. */
