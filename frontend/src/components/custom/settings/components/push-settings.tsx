@@ -11,16 +11,13 @@ import { usePush } from "@/lib/push/use-push";
 /** Apart from the rest of the tab, because these apply at once and the rest waits for "Spremi". */
 export default function PushSettings() {
   const t = useTranslations("push");
+  const label = useTranslations("settings")("tabs.notifications");
   const { isOffered, isOn } = usePush();
 
   if (!isOffered) return null;
 
   return (
-    <SettingsSection
-      icon={BellRing}
-      label={t("section")}
-      hint={t("appliesAtOnce")}
-    >
+    <SettingsSection icon={BellRing} label={label} hint={t("appliesAtOnce")}>
       <div className="divide-y">
         <PushSwitchRow description={t("description")} />
         {isOn && <PushHourRow />}

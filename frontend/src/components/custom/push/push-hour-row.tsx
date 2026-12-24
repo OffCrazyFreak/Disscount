@@ -47,7 +47,7 @@ export default function PushHourRow() {
           onValueChange={(value) => void change(value)}
         >
           <SelectTrigger
-            className="w-24"
+            className="w-28"
             aria-labelledby={`${id}-label`}
             aria-describedby={`${id}-description`}
           >
