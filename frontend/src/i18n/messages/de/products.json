@@ -172,7 +172,8 @@
     "listTitleMax": "Gib einen Namen mit höchstens 100 Zeichen ein",
     "thresholdInvalid": "Gib eine Zahl ein, z. B. 15",
     "percentageRange": "Gib einen Prozentsatz von 1 bis 99 ein",
-    "absoluteRange": "Gib einen Betrag von 0,10 € bis 999 € ein"
+    "absoluteRange": "Gib einen Betrag von 0,10 € bis 999 € ein",
+    "savingOverPrice": "Der Rabatt muss kleiner als der Produktpreis sein"
   },
   "list": {
     "searchPlaceholder": "Produkte suchen",

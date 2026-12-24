@@ -36,13 +36,14 @@ export function useWatchlistItemForm(
   const draftKey = `watchlist.${ean}`;
   const openingWatchType = initialWatchType ?? WatchType.percentage;
 
+  const schema = watchlistFormSchema(avgPrice);
   const queryClient = useQueryClient();
   const changes = watchlistService.useWatchlistChanges();
   const { data: existingItems = [], isLoading: isCheckingWatchlist } =
     watchlistService.useGetWatchlistItemsByProductApiId(ean);
 
   const form = useForm<WatchlistFormData>({
-    resolver: zodResolver(watchlistFormSchema),
+    resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
       watchType: openingWatchType,
@@ -163,7 +164,7 @@ export function useWatchlistItemForm(
     watchType === WatchType.absolute ? absoluteValue : percentageValue;
 
   // Parsed, because formState.isValid refreshes only when the resolver runs, which reset skips.
-  const isFormValid = watchlistFormSchema.safeParse({
+  const isFormValid = schema.safeParse({
     watchType,
     percentageValue,
     absoluteValue,

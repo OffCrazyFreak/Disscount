@@ -172,7 +172,8 @@
     "listTitleMax": "Upiši naziv s najviše 100 znakova",
     "thresholdInvalid": "Upiši broj, npr. 15",
     "percentageRange": "Upiši postotak od 1 do 99",
-    "absoluteRange": "Upiši iznos od 0,10 € do 999 €"
+    "absoluteRange": "Upiši iznos od 0,10 € do 999 €",
+    "savingOverPrice": "Popust mora biti manji od cijene proizvoda"
   },
   "list": {
     "searchPlaceholder": "Pretraži proizvode",
