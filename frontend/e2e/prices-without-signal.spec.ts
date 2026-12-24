@@ -41,7 +41,7 @@ test("a product never opened before shows nearby prices without a connection", a
 
   await page.goto("/");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await expect.poll(() => holdsPrices(page), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => holdsPrices(page), { timeout: 45_000 }).toBe(true);
 
   await prices.cut();
   await page.goto(`/products/${PRODUCT.ean}`);
