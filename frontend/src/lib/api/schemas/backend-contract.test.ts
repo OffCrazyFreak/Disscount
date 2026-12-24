@@ -223,6 +223,9 @@ const ACCEPTED_DRIFT: Record<string, string> = {
   // Typed ListAccess in Java, but resolvedLinkAccess() never answers OWNER.
   "ShoppingListDto.linkAccess":
     "backend [NONE,VIEW,SHOP,EDIT,OWNER], zod [NONE,VIEW,SHOP,EDIT]",
+  // Read as false from a backend that is still the older one during a deploy.
+  "SearchVersionDto.current (null)":
+    "zod lets the key go missing, backend always sends it",
   // Rules, not shapes: the backend validates both with its own pattern or format.
   "UserRequest.onboardingOutcome": "zod union, not compared",
   "ContactMessageRequest.email": "zod union, not compared",

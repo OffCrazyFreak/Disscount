@@ -66,13 +66,20 @@ async function addressAfter(version: { rebuiltAt: string; current: boolean }) {
     ),
   );
 
-  return { first, next: keptAddress(client) };
+  const next = keptAddress(client);
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now + 6 * 60 * 1000);
+  const later = keptAddress(client);
+  clock.mockRestore();
+
+  return { first, next, later };
 }
 
 it("never names a rebuild saved earlier, whose old prices Cloudflare may still hold", async () => {
   expect(await addressAfter({ rebuiltAt: "today", current: true })).toEqual({
     first: {},
     next: { v: "today", f: "1" },
+    later: {},
   });
 });
 
@@ -80,6 +87,7 @@ it("names none while an import waits for its rebuild", async () => {
   expect(await addressAfter({ rebuiltAt: "morning", current: false })).toEqual({
     first: {},
     next: {},
+    later: {},
   });
 });
 

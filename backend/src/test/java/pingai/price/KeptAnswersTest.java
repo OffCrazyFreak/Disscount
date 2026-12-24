@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 
@@ -66,10 +67,17 @@ class KeptAnswersTest extends FullStackTest {
         assertKept(mvc.perform(get(path).param("v", rebuild()).param("f", KeptAnswers.FORM)), true);
     }
 
+    private void assertVersionIsCurrent(boolean current) throws Exception {
+        mvc.perform(get("/v1/search/version")).andExpect(jsonPath("$.current").value(current));
+    }
+
     @Test
     void keepsNothingBetweenAnImportAndItsRebuild() throws Exception {
+        assertVersionIsCurrent(true);
+
         runAsWorker("update prices.archive_version set imported_at = now()");
 
+        assertVersionIsCurrent(false);
         assertKept(ask(rebuild(), KeptAnswers.FORM), false);
     }
 

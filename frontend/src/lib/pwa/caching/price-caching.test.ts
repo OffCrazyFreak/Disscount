@@ -23,6 +23,7 @@ describe("which price answers the service worker saves", () => {
 
   it("asks the network first where a saved copy could be older than a newer one", () => {
     expect(mayBeOutdated(at("/v1/products/1"))).toBe(true);
+    expect(mayBeOutdated(at("/v1/search?q=kava&v=today"))).toBe(true);
     expect(mayBeOutdated(at("/v1/products/1?v=today&f=1"))).toBe(false);
     expect(mayBeOutdated(at("/v1/stores"))).toBe(false);
   });

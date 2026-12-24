@@ -7,6 +7,11 @@ import {
   StaleWhileRevalidate,
 } from "serwist";
 
+import {
+  newestCopyFirst,
+  newestCopyOnError,
+  PRICE_CACHE,
+} from "@/lib/pwa/caching/newest-price-copy";
 import { skipNoStore } from "@/lib/pwa/caching/skip-no-store";
 
 // Named here because the service worker is built without the public variables.
@@ -36,9 +41,9 @@ export function isSavedPrice(url: URL, method: string): boolean {
 // These change on their own schedule, so their addresses never name a rebuild.
 const WITHOUT_REBUILD = new Set(["/v1/stores", "/v1/store-hours/compact"]);
 
-/** A copy without a rebuild in its address may be older than one saved later with it, so the network goes first. */
+/** Without `f` nothing says its rebuild is current, so a copy may predate an import and the network goes first. */
 export function mayBeOutdated(url: URL): boolean {
-  return !url.searchParams.has("v") && !WITHOUT_REBUILD.has(url.pathname);
+  return !url.searchParams.has("f") && !WITHOUT_REBUILD.has(url.pathname);
 }
 
 function savedPricePlugins() {
@@ -52,13 +57,11 @@ function savedPricePlugins() {
   ];
 }
 
-const CACHE_NAME = "cijene-api";
-
 /** Answers from the saved copy at once and refreshes it for the next time, for a week. */
 export function savedPrices(): StaleWhileRevalidate {
   return new StaleWhileRevalidate({
-    cacheName: CACHE_NAME,
-    plugins: savedPricePlugins(),
+    cacheName: PRICE_CACHE,
+    plugins: [...savedPricePlugins(), newestCopyOnError],
   });
 }
 
@@ -68,9 +71,9 @@ export const priceApiCaching: RuntimeCaching[] = [
     matcher: ({ url, request }) =>
       isSavedPrice(url, request.method) && mayBeOutdated(url),
     handler: new NetworkFirst({
-      cacheName: CACHE_NAME,
+      cacheName: PRICE_CACHE,
       networkTimeoutSeconds: 3,
-      plugins: savedPricePlugins(),
+      plugins: [...savedPricePlugins(), newestCopyFirst],
     }),
   },
   {
