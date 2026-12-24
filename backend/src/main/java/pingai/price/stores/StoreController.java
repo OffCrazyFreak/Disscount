@@ -6,8 +6,12 @@ import pingai.price.PricePageSlots;
 import pingai.price.stores.StoreDtos.StoreDirectoryDto;
 import pingai.price.stores.StoreDtos.StoreHoursRowsDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,5 +51,14 @@ class StoreController {
 
         // A partial first fill must not sit in a cache for an hour.
         return ResponseEntity.ok().cacheControl(body.complete() ? ONE_HOUR : CacheControl.noStore()).body(body);
+    }
+
+    @Operation(summary = "The opening hours in the web app's small form, as docs/STORE-HOURS.md describes it")
+    @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(type = "object")))
+    @GetMapping(value = "/store-hours/compact", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> compactStoreHours() {
+        StoreHoursService.CompactHours body = slots.plainReads.run(hours::compact);
+
+        return ResponseEntity.ok().cacheControl(body.complete() ? ONE_HOUR : CacheControl.noStore()).body(body.json());
     }
 }

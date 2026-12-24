@@ -28,6 +28,7 @@ const MIGRATIONS = [
   "V36__links_made_by_the_barcode_rule.sql",
   "V41__search_variants_kept_apart.sql",
   "V42__search_results_ready_to_show.sql",
+  "V43__store_hours_ready_to_send.sql",
 ].map(
   (name) =>
     new URL(
