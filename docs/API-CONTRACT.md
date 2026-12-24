@@ -61,6 +61,12 @@ Not checked:
 - **Bodies with no zod schema.** `CardPinRequest`, `CropRequest` and the others on the list in the test are inline objects in the query functions.
 - **Next.js routes.** `account/sessions` is served by the frontend's own API route, and `lib/cijene-api/schemas.ts` mirrors an upstream API. Neither has a Spring DTO. `/api/cijene/store-directory` and `/api/cijene/store-hours` reshape backend answers, whose DTOs are checked.
 
+### The released price API
+
+Visitors' phones call `/v1` directly, and an installed app keeps an old version for weeks. `contracts/openapi-v1.json` describes those addresses with their parameters and answers; `ApiContractTest` keeps it equal to the backend, and the refresh command in section 3 writes it too. On every backend change CI compares it with the file on `main`, which is what is released, using [oasdiff](https://www.oasdiff.com). The build fails when an address, a parameter or an answer field disappears or changes type, when a parameter becomes required, when a field may suddenly be null, or when an answer can hold a new enum value, which the app's zod schemas would refuse. Additions pass. `contracts/oasdiff-levels.txt` raises the removal of an optional field to an error, because springdoc marks every answer field optional.
+
+To retire something, stop using it in the app first, and remove it at least 30 days after that release. Until the first release puts the file on `main`, the step only says there is nothing to compare with.
+
 ## 5. Accepted differences
 
 `ACCEPTED_DRIFT` in the test lists each deliberate difference with its reason, and an entry that stops being different fails the test. Today:
@@ -73,6 +79,7 @@ Not checked:
 ## 6. Key files
 
 - `contracts/backend-api.json`: the generated contract.
+- `contracts/openapi-v1.json`: the public price addresses, compared with the released ones.
 - `backend/src/test/java/pingai/contract/ApiContractTest.java`: checks and refreshes it.
 - `backend/src/test/java/pingai/support/ApiContract.java`: reads it for the wire format tests.
 - `frontend/src/lib/api/schemas/backend-contract.test.ts`: the tables of mirrored schemas and enums.

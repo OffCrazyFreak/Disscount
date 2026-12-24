@@ -78,18 +78,20 @@ The function is pure and runs in the browser: the server sends the holidays as p
 
 ## 4. Serving the hours
 
-`getStoreHours` (`lib/store-hours/get-store-hours.ts`) reads the rows from the backend's public `GET /v1/store-hours` (`StoreHoursService`: every hours row, every announcement, and whether a weekly crawl has finished), keeps each process's result for 10 minutes like the store directory, and `buildStoreHours` turns the rows into the response:
+The worker builds the response once and everyone gets that copy. On every run `saveCompactHours` (`worker/src/stores/hours/compact/`) merges the rows and announcements and writes the result into the one row of `prices.store_hours_compact` (V43); `GET /v1/store-hours/compact` sends it as written. The address answers 503 while there is no row or it is older than two days, since its dates no longer reach far enough ahead then.
+
+`getStoreHours` (`lib/store-hours/get-store-hours.ts`) reads that address and keeps the answer for 10 minutes per process, like the store directory. On a 503 it builds the same response itself from the rows of `GET /v1/store-hours` (`buildStoreHours`), as it did before 2026-12-24. Both builders follow the same rules, so a change to one goes into the other until the web app's is removed with the old addresses:
 
 - Rows and announcements read from a chain whose switch is off are dropped; OpenStreetMap rows have their own switch (see [§9](#9-config-and-libraries)).
-- Each store is validated against `storeHoursDto` on its own, so one malformed row (a bad time, a link that is not http or https) drops that store, not the whole response.
+- Each store is validated on its own (`storeHoursSchema` in the worker, `storeHoursDto` in the web app), so one malformed row (a bad time, a link that is not http or https) drops that store, not the whole response.
 - Dated entries outside two days back to 45 days ahead are dropped, which keeps the payload small and still covers a response the service worker serves days later.
-- `checkUrl` is the store's own page unless the link check found it gone (404 or 410), which the backend sends as no page; then, or when a store has no page, the chain's store finder from `hours-chains.ts`.
+- `checkUrl` is the store's own page unless the link check found it gone (404 or 410), which the backend sends as no page; then, or when a store has no page, the chain's store finder from `hours-chains.ts`, which both sides carry.
 
 The response is keyed `chain:code`, the same key as the store directory, under the `cijene` path so the service worker caches it for offline use.
 
 ### The compact payload
 
-Most stores of a chain share a week and a list of dated days, so `encodeStoreHours` (`lib/store-hours/compact-store-hours.ts`) sends each distinct value once and each store as positions into those tables, the way GTFS trips share one [`service_id`](https://gtfs.org/documentation/schedule/reference/):
+Most stores of a chain share a week and a list of dated days, so `encodeStoreHours` (the worker's `compact/encode-store-hours.ts`, the web app's `lib/store-hours/compact-store-hours.ts`) sends each distinct value once and each store as positions into those tables, the way GTFS trips share one [`service_id`](https://gtfs.org/documentation/schedule/reference/):
 
 - `weeklyTemplates`: the distinct weeks.
 - `datedLists`: the distinct dated lists, each entry `[days from baseDate, ranges, index into verifiedTimes]`. `baseDate` is Zagreb's date when the response was generated, so an offset can be negative.
@@ -169,15 +171,15 @@ dm is not covered: upstream lists dm as a single chain-wide store, so there is n
 
 ## 7. Automatic vs manual
 
-| Task                                              | How                                                                                                                                                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Creating the tables                               | Automatic: Flyway applies `V30__store_hours.sql` on deploy, copying the web app's old rows once                                                                                                             |
-| Holiday dates, Easter and Corpus Christi included | Automatic: `date-holidays`, public holidays only                                                                                                                                                            |
-| Turning a chain off (for example on its request)  | Manual: drop it from `CHAINS_READ` in `worker/src/stores/hours/hours-chains.ts` (stops the crawl) and set `enabled: false` in `frontend/src/lib/store-hours/hours-chains.ts` (hides its hours), then deploy |
-| Marking a store exempt from the Sunday rule       | Manual: `sundays = 'weekly'` on its row; no source states it yet                                                                                                                                            |
-| Weekly hours, Sunday announcements, OpenStreetMap | Automatic: the jobs above, in the price worker's half-hourly run                                                                                                                                            |
-| A chain rejected by the gate                      | Manual: read `prices.store_hours_run`, fix the parser; its old data shows meanwhile and turns unconfirmed after 14 days                                                                                     |
-| The web app's old `web.store_hours*` tables       | Manual, in a later release once production runs on the worker: a drizzle migration drops them                                                                                                               |
+| Task                                              | How                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Creating the tables                               | Automatic: Flyway applies `V30__store_hours.sql` on deploy, copying the web app's old rows once                                                                                                                                           |
+| Holiday dates, Easter and Corpus Christi included | Automatic: `date-holidays`, public holidays only                                                                                                                                                                                          |
+| Turning a chain off (for example on its request)  | Manual: drop it from `CHAINS_READ` in `worker/src/stores/hours/hours-chains.ts` (stops the crawl) and set `enabled: false` in `frontend/src/lib/store-hours/hours-chains.ts` (hides its hours while the web app builds them), then deploy |
+| Marking a store exempt from the Sunday rule       | Manual: `sundays = 'weekly'` on its row; no source states it yet                                                                                                                                                                          |
+| Weekly hours, Sunday announcements, OpenStreetMap | Automatic: the jobs above, in the price worker's half-hourly run                                                                                                                                                                          |
+| A chain rejected by the gate                      | Manual: read `prices.store_hours_run`, fix the parser; its old data shows meanwhile and turns unconfirmed after 14 days                                                                                                                   |
+| The web app's old `web.store_hours*` tables       | Manual, in a later release once production runs on the worker: a drizzle migration drops them                                                                                                                                             |
 
 ## 8. Key files
 
@@ -186,7 +188,8 @@ dm is not covered: upstream lists dm as a single chain-wide store, so there is n
 | `worker/src/stores/hours/sync/run-hours-sync.ts`                   | Picks the due job, keeps `prices.store_hours_job`           |
 | `worker/src/stores/hours/sync/chain-step.ts`, `osm-step.ts`        | The template and overlay crawls, gated per chain            |
 | `worker/src/stores/hours/hours-sources.ts`                         | Every chain's hours source: own pages or the locators       |
-| `backend/src/main/java/pingai/price/stores/StoreHoursService.java` | `GET /v1/store-hours`                                       |
+| `backend/src/main/java/pingai/price/stores/StoreHoursService.java` | `GET /v1/store-hours` and `/v1/store-hours/compact`         |
+| `worker/src/stores/hours/compact/`                                 | Builds and saves the response everyone gets                 |
 | `frontend/src/lib/store-hours/status/hours-on-date.ts`             | One day's hours: dated entry, law, template                 |
 | `frontend/src/lib/store-hours/croatian-holidays.ts`                | Public holidays between two dates (server only)             |
 | `frontend/src/lib/store-hours/build-store-hours.ts`                | Rows to response: switches, layering, window, link fallback |
