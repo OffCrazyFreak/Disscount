@@ -42,7 +42,7 @@ export function useStorePricesOrNearby(ean: string) {
   const online = cijeneService.useGetPrices({ eans: ean });
   const onlinePrices = online.data?.store_prices;
   const { data: directory } = useStoreDirectory({ enabled: false });
-  const nearby = useNearby(
+  const { found: nearby, isLooking } = useNearby(
     [ean],
     [{ ...online, day: onlinePrices ? newestDay(onlinePrices) : null }],
   );
@@ -63,7 +63,7 @@ export function useStorePricesOrNearby(ean: string) {
   return {
     ...online,
     prices: hasNearby ? combined.prices : onlinePrices,
-    isLoading: online.isLoading && !hasNearby,
+    isLoading: (online.isLoading || (isLooking && !online.data)) && !hasNearby,
     error: hasNearby ? null : online.error,
     nearbyDay: combined?.nearbyDay ?? null,
   };

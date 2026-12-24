@@ -163,11 +163,12 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   if (!manifest) return;
 
   const plan = planFiles(manifest, squares);
+  const day = manifest.version.slice(0, 10);
 
   await switchTo(
     {
       form: manifest.form,
-      day: manifest.version.slice(0, 10),
+      day,
       prices: plan.prices,
       names: plan.names,
       byContent: plan.byContent,
@@ -175,6 +176,7 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
       wantedAt,
       leftOut: plan.leftOut,
       checkedAt: now,
+      heldSince: held?.day === day ? held.heldSince : now,
     },
     plan,
     isOff,

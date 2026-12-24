@@ -26,6 +26,8 @@ export interface IHeldPrices {
   wantedAt: Record<string, number>;
   leftOut: string[];
   checkedAt: number;
+  /** When this phone first held this day's prices */
+  heldSince: number;
 }
 
 const HELD = "held";

@@ -10,7 +10,8 @@ export function useProductOrNearby(ean: string) {
   return {
     ...online,
     data: product ?? online.data,
-    isLoading: online.isLoading && !product,
+    isLoading:
+      (online.isLoading || (nearby.isLooking && !online.data)) && !product,
     nearbyDay: nearby.day,
   };
 }

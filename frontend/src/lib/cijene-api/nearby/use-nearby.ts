@@ -24,13 +24,17 @@ export interface IDatedRead extends IOnlineRead {
   dataUpdatedAt: number;
 }
 
+interface INearbyAnswers {
+  /** Undefined while the online answers do */
+  found: INearbyProduct[] | undefined;
+  /** The phone is still looking, so nothing is known to be missing yet */
+  isLooking: boolean;
+}
+
 /** Apart from the online answers, which every screen and the saved copy take as covering all stores. */
-export function useNearby(
-  eans: string[],
-  reads: IDatedRead[],
-): INearbyProduct[] | undefined {
+export function useNearby(eans: string[], reads: IDatedRead[]): INearbyAnswers {
   const isStuck = useIsStuck(reads);
-  const { data: held } = useHeldPrices();
+  const { data: held, isPending: isHeldPending } = useHeldPrices();
   // An answer older than files downloaded before it came from the service worker's saved copy, not from the internet.
   const isBehind = reads.some(
     ({ day, fetchStatus, dataUpdatedAt }) =>
@@ -38,20 +42,24 @@ export function useNearby(
       held &&
       day !== null &&
       day < held.day &&
-      dataUpdatedAt > held.checkedAt,
+      dataUpdatedAt > held.heldSince,
   );
   const isNeeded = Boolean(held) && eans.length > 0 && (isStuck || isBehind);
   const keys = eans.map(fileKey);
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     // Outside the roots that are saved, since the files already are.
-    queryKey: [...NEARBY_PRICES_KEY, held?.day, keys],
+    queryKey: [...NEARBY_PRICES_KEY, held?.day, held?.prices, keys],
     queryFn: () => askNearby(keys),
     enabled: isNeeded,
     networkMode: "always",
     staleTime: STALE_MS,
   });
 
-  return isNeeded ? data : undefined;
+  return {
+    found: isNeeded ? data : undefined,
+    isLooking:
+      isStuck && eans.length > 0 && (isHeldPending || (isNeeded && isPending)),
+  };
 }
 
 export function nearbyOf(

@@ -26,7 +26,7 @@ vi.mock("@/lib/offline/prices/files/price-files-store", () => ({
     day: "2026-12-24",
     prices: [],
     names: [],
-    checkedAt: 1_000,
+    heldSince: 1_000,
   }),
 }));
 
@@ -148,6 +148,37 @@ describe("products from the files on this phone", () => {
     );
 
     await waitFor(() => expect(result.current.products.size).toBe(1));
+  });
+
+  it("never stand in for a product the server does not know", async () => {
+    reads = [
+      read("paused"),
+      read("idle", undefined, httpStatusError("unknown", 404)),
+    ];
+    const eans = ["12345678", EAN];
+    const { result } = renderHookWithProviders(() =>
+      useNearbyProducts(eans, reads),
+    );
+
+    await waitFor(() => expect(phone.ask).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.isLooking).toBe(false));
+    expect(result.current.products.size).toBe(0);
+  });
+
+  it("say that the phone is still looking until it has answered", async () => {
+    let answer: (found: INearbyProduct[]) => void = () => undefined;
+    phone.ask.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const { result } = renderNearby(read("paused"));
+
+    await waitFor(() => expect(phone.ask).toHaveBeenCalled());
+    expect(result.current.isLooking).toBe(true);
+
+    await act(async () => answer([]));
+    await waitFor(() => expect(result.current.isLooking).toBe(false));
   });
 
   it("leave an answer from before the files alone, as it covers every store", async () => {
