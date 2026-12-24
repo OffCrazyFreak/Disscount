@@ -267,4 +267,30 @@ describe("AdminUsersTable with an old proof", () => {
     });
     expect(toast.error).not.toHaveBeenCalled();
   });
+
+  it("says so when a second change is refused while the first waits for the password", async () => {
+    const answers = { ana: held(), ivo: held() };
+    server.use(
+      serveUsers(() => [ANA, IVO]),
+      http.patch("*/api/admin/users/:id", async ({ params }) => {
+        await answers[params.id as "ana" | "ivo"].promise;
+        return HttpResponse.json(
+          { status: 403, title: "t", code: "reauth_required" },
+          { status: 403 },
+        );
+      }),
+    );
+
+    renderWithProviders(<AdminUsersTable />);
+    await chooseAdmin("ana");
+    await chooseAdmin("ivo");
+
+    answers.ana.release();
+    expect(await screen.findByRole("dialog")).toHaveTextContent("ana");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    answers.ivo.release();
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+    expect(screen.getByRole("dialog")).toHaveTextContent("ana");
+  });
 });

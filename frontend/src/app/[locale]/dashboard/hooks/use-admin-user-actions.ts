@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -20,10 +20,23 @@ export function useAdminUserActions() {
   const updateAccountType = adminService.useUpdateUserAccountType();
   const deleteUser = adminService.useDeleteUser();
   const reauth = useReauth(useLinkedAccounts(true).reauthMethod);
+  // The dialog holds one action, so a second refusal reports a failure instead of replacing the first unseen.
+  const isProofPending = useRef(false);
   const [updatingIds, setUpdatingIds] = useState<ReadonlySet<string>>(
     new Set(),
   );
   const [deleteTarget, setDeleteTarget] = useState<UserDto | null>(null);
+
+  useEffect(() => {
+    if (!reauth.isOpen) isProofPending.current = false;
+  }, [reauth.isOpen]);
+
+  function claimProof(error: unknown) {
+    if (!isReauthRequired(error) || isProofPending.current) return false;
+
+    isProofPending.current = true;
+    return true;
+  }
 
   async function changeOnce(userId: string, accountType: AccountType) {
     setUpdatingIds((ids) => new Set(ids).add(userId));
@@ -33,7 +46,7 @@ export function useAdminUserActions() {
       await updateAccountType.mutateAsync({ userId, accountType });
       toast.success(t("users.accountTypeUpdated"));
     } catch (error) {
-      if (isReauthRequired(error)) return "needs-proof";
+      if (claimProof(error)) return "needs-proof";
       toast.error(t("users.accountTypeError"));
     } finally {
       setUpdatingIds((ids) => {
@@ -60,7 +73,7 @@ export function useAdminUserActions() {
       toast.success(t("users.deleted"));
       setDeleteTarget(null);
     } catch (error) {
-      if (isReauthRequired(error)) {
+      if (claimProof(error)) {
         // One dialog at a time: the proof dialog names the account again.
         setDeleteTarget(null);
         return "needs-proof";
