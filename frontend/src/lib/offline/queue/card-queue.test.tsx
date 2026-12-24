@@ -8,13 +8,13 @@ import type { DigitalCardDto, DigitalCardRequest } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import {
   bindListQueue,
   sendNow,
   sendQueuedChanges,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,

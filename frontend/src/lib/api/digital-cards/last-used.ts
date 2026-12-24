@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createStore, delMany, getMany, keys, set } from "idb-keyval";
 
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import {
   updateCard,
   zonelessNow,

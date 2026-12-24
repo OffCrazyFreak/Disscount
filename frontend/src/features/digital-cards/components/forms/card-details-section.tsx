@@ -5,8 +5,8 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFormContext, useFormState, useWatch } from "react-hook-form";
 
-import CardBalanceFields from "@/features/digital-cards/components/forms/card-balance-fields";
-import CardDateField from "@/features/digital-cards/components/forms/card-date-field";
+import CardBalanceFields from "@/features/digital-cards/components/forms/fields/card-balance-fields";
+import CardDateField from "@/features/digital-cards/components/forms/fields/card-date-field";
 import {
   Collapsible,
   CollapsibleContent,

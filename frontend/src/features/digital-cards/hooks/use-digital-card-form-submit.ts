@@ -11,7 +11,7 @@ import { digitalCardService } from "@/lib/api";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { trackLiveCardSubmit } from "@/lib/offline/card-photos/card-photo-outbox";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import {

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import CardDateField from "@/features/digital-cards/components/forms/card-date-field";
+import CardDateField from "@/features/digital-cards/components/forms/fields/card-date-field";
 import type { DigitalCardRequest } from "@/lib/api/types";
 
 /** Gift cards are the ones that run out, so their date is not hidden under the details (owner, 2026-12-24). */

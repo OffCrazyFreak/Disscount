@@ -18,7 +18,7 @@ import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -28,13 +28,13 @@ import {
   deleteQueueForIdentity,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/send-change";
+import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/sending/send-change";
 import {
   layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
   withQueuedCardsInBell,
-} from "@/lib/offline/queue/queue-cache";
+} from "@/lib/offline/queue/cache/queue-cache";
 import {
   expiringCard,
   priceDrop,

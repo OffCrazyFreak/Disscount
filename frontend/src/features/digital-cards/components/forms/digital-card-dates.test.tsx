@@ -4,7 +4,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it } from "vitest";
 
 import CardDetailsSection from "@/features/digital-cards/components/forms/card-details-section";
-import GiftExpiryField from "@/features/digital-cards/components/forms/gift-expiry-field";
+import GiftExpiryField from "@/features/digital-cards/components/forms/fields/gift-expiry-field";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { renderWithProviders } from "@/test/render";
 

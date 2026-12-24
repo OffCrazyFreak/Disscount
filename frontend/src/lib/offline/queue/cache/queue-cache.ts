@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
@@ -19,12 +19,12 @@ import {
   applyToList,
   applyToLists,
   applyToWatchlist,
-} from "@/lib/offline/queue/apply-change";
+} from "@/lib/offline/queue/cache/apply-change";
 import {
   applyToExpiringCards,
   dropUnwatchedOffers,
-} from "@/lib/offline/queue/bell-cache";
-import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
+} from "@/lib/offline/queue/cache/bell-cache";
+import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
   isCreate,

@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { getBell, markSeen } from "@/lib/api/notifications/queries";
 import type { BellDto, ShownNews } from "@/lib/api/types";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
-import { withQueuedCardsInBell } from "@/lib/offline/queue/queue-cache";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
+import { withQueuedCardsInBell } from "@/lib/offline/queue/cache/queue-cache";
 
 export function useBellQuery({ enabled = true } = {}) {
   return useQuery({

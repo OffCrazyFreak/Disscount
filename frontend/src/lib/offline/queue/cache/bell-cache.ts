@@ -7,7 +7,7 @@ import type {
   ExpiringCardDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import { daysBetween, zagrebClock } from "@/lib/store-hours/zagreb-clock";
 
