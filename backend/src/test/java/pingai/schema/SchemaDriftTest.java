@@ -154,6 +154,10 @@ class SchemaDriftTest extends FullStackTest {
                 .collect(Collectors.toCollection(TreeSet::new));
 
         assertThat(toUsers).containsExactlyInAnyOrder(
+                "alert_settings.user_id",
+                "notification_choice.user_id",
+                "push_message.user_id",
+                "push_subscription.user_id",
                 "contact_message.user_id",
                 "favorite_store.user_id",
                 "notification.user_id",
