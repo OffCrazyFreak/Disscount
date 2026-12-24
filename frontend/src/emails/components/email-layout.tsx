@@ -37,7 +37,7 @@ export default function EmailLayout({
         }}
       >
         <Head />
-        <Body className="bg-gray-100 font-sans">
+        <Body lang={locale} className="bg-gray-100 font-sans">
           <Preview>{preview}</Preview>
 
           <Container className="mx-auto my-8 max-w-xl rounded-lg border border-solid border-gray-200 bg-white p-8">
