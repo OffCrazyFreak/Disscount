@@ -21,7 +21,10 @@ services:
     # Starts as the image's postgres user (uid 70), so it needs no capabilities; it must own every file in pgdata.
     user: postgres
     pids_limit: 256
-    mem_limit: 512m
+    # Mostly disk cache: the prices take over 9 GB, and a first search is slow only when it reads them from disk.
+    mem_limit: 1024m
+    # The cache size is only what the planner may assume it finds in memory: the limit minus what the processes hold.
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=640MB"]
     # The socket folder belongs to postgres from the start; the data folder is the pgdata volume.
     tmpfs:
       - /tmp:size=16m
@@ -210,6 +213,35 @@ services:
     depends_on:
       photo-folders:
         condition: service_completed_successfully
+
+  # Serves the price API on its own hostname and lets nothing else of the backend through (docs/INFRASTRUCTURE.md, Price API address).
+  api:
+    <<: *hardened
+    # The master process starts as root and runs its workers as the nginx user.
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    pids_limit: 64
+    mem_limit: 64m
+    # The master owns its temp folders and pid file here.
+    tmpfs:
+      - /var/cache/nginx:size=8m
+      - /run:size=1m
+    image: nginx:1.30-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: unless-stopped
+    configs:
+      - source: api_nginx
+        target: /etc/nginx/conf.d/default.conf
+    expose:
+      - "80"
+    # The backend stays off dokploy-network, which both environments share, and is reached over internal.
+    networks: [internal, dokploy-network]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
   frontend:
     <<: *hardened
@@ -488,6 +520,8 @@ volumes:
   prices-work:
 
 configs:
+  api_nginx:
+    file: ./api/nginx.conf
   # A file, not inline content: Compose copies inline content in after creating the container, which read_only refuses.
   images_nginx:
     file: ./images/nginx.conf

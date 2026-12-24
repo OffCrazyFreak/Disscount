@@ -32,8 +32,6 @@ export const nearbyOffersRequestSchema = z.object({
   ...nearbyAreaFields,
 });
 
-export type NearbyOffersRequest = z.infer<typeof nearbyOffersRequestSchema>;
-
 export const offerSchema = z.object({
   productKey: z.string(),
   canonicalKey: z.string(),
@@ -163,3 +161,20 @@ export const searchVersionSchema = z.object({
 });
 
 export type SearchHit = z.infer<typeof searchHitSchema>;
+
+export const priceRangesRequestSchema = z.object({
+  keys: z.array(z.string().min(1).max(50)).min(1).max(100),
+  chains: z.array(z.string().min(1).max(50)).min(1).max(50),
+  cities: z.array(z.string().min(1).max(50)).min(1).max(1000),
+});
+
+export const productPriceRangeSchema = z.object({
+  productKey: z.string(),
+  minPrice: moneySchema,
+  maxPrice: moneySchema,
+});
+
+export const priceRangesSchema = z.object({
+  items: z.array(productPriceRangeSchema),
+  meta: priceMetaSchema,
+});

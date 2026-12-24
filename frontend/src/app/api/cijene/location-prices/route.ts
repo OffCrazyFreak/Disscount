@@ -10,7 +10,7 @@ import {
   type IPriceCache,
 } from "@/lib/cijene-api/location-prices/price-cache";
 import { loadLocationPrices } from "@/lib/cijene-api/location-prices/load-location-prices";
-import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/backend/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 import { readListParam } from "@/utils/format/generic";
 

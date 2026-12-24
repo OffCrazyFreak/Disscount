@@ -29,6 +29,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
@@ -397,6 +399,28 @@ class PriceApiTest extends FullStackTest {
             assertThat(finished.path("complete").asBoolean()).isTrue();
         } finally {
             runAsWorker("delete from prices.store_hours; delete from prices.store_hours_overlay; delete from prices.store_hours_job;");
+        }
+    }
+
+    @Test
+    void storeHoursAnswerAsTheWorkerWroteThemWhileTheyAreCurrent() throws Exception {
+        mvc.perform(get("/v1/store-hours/compact")).andExpect(status().isServiceUnavailable());
+
+        runAsWorker("insert into prices.store_hours_compact (body, complete, built_at) values ('{\"stores\":{}}', true, now())");
+
+        try {
+            mvc.perform(get("/v1/store-hours/compact")).andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                    .andExpect(content().string("{\"stores\":{}}"))
+                    .andExpect(header().string("Cache-Control", "max-age=3600, public"));
+
+            runAsWorker("update prices.store_hours_compact set complete = false");
+            mvc.perform(get("/v1/store-hours/compact")).andExpect(header().string("Cache-Control", "no-store"));
+
+            runAsWorker("update prices.store_hours_compact set built_at = now() - interval '3 days'");
+            mvc.perform(get("/v1/store-hours/compact")).andExpect(status().isServiceUnavailable());
+        } finally {
+            runAsWorker("delete from prices.store_hours_compact");
         }
     }
 

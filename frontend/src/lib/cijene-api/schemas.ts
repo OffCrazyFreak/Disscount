@@ -195,17 +195,6 @@ export const chainStatsResponseSchema = z.object({
 export type ChainStats = z.infer<typeof chainStatsSchema>;
 export type ChainStatsResponse = z.infer<typeof chainStatsResponseSchema>;
 
-const archiveInfoSchema = z.object({
-  date: z.string(),
-  url: z.string(),
-  size: z.number(),
-  updated: z.string(),
-});
-
-export const listArchivesResponseSchema = z.object({
-  archives: z.array(archiveInfoSchema),
-});
-
 export const getProductParamsSchema = z.object({
   ean: z.string(),
   chains: z.string().optional(),

@@ -4,7 +4,7 @@ import {
   getProductParamsSchema,
   upstreamProductResponseSchema,
 } from "@/lib/cijene-api/schemas";
-import { fetchOwnProduct } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnProduct } from "@/lib/cijene-api/server/backend/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 export async function GET(

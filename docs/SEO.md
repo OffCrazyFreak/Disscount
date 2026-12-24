@@ -84,7 +84,7 @@ Crawlers fetch many pages, and the price API (cijene) is one shared token with a
 | ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
 | Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else                |
 | Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                 | `null`, also for an empty list; the browser fetches prices itself |
-| Chain stats (`/v1/chain-stats/`)   | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
+| Chain stats (backend `/v1/chains`) | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
 | Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
 | Category products (backend)        | same file                                     | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type                    |
 | A product's aisle and type         | same file                                     | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out                    |
@@ -153,12 +153,12 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 ## 7. Chain hubs
 
-`/chains` lists every chain we have a name and logo for (`MAPPED_CHAIN_CODES` from `storeNamesMap`), and `/chains/<code>` (`app/[locale]/chains/[slug]/page.tsx`) shows one chain: logo, `<h1>`, an intro with its store count, top cities and upstream price facts from `/v1/chain-stats/`, a link to the map filtered to the chain (`/map?chain=<code>`), and its cities by store count.
+`/chains` lists every chain we have a name and logo for (`MAPPED_CHAIN_CODES` from `storeNamesMap`), and `/chains/<code>` (`app/[locale]/chains/[slug]/page.tsx`) shows one chain: logo, `<h1>`, an intro with its store count, top cities and price facts from the backend's `/v1/chains`, a link to the map filtered to the chain (`/map?chain=<code>`), and its cities by store count.
 
 - Store counts come from our own store directory (`getStoreDirectory`), counting only the stores the map shows (`chainStores`), so a hub never counts a placeholder the map leaves out.
 - The city list shows the 20 places with the most stores and folds the rest into a native `<details>` disclosure (`chain-city-list.tsx`). Every city stays in the server HTML, so crawlers read all of them, and the disclosure opens without JavaScript.
 - An unknown or unmapped code is a 404, decided before any lookup.
-- A chain with no stores and no upstream prices is `noindex` and left out of the sitemap (`hasChainContent`). When chain stats are unavailable the hub stays indexable, because the store facts come from our own data.
+- A chain with no stores and no prices is `noindex` and left out of the sitemap (`hasChainContent`). When chain stats are unavailable the hub stays indexable, because the store facts come from our own data.
 - Croatian only, like the category hubs. The `/chains` pages are the crawlable store directory; the map itself is a client page.
 - Linked from the sidebar ("Trgovački lanci").
 

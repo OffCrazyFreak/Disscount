@@ -1,0 +1,1414 @@
+{
+  "components" : {
+    "schemas" : {
+      "BasketItemRequest" : {
+        "properties" : {
+          "amount" : {
+            "format" : "double",
+            "maximum" : 999,
+            "minimum" : 0.001,
+            "type" : "number"
+          },
+          "key" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "key" ],
+        "type" : "object"
+      },
+      "BasketLineDto" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "unitPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          }
+        },
+        "type" : "object"
+      },
+      "BasketPlanDto" : {
+        "properties" : {
+          "itemCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "split" : {
+            "$ref" : "#/components/schemas/BasketSplitDto",
+            "type" : "null"
+          },
+          "stores" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BasketStoreDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "BasketPlanRequest" : {
+        "properties" : {
+          "chains" : {
+            "items" : {
+              "maxLength" : 50,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0,
+            "type" : [ "array", "null" ]
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BasketItemRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "lat" : {
+            "format" : "double",
+            "maximum" : 47,
+            "minimum" : 42,
+            "type" : "number"
+          },
+          "lon" : {
+            "format" : "double",
+            "maximum" : 20,
+            "minimum" : 13,
+            "type" : "number"
+          },
+          "radiusKm" : {
+            "format" : "double",
+            "maximum" : 50,
+            "minimum" : 0.1,
+            "type" : "number"
+          }
+        },
+        "required" : [ "items", "lat", "lon", "radiusKm" ],
+        "type" : "object"
+      },
+      "BasketSplitDto" : {
+        "properties" : {
+          "saving" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "savingPercent" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "stops" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BasketStopDto"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          }
+        },
+        "type" : "object"
+      },
+      "BasketStopDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "keys" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/OfferStoreDto"
+          },
+          "subtotal" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          }
+        },
+        "type" : "object"
+      },
+      "BasketStoreDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "itemsFound" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lines" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BasketLineDto"
+            },
+            "type" : "array"
+          },
+          "missingKeys" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/OfferStoreDto"
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoriesDto" : {
+        "properties" : {
+          "aisles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryAisleDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryAisleDto" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nameEn" : {
+            "type" : "string"
+          },
+          "nameHr" : {
+            "type" : "string"
+          },
+          "products" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "types" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTypeDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryProductsDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SearchHitDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryTypeDto" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nameEn" : {
+            "type" : "string"
+          },
+          "nameHr" : {
+            "type" : "string"
+          },
+          "products" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "slug" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChainCoverageDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "missingDates" : {
+            "items" : {
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ChainFreshnessDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "priceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "stale" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ChainHistoryDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "points" : {
+            "items" : {
+              "$ref" : "#/components/schemas/HistoryPointDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ChainPriceDto" : {
+        "properties" : {
+          "avgPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "brand" : {
+            "type" : [ "string", "null" ]
+          },
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "chain" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "maxPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "minPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "priceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "ChainSummaryDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "priceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "prices" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "publishedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "stores" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ChainsDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainSummaryDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          }
+        },
+        "type" : "object"
+      },
+      "CompactStoreHoursDto" : {
+        "properties" : {
+          "baseDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "checkUrls" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "complete" : {
+            "type" : "boolean"
+          },
+          "datedLists" : {
+            "items" : { },
+            "type" : "array"
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "holidays" : {
+            "items" : {
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "stores" : {
+            "additionalProperties" : { },
+            "type" : "object"
+          },
+          "verifiedTimes" : {
+            "items" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "weeklyTemplates" : {
+            "items" : { },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "DirectoryStoreDto" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "chain" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "lat" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "locationSource" : {
+            "enum" : [ "upstream", "chain_locator", "dgu", "geoapify", "nominatim", "manual" ],
+            "type" : [ "string", "null" ]
+          },
+          "lon" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "phone" : {
+            "type" : [ "string", "null" ]
+          },
+          "type" : {
+            "type" : [ "string", "null" ]
+          },
+          "zipcode" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "FreshnessDto" : {
+        "properties" : {
+          "chains" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainFreshnessDto"
+            },
+            "type" : "array"
+          },
+          "priceDate" : {
+            "description" : "The newest day of any chain",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "enum" : [ "ok", "stale" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HistoryPointDto" : {
+        "properties" : {
+          "avgPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto",
+            "type" : "null"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "maxPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto",
+            "type" : "null"
+          },
+          "minPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto",
+            "type" : "null"
+          },
+          "stores" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "MoneyDto" : {
+        "properties" : {
+          "amountCents" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "currency" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferDto" : {
+        "properties" : {
+          "canonicalKey" : {
+            "type" : "string"
+          },
+          "chain" : {
+            "type" : "string"
+          },
+          "priceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "productKey" : {
+            "type" : "string"
+          },
+          "regularPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "specialPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto",
+            "type" : "null"
+          },
+          "store" : {
+            "$ref" : "#/components/schemas/OfferStoreDto"
+          }
+        },
+        "type" : "object"
+      },
+      "OfferStoreDto" : {
+        "properties" : {
+          "address" : {
+            "type" : [ "string", "null" ]
+          },
+          "city" : {
+            "type" : [ "string", "null" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "distanceKm" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "lat" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "lon" : {
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "type" : {
+            "type" : [ "string", "null" ]
+          },
+          "zipcode" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "OffersDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OfferDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceHistoryDto" : {
+        "properties" : {
+          "coverage" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainCoverageDto"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ProductHistoryDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceMetaDto" : {
+        "properties" : {
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceProductDto" : {
+        "properties" : {
+          "aisleId" : {
+            "type" : [ "string", "null" ]
+          },
+          "brand" : {
+            "type" : [ "string", "null" ]
+          },
+          "canonicalKey" : {
+            "type" : "string"
+          },
+          "chains" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainPriceDto"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "quantity" : {
+            "description" : "Pack size in kg, l, kom or m",
+            "type" : [ "string", "null" ]
+          },
+          "typeId" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "enum" : [ "kg", "l", "kom", "m" ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PriceRangeDto" : {
+        "properties" : {
+          "maxPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "minPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "productKey" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceRangesDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PriceRangeDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          }
+        },
+        "type" : "object"
+      },
+      "PriceRangesRequest" : {
+        "properties" : {
+          "chains" : {
+            "items" : {
+              "maxLength" : 50,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "cities" : {
+            "items" : {
+              "maxLength" : 50,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 1000,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "keys" : {
+            "items" : {
+              "maxLength" : 50,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "chains", "cities", "keys" ],
+        "type" : "object"
+      },
+      "ProductHistoryDto" : {
+        "properties" : {
+          "canonicalKey" : {
+            "type" : "string"
+          },
+          "chains" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainHistoryDto"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProductTaxonomyDto" : {
+        "properties" : {
+          "aisleId" : {
+            "type" : "string"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "typeId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchAisleFacetDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "types" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SearchTypeFacetDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchBrandFacetDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchFacetsDto" : {
+        "properties" : {
+          "aisles" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SearchAisleFacetDto"
+            },
+            "type" : "array"
+          },
+          "brands" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SearchBrandFacetDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchHitDto" : {
+        "properties" : {
+          "aisleId" : {
+            "type" : [ "string", "null" ]
+          },
+          "brand" : {
+            "type" : [ "string", "null" ]
+          },
+          "chains" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ChainPriceDto"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "description" : "Pack size in kg, l, kom or m",
+            "type" : [ "string", "null" ]
+          },
+          "typeId" : {
+            "type" : [ "string", "null" ]
+          },
+          "unit" : {
+            "enum" : [ "kg", "l", "kom", "m" ],
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "SearchResultDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SearchHitDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchTypeFacetDto" : {
+        "properties" : {
+          "count" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SearchVersionDto" : {
+        "properties" : {
+          "rebuiltAt" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StoreDirectoryDto" : {
+        "properties" : {
+          "dguDate" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "stores" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DirectoryStoreDto"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "PingAI prices",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/v1/basket-plans" : {
+      "post" : {
+        "operationId" : "plan",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BasketPlanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BasketPlanDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Where a whole list costs least near a position, in one store or, when it pays, two",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/categories" : {
+      "get" : {
+        "operationId" : "categories",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoriesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Every aisle with its product types and how many products each lists",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/categories/{aisle}/products" : {
+      "get" : {
+        "operationId" : "products",
+        "parameters" : [ {
+          "description" : "Aisle id",
+          "in" : "path",
+          "name" : "aisle",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Product type id within the aisle",
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "best, price_asc, price_desc, unit_price or name",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "best",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 24,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CategoryProductsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "An aisle's products, or one of its types', sold in most chains first",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/chains" : {
+      "get" : {
+        "operationId" : "chains",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChainsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Every chain with its newest day of prices and how many stores and prices that day holds",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/freshness" : {
+      "get" : {
+        "operationId" : "freshness",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FreshnessDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether prices are current, and each chain's newest day, for the public status page",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/offers" : {
+      "get" : {
+        "operationId" : "offers",
+        "parameters" : [ {
+          "description" : "Comma-separated product keys: barcodes or chain:code",
+          "in" : "query",
+          "name" : "keys",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated chain codes",
+          "in" : "query",
+          "name" : "chains",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Part of the store's city name, any case",
+          "in" : "query",
+          "name" : "city",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OffersDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Each store's current price for the given products, optionally only some chains or one city",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/price-history" : {
+      "get" : {
+        "operationId" : "priceHistory",
+        "parameters" : [ {
+          "description" : "Comma-separated product keys: barcodes or chain:code",
+          "in" : "query",
+          "name" : "keys",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "The range's first day, Europe/Zagreb",
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceHistoryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Each chain's average, lowest and highest price of the given products from a day on, as change points",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/price-ranges" : {
+      "post" : {
+        "operationId" : "ranges",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PriceRangesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceRangesDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The lowest and highest price of each given product in the stores of whole towns",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/products/{key}" : {
+      "get" : {
+        "operationId" : "product",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated chain codes",
+          "in" : "query",
+          "name" : "chains",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PriceProductDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A product with each chain's lowest, highest and average current price, and no chains when no store offers it now",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/products/{key}/category" : {
+      "get" : {
+        "operationId" : "productCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductTaxonomyDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The aisle and type whose category page lists a product",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/search" : {
+      "get" : {
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "Words of a product name, a brand or a type, or a barcode",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated chain codes",
+          "in" : "query",
+          "name" : "chains",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated aisle ids; a match fits any aisle or type",
+          "in" : "query",
+          "name" : "aisles",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated product type ids",
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "best, price_asc, price_desc, unit_price or name",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "best",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 24,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchResultDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Products matching a text, best match first",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/search/facets" : {
+      "get" : {
+        "operationId" : "facets",
+        "parameters" : [ {
+          "description" : "Words of a product name, a brand or a type, or a barcode",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated chain codes",
+          "in" : "query",
+          "name" : "chains",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated aisle ids; a match fits any aisle or type",
+          "in" : "query",
+          "name" : "aisles",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Comma-separated product type ids",
+          "in" : "query",
+          "name" : "types",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchFacetsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The aisles, types and brands of a search's matches, each counted under the other filters",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/search/version" : {
+      "get" : {
+        "operationId" : "version",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SearchVersionDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "When the search table was last rebuilt, so a client drops search results cached before it",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/store-hours/compact" : {
+      "get" : {
+        "operationId" : "compactStoreHours",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompactStoreHoursDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The opening hours in the web app's small form, as docs/STORE-HOURS.md describes it",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/stores" : {
+      "get" : {
+        "operationId" : "stores",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoreDirectoryDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Every store in the price files with its map pin, phone and where the pin came from",
+        "tags" : [ "Prices" ]
+      }
+    }
+  }
+}

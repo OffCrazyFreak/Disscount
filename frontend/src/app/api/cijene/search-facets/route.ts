@@ -4,7 +4,7 @@ import {
   productSearchFacetsSchema,
   searchFacetsParamsSchema,
 } from "@/lib/cijene-api/schemas";
-import { fetchOwnSearchFacets } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnSearchFacets } from "@/lib/cijene-api/server/backend/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 export async function GET(request: NextRequest) {

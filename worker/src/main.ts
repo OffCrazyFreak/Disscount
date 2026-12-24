@@ -7,16 +7,19 @@ import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
+import { stalePrices } from "./price-freshness.js";
 import { runOnce } from "./run.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
+import { toZagrebDate } from "./zagreb-date.js";
 
 // The prices-work volume in docker-compose.images.yml.
 const WORK_DIR = "/work";
 
 const HISTORY_CHECK = "pingai-prices-history";
 const AVAILABILITY_CHECK = "pingai-prices-availability";
+const FRESHNESS_CHECK = "pingai-prices-freshness";
 
 async function ping(
   pingKey: string | undefined,
@@ -55,6 +58,17 @@ async function reportAvailabilityDrops(
     chains.length > 0 ? "fail" : "success",
     AVAILABILITY_CHECK,
   );
+}
+
+// Its own check: when upstream stops publishing, a run finds nothing new and still reports green.
+async function reportStalePrices(pool: pg.Pool, pingKey: string | undefined) {
+  const stale = await stalePrices(pool, toZagrebDate(new Date()));
+
+  if (stale.length > 0) {
+    log.warn("shoppers see old data", { stale });
+  }
+
+  await ping(pingKey, stale.length > 0 ? "fail" : "success", FRESHNESS_CHECK);
 }
 
 async function main() {
@@ -98,6 +112,9 @@ async function main() {
         );
         await reportAvailabilityDrops(pool, pingKey).catch((error: unknown) =>
           log.warn("availability check failed", { error: String(error) }),
+        );
+        await reportStalePrices(pool, pingKey).catch((error: unknown) =>
+          log.warn("freshness check failed", { error: String(error) }),
         );
       }
       await pool.end();

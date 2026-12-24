@@ -28,6 +28,7 @@ const MIGRATIONS = [
   "V36__links_made_by_the_barcode_rule.sql",
   "V41__search_variants_kept_apart.sql",
   "V42__search_results_ready_to_show.sql",
+  "V43__store_hours_ready_to_send.sql",
 ].map(
   (name) =>
     new URL(
@@ -55,7 +56,10 @@ export async function startPricesDatabase(): Promise<{
   ]);
   await built;
 
-  const container = await new PostgreSqlContainer(DATABASE_IMAGE).start();
+  const container = await new PostgreSqlContainer(DATABASE_IMAGE)
+    .withTmpFs({ "/var/lib/postgresql/data": "rw,size=512m" })
+    .withResourcesQuota({ memory: 1 })
+    .start();
   const pool = new pg.Pool({
     connectionString: container.getConnectionUri(),
     max: 4,

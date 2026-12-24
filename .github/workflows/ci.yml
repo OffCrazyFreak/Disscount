@@ -68,6 +68,7 @@ jobs:
               - *workflow
               - backend/**
               - contracts/**
+              - api/**
               - db/**
               - frontend/drizzle/**
             backup:
@@ -83,13 +84,14 @@ jobs:
               - contracts/chain-names.json
               - contracts/pinned-chain-cases.json
               - backend/src/main/resources/db/migration/**
-            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the photo server's config and the compose files.
+            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the nginx configs and the compose files.
             smoke:
               - *workflow
               - backend/**
               - backup/**
               - db/**
               - images/**
+              - api/**
               - worker/Dockerfile
               - docker-compose*.yml
               - .env.example
@@ -343,6 +345,20 @@ jobs:
 
       - run: mvn -B verify
 
+      # Phones keep an old version of the app for weeks, so what the released price API promises must stay (docs/API-CONTRACT.md).
+      - name: Compare the price API with the released one
+        working-directory: .
+        run: |
+          git fetch --quiet --depth=1 origin main
+          if ! git show FETCH_HEAD:contracts/openapi-v1.json > "$RUNNER_TEMP/released.json" 2>/dev/null; then
+            echo "::notice::main has no price API description yet, so there is nothing to compare with."
+            exit 0
+          fi
+          docker run --rm --network none -v "$RUNNER_TEMP/released.json:/released.json:ro" -v "$PWD/contracts:/contracts:ro" \
+            tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf \
+            breaking /released.json /contracts/openapi-v1.json --severity-levels /contracts/oasdiff-levels.txt \
+            --err-ignore /contracts/oasdiff-accepted.txt --fail-on ERR
+
       # Pull requests only read: their caches are private to their merge ref, so nothing else could use them.
       - if: github.event_name == 'push' && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -424,7 +440,21 @@ jobs:
       - name: Boot the stack and wait for healthy
         run: |
           docker network create dokploy-network
-          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images
+          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images api
+
+      # An empty database answers 503, which only the backend can say, so that proves the way through.
+      - name: Check what the price API address lets through
+        run: |
+          answers() {
+            local status
+            status="$(docker compose --env-file .env.example -f docker-compose.images.yml exec -T api curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1$2")"
+            echo "$2 answered $status"
+            [[ "$status" == "$1" ]]
+          }
+          answers 503 /v1/chains
+          answers 404 /actuator/health
+          answers 404 /api/products/catalog/eans
+          answers 404 /api/v3/api-docs
 
       - name: Show container logs
         if: failure()

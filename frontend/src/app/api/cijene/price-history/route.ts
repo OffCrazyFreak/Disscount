@@ -4,7 +4,7 @@ import { z } from "zod";
 import { PRICE_HISTORY_MAX_EANS } from "@/constants/price-history";
 import { priceHistorySchema } from "@/lib/api/schemas";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { fetchOwnPriceHistory } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnPriceHistory } from "@/lib/cijene-api/server/backend/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 const paramsSchema = z.object({

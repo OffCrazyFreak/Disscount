@@ -3,6 +3,7 @@ import type pg from "pg";
 import { tryHoursLock } from "../../../db/run-lock.js";
 import { log } from "../../../log.js";
 import { readStores } from "../../pin-repository.js";
+import { saveCompactHours } from "../compact/save-compact-hours.js";
 import { croatianHolidaysBetween } from "../croatian-holidays.js";
 import { addDays, isoWeekday, SUNDAY, zagrebClock } from "../zagreb-clock.js";
 import { runChainSources } from "./chain-step.js";
@@ -160,6 +161,9 @@ export async function syncHours(pool: pg.Pool): Promise<void> {
     const job = await dueJob(pool, today);
 
     if (job) await runJob(pool, job, today);
+
+    // Every run, so the days it covers move on and a chain switched off is gone within the half hour.
+    await saveCompactHours(pool, new Date());
   } finally {
     await lock.release();
   }

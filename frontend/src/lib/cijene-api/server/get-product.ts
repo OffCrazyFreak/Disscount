@@ -13,7 +13,7 @@ import {
   SERVER_LOOKUP_REVALIDATE_SECONDS,
   type FetchedLookup,
 } from "@/lib/cijene-api/server/server-lookup-cache";
-import { fetchOwnProduct } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnProduct } from "@/lib/cijene-api/server/backend/own-prices";
 
 type ServerLookup<TProduct> =
   | { status: "found"; product: TProduct; fetchedAt: number }
