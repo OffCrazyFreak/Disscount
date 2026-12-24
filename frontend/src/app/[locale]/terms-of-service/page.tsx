@@ -84,6 +84,16 @@ export default function TermsOfServicePage() {
           prilagođavamo na isti način. Slike koje ne prikazuju proizvod ili krše
           ova pravila možemo ukloniti.
         </p>
+        <p>
+          Ako imaš prava na neku sliku ili misliš da krši pravila, javi nam na{" "}
+          <a
+            className="text-primary underline"
+            href={`mailto:${CONTACT_EMAIL}`}
+          >
+            {CONTACT_EMAIL}
+          </a>{" "}
+          uz poveznicu na proizvod. Račun ti ne treba.
+        </p>
       </LegalSection>
 
       <LegalSection heading="Odgovornost">
