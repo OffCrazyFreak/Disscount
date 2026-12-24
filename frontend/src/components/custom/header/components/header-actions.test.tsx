@@ -17,7 +17,7 @@ vi.mock("@/context/user-context", () => ({
 vi.mock("@/components/custom/user-menu/user-menu", () => ({
   default: () => <p>user menu</p>,
 }));
-vi.mock("@/components/custom/notifications/notifications-dropdown", () => ({
+vi.mock("@/components/custom/notifications/notifications-popover", () => ({
   default: () => null,
 }));
 vi.mock("@/components/custom/locale/language-switcher", () => ({
