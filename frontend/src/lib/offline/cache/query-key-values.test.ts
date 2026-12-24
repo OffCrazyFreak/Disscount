@@ -5,6 +5,7 @@ import { ADMIN_QUERY_KEYS } from "@/lib/api/admin/keys";
 import { CONTACT_QUERY_KEYS } from "@/lib/api/contact/keys";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { PREFERENCE_QUERY_KEYS } from "@/lib/api/preferences/keys";
 import { PRODUCT_IMAGE_KEYS } from "@/lib/api/product-images/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
@@ -120,6 +121,12 @@ describe("query key factories", () => {
       "watchlist",
       "product",
       "3850104",
+    ]);
+
+    expect(NOTIFICATION_QUERY_KEYS.all).toStrictEqual(["notifications"]);
+    expect(NOTIFICATION_QUERY_KEYS.bell).toStrictEqual([
+      "notifications",
+      "bell",
     ]);
 
     expect(PREFERENCE_QUERY_KEYS.pinnedStores).toStrictEqual(["pinnedStores"]);

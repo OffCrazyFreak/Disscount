@@ -26,16 +26,18 @@
     "watch": "Preisalarm setzen",
     "remove": "Preisalarm entfernen"
   },
-  "discountRow": {
-    "srSuffix": ", {infoLabel}, Händlerauswahl öffnen"
-  },
-  "discountInfo": {
+  "price": {
     "loadError": "Laden hat nicht geklappt",
-    "noData": "Keine Daten",
-    "unavailable": "Nicht verfügbar",
+    "checking": "Preise werden geprüft...",
+    "soldOut": "Nicht bei deinen Händlern",
+    "shortHistory": "Zu wenige ältere Preise",
     "setPreferences": "Händler auswählen",
-    "preferredStoresInfo": "Rabatte bei deinen Händlern",
-    "allStoresInfo": "Alle Händler mit Rabatt"
+    "offersInfo": "Händler, bei denen es günstiger ist",
+    "srSuffix": ", Händlerauswahl öffnen"
+  },
+  "shopView": {
+    "cheaperCount": "{count} günstiger",
+    "others": "Andere beobachtete Produkte"
   },
   "item": {
     "loading": "Wird geladen...",

@@ -68,7 +68,7 @@
   },
   "watchlistModal": {
     "title": "Add to Watchlist",
-    "description": "Set a minimum discount and we'll let you know when the product reaches it.",
+    "description": "We'll let you know when it's at least this much cheaper in your stores than over the past month.",
     "save": "Save",
     "track": "Add",
     "cancel": "Cancel",
@@ -202,8 +202,7 @@
     "list": "List view"
   },
   "storePrice": {
-    "empty": "No price drops",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage}%)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage}%)"
   },
   "quickActions": {
     "titleFallback": "Product actions",

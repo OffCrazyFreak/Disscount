@@ -7,6 +7,7 @@ export * from "@/lib/api/schemas/lists/shopping-list-item";
 export * from "@/lib/api/schemas/user/preferences";
 export * from "@/lib/api/schemas/lists/favorite-store";
 export * from "@/lib/api/schemas/lists/watchlist";
+export * from "@/lib/api/schemas/lists/bell";
 export * from "@/lib/api/schemas/stores/store-directory";
 export * from "@/lib/api/schemas/page";
 export * from "@/lib/api/schemas/product-image";

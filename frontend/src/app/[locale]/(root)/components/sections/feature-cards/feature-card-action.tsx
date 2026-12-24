@@ -22,7 +22,7 @@ export default function FeatureCardAction({
   children,
 }: IFeatureCardActionProps) {
   const { openScanner } = useCameraScanner();
-  const { requestOpenMenu } = useNotifications();
+  const { requestOpenBell } = useNotifications();
   const { isAuthenticated, isInitializing } = useUser();
   const router = useRouter();
 
@@ -36,7 +36,7 @@ export default function FeatureCardAction({
     // isAuthenticated is false until auth resolves, which would show login to someone signed in.
     if (isInitializing) return;
 
-    if (isAuthenticated) requestOpenMenu();
+    if (isAuthenticated) requestOpenBell();
     else openModalUrl({ name: "login" });
   }
 

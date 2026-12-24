@@ -168,11 +168,21 @@
     "label": "Obavijesti",
     "labelWithCount": "Obavijesti ({count})",
     "loading": "Učitavanje...",
-    "emptyWatching": "Danas nema popusta na praćenim proizvodima.",
-    "emptyNotWatching": "Prati proizvode i javit ćemo ti kad budu na popustu u tvojim trgovinama.",
-    "addProducts": "Dodaj proizvode",
-    "totalSavings": "Ukupna ušteda danas:",
-    "savingsDetail": "(≥ {amount} na {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}})"
+    "new": "novo",
+    "title": "Jeftinije u tvojim trgovinama",
+    "titleAllShops": "Jeftinije u trgovinama",
+    "productCount": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}",
+    "more": "i još {count}",
+    "allShops": "Prikaži sve trgovine",
+    "pinStores": "Odaberi svoje trgovine",
+    "allWatched": "Svi praćeni proizvodi",
+    "loadError": "Obavijesti nisu učitane. Pokušaj ponovno kasnije.",
+    "emptyWatching": "Danas ništa nije jeftinije",
+    "emptyWatchingHint": "Pratiš {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}. Kad neki pojeftini u tvojim trgovinama, vidjet ćeš to ovdje.",
+    "openWatchlist": "Praćeni proizvodi",
+    "emptyNotWatching": "Još ne pratiš nijedan proizvod",
+    "emptyNotWatchingHint": "Dodaj ono što često kupuješ i ovdje ćeš vidjeti gdje je jeftinije.",
+    "findProduct": "Pronađi proizvod"
   },
   "install": {
     "actionDesktop": "Instaliraj aplikaciju",
@@ -262,5 +272,9 @@
   },
   "aisleGroups": {
     "other": "Ostalo"
+  },
+  "shopPrice": {
+    "from": "od {price}",
+    "usual": "obično {price}"
   }
 }

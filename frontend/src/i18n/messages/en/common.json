@@ -168,11 +168,21 @@
     "label": "Notifications",
     "labelWithCount": "Notifications ({count})",
     "loading": "Loading...",
-    "emptyWatching": "None of the products you watch are discounted today.",
-    "emptyNotWatching": "Add products to your watchlist and we'll let you know when they're discounted in your stores.",
-    "addProducts": "Add products",
-    "totalSavings": "Total saved today:",
-    "savingsDetail": "(≥ {amount} on {count, plural, one {# product} other {# products}})"
+    "new": "new",
+    "title": "Cheaper in your stores",
+    "titleAllShops": "Cheaper in stores",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "more": "and {count} more",
+    "allShops": "Show all stores",
+    "pinStores": "Choose your stores",
+    "allWatched": "All watched products",
+    "loadError": "Notifications didn't load. Try again later.",
+    "emptyWatching": "Nothing is cheaper today",
+    "emptyWatchingHint": "You watch {count, plural, one {# product} other {# products}}. When one gets cheaper in your stores, you'll see it here.",
+    "openWatchlist": "Watchlist",
+    "emptyNotWatching": "You're not watching any products yet",
+    "emptyNotWatchingHint": "Add what you often buy and you'll see here where it's cheaper.",
+    "findProduct": "Find a product"
   },
   "install": {
     "actionDesktop": "Install app",
@@ -262,5 +272,9 @@
   },
   "aisleGroups": {
     "other": "Other"
+  },
+  "shopPrice": {
+    "from": "from {price}",
+    "usual": "usually {price}"
   }
 }

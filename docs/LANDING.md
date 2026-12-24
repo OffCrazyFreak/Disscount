@@ -73,16 +73,16 @@ The key pattern for feature cards: `FeatureCard` stays a Server Component and re
 
 Feature cards can navigate or trigger a client action. The behaviour is data-driven from `features.ts`:
 
-| Field on a feature        | Effect                                                                 | Rendered as                    |
-| ------------------------- | ---------------------------------------------------------------------- | ------------------------------ |
-| `href`                    | Navigate to a page                                                     | `<Link>` (server)              |
-| `action: "scanner"`       | Open the camera scanner, then go to the scanned product                | `<FeatureCardAction>` (client) |
-| `action: "notifications"` | Open the header notifications dropdown (or the login modal if a guest) | `<FeatureCardAction>` (client) |
-| none                      | Not clickable                                                          | plain `<div>`                  |
+| Field on a feature        | Effect                                                  | Rendered as                    |
+| ------------------------- | ------------------------------------------------------- | ------------------------------ |
+| `href`                    | Navigate to a page                                      | `<Link>` (server)              |
+| `action: "scanner"`       | Open the camera scanner, then go to the scanned product | `<FeatureCardAction>` (client) |
+| `action: "notifications"` | Open the header bell (or the login modal if a guest)    | `<FeatureCardAction>` (client) |
+| none                      | Not clickable                                           | plain `<div>`                  |
 
 Coming-soon cards keep their `href` commented out in `features.ts` so they render as non-clickable divs today; uncommenting the line turns them into working links the moment their page ships.
 
-The notifications action needs the header dropdown to open from elsewhere on the page, so the notifications context carries an open _request_, not the open state: `INotificationsContext` exposes `openMenuSignal` (a counter) and `requestOpenMenu()`, `useWatchlistNotifications` owns the counter, and `NotificationsDropdown` keeps its own local `useState` for whether it is open. The instance flagged `openViaContext` (the header one) watches the counter and opens when it moves past the value it saw at mount, so a remount never replays a stale request. `FeatureCardAction` calls `requestOpenMenu()` for a logged-in user, or opens the login modal (`openModalUrl({ name: "login" })`) for a guest, because the dropdown only mounts when authenticated.
+The notifications action needs the header bell to open from elsewhere on the page, so the notifications context carries an open _request_, not the open state: `INotificationsContext` exposes `openBellSignal` (a counter) and `requestOpenBell()`, `NotificationsProvider` owns the counter, and `NotificationsPopover` keeps its own local `useState` for whether it is open. The instance flagged `openViaContext` (the header one) watches the counter and opens when it moves past the value it saw at mount, so a remount never replays a stale request. `FeatureCardAction` calls `requestOpenBell()` for a logged-in user, or opens the login modal (`openModalUrl({ name: "login" })`) for a guest, because the bell only mounts when authenticated.
 
 A round double-arrow button (`components/custom/fab/scroll-cue.tsx`) sits centred above the bottom nav on the landing page and the products list, so a signed-out visitor sees the page goes on below the fold ([#170](https://github.com/OffCrazyFreak/Disscount/issues/170), the illusion of completeness). It shows only at the very top of a page that is taller than the screen, bounces three times and then rests (no motion under `prefers-reduced-motion`), and a tap scrolls one screen down minus the header and 48 px, so a sliver of the current screen stays in view below the header. It renders nothing for a signed-in user, or while the session is still loading so it never flashes at them, and it is `inert` when hidden. It sits at `--z-fab`, under sheets and dialogs, and hides while a sheet or the install banner is open (it would cover the banner's install button). The bounce starts only once the button is visible. The bottom edge fade is the layout's `WindowScrollFade`, which every page already has.
 
@@ -210,7 +210,7 @@ Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`,
 | `app/[locale]/(root)/utils/cursor.ts`, `hooks/viewport/use-fine-pointer.ts`                               | Mirror-safe tilt math; desktop-pointer matchMedia hook    |
 | `components/custom/common/{scroll-fade/{edge-fade,scroll-fade,window-scroll-fade},display/text-glow}.tsx` | Shared fade/glow primitives                               |
 | `components/custom/animation/{scroll-reveal,stagger-children}.tsx`                                        | Scroll-in reveal and mount stagger wrappers               |
-| `context/notifications/{notifications-context,notifications-types,use-watchlist-notifications}.ts(x)`     | Lifted notifications open state                           |
+| `context/notifications/notifications-context.tsx`                                                         | The request to open the bell                              |
 
 ## Config, env, and feature flags
 
@@ -239,7 +239,7 @@ A `drop-shadow` filter on the same element as a `clip-path` gets clipped away, b
 
 Filled and outline buttons look different sizes when only the outline one has a border. Give the filled button a matching `border-2 border-transparent` so both share the same box model. This also fixes the submit-vs-outline size mismatch in modals.
 
-Opening notifications from the landing only does something when authenticated, because `NotificationsDropdown` mounts only for logged-in users. Guests are sent to the login modal instead.
+Opening notifications from the landing only does something when authenticated, because `NotificationsPopover` mounts only for logged-in users. Guests are sent to the login modal instead.
 
 `TextGlow` and the section glows depend on their `relative isolate` wrapper. Without `isolate`, the `-z-10` glow can escape its section and render behind the page background layers.
 

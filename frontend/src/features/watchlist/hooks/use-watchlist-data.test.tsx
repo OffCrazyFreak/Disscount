@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useWatchlistData } from "@/features/watchlist/hooks/use-watchlist-data";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
+import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
 
 const PRODUCT: ProductResponse = {
   ean: "3850104012345",
@@ -22,7 +23,7 @@ vi.mock("@/context/user-context", () => ({
   useUser: () => ({ user: null, isAuthenticated: true, isLoading: false }),
 }));
 
-vi.mock("@/lib/watchlist/use-watched-products", () => ({
+vi.mock("@/features/watchlist/hooks/use-watched-products", () => ({
   useWatchedProducts: () => ({
     watchlistLoading: false,
     groupedWatchlistItems: [
@@ -32,6 +33,12 @@ vi.mock("@/lib/watchlist/use-watched-products", () => ({
     hasPinnedStores: false,
     productQueries: products.queries,
   }),
+}));
+
+const bell = vi.hoisted(() => ({ data: undefined as unknown }));
+
+vi.mock("@/lib/api/notifications/hooks", () => ({
+  useBellQuery: () => ({ isLoading: false, dataUpdatedAt: 0, data: bell.data }),
 }));
 
 vi.mock("@/features/watchlist/hooks/use-watchlist-suggestions", () => ({
@@ -60,5 +67,26 @@ describe("useWatchlistData", () => {
     const { result } = renderHook(() => useWatchlistData(""));
 
     expect(result.current.filteredItems[0].error).toBe(failure);
+  });
+
+  it("finds the price and the offer under the barcode the person watches", () => {
+    products.queries = [{ isLoading: false, data: PRODUCT, error: null }];
+    const offer = priceDrop("Mlijeko", [shopPrice("konzum", 240)], {
+      productApiIds: ["3850104099999", PRODUCT.ean],
+    });
+    const price = {
+      productApiId: PRODUCT.ean,
+      bestAvgCents: 240,
+      bestLowestCents: 240,
+      usualCents: 300,
+    };
+    bell.data = {
+      priceDrops: [priceDrop("Kava", [shopPrice("lidl", 1)]), offer],
+      watchedPrices: [price],
+    };
+
+    const { result } = renderHook(() => useWatchlistData(""));
+
+    expect(result.current.filteredItems[0]).toMatchObject({ offer, price });
   });
 });

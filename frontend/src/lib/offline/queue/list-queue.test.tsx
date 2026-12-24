@@ -3,10 +3,12 @@ import { http, HttpResponse } from "msw/http";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import {
   WatchType,
+  type BellDto,
   type ShoppingListDto,
   type WatchlistItemDto,
 } from "@/lib/api/types";
@@ -31,6 +33,11 @@ import {
   withQueuedList,
   withQueuedLists,
 } from "@/lib/offline/queue/queue-cache";
+import {
+  priceDrop,
+  shopPrice,
+  watchedItem,
+} from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
@@ -249,6 +256,35 @@ describe("the list queue", () => {
     expect(
       queryClient.getQueryState(WATCHLIST_QUERY_KEYS.me)?.dataUpdatedAt,
     ).toBe(fetchedAt);
+  });
+
+  it("takes a product's offer out of the bell with its last rule, keeping one watched under another barcode", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const [oldMilk, milk, coffee] = ["old-milk", "milk", "coffee"].map(
+      (ean) => watchedItem(ean).watchlistItems[0],
+    );
+    const milkOffer = priceDrop("milk", [shopPrice("lidl", 240)], {
+      productApiIds: ["old-milk", "milk"],
+    });
+    queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, [oldMilk, milk, coffee]);
+    queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
+      priceDrops: [milkOffer, priceDrop("coffee", [shopPrice("lidl", 240)])],
+      watchedPrices: [],
+    });
+
+    function offered() {
+      return queryClient
+        .getQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell)
+        ?.priceDrops.map((drop) => drop.name);
+    }
+
+    const changes = listChanges(queryClient);
+    await changes.removeWatch(oldMilk.id);
+    expect(offered()).toEqual(["milk", "coffee"]);
+
+    await changes.removeWatch(milk.id);
+    expect(offered()).toEqual(["coffee"]);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {

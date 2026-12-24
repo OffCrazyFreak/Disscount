@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { useCameraScanner } from "@/context/scanner-context";
 import useProductNavigation from "@/hooks/state/use-product-navigation";
-import { useWatchlistPriceDropCount } from "@/lib/watchlist/use-watchlist-price-drop-count";
+import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 import { productEanFromPath } from "@/utils/links/routes";
 import BottomNavCenterItem from "@/components/custom/bottom-nav/item/bottom-nav-center-item";
 import BottomNavItem from "@/components/custom/bottom-nav/item/bottom-nav-item";
@@ -24,7 +24,7 @@ const SURFACE_CLASS =
 export default function BottomNav() {
   const t = useTranslations("shell");
   const pathname = usePathname();
-  const { count: priceDropCount } = useWatchlistPriceDropCount();
+  const { count: priceDropCount } = useNewPriceDrops();
   const { openScanner } = useCameraScanner();
   const navigateToProduct = useProductNavigation();
   const listProgress = useActiveListProgress();

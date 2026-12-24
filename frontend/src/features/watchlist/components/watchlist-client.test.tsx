@@ -17,11 +17,14 @@ vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
     userLoading: false,
     watchlistLoading: false,
     hasWatchedProducts: true,
+    pinnedStoreChainCodes: [],
     hasPinnedStores: false,
     productsLoading: false,
+    pricesLoading: false,
+    hasPrices: true,
     pricesUpdatedAt: 0,
     filteredItems: [],
-    discountedItems: [],
+    watchedItems: [],
   }),
 }));
 

@@ -68,7 +68,7 @@
   },
   "watchlistModal": {
     "title": "Segui questo prodotto",
-    "description": "Scegli lo sconto minimo e ti avvisiamo quando il prodotto lo raggiunge.",
+    "description": "Ti avvisiamo quando nei tuoi negozi costa almeno questo in meno rispetto all'ultimo mese.",
     "save": "Salva",
     "track": "Segui",
     "cancel": "Annulla",
@@ -202,8 +202,7 @@
     "list": "Vista a elenco"
   },
   "storePrice": {
-    "empty": "Nessuno sconto",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage}%)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage}%)"
   },
   "quickActions": {
     "titleFallback": "Azioni del prodotto",
