@@ -32,8 +32,6 @@ export const nearbyOffersRequestSchema = z.object({
   ...nearbyAreaFields,
 });
 
-export type NearbyOffersRequest = z.infer<typeof nearbyOffersRequestSchema>;
-
 export const offerSchema = z.object({
   productKey: z.string(),
   canonicalKey: z.string(),

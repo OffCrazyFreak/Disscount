@@ -1,11 +1,8 @@
 import "server-only";
 
-import { z } from "zod";
-
 import {
   type BasketPlanRequest,
   basketPlanSchema,
-  type NearbyOffersRequest,
   offersSchema,
   priceHistorySchema,
   priceProductSchema,
@@ -13,9 +10,7 @@ import {
   searchResultSchema,
   searchVersionSchema,
 } from "@/lib/api/schemas";
-import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { cijeneApiV1Client } from "@/lib/cijene-api/client";
-import { CijeneApiError } from "@/lib/cijene-api/errors";
 import type {
   SearchFacetsParams,
   SearchProductsParams,
@@ -24,6 +19,12 @@ import {
   createAnswerSlots,
   type IAnswerSlots,
 } from "@/lib/cijene-api/server/answer-slots";
+import {
+  BACKEND_TIMEOUT_MS,
+  beforeFirstImport,
+  fromBackend,
+  parseOrLog,
+} from "@/lib/cijene-api/server/price-backend";
 import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
@@ -32,8 +33,6 @@ import {
 } from "@/lib/cijene-api/server/own-price-shapes";
 import { getStoreAttributes } from "@/lib/cijene-api/server/store-attributes";
 import { buildQueryString } from "@/utils/format/generic";
-
-const BACKEND_TIMEOUT_MS = 10_000;
 
 // All visitors share 1 GB and one answer can hold 300,000 prices; on globalThis, as each route may load its own copy.
 const shared = globalThis as { pingaiLargeAnswers?: IAnswerSlots };
@@ -46,64 +45,6 @@ interface IOwnPriceRequest {
   eans: string;
   chains?: string;
   city?: string;
-}
-
-// The same error type the hosted client throws, so withCijeneRoute and the server lookups map both alike.
-async function fromBackend(path: string, timeoutMs: number, body?: unknown) {
-  let response: Response;
-
-  try {
-    response = await fetch(`${BACKEND_ORIGIN}${path}`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
-      ...(body !== undefined && {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    });
-  } catch {
-    throw new CijeneApiError(504, "Price backend unreachable", null);
-  }
-
-  if (!response.ok) {
-    throw new CijeneApiError(response.status, "Price backend refused", null);
-  }
-
-  return response.json();
-}
-
-// A backend answer that breaks the contract is logged here, as withCijeneRoute only logs its own parse.
-function parseOrLog<TSchema extends z.ZodType>(
-  schema: TSchema,
-  body: unknown,
-  resource: string,
-): z.output<TSchema> {
-  const parsed = schema.safeParse(body);
-
-  if (!parsed.success) {
-    console.error(
-      `[prices] invalid ${resource} answer`,
-      z.treeifyError(parsed.error),
-    );
-    throw parsed.error;
-  }
-
-  return parsed.data;
-}
-
-// The backend answers 503 until this environment's worker has imported a day, so the app keeps cijene.dev's prices.
-async function beforeFirstImport(
-  own: () => Promise<{ data: unknown }>,
-  hosted: () => Promise<{ data: unknown }>,
-): Promise<{ data: unknown }> {
-  try {
-    return await own();
-  } catch (error) {
-    if (error instanceof CijeneApiError && error.status === 503)
-      return hosted();
-    throw error;
-  }
 }
 
 /** Store prices from our own import (plan #774, step 2), in the shape /v1/prices of cijene.dev answers. */
@@ -144,21 +85,6 @@ function fetchStorePrices(
         { timeout: timeoutMs },
       ),
   );
-}
-
-/** Store prices within a radius of a position; cijene.dev has no radius, so it cannot stand in before an import. */
-export async function fetchOwnNearbyStorePrices(request: NearbyOffersRequest) {
-  return largeAnswers.run(async () => {
-    const [offers, attributes] = await Promise.all([
-      fromBackend("/v1/offers/nearby", BACKEND_TIMEOUT_MS, request),
-      getStoreAttributes(),
-    ]);
-
-    return toHostedStorePrices(
-      parseOrLog(offersSchema, offers, "nearby offers"),
-      attributes,
-    );
-  });
 }
 
 /** A whole list planned over one store or two near a position (#277), in our own shape; cijene.dev has no such call. */

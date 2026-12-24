@@ -92,18 +92,6 @@ export const cijeneApiV1Client = createCijeneClient({
   withAuth: true,
 });
 
-export const cijeneApiV0Client = createCijeneClient({
-  label: "v0",
-  baseUrl: `${CIJENE_API_URL}/v0`,
-  timeoutMs: 30000,
-});
-
-export const cijeneApiHealthClient = createCijeneClient({
-  label: "health",
-  baseUrl: CIJENE_API_URL,
-  timeoutMs: 10000,
-});
-
 function validateCijeneConfig(): void {
   if (!CIJENE_API_URL) {
     throw new Error("CIJENE_API_URL environment variable is required");

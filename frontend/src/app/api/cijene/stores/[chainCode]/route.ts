@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import { listStoresResponseSchema } from "@/lib/cijene-api/schemas";
+import { fetchOwnChainStores } from "@/lib/cijene-api/server/own-chains";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
-// Upstream codes are lowercase words like "konzum" or "trgovina-krk"; a dot or slash would reach another upstream path.
+// cijene.dev answers until our first import, and a dot or slash would reach another of its paths.
 const chainCodeParamSchema = z.object({
   chainCode: z
     .string()
@@ -28,6 +28,6 @@ export async function GET(
     request,
     "stores for chain",
     listStoresResponseSchema,
-    () => cijeneApiV1Client.get(`/${encodeURIComponent(chainCode)}/stores/`),
+    () => fetchOwnChainStores(chainCode),
   );
 }
