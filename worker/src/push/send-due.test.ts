@@ -1,0 +1,216 @@
+import { readFile } from "node:fs/promises";
+
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { startPricesDatabase } from "../../test/postgres.js";
+
+import type { IDevice, Outcome } from "./deliver.js";
+import { sendDue } from "./send-due.js";
+
+const ANA = "00000000-0000-0000-0000-000000000001";
+const IVO = "00000000-0000-0000-0000-000000000002";
+
+let container: StartedPostgreSqlContainer;
+let pool: pg.Pool;
+let sent: { device: IDevice; title: string }[];
+
+beforeAll(async () => {
+  ({ container, pool } = await startPricesDatabase());
+  await pool.query(
+    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp);",
+  );
+
+  for (const file of [
+    "V38__price_alerts.sql",
+    "V39__one_table_for_all_messages.sql",
+    "V44__push_notifications.sql",
+  ]) {
+    const migration = new URL(
+      `../../../backend/src/main/resources/db/migration/${file}`,
+      import.meta.url,
+    );
+
+    await pool.query(await readFile(migration, "utf8"));
+  }
+}, 120_000);
+
+afterAll(async () => {
+  await pool?.end();
+  await container?.stop();
+}, 60_000);
+
+beforeEach(async () => {
+  sent = [];
+  await pool.query(`
+    TRUNCATE app.app_user, app.notification, app.push_subscription, app.push_message, app.alert_settings, app.alert_run CASCADE;
+    INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
+  await device(ANA, "phone");
+  await offer(ANA, "Maslac");
+});
+
+function device(userId: string, name: string) {
+  return pool.query(
+    `INSERT INTO app.push_subscription (id, user_id, session_id, endpoint, p256dh, auth, locale, created_at, last_seen_at)
+     VALUES (gen_random_uuid(), $1, gen_random_uuid(), $2, 'key', 'auth', 'hr', now(), now())`,
+    [userId, name],
+  );
+}
+
+/** Times are Zagreb's, one hour ahead of the UTC the table holds in December. */
+function offer(userId: string, name: string, newsAt = "2026-12-24 09:40") {
+  return pool.query(
+    `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
+     VALUES ($1, 'PRICE_DROP', $2::text, jsonb_build_object('name', $2::text, 'sizeAmount', NULL, 'sizeUnit', NULL, 'usualCents', 289,
+       'priceDate', '2026-12-24', 'shops', '[{"chain":"konzum","avgCents":219,"lowestCents":219,"isSale":true}]'::jsonb),
+       now(), $3::timestamp - interval '1 hour')`,
+    [userId, name, newsAt],
+  );
+}
+
+function noonPrices() {
+  return pool.query(
+    `INSERT INTO app.alert_run (data_date, version_updated, watches, alerts)
+     VALUES ('2026-12-24', '2026-12-24 11:05+01', 1, 1)`,
+  );
+}
+
+function hour(userId: string, pushHour: number) {
+  return pool.query(
+    "INSERT INTO app.alert_settings (user_id, push_on, push_hour) VALUES ($1, true, $2)",
+    [userId, pushHour],
+  );
+}
+
+async function run(
+  time: string,
+  outcome: Outcome = "delivered",
+  date = "2026-12-24",
+) {
+  const before = sent.length;
+  await sendDue(pool, {
+    site: "https://pingai.example",
+    now: new Date(`${date}T${time}:00+01:00`),
+    async deliver(to, payload) {
+      const { notification } = JSON.parse(payload) as {
+        notification: { title: string };
+      };
+      sent.push({ device: to, title: notification.title });
+      return outcome;
+    },
+  });
+
+  return sent
+    .slice(before)
+    .map(({ device: to, title }) => `${to.endpoint}: ${title}`)
+    .toSorted();
+}
+
+describe("sendDue", () => {
+  it("waits at noon for the noon prices, but not past two", async () => {
+    expect(await run("11:54")).toEqual([]);
+    expect(await run("12:04")).toEqual([]);
+
+    await noonPrices();
+    expect(await run("12:14")).toEqual(["phone: Maslac"]);
+  });
+
+  it("goes out at two without the noon prices", async () => {
+    expect(await run("13:54")).toEqual([]);
+    expect(await run("14:04")).toEqual(["phone: Maslac"]);
+  });
+
+  it("sends at the person's own hour to every device, once a day, and what comes later the day after", async () => {
+    await hour(ANA, 18);
+    await device(ANA, "laptop");
+
+    expect(await run("17:54")).toEqual([]);
+    expect(await run("18:04")).toEqual(["laptop: Maslac", "phone: Maslac"]);
+
+    await offer(ANA, "Kava", "2026-12-24 20:40");
+    expect(await run("20:44")).toEqual([]);
+    expect(await run("18:04", "delivered", "2026-12-25")).toEqual([
+      "laptop: Kava",
+      "phone: Kava",
+    ]);
+  });
+
+  it("catches up later the same day, never at night", async () => {
+    await hour(ANA, 8);
+
+    expect(await run("22:04")).toEqual([]);
+    expect(await run("21:54")).toEqual(["phone: Maslac"]);
+  });
+
+  it("stays silent about news that was seen, ended, opened silently or is older than yesterday", async () => {
+    await hour(ANA, 8);
+    await offer(ANA, "Vidjeno");
+    await offer(ANA, "Gotovo");
+    await offer(ANA, "Tiho");
+    await offer(ANA, "Staro", "2026-12-22 23:50");
+    await pool.query(`
+      UPDATE app.notification SET seen_at = now() WHERE subject IN ('Vidjeno', 'Maslac');
+      UPDATE app.notification SET ended_at = now() WHERE subject = 'Gotovo';
+      UPDATE app.notification SET news_at = NULL WHERE subject = 'Tiho';`);
+
+    expect(await run("12:14")).toEqual([]);
+
+    await offer(ANA, "Jucer", "2026-12-23 00:10");
+    expect(await run("12:14")).toEqual(["phone: Jucer"]);
+  });
+
+  it("reaches each person once when two runs meet", async () => {
+    await hour(ANA, 8);
+    await hour(IVO, 8);
+    await device(IVO, "tablet");
+    await offer(IVO, "Ulje");
+
+    await Promise.all([run("09:04"), run("09:04")]);
+
+    expect(sent.map(({ title }) => title).toSorted()).toEqual([
+      "Maslac",
+      "Ulje",
+    ]);
+  });
+
+  it("forgets a device that is gone, and one that failed five days in a row", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "laptop");
+    await pool.query(`
+      UPDATE app.push_subscription SET failures = 4, failing_since = (now() AT TIME ZONE 'UTC') - interval '4 days'
+      WHERE endpoint = 'laptop'`);
+
+    await run("09:04", "unavailable");
+    expect(await endpoints()).toEqual(["phone"]);
+
+    await offer(ANA, "Kava", "2026-12-25 08:40");
+    await run("09:04", "gone", "2026-12-25");
+    expect(await endpoints()).toEqual([]);
+  });
+
+  it("holds our own mistake against no device, and stops after the first people", async () => {
+    await pool.query(`
+      INSERT INTO app.app_user (id) SELECT ('00000000-0000-0000-0001-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 60) n;
+      INSERT INTO app.push_subscription (id, user_id, endpoint, p256dh, auth, locale, created_at, last_seen_at)
+        SELECT gen_random_uuid(), id, id::text, 'key', 'auth', 'hr', now(), now() FROM app.app_user WHERE id::text LIKE '%-0001-%';
+      INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
+        SELECT u.id, n.kind, n.subject, n.data, n.created_at, n.news_at FROM app.app_user u, app.notification n WHERE u.id::text LIKE '%-0001-%';`);
+    await noonPrices();
+
+    await run("12:14", "refused");
+    expect(sent).toHaveLength(50);
+    expect(await endpoints()).toHaveLength(61);
+
+    await run("12:24");
+    expect(sent).toHaveLength(61);
+  });
+});
+
+async function endpoints() {
+  const { rows } = await pool.query<{ endpoint: string }>(
+    "SELECT endpoint FROM app.push_subscription ORDER BY endpoint",
+  );
+
+  return rows.map(({ endpoint }) => endpoint);
+}

@@ -126,6 +126,8 @@ services:
       # Blank switches the IndexNow pings after catalogue imports off.
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       INDEXNOW_HOST: ${INDEXNOW_HOST:-}
+      # Blank and the app offers no push notifications (docs/PUSH.md).
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       # Photo folders on the two photo volumes; blank switches those photos off (docs/PRODUCT-IMAGES.md).
       PHOTO_DIR: ${PHOTO_DIR:-}
       PUBLIC_PHOTO_DIR: ${PUBLIC_PHOTO_DIR:-}
@@ -488,6 +490,10 @@ services:
       # Plain variables with blank defaults: a Compose secret whose variable is missing would stop the whole deploy.
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Signs the push notifications (docs/PUSH.md); without all three the worker sends none.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       # Optional: store pins skip Geoapify while it is blank.
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
       BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
