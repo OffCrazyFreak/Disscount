@@ -33,6 +33,8 @@ vi.mock("@/context/user-context", () => ({
 }));
 
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn() }),
   Link: ({
     href,
     ...props

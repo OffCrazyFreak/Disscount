@@ -20,6 +20,7 @@ export default function WatchlistPushSwitch() {
     <div className="border-t pt-2">
       <PushSwitchRow
         description={isOn ? t("description") : t("offDescription")}
+        source="WATCH_WINDOW"
       />
     </div>
   );

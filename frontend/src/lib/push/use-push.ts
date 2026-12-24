@@ -9,7 +9,8 @@ import {
   setPushHour,
   turnPushOff,
 } from "@/lib/api/push/queries";
-import type { PushChoiceSource } from "@/lib/api/schemas/push/push";
+import type { PushChoiceSource, PushDto } from "@/lib/api/schemas/push/push";
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
   showOnThisDevice,
   subscribeBrowser,
@@ -38,29 +39,45 @@ export function usePush() {
   const { data } = usePushQuery({ enabled: isAuthenticated });
   const publicKey = isAuthenticated ? (data?.publicKey ?? null) : null;
 
-  function reload() {
-    return queryClient.invalidateQueries({ queryKey: PUSH_QUERY_KEYS.me });
+  /** Shown at once, because the server has said yes; its own answer follows. */
+  function keep(change: Partial<PushDto>) {
+    queryClient.setQueryData<PushDto>(
+      PUSH_QUERY_KEYS.me,
+      (push) => push && { ...push, ...change },
+    );
+    void queryClient.invalidateQueries({ queryKey: PUSH_QUERY_KEYS.me });
   }
 
-  async function turnOn(source: PushChoiceSource): Promise<TurnOnOutcome> {
-    const answer = await askNotificationPermission();
-    if (answer === "denied") return "blocked";
-    if (answer === "default") return "undecided";
-    if (!publicKey) return "failed";
+  /** Without a source it only lets this browser in, which never undoes an "off" made elsewhere meanwhile. */
+  async function turnOn(source?: PushChoiceSource): Promise<TurnOnOutcome> {
+    const account = getCacheIdentity();
 
     try {
+      const answer = await askNotificationPermission();
+      if (answer === "denied") return "blocked";
+      if (answer === "default") return "undecided";
+      if (!publicKey) return "failed";
+
       const address = await subscribeBrowser(publicKey);
+      // The browser's question can stay open for long, and the yes belongs to whoever tapped.
+      if (getCacheIdentity() !== account) return "failed";
+
       await savePushDevice({
         ...address,
         locale,
-        choice: { source, textVersion: PUSH_TEXT_VERSION },
+        choice: source && { source, textVersion: PUSH_TEXT_VERSION },
       });
     } catch {
       return "failed";
     }
 
+    if (!source) {
+      keep({ isDeviceSaved: true });
+      return "on";
+    }
+
+    keep({ isOn: true, isDeviceSaved: true });
     countPushEvent("turned-on");
-    await reload();
     // It is on by now, so a message that cannot show is no failure.
     await showOnThisDevice(t("title"), {
       ...PUSH_LOOK,
@@ -72,18 +89,15 @@ export function usePush() {
     return "on";
   }
 
-  async function turnOff() {
-    await turnPushOff(locale, {
-      source: "SETTINGS",
-      textVersion: PUSH_TEXT_VERSION,
-    });
+  async function turnOff(source: PushChoiceSource) {
+    await turnPushOff(locale, { source, textVersion: PUSH_TEXT_VERSION });
+    keep({ isOn: false, isDeviceSaved: false });
     countPushEvent("turned-off");
-    await reload();
   }
 
   async function setHour(hour: number) {
     await setPushHour(hour);
-    await reload();
+    keep({ hour });
   }
 
   return {

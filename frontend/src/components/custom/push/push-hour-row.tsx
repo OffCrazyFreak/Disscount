@@ -25,14 +25,14 @@ export default function PushHourRow() {
   const t = useTranslations("push.hour");
   const id = useId();
   const { hour, setHour } = usePush();
-  const [wanted, setWanted] = useState<number | null>(null);
+  const [pendingHour, setPendingHour] = useState<number | null>(null);
 
   async function change(value: string) {
-    if (wanted !== null) return;
+    if (pendingHour !== null) return;
 
-    setWanted(Number(value));
+    setPendingHour(Number(value));
     await setHour(Number(value)).catch(() => toast.error(t("failed")));
-    setWanted(null);
+    setPendingHour(null);
   }
 
   return (
@@ -43,7 +43,7 @@ export default function PushHourRow() {
       description={t("description")}
       control={
         <Select
-          value={String(wanted ?? hour)}
+          value={String(pendingHour ?? hour)}
           onValueChange={(value) => void change(value)}
         >
           <SelectTrigger

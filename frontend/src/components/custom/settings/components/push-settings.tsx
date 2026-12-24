@@ -19,7 +19,7 @@ export default function PushSettings() {
   return (
     <SettingsSection icon={BellRing} label={label} hint={t("appliesAtOnce")}>
       <div className="divide-y">
-        <PushSwitchRow description={t("description")} />
+        <PushSwitchRow description={t("description")} source="SETTINGS" />
         {isOn && <PushHourRow />}
       </div>
     </SettingsSection>

@@ -70,12 +70,21 @@ export async function subscribeBrowser(
   return { endpoint: endpoint!, p256dh: keys!.p256dh!, auth: keys!.auth! };
 }
 
-/** Ends the sign-up in the browser itself, which works offline too; false when there was none. */
-export async function unsubscribeBrowser(): Promise<boolean> {
+/** Whether this browser is signed up. */
+export async function isBrowserSubscribed(): Promise<boolean> {
   const current = await registration();
-  const subscription = await current?.pushManager?.getSubscription();
 
-  return subscription ? subscription.unsubscribe() : false;
+  return !!(await current?.pushManager?.getSubscription());
+}
+
+/** Ends the sign-up in the browser itself, which works offline too, and clears what still waits to be read. */
+export async function unsubscribeBrowser(): Promise<void> {
+  const current = await registration();
+  const shown = await current?.getNotifications?.();
+  shown?.forEach((notification) => notification.close());
+
+  const subscription = await current?.pushManager?.getSubscription();
+  await subscription?.unsubscribe();
 }
 
 export async function showOnThisDevice(

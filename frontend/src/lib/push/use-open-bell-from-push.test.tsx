@@ -2,6 +2,7 @@ import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useOpenBellFromPush } from "@/lib/push/use-open-bell-from-push";
+import { watchPushTaps } from "@/lib/push/push-taps";
 import { PUSH_OPENED_MESSAGE } from "@/lib/push/worker-messages";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -41,12 +42,12 @@ describe("useOpenBellFromPush", () => {
     expect(window.location.search).toBe("?bell=push");
   });
 
-  it("opens the bell of a page already open when the worker says a push was tapped", () => {
+  it("keeps a tap that came before the bell was there", () => {
     const serviceWorker = new EventTarget();
     vi.stubGlobal("navigator", { serviceWorker, userAgent: "" });
     const open = vi.fn();
+    const stop = watchPushTaps();
 
-    renderHookWithProviders(() => useOpenBellFromPush(true, open));
     act(() => {
       serviceWorker.dispatchEvent(
         new MessageEvent("message", { data: { type: "something-else" } }),
@@ -55,6 +56,8 @@ describe("useOpenBellFromPush", () => {
         new MessageEvent("message", { data: PUSH_OPENED_MESSAGE }),
       );
     });
+    renderHookWithProviders(() => useOpenBellFromPush(true, open));
+    stop();
 
     expect(open).toHaveBeenCalledOnce();
   });

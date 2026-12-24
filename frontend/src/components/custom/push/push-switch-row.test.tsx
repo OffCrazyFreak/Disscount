@@ -24,7 +24,9 @@ const BASE = push.current;
 
 function show(state: Partial<typeof BASE> = {}) {
   push.current = { ...BASE, ...state };
-  renderWithProviders(<PushSwitchRow description="Najviše jedna dnevno." />);
+  renderWithProviders(
+    <PushSwitchRow description="Najviše jedna dnevno." source="SETTINGS" />,
+  );
 
   return screen.getByRole("switch", { name: "Obavijesti aplikacije" });
 }
@@ -48,11 +50,13 @@ describe("PushSwitchRow", () => {
     expect(screen.getByRole("status")).toHaveTextContent("blokirane");
   });
 
-  it("offers to allow this device when the account is on elsewhere", () => {
+  it("offers to allow this device when the account is on elsewhere, as no new choice", async () => {
     expect(show({ isOn: true })).toBeChecked();
-    expect(
+
+    await userEvent.click(
       screen.getByRole("button", { name: "Dopusti na ovom uređaju" }),
-    ).toBeInTheDocument();
+    );
+    expect(BASE.turnOn).toHaveBeenLastCalledWith(undefined);
   });
 
   it("says so when turning on failed", async () => {

@@ -68,7 +68,7 @@ Two questions stand between a person and a push. Ours comes first, because the b
 - **Four answers:** allowed, blocked (says where to undo it, by kind of device), closed without an answer (the card stays), and a failed sign-up (try again).
 - **On an iPhone** push works only for an app on the home screen, so in a browser tab the card shows how to add it, and asks again inside the app.
 - **Every start and every new session** saves the browser again without a `choice` (`push-sync.tsx`), while the account is on and this browser is allowed. When the account is off, or nobody is signed in, it ends the browser's own sign-up, so nothing an earlier person left can arrive.
-- **Signing out** ends the sign-up in the browser first, which also works offline (`stop-push-here.ts`).
+- **Signing out** ends the sign-up in the browser itself, which also works offline, and takes away messages still on the screen (`stop-push-here.ts`).
 - **An app kept open since before push** still runs an old service worker that would show nothing. The sign-up asks the worker whether it can show a push and fails when it does not answer, until the person reloads to the new version.
 - **Counted in Umami** by kind of device only, with the page left out because its address can name a product: `push-asked`, `push-turned-on`, `push-turned-off`, `push-opened`.
 
@@ -76,14 +76,14 @@ When a text the person agrees to changes, change `PUSH_TEXT_VERSION` in `use-pus
 
 ## 4. Tables and API
 
-Migration `V44__push_notifications.sql`, schema `app`.
+Migrations `V44__push_notifications.sql` and `V45__push_choice_in_the_watch_window.sql`, schema `app`.
 
-| Table                 | One row per          | Holds                                                                                                                    |
-| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                               |
-| `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                            |
-| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`                                                                      |
-| `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card or from settings; the backend cannot edit it |
+| Table                 | One row per          | Holds                                                                                                                                 |
+| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                                            |
+| `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                                         |
+| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`                                                                                   |
+| `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card, settings or the watch window; the backend cannot edit it |
 
 All endpoints are under `/api/push/me` and act on the signed-in person.
 

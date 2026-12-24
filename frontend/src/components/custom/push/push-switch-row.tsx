@@ -8,21 +8,25 @@ import InstallInstructionsSheet from "@/components/custom/pwa/install-instructio
 import SettingRow from "@/components/custom/settings/ui/setting-row";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import type { PushChoiceSource } from "@/lib/api/schemas/push/push";
 import { usePush, type TurnOnOutcome } from "@/lib/push/use-push";
 
 interface IPushSwitchRowProps {
   description: string;
+  source: PushChoiceSource;
 }
 
 /** The account's push switch. It applies at once, because the browser asks only right after a tap. */
-export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
+export default function PushSwitchRow({
+  description,
+  source,
+}: IPushSwitchRowProps) {
   const t = useTranslations("push");
   const id = useId();
   const push = usePush();
   const unblockText = useUnblockText();
 
-  // What the person asked for while the answer is on its way.
-  const [wanted, setWanted] = useState<boolean | null>(null);
+  const [pendingChoice, setPendingChoice] = useState<boolean | null>(null);
   const [problem, setProblem] = useState<
     Exclude<TurnOnOutcome, "on"> | "offFailed" | null
   >(null);
@@ -35,19 +39,19 @@ export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
 
   async function change(isWanted: boolean) {
     // Not `disabled` meanwhile, which would take the keyboard focus away.
-    if (wanted !== null) return;
+    if (pendingChoice !== null) return;
 
-    setWanted(isWanted);
+    setPendingChoice(isWanted);
     setProblem(null);
 
     if (isWanted) {
-      const outcome = await push.turnOn("SETTINGS");
+      const outcome = await push.turnOn(isOn ? undefined : source);
       if (outcome !== "on") setProblem(outcome);
     } else {
-      await push.turnOff().catch(() => setProblem("offFailed"));
+      await push.turnOff(source).catch(() => setProblem("offFailed"));
     }
 
-    setWanted(null);
+    setPendingChoice(null);
   }
 
   function statusText(): string | null {
@@ -67,9 +71,9 @@ export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
         description={description}
         control={
           <Switch
-            checked={wanted ?? isOn}
+            checked={pendingChoice ?? isOn}
             onCheckedChange={(isWanted) => void change(isWanted)}
-            disabled={wanted === null && !isOn && !isReady}
+            disabled={pendingChoice === null && !isOn && !isReady}
             aria-labelledby={`${id}-label`}
             aria-describedby={`${id}-description ${id}-status`}
           />

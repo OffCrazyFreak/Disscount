@@ -163,8 +163,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading="Dijeljenje podataka">
         <p>
-          Ne prodajemo tvoje podatke. Koristimo Google i Facebook isključivo za
-          prijavu putem tvojih postojećih računa.
+          Ne prodajemo tvoje podatke. Google i Facebook koristimo za prijavu
+          putem tvojih postojećih računa. Ako uključiš obavijesti aplikacije,
+          šifrirane poruke dostavlja proizvođač tvog preglednika, a to može biti
+          i Google.
         </p>
       </LegalSection>
 

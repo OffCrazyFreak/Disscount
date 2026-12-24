@@ -8,11 +8,13 @@ import { useUser } from "@/context/user-context";
 import { usePushQuery } from "@/lib/api/push/hooks";
 import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
 import { savePushDevice } from "@/lib/api/push/queries";
+import type { PushDto } from "@/lib/api/schemas/push/push";
 import { useSession } from "@/lib/auth/client";
 import {
   subscribeBrowser,
   unsubscribeBrowser,
 } from "@/lib/push/browser-subscription";
+import { watchPushTaps } from "@/lib/push/push-taps";
 import { useNotificationPermission } from "@/lib/push/use-notification-permission";
 
 /** Runs on every start and new session; it only ever repeats a yes the account already gave. */
@@ -32,6 +34,8 @@ export default function PushSync() {
   // Off for the account, or someone else signed in here: what the browser still has belongs to nobody now.
   const isLeftover = isSignedOut || (push !== undefined && !push.isOn);
 
+  useEffect(() => watchPushTaps(), []);
+
   useEffect(() => {
     if (isLeftover) void unsubscribeBrowser().catch(() => undefined);
   }, [isLeftover]);
@@ -48,9 +52,13 @@ export default function PushSync() {
           });
         }
       })
-      .catch(() => {
-        // The next start tries again.
-      });
+      .catch(() =>
+        // Nothing arrives here now, so settings offer to allow this device again.
+        queryClient.setQueryData<PushDto>(
+          PUSH_QUERY_KEYS.me,
+          (saved) => saved && { ...saved, isDeviceSaved: false },
+        ),
+      );
   }, [sessionId, publicKey, permission, locale, isSaved, queryClient]);
 
   return null;

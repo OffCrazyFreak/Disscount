@@ -81,13 +81,24 @@ describe("subscribeBrowser", () => {
 });
 
 describe("unsubscribeBrowser", () => {
-  it("ends the sign-up, and says when there was none", async () => {
-    expect(await unsubscribeBrowser()).toBe(false);
+  it("ends the sign-up and takes away messages nobody read yet", async () => {
+    const subscription = subscriptionWith(KEY, "https://old");
+    existing = subscription;
+    const message = { close: vi.fn() };
+    useRegistration({
+      ...registrationWith({ knowsPush: true }),
+      getNotifications: async () => [message],
+    });
 
-    existing = subscriptionWith(KEY, "https://old");
-    expect(await unsubscribeBrowser()).toBe(true);
+    await unsubscribeBrowser();
 
+    expect(subscription.unsubscribe).toHaveBeenCalledOnce();
+    expect(message.close).toHaveBeenCalledOnce();
+  });
+
+  it("does nothing where no service worker is registered", async () => {
     useRegistration(undefined);
-    expect(await unsubscribeBrowser()).toBe(false);
+
+    await expect(unsubscribeBrowser()).resolves.toBeUndefined();
   });
 });

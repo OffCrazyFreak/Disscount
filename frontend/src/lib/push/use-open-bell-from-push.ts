@@ -4,10 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { countPushEvent } from "@/lib/push/count-push-event";
-import {
-  isWorkerMessage,
-  PUSH_OPENED_MESSAGE,
-} from "@/lib/push/worker-messages";
+import { onPushTap } from "@/lib/push/push-taps";
 
 const PARAM = "bell";
 
@@ -45,13 +42,6 @@ export function useOpenBellFromPush(isEnabled: boolean, open: () => void) {
 
     if (takePushMark()) handleOpened();
 
-    function handleMessage({ data }: MessageEvent) {
-      if (isWorkerMessage(data, PUSH_OPENED_MESSAGE)) handleOpened();
-    }
-
-    navigator.serviceWorker?.addEventListener("message", handleMessage);
-
-    return () =>
-      navigator.serviceWorker?.removeEventListener("message", handleMessage);
+    return onPushTap(handleOpened);
   }, [isEnabled]);
 }

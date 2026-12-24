@@ -25,8 +25,10 @@ export function useLogout(
   return async function logout() {
     // Read before the request: its answer can move the identity to anonymous first.
     const leavingIdentity = getCacheIdentity();
-    await stopPushHere();
+    // Side by side, so a sign-in in another tab meanwhile is never the session that ends.
+    const stoppingPush = stopPushHere();
     await signOutOrDefer();
+    await stoppingPush;
 
     Sentry.setUser(null);
     forgetAccount();

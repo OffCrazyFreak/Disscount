@@ -200,5 +200,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openFromPush(self.clients, event.notification.data.address));
+  // The message shown right after turning on has no address of its own.
+  const address = event.notification.data?.address ?? self.location.origin;
+
+  event.waitUntil(openFromPush(self.clients, address));
 });
