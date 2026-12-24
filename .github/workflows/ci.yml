@@ -108,6 +108,22 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result == 'failure' || needs.changes.outputs.frontend == 'true') }}
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-dummy-secret-not-used-at-runtime
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-dummy
+      GOOGLE_CLIENT_SECRET: ci-dummy
+      FACEBOOK_CLIENT_ID: ci-dummy
+      FACEBOOK_CLIENT_SECRET: ci-dummy
+      RESEND_API_KEY: re_ci_dummy
+      EMAIL_FROM: ci@example.com
+      CIJENE_API_URL: http://localhost:9999
+      CIJENE_API_TOKEN: ci-dummy
+      # Leads nowhere; the offline test below answers for it.
+      NEXT_PUBLIC_PRICE_API_URL: https://prices-test.pingai.eu
     defaults:
       run:
         working-directory: frontend
@@ -127,22 +143,6 @@ jobs:
 
       - name: Production build
         run: pnpm build
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          BETTER_AUTH_URL: http://localhost:3000
-          BETTER_AUTH_SECRET: ci-dummy-secret-not-used-at-runtime
-          NEXT_PUBLIC_APP_URL: http://localhost:3000
-          NEXT_PUBLIC_API_URL: http://localhost:8080
-          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-dummy
-          GOOGLE_CLIENT_SECRET: ci-dummy
-          FACEBOOK_CLIENT_ID: ci-dummy
-          FACEBOOK_CLIENT_SECRET: ci-dummy
-          RESEND_API_KEY: re_ci_dummy
-          EMAIL_FROM: ci@example.com
-          CIJENE_API_URL: http://localhost:9999
-          CIJENE_API_TOKEN: ci-dummy
-          # Leads nowhere; the offline test below answers for it.
-          NEXT_PUBLIC_PRICE_API_URL: https://prices-test.pingai.eu
 
       # A missing or empty service worker does not fail the build, and the PWA would die silently.
       # The offline page and the wallet are matched as manifest entries, because sw.ts holds their paths as strings too.
