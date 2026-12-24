@@ -68,6 +68,7 @@ jobs:
               - *workflow
               - backend/**
               - contracts/**
+              - api/**
               - db/**
               - frontend/drizzle/**
             backup:

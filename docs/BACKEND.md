@@ -138,7 +138,7 @@ The API docs are open on every environment so anyone can read the API. Their pat
 - at most 10 products per `/v1/offers` call, or 100 with a town named, as the web app's route allows;
 - a CORS answer only for the web app's own address, without cookies (`PriceCorsFilter`).
 
-`PricePageSlots` caps how many calls of each kind run at once, whoever sends them. The caps add up to 18 and the connection pool holds 20 (`spring.datasource.hikari.maximum-pool-size`), so price reads never keep a signed-in call waiting for a connection.
+`PricePageSlots` caps how many calls of each kind run at once, whoever sends them. The caps add up to 20 and the connection pool holds 22 (`spring.datasource.hikari.maximum-pool-size`), so price reads never keep a signed-in call waiting for a connection.
 
 ### 5.1 Admin routes: a URL rule and a guard bean
 

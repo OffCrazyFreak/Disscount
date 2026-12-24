@@ -416,21 +416,6 @@
         },
         "type" : "object"
       },
-      "DatedRangesDto" : {
-        "properties" : {
-          "date" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "ranges" : {
-            "items" : {
-              "$ref" : "#/components/schemas/TimeRangeDto"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
       "DirectoryStoreDto" : {
         "properties" : {
           "address" : {
@@ -510,35 +495,6 @@
           "stores" : {
             "format" : "int32",
             "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "HoursOverlayDto" : {
-        "properties" : {
-          "chain" : {
-            "type" : "string"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "date" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "ranges" : {
-            "items" : {
-              "$ref" : "#/components/schemas/TimeRangeDto"
-            },
-            "type" : "array"
-          },
-          "source" : {
-            "enum" : [ "chain", "osm" ],
-            "type" : "string"
-          },
-          "verifiedAt" : {
-            "format" : "date-time",
-            "type" : "string"
           }
         },
         "type" : "object"
@@ -747,7 +703,7 @@
           },
           "cities" : {
             "items" : {
-              "maxLength" : 100,
+              "maxLength" : 50,
               "minLength" : 0,
               "type" : "string"
             },
@@ -933,80 +889,6 @@
               "$ref" : "#/components/schemas/DirectoryStoreDto"
             },
             "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
-      "StoreHoursRowDto" : {
-        "properties" : {
-          "chain" : {
-            "type" : "string"
-          },
-          "checkUrl" : {
-            "description" : "The store's own page, unless the link check found it gone",
-            "type" : [ "string", "null" ]
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "exceptions" : {
-            "items" : {
-              "$ref" : "#/components/schemas/DatedRangesDto"
-            },
-            "type" : "array"
-          },
-          "source" : {
-            "enum" : [ "chain", "osm" ],
-            "type" : "string"
-          },
-          "sundays" : {
-            "enum" : [ "dated", "weekly" ],
-            "type" : "string"
-          },
-          "verifiedAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "weekly" : {
-            "description" : "Monday first; a null day is one the source did not describe",
-            "items" : {
-              "items" : {
-                "$ref" : "#/components/schemas/TimeRangeDto"
-              },
-              "type" : "array"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
-      "StoreHoursRowsDto" : {
-        "properties" : {
-          "complete" : {
-            "type" : "boolean"
-          },
-          "overlays" : {
-            "items" : {
-              "$ref" : "#/components/schemas/HoursOverlayDto"
-            },
-            "type" : "array"
-          },
-          "stores" : {
-            "items" : {
-              "$ref" : "#/components/schemas/StoreHoursRowDto"
-            },
-            "type" : "array"
-          }
-        },
-        "type" : "object"
-      },
-      "TimeRangeDto" : {
-        "properties" : {
-          "closes" : {
-            "type" : "string"
-          },
-          "opens" : {
-            "type" : "string"
           }
         },
         "type" : "object"
@@ -1487,25 +1369,6 @@
           }
         },
         "summary" : "When the search table was last rebuilt, so a client drops search results cached before it",
-        "tags" : [ "Prices" ]
-      }
-    },
-    "/v1/store-hours" : {
-      "get" : {
-        "operationId" : "storeHours",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/StoreHoursRowsDto"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "summary" : "Every store's opening hours and announced Sunday or holiday hours, as the worker crawled them",
         "tags" : [ "Prices" ]
       }
     },

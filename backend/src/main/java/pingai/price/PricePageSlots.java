@@ -17,7 +17,7 @@ public class PricePageSlots {
     // A shopping list asks for every item's prices at once and the web app gives each 10 s, so these wait longer.
     static final Duration PRODUCT_WAIT = Duration.ofSeconds(8);
 
-    // All of them together stay under the connection pool's 20, so price reads never keep a signed-in call waiting for one.
+    // All of them together stay under the connection pool's 22, so price reads never keep a signed-in call waiting for one.
     final CallSlots firstPages = new CallSlots(3, WAIT);
     final CallSlots deepPages = new CallSlots(1, WAIT);
     public final CallSlots searches = new CallSlots(2, WAIT);
@@ -25,8 +25,11 @@ public class PricePageSlots {
     // Taken before a search slot, so counting the filters never fills both.
     public final CallSlots searchFacets = new CallSlots(1, WAIT);
 
-    // Light reads many pages need: chains, stores, opening hours, the category tree and the search version.
-    public final CallSlots plainReads = new CallSlots(3, PRODUCT_WAIT);
+    // Light reads many pages need: chains, the category tree, a product's category and the search version.
+    public final CallSlots plainReads = new CallSlots(3, WAIT);
+
+    // Every store or its hours at once, thousands of rows, so they never hold up the light reads.
+    public final CallSlots storeLists = new CallSlots(2, PRODUCT_WAIT);
 
     final CallSlots histories = new CallSlots(2, PRODUCT_WAIT);
 

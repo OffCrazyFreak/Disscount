@@ -76,7 +76,7 @@ class ApiContractTest extends FullStackTest {
         for (String path : docs.path("paths").propertyNames()) {
             boolean passes = open.stream().anyMatch(rule -> rule.matcher(path).find());
 
-            assertThat(passes).as(path).isEqualTo(path.startsWith("/v1/") && !path.equals(PublicPriceApi.CLOSED));
+            assertThat(passes).as(path).isEqualTo(path.startsWith("/v1/") && !PublicPriceApi.CLOSED.contains(path));
         }
     }
 
