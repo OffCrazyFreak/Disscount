@@ -12,6 +12,7 @@ const ROOT = path.join(
   "..",
 );
 const SRC = path.join(ROOT, "public/brand/logo/cart/cart-rgb.svg");
+const SILHOUETTE = path.join(ROOT, "public/brand/icons/mask-icon.svg");
 
 // viewBox is "-1 6 68 50.5", so the art is 68 x 50.5 units (wider than tall).
 const ASPECT = 50.5 / 68;
@@ -35,6 +36,16 @@ export async function renderCart(width) {
   return sharp(Buffer.from(await frozenCart(width)))
     .png()
     .toBuffer();
+}
+
+// The one-colour cart in white on a transparent square, for places that tint it themselves.
+export async function renderSilhouette(size) {
+  const svg = await readFile(SILHOUETTE, "utf8");
+  const white = svg
+    .replace("#000000", "#ffffff")
+    .replace(/<svg /, `<svg width="${size}" height="${size}" `);
+
+  return sharp(Buffer.from(white)).png().toBuffer();
 }
 
 // The cart centered on a solid square, occupying `ratio` of the square's width.

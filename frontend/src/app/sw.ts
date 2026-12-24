@@ -23,6 +23,8 @@ import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
 import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
 import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
 import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
+import { openFromPush } from "@/lib/push/open-from-push";
+import { readPushContent } from "@/lib/push/push-content";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -169,4 +171,25 @@ self.addEventListener("message", (event) => {
   event.waitUntil(
     storePagesFor(STORED_PAGES_CACHE, event.data.locale, self.registration),
   );
+});
+
+self.addEventListener("push", (event) => {
+  const { title, options, address } = readPushContent(
+    event.data?.text(),
+    self.location.origin,
+  );
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      ...options,
+      icon: "/brand/icons/icon-192.png",
+      badge: "/brand/icons/badge-96.png",
+      data: { address },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openFromPush(self.clients, event.notification.data.address));
 });
