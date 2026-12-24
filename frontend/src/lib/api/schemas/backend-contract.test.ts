@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { PRICE_FORM } from "@/lib/cijene-api/queries";
+import { PRICE_FORM } from "@/lib/cijene-api/price-api/kept-address";
 import type { z } from "zod";
 
 import {

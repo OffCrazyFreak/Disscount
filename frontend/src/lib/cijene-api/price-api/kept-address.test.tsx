@@ -21,7 +21,7 @@ it("names the rebuild from the second read on, without holding the first one up"
     http.get(`${API}/v1/search/version`, () => {
       checks += 1;
       return HttpResponse.json(
-        { rebuiltAt: "2026-12-24 04:57+01" },
+        { rebuiltAt: "2026-12-24 04:57+01", current: true },
         { headers },
       );
     }),
@@ -47,27 +47,45 @@ it("names the rebuild from the second read on, without holding the first one up"
   expect(checks).toBe(1);
 });
 
-it("never names a rebuild saved earlier, whose old prices Cloudflare may still hold", async () => {
+async function addressAfter(version: { rebuiltAt: string; current: boolean }) {
   vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", API);
   server.use(
     http.get(`${API}/v1/search/version`, () =>
-      HttpResponse.json({ rebuiltAt: "today" }, { headers }),
+      HttpResponse.json(version, { headers }),
     ),
   );
-  const { rebuildForRead } = await import("@/lib/cijene-api/price-rebuild");
+  const { keptAddress } = await import("@/lib/cijene-api/price-rebuild");
   const { CIJENE_QUERY_KEYS } = await import("@/lib/cijene-api/keys");
   const client = new QueryClient();
-  client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, "yesterday", {
-    updatedAt: Date.now() - 6 * 60 * 1000,
-  });
+  client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, "yesterday");
 
-  expect(rebuildForRead(client)).toBeUndefined();
-  await vi.waitFor(() => expect(rebuildForRead(client)).toBe("today"));
+  const first = keptAddress(client);
+  await vi.waitFor(() =>
+    expect(client.getQueryData(CIJENE_QUERY_KEYS.searchVersion)).toBe(
+      version.rebuiltAt,
+    ),
+  );
+
+  return { first, next: keptAddress(client) };
+}
+
+it("never names a rebuild saved earlier, whose old prices Cloudflare may still hold", async () => {
+  expect(await addressAfter({ rebuiltAt: "today", current: true })).toEqual({
+    first: {},
+    next: { v: "today", f: "1" },
+  });
+});
+
+it("names none while an import waits for its rebuild", async () => {
+  expect(await addressAfter({ rebuiltAt: "morning", current: false })).toEqual({
+    first: {},
+    next: {},
+  });
 });
 
 it("asks for no rebuild without a price address", async () => {
   vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", "");
-  const { rebuildForRead } = await import("@/lib/cijene-api/price-rebuild");
+  const { keptAddress } = await import("@/lib/cijene-api/price-rebuild");
 
-  expect(rebuildForRead(new QueryClient())).toBeUndefined();
+  expect(keptAddress(new QueryClient())).toEqual({});
 });

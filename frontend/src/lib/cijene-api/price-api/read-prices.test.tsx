@@ -12,7 +12,7 @@ vi.mock("@sentry/nextjs", () => ({ captureException }));
 const API = "https://api.example";
 // The browser hides an answer from another address without it, as it does a gateway error.
 const CORS = { "Access-Control-Allow-Origin": "*" };
-const VERSION = { rebuiltAt: "2026-12-24T03:57:08Z" };
+const VERSION = { rebuiltAt: "2026-12-24T03:57:08Z", current: true };
 
 async function searchVersion() {
   const { getSearchVersion } = await import("@/lib/cijene-api/queries");
@@ -49,7 +49,7 @@ describe("readPrices", () => {
       }),
     );
 
-    expect(await searchVersion()).toBe(VERSION.rebuiltAt);
+    expect(await searchVersion()).toEqual(VERSION);
     expect(ourRoute).not.toHaveBeenCalled();
     expect(
       headers.filter((name) => /^(content-type|authorization|x-)/.test(name)),
@@ -70,7 +70,7 @@ describe("readPrices", () => {
     const ourRoute = ourRouteAnswers();
     server.use(http.get(`${API}/v1/search/version`, answer));
 
-    expect(await searchVersion()).toBe(VERSION.rebuiltAt);
+    expect(await searchVersion()).toEqual(VERSION);
     expect(ourRoute).toHaveBeenCalledOnce();
   });
 
@@ -136,7 +136,7 @@ describe("readPrices", () => {
     vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", "");
     const ourRoute = ourRouteAnswers();
 
-    expect(await searchVersion()).toBe(VERSION.rebuiltAt);
+    expect(await searchVersion()).toEqual(VERSION);
     expect(ourRoute).toHaveBeenCalledOnce();
   });
 });

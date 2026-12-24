@@ -29,7 +29,7 @@ import {
 } from "@/lib/cijene-api/keys";
 import {
   knownRebuild,
-  rebuildForRead,
+  keptAddress,
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
@@ -37,7 +37,7 @@ import {
 export function chainsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chains,
-    queryFn: ({ client }) => listChains(rebuildForRead(client)),
+    queryFn: ({ client }) => listChains(keptAddress(client)),
     staleTime: 24 * 60 * 60 * 1000,
   });
 }
@@ -65,7 +65,7 @@ export function productStaleTime(query: {
 export function productByEanQueryOptions(params: GetProductParams) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.product(params),
-    queryFn: ({ client }) => getProductByEan(params, rebuildForRead(client)),
+    queryFn: ({ client }) => getProductByEan(params, keptAddress(client)),
     enabled: Boolean(params.ean),
     staleTime: productStaleTime,
   });
@@ -77,7 +77,7 @@ function productSearchQueryOptions(searchParams: SearchProductsParams) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productSearch(searchParams),
     queryFn: ({ client }) =>
-      getProductByName(searchParams, rebuildForRead(client)),
+      getProductByName(searchParams, keptAddress(client)),
     enabled: hasQuery,
     // Old results stay on screen while the next search loads; none show while the search is cleared.
     placeholderData: hasQuery ? keepPreviousData : undefined,
@@ -90,7 +90,7 @@ function storePricesQueryOptions(params: GetPricesParams) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
-    queryFn: ({ client }) => getPrices(canonicalParams, rebuildForRead(client)),
+    queryFn: ({ client }) => getPrices(canonicalParams, keptAddress(client)),
     enabled: Boolean(canonicalParams.eans),
     staleTime: 6 * 60 * 60 * 1000,
   });
@@ -99,7 +99,7 @@ function storePricesQueryOptions(params: GetPricesParams) {
 function chainStatsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chainStats,
-    queryFn: ({ client }) => getChainStats(rebuildForRead(client)),
+    queryFn: ({ client }) => getChainStats(keptAddress(client)),
     staleTime: 6 * 60 * 60 * 1000,
   });
 }
@@ -144,7 +144,7 @@ function productSearchPagesOptions(
       const rebuiltAt = knownRebuild(client);
       const page = await getProductByName(
         { ...searchParams, page: pageParam },
-        rebuiltAt,
+        { v: rebuiltAt, ...keptAddress(client) },
       );
 
       return { ...page, rebuiltAt };
@@ -184,7 +184,13 @@ export function useSearchFacets(params: SearchFacetsParams) {
     queryFn: async ({ client }) => {
       const rebuiltAt = knownRebuild(client);
 
-      return { ...(await getSearchFacets(params, rebuiltAt)), rebuiltAt };
+      return {
+        ...(await getSearchFacets(params, {
+          v: rebuiltAt,
+          ...keptAddress(client),
+        })),
+        rebuiltAt,
+      };
     },
     enabled: hasQuery,
     placeholderData: hasQuery ? keepPreviousData : undefined,

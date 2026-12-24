@@ -6,6 +6,10 @@ import {
 } from "@tanstack/react-query";
 
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import {
+  type IKeptAddress,
+  PRICE_FORM,
+} from "@/lib/cijene-api/price-api/kept-address";
 import { HAS_PRICE_API } from "@/lib/cijene-api/price-api/read-prices";
 import { getSearchVersion } from "@/lib/cijene-api/queries";
 
@@ -13,6 +17,9 @@ import { getSearchVersion } from "@/lib/cijene-api/queries";
 export const PRICE_STALE_MS = 6 * 60 * 60 * 1000;
 
 const VERSION_STALE_MS = 5 * 60 * 1000;
+
+// Not saved with the queries: after a night Cloudflare may still hold the prices kept under yesterday's rebuild.
+let lastCheck: { address: IKeptAddress; at: number } | null = null;
 
 const STAMPED_ROOTS = [
   CIJENE_QUERY_KEYS.productSearchPagesRoot,
@@ -39,12 +46,16 @@ function isFirstFetch(query: Query): boolean {
 // Set first, so refetches carry the new rebuild; by stamp, so answers saved before any version refresh too.
 async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
   const previous = client.getQueryData<string>(queryKey);
-  const rebuiltAt = await getSearchVersion();
+  const { rebuiltAt, current } = await getSearchVersion();
   const changed = previous !== undefined && previous !== rebuiltAt;
   const outdated = (query: Query) =>
     query.state.data !== undefined && stampOf(query.state.data) !== rebuiltAt;
 
   client.setQueryData(queryKey, rebuiltAt);
+  lastCheck = {
+    address: current ? { v: rebuiltAt, f: PRICE_FORM } : {},
+    at: Date.now(),
+  };
 
   for (const root of STAMPED_ROOTS) {
     if (changed) {
@@ -97,19 +108,19 @@ export function staleUnlessRebuilt(current: string | undefined) {
   };
 }
 
-/** The rebuild a read names, or none: Cloudflare may still hold an old rebuild's prices, so a saved one is no use. */
-export function rebuildForRead(
+/** What a read adds to its address, nothing unless a check of the last 5 minutes found the rebuild current. */
+export function keptAddress(
   client: QueryFunctionContext["client"],
-): string | undefined {
+): IKeptAddress {
   // Our own routes keep nothing by rebuild, so without a price address there is nothing to name.
-  if (!HAS_PRICE_API) return undefined;
+  if (!HAS_PRICE_API) return {};
 
-  const known = client.getQueryState<string>(CIJENE_QUERY_KEYS.searchVersion);
-  const isCurrent =
-    known !== undefined && Date.now() - known.dataUpdatedAt < VERSION_STALE_MS;
+  if (lastCheck && Date.now() - lastCheck.at < VERSION_STALE_MS) {
+    return lastCheck.address;
+  }
 
   // Never waited for; the next read has it.
-  if (!isCurrent) void client.prefetchQuery(searchVersionQueryOptions());
+  void client.prefetchQuery({ ...searchVersionQueryOptions(), staleTime: 0 });
 
-  return isCurrent ? known.data : undefined;
+  return {};
 }
