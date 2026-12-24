@@ -31,8 +31,8 @@ class PushSubscription {
     @Column(name = "session_id", unique = true)
     private UUID sessionId;
 
-    @Column(name = "session_expired_at")
-    private LocalDateTime sessionExpiredAt;
+    @Column(name = "session_expires_at")
+    private LocalDateTime sessionExpiresAt;
 
     @Column(name = "endpoint", nullable = false, unique = true, length = 1024)
     private String endpoint;

@@ -5,9 +5,9 @@
 CREATE TABLE app.push_subscription (
     id uuid NOT NULL,
     user_id uuid NOT NULL,
-    -- Null once the session expired.
+    -- Null once the session expired; its end is noted here, because whoever finds an expired session deletes it.
     session_id uuid,
-    session_expired_at timestamp(6) without time zone,
+    session_expires_at timestamp(6) without time zone,
     -- The browser maker's address for this device, and the keys that encrypt a message so only the device reads it.
     endpoint character varying(1024) NOT NULL,
     p256dh character varying(120) NOT NULL,

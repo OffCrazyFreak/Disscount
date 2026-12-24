@@ -178,7 +178,7 @@ class PushEndpointsTest extends FullStackTest {
     void signingOutTheOthersKeepsOnlyThisBrowser() throws Exception {
         save(ana, phone, address, CHOICE);
         save(ana, laptop, address(), "null");
-        jdbc.update("update app.push_subscription set session_id = null, session_expired_at = now() where session_id = ?", laptop);
+        jdbc.update("update app.push_subscription set session_id = null, session_expires_at = now() where session_id = ?", laptop);
 
         send(delete("/api/push/me/other-devices"), ana, phone).andExpect(status().isNoContent());
 
@@ -244,6 +244,22 @@ class PushEndpointsTest extends FullStackTest {
             jdbc.update("update app.push_subscription set last_seen_at = last_seen_at - interval '91 days' where user_id = ? and session_id is null", ana.getId());
             cleanup.run();
             assertThat(sessions()).containsExactly(phone);
+        });
+    }
+
+    @Test
+    void anExpiredSessionThatItsOwnBrowserDeletedKeepsPush() throws Exception {
+        save(ana, phone, address, CHOICE);
+
+        withLoginTables(login -> {
+            login.execute("insert into auth.session values ('" + phone + "', now() + interval '1 day')");
+            cleanup.run();
+
+            login.execute("delete from auth.session");
+            jdbc.update("update app.push_subscription set session_expires_at = session_expires_at - interval '2 days' where session_id = ?", phone);
+            cleanup.run();
+
+            assertThat(sessions()).containsExactly((UUID) null);
         });
     }
 
