@@ -31,10 +31,10 @@ async function run(): Promise<boolean | null> {
       if (Object.values(counts).some((count) => count > 0)) {
         log.info("weekly emails handed over", { ...counts });
       }
-      // A deploy restarts the web app, and the next run is ten minutes away.
-      if (counts.unreachable > 0) return null;
+      if (counts.failed + counts.refused + counts.unclear > 0) return false;
 
-      return counts.failed + counts.refused + counts.unclear === 0;
+      // A deploy restarts the web app, and the next run is ten minutes away.
+      return counts.unreachable > 0 ? null : true;
     } finally {
       await lock.release();
     }

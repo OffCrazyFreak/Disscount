@@ -12,7 +12,7 @@ Account mail, such as sign-up links and new passwords, is described in [AUTH.md]
 - An email that did not fit the daily limit goes out on one of the next six days, the longest wait first. A day that had no news is not made up for, or an email would come on any day.
 - Turning it on, or changing the day, after this week's day has passed waits for the next one (`email_since`).
 - It waits for the day's prices, until noon at the latest, so an offer that ended overnight is not in it.
-- News after 21:00 on their day waits for the next week, and two emails never come within four days, not even after a late one or a new day.
+- News after 21:00 on their day waits for the next week, and two emails never come within four days: after a late one or a new day, the next waits until the fourth day.
 - News in an email still counts as new in the bell and may still come as a push.
 
 ## 2. How one goes out

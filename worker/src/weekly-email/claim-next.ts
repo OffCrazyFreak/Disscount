@@ -53,7 +53,7 @@ const NEXT_DUE = `
     SELECT greatest(max(m.claimed_at), p.utc - interval '7 days') AS since, max(m.claimed_at) AS last
     FROM app.email_message m WHERE m.user_id = p.user_id) w
   WHERE p.due_on >= p.email_since
-    AND (w.last IS NULL OR p.due_on - (w.last AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb')::date >= 4)
+    AND (w.last IS NULL OR p.today - (w.last AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb')::date >= 4)
     AND p.user_id <> ALL($2::uuid[])
     AND NOT EXISTS (
       SELECT 1 FROM app.email_message m

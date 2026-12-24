@@ -262,6 +262,19 @@ describe("sendDue", () => {
     expect((await run("2027-01-03T09:08")).people).toEqual([ANA]);
   });
 
+  it("sends the week after a late email too, once four days are over", async () => {
+    expect((await run("2026-12-30T09:08")).people).toEqual([ANA]);
+    await offer(ANA, "Kruh", "2027-01-01");
+
+    expect((await run("2027-01-02T09:08")).people).toEqual([]);
+    expect((await run("2027-01-03T09:08")).handed).toEqual([
+      expect.objectContaining({
+        weekStart: "2026-12-28",
+        offers: [{ name: "Kruh", productKey: "Kruh" }],
+      }),
+    ]);
+  });
+
   it("goes on past the new year, one email a week", async () => {
     await run("2026-12-26T09:08");
     await offer(ANA, "Kava", "2026-12-31");
