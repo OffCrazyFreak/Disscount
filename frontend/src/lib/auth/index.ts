@@ -436,7 +436,9 @@ export const auth = betterAuth({
       jwt: {
         // Spring never asks whether the session still exists, so a revoked one keeps working until exp.
         expirationTime: `${BACKEND_TOKEN_TTL_MINUTES}m`,
-        definePayload: ({ user }) => ({
+        definePayload: ({ user, session }) => ({
+          // The backend ties a push device to its session (PushController), so both end together.
+          sid: session.id,
           email: user.email,
           name: user.name,
           image: user.image,

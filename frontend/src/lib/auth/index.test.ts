@@ -183,6 +183,21 @@ describe("endpoints only server code may call", () => {
     expect(response.status).toBe(404);
   });
 
+  it("names the session in the backend's token, which a push device is tied to", async () => {
+    const jwtPlugin = auth.options.plugins.find(({ id }) => id === "jwt") as {
+      options?: {
+        jwt?: { definePayload?: (session: object) => object | Promise<object> };
+      };
+    };
+
+    const claims = await jwtPlugin.options?.jwt?.definePayload?.({
+      user: { email: "ana@example.com", name: "Ana", image: null },
+      session: { id: "session-1" },
+    });
+
+    expect(claims).toMatchObject({ sid: "session-1", name: "Ana" });
+  });
+
   // /api/account/change-email holds the per-IP limit and the linked social account check.
   it("answers 404 to an email change sent straight to the auth API", async () => {
     const response = await auth.handler(

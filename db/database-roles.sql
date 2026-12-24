@@ -179,7 +179,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app GRANT SELECT, INSERT
 ALTER DEFAULT PRIVILEGES FOR ROLE :"migrator" IN SCHEMA app GRANT USAGE, SELECT ON SEQUENCES TO :"backend";
 
 -- backend reads only what AuthIdentityDao uses: the admin user list (email, last sign-in) and the session
--- retention job (deletes expired sessions, clears old addresses). No password hash, key or other login data,
+-- retention job (deletes expired sessions, clears old addresses), and which sessions still run, by id, to forget
+-- the push devices of the others. No password hash, key or other login data,
 -- and no delete of a login: Next.js deletes logins, and the erasure replay runs as the migrator (docs/AUTH.md, 7.4).
 GRANT USAGE ON SCHEMA auth TO :"backend";
 
@@ -187,9 +188,14 @@ SELECT format('GRANT SELECT (id, email, last_login_at) ON auth."user" TO %I', :'
 WHERE to_regclass('auth."user"') IS NOT NULL
 \gexec
 
-SELECT format('GRANT SELECT (user_id, created_at, updated_at, expires_at, ip_address), UPDATE (ip_address), DELETE '
+SELECT format('GRANT SELECT (id, user_id, created_at, updated_at, expires_at, ip_address), UPDATE (ip_address), DELETE '
               'ON auth.session TO %I', :'backend')
 WHERE to_regclass('auth.session') IS NOT NULL
+\gexec
+
+-- When a password last changed, never the password: a new one also ends push on devices whose session had expired.
+SELECT format('GRANT SELECT (user_id, provider_id, updated_at) ON auth.account TO %I', :'backend')
+WHERE to_regclass('auth.account') IS NOT NULL
 \gexec
 
 
@@ -217,6 +223,11 @@ WHERE to_regclass('app.erasure_ledger') IS NOT NULL
 SELECT format('REVOKE UPDATE, DELETE, TRUNCATE ON %s FROM %I, %I', append_only, :'backend', :'web')
 FROM unnest(array['app.admin_audit', 'web.security_event']) AS append_only
 WHERE to_regclass(append_only) IS NOT NULL
+\gexec
+
+-- A choice stays as it was made; only deleting the account removes it, so DELETE is left (docs/PUSH.md).
+SELECT format('REVOKE UPDATE, TRUNCATE ON app.notification_choice FROM %I', :'backend')
+WHERE to_regclass('app.notification_choice') IS NOT NULL
 \gexec
 
 -- prices: the worker writes it, the backend only reads it (docs/PRICE-WORKER.md). The partition function is the
@@ -274,6 +285,21 @@ WHERE to_regclass('app.app_user') IS NOT NULL
 SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO %I', written, :'worker')
 FROM unnest(array['app.watch_state', 'app.notification', 'app.alert_run']) AS written
 WHERE to_regclass(written) IS NOT NULL
+\gexec
+
+-- It sends the push notifications (docs/PUSH.md): it reads the devices and hours, counts failures, removes dead
+-- devices and claims a person's day.
+SELECT format('GRANT SELECT (id, user_id, endpoint, p256dh, auth, locale, failures, failing_since), '
+              'UPDATE (last_success_at, failures, failing_since), DELETE ON app.push_subscription TO %I', :'worker')
+WHERE to_regclass('app.push_subscription') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT ON app.alert_settings TO %I', :'worker')
+WHERE to_regclass('app.alert_settings') IS NOT NULL
+\gexec
+
+SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON app.push_message TO %I', :'worker')
+WHERE to_regclass('app.push_message') IS NOT NULL
 \gexec
 
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.

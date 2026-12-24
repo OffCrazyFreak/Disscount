@@ -8,6 +8,7 @@ export const BACKEND_ROOTS = new Set([
   "pinned-places",
   "pinned-stores",
   "products",
+  "push",
   "shopping-lists",
   "store-names",
   "users",

@@ -74,7 +74,7 @@ Four switches, each stored on `app_user` as a timestamp of when it was turned on
 | Newsletter         | Disabled, "USKORO" badge | Off                 |
 | Feedback contact   | Usable                   | On                  |
 
-Nothing reads the push, email or newsletter values yet: no price alert is sent by push or email ([WATCHLIST.md](WATCHLIST.md)), and no newsletter exists. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
+Nothing reads the push, email or newsletter values yet: push will use a switch of its own ([PUSH.md](PUSH.md)), no alert email is sent, and no newsletter exists. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
 
 ---
 
@@ -167,6 +167,7 @@ sequenceDiagram
 | `admin_audit`                                                  | When an admin deleted, promoted or demoted the account: the ids, action and time are kept, so the record of what an admin did survives ([ADMIN.md](ADMIN.md#8-tables-the-dashboard-touches))                                                 |
 | Shopping lists                                                 | Kept, attached to the anonymised row, with every share link switched off (`link_access` null, deleted lists too), so a link visitor gets the 404 of an unknown list. Items the user edited in other people's lists keep `updated_by_user_id` |
 | Notifications and watch states (`notification`, `watch_state`) | Deleted ([WATCHLIST.md](WATCHLIST.md#7-alerts-found-on-the-server))                                                                                                                                                                          |
+| Push devices, sent days, the push switch, hour and choices     | Deleted (`PushErasure`, [PUSH.md](PUSH.md))                                                                                                                                                                                                  |
 | Watchlist rules, pinned stores and places                      | Kept, attached to the anonymised row                                                                                                                                                                                                         |
 | Notification switch timestamps, acquisition channel            | Kept on the anonymised row                                                                                                                                                                                                                   |
 | Contact messages                                               | Text kept; `email` and `full_name` nulled on messages sent signed in and on messages sent signed out from the login address (case-insensitive), deleted ones too. The address is read from better-auth before Next.js deletes the login      |
