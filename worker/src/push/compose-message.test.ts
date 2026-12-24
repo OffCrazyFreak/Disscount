@@ -82,7 +82,7 @@ describe("composeMessage", () => {
 
   it("adds an ending card as a line of its own, or sends it alone", () => {
     expect(shown({ offers: [butter], cards: [card] }, "hr", TODAY)[1]).toBe(
-      "Konzum 2,19 €, obično 2,89 €\nPoklon kartica dm vrijedi do 31.12.2026.",
+      "Konzum 2,19 €, obično 2,89 €\nPoklon kartica dm vrijedi još 7 dana",
     );
     expect(shown({ offers: [], cards: [card] }, "hr", TODAY)).toEqual([
       "Poklon kartica dm",

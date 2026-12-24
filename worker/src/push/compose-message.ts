@@ -131,6 +131,10 @@ function offerMessage(
   };
 }
 
+function daysLeft(expiresOn: string, today: string) {
+  return (Date.parse(expiresOn) - Date.parse(today)) / DAY_MS;
+}
+
 function cardMessage(
   cards: ICardNews[],
   locale: PushLocale,
@@ -139,12 +143,14 @@ function cardMessage(
   const texts = PUSH_TEXTS[locale];
   const [first, ...others] = cards;
   const { cardName, expiresOn } = first!;
-  const daysLeft = (Date.parse(expiresOn) - Date.parse(today)) / DAY_MS;
 
   return {
     title:
       others.length > 0 ? texts.andMore(cardName, others.length) : cardName,
-    body: texts.validUntil(dateIn(locale, expiresOn), daysLeft),
+    body: texts.validUntil(
+      dateIn(locale, expiresOn),
+      daysLeft(expiresOn, today),
+    ),
   };
 }
 
@@ -164,7 +170,7 @@ export function composeMessage(
   const cardLines = soonest
     .slice(0, CARDS_NAMED)
     .map(({ cardName, expiresOn }) =>
-      PUSH_TEXTS[locale].cardUntil(cardName, dateIn(locale, expiresOn)),
+      PUSH_TEXTS[locale].cardUntil(cardName, daysLeft(expiresOn, today)),
     );
 
   return { ...message, body: [message.body, ...cardLines].join("\n") };
