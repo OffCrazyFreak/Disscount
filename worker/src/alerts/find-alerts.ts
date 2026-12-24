@@ -178,8 +178,11 @@ async function findIn(client: pg.PoolClient): Promise<IAlertRun | null> {
   return { date: version.date, watches: watches.length, alerts };
 }
 
-function isSerializationFailure(error: unknown) {
-  return (error as { code?: string }).code === "40001";
+// Serialization failure and deadlock: Postgres undid the whole run, and a new one can succeed.
+const RETRIABLE = ["40001", "40P01"];
+
+function isRetriable(error: unknown) {
+  return RETRIABLE.includes((error as { code?: string }).code ?? "");
 }
 
 async function findInOneSnapshot(pool: pg.Pool): Promise<IAlertRun | null> {
@@ -210,7 +213,7 @@ export async function findAlerts(pool: pg.Pool): Promise<IAlertRun | null> {
       return await findInOneSnapshot(pool);
     } catch (error) {
       // A person marked a row seen, or deleted their account, after the snapshot was taken.
-      if (!isSerializationFailure(error) || attempt === ATTEMPTS) throw error;
+      if (!isRetriable(error) || attempt === ATTEMPTS) throw error;
     }
   }
 }

@@ -1,7 +1,7 @@
 {
   "priceAlerts": {
     "heading": "Preissenkungen auf deiner Merkliste",
-    "body": "Wenn du ein Produkt beobachtest, vergleichen wir bei jeder neuen Preisveröffentlichung seinen Preis bei deinen Händlern mit dem üblichen Preis der letzten 30 Tage. Wir halten fest, wann es günstiger wird, zu welchem Preis und bei welchen Händlern. Dafür nutzen wir nur deine Merkliste, deine Regeln und die Händler aus deinen Einstellungen. Solange du ein Produkt beobachtest, speichern wir auch seinen letzten Vergleich. Eine erfasste Preissenkung löschen wir 90 Tage nach ihrem Ende, und alle sofort, wenn du dein Konto löschst. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO)."
+    "body": "Wenn du ein Produkt beobachtest, vergleichen wir bei jeder neuen Preisveröffentlichung seinen Preis bei deinen Händlern mit dem üblichen Preis der letzten 30 Tage. Wir halten fest, wann es günstiger wird, zu welchem Preis und bei welchen Händlern. Dafür nutzen wir nur deine Merkliste, deine Regeln und die Händler aus deinen Einstellungen. Solange du ein Produkt beobachtest, speichern wir auch seinen letzten Vergleich. Eine erfasste Preissenkung löschen wir 90 Tage nachdem sie endet oder du das Produkt nicht mehr beobachtest, und alle sofort, wenn du dein Konto löschst. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO)."
   },
   "ipAddresses": {
     "heading": "IP-Adressen",
