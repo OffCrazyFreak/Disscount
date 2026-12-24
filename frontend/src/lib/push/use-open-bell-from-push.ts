@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { usePathname, useRouter } from "@/i18n/navigation";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { countPushEvent } from "@/lib/push/count-push-event";
 import { onPushTap } from "@/lib/push/push-taps";
+import { useShowBell } from "@/lib/push/use-show-bell";
 
 const PARAM = "bell";
 
@@ -23,14 +23,11 @@ function takePushMark(): boolean {
 /** For the bell itself, which mounts only once the person is known; anything earlier would ask a bell not there yet. */
 export function useOpenBellFromPush(isEnabled: boolean, open: () => void) {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const isMap = usePathname() === "/map";
+  const showBell = useShowBell(open);
 
   const handleOpened = useEffectEvent(() => {
     countPushEvent("opened");
-    // The map hides the header on a phone, and the bell with it.
-    if (isMap) router.push("/");
-    open();
+    showBell();
     // The saved bell may be from before the news in the push.
     void queryClient.invalidateQueries({
       queryKey: NOTIFICATION_QUERY_KEYS.bell,

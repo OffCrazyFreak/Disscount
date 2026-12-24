@@ -3,6 +3,7 @@ import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
+import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
 import { useOpenBellAfterLostTap } from "@/lib/push/use-open-bell-after-lost-tap";
 
 const { state } = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const { state } = vi.hoisted(() => ({
     tags: [] as string[],
     lastSentOn: null as string | null,
     isIPhone: true,
+    pathname: "/",
   },
 }));
 
@@ -24,11 +26,20 @@ vi.mock("@/lib/pwa/install-platform", () => ({
   detectStandalone: () => true,
 }));
 
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => state.pathname,
+  useRouter: () => ({ push }),
+}));
+
 const open = vi.fn();
+const push = vi.fn();
 
 function mount({ hasNews = true } = {}) {
   const queryClient = new QueryClient();
   const bellData = { priceDrops: [{ isNew: hasNews }], expiringCards: [] };
+  queryClient.setQueryData(PUSH_QUERY_KEYS.me, {
+    lastSentOn: state.lastSentOn,
+  });
   queryClient.setQueryDefaults(NOTIFICATION_QUERY_KEYS.bell, {
     queryFn: () => bellData,
   });
@@ -50,7 +61,10 @@ function mount({ hasNews = true } = {}) {
 
   const { rerender } = render(bell(false));
 
-  return { setOpen: (isOpen: boolean) => rerender(bell(isOpen)) };
+  return {
+    bringNews: () => (bellData.priceDrops = [{ isNew: true }]),
+    setOpen: (isOpen: boolean) => rerender(bell(isOpen)),
+  };
 }
 
 async function comeBack() {
@@ -64,9 +78,11 @@ beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
   open.mockClear();
+  push.mockClear();
   state.tags = [];
   state.lastSentOn = "2026-12-24";
   state.isIPhone = true;
+  state.pathname = "/";
 });
 
 afterEach(() => vi.useRealTimers());
@@ -99,7 +115,26 @@ describe("useOpenBellAfterLostTap", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("opens once per message, however the bell was opened", async () => {
+  it("stays closed for later news that no message told of", async () => {
+    const { bringNews } = mount({ hasNews: false });
+    await comeBack();
+
+    bringNews();
+    await comeBack();
+
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("leaves the map first, whose phone view hides the bell", async () => {
+    state.pathname = "/map";
+    mount();
+    await comeBack();
+
+    expect(push).toHaveBeenCalledWith("/");
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("opens once per message, also when the person opened the bell", async () => {
     const { setOpen } = mount();
     await act(async () => {
       setOpen(true);
