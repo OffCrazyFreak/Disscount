@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import pingai.productimage.HiddenReason;
@@ -150,7 +152,9 @@ class ProductImageJobs {
             List<ProductImage> batch = images.findUnrenderedMains(ImageStatus.CANDIDATE, Timestamps.nowUtc(),
                     PageRequest.of(0, RENDER_BATCH));
             Held held = null;
+            Set<OffDatabase> down = EnumSet.noneOf(OffDatabase.class);
             for (ProductImage image : batch) {
+                if (down.contains(image.getOffDatabase())) continue;
                 try {
                     rendering.renderCandidate(image);
                     if (held != null) postpone(held.image(), held.cause());
@@ -170,7 +174,7 @@ class ProductImageJobs {
                     if (!e.concernsThisImageOnly()) {
                         log.warn("Product photo rendering paused: {}", e.getMessage());
                         if (!onSisterHost(image)) return;
-                        pauseSister(image);
+                        pauseSister(image, down);
                         continue;
                     }
                     // A 403 or 500 for one file says nothing about the next one, so only this photo waits.
@@ -179,7 +183,7 @@ class ProductImageJobs {
                     // Network or disk trouble: stop here and try the same photos at the next tick.
                     log.warn("Product photo rendering paused: {}", e.getMessage());
                     if (!onSisterHost(image)) return;
-                    pauseSister(image);
+                    pauseSister(image, down);
                 }
             }
             if (held != null) postpone(held.image(), held.cause());
@@ -194,7 +198,9 @@ class ProductImageJobs {
         List<ProductImage> older = images.findRenderedBeforeCurrentFiles(List.of(ImageStatus.VERIFIED, ImageStatus.PENDING),
                 MAX_RENDER_ATTEMPTS, Timestamps.nowUtc(), PageRequest.of(0, RENDER_BATCH));
         Held held = null;
+        Set<OffDatabase> down = EnumSet.noneOf(OffDatabase.class);
         for (ProductImage image : older) {
+            if (down.contains(image.getOffDatabase())) continue;
             try {
                 rendering.rerender(image);
                 if (held != null) retryOlderLater(held.image(), held.cause());
@@ -212,7 +218,7 @@ class ProductImageJobs {
                 if (!e.concernsThisImageOnly()) {
                     log.warn("Re-rendering older product photos paused: {}", e.getMessage());
                     if (!onSisterHost(image)) return;
-                    images.findById(image.getId()).ifPresent(this::waitBriefly);
+                    pauseSister(image, down);
                     continue;
                 }
                 retryOlderLater(image, e);
@@ -221,7 +227,7 @@ class ProductImageJobs {
             } catch (RuntimeException e) {
                 log.warn("Re-rendering older product photos paused: {}", e.getMessage());
                 if (!onSisterHost(image)) return;
-                images.findById(image.getId()).ifPresent(this::waitBriefly);
+                pauseSister(image, down);
             }
         }
         if (held != null) retryOlderLater(held.image(), held.cause());
@@ -255,9 +261,14 @@ class ProductImageJobs {
         return image.getOffDatabase() != OffDatabase.FOOD;
     }
 
-    private void pauseSister(ProductImage loaded) {
-        ProductImage image = current(loaded);
-        if (image != null) waitBriefly(image);
+    /** Its whole database waits; the photo that failed waits longer, so one bad file cannot hold the others back. */
+    private void pauseSister(ProductImage failed, Set<OffDatabase> down) {
+        down.add(failed.getOffDatabase());
+        images.pauseDatabase(failed.getOffDatabase(), Timestamps.nowUtc().plus(RENDER_PAUSE));
+        images.findById(failed.getId()).ifPresent(image -> {
+            image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
+            images.save(image);
+        });
     }
 
     /** Lets the photos behind it in the queue have a turn without counting an attempt against this one. */

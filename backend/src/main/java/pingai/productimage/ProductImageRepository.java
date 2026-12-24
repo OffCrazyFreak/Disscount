@@ -1,5 +1,7 @@
 package pingai.productimage;
 
+import org.springframework.data.jpa.repository.Modifying;
+import pingai.productimage.openfoodfacts.OffDatabase;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -94,4 +96,10 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     List<ProductImage> findRenderedBeforeCurrentFiles(@Param("visible") Collection<ImageStatus> visible,
                                                     @Param("maxAttempts") int maxAttempts,
                                                     @Param("now") LocalDateTime now, Pageable page);
+
+    /** Takes one database's photos out of both render queues until then. */
+    @Modifying
+    @Transactional
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database")
+    void pauseDatabase(@Param("database") OffDatabase database, @Param("until") LocalDateTime until);
 }
