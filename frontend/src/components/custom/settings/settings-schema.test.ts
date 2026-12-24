@@ -4,7 +4,6 @@ import { settingsFormSchema } from "@/components/custom/settings/settings-schema
 
 const BASE_VALUES = {
   username: "ana",
-  notificationsEmail: false,
   newsletter: false,
   feedbackContact: false,
   pinnedStores: [],

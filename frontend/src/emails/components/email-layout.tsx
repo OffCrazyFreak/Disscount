@@ -47,11 +47,11 @@ export default function EmailLayout({
 
             {children}
 
-            <Hr className="my-6 border-solid border-gray-200" />
+            <Hr className="my-6" />
 
             <Text className="m-0 text-xs text-gray-500">{footer}</Text>
 
-            <Text className="m-0 mt-2 text-xs text-gray-400">
+            <Text className="m-0 mt-2 text-xs text-gray-500">
               {`© ${new Date().getUTCFullYear()} PingAI`}
             </Text>
           </Container>

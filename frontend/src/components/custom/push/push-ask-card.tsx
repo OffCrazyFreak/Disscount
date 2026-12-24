@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAskOffer } from "@/components/custom/push/use-ask-offer";
 import { useUnblockText } from "@/components/custom/push/use-unblock-text";
 import {
   useInstallBannerHold,
@@ -16,43 +17,26 @@ import { usePathname } from "@/i18n/navigation";
 import { watchlistService } from "@/lib/api";
 import { setAskCardState, useIsAskAfterWatch } from "@/lib/push/ask-card-state";
 import { countPushEvent } from "@/lib/push/count-push-event";
-import { usePush } from "@/lib/push/use-push";
-import {
-  dismissPushCard,
-  isPushCardDismissed,
-  snoozeInstallBanner,
-} from "@/utils/browser/local-storage";
+import { snoozeInstallBanner } from "@/utils/browser/local-storage";
 
 const HOLD_KEY = "push-card";
 
 /** Asks once per device, after the first watched product, before the browser asks its own question. */
 export default function PushAskCard() {
   const t = useTranslations("push");
+  const tEmail = useTranslations("weeklyEmail");
   const addedText = useTranslations("products")("watchlistModal.toast.added");
   const titleId = useId();
-  const push = usePush();
+  const ask = useAskOffer();
+  const { offer, push, weeklyEmail } = ask;
   const unblockText = useUnblockText();
   const isAfterWatch = useIsAskAfterWatch();
   // The map needs the whole screen, and whoever is turning a message off should not be asked for another.
   const isQuietPage = ["/map", "/unsubscribe"].includes(usePathname());
 
-  // Starts dismissed, so it cannot flash before this device's answer is read.
-  const [isDismissed, setIsDismissed] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
-
-  const needsHomeScreen = push.support === "needsHomeScreen";
-  const isUndecidedHere =
-    push.isOn === null
-      ? push.permission !== "denied"
-      : push.isOn && push.permission === "default";
-  const mayAsk =
-    !isDismissed &&
-    !isQuietPage &&
-    push.isOffered &&
-    (needsHomeScreen
-      ? push.isOn !== false
-      : push.support === "ready" && isUndecidedHere);
+  const mayAsk = offer !== null && !isQuietPage;
 
   const { data: watches } = watchlistService.useGetCurrentUserWatchlist({
     enabled: mayAsk,
@@ -64,52 +48,71 @@ export default function PushAskCard() {
   useInstallBannerHold(HOLD_KEY, isShown);
 
   useEffect(() => {
-    // On the client because storage is; the install banner does the same.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsDismissed(isPushCardDismissed());
-  }, []);
-
-  useEffect(() => {
     setAskCardState({ isWaiting: canShow });
 
     return () => setAskCardState({ isWaiting: false, isAfterWatch: false });
   }, [canShow]);
 
   useEffect(() => {
-    if (isShown) countPushEvent("asked");
-  }, [isShown]);
+    if (isShown && offer !== "weeklyEmail") countPushEvent("asked");
+  }, [isShown, offer]);
 
   function dismiss() {
-    dismissPushCard();
+    ask.dismiss();
     // On an iPhone both ask for the same thing, so one "no" is enough.
-    if (needsHomeScreen) snoozeInstallBanner();
-    setIsDismissed(true);
+    if (offer === "homeScreen") snoozeInstallBanner();
   }
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") dismiss();
   }
 
-  async function turnOn() {
-    setIsBusy(true);
+  async function turnOnPush() {
     const outcome = await push.turnOn("CARD");
-    setIsBusy(false);
 
-    if (outcome === "blocked") toast.error(unblockText());
+    if (outcome === "blocked") {
+      ask.rest();
+      toast.error(unblockText());
+    }
     if (outcome === "failed") toast.error(t("status.failed"));
   }
 
+  async function turnOnWeeklyEmail() {
+    try {
+      await weeklyEmail.turn(true, "CARD");
+      toast.success(tEmail("card.done", { day: String(weeklyEmail.day) }));
+    } catch {
+      toast.error(tEmail("failed"));
+    }
+  }
+
+  async function turnOn() {
+    setIsBusy(true);
+    await (offer === "weeklyEmail" ? turnOnWeeklyEmail() : turnOnPush());
+    setIsBusy(false);
+  }
+
   const isVisible = isShown && !isPlaceTaken;
-  const text = needsHomeScreen ? t("status.needsHomeScreen") : t("card.text");
+  const { title, text } = words();
+
+  function words() {
+    if (offer === "weeklyEmail") {
+      return { title: tEmail("card.title"), text: tEmail("card.text") };
+    }
+
+    return {
+      title: t("card.title"),
+      text:
+        offer === "homeScreen" ? t("status.needsHomeScreen") : t("card.text"),
+    };
+  }
 
   return (
     <>
       {/* Mounted before the card, because a screen reader hears only what changes in a region it knows. */}
       <p role="status" className="sr-only">
         {isVisible &&
-          [isAfterWatch && addedText, t("card.title"), text]
-            .filter(Boolean)
-            .join(". ")}
+          [isAfterWatch && addedText, title, text].filter(Boolean).join(". ")}
       </p>
 
       {isVisible && (
@@ -132,7 +135,7 @@ export default function PushAskCard() {
               )}
 
               <p id={titleId} className="font-semibold">
-                {t("card.title")}
+                {title}
               </p>
               <p className="text-sm">{text}</p>
             </div>
@@ -142,7 +145,7 @@ export default function PushAskCard() {
                 {t("card.notNow")}
               </Button>
 
-              {needsHomeScreen ? (
+              {offer === "homeScreen" ? (
                 <Button onClick={() => setIsGuideOpen(true)}>
                   {t("showHow")}
                 </Button>

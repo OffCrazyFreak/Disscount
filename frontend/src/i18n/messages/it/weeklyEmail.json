@@ -1,0 +1,13 @@
+{
+  "label": "Email settimanale",
+  "description": "Ribassi e carte ancora nuovi nell'app. Se non c'è niente di nuovo, non arriva.",
+  "day": "Giorno",
+  "dayDescription": "Arriva dalle 9.",
+  "failed": "Non ha funzionato. Riprova.",
+  "loadFailed": "L'impostazione non si è caricata. Aggiorna la pagina.",
+  "card": {
+    "title": "Attiva l'email settimanale",
+    "text": "Una volta a settimana ti diremo quali prodotti che segui costano meno e quali carte stanno per scadere.",
+    "done": "L'email settimanale arriva {day, select, 1 {il lunedì} 2 {il martedì} 3 {il mercoledì} 4 {il giovedì} 5 {il venerdì} 6 {il sabato} other {la domenica}}. Puoi cambiare giorno nelle impostazioni."
+  }
+}

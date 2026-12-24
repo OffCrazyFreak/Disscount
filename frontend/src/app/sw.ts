@@ -123,7 +123,7 @@ const runtimeCaching: RuntimeCaching[] = [
   // Its address can hold the token of the link, which must not stay in Cache Storage.
   {
     matcher: ({ url, sameOrigin }) =>
-      sameOrigin && url.pathname.endsWith("/unsubscribe"),
+      sameOrigin && /\/unsubscribe\/?$/.test(url.pathname),
     handler: new NetworkOnly(),
   },
   ...mapRuntimeCaching,

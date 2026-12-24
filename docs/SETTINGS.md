@@ -67,15 +67,14 @@ The avatar is user-owned after the profile is created: `ensureActiveProfile` nev
 
 **Obavijesti aplikacije** stands first, in a part of its own that applies at once: the push switch and, while it is on, the hour ([PUSH.md](PUSH.md#3-turning-it-on)). It is hidden in onboarding, which uses this tab too.
 
-Below it are three switches that wait for "Spremi", each stored on `app_user` as a timestamp of when it was turned on (`notifications_email_enabled_at`, `newsletter_enabled_at`, `feedback_contact_enabled_at`). The PATCH sends booleans; `UserService.applyToggle` keeps the original time when a switch that is already on is sent as on again, and clears it when sent as off.
+The weekly email's switch and day stand beside push and apply at once too, also in the account's setup, which leaves push out ([EMAIL.md](EMAIL.md)). Below them are two switches that wait for "Spremi", each stored on `app_user` as a timestamp of when it was turned on (`newsletter_enabled_at`, `feedback_contact_enabled_at`). The PATCH sends booleans; `UserService.applyToggle` keeps the original time when a switch that is already on is sent as on again, and clears it when sent as off.
 
 | Switch           | State in the UI          | New profile default |
 | ---------------- | ------------------------ | ------------------- |
-| Email alerts     | Disabled, "USKORO" badge | Off                 |
 | Newsletter       | Disabled, "USKORO" badge | Off                 |
 | Feedback contact | Usable                   | On                  |
 
-Nothing reads the email and newsletter values yet: no alert email is sent, and no newsletter exists. `notifications_push_enabled_at` is left from an older design, and no screen sets it any more. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
+Nothing reads the newsletter value yet, because no newsletter exists. `notifications_push_enabled_at` and `notifications_email_enabled_at` are left from an older design, and no screen sets them any more. Sign-up used to turn push and email on for everyone. Because a switch turned on for someone is not consent (GDPR Recital 32), new accounts start with all three off, and migration V37 cleared them for every existing account, the newsletter included (owner, 2026-12-23, #942 price alerts plan).
 
 ---
 

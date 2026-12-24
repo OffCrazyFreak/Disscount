@@ -23,6 +23,8 @@ export class ResendProvider implements IEmailProvider {
     to,
     subject,
     react,
+    text,
+    headers,
     idempotencyKey,
   }: IEmailMessage): Promise<IEmailResult> {
     try {
@@ -33,12 +35,19 @@ export class ResendProvider implements IEmailProvider {
           to: [to],
           subject,
           react,
+          text,
+          headers,
         },
         { idempotencyKey, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) },
       );
 
       if (error) {
-        return { id: null, error: error.message };
+        return {
+          id: null,
+          error: error.message,
+          errorName: error.name,
+          errorStatus: error.statusCode,
+        };
       }
 
       return { id: data?.id ?? null, error: null };

@@ -1,4 +1,5 @@
 import { pushSchema } from "@/lib/api/schemas/push/push";
+import { weeklyEmailSettingsSchema } from "@/lib/api/schemas/push/weekly-email";
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
@@ -179,6 +180,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   PinnedPlaceDto: pinnedPlaceDtoSchema,
   PinnedStoreDto: pinnedStoreDtoSchema,
   ProductImageDto: productImageSchema,
+  EmailDto: weeklyEmailSettingsSchema,
   PushDto: pushSchema,
   ProductImagesDto: productImagesResponseSchema,
   ProductThumbnailsDto: productThumbnailsResponseSchema,
@@ -213,8 +215,10 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
+  "EmailDayRequest",
   "EmailLinkRequest",
   "EmailLinkResponse",
+  "EmailSwitchRequest",
   "PushHourRequest",
   "SetMainRequest",
   "SubscriptionRequest",

@@ -15,6 +15,7 @@
     "write:offline": "node --max-old-space-size=384 dist/offline/main.js",
     "find:alerts": "node dist/alerts/main.js",
     "send:push": "node dist/push/main.js",
+    "send:weekly-email": "node dist/weekly-email/main.js",
     "eval:dgu": "node dist/eval-dgu.js",
     "export:unsure": "node dist/export-unsure.js",
     "test": "vitest run",

@@ -2,7 +2,7 @@
 
 A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): how a user follows a product, how the app decides a watched product is cheap, where that shows up, and what the backend does and does not do. Written for someone still learning the codebase.
 
-> **Mental model in one sentence:** the backend stores the rule ("tell me when this EAN is at least 10 % off"), the price worker compares each new price list with what the product usually costs in the person's shops and keeps the result, and the bell, the watchlist page and the Praćenje badge all show that one result. While the app is closed, push tells people who turned it on ([PUSH.md](PUSH.md)); there is no email yet (#942, shoppers hear about a price drop only when they open the app).
+> **Mental model in one sentence:** the backend stores the rule ("tell me when this EAN is at least 10 % off"), the price worker compares each new price list with what the product usually costs in the person's shops and keeps the result, and the bell, the watchlist page and the Praćenje badge all show that one result. While the app is closed, push and a weekly email tell people who turned them on ([PUSH.md](PUSH.md), [EMAIL.md](EMAIL.md)).
 
 ---
 
@@ -173,14 +173,14 @@ The worker's login may read who watches what and at which chains and every notif
 
 ## 10. What is automatic vs manual
 
-| Task                                         | Automatic or manual                                                       | Notes                                                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Finding offers                               | Automatic                                                                 | The price worker, every 10 minutes ([Section 7](#7-alerts-found-on-the-server)) |
-| Telling the user while the app is closed     | Push, at most one a day, for people who turned it on ([PUSH.md](PUSH.md)) | Email is not built; see [Section 15](#15-future-improvements-and-todos)         |
-| Clearing the number on the bell and Praćenje | Automatic                                                                 | On opening the bell or a visible visit to `/watchlist`                          |
-| Sending offline adds and removes             | Automatic                                                                 | The durable list queue, at start, on reconnect and on return to the app         |
-| Purging soft-deleted rows                    | Not built                                                                 | Soft-deleted rules stay in the table                                            |
-| Changing threshold ranges                    | Manual code change                                                        | `watchlist-thresholds.ts`; the backend only caps a percentage at 100            |
+| Task                                         | Automatic or manual                                                                                                                               | Notes                                                                           |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Finding offers                               | Automatic                                                                                                                                         | The price worker, every 10 minutes ([Section 7](#7-alerts-found-on-the-server)) |
+| Telling the user while the app is closed     | Push, at most one a day, for people who turned it on ([PUSH.md](PUSH.md)), and a weekly email for those who turned that on ([EMAIL.md](EMAIL.md)) |                                                                                 |
+| Clearing the number on the bell and Praćenje | Automatic                                                                                                                                         | On opening the bell or a visible visit to `/watchlist`                          |
+| Sending offline adds and removes             | Automatic                                                                                                                                         | The durable list queue, at start, on reconnect and on return to the app         |
+| Purging soft-deleted rows                    | Not built                                                                                                                                         | Soft-deleted rules stay in the table                                            |
+| Changing threshold ranges                    | Manual code change                                                                                                                                | `watchlist-thresholds.ts`; the backend only caps a percentage at 100            |
 
 ---
 
@@ -229,6 +229,6 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 15. Future improvements and TODOs
 
-- [ ] #216 (email alerts and consent): build a compliant weekly email. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
+- [x] #216 (email alerts and consent): the weekly email, see [EMAIL.md](EMAIL.md).
 - [ ] #278: show sale prices.
 - [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).

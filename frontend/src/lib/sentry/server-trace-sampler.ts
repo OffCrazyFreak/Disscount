@@ -9,7 +9,7 @@ const DEFAULT_RATE = 0.1;
 const PRODUCT_PAGE_RATE = 0.01;
 
 // Their bodies hold addresses and card names, and a recorded request keeps its body.
-const PRIVATE_BODY_PATH = /^\/api\/webhooks\//;
+const PRIVATE_BODY_PATH = /^\/api\/(?:webhooks|internal)\//;
 
 /** Inherits a decision the browser already made, so one visit is never half recorded. */
 export const sampleServerTrace: TracesSampler = ({

@@ -47,6 +47,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.push",
   });
+  const tWeeklyEmail = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.weeklyEmail",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -128,6 +132,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading={tPush("heading")}>
         <p>{tPush("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tWeeklyEmail("heading")}>
+        <p>{tWeeklyEmail("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tIpAddresses("heading")}>

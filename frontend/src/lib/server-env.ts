@@ -21,6 +21,11 @@ export const serverEnvSchema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().optional(),
   // Signs the links that turn the weekly email off; blank and no such email goes out.
   UNSUBSCRIBE_SECRET: z.string().optional(),
+  // The weekly email's own sender and key, which may send only from that domain; blank and none goes out.
+  RESEND_NEWS_API_KEY: z.string().optional(),
+  NEWS_EMAIL_FROM: z.string().optional(),
+  // Shared with the price worker, which hands the news over with it.
+  INTERNAL_API_SECRET: z.string().optional(),
   CIJENE_API_URL: httpUrl.default("https://api.cijene.dev"),
   CIJENE_API_TOKEN: z.string().optional(),
   INDEXNOW_KEY: z.string().optional(),

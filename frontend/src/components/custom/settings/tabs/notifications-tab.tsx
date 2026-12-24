@@ -5,16 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { StaggerChildren } from "@/components/custom/animation/stagger-children";
 import SettingsSection from "@/components/custom/settings/ui/settings-section";
-import PushSettings from "@/components/custom/settings/components/push-settings";
+import MessageSettings from "@/components/custom/settings/components/message-settings";
 import NotificationSwitchRow from "@/components/custom/settings/components/notification-switch-row";
 
 const SWITCHES = [
-  {
-    name: "notificationsEmail",
-    labelKey: "notifications.email.label",
-    descriptionKey: "notifications.email.description",
-    comingSoon: true,
-  },
   {
     name: "newsletter",
     labelKey: "notifications.newsletter.label",
@@ -29,7 +23,7 @@ const SWITCHES = [
 ] as const;
 
 interface INotificationsTabProps {
-  /** Not in onboarding, which saves everything at the end and comes before the first watched product. */
+  /** Not in onboarding, see MessageSettings. */
   showPush?: boolean;
 }
 
@@ -40,7 +34,7 @@ export default function NotificationsTab({
 
   return (
     <>
-      {showPush && <PushSettings />}
+      <MessageSettings showPush={showPush} />
 
       <SettingsSection
         icon={Mail}
