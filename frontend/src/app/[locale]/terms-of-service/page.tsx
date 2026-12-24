@@ -67,11 +67,11 @@ export default function TermsOfServicePage() {
           Open Pet Food Facts te je dostupan pod licencom{" "}
           <a
             className="text-primary underline"
-            href="https://creativecommons.org/licenses/by-sa/4.0/deed.hr"
+            href="https://creativecommons.org/licenses/by-sa/3.0/deed.hr"
             target="_blank"
             rel="noopener noreferrer"
           >
-            CC BY-SA 4.0
+            CC BY-SA 3.0
           </a>
           . Te slike prilagođavamo (obrezujemo, smanjujemo i stavljamo na bijelu
           podlogu) i dijelimo ih pod istom licencom. Dizajn pakiranja i zaštitni
