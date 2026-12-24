@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import StoreChainLogo from "@/components/custom/store-chain/store-chain-logo";
-import WatchlistItem from "@/features/watchlist/components/watchlist-item";
+import WatchlistItem from "@/features/watchlist/components/item/watchlist-item";
 import type { IShopItem } from "@/features/watchlist/utils/split-by-shop";
 import type { IPriceContext } from "@/lib/watchlist/watchlist-types";
 import { getChainLabel } from "@/utils/format/labels";

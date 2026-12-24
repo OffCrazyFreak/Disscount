@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WatchType } from "@/lib/api/types";
-import { isRuleMet } from "@/lib/watchlist/is-rule-met";
+import { isRuleMet } from "@/features/watchlist/utils/is-rule-met";
 
 const rule = (watchType: WatchType, thresholdValue: number) => ({
   watchType,

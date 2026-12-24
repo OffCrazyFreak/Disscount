@@ -6,10 +6,10 @@ import { useTranslations } from "next-intl";
 import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
 import PriceStack from "@/components/custom/price/price-stack";
 import { Skeleton } from "@/components/ui/skeleton";
-import WatchedPrice from "@/features/watchlist/components/watched-price";
-import WatchlistActionButton from "@/features/watchlist/components/watchlist-action-button";
-import WatchlistItemCard from "@/features/watchlist/components/watchlist-item-card";
-import WatchlistThresholdBadges from "@/features/watchlist/components/watchlist-threshold-badges";
+import WatchedPrice from "@/features/watchlist/components/price/watched-price";
+import WatchlistActionButton from "@/features/watchlist/components/item/watchlist-action-button";
+import WatchlistItemCard from "@/features/watchlist/components/item/watchlist-item-card";
+import WatchlistThresholdBadges from "@/features/watchlist/components/item/watchlist-threshold-badges";
 import useWatchlistRemoval from "@/features/watchlist/hooks/use-watchlist-removal";
 import { WatchType } from "@/lib/api";
 import type { WatchlistItemDto } from "@/lib/api/types";
@@ -18,7 +18,7 @@ import {
   useHasRefusedChange,
   useHasRefusedDelete,
 } from "@/lib/offline/queue/use-queued-changes";
-import { isRuleMet } from "@/lib/watchlist/is-rule-met";
+import { isRuleMet } from "@/features/watchlist/utils/is-rule-met";
 import type {
   IPriceContext,
   IWatchedItem,

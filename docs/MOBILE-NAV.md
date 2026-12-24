@@ -540,7 +540,7 @@ The completion ring is scoped to a list's own page on purpose: it tracks the lis
 The badge counts the watched products on offer that the person has not looked at yet, the same number as on the header bell and the same on every device (`lib/notifications/use-new-price-drops.ts`). The price worker finds the offers, see [WATCHLIST.md](WATCHLIST.md#6-where-alerts-show-up):
 
 - Opening the bell or `/watchlist` clears it. Only a visible tab counts as a visit, so a background tab left on the page does not clear offers nobody saw.
-- The visual badge stops at `9+` (`utils/ui/badge-count.ts`) and is `aria-hidden`. The cell's accessible name carries the exact count instead (`Praćenje, 12 novih popusta`), and one polite `role="status"` region in the layout (`features/watchlist/components/price-drop-status.tsx`) announces a change, since a changed `aria-label` is never read out. It stays quiet about the first count each account settles on (no fetch in flight, and no product still waiting for its first price), so a cold start or a sign-in does not talk over the page.
+- The visual badge stops at `9+` (`utils/ui/badge-count.ts`) and is `aria-hidden`. The cell's accessible name carries the exact count instead (`Praćenje, 12 novih popusta`), and one polite `role="status"` region in the layout (`features/watchlist/components/price/price-drop-status.tsx`) announces a change, since a changed `aria-label` is never read out. It stays quiet about the first count each account settles on (no fetch in flight, and no product still waiting for its first price), so a cold start or a sign-in does not talk over the page.
 - The app icon badge (#133) should read the same number.
 
 ---

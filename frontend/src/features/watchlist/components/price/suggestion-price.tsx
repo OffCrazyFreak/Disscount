@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 import PriceStack from "@/components/custom/price/price-stack";
 import ShopPriceText from "@/components/custom/price/shop-price-text";
-import PinStoresButton from "@/features/watchlist/components/pin-stores-button";
+import PinStoresButton from "@/features/watchlist/components/price/pin-stores-button";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { isPinnedChain } from "@/utils/geo/pinned-stores";
 import { getCheapestChainByMinPrice } from "@/utils/price/product-price-utils";

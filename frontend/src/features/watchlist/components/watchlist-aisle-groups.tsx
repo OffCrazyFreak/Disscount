@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import AisleGroupHeader from "@/components/custom/aisles/aisle-group-header";
-import WatchlistItem from "@/features/watchlist/components/watchlist-item";
+import WatchlistItem from "@/features/watchlist/components/item/watchlist-item";
 import { DEFAULT_AISLE_ORDER } from "@/lib/aisles/aisle-order";
 import { groupByAisle } from "@/lib/aisles/group-by-aisle";
 import type {

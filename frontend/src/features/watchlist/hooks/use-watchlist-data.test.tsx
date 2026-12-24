@@ -23,7 +23,7 @@ vi.mock("@/context/user-context", () => ({
   useUser: () => ({ user: null, isAuthenticated: true, isLoading: false }),
 }));
 
-vi.mock("@/lib/watchlist/use-watched-products", () => ({
+vi.mock("@/features/watchlist/hooks/use-watched-products", () => ({
   useWatchedProducts: () => ({
     watchlistLoading: false,
     groupedWatchlistItems: [

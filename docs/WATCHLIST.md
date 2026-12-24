@@ -39,7 +39,7 @@ flowchart LR
 1. The user opens a product and sets a rule. The modal saves it through the offline queue, and Spring stores it against their account.
 2. The price worker judges every rule against the product's own usual price and keeps two things: today's and the usual price of every watched product, and one open row per running offer, with a price for every shop.
 3. `useBellQuery` (`lib/api/notifications/hooks.ts`) loads both in one answer, read in one snapshot, so no two places in the app can show different prices.
-4. `useWatchedProducts` (`lib/watchlist/use-watched-products.ts`) still loads each watched product, now only for its name, brand, aisle and photo.
+4. `useWatchedProducts` (`features/watchlist/hooks/use-watched-products.ts`) still loads each watched product, now only for its name, brand, aisle and photo.
 
 Product data itself (the proxy, caching, the product page) is covered in [PRODUCTS.md](PRODUCTS.md).
 
@@ -85,13 +85,13 @@ The rule modal (`features/products/components/forms/watchlist/watchlist-item-mod
 - A product can carry one rule of each type, so "10 % off or 0.50 € off" is two rows.
 - The ranges and defaults live in `features/products/utils/watchlist-thresholds.ts`. The backend checks that the value is positive (`@Positive` on `WatchlistItemRequest`) and that a `PERCENTAGE` rule is at most 100 (`@PercentageAtMostHundred`, reported on `thresholdValue`, #703 limits for long text and pins). An `ABSOLUTE` rule has no upper limit on the server, so a client other than ours could store 5000 €.
 - `parseThreshold` accepts the whole string or nothing, so "10abc" is invalid rather than read as 10.
-- The product page's watchlist toggle (`features/products/components/info/watchlist-action-button.tsx`) opens the modal; the watchlist page's own button (`features/watchlist/components/watchlist-action-button.tsx`) edits or removes.
+- The product page's watchlist toggle (`features/products/components/info/watchlist-action-button.tsx`) opens the modal; the watchlist page's own button (`features/watchlist/components/item/watchlist-action-button.tsx`) edits or removes.
 
 ---
 
 ## 5. When a rule fires
 
-The price worker decides, see [Section 7](#7-alerts-found-on-the-server): a rule fires when the chain's average price today is at least the person's percent or euros under the usual price of the last 30 days in their shops. The browser repeats only the last comparison, in `lib/watchlist/is-rule-met.ts`, to colour the badge of each rule on its card.
+The price worker decides, see [Section 7](#7-alerts-found-on-the-server): a rule fires when the chain's average price today is at least the person's percent or euros under the usual price of the last 30 days in their shops. The browser repeats only the last comparison, in `features/watchlist/utils/is-rule-met.ts`, to colour the badge of each rule on its card.
 
 Every stated percent uses the chain's average price, as the rule does. The price shown is the chain's cheapest store, with "od" in front when its stores differ (`components/custom/price/shop-price-text.tsx`), so the two shown prices can differ by more than the stated percent.
 

@@ -3,9 +3,9 @@ import { useLocale, useTranslations } from "next-intl";
 
 import PriceStack from "@/components/custom/price/price-stack";
 import ShopPriceText from "@/components/custom/price/shop-price-text";
-import PinStoresButton from "@/features/watchlist/components/pin-stores-button";
-import StorePricePopover from "@/features/watchlist/components/store-price-popover";
-import StorePriceTooltip from "@/features/watchlist/components/store-price-tooltip";
+import PinStoresButton from "@/features/watchlist/components/price/pin-stores-button";
+import StorePricePopover from "@/features/watchlist/components/price/store-price-popover";
+import StorePriceTooltip from "@/features/watchlist/components/price/store-price-tooltip";
 import type { PriceDropDto, WatchedPriceDto } from "@/lib/api/types";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { savedPercent } from "@/lib/notifications/group-by-shop";

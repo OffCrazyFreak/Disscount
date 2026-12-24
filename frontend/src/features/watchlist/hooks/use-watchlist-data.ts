@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useUser } from "@/context/user-context";
 import { useWatchlistSuggestions } from "@/features/watchlist/hooks/use-watchlist-suggestions";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
-import { useWatchedProducts } from "@/lib/watchlist/use-watched-products";
+import { useWatchedProducts } from "@/features/watchlist/hooks/use-watched-products";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { filterByFields } from "@/utils/format/generic";
 

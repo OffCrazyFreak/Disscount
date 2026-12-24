@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import NoResults from "@/components/custom/common/feedback/no-results";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import WatchlistAisleGroups from "@/features/watchlist/components/watchlist-aisle-groups";
-import WatchlistItem from "@/features/watchlist/components/watchlist-item";
+import WatchlistItem from "@/features/watchlist/components/item/watchlist-item";
 import WatchlistShopOffers from "@/features/watchlist/components/watchlist-shop-offers";
 import { sortWatchedItems } from "@/features/watchlist/utils/sort-watched-items";
 import { splitByShop } from "@/features/watchlist/utils/split-by-shop";

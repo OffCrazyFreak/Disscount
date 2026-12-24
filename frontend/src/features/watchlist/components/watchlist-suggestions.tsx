@@ -1,6 +1,6 @@
-import SuggestionPrice from "@/features/watchlist/components/suggestion-price";
-import WatchlistActionButton from "@/features/watchlist/components/watchlist-action-button";
-import WatchlistItemCard from "@/features/watchlist/components/watchlist-item-card";
+import SuggestionPrice from "@/features/watchlist/components/price/suggestion-price";
+import WatchlistActionButton from "@/features/watchlist/components/item/watchlist-action-button";
+import WatchlistItemCard from "@/features/watchlist/components/item/watchlist-item-card";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import type { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
 
