@@ -94,6 +94,8 @@ export function usePush() {
     // Null while rendering on the server, where nothing about the browser is known.
     support: publicKey === null ? null : pushSupport(),
     permission,
+    /** This browser is allowed and saved, so messages reach it. */
+    isReachable: permission === "granted" && data?.isDeviceSaved === true,
     turnOn,
     turnOff,
     setHour,

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { countPushEvent } from "@/lib/push/count-push-event";
 import {
@@ -16,7 +17,8 @@ function takePushMark(): boolean {
   if (url.searchParams.get(PARAM) !== "push") return false;
 
   url.searchParams.delete(PARAM);
-  window.history.replaceState(window.history.state, "", url);
+  // Without the old state, or Next keeps the address it had and writes the mark back.
+  window.history.replaceState(null, "", url);
 
   return true;
 }
@@ -24,9 +26,13 @@ function takePushMark(): boolean {
 /** For the bell itself, which mounts only once the person is known; anything earlier would ask a bell not there yet. */
 export function useOpenBellFromPush(isEnabled: boolean, open: () => void) {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const isMap = usePathname() === "/map";
 
   const handleOpened = useEffectEvent(() => {
     countPushEvent("opened");
+    // The map hides the header on a phone, and the bell with it.
+    if (isMap) router.push("/");
     open();
     // The saved bell may be from before the news in the push.
     void queryClient.invalidateQueries({

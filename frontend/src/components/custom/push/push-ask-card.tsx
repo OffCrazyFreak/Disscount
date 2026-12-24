@@ -59,6 +59,8 @@ export default function PushAskCard() {
   });
   const isShown = mayAsk && (watches?.length ?? 0) > 0;
   const isPlaceTaken = useIsInstallBannerHeld(HOLD_KEY);
+  // With the watched products unknown, the card may never come, and the toast has to speak.
+  const canShow = mayAsk && watches !== undefined && !isPlaceTaken;
   useInstallBannerHold(HOLD_KEY, isShown);
 
   useEffect(() => {
@@ -68,10 +70,10 @@ export default function PushAskCard() {
   }, []);
 
   useEffect(() => {
-    setAskCardState({ isWaiting: mayAsk && !isPlaceTaken });
+    setAskCardState({ isWaiting: canShow });
 
     return () => setAskCardState({ isWaiting: false, isAfterWatch: false });
-  }, [mayAsk, isPlaceTaken]);
+  }, [canShow]);
 
   useEffect(() => {
     if (isShown) countPushEvent("asked");
@@ -97,54 +99,62 @@ export default function PushAskCard() {
     if (outcome === "failed") toast.error(t("status.failed"));
   }
 
-  if (!isShown || isPlaceTaken) return null;
+  const isVisible = isShown && !isPlaceTaken;
+  const text = needsHomeScreen ? t("status.needsHomeScreen") : t("card.text");
 
   return (
     <>
-      <section
-        data-slot="push-card"
-        aria-labelledby={titleId}
-        onKeyDown={handleKeyDown}
-        className="fixed inset-x-0 bottom-[var(--bottom-nav-total)] z-[var(--z-install-banner)] p-4 md:inset-x-auto md:right-4 md:bottom-0 md:max-w-sm"
-      >
-        <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-lg">
-          {/* The toast this replaces would have been read out too. */}
-          <div role="status" className="space-y-1">
-            {isAfterWatch && (
-              <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Check
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-primary"
-                />
-                {addedText}
+      {/* Mounted before the card, because a screen reader hears only what changes in a region it knows. */}
+      <p role="status" className="sr-only">
+        {isVisible &&
+          [isAfterWatch && addedText, t("card.title"), text]
+            .filter(Boolean)
+            .join(". ")}
+      </p>
+
+      {isVisible && (
+        <section
+          data-slot="push-card"
+          aria-labelledby={titleId}
+          onKeyDown={handleKeyDown}
+          className="fixed inset-x-0 bottom-[var(--bottom-nav-total)] z-[var(--z-install-banner)] p-4 md:inset-x-auto md:right-4 md:bottom-0 md:max-w-sm"
+        >
+          <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-lg">
+            <div className="space-y-1">
+              {isAfterWatch && (
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Check
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-primary"
+                  />
+                  {addedText}
+                </p>
+              )}
+
+              <p id={titleId} className="font-semibold">
+                {t("card.title")}
               </p>
-            )}
+              <p className="text-sm">{text}</p>
+            </div>
 
-            <p id={titleId} className="font-semibold">
-              {t("card.title")}
-            </p>
-            <p className="text-sm">
-              {needsHomeScreen ? t("status.needsHomeScreen") : t("card.text")}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" onClick={dismiss} disabled={isBusy}>
-              {t("card.notNow")}
-            </Button>
-
-            {needsHomeScreen ? (
-              <Button onClick={() => setIsGuideOpen(true)}>
-                {t("showHow")}
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={dismiss} disabled={isBusy}>
+                {t("card.notNow")}
               </Button>
-            ) : (
-              <Button onClick={() => void turnOn()} disabled={isBusy}>
-                {t("card.turnOn")}
-              </Button>
-            )}
+
+              {needsHomeScreen ? (
+                <Button onClick={() => setIsGuideOpen(true)}>
+                  {t("showHow")}
+                </Button>
+              ) : (
+                <Button onClick={() => void turnOn()} disabled={isBusy}>
+                  {t("card.turnOn")}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <InstallInstructionsSheet
         open={isGuideOpen}

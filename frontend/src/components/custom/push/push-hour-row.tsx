@@ -28,6 +28,8 @@ export default function PushHourRow() {
   const [wanted, setWanted] = useState<number | null>(null);
 
   async function change(value: string) {
+    if (wanted !== null) return;
+
     setWanted(Number(value));
     await setHour(Number(value)).catch(() => toast.error(t("failed")));
     setWanted(null);
@@ -43,7 +45,6 @@ export default function PushHourRow() {
         <Select
           value={String(wanted ?? hour)}
           onValueChange={(value) => void change(value)}
-          disabled={wanted !== null}
         >
           <SelectTrigger
             className="w-24"

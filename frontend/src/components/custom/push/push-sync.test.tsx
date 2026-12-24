@@ -7,11 +7,8 @@ import { renderWithProviders } from "@/test/render";
 const { state, subscribeBrowser, unsubscribeBrowser, savePushDevice } =
   vi.hoisted(() => ({
     state: {
-      user: {
-        isAuthenticated: true,
-        isInitializing: false,
-        hasUnverifiedAccount: false,
-      },
+      isSignedIn: true,
+      hasProfile: true,
       sessionError: null as object | null,
       isOn: true as boolean | null,
       permission: "granted",
@@ -35,26 +32,26 @@ vi.mock("@/lib/push/use-notification-permission", () => ({
 vi.mock("@/lib/api/push/queries", () => ({ savePushDevice }));
 vi.mock("@/lib/api/push/hooks", () => ({
   usePushQuery: () => ({
-    data: state.user.isAuthenticated
-      ? { publicKey: "key", isOn: state.isOn }
+    data: state.hasProfile
+      ? { publicKey: "key", isOn: state.isOn, isDeviceSaved: true }
       : undefined,
   }),
 }));
 vi.mock("@/lib/auth/client", () => ({
   useSession: () => ({
-    data: state.user.isAuthenticated ? { session: { id: "s1" } } : null,
+    data: state.isSignedIn ? { session: { id: "s1" } } : null,
+    isPending: false,
     error: state.sessionError,
   }),
 }));
-vi.mock("@/context/user-context", () => ({ useUser: () => state.user }));
+vi.mock("@/context/user-context", () => ({
+  useUser: () => ({ isAuthenticated: state.hasProfile }),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  state.user = {
-    isAuthenticated: true,
-    isInitializing: false,
-    hasUnverifiedAccount: false,
-  };
+  state.isSignedIn = true;
+  state.hasProfile = true;
   state.sessionError = null;
   state.isOn = true;
   state.permission = "granted";
@@ -87,7 +84,11 @@ describe("PushSync", () => {
   );
 
   it("ends push once nobody is signed in, but not when that is only unknown", async () => {
-    state.user = { ...state.user, isAuthenticated: false };
+    state.hasProfile = false;
+    renderWithProviders(<PushSync />);
+    expect(unsubscribeBrowser).not.toHaveBeenCalled();
+
+    state.isSignedIn = false;
     state.sessionError = {};
     renderWithProviders(<PushSync />);
     expect(unsubscribeBrowser).not.toHaveBeenCalled();

@@ -31,9 +31,12 @@ export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
   const isOn = push.isOn === true;
   const isBlocked = push.permission === "denied";
   const isReady = push.support === "ready" && !isBlocked;
-  const isMissingHere = isOn && isReady && push.permission !== "granted";
+  const isMissingHere = isOn && isReady && !push.isReachable;
 
   async function change(isWanted: boolean) {
+    // Not `disabled` meanwhile, which would take the keyboard focus away.
+    if (wanted !== null) return;
+
     setWanted(isWanted);
     setProblem(null);
 
@@ -66,7 +69,7 @@ export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
           <Switch
             checked={wanted ?? isOn}
             onCheckedChange={(isWanted) => void change(isWanted)}
-            disabled={wanted !== null || (!isOn && !isReady)}
+            disabled={wanted === null && !isOn && !isReady}
             aria-labelledby={`${id}-label`}
             aria-describedby={`${id}-description ${id}-status`}
           />
@@ -83,7 +86,6 @@ export default function PushSwitchRow({ description }: IPushSwitchRowProps) {
           type="button"
           size="sm"
           variant="outline"
-          disabled={wanted !== null}
           onClick={() => void change(true)}
         >
           {t("allowHere")}

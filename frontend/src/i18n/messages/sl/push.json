@@ -2,7 +2,7 @@
   "section": "Obvestila aplikacije",
   "appliesAtOnce": "Velja takoj, brez shranjevanja.",
   "label": "Obvestila aplikacije",
-  "description": "Popusti na izdelke, ki jih spremljaš, in kartice, ki potečejo. Največ eno na dan.",
+  "description": "Popusti na izdelke, ki jih spremljaš, in kartice, ki potekajo. Največ eno na dan.",
   "offDescription": "Izklopljena so. Popuste vidiš, ko odpreš aplikacijo.",
   "allowHere": "Dovoli v tej napravi",
   "showHow": "Pokaži, kako",
@@ -19,7 +19,7 @@
   },
   "status": {
     "unsupported": "Ta brskalnik ne podpira obvestil. Odpri PingAI v Chromu, Safariju ali Firefoxu.",
-    "needsHomeScreen": "Na iPhonu obvestila delujejo šele, ko je PingAI na začetnem zaslonu. Dodaj ga, odpri ga od tam in te znova vprašamo.",
+    "needsHomeScreen": "Na iPhonu obvestila delujejo šele, ko je PingAI na začetnem zaslonu. Dodaj ga, odpri ga od tam in te bomo znova vprašali.",
     "missingHere": "Vklopljena so, v tej napravi pa jih je treba še dovoliti.",
     "undecided": "Brskalnik ni dobil dovoljenja. Poskusi znova.",
     "failed": "Vklop ni uspel. Poskusi znova.",

@@ -5,7 +5,16 @@ import { useOpenBellFromPush } from "@/lib/push/use-open-bell-from-push";
 import { PUSH_OPENED_MESSAGE } from "@/lib/push/worker-messages";
 import { renderHookWithProviders } from "@/test/render";
 
+const push = vi.fn();
+let pathname = "/";
+
+vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => pathname,
+  useRouter: () => ({ push }),
+}));
+
 afterEach(() => {
+  pathname = "/";
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
@@ -47,6 +56,17 @@ describe("useOpenBellFromPush", () => {
       );
     });
 
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the map first, whose phone view hides the bell", () => {
+    window.history.replaceState(null, "", "/map?bell=push");
+    pathname = "/map";
+    const open = vi.fn();
+
+    renderHookWithProviders(() => useOpenBellFromPush(true, open));
+
+    expect(push).toHaveBeenCalledWith("/");
     expect(open).toHaveBeenCalledOnce();
   });
 });

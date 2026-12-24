@@ -11,6 +11,7 @@ const { push } = vi.hoisted(() => ({
       isOn: null as boolean | null,
       support: "ready",
       permission: "default",
+      isReachable: false,
       turnOn: vi.fn(async () => "on"),
       turnOff: vi.fn(async () => undefined),
     },
