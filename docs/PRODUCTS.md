@@ -193,7 +193,7 @@ The price history tab draws one line per chain over time with Recharts (`price-h
 
 ## 9. Watchlist and price alerts
 
-The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the price worker compares it with the product's usual price and keeps the running offers. No email or push sends them yet, so the user sees one only in the app.
+The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the price worker compares it with the product's usual price and keeps the running offers. The user sees them in the app, and as a push once they turn it on ([PUSH.md](PUSH.md)); no email sends them yet.
 
 On the product page, the watchlist button opens `?modal=watchlist&ean=` to set or edit the rules. Everything else (the API, the threshold maths, the bell, the price drop badge, suggestions and offline behaviour) is documented in [WATCHLIST.md](WATCHLIST.md).
 

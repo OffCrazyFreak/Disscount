@@ -96,6 +96,43 @@ describe("unsubscribeBrowser", () => {
     expect(message.close).toHaveBeenCalledOnce();
   });
 
+  it("takes the messages away also when the sign-up cannot be ended", async () => {
+    const subscription = subscriptionWith(KEY, "https://old");
+    subscription.unsubscribe.mockRejectedValueOnce(new Error("no"));
+    existing = subscription;
+    const message = { close: vi.fn() };
+    useRegistration({
+      ...registrationWith({ knowsPush: true }),
+      getNotifications: async () => [message],
+    });
+
+    await expect(unsubscribeBrowser()).rejects.toThrow("no");
+    expect(message.close).toHaveBeenCalledOnce();
+  });
+
+  it("lets a new sign-up wait until the old one has ended", async () => {
+    const subscription = subscriptionWith(KEY, "https://old");
+    const steps: string[] = [];
+    const { promise: browserIsDone, resolve: finish } =
+      Promise.withResolvers<void>();
+    subscription.unsubscribe.mockImplementationOnce(async () => {
+      await browserIsDone;
+      existing = null;
+      steps.push("ended");
+      return true;
+    });
+    existing = subscription;
+    useRegistration(registrationWith({ knowsPush: true }));
+
+    void unsubscribeBrowser();
+    const signingUp = subscribeBrowser(KEY).then(() => steps.push("signed up"));
+    finish();
+    await signingUp;
+
+    expect(steps).toEqual(["ended", "signed up"]);
+    expect(subscribe).toHaveBeenCalledOnce();
+  });
+
   it("does nothing where no service worker is registered", async () => {
     useRegistration(undefined);
 

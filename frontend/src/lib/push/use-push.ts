@@ -72,7 +72,8 @@ export function usePush() {
     }
 
     if (!source) {
-      keep({ isDeviceSaved: true });
+      // Asked again instead of assumed, because push may have been turned off elsewhere, and then nothing was saved.
+      await queryClient.invalidateQueries({ queryKey: PUSH_QUERY_KEYS.me });
       return "on";
     }
 

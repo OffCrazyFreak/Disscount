@@ -45,6 +45,14 @@ describe("PushSwitchRow", () => {
     expect(BASE.turnOff).toHaveBeenCalledOnce();
   });
 
+  it("says so when turning off failed, also where the browser blocks it", async () => {
+    BASE.turnOff.mockRejectedValueOnce(new Error("offline"));
+    await userEvent.click(show({ isOn: true, permission: "denied" }));
+
+    expect(screen.getByRole("status")).not.toHaveTextContent("blokirane");
+    expect(screen.getByRole("status")).not.toBeEmptyDOMElement();
+  });
+
   it("cannot be turned on while blocked, and says where to change that", () => {
     expect(show({ permission: "denied" })).toBeDisabled();
     expect(screen.getByRole("status")).toHaveTextContent("blokirane");
