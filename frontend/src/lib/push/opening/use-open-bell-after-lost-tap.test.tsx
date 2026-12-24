@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
-import { useOpenBellAfterLostTap } from "@/lib/push/use-open-bell-after-lost-tap";
+import { useOpenBellAfterLostTap } from "@/lib/push/opening/use-open-bell-after-lost-tap";
 
 const { state } = vi.hoisted(() => ({
   state: {

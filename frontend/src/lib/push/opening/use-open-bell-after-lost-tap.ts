@@ -11,7 +11,7 @@ import {
   detectStandalone,
 } from "@/lib/pwa/install-platform";
 import { shownMessageTags } from "@/lib/push/browser-subscription";
-import { useShowBell } from "@/lib/push/use-show-bell";
+import { useShowBell } from "@/lib/push/opening/use-show-bell";
 import {
   getLastPushOpenedOn,
   setLastPushOpenedOn,

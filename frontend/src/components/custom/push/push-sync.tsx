@@ -14,7 +14,7 @@ import {
   subscribeBrowser,
   unsubscribeBrowser,
 } from "@/lib/push/browser-subscription";
-import { watchPushTaps } from "@/lib/push/push-taps";
+import { watchPushTaps } from "@/lib/push/opening/push-taps";
 import { useNotificationPermission } from "@/lib/push/use-notification-permission";
 
 /** Runs on every start and new session; it only ever repeats a yes the account already gave. */

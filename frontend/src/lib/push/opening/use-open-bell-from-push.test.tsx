@@ -1,8 +1,8 @@
 import { act } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useOpenBellFromPush } from "@/lib/push/use-open-bell-from-push";
-import { watchPushTaps } from "@/lib/push/push-taps";
+import { useOpenBellFromPush } from "@/lib/push/opening/use-open-bell-from-push";
+import { watchPushTaps } from "@/lib/push/opening/push-taps";
 import { PUSH_OPENED_MESSAGE } from "@/lib/push/worker-messages";
 import { renderHookWithProviders } from "@/test/render";
 

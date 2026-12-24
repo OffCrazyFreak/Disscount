@@ -3,8 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { countPushEvent } from "@/lib/push/count-push-event";
-import { onPushTap } from "@/lib/push/push-taps";
-import { useShowBell } from "@/lib/push/use-show-bell";
+import { onPushTap } from "@/lib/push/opening/push-taps";
+import { useShowBell } from "@/lib/push/opening/use-show-bell";
 
 const PARAM = "bell";
 
