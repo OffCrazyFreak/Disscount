@@ -36,11 +36,18 @@ class StoreDirectoryService {
     StoreDirectoryDto directory() {
         var meta = ImportedVersion.read(jdbc);
         List<DirectoryStoreDto> stores = jdbc.query(STORES, (rs, row) -> new DirectoryStoreDto(
-                rs.getString("chain"), rs.getString("code"), rs.getString("type"), rs.getString("address"),
+                rs.getString("chain"), rs.getString("code"), rs.getString("type"), withoutTrailer(rs.getString("address")),
                 rs.getString("city"), rs.getString("zipcode"), rs.getString("phone"),
                 rs.getObject("lat", Double.class), rs.getObject("lon", Double.class), rs.getString("pin_source")));
 
         return new StoreDirectoryDto(stores, meta, dguDate());
+    }
+
+    /** Some chains append a postcode and town or a store code and chain, which would otherwise read as the house number. */
+    static String withoutTrailer(String address) {
+        if (address == null) return null;
+
+        return address.replaceFirst(",\\s*\\d{5}\\s+.*$", "").replaceFirst("\\s+\\d{4,6}\\s+\\p{L}+$", "").strip();
     }
 
     // Only the map credit shows it, so a failed read leaves the credit undated instead of failing the store list.

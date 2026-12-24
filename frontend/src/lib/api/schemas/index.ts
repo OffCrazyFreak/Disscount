@@ -18,3 +18,4 @@ export * from "@/lib/api/schemas/user/user-limit";
 export * from "@/lib/api/schemas/basket";
 export * from "@/lib/api/schemas/price";
 export * from "@/lib/api/schemas/category";
+export * from "@/lib/api/schemas/chain";

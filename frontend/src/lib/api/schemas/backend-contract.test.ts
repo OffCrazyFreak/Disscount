@@ -28,6 +28,8 @@ import {
   chainCoverageSchema,
   chainHistorySchema,
   chainPriceSchema,
+  chainsSchema,
+  chainSummarySchema,
   historyPointSchema,
   moneySchema,
   offerSchema,
@@ -115,6 +117,8 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   BulkPinnedStoreRequest: bulkPinnedStoreRequestSchema,
   CardPhotoDto: cardPhotoDtoSchema,
   ChainPriceDto: chainPriceSchema,
+  ChainSummaryDto: chainSummarySchema,
+  ChainsDto: chainsSchema,
   CategoriesDto: categoriesSchema,
   CategoryAisleDto: categoryAisleSchema,
   CategoryProductsDto: categoryProductsSchema,
@@ -179,13 +183,15 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   WatchlistItemRequest: watchlistItemRequestSchema,
 };
 
-// Sent as an inline object by the query functions, or nested in a Bulk request above.
+// Sent as an inline object by the query functions, nested in a Bulk request above, or read only by the status page.
 const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "CardArchiveRequest",
   "CardPinRequest",
   "CardUsedEntry",
+  "ChainFreshnessDto",
   "CropRequest",
   "FavoriteStoreRequest",
+  "FreshnessDto",
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",

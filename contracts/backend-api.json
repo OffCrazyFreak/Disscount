@@ -519,6 +519,21 @@
       },
       "type" : "object"
     },
+    "ChainFreshnessDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "priceDate" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "stale" : {
+          "type" : "boolean"
+        }
+      },
+      "type" : "object"
+    },
     "ChainHistoryDto" : {
       "properties" : {
         "chain" : {
@@ -568,6 +583,44 @@
         },
         "unit" : {
           "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "ChainSummaryDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "priceDate" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "prices" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "publishedAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        },
+        "stores" : {
+          "format" : "int32",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "ChainsDto" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainSummaryDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
         }
       },
       "type" : "object"
@@ -931,6 +984,26 @@
         }
       },
       "required" : [ "storeKey" ],
+      "type" : "object"
+    },
+    "FreshnessDto" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ChainFreshnessDto"
+          },
+          "type" : "array"
+        },
+        "priceDate" : {
+          "description" : "The newest day of any chain",
+          "format" : "date",
+          "type" : [ "string", "null" ]
+        },
+        "status" : {
+          "enum" : [ "ok", "stale" ],
+          "type" : "string"
+        }
+      },
       "type" : "object"
     },
     "HistoryPointDto" : {

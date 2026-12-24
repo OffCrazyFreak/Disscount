@@ -1,0 +1,39 @@
+package pingai.price.chains;
+
+import java.time.Duration;
+
+import pingai.price.chains.ChainDtos.ChainsDto;
+import pingai.price.chains.ChainDtos.FreshnessDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/v1")
+@Tag(name = "Prices", description = "Current store prices from the daily cijene.dev archives")
+class ChainController {
+
+    private static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
+
+    private final ChainService chains;
+
+    ChainController(ChainService chains) {
+        this.chains = chains;
+    }
+
+    @Operation(summary = "Every chain with its newest day of prices and how many stores and prices that day holds")
+    @GetMapping("/chains")
+    public ResponseEntity<ChainsDto> chains() {
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(chains.chains());
+    }
+
+    @Operation(summary = "Whether prices are current, and each chain's newest day, for the public status page")
+    @GetMapping("/freshness")
+    public ResponseEntity<FreshnessDto> freshness() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(chains.freshness());
+    }
+}
