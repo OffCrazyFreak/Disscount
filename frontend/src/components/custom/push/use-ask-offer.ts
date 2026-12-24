@@ -36,14 +36,19 @@ export function useAskOffer() {
     if (!push.isOffered) return null;
 
     const isBlocked = push.support === "ready" && push.permission === "denied";
-    if (push.support === "unsupported" || isBlocked) {
-      const isUndecided =
-        push.isOn === null && weeklyEmail.isLoaded && weeklyEmail.isOn === null;
+    if (push.support === "unsupported" || isBlocked) return emailOffer();
 
-      return isUndecided && !dismissed.weeklyEmail ? "weeklyEmail" : null;
-    }
+    return dismissed.push ? null : pushOffer();
+  }
 
-    if (dismissed.push) return null;
+  function emailOffer(): AskOffer | null {
+    const isUndecided =
+      push.isOn === null && weeklyEmail.isLoaded && weeklyEmail.isOn === null;
+
+    return isUndecided && !dismissed.weeklyEmail ? "weeklyEmail" : null;
+  }
+
+  function pushOffer(): AskOffer | null {
     if (push.support === "needsHomeScreen") {
       return push.isOn === false ? null : "homeScreen";
     }
