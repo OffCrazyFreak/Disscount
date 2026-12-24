@@ -97,7 +97,7 @@
     "subjectCards": "Laufen bald ab: {card} und {count, plural, one {# weitere} other {# weitere}}",
     "preview": "{shop}: {product} {price}, {usual}.",
     "pricesOf": "Preise vom {date}",
-    "more": "und {count} weitere in der App",
+    "more": "und {count, number} weitere in der App",
     "button": "PingAI öffnen",
     "reason": "Du bekommst diese E-Mail, weil die wöchentliche E-Mail in deinen Einstellungen an ist.",
     "links": "<off>Wöchentliche E-Mail abschalten</off> · <day>Tag ändern</day>",

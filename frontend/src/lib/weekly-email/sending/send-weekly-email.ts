@@ -25,7 +25,7 @@ import type {
 } from "@/lib/weekly-email/sending/request-schema";
 import { weeklyEmailFrom } from "@/lib/weekly-email/sending/weekly-email-copy";
 
-// Resend's free plan sends 100 a day, so this keeps at least 60 for sign-ups and passwords (owner, 2026-12-23).
+// Resend's free plan sends 100 a day, so this keeps at least 60 for account mail (owner, 2026-12-23).
 const DAILY_CAP = 40;
 
 const FULL = new Set(["daily_quota_exceeded", "monthly_quota_exceeded"]);
@@ -90,6 +90,8 @@ export async function sendWeeklyEmail(
   email: WeeklyEmail,
   provider: IEmailProvider,
 ): Promise<WeeklyEmailOutcome | null> {
+  // Before the address is read, because these take seconds and the address may change meanwhile.
+  const photos = await findPhotos(shownProducts(email));
   const [account] = await db
     .select({
       email: user.email,
@@ -107,7 +109,7 @@ export async function sendWeeklyEmail(
     locale,
     messages: (await loadMessages(locale)) as typeof hrMessages,
     today: zagrebClock(new Date()).date,
-    photos: await findPhotos(shownProducts(email)),
+    photos,
     unsubscribeUrl,
   });
   const react = WeeklyEmailTemplate(props);

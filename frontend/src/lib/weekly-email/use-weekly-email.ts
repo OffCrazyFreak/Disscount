@@ -12,6 +12,7 @@ import {
   turnWeeklyEmail,
   WEEKLY_EMAIL_KEY,
 } from "@/lib/api/weekly-email/queries";
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { WEEKLY_EMAIL_TEXT_VERSION } from "@/lib/weekly-email/text-version";
 
 /** Saturday (owner, 2026-12-23). */
@@ -28,8 +29,13 @@ export function useWeeklyEmail() {
     enabled: isAuthenticated,
   });
 
-  /** Shown at once, because the server has said yes; its own answer follows. */
-  function keep(change: Partial<EmailDto>) {
+  /** Shown once the server has said yes; its own answer follows. */
+  async function save(request: () => Promise<void>, change: Partial<EmailDto>) {
+    const account = getCacheIdentity();
+    await request();
+    // A slow answer must not show in the settings of whoever signed in meanwhile.
+    if (getCacheIdentity() !== account) return;
+
     queryClient.setQueryData<EmailDto>(
       WEEKLY_EMAIL_KEY,
       (email) => email && { ...email, ...change },
@@ -38,17 +44,12 @@ export function useWeeklyEmail() {
   }
 
   async function turn(isOn: boolean, source: WeeklyEmailSource) {
-    await turnWeeklyEmail({
-      isOn,
-      locale,
-      choice: { source, textVersion: WEEKLY_EMAIL_TEXT_VERSION },
-    });
-    keep({ isOn });
+    const choice = { source, textVersion: WEEKLY_EMAIL_TEXT_VERSION };
+    await save(() => turnWeeklyEmail({ isOn, locale, choice }), { isOn });
   }
 
   async function setDay(day: number) {
-    await setWeeklyEmailDay(day);
-    keep({ day });
+    await save(() => setWeeklyEmailDay(day), { day });
   }
 
   return {

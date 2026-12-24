@@ -8,6 +8,9 @@ import { serverEnv } from "@/lib/server-env";
 import { weeklyEmailSchema } from "@/lib/weekly-email/sending/request-schema";
 import { sendWeeklyEmail } from "@/lib/weekly-email/sending/send-weekly-email";
 
+// Resend answers a malformed key as it does a bad address, which would cost each person their week.
+const RESEND_KEY = /^re_\w+$/;
+
 function digest(text: string) {
   return createHash("sha256").update(text).digest();
 }
@@ -32,6 +35,7 @@ export async function POST(request: Request) {
   // Without the key Resend's library would quietly take the account mail's, and without the secret no link works.
   if (
     !RESEND_NEWS_API_KEY ||
+    !RESEND_KEY.test(RESEND_NEWS_API_KEY) ||
     !NEWS_EMAIL_FROM ||
     !serverEnv.UNSUBSCRIBE_SECRET
   ) {

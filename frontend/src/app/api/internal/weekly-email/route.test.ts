@@ -74,6 +74,12 @@ describe("POST /api/internal/weekly-email", () => {
     },
   );
 
+  it("refuses to send with a key that is none", async () => {
+    vi.stubEnv("RESEND_NEWS_API_KEY", "re_news and more");
+
+    expect(await (await handOver()).json()).toEqual({ outcome: "refused" });
+  });
+
   it("says it is unclear when the email may have gone out", async () => {
     sendWeeklyEmail.mockResolvedValue(null);
 
