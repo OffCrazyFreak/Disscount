@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { PREFERENCE_QUERY_KEYS } from "@/lib/api/preferences/keys";
 import {
   getPinnedPlaces,
@@ -37,6 +38,8 @@ export function useUpdatePinnedStores() {
       queryClient.invalidateQueries({
         queryKey: PREFERENCE_QUERY_KEYS.pinnedStores,
       });
+      // The bell and the watchlist compare the prices of the pinned shops.
+      queryClient.invalidateQueries({ queryKey: NOTIFICATION_QUERY_KEYS.bell });
     },
   });
 }

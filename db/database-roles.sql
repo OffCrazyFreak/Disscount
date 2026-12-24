@@ -271,9 +271,8 @@ SELECT format('GRANT SELECT (id, deleted_at) ON app.app_user TO %I', :'worker')
 WHERE to_regclass('app.app_user') IS NOT NULL
 \gexec
 
--- app.price_alert is unused since V39 and stays writable until it is dropped, for a rollback to the worker before it.
 SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON %s TO %I', written, :'worker')
-FROM unnest(array['app.watch_state', 'app.notification', 'app.alert_run', 'app.price_alert']) AS written
+FROM unnest(array['app.watch_state', 'app.notification', 'app.alert_run']) AS written
 WHERE to_regclass(written) IS NOT NULL
 \gexec
 

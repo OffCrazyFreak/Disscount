@@ -139,7 +139,6 @@ The first server-side step of #942 (price alerts reach shoppers while the app is
 - `ended_at` closes a row when the offer ends, when no shop sells the product any more, when the watch is removed, and when its barcode is joined to another. Removed watches are found on every run, so usually within 10 minutes during the day, or once a running import is done. When a sold out product returns at the same price, a new row opens silently.
 - Closed rows are deleted 90 days after they closed.
 - A run reads and writes in one snapshot, so it starts again, up to three times, when a person marks a row seen meanwhile.
-- `price_alert`, the table before this one, is empty and unused; a later release drops it.
 
 | Table          | Holds                                                                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
