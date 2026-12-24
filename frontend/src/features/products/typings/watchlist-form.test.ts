@@ -32,6 +32,7 @@ describe("watchlistFormSchema", () => {
 
   it.each([
     ["under the price", "2.98", 2.99],
+    ["under an average between two cents", "2.99", 2.994],
     ["with no price to compare with", "3.12", 0],
     ["of the least amount on a cheaper product", "0.1", 0.08],
   ])("takes a saving %s", (_, value, avgPrice) => {

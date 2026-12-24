@@ -8,8 +8,8 @@ export function watchlistLimits(watchType: WatchType, avgPrice: number) {
   const min = 0.1;
   if (avgPrice <= 0) return { min, max: 999 };
 
-  // A price cannot fall by all of itself, so an alert for that would never come. In cents, as the average is inexact.
-  const underPrice = (Math.round(avgPrice * 100) - 1) / 100;
+  // A price cannot fall by all of itself, so an alert for that would never come. The average is inexact by a hair.
+  const underPrice = (Math.ceil(avgPrice * 100 - 1e-6) - 1) / 100;
 
   return { min, max: Math.min(999, Math.max(min, underPrice)) };
 }
