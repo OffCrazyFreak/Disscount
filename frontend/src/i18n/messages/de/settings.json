@@ -91,7 +91,8 @@
       "empty": "Noch nichts heruntergeladen. Die Preise laden im Hintergrund, sobald du einen Ort wählst.",
       "leftOut": "Einige Orte passen nicht in 40 MB, für sie gibt es ohne Empfang keine Preise.",
       "update": "Aktualisieren",
-      "updating": "Wird geladen"
+      "updating": "Wird geladen",
+      "failed": "Die Preise wurden nicht geladen. Versuch es noch einmal."
     }
   },
   "save": {

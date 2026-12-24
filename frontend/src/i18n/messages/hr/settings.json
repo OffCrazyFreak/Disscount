@@ -91,7 +91,8 @@
       "empty": "Još ništa nije preuzeto. Cijene se preuzimaju u pozadini čim odabereš lokaciju.",
       "leftOut": "Neke lokacije ne stanu u 40 MB, pa za njih nema cijena bez signala.",
       "update": "Osvježi",
-      "updating": "Preuzimanje"
+      "updating": "Preuzimanje",
+      "failed": "Cijene nisu preuzete. Pokušaj ponovno."
     }
   },
   "save": {

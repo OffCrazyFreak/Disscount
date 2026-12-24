@@ -85,11 +85,13 @@ export async function writeOfflineFiles(
 
   const written = await readManifest(offlineDir);
   const ids = await productNumbering(pool);
-  if (!isOfflineDue(now, version, written, ids)) return false;
+  // Files of another numbering or form share nothing with these.
+  const last =
+    written?.ids === ids && written.form === PRICES_FORM ? written : null;
+  if (!isOfflineDue(now, version, last)) return false;
 
-  // Files of another numbering share nothing with these.
-  const last = written?.ids === ids ? written : null;
-
+  // First, so a full volume can free itself.
+  await removeOldFiles(offlineDir, now);
   await refuseWhenFull(offlineDir);
   await mkdir(input.workDir, { recursive: true });
 

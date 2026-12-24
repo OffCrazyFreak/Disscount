@@ -60,10 +60,25 @@ it("shows the phone's answer after 4 slow seconds until the online one comes", a
   const online = Promise.withResolvers<string>();
   const answer = orNearby(context, () => online.promise, files);
 
-  await vi.advanceTimersByTimeAsync(4_000);
+  await vi.advanceTimersByTimeAsync(4_001);
   expect(await answer).toBe("from the phone");
 
   online.resolve("online");
   await vi.advanceTimersByTimeAsync(0);
   expect(client.getQueryData(["price"])).toBe("online");
+});
+
+it("prefers an online answer that came while the files were read", async () => {
+  const online = Promise.withResolvers<string>();
+  const answer = orNearby(
+    context,
+    () => online.promise,
+    async () => {
+      online.resolve("online");
+      return "from the phone";
+    },
+  );
+
+  await vi.advanceTimersByTimeAsync(4_001);
+  expect(await answer).toBe("online");
 });

@@ -278,6 +278,6 @@
     "usual": "usually {price}"
   },
   "nearbyPrices": {
-    "note": "Weak or no signal. Showing prices from {date} in nearby stores."
+    "note": "Weak or no signal. Showing prices from {date} in stores around your locations."
   }
 }

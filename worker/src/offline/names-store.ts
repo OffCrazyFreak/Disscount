@@ -1,9 +1,9 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type pg from "pg";
 
-import { saveFile } from "./file-store.js";
+import { replaceFile, saveFile } from "./file-store.js";
 import type { FileEntry, IManifest } from "./manifest.js";
 import {
   groupNames,
@@ -17,21 +17,39 @@ const GROUPS = "names-groups.json";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+interface IWeek {
+  groups: INameGroups;
+  /** Kept here, since a square without prices for a day is missing from that day's list */
+  files: Map<string, FileEntry | null>;
+}
+
 interface ISavedNames {
   names: IManifest["names"];
   squares: Map<string, FileEntry | null>;
 }
 
-async function readGroups(dir: string): Promise<INameGroups | null> {
-  const text = await readFile(join(dir, GROUPS), "utf8").catch(() => null);
-  if (text === null) return null;
+interface ISavedWeek {
+  shared: number[];
+  squares: [square: string, ids: number[], file: FileEntry | null][];
+}
 
-  const saved = JSON.parse(text) as {
-    shared: number[];
-    squares: [string, number[]][];
-  };
+// Null also for a damaged file, so the names are then written anew.
+async function readWeek(dir: string): Promise<IWeek | null> {
+  try {
+    const { shared, squares } = JSON.parse(
+      await readFile(join(dir, GROUPS), "utf8"),
+    ) as ISavedWeek;
 
-  return { shared: saved.shared, squares: new Map(saved.squares) };
+    return {
+      groups: {
+        shared,
+        squares: new Map(squares.map(([square, ids]) => [square, ids])),
+      },
+      files: new Map(squares.map(([square, , file]) => [square, file])),
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function saveNames(pool: pg.Pool, dir: string, ids: number[]) {
@@ -52,10 +70,15 @@ async function writeWeek(
 
   const shared = await saveFile(dir, await namesFile(pool, groups.shared));
 
-  await writeFile(
-    join(dir, GROUPS),
-    JSON.stringify({ shared: groups.shared, squares: [...groups.squares] }),
-  );
+  const week: ISavedWeek = {
+    shared: groups.shared,
+    squares: [...groups.squares].map(([square, ids]) => [
+      square,
+      ids,
+      squares.get(square) ?? null,
+    ]),
+  };
+  await replaceFile(join(dir, GROUPS), JSON.stringify(week));
 
   return {
     names: { writtenAt: now.toISOString(), shared, recent: null },
@@ -71,11 +94,11 @@ export async function saveAllNames(
   last: IManifest | null,
   now: Date,
 ): Promise<ISavedNames> {
-  const groups = last && (await readGroups(dir));
+  const week = last && (await readWeek(dir));
 
   if (
     !last ||
-    !groups ||
+    !week ||
     now.getTime() - Date.parse(last.names.writtenAt) >= WEEK_MS
   ) {
     return writeWeek(pool, dir, groupNames(soldIn), now);
@@ -84,12 +107,12 @@ export async function saveAllNames(
   return {
     names: {
       ...last.names,
-      recent: await saveNames(pool, dir, missingNames(soldIn, groups)),
+      recent: await saveNames(pool, dir, missingNames(soldIn, week.groups)),
     },
     squares: new Map(
       [...soldIn.keys()].map((square) => [
         square,
-        last.squares[square]?.names ?? null,
+        week.files.get(square) ?? null,
       ]),
     ),
   };

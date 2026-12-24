@@ -19,6 +19,7 @@ const decompress = promisify(brotliDecompress);
 
 const MANIFEST = "manifest.json";
 const HISTORY = "history";
+const PART = ".part";
 
 // Level 11 takes twice as long for files 0.4% smaller (measured on six squares, 2026-12-24).
 const QUALITY = 10;
@@ -33,9 +34,9 @@ const LIMIT_BYTES = 1_000_000_000;
 const KEPT_FOR_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Written aside first, so nobody is ever served half a file.
-async function replaceFile(path: string, content: Uint8Array | string) {
-  await writeFile(`${path}.part`, content);
-  await rename(`${path}.part`, path);
+export async function replaceFile(path: string, content: Uint8Array | string) {
+  await writeFile(`${path}${PART}`, content);
+  await rename(`${path}${PART}`, path);
 }
 
 async function sizeOf(path: string): Promise<number | null> {
@@ -121,10 +122,16 @@ function filesOf({ names, squares }: IManifest): string[] {
 export async function removeOldFiles(dir: string, now: Date) {
   const kept = new Set<string>();
 
+  await mkdir(join(dir, HISTORY), { recursive: true });
+
   for (const name of await readdir(join(dir, HISTORY))) {
     const path = join(dir, HISTORY, name);
+    const isHalfWritten = name.endsWith(PART);
 
-    if (now.getTime() - Number.parseInt(name, 10) > KEPT_FOR_MS) {
+    if (
+      isHalfWritten ||
+      now.getTime() - Number.parseInt(name, 10) > KEPT_FOR_MS
+    ) {
       await rm(path);
       continue;
     }

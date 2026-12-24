@@ -278,6 +278,6 @@
     "usual": "obično {price}"
   },
   "nearbyPrices": {
-    "note": "Slab ili nikakav signal. Prikazujemo cijene od {date} iz trgovina u blizini."
+    "note": "Slab ili nikakav signal. Prikazujemo cijene od {date} iz trgovina oko tvojih lokacija."
   }
 }

@@ -5,6 +5,8 @@ import { RefreshCw } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -17,7 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import SettingRow from "@/components/custom/settings/ui/setting-row";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { cn } from "@/lib/utils";
-import { deleteOfflinePrices } from "@/lib/offline/prices/files/price-files-store";
+import { deleteOfflinePrices } from "@/lib/offline/prices/files/refresh-offline-prices";
 import { DEFAULT_RADIUS_KM } from "@/lib/offline/prices/files/wanted-squares";
 import { keepPricesNear } from "@/lib/offline/prices/keep-prices-near";
 import {
@@ -51,7 +53,9 @@ export default function OfflinePricesSettings() {
     if (!places) return;
 
     setIsUpdating(true);
-    await keepPricesNear(places, { force: true });
+    if (!(await keepPricesNear(places, { force: true }))) {
+      toast.error(t("failed"));
+    }
     await queryClient.invalidateQueries(heldPricesQueryOptions());
     setIsUpdating(false);
   }

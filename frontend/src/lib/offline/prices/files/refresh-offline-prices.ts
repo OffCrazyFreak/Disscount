@@ -6,10 +6,12 @@ import {
 import { applyPatch } from "@/lib/offline/prices/files/apply-patch";
 import { planFiles } from "@/lib/offline/prices/files/plan-files";
 import {
-  deleteOfflinePrices,
+  deleteFiles,
   dropFilesExcept,
+  type IHeldPrices,
   readHeld,
   readPriceFile,
+  storedBytes,
   storedFileNames,
   writeHeld,
   writePriceFile,
@@ -39,20 +41,32 @@ function lastWanted(
   };
 }
 
-// Null when this phone does not hold the last day's file, or the result is not the file it should be.
+// Null when this phone does not hold the last day's file, or the change does not lead to the file it should.
 async function updatedFile(
   change: { from: string; file: string } | undefined,
   name: string,
-): Promise<Uint8Array | null> {
+): Promise<Uint8Array<ArrayBuffer> | null> {
   const old = change && (await readPriceFile(change.from));
   if (!old) return null;
 
-  const next = applyPatch(old, await fetchPriceFile(change.file));
+  try {
+    const next = applyPatch(old, await fetchPriceFile(change.file));
 
-  return (await nameOf(next)) === name ? next : null;
+    return (await nameOf(next)) === name ? next : null;
+  } catch {
+    return null;
+  }
 }
 
-async function download(wanted: string[], force: boolean): Promise<void> {
+interface IRefresh {
+  wanted: string[];
+  /** Asked for by hand: at once, and only for the places chosen now */
+  force: boolean;
+  /** Asked before each file, so switching off also stops a download on its way */
+  isOff: () => boolean;
+}
+
+async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   const now = Date.now();
   const held = await readHeld();
   const isNewPlace = wanted.some((square) => !held?.wantedAt[square]);
@@ -61,63 +75,74 @@ async function download(wanted: string[], force: boolean): Promise<void> {
     return;
   }
 
+  // Only the places chosen now stay after a change by hand, so a smaller radius frees its room at once.
+  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
+
+  if (Object.keys(wantedAt).length === 0) return deleteFiles();
+
   const manifest = await fetchManifest();
   if (!manifest) return;
 
-  // Asked for by hand, only the places chosen now stay, so a smaller radius frees its room at once.
-  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
   const visited = Object.keys(wantedAt).filter(
     (square) => !wanted.includes(square),
   );
   const plan = planFiles(manifest, [...wanted, ...visited]);
   const files = [...plan.names, ...plan.prices];
-  const stored = await storedFileNames();
-
-  // One after another, so the pages on screen keep most of the connection.
-  for (const name of files) {
-    if (stored.has(name)) continue;
-
-    const updated = await updatedFile(plan.changes.get(name), name);
-
-    await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
-  }
-
-  await writeHeld({
+  const next: IHeldPrices = {
+    form: manifest.form,
     day: manifest.version.slice(0, 10),
     prices: plan.prices,
     names: plan.names,
-    bytes: plan.bytes,
+    bytes: 0,
     wantedAt,
     leftOut: plan.leftOut,
     checkedAt: now,
-  });
-  // Only now, so yesterday's prices stay readable until today's are complete.
-  await dropFilesExcept(files);
+  };
+
+  try {
+    const stored = await storedFileNames();
+
+    // One after another, so the pages on screen keep most of the connection.
+    for (const name of files) {
+      if (isOff()) return;
+      if (stored.has(name)) continue;
+
+      const updated = await updatedFile(plan.changes.get(name), name);
+
+      await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
+    }
+
+    if (isOff()) return;
+
+    await writeHeld({ ...next, bytes: await storedBytes(files) });
+    // Only now, so yesterday's prices stay readable until today's are complete.
+    await dropFilesExcept(files);
+  } catch (error) {
+    if (!isFull(error)) throw error;
+
+    // Lists and cards need the room more; noted as checked, so the next opening does not download it all again.
+    await deleteFiles();
+    await writeHeld({ ...next, prices: [], names: [] });
+  }
+}
+
+// One at a time across tabs, so a change made by hand waits for a running download instead of being lost.
+async function alone(run: () => Promise<void>): Promise<void> {
+  if (!navigator.locks) return run();
+
+  await navigator.locks.request("pingai-offline-prices", run);
 }
 
 /** Brings the kept prices up to the day's, at most once a day unless forced or a new place came up. */
-export async function refreshOfflinePrices(
-  wanted: string[],
-  { force = false } = {},
-): Promise<void> {
-  if (wanted.length === 0) return;
+export async function refreshOfflinePrices(refresh: IRefresh): Promise<void> {
+  if (refresh.wanted.length === 0 && !(await readHeld())) return;
 
-  async function run() {
-    try {
-      await download(wanted, force);
-    } catch (error) {
-      // Lists and cards need the room more, and these can be downloaded again.
-      if (isFull(error)) await deleteOfflinePrices();
-      throw error;
-    }
-  }
+  await alone(async () => {
+    if (!refresh.isOff()) await download(refresh);
+  });
+}
 
-  if (!navigator.locks) return run();
-
-  // One tab at a time; the others find the files done.
-  await navigator.locks.request(
-    "pingai-offline-prices",
-    { ifAvailable: true },
-    (lock) => (lock ? run() : undefined),
-  );
+/** Frees all their room, once a download on its way has stopped. */
+export function deleteOfflinePrices(): Promise<void> {
+  return alone(deleteFiles);
 }

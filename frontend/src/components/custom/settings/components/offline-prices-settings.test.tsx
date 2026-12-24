@@ -8,11 +8,14 @@ import { getAppStorage, setAppStorage } from "@/utils/browser/storage/core";
 
 const phone = vi.hoisted(() => ({
   held: undefined as object | undefined,
-  keep: vi.fn(async () => undefined),
+  keep: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/offline/prices/files/price-files-store", () => ({
   readHeld: async () => phone.held,
+}));
+
+vi.mock("@/lib/offline/prices/files/refresh-offline-prices", () => ({
   deleteOfflinePrices: async () => {
     phone.held = undefined;
   },

@@ -91,7 +91,8 @@
       "empty": "Nothing downloaded yet. Prices download in the background once you choose a location.",
       "leftOut": "Some locations do not fit into 40 MB, so they have no prices without signal.",
       "update": "Update",
-      "updating": "Downloading"
+      "updating": "Downloading",
+      "failed": "Prices were not downloaded. Try again."
     }
   },
   "save": {

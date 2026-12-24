@@ -175,7 +175,13 @@ function productSearchPagesOptions(
         },
       );
 
-      return { ...page, rebuiltAt };
+      // Unstamped, a product from this phone's own files is asked for again once there is a connection.
+      return {
+        ...page,
+        rebuiltAt: page.products.some(({ nearby }) => nearby)
+          ? undefined
+          : rebuiltAt,
+      };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, _pages, lastPageParam) =>

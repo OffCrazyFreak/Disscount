@@ -44,6 +44,10 @@ export async function orNearby<T>(
   const nearby = await askFiles();
   if (!nearby) return answer;
 
+  // It may have come while the files were read.
+  const second = await Promise.race([answer, after(0)]);
+  if (second !== SLOW) return second as T;
+
   answer.then(
     (late) => client.setQueryData(queryKey, late),
     () => undefined,

@@ -8,14 +8,13 @@ const FULL_ARCHIVE_FROM = 11 * 60;
 // When no such archive came, the newest one goes out so phones are at most a day behind.
 const LATEST_AT = 16 * 60;
 
-/** Once a day, because a phone downloads what changed at most once a day too. */
+/** At once when there are no files phones can use, else once a day, because a phone downloads what changed at most once a day too. */
 export function isOfflineDue(
   now: Date,
   newest: string,
-  last: Pick<IManifest, "version" | "writtenAt" | "ids"> | null,
-  ids: string,
+  last: Pick<IManifest, "version" | "writtenAt"> | null,
 ): boolean {
-  if (!last || last.ids !== ids) return true;
+  if (!last) return true;
   if (last.version === newest) return false;
 
   const clock = zagrebClock(now);

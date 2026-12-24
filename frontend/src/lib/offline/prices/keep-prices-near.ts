@@ -31,32 +31,42 @@ async function allowedPosition(): Promise<ILatLon | null> {
   );
 }
 
+function isOff(): boolean {
+  return getAppStorage().offlinePrices?.isOff ?? false;
+}
+
 export interface IKeptPlaces {
   stores: DirectoryStoreDto[];
   towns: string[];
   favorites: string[];
 }
 
-/** Downloads the prices around the person's places when they are a day old or a place is new. */
+/** Downloads the prices around the person's places when they are a day old or a place is new. False when it failed. */
 export async function keepPricesNear(
   places: IKeptPlaces,
   { force = false } = {},
-): Promise<void> {
-  const { isOff, radiusKm = DEFAULT_RADIUS_KM } =
-    getAppStorage().offlinePrices ?? {};
-  if (isOff || (!force && wantsToSaveData())) return;
+): Promise<boolean> {
+  if (isOff() || (!force && wantsToSaveData())) return true;
 
   try {
     const position = await allowedPosition();
 
-    await refreshOfflinePrices(
-      wantedSquares({ ...places, position, radiusKm }),
-      { force },
-    );
+    const radiusKm =
+      getAppStorage().offlinePrices?.radiusKm ?? DEFAULT_RADIUS_KM;
+
+    await refreshOfflinePrices({
+      wanted: wantedSquares({ ...places, position, radiusKm }),
+      force,
+      isOff,
+    });
+
+    return true;
   } catch (error) {
     // A dropped connection is ordinary, and the next opening tries again.
     if (!isOffline() && !(error instanceof TypeError)) {
       Sentry.captureException(error, { tags: { source: "offline-prices" } });
     }
+
+    return false;
   }
 }

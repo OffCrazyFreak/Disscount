@@ -91,7 +91,8 @@
       "empty": "Nič še ni preneseno. Cene se prenesejo v ozadju, ko izbereš lokacijo.",
       "leftOut": "Nekatere lokacije ne gredo v 40 MB, zato zanje ni cen brez signala.",
       "update": "Osveži",
-      "updating": "Prenašanje"
+      "updating": "Prenašanje",
+      "failed": "Cene niso prenesene. Poskusi znova."
     }
   },
   "save": {

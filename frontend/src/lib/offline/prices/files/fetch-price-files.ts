@@ -8,16 +8,14 @@ function addressOf(file: string): string {
   return `${clientEnv.NEXT_PUBLIC_PRICE_API_URL}/v1/offline/${file}`;
 }
 
-async function fetchOk(file: string, init?: RequestInit): Promise<Response> {
-  const response = await fetch(addressOf(file), init);
-  if (!response.ok) throw new Error(`offline file ${response.status}`);
-
-  return response;
-}
-
-/** Null when the server's files have a form this version does not know, until the app updates. */
+/** Null while the server has none, or has a form this version does not know until the app updates. */
 export async function fetchManifest(): Promise<OfflineManifest | null> {
-  const response = await fetchOk("manifest.json", { cache: "no-cache" });
+  const response = await fetch(addressOf("manifest.json"), {
+    cache: "no-cache",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`offline list ${response.status}`);
+
   const parsed = offlineManifestSchema.safeParse(await response.json());
 
   return parsed.success ? parsed.data : null;
@@ -35,9 +33,13 @@ export async function nameOf(
     .slice(0, 22);
 }
 
-export async function fetchPriceFile(name: string): Promise<Uint8Array> {
+export async function fetchPriceFile(
+  name: string,
+): Promise<Uint8Array<ArrayBuffer>> {
   // Kept in our own database, so the browser's cache need not hold it a second time.
-  const response = await fetchOk(name, { cache: "no-store" });
+  const response = await fetch(addressOf(name), { cache: "no-store" });
+  if (!response.ok) throw new Error(`offline file ${response.status}`);
+
   const content = new Uint8Array(await response.arrayBuffer());
 
   if ((await nameOf(content)) !== name) {
