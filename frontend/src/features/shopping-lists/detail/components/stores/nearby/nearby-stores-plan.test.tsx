@@ -48,6 +48,21 @@ function store(chain: string, code: string, distanceKm: number) {
   };
 }
 
+const milkAtSpar = {
+  askedKey: MILK,
+  product: { id: 1, key: MILK, name: "Mlijeko" },
+  prices: [
+    {
+      productId: 1,
+      chain: "spar",
+      store: "S1",
+      date: "2026-12-24",
+      priceCents: 135,
+      specialCents: null,
+    },
+  ],
+};
+
 const shoppingList = {
   items: [
     { id: "1", name: "Mlijeko", ean: MILK, amount: 2, isChecked: false },
@@ -84,22 +99,7 @@ afterEach(() => onlineManager.setOnline(true));
 describe("NearbyStoresPlan", () => {
   it("ranks the stores from the phone's prices while the server cannot answer", async () => {
     phone.held = { day: "2026-12-24", prices: ["a"], heldSince: 0 };
-    phone.ask.mockResolvedValue([
-      {
-        askedKey: MILK,
-        product: { id: 1, key: MILK, name: "Mlijeko" },
-        prices: [
-          {
-            productId: 1,
-            chain: "spar",
-            store: "S1",
-            date: "2026-12-24",
-            priceCents: 135,
-            specialCents: null,
-          },
-        ],
-      },
-    ]);
+    phone.ask.mockResolvedValue([milkAtSpar]);
     server.use(
       http.post("*/api/cijene/basket-plans", () => HttpResponse.error()),
     );
@@ -115,6 +115,42 @@ describe("NearbyStoresPlan", () => {
       screen.getByText(/spremljene cijene od 24\.12\.2026\./),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["2026-12-23", /2,70/],
+    ["2026-12-24", /9,99/],
+  ])(
+    "keeps an online answer of %s unless the phone's prices are newer",
+    async (day, total) => {
+      phone.held = { day: "2026-12-24", prices: ["a"], heldSince: 0 };
+      phone.ask.mockResolvedValue([milkAtSpar]);
+      server.use(
+        http.post("*/api/cijene/basket-plans", () =>
+          HttpResponse.json({
+            itemCount: 2,
+            stores: [
+              {
+                chain: "spar",
+                store: store("spar", "S1", 1.2),
+                itemsFound: 1,
+                total: money(999),
+                lines: [
+                  { key: MILK, unitPrice: money(500), total: money(999) },
+                ],
+                missingKeys: [BREAD],
+              },
+            ],
+            split: null,
+            meta: { version: `${day}|x` },
+          }),
+        ),
+      );
+
+      renderPlan();
+
+      expect(await screen.findByText(total)).toBeInTheDocument();
+    },
+  );
 
   it("does not pass the stores of another distance off as this one's without a connection", async () => {
     server.use(

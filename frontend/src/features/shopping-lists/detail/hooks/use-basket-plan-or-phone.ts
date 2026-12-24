@@ -16,10 +16,12 @@ function newestDay(found: INearbyProduct[]): string | null {
 /** The stores near the shopper, ranked from the prices on this phone while the server cannot answer. */
 export function useBasketPlanOrPhone(request: BasketPlanRequest | null) {
   const online = useBasketPlan(request);
+  // The answer names the prices it used, such as "2026-12-24|<when they were published>".
+  const onlineDay = online.data?.meta.version.slice(0, 10) ?? null;
   const { data: directory } = useStoreDirectory({ enabled: false });
   const { found, isLooking } = useNearby(
     request?.items.map(({ key }) => key) ?? [],
-    [{ ...online, day: null }],
+    [{ ...online, day: onlineDay }],
   );
 
   const fromPhone = useMemo(() => {
@@ -34,7 +36,13 @@ export function useBasketPlanOrPhone(request: BasketPlanRequest | null) {
   // The last answer for another distance or list stands in only while its own is on the way.
   const isAnswered = online.data !== undefined && !online.isPlaceholderData;
 
-  if (isAnswered) return { ...online, isLooking: false, phoneDay: null };
+  const phoneDay = newestDay(found ?? []);
+  // Online prices cover every store, so those of the same day stay.
+  const isPhoneNewer =
+    onlineDay !== null && phoneDay !== null && phoneDay > onlineDay;
+
+  if (isAnswered && !(fromPhone && isPhoneNewer))
+    return { ...online, isLooking: false, phoneDay: null };
 
   if (fromPhone) {
     return {
@@ -44,7 +52,7 @@ export function useBasketPlanOrPhone(request: BasketPlanRequest | null) {
       isError: false,
       isPlaceholderData: false,
       isLooking: false,
-      phoneDay: newestDay(found ?? []),
+      phoneDay,
     };
   }
 
