@@ -122,7 +122,7 @@ VAPID is the standard by which a server proves to a push service who it is. Make
 - **Run `db/database-roles.sql` right after the migration.** Until then the cleanup and the sender may not read their tables, and the backend can still edit `notification_choice`.
 - **A `choice` belongs only to a tap.** The app may save a browser again by itself, for example after a new password; it must leave `choice` out, or it would record a yes nobody gave.
 - **`push_subscription.session_id` has no foreign key.** Flyway makes this table and drizzle the sessions, and neither may need the other to run first. The cleanup compares the two instead.
-- **An expired session and a signed-out one both leave no row.** Better Auth deletes an expired session as soon as its browser comes back, and `SessionRetentionJob` deletes the rest. The cleanup therefore copies each session's end into `session_expires_at` while the session runs, and a session that is missing after that time counts as expired.
+- **An expired session and a signed-out one both leave no row.** Better Auth deletes an expired session as soon as its browser comes back, and `SessionRetentionJob` deletes the rest. The cleanup therefore copies each session's end into `session_expires_at` while the session runs, and a session that has been missing for over 10 minutes after that time counts as expired. Within those minutes it counts as signed out, because nobody can tell the two apart.
 - **The dev server has no service worker** ([PWA.md](PWA.md)), so receiving can be tried only on a production build.
 
 The tests run the sender against a real Postgres with a fake push service, and the device endpoints and cleanup against the real migrations. No test reaches a real push service or shows a message on a phone.

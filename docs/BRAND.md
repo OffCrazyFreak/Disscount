@@ -178,13 +178,14 @@ These need no manual upload; the app references them directly.
 
 **Favicon** is declared in `src/app/[locale]/layout.tsx` `metadata.icons` as three layers, on purpose:
 
-| Layer              | File                                   | Why it exists                                                                                                                                                        |
-| ------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary            | `brand/icons/icon.svg`                 | Crisp at any size; used by Chrome, Edge, Firefox. Always a white rounded plate with the green cart (kept consistent across light/dark browser themes)                |
-| Fallback           | `src/app/favicon.ico`                  | Safari before v26, Google's crawler, and email/RSS clients ignore SVG favicons                                                                                       |
-| Apple              | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                                 |
-| Safari tab         | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                                              |
-| Android status bar | `brand/icons/badge-96.png`             | White cart on nothing, next to the clock while a push notification waits; Android keeps only the shape, and without it shows the browser's icon ([PUSH.md](PUSH.md)) |
+| Layer      | File                                   | Why it exists                                                                                                                                         |
+| ---------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary    | `brand/icons/icon.svg`                 | Crisp at any size; used by Chrome, Edge, Firefox. Always a white rounded plate with the green cart (kept consistent across light/dark browser themes) |
+| Fallback   | `src/app/favicon.ico`                  | Safari before v26, Google's crawler, and email/RSS clients ignore SVG favicons                                                                        |
+| Apple      | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                  |
+| Safari tab | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                               |
+
+**The notification badge** (`brand/icons/badge-96.png`) is set by the service worker (`src/app/sw.ts`): a white cart on nothing, shown next to the clock on Android while a push notification waits. Android keeps only its shape, and without it shows the browser's icon ([PUSH.md](PUSH.md)).
 
 The theme colour is set in `layout.tsx` `viewport.themeColor` as a light/dark pair (`#ffffff` / `#121212`) so the mobile browser chrome matches the page. The OG and Twitter link-preview images are generated dynamically (see section 8), and their alt text is exported from the same modules.
 
