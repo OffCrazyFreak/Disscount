@@ -26,7 +26,7 @@ export function useStoreChainAnalysis({
   optimizeBy,
   distanceByChain,
 }: IUseStoreChainAnalysisParams) {
-  const { activeItems, productsData, productsLoading, allChains } =
+  const { activeItems, productsData, productsLoading, allChains, nearbyDay } =
     useListChainAggregates(shoppingList);
 
   const cheapestCountByChain = countCheapestByChain(productsData, activeItems);
@@ -60,6 +60,7 @@ export function useStoreChainAnalysis({
     allChains,
     productsLoading,
     productsData,
+    nearbyDay,
     storesWithLowestPriceItems,
     storesWithHighestPriceItems,
     absolutePrices,

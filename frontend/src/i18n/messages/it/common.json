@@ -279,5 +279,8 @@
   "shopPrice": {
     "from": "da {price}",
     "usual": "di solito {price}"
+  },
+  "nearbyPrices": {
+    "note": "Mostriamo i prezzi salvati del {date} dei negozi intorno alle tue località."
   }
 }

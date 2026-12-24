@@ -3,7 +3,7 @@ import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { startPricesDatabase } from "../test/postgres.js";
-import { stalePrices } from "./price-freshness.js";
+import { stalePrices, stalledChains } from "./price-freshness.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -34,6 +34,22 @@ describe("stale prices", { timeout: 60_000 }, () => {
   it("names prices once the newest day of any chain is two days old", async () => {
     expect(await stalePrices(pool, "2026-12-25")).toEqual([]);
     expect(await stalePrices(pool, "2026-12-26")).toEqual(["prices"]);
+  });
+
+  it("names a chain that stopped for days while another goes on, until it counts as closed", async () => {
+    expect(await stalledChains(pool)).toEqual([]);
+
+    for (const [day, stalled] of [
+      ["2026-12-26", ["beta"]],
+      ["2027-01-02", ["beta"]],
+      ["2027-01-03", []],
+    ] as const) {
+      await pool.query(
+        "UPDATE prices.chain_day SET data_date = $1 WHERE chain_id = 1",
+        [day],
+      );
+      expect(await stalledChains(pool)).toEqual(stalled);
+    }
   });
 
   it("counts a day without a single price as not published", async () => {

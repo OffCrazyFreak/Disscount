@@ -35,6 +35,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.priceAlerts",
   });
+  const tOfflinePrices = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.offlinePrices",
+  });
   const tCardReminders = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.cardReminders",
@@ -108,6 +112,10 @@ export default async function PrivacyPolicyPage() {
           ni preglednik ne sprema trajno. Pravna osnova je izvršenje usluge koju
           tražiš (članak 6. stavak 1. točka (b) GDPR-a).
         </p>
+      </LegalSection>
+
+      <LegalSection heading={tOfflinePrices("heading")}>
+        <p>{tOfflinePrices("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tPriceAlerts("heading")}>

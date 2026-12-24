@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import cijeneService from "@/lib/cijene-api";
+import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
 import {
   AddToListFormData,
   addToListFormSchema,
@@ -37,7 +37,7 @@ export function useAddToListForm(
     : `add-to-list.${ean}`;
 
   // Same query key as the product page, so this is a cache hit unless deep-linked.
-  const productQuery = cijeneService.useGetProductByEan({ ean });
+  const productQuery = useProductOrNearby(ean);
   const product = productQuery.data;
   // Read once because getFormDraft can evict, which would make a localStorage write part of rendering.
   const [restoredListId] = useState(() => {

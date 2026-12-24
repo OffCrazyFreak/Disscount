@@ -7,6 +7,7 @@ import PriceHistory from "@/features/products/detail/components/price-history/pr
 import ProductNotOffered from "@/features/products/detail/components/product-not-offered";
 import ProductChainsSection from "@/features/products/detail/components/product-chains-section";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
 import { useProductDetail } from "@/features/products/detail/hooks/use-product-detail";
 
@@ -66,7 +67,12 @@ export default function ProductDetailClient({
   return (
     <div className="space-y-4">
       <section>
-        <ProductInfoDisplay product={product} />
+        <ProductInfoDisplay
+          product={product}
+          note={
+            <NearbyPricesNote day={detail.nearbyPricesFrom} className="mt-2" />
+          }
+        />
       </section>
 
       {product.chains.length === 0 ? (

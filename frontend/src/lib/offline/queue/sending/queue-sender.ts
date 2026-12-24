@@ -115,13 +115,16 @@ async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
-  afterCardSent(entry, run.identity);
+  afterSent(entry, run.identity);
   if (entry.change.kind === "cardPut") run.savedCard = true;
 }
 
-function afterCardSent({ change }: IQueuedChange, identity: string) {
-  // A saved card is worth keeping, so ask the browser not to evict the app's storage.
-  if (change.kind === "cardPut") requestPersistentStorage();
+function afterSent({ change }: IQueuedChange, identity: string) {
+  // Worth keeping, so ask the browser not to evict the app's storage.
+  if (change.kind === "cardPut" || change.kind === "listPut") {
+    requestPersistentStorage();
+  }
+
   if (change.kind === "cardDelete") {
     void deleteForCard(identity, change.cardId).catch(() => undefined);
   }

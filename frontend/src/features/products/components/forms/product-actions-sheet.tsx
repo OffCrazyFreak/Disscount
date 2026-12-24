@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import cijeneService from "@/lib/cijene-api";
+import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
 import { getMostFrequentCategory } from "@/features/products/utils/product-utils";
 import ProductUnitPriceDetails from "@/features/products/components/product-item/product-price";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
@@ -30,8 +30,7 @@ export default function ProductActionsSheet({
     locationsReady,
     locationsError,
   } = useProductFilters({ seedPreferred: false });
-  const { data: product, isLoading: productLoading } =
-    cijeneService.useGetProductByEan({ ean });
+  const { data: product, isLoading: productLoading } = useProductOrNearby(ean);
   const {
     items,
     isLoading: pricesLoading,

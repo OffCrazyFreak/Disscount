@@ -37,6 +37,7 @@ export default function ShoppingListStoreSummary({
     allChains,
     productsLoading,
     productsData,
+    nearbyDay,
     storesWithLowestPriceItems,
     storesWithHighestPriceItems,
     absolutePrices,
@@ -110,6 +111,7 @@ export default function ShoppingListStoreSummary({
                 hasHighestPriceItem={storesWithHighestPriceItems.has(
                   chain.chain,
                 )}
+                notedDay={nearbyDay}
                 nearest={distance.shownNearestStores?.get(chain.chain)}
               />
             ))}

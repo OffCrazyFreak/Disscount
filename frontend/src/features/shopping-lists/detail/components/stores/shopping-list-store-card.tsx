@@ -20,6 +20,8 @@ interface IShoppingListStoreItemProps {
   productsData: ProductResponse[];
   hasLowestPriceItem: boolean;
   hasHighestPriceItem: boolean;
+  /** The day the note above the list already names, null without one */
+  notedDay: string | null;
   /** The chain's nearest store, while sorting by distance from a location fix. */
   nearest?: INearestStore;
 }
@@ -32,6 +34,7 @@ function ShoppingListStoreItemComponent({
   productsData,
   hasLowestPriceItem,
   hasHighestPriceItem,
+  notedDay,
   nearest,
 }: IShoppingListStoreItemProps) {
   const { accountUser } = useUser();
@@ -49,6 +52,7 @@ function ShoppingListStoreItemComponent({
     absoluteMinPrice,
     absoluteMaxPrice,
     pinnedStores: accountUser?.pinnedStores,
+    notedDay,
   });
 
   return (

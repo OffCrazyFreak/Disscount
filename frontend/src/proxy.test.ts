@@ -52,6 +52,10 @@ describe("proxy product ids", () => {
     expect(rewrittenPath(response)).toBeNull();
   });
 
+  it("lets the page for saved products through, which the service worker stores", () => {
+    expect(run("/products/saved").status).toBe(200);
+  });
+
   it.each([
     ["/products/not-a-barcode", "/hr/404"],
     ["/en/products/123", "/en/404"],

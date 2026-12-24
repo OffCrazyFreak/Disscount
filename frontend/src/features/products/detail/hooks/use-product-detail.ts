@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import cijeneService from "@/lib/cijene-api";
+import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
+import { useStorePricesOrNearby } from "@/lib/cijene-api/nearby/use-store-prices-or-nearby";
 import { useUser } from "@/context/user-context";
 import type { StorePrice } from "@/lib/cijene-api/schemas";
 import {
@@ -20,36 +21,38 @@ export function useProductDetail(ean: string) {
     isLoading: productLoading,
     status: productStatus,
     fetchStatus: productFetchStatus,
-  } = cijeneService.useGetProductByEan({ ean });
+    nearbyDay: productNearbyDay,
+  } = useProductOrNearby(ean);
 
   // A paused retry after an error stays an error, so only a first load counts as offline.
   const productOffline =
-    productStatus === "pending" && productFetchStatus === "paused";
+    !product && productStatus === "pending" && productFetchStatus === "paused";
 
   const {
-    data: pricesData,
+    prices,
     isLoading: pricesLoading,
     error: pricesError,
     dataUpdatedAt: pricesUpdatedAt,
     fetchStatus: pricesFetchStatus,
-  } = cijeneService.useGetPrices({ eans: ean });
+    nearbyDay: pricesNearbyDay,
+  } = useStorePricesOrNearby(ean);
 
   // A paused query reports neither loading nor an error, which would read as a chain with no stores.
-  const pricesOffline = !pricesData && pricesFetchStatus === "paused";
+  const pricesOffline = !prices && pricesFetchStatus === "paused";
 
   const pricesByChain = useMemo(() => {
     const grouped: Record<string, StorePrice[]> = {};
 
-    for (const price of pricesData?.store_prices ?? []) {
+    for (const price of prices ?? []) {
       grouped[price.chain] = [...(grouped[price.chain] ?? []), price];
     }
 
     return grouped;
-  }, [pricesData]);
+  }, [prices]);
 
   // Prices still loading count as locating; failed prices locate nothing.
   const distance = useDistanceSort<ProductChainSortMode>("stores", "stores", {
-    pricedStores: pricesData?.store_prices ?? (pricesError ? NO_PRICES : null),
+    pricedStores: prices ?? (pricesError ? NO_PRICES : null),
   });
   const { sortMode, distanceByChain } = distance;
 
@@ -70,6 +73,7 @@ export function useProductDetail(ean: string) {
     pricesError,
     pricesOffline,
     pricesUpdatedAt,
+    nearbyPricesFrom: productNearbyDay ?? pricesNearbyDay,
     sortedChains,
     sortBy: distance.chosen,
     setSortBy: distance.choose,
