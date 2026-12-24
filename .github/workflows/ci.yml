@@ -83,13 +83,14 @@ jobs:
               - contracts/chain-names.json
               - contracts/pinned-chain-cases.json
               - backend/src/main/resources/db/migration/**
-            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the photo server's config and the compose files.
+            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the nginx configs and the compose files.
             smoke:
               - *workflow
               - backend/**
               - backup/**
               - db/**
               - images/**
+              - api/**
               - worker/Dockerfile
               - docker-compose*.yml
               - .env.example
@@ -424,7 +425,21 @@ jobs:
       - name: Boot the stack and wait for healthy
         run: |
           docker network create dokploy-network
-          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images
+          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images api
+
+      # An empty database answers 503, which only the backend can say, so that proves the way through.
+      - name: Check what the price API address lets through
+        run: |
+          answers() {
+            local status
+            status="$(docker compose --env-file .env.example -f docker-compose.images.yml exec -T api curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1$2")"
+            echo "$2 answered $status"
+            [[ "$status" == "$1" ]]
+          }
+          answers 503 /v1/chains
+          answers 404 /actuator/health
+          answers 404 /api/products/catalog/eans
+          answers 404 /v3/api-docs
 
       - name: Show container logs
         if: failure()
