@@ -28,7 +28,7 @@ public class PricePageSlots {
     // Price history, the store list and the opening hours: cheap alone, but anyone can ask for them many times at once.
     public final CallSlots plainReads = new CallSlots(4, PRODUCT_WAIT);
 
-    final CallSlots products = new CallSlots(2, PRODUCT_WAIT);
+    public final CallSlots products = new CallSlots(2, PRODUCT_WAIT);
 
     // Nearby prices and basket plans hold every matching store price in memory, so a few big ones at once could fill it.
     public final CallSlots nearby = new CallSlots(3, PRODUCT_WAIT);

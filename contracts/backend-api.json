@@ -1418,6 +1418,70 @@
       },
       "type" : "object"
     },
+    "PriceRangeDto" : {
+      "properties" : {
+        "maxPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "minPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "productKey" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "PriceRangesDto" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/PriceRangeDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        }
+      },
+      "type" : "object"
+    },
+    "PriceRangesRequest" : {
+      "properties" : {
+        "chains" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 50,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "cities" : {
+          "items" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 1000,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "keys" : {
+          "items" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxItems" : 300,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [ "chains", "cities", "keys" ],
+      "type" : "object"
+    },
     "ProductHistoryDto" : {
       "properties" : {
         "canonicalKey" : {

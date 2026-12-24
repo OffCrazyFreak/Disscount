@@ -17,7 +17,7 @@ public final class PriceDtos {
 
     public record MoneyDto(long amountCents, String currency) {
 
-        static MoneyDto euro(long cents) {
+        public static MoneyDto euro(long cents) {
             return new MoneyDto(cents, "EUR");
         }
     }
