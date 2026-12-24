@@ -28,9 +28,12 @@ export const STORED_PAGES: IStoredPage[] = [
   { path: MAP_PAGE_PATH, serves: /^\/map\/?$/ },
 ];
 
+// Under /products, because the navigation is drawn for the address and React compares it with the product's.
+export const SAVED_PRODUCT_ID = "saved";
+
 /** Product pages stay server-rendered for search engines, so this page only stands in when they fail to load. */
 export const SAVED_PRODUCT_PAGE: IStoredPage = {
-  path: "/offline/product",
+  path: `/products/${SAVED_PRODUCT_ID}`,
   serves: /^\/products\/[^/]+\/?$/,
 };
 
