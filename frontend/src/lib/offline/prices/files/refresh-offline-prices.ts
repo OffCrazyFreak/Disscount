@@ -4,7 +4,10 @@ import {
   nameOf,
 } from "@/lib/offline/prices/files/fetch-price-files";
 import { applyPatch } from "@/lib/offline/prices/files/apply-patch";
-import { planFiles } from "@/lib/offline/prices/files/plan-files";
+import {
+  type IFilePlan,
+  planFiles,
+} from "@/lib/offline/prices/files/plan-files";
 import {
   deleteFiles,
   dropFilesExcept,
@@ -66,52 +69,43 @@ interface IRefresh {
   isOff: () => boolean;
 }
 
-async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
-  const now = Date.now();
-  const held = await readHeld();
-  const isNewPlace = wanted.some((square) => !held?.wantedAt[square]);
+function isDue(
+  held: IHeldPrices | undefined,
+  wanted: string[],
+  now: number,
+): boolean {
+  if (!held || now - held.checkedAt >= CHECK_EVERY_MS) return true;
 
-  if (held && !force && !isNewPlace && now - held.checkedAt < CHECK_EVERY_MS) {
-    return;
+  return wanted.some((square) => !held.wantedAt[square]);
+}
+
+// One after another, so the pages on screen keep most of the connection.
+async function fetchMissing(plan: IFilePlan, isOff: () => boolean) {
+  const stored = await storedFileNames();
+
+  for (const name of filesOf(plan)) {
+    if (isOff()) return;
+    if (stored.has(name)) continue;
+
+    const updated = await updatedFile(plan.changes.get(name), name);
+
+    await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
   }
+}
 
-  // Only the places chosen now stay after a change by hand, so a smaller radius frees its room at once.
-  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
+function filesOf({ names, prices }: IFilePlan): string[] {
+  return [...names, ...prices];
+}
 
-  if (Object.keys(wantedAt).length === 0) return deleteFiles();
-
-  const manifest = await fetchManifest();
-  if (!manifest) return;
-
-  const visited = Object.keys(wantedAt).filter(
-    (square) => !wanted.includes(square),
-  );
-  const plan = planFiles(manifest, [...wanted, ...visited]);
-  const files = [...plan.names, ...plan.prices];
-  const next: IHeldPrices = {
-    form: manifest.form,
-    day: manifest.version.slice(0, 10),
-    prices: plan.prices,
-    names: plan.names,
-    bytes: 0,
-    wantedAt,
-    leftOut: plan.leftOut,
-    checkedAt: now,
-  };
+async function switchTo(
+  next: IHeldPrices,
+  plan: IFilePlan,
+  isOff: () => boolean,
+) {
+  const files = filesOf(plan);
 
   try {
-    const stored = await storedFileNames();
-
-    // One after another, so the pages on screen keep most of the connection.
-    for (const name of files) {
-      if (isOff()) return;
-      if (stored.has(name)) continue;
-
-      const updated = await updatedFile(plan.changes.get(name), name);
-
-      await writePriceFile(name, updated ?? (await fetchPriceFile(name)));
-    }
-
+    await fetchMissing(plan, isOff);
     if (isOff()) return;
 
     await writeHeld({ ...next, bytes: await storedBytes(files) });
@@ -124,6 +118,40 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
     await deleteFiles();
     await writeHeld({ ...next, prices: [], names: [] });
   }
+}
+
+async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
+  const now = Date.now();
+  const held = await readHeld();
+  if (!force && !isDue(held, wanted, now)) return;
+
+  // Only the places chosen now stay after a change by hand, so a smaller radius frees its room at once.
+  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
+  const visited = Object.keys(wantedAt).filter(
+    (square) => !wanted.includes(square),
+  );
+  const squares = [...wanted, ...visited];
+  if (squares.length === 0) return deleteFiles();
+
+  const manifest = await fetchManifest();
+  if (!manifest) return;
+
+  const plan = planFiles(manifest, squares);
+
+  await switchTo(
+    {
+      form: manifest.form,
+      day: manifest.version.slice(0, 10),
+      prices: plan.prices,
+      names: plan.names,
+      bytes: 0,
+      wantedAt,
+      leftOut: plan.leftOut,
+      checkedAt: now,
+    },
+    plan,
+    isOff,
+  );
 }
 
 // One at a time across tabs, so a change made by hand waits for a running download instead of being lost.

@@ -460,6 +460,7 @@ jobs:
             sh -c 'echo {} > /offline/manifest.json; echo {} > /offline/names-groups.json'
           answers 200 /v1/offline/manifest.json
           answers 404 /v1/offline/names-groups.json
+          answers 404 '/v1/offline/manifest.json?x=1'
 
       - name: Show container logs
         if: failure()
