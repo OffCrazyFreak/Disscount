@@ -1,0 +1,12 @@
+{
+  "label": "Tedenska e-pošta",
+  "description": "Popusti in kartice, ki so v aplikaciji še novi. Brez novosti ni e-pošte.",
+  "day": "Dan",
+  "dayDescription": "Prispe od 9. ure.",
+  "failed": "Sprememba ni uspela. Poskusi znova.",
+  "card": {
+    "title": "Vklopi tedensko e-pošto",
+    "text": "Enkrat na teden ti sporočimo, kateri spremljani izdelki so cenejši in katere kartice kmalu potečejo.",
+    "done": "Tedenska e-pošta prispe {day, select, 1 {ob ponedeljkih} 2 {ob torkih} 3 {ob sredah} 4 {ob četrtkih} 5 {ob petkih} 6 {ob sobotah} other {ob nedeljah}}. Dan lahko spremeniš v nastavitvah."
+  }
+}

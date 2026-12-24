@@ -5,14 +5,12 @@ import { z } from "zod";
 import type { AppLocale } from "@/i18n/locales";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { signServerToken } from "@/lib/auth";
+import { WEEKLY_EMAIL_TEXT_VERSION } from "@/lib/weekly-email/text-version";
 
 // Shared with the backend's TokenPurpose, which lets it open only /api/email/link.
 const PURPOSE = "email-link";
 const TOKEN_TTL_SECONDS = 60;
 const TIMEOUT_MS = 10_000;
-
-/** The day the words around the switch were last changed; saved with each choice (docs/EMAIL.md). */
-const TEXT_VERSION = "2026-12-24";
 
 const responseSchema = z.object({ wasChanged: z.boolean() });
 
@@ -42,7 +40,7 @@ export async function switchWeeklyEmail(
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ ...change, textVersion: TEXT_VERSION }),
+    body: JSON.stringify({ ...change, textVersion: WEEKLY_EMAIL_TEXT_VERSION }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) {

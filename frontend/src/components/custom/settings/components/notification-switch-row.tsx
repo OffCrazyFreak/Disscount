@@ -9,7 +9,7 @@ import { SettingsFormValues } from "@/components/custom/settings/settings-schema
 import SettingRow from "@/components/custom/settings/ui/setting-row";
 import ComingSoonBadge from "@/components/custom/common/feedback/coming-soon-badge";
 
-type SwitchFieldName = "notificationsEmail" | "newsletter" | "feedbackContact";
+type SwitchFieldName = "newsletter" | "feedbackContact";
 
 interface INotificationSwitchRowProps {
   name: SwitchFieldName;

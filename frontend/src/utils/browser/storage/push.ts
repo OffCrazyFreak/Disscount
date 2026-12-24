@@ -8,6 +8,14 @@ export function dismissPushCard() {
   setAppStorage({ pushCardDismissedAt: Date.now() });
 }
 
+export function isWeeklyEmailCardDismissed(): boolean {
+  return getAppStorage().weeklyEmailCardDismissedAt != null;
+}
+
+export function dismissWeeklyEmailCard() {
+  setAppStorage({ weeklyEmailCardDismissedAt: Date.now() });
+}
+
 export function getLastPushOpenedOn(): string | undefined {
   return getAppStorage().lastPushOpenedOn;
 }

@@ -12,7 +12,6 @@ const PINS_MAX = 50;
 export const settingsFormSchema = z.object({
   username: usernameSchema,
   acquisitionChannel: acquisitionChannelSchema.nullable().optional(),
-  notificationsEmail: z.boolean(),
   newsletter: z.boolean(),
   feedbackContact: z.boolean(),
   // Chain codes (storeApiId), never display names, matching the save path.
@@ -34,7 +33,7 @@ export const SECTION_FIELDS: Record<
   (keyof SettingsFormValues)[]
 > = {
   profil: ["username", "acquisitionChannel"],
-  obavijesti: ["notificationsEmail", "newsletter", "feedbackContact"],
+  obavijesti: ["newsletter", "feedbackContact"],
   preference: ["pinnedStores", "pinnedPlaces"],
 };
 
