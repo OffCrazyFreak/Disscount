@@ -55,6 +55,7 @@ describe("EmailService recipient cap", () => {
     locale: "hr" as const,
     url: "https://pingai.eu/verify",
     token: "token",
+    isEmailChange: false,
   };
 
   function serviceWith(allowed: boolean, providerError: string | null = null) {

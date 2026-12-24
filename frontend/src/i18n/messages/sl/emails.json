@@ -9,8 +9,7 @@
     "heading": "Lepo, da si tu!",
     "intro": "Potrdi svoj e-naslov in račun PingAI je pripravljen. Potem lahko shranjuješ nakupovalne sezname in spremljaš cene priljubljenih izdelkov.",
     "button": "Potrdi e-naslov",
-    "footnote": "Ne prepoznaš tega računa? Ne klikni gumba, ker je geslo nastavil nekdo drug. Prezri to sporočilo ali nastavi svoje geslo prek „Pozabljeno geslo” pri prijavi.",
-    "footnoteEmailChange": "Ne prepoznaš te zahteve? Ne klikni gumba in prezri to sporočilo."
+    "footnote": "Ne prepoznaš tega računa? Ne klikni gumba, ker je geslo nastavil nekdo drug. Prezri to sporočilo ali nastavi svoje geslo prek „Pozabljeno geslo” pri prijavi."
   },
   "passwordReset": {
     "subject": "Ponastavi geslo",
@@ -35,6 +34,14 @@
     "intro": "Nekdo je zahteval, naj se e-naslov tvojega računa PingAI spremeni v <email>{newEmail}</email>. Sprememba velja šele, ko jo potrdiš.",
     "button": "Potrdi spremembo",
     "footnote": "Ta zahteva ni tvoja? Če je to napaka, takoj spremeni geslo in nam piši. Tvoj e-naslov ostane enak, dokler spremembe ne potrdiš."
+  },
+  "newAddress": {
+    "subject": "Potrdi nov e-naslov računa",
+    "preview": "Še en klik in tvoj račun preide na ta naslov.",
+    "heading": "Je to tvoj nov e-naslov?",
+    "intro": "Potrdi ga in tvoj račun PingAI preide na ta e-naslov. Od takrat se prijavljaš z njim, na drugih napravah pa te odjavimo.",
+    "button": "Potrdi nov e-naslov",
+    "footnote": "Ne prepoznaš te zahteve? Ne klikni gumba in prezri to sporočilo."
   },
   "breachedPassword": {
     "subject": "Tvoje geslo se je pojavilo v uhajanju podatkov",

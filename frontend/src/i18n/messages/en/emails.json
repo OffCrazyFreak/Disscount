@@ -9,8 +9,7 @@
     "heading": "We're glad you're here!",
     "intro": "Confirm your email address and your PingAI account is ready. After that, you can save shopping lists and add your favorite products to your watchlist.",
     "button": "Confirm email address",
-    "footnote": "Didn't create this account? Don't click the button, because someone else set the password. Ignore this email, or set your own password with “Forgot password” at sign-in.",
-    "footnoteEmailChange": "Don't recognize this request? Don't click the button, and feel free to ignore this email."
+    "footnote": "Didn't create this account? Don't click the button, because someone else set the password. Ignore this email, or set your own password with “Forgot password” at sign-in."
   },
   "passwordReset": {
     "subject": "Reset your password",
@@ -35,6 +34,14 @@
     "intro": "Someone asked to change the email address on your PingAI account to <email>{newEmail}</email>. The change only takes effect once you confirm it.",
     "button": "Confirm new email address",
     "footnote": "If you didn't ask for this, change your password right away and get in touch. Your address stays the same until you confirm the change."
+  },
+  "newAddress": {
+    "subject": "Confirm your account's new email address",
+    "preview": "One more click and your account moves to this address.",
+    "heading": "Is this your new address?",
+    "intro": "Confirm it and your PingAI account moves to this email address. You'll sign in with it from then on, and we'll sign you out on your other devices.",
+    "button": "Confirm new address",
+    "footnote": "Don't recognize this request? Don't click the button, and feel free to ignore this email."
   },
   "breachedPassword": {
     "subject": "Your password turned up in a data breach",

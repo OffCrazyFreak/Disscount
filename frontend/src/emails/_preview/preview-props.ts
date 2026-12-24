@@ -20,6 +20,7 @@ const PREVIEW_URLS: Record<EmailKind, string> = {
   passwordReset: "https://pingai.eu/reset-password?token=preview",
   setPassword: "https://pingai.eu/reset-password?token=preview",
   changeEmail: "https://pingai.eu/api/auth/verify-email?token=preview",
+  newAddress: "https://pingai.eu/api/auth/verify-email?token=preview",
   breachedPassword: "https://pingai.eu/reset-password?token=preview",
   accountExists: "https://pingai.eu/?modal=login",
   completeSignUp: "https://pingai.eu/reset-password?token=preview",
