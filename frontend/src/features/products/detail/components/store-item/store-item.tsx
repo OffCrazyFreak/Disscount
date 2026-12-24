@@ -30,8 +30,10 @@ interface IStoreItemProps {
   storePrices: StorePrice[];
   pricesStatus: StorePricesStatus;
   product: ProductResponse;
-  /** Prices of this day show no date: the Zagreb date of the server render, or the day the page's note names. */
+  /** The Zagreb date the page rendered on, so the server HTML and hydration show the same badge. */
   today: string;
+  /** The day the note under the title already names, null without one */
+  notedDay?: string | null;
   isExpanded?: boolean;
   onToggle?: () => void;
   /** The nearest store carrying it, while sorting by distance from a location fix. */
@@ -47,6 +49,7 @@ const StoreItem = memo(
     pricesStatus,
     product,
     today,
+    notedDay = null,
     nearest,
   }: IStoreItemProps) => {
     const t = useTranslations("productDetail.storeItem");
@@ -58,7 +61,8 @@ const StoreItem = memo(
       accountUser?.pinnedStores?.some((s) => s.storeApiId === store.chain) ||
       false;
 
-    const isDataFromToday = store.price_date === today;
+    const showsPriceDate =
+      store.price_date !== today && store.price_date !== notedDay;
     const describedBy = `${id}-warning ${id}-prices ${id}-action`;
 
     return (
@@ -95,7 +99,7 @@ const StoreItem = memo(
                   {nearest && <NearestStoreDistance nearest={nearest} />}
 
                   <div id={`${id}-warning`} className="flex items-center gap-3">
-                    {!isDataFromToday && (
+                    {showsPriceDate && (
                       <Badge variant="warningSoft">
                         <TriangleAlert className="size-4 mr-1" />
                         {t("dataFrom", {

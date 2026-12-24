@@ -269,8 +269,12 @@ describe("keeping prices on the phone", () => {
     serve("wednesday", ["1_1"]);
     await refresh([]);
 
+    // By hand too, while the position does not answer.
+    await refresh([], true);
+
     expect(requested).toEqual([]);
     expect(held()?.day).toBe("monday");
+    expect(db.has(named("1_1 monday"))).toBe(true);
   });
 
   it("forgets everything two weeks after the last place was unpinned", async () => {

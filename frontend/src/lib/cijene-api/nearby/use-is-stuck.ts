@@ -22,7 +22,7 @@ function isUnavailable(error: unknown): boolean {
   );
 }
 
-/** Whether any of the reads waits for a connection, failed for lack of one or of a server, or has been on its way too long. */
+/** Whether any read waits for a connection, failed for lack of one or of a server, or takes too long. */
 export function useIsStuck(reads: IOnlineRead[]): boolean {
   const isFetching = reads.some((read) => read.fetchStatus === "fetching");
   const isBlocked = reads.some(

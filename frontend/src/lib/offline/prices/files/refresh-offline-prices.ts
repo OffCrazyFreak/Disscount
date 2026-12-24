@@ -143,8 +143,13 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   const held = await readHeld();
   if (!force && !isDue(held, wanted, now)) return;
 
-  // Only the places chosen now stay after a change by hand, so a smaller radius frees its room at once.
-  const wantedAt = lastWanted(wanted, (!force && held?.wantedAt) || {}, now);
+  // A change by hand frees the room of other places at once; no place at all can also mean a slow position or account.
+  const isNewChoice = force && wanted.length > 0;
+  const wantedAt = lastWanted(
+    wanted,
+    (!isNewChoice && held?.wantedAt) || {},
+    now,
+  );
   const visited = Object.keys(wantedAt).filter(
     (square) => !wanted.includes(square),
   );

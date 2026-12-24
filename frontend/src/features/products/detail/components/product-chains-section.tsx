@@ -100,7 +100,8 @@ export default function ProductChainsSection({
                 storePrices={detail.pricesByChain[chain.chain] || []}
                 pricesStatus={pricesStatus}
                 product={product}
-                today={detail.nearbyPricesFrom ?? today}
+                today={today}
+                notedDay={detail.nearbyPricesFrom}
                 nearest={detail.shownNearestStores?.get(chain.chain)}
               />
             ))}
