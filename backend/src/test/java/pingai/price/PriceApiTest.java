@@ -86,6 +86,9 @@ class PriceApiTest extends FullStackTest {
         JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", "0" + MILK).param("city", "zag"))
                 .andExpect(status().isOk()));
         ApiContract.assertMatches("OffersDto", offers);
+        // Both go through KeptAnswers, which its own test covers.
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(header().string("CDN-Cache-Control", "no-store"));
+        mvc.perform(get("/v1/products/" + MILK)).andExpect(header().string("CDN-Cache-Control", "no-store"));
 
         // K1 sells the milk under two codes and answers once, with the cheaper one.
         assertThat(offers.path("items")).hasSize(2);

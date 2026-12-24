@@ -47,6 +47,24 @@ it("names the rebuild from the second read on, without holding the first one up"
   expect(checks).toBe(1);
 });
 
+it("never names a rebuild saved earlier, whose old prices Cloudflare may still hold", async () => {
+  vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", API);
+  server.use(
+    http.get(`${API}/v1/search/version`, () =>
+      HttpResponse.json({ rebuiltAt: "today" }, { headers }),
+    ),
+  );
+  const { rebuildForRead } = await import("@/lib/cijene-api/price-rebuild");
+  const { CIJENE_QUERY_KEYS } = await import("@/lib/cijene-api/keys");
+  const client = new QueryClient();
+  client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, "yesterday", {
+    updatedAt: Date.now() - 6 * 60 * 1000,
+  });
+
+  expect(rebuildForRead(client)).toBeUndefined();
+  await vi.waitFor(() => expect(rebuildForRead(client)).toBe("today"));
+});
+
 it("asks for no rebuild without a price address", async () => {
   vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", "");
   const { rebuildForRead } = await import("@/lib/cijene-api/price-rebuild");

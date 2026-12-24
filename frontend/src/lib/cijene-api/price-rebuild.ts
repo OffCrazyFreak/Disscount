@@ -12,6 +12,8 @@ import { getSearchVersion } from "@/lib/cijene-api/queries";
 /** How long search pages and city prices count as fresh while no newer rebuild is known. */
 export const PRICE_STALE_MS = 6 * 60 * 60 * 1000;
 
+const VERSION_STALE_MS = 5 * 60 * 1000;
+
 const STAMPED_ROOTS = [
   CIJENE_QUERY_KEYS.productSearchPagesRoot,
   CIJENE_QUERY_KEYS.searchFacetsRoot,
@@ -64,8 +66,8 @@ function searchVersionQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.searchVersion,
     queryFn: fetchSearchVersion,
-    staleTime: 5 * 60 * 1000,
-    refetchInterval: 5 * 60 * 1000,
+    staleTime: VERSION_STALE_MS,
+    refetchInterval: VERSION_STALE_MS,
     retry: 1,
   });
 }
@@ -95,14 +97,19 @@ export function staleUnlessRebuilt(current: string | undefined) {
   };
 }
 
-/** The rebuild a read is sent with; it never waits, and a check older than 5 minutes is renewed for the next read. */
+/** The rebuild a read names, or none: Cloudflare may still hold an old rebuild's prices, so a saved one is no use. */
 export function rebuildForRead(
   client: QueryFunctionContext["client"],
 ): string | undefined {
   // Our own routes keep nothing by rebuild, so without a price address there is nothing to name.
   if (!HAS_PRICE_API) return undefined;
 
-  void client.prefetchQuery(searchVersionQueryOptions());
+  const known = client.getQueryState<string>(CIJENE_QUERY_KEYS.searchVersion);
+  const isCurrent =
+    known !== undefined && Date.now() - known.dataUpdatedAt < VERSION_STALE_MS;
 
-  return knownRebuild(client);
+  // Never waited for; the next read has it.
+  if (!isCurrent) void client.prefetchQuery(searchVersionQueryOptions());
+
+  return isCurrent ? known.data : undefined;
 }

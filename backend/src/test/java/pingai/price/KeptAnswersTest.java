@@ -7,6 +7,8 @@ import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
@@ -58,9 +60,22 @@ class KeptAnswersTest extends FullStackTest {
         assertKept(mvc.perform(get("/v1/chains")), false);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/v1/chains?", "/v1/search?q=kava", "/v1/search/facets?q=kava", "/v1/price-history?keys=1&from=2026-12-01"})
+    void coversTheReadsPeopleShare(String path) throws Exception {
+        assertKept(mvc.perform(get(path).param("v", rebuild()).param("f", KeptAnswers.FORM)), true);
+    }
+
     @Test
     void keepsNothingBetweenAnImportAndItsRebuild() throws Exception {
         runAsWorker("update prices.archive_version set imported_at = now()");
+
+        assertKept(ask(rebuild(), KeptAnswers.FORM), false);
+    }
+
+    @Test
+    void keepsNothingFromARebuildThatDidNotPrepareTheResults() throws Exception {
+        runAsWorker("update prices.search_state set results_prepared = false");
 
         assertKept(ask(rebuild(), KeptAnswers.FORM), false);
     }
