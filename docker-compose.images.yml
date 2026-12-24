@@ -21,7 +21,10 @@ services:
     # Starts as the image's postgres user (uid 70), so it needs no capabilities; it must own every file in pgdata.
     user: postgres
     pids_limit: 256
-    mem_limit: 512m
+    # Mostly disk cache: the prices take over 9 GB, and a first search is slow only when it reads them from disk.
+    mem_limit: 1024m
+    # The cache size is only what the planner may assume it finds in memory: the limit minus what the processes hold.
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "effective_cache_size=640MB"]
     # The socket folder belongs to postgres from the start; the data folder is the pgdata volume.
     tmpfs:
       - /tmp:size=16m
