@@ -229,6 +229,6 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 15. Future improvements and TODOs
 
-- [ ] #221: let people turn push notifications on; the sending is built ([PUSH.md](PUSH.md)). #216: build a compliant email alert path; push and email start switched off for everyone since V37. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
+- [ ] #221 (push notifications): let people turn push notifications on; the sending is built ([PUSH.md](PUSH.md)). #216 (email alerts and consent): build a compliant email alert path; push and email start switched off for everyone since V37. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
 - [ ] #278: show sale prices.
 - [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).

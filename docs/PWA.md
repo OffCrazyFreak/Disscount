@@ -518,7 +518,7 @@ Read from `frontend/package.json`.
 
 ## 14. Future improvements and TODOs
 
-- [ ] **Push notifications** (#221): sending and receiving are built ([PUSH.md](PUSH.md)); the screens that turn them on are not.
+- [ ] #221 (push notifications): sending and receiving are built ([PUSH.md](PUSH.md)); the screens that turn them on are not.
 - [ ] **Max brightness** while showing a loyalty-card barcode. Screen Wake Lock shipped with the digital cards view modal; the app has no way to raise brightness, so the modal shows a dismissible hint instead.
 - [ ] **Real manifest screenshots** to replace the branded placeholder cards.
 - [ ] Package the PWA for the **Google Play Store** via a Trusted Web Activity (Bubblewrap / PWABuilder), and optionally the iOS App Store. The generated icons and splash/screenshot assets are the same ones a store listing needs.
