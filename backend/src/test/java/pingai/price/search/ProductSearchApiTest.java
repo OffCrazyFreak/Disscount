@@ -77,7 +77,7 @@ class ProductSearchApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from catalogue.product_type;
+                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from prices.search_hit; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
@@ -115,6 +115,7 @@ class ProductSearchApiTest extends FullStackTest {
                 values
                     ('3850000000005', 'MLIJEKO BEZ LAKTOZE 1L', null, 'milk', 'dairy', '{bez laktoz}', '{901,902}', 9, 159,
                      'mlijeko bez laktoze 1l', to_tsvector('prices.hr', 'mlijeko bez laktoze 1l mlijeko'));
+                insert into prices.search_variant values ('bez laktoz');
                 delete from prices.search_state;
                 insert into prices.search_state values (clock_timestamp());
                 """);
@@ -168,6 +169,49 @@ class ProductSearchApiTest extends FullStackTest {
 
     }
 
+    // 24 more products with every word of "mlijeko trajno", a page of full matches.
+    private void addAPageOfLongLifeMilk() throws SQLException {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+                select 'konzum:' || n, 'Mlijeko trajno ' || n, 'milk', 'dairy', true, '{901}', 1, 100 + n,
+                       'mlijeko trajno ' || n, to_tsvector('prices.hr', 'mlijeko trajno ' || n)
+                from generate_series(1001, 1024) n;
+                """);
+    }
+
+    @Test
+    void addsProductsWithOnlySomeOfTheWordsOnlyWhenFewHoldThemAll() throws Exception {
+        runAsWorker("update prices.search_product set chain_ids = '{901,902}' where key = '3850000000004'");
+
+        JsonNode few = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno")).andExpect(status().isOk()));
+        assertThat(few.path("total").asLong()).isEqualTo(4);
+
+        addAPageOfLongLifeMilk();
+
+        JsonNode many = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno").param("size", "100"))
+                .andExpect(status().isOk()));
+        assertThat(many.path("total").asLong()).isEqualTo(25);
+        assertThat(keys(many)).doesNotContain("3850000000002", "3850000000003", "3850000000004");
+
+        // Spar has one of them, so its own few full matches still let the other milks in.
+        JsonNode inSpar = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno").param("chains", "spar"))
+                .andExpect(status().isOk()));
+        assertThat(inSpar.path("total").asLong()).isEqualTo(2);
+
+        // The filters count the same products as the results.
+        JsonNode facets = body(mvc.perform(get("/v1/search/facets").param("q", "mlijeko trajno")).andExpect(status().isOk()));
+        assertThat(facets.at("/aisles/0/count").asLong()).isEqualTo(25);
+        assertThat(facets.path("aisles")).hasSize(1);
+    }
+
+    @Test
+    void neverListsAProductForASmallWordAlone() throws Exception {
+        JsonNode result = body(mvc.perform(get("/v1/search").param("q", "trajno za")).andExpect(status().isOk()));
+
+        assertThat(keys(result)).containsExactly("3850000000001");
+    }
+
     @Test
     void namesTheSearchTablesRebuildSoACachedResultCanTellItIsOlder() throws Exception {
         runAsWorker("delete from prices.search_state;");
@@ -199,6 +243,44 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(chains).hasSize(1);
         assertThat(chains.get(0).path("chain").asString()).isEqualTo("konzum");
         assertThat(chains.get(0).path("minPrice").path("amountCents").asLong()).isEqualTo(129);
+    }
+
+    @Test
+    void showsThePreparedPricesOnlyWhileNoRebuildIsDue() throws Exception {
+        runAsWorker("""
+                insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",
+                    "price_date": "2026-12-06", "min_cents": 77, "max_cents": 79, "avg_cents": 78}]');
+                delete from prices.search_state;
+                insert into prices.search_state values (now(), true);
+                """);
+
+        // The long-life milk was not prepared, so it is looked up live.
+        JsonNode prepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(prepared.at("/items/0/chains")).hasSize(2);
+        assertThat(prepared.at("/items/1/chains/0/chain").asString()).isEqualTo("spar");
+        assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
+        assertThat(prepared.at("/items/1/chains/0/brand").isNull()).isTrue();
+
+        // A rolled back worker rebuilds the search without preparing results.
+        runAsWorker("update prices.search_state set results_prepared = false");
+
+        JsonNode unprepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(unprepared.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+
+        // A change of product links asks for a rebuild this way.
+        runAsWorker("update prices.search_state set results_prepared = true, rebuilt_at = '-infinity'");
+
+        JsonNode relinked = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(relinked.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+
+        runAsWorker("update prices.search_state set rebuilt_at = now()");
+
+        // An import after the rebuild makes the prepared prices a day old.
+        runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");
+
+        JsonNode due = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(due.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+        assertThat(due.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(89);
     }
 
     @Test

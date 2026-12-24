@@ -437,6 +437,18 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "Kruh 1 kom 100",
       "Mlijeko 0.5 l 240",
     ]);
+
+    // As a rolled back worker leaves it: newer than the import, but without prepared results.
+    await pool.query(
+      "UPDATE prices.search_state SET rebuilt_at = now() + interval '1 day', results_prepared = false",
+    );
+    await importDay("2026-12-01", await alphaPrices(["S1,P2,1.20,,,,,1,,"]));
+
+    const state = await pool.query<{ results_prepared: boolean }>(
+      "SELECT results_prepared FROM prices.search_state",
+    );
+
+    expect(state.rows).toEqual([{ results_prepared: true }]);
   });
 
   it("names a chain that stops flagging availability for a week, catch-up days included", async () => {

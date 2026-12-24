@@ -10,7 +10,8 @@ import pingai.shared.CanonicalBarcode;
 
 /**
  * A search text read once: its folded form, its words after the typo fix, and the full-text queries built from them:
- * every word as written, every word with the last one as a prefix (the user may still be typing it), and any word.
+ * every word as written, every word with the last one as a prefix (the user may still be typing it), and any word that
+ * says something on its own.
  */
 record SearchQuery(String key, String folded, List<String> words, String allExact, String allWords, String anyWord) {
 
@@ -19,6 +20,13 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
 
     // A barcode, or a chain code key such as konzum:123, is looked up as a product key first.
     private static final Pattern KEY = Pattern.compile("^(\\d{8,50}|[a-z0-9_-]+:\\S{1,64})$");
+
+    // "za" alone matches 188,000 products (dev, 2026-12-24). Words that change the meaning, such as "bez", are not here.
+    private static final Set<String> WEAK_WORDS = Set.of("i", "u", "o", "a", "s", "sa", "z", "za", "od", "do", "na", "iz",
+            "po", "ili", "te", "k", "x", "g", "gr", "dag", "kg", "ml", "cl", "dl", "l", "mm", "cm", "m", "kom", "d");
+
+    // "100", or a size written together: "1l", "500g".
+    private static final Pattern NUMBER_OR_SIZE = Pattern.compile("\\d{1,3}|\\d+(g|gr|dag|kg|ml|cl|dl|l|mm|cm|m|kom|d)");
 
     /** dictionary answers which of the words the Croatian dictionary knows; those are never taken for typos. */
     static SearchQuery parse(String text, SearchVocabulary vocabulary, SearchSynonyms synonyms,
@@ -35,16 +43,34 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
             words.add(known.contains(word) ? word : vocabulary.correct(word, i == raw.size() - 1));
         }
 
-        return new SearchQuery(key, String.join(" ", words), words, tsQuery(words, synonyms, " & ", false),
-                tsQuery(words, synonyms, " & ", true), tsQuery(words, synonyms, " | ", true));
+        String allWords = String.join(" & ", terms(words, synonyms, true));
+        String anyWord = String.join(" | ", strongTerms(words, synonyms));
+
+        return new SearchQuery(key, String.join(" ", words), words, String.join(" & ", terms(words, synonyms, false)),
+                allWords, anyWord.isEmpty() ? allWords : anyWord);
     }
 
     boolean isEmpty() {
         return key == null && String.join("", words).length() < MIN_LETTERS;
     }
 
+    private static List<String> strongTerms(List<String> words, SearchSynonyms synonyms) {
+        List<String> terms = terms(words, synonyms, true);
+        List<String> strong = new ArrayList<>();
+
+        for (int i = 0; i < words.size(); i++) {
+            if (!isWeak(words.get(i))) strong.add(terms.get(i));
+        }
+
+        return strong;
+    }
+
+    private static boolean isWeak(String word) {
+        return WEAK_WORDS.contains(word) || NUMBER_OR_SIZE.matcher(word).matches();
+    }
+
     // Words hold only a to z and 0 to 9, so they are safe inside to_tsquery.
-    private static String tsQuery(List<String> words, SearchSynonyms synonyms, String operator, boolean prefixLast) {
+    private static List<String> terms(List<String> words, SearchSynonyms synonyms, boolean prefixLast) {
         List<String> terms = new ArrayList<>();
 
         for (int i = 0; i < words.size(); i++) {
@@ -55,6 +81,6 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
             terms.add("(" + String.join(" | ", forms.stream().map(form -> form + suffix).toList()) + ")");
         }
 
-        return String.join(operator, terms);
+        return terms;
     }
 }

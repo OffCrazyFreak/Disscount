@@ -82,6 +82,15 @@ class SearchCatalogue {
                 .stream().filter(Objects::nonNull).findFirst().orElse("none");
     }
 
+    /** Whether the results were prepared after the newest import and the newest change of product links or taxonomy. */
+    static boolean areResultsPrepared(JdbcTemplate jdbc) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+                select coalesce((select max(rebuilt_at) from prices.search_state where results_prepared)
+                    >= (select max(imported_at) from prices.archive_version), false)
+                """, Boolean.class));
+    }
+
     Snapshot current() {
         String version = rebuildVersion(jdbc);
         Snapshot current = snapshot;
@@ -101,7 +110,7 @@ class SearchCatalogue {
         Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
         Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType,
                 new SearchVariants(jdbc.queryForList(
-                        "select distinct unnest(variants) from prices.search_product order by 1", String.class)));
+                        "select variant from prices.search_variant order by variant", String.class)));
         snapshot = loaded;
 
         return loaded;

@@ -2,7 +2,6 @@ package pingai.price.search;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -19,6 +18,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * PriceService gives one: a code moved to another barcode keeps its prices until the day's import clears them, and
  * current codes name the chain. The figures come from the worker's newest chain_price_history row, written in the same
  * transaction as current_price, because adding up every store live took seconds a page (Sentry DISSCOUNT-BACKEND-M).
+ * The worker prepares the same answer with each search rebuild (worker/src/search/rebuild.ts), which spares a page most
+ * of its reads; this live lookup answers for products it has not prepared and while a rebuild is due, also after a failed one.
  */
 final class SearchHits {
 
@@ -57,6 +58,14 @@ final class SearchHits {
             order by v.key, c.code
             """;
 
+    private static final String PREPARED = """
+            select h.key, c.* from prices.search_hit h
+            cross join lateral jsonb_to_recordset(h.chains) as c(chain text, code text, name text, brand text, category text,
+                unit text, quantity text, price_date date, min_cents bigint, max_cents bigint, avg_cents bigint)
+            where h.key = any(?)
+            order by h.key, c.chain
+            """;
+
     private SearchHits() {}
 
     /** The products under these main keys, in their order. */
@@ -84,14 +93,24 @@ final class SearchHits {
     }
 
     private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
-        ProductLinks.Pairs pairs = ProductLinks.pairs(ProductLinks.resolve(jdbc, keys.toArray(String[]::new)));
-        Map<String, List<ChainPriceDto>> chains = new LinkedHashMap<>();
+        Map<String, List<ChainPriceDto>> chains = new HashMap<>();
 
-        jdbc.query(CHAINS, rs -> {
-            chains.computeIfAbsent(rs.getString("key"), key -> new ArrayList<>())
-                    .add(PriceService.chainPrice(rs));
-        }, pairs.asked(), pairs.members());
+        if (SearchCatalogue.areResultsPrepared(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
+
+        String[] missing = keys.stream().filter(key -> !chains.containsKey(key)).toArray(String[]::new);
+
+        if (missing.length > 0) {
+            ProductLinks.Pairs pairs = ProductLinks.pairs(ProductLinks.resolve(jdbc, missing));
+            collect(jdbc, chains, CHAINS, pairs.asked(), pairs.members());
+        }
 
         return chains;
+    }
+
+    private static void collect(JdbcTemplate jdbc, Map<String, List<ChainPriceDto>> chains, String sql,
+                                Object... arguments) {
+        jdbc.query(sql, rs -> {
+            chains.computeIfAbsent(rs.getString("key"), key -> new ArrayList<>()).add(PriceService.chainPrice(rs));
+        }, arguments);
     }
 }
