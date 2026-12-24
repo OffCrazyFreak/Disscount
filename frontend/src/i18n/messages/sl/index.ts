@@ -27,6 +27,7 @@ import statistics from "./statistics.json";
 import storeHours from "./storeHours.json";
 import suggestions from "./suggestions.json";
 import ui from "./ui.json";
+import unsubscribe from "./unsubscribe.json";
 import updates from "./updates.json";
 import watchlist from "./watchlist.json";
 
@@ -60,6 +61,7 @@ const messages = {
   storeHours,
   suggestions,
   ui,
+  unsubscribe,
   updates,
   watchlist,
 };

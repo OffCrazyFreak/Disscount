@@ -4,16 +4,18 @@
     "AcquisitionChannel" : [ "APP_STORE", "BLOG_OR_NEWS", "EVENT", "FACEBOOK", "FRIEND_OR_FAMILY", "GOOGLE_SEARCH", "INSTAGRAM", "ONLINE_AD", "OTHER", "POSTER_OR_FLYER", "TIKTOK", "YOUTUBE" ],
     "AdminAction" : [ "DELETE_CONTACT_MESSAGE", "DELETE_USER", "DEMOTE_FROM_ADMIN", "MARK_CONTACT_MESSAGE_READ", "MARK_CONTACT_MESSAGE_UNREAD", "PROMOTE_TO_ADMIN", "READ_AUDIT", "READ_CONTACT_LIST", "READ_CONTACT_LIST_WITH_DELETED", "READ_CONTACT_MESSAGE", "READ_USER_LIST", "RESTORE_CONTACT_MESSAGE" ],
     "CardPhotoSlot" : [ "back", "front", "icon" ],
-    "ChoiceChannel" : [ "PUSH" ],
-    "ChoiceSource" : [ "CARD", "SETTINGS", "WATCH_WINDOW" ],
+    "ChoiceChannel" : [ "EMAIL", "PUSH" ],
+    "ChoiceSource" : [ "BOUNCE", "CARD", "EMAIL_LINK", "SETTINGS", "WATCH_WINDOW" ],
     "HiddenReason" : [ "ADMIN", "JOB_SKIPPED" ],
     "ImageSource" : [ "ADMIN", "OPEN_FOOD_FACTS", "USER" ],
     "ImageStatus" : [ "CANDIDATE", "HIDDEN", "PENDING", "VERIFIED" ],
     "LinkAccess" : [ "EDIT", "NONE", "SHOP", "VIEW" ],
+    "LinkReason" : [ "BOUNCE", "EMAIL_LINK" ],
     "ListAccess" : [ "EDIT", "NONE", "OWNER", "SHOP", "VIEW" ],
     "NotificationKind" : [ "CARD_EXPIRY", "PRICE_DROP" ],
     "OffDatabase" : [ "BEAUTY", "FOOD", "PET_FOOD", "PRODUCTS" ],
     "QueueFilter" : [ "PENDING", "REPORTED", "TODO" ],
+    "ScreenSource" : [ "CARD", "SETTINGS", "WATCH_WINDOW" ],
     "SearchSort" : [ "BEST", "NAME", "PRICE_ASC", "PRICE_DESC", "UNIT_PRICE" ],
     "UserLimit" : [ "DIGITAL_CARDS", "PRODUCT_PHOTOS", "PRODUCT_PHOTOS_PER_DAY", "PRODUCT_PHOTOS_PER_PRODUCT", "SHOPPING_LISTS", "SHOPPING_LIST_ITEMS", "WATCHLIST_ITEMS" ],
     "Visibility" : [ "OWNER_ONLY", "WORLD_READABLE" ],
@@ -1030,6 +1032,35 @@
         },
         "zipcode" : {
           "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "EmailLinkRequest" : {
+      "properties" : {
+        "isOn" : {
+          "type" : "boolean"
+        },
+        "locale" : {
+          "pattern" : "hr|en|it|sl|de",
+          "type" : "string"
+        },
+        "reason" : {
+          "enum" : [ "EMAIL_LINK", "BOUNCE" ],
+          "type" : "string"
+        },
+        "textVersion" : {
+          "pattern" : "\\d{4}-\\d{2}-\\d{2}",
+          "type" : "string"
+        }
+      },
+      "required" : [ "isOn", "locale", "reason", "textVersion" ],
+      "type" : "object"
+    },
+    "EmailLinkResponse" : {
+      "properties" : {
+        "wasChanged" : {
+          "type" : "boolean"
         }
       },
       "type" : "object"

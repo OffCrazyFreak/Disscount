@@ -9,7 +9,7 @@ import lombok.Setter;
 
 import java.util.UUID;
 
-/** One push switch and hour for the whole account; each browser still has to allow it (owner, 2026-12-24). */
+/** One push switch and hour for the whole account, where each browser still has to allow it (owner, 2026-12-24), and the weekly email's. */
 @Entity
 @Table(name = "alert_settings")
 @Getter
@@ -18,6 +18,9 @@ class AlertSettings {
 
     /** Owner, 2026-12-11. */
     static final int DEFAULT_PUSH_HOUR = 12;
+
+    /** Saturday (owner, 2026-12-23). */
+    static final int DEFAULT_EMAIL_DAY = 6;
 
     @Id
     @Column(name = "user_id")
@@ -29,6 +32,13 @@ class AlertSettings {
 
     @Column(name = "push_hour", nullable = false)
     private int pushHour = DEFAULT_PUSH_HOUR;
+
+    @Column(name = "email_on")
+    private Boolean emailOn;
+
+    /** 1 is Monday, 7 is Sunday. */
+    @Column(name = "email_day", nullable = false)
+    private int emailDay = DEFAULT_EMAIL_DAY;
 
     static AlertSettings notChosen(UUID userId) {
         AlertSettings settings = new AlertSettings();

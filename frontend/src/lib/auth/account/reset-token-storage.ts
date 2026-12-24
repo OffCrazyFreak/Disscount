@@ -27,7 +27,7 @@ export function clearStoredResetToken() {
   stored(() => sessionStorage.removeItem(TOKEN_KEY));
 }
 
-export function removeResetTokenFromUrl() {
+export function removeTokenFromUrl() {
   const params = new URLSearchParams(window.location.search);
   if (!params.has("token")) return;
 
@@ -46,6 +46,6 @@ export function moveResetTokenOutOfUrl(): boolean {
   // Blocked storage keeps the token in the URL, the modal's only other way to get it.
   if (!storeResetToken(token)) return true;
 
-  removeResetTokenFromUrl();
+  removeTokenFromUrl();
   return false;
 }

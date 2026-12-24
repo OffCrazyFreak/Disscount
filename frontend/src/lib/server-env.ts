@@ -17,6 +17,10 @@ export const serverEnvSchema = z.object({
   FACEBOOK_CLIENT_SECRET: required,
   RESEND_API_KEY: required,
   EMAIL_FROM: required,
+  // Blank where Resend reports nothing: only production has the one webhook of the free plan.
+  RESEND_WEBHOOK_SECRET: z.string().optional(),
+  // Signs the links that turn the weekly email off; blank and no such email goes out.
+  UNSUBSCRIBE_SECRET: z.string().optional(),
   CIJENE_API_URL: httpUrl.default("https://api.cijene.dev"),
   CIJENE_API_TOKEN: z.string().optional(),
   INDEXNOW_KEY: z.string().optional(),

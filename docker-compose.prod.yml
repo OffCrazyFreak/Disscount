@@ -196,6 +196,8 @@ services:
       FACEBOOK_CLIENT_SECRET: ${FACEBOOK_CLIENT_SECRET}
       RESEND_API_KEY: ${RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM}
+      RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+      UNSUBSCRIBE_SECRET: ${UNSUBSCRIBE_SECRET:-}
       CIJENE_API_URL: ${CIJENE_API_URL}
       CIJENE_API_TOKEN: ${CIJENE_API_TOKEN}
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
@@ -241,9 +243,11 @@ configs:
       server {
         listen 80;
         server_tokens off;
+        # Holds visitors' addresses, and docs/INFRASTRUCTURE.md promises no such log; errors are still written.
+        access_log off;
         root /data/photos-public;
         autoindex off;
-        location = /healthz { access_log off; return 200; }
+        location = /healthz { return 200; }
         # Unfinished writes are .tmp-* files beside their target.
         location ~ /\. { return 404; }
         # Keys carry a hash of their bytes, so a cached copy can never go stale.
