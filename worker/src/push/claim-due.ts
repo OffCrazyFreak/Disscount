@@ -7,8 +7,24 @@ export interface IDue {
   news: INews;
 }
 
-// A person's hour has come and something is new to them that they have not seen (docs/PUSH.md). News of the day before
-// still counts, for an evening price drop after the hour. The noon push waits for the prices of about 11:00, until 14:00.
+/**
+ * What may still go out as news on a day. News of the day before counts, for an evening price drop after the hour. The
+ * watch is checked here too, as the bell does, because the alerts job closes a removed one's row only after new prices.
+ */
+function isSendable(day: string) {
+  return `n.ended_at IS NULL AND n.news_at IS NOT NULL AND n.seen_at IS NULL AND n.pushed_on IS NULL
+    AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' >= ${day} - 1
+    AND CASE n.kind
+      WHEN 'CARD_EXPIRY' THEN (n.data->>'expiresOn')::date >= ${day}
+      ELSE EXISTS (
+        SELECT 1 FROM app.watchlist_item w
+        LEFT JOIN catalogue.current_link l ON l.member_key = w.product_api_id
+        WHERE w.user_id = n.user_id AND w.deleted_at IS NULL AND coalesce(l.product_key, w.product_api_id) = n.subject)
+    END`;
+}
+
+// A person's hour has come and something is new to them that they have not seen (docs/PUSH.md). The noon push waits for
+// the prices of about 11:00, until 14:00. In random order, so people whose devices refuse never hold up the same others.
 const DUE = `
   WITH clock AS (
     SELECT $1::timestamptz AT TIME ZONE 'Europe/Zagreb' AS local),
@@ -20,16 +36,14 @@ const DUE = `
   SELECT n.user_id
   FROM clock, prices, app.notification n
   LEFT JOIN app.alert_settings s ON s.user_id = n.user_id
-  WHERE n.ended_at IS NULL AND n.news_at IS NOT NULL AND n.seen_at IS NULL AND n.pushed_on IS NULL
-    AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' >= clock.local::date - 1
-    AND (n.kind <> 'CARD_EXPIRY' OR (n.data->>'expiresOn')::date >= clock.local::date)
+  WHERE ${isSendable("clock.local::date")}
     AND extract(hour FROM clock.local) BETWEEN coalesce(s.push_hour, 12) AND 21
     AND (coalesce(s.push_hour, 12) <> 12 OR prices.are_noon_in OR extract(hour FROM clock.local) >= 14)
     AND EXISTS (SELECT 1 FROM app.push_subscription d WHERE d.user_id = n.user_id)
     AND NOT EXISTS (
       SELECT 1 FROM app.push_message m WHERE m.user_id = n.user_id AND m.local_date = clock.local::date)
   GROUP BY n.user_id
-  ORDER BY n.user_id
+  ORDER BY random()
   LIMIT $2`;
 
 const CLAIM_DAY = `
@@ -39,11 +53,14 @@ const CLAIM_DAY = `
   RETURNING user_id`;
 
 const CLAIM_NEWS = `
-  UPDATE app.notification SET pushed_on = $2::date
-  WHERE user_id = ANY($1::uuid[]) AND ended_at IS NULL AND news_at IS NOT NULL AND seen_at IS NULL AND pushed_on IS NULL
-    AND news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' >= $2::date - 1
-    AND (kind <> 'CARD_EXPIRY' OR (data->>'expiresOn')::date >= $2::date)
-  RETURNING user_id AS "userId", kind, data`;
+  UPDATE app.notification n SET pushed_on = $2::date
+  WHERE n.user_id = ANY($1::uuid[]) AND ${isSendable("$2::date")}
+  RETURNING n.user_id AS "userId", n.kind, n.data`;
+
+// The bell was opened, or the account deleted, between the first look and the claim.
+const GIVE_BACK_EMPTY_DAYS = `
+  DELETE FROM app.push_message
+  WHERE user_id = ANY($1::uuid[]) AND user_id <> ALL($2::uuid[]) AND local_date = $3::date`;
 
 interface INewsRow {
   userId: string;
@@ -65,8 +82,14 @@ export async function claimDue(
       due.rows.map((row) => row.user_id),
       today,
     ]);
+    const claimedIds = claimed.rows.map((row) => row.user_id);
     const { rows } = await client.query<INewsRow>(CLAIM_NEWS, [
-      claimed.rows.map((row) => row.user_id),
+      claimedIds,
+      today,
+    ]);
+    await client.query(GIVE_BACK_EMPTY_DAYS, [
+      claimedIds,
+      rows.map((row) => row.userId),
       today,
     ]);
     await client.query("COMMIT");

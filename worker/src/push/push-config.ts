@@ -1,11 +1,28 @@
+import { createECDH } from "node:crypto";
+
 import { z } from "zod";
 
-const vapidSchema = z.object({
-  publicKey: z.string().min(1),
-  privateKey: z.string().min(1),
-  /** The site's own address: where a push service finds us, and what a tap on a message opens. */
-  subject: z.url({ protocol: /^https$/ }),
-});
+/** Caught before anyone's day is claimed; a cut off key would otherwise fail every device in turn. */
+function isPair({ publicKey, privateKey }: Record<string, string>) {
+  const curve = createECDH("prime256v1");
+
+  try {
+    curve.setPrivateKey(Buffer.from(privateKey!, "base64url"));
+  } catch {
+    return false;
+  }
+
+  return curve.getPublicKey("base64url") === publicKey;
+}
+
+const vapidSchema = z
+  .object({
+    publicKey: z.string().min(1),
+    privateKey: z.string().min(1),
+    /** The site's own address: where a push service finds us, and what a tap on a message opens. */
+    subject: z.url({ protocol: /^https$/ }),
+  })
+  .refine(isPair, "VAPID_PRIVATE_KEY and VAPID_PUBLIC_KEY are not a pair");
 
 export type VapidKeys = z.infer<typeof vapidSchema>;
 

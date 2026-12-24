@@ -19,7 +19,7 @@ let sent: { device: IDevice; title: string }[];
 beforeAll(async () => {
   ({ container, pool } = await startPricesDatabase());
   await pool.query(
-    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp);",
+    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp); CREATE TABLE app.watchlist_item (user_id uuid, product_api_id text, deleted_at timestamp);",
   );
 
   for (const file of [
@@ -44,7 +44,7 @@ afterAll(async () => {
 beforeEach(async () => {
   sent = [];
   await pool.query(`
-    TRUNCATE app.app_user, app.notification, app.push_subscription, app.push_message, app.alert_settings, app.alert_run CASCADE;
+    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.push_subscription, app.push_message, app.alert_settings, app.alert_run CASCADE;
     INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
   await device(ANA, "phone");
   await offer(ANA, "Maslac");
@@ -59,8 +59,16 @@ function device(userId: string, name: string) {
 }
 
 /** Times are Zagreb's, one hour ahead of the UTC the table holds in December. */
-function offer(userId: string, name: string, newsAt = "2026-12-24 09:40") {
-  return pool.query(
+async function offer(
+  userId: string,
+  name: string,
+  newsAt = "2026-12-24 09:40",
+) {
+  await pool.query(
+    "INSERT INTO app.watchlist_item (user_id, product_api_id) VALUES ($1, $2)",
+    [userId, name],
+  );
+  await pool.query(
     `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
      VALUES ($1, 'PRICE_DROP', $2::text, jsonb_build_object('name', $2::text, 'sizeAmount', NULL, 'sizeUnit', NULL, 'usualCents', 289,
        'priceDate', '2026-12-24', 'shops', '[{"chain":"konzum","avgCents":219,"lowestCents":219,"isSale":true}]'::jsonb),
@@ -189,6 +197,49 @@ describe("sendDue", () => {
     expect(await endpoints()).toEqual([]);
   });
 
+  it("stays silent about a product no longer watched", async () => {
+    await hour(ANA, 8);
+    await pool.query("UPDATE app.watchlist_item SET deleted_at = now()");
+
+    expect(await run("09:04")).toEqual([]);
+  });
+
+  it("skips a device forgotten while others were being sent", async () => {
+    await hour(ANA, 8);
+    await pool.query(`
+      INSERT INTO app.push_subscription (id, user_id, endpoint, p256dh, auth, locale, created_at, last_seen_at)
+        SELECT gen_random_uuid(), '${ANA}', 'more-' || n, 'key', 'auth', 'hr', now(), now() FROM generate_series(1, 40) n;`);
+
+    let calls = 0;
+    await sendDue(pool, {
+      site: "https://pingai.example",
+      now: new Date("2026-12-24T09:04:00+01:00"),
+      async deliver() {
+        calls += 1;
+        await pool.query("DELETE FROM app.push_subscription");
+        return "delivered";
+      },
+    });
+
+    expect(calls).toBeLessThanOrEqual(20);
+  });
+
+  it("gives the day back when our key is refused, whatever else went wrong", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "laptop");
+    await device(ANA, "tablet");
+
+    await run("09:04", ({ endpoint }) =>
+      endpoint === "phone"
+        ? "refused"
+        : endpoint === "laptop"
+          ? "gone"
+          : "unavailable",
+    );
+
+    expect(await run("09:14")).toEqual(["phone: Maslac", "tablet: Maslac"]);
+  });
+
   it("counts a refusal against a device when the others got theirs", async () => {
     await hour(ANA, 8);
     await device(ANA, "laptop");
@@ -212,7 +263,8 @@ describe("sendDue", () => {
       INSERT INTO app.push_subscription (id, user_id, endpoint, p256dh, auth, locale, created_at, last_seen_at)
         SELECT gen_random_uuid(), id, id::text, 'key', 'auth', 'hr', now(), now() FROM app.app_user WHERE id::text LIKE '%-0001-%';
       INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
-        SELECT u.id, n.kind, n.subject, n.data, n.created_at, n.news_at FROM app.app_user u, app.notification n WHERE u.id::text LIKE '%-0001-%';`);
+        SELECT u.id, n.kind, n.subject, n.data, n.created_at, n.news_at FROM app.app_user u, app.notification n WHERE u.id::text LIKE '%-0001-%';
+      INSERT INTO app.watchlist_item (user_id, product_api_id) SELECT id, 'Maslac' FROM app.app_user WHERE id::text LIKE '%-0001-%';`);
     await noonPrices();
 
     await run("12:14", "refused");

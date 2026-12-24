@@ -27,24 +27,36 @@ const PEOPLE_AT_A_TIME = 50;
 
 const SENDS_AT_A_TIME = 20;
 
-const DEVICES = `
+const DEVICE_IDS = `
+  SELECT id FROM app.push_subscription WHERE user_id = ANY($1::uuid[]) ORDER BY user_id, id`;
+
+// Read right before its send, because push may be turned off, or the browser change hands, while others wait their turn.
+const DEVICE = `
   SELECT id, user_id AS "userId", endpoint, p256dh, auth, locale FROM app.push_subscription
-  WHERE user_id = ANY($1::uuid[]) ORDER BY user_id, id`;
+  WHERE id = $1 AND user_id = ANY($2::uuid[])`;
 
 async function sendTo(
-  devices: IDevice[],
+  pool: pg.Pool,
   due: IDue[],
   { deliver, site }: ISendOptions,
   today: string,
 ): Promise<ISent[]> {
   const newsOf = new Map(due.map(({ userId, news }) => [userId, news]));
-  const waiting = [...devices];
+  const people = [...newsOf.keys()];
+  const { rows: waiting } = await pool.query<{ id: string }>(DEVICE_IDS, [
+    people,
+  ]);
   const sent: ISent[] = [];
 
   async function sendNext() {
-    for (let device = waiting.pop(); device; device = waiting.pop()) {
+    for (let next = waiting.pop(); next; next = waiting.pop()) {
+      const { rows } = await pool.query<IDevice>(DEVICE, [next.id, people]);
+      const device = rows[0];
+
+      if (!device) continue;
+
       const locale =
-        PUSH_LOCALES.find((known) => known === device!.locale) ?? "hr";
+        PUSH_LOCALES.find((known) => known === device.locale) ?? "hr";
       const message = composeMessage(newsOf.get(device.userId)!, locale, today);
       const payload = pushPayload(message, { site, locale, day: today });
 
@@ -80,15 +92,16 @@ export async function sendDue(
 
     if (due.length === 0) return counts;
 
-    const { rows } = await pool.query<IDevice>(DEVICES, [
-      due.map(({ userId }) => userId),
-    ]);
-    const sent = await sendTo(rows, due, options, today);
+    const sent = await sendTo(pool, due, options, today);
+    await recordOutcomes(pool, sent, today);
+
     counts.people += due.length;
     for (const { outcome } of sent) counts[outcome] += 1;
 
-    // A wrong key is refused everywhere, so everyone keeps their message until it is right.
-    if (sent.length > 0 && sent.every(({ outcome }) => outcome === "refused")) {
+    const outcomes = new Set(sent.map(({ outcome }) => outcome));
+
+    // A wrong key of ours is refused everywhere, so everyone keeps their message until it is right.
+    if (outcomes.has("refused") && !outcomes.has("delivered")) {
       await releaseDay(
         pool,
         due.map(({ userId }) => userId),
@@ -96,7 +109,5 @@ export async function sendDue(
       );
       return counts;
     }
-
-    await recordOutcomes(pool, sent, today);
   }
 }
