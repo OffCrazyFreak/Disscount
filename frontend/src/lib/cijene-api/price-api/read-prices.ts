@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import axios, { type AxiosInstance, isAxiosError } from "axios";
 import type { z } from "zod";
 
@@ -23,13 +24,29 @@ const priceApi = clientEnv.NEXT_PUBLIC_PRICE_API_URL
   ? createPriceApiClient(clientEnv.NEXT_PUBLIC_PRICE_API_URL)
   : null;
 
-// Only the backend's own refusals can be read across origins, so a gateway error or a blocked host has no response.
-function isRefusal(error: unknown): boolean {
+/** Whether this build knows the price API's own address. */
+export const HAS_PRICE_API = priceApi !== null;
+
+// A blocked or hanging address would otherwise cost every read its full wait.
+const PAUSE_MS = 60_000;
+
+let pausedUntil = 0;
+let hasReportedShape = false;
+
+// An unknown product and a busy moment answer the same anywhere, so asking again would only double the load.
+function isFinal(error: unknown): boolean {
   return (
     isAxiosError(error) &&
-    error.response !== undefined &&
-    error.response.status < 500
+    (error.response?.status === 404 || error.response?.status === 429)
   );
+}
+
+// Once per page load, as one changed answer fails every read of its kind.
+function reportUnknownShape(error: unknown) {
+  if (isAxiosError(error) || hasReportedShape) return;
+
+  hasReportedShape = true;
+  Sentry.captureException(error, { tags: { source: "price-api" } });
 }
 
 interface IPriceRead {
@@ -56,13 +73,23 @@ export async function readPrices<TSchema extends z.ZodType>(
   schema: TSchema,
   read: { priceApi: IPriceRead; ourRoute: IPriceRead },
 ): Promise<z.output<TSchema>> {
-  if (!priceApi) return ask(cijeneRouteClient, schema, read.ourRoute);
+  if (!priceApi || Date.now() < pausedUntil) {
+    return ask(cijeneRouteClient, schema, read.ourRoute);
+  }
 
   try {
     return await ask(priceApi, schema, read.priceApi);
   } catch (error) {
-    if (isRefusal(error)) throw error;
+    if (isFinal(error)) throw error;
 
-    return ask(cijeneRouteClient, schema, read.ourRoute);
+    reportUnknownShape(error);
+    const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
+
+    // Our route answered, so the connection works and the address itself does not.
+    if (isAxiosError(error) && !error.response) {
+      pausedUntil = Date.now() + PAUSE_MS;
+    }
+
+    return answer;
   }
 }

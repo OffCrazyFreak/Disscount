@@ -59,7 +59,7 @@ flowchart TB
     RQ <-->|persist / restore| IDB
     UI -->|navigations, assets| SW
     SW -->|precache + runtime cache| CS
-    SW -->|"/api/cijene/* (public): stale-while-revalidate"| Net["Network"]
+    SW -->|"public prices: stale-while-revalidate"| Net["Network"]
     SW -->|"/api/* (authed): network-only, never cached"| Net
     UI -->|"authed reads/writes via axios"| Net
 

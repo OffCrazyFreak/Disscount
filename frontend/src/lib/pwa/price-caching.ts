@@ -23,7 +23,13 @@ export function isPriceApi(url: URL): boolean {
 }
 
 export function isSavedPrice(url: URL, method: string): boolean {
-  return method === "GET" && isPriceApi(url) && !NEVER_SAVED.has(url.pathname);
+  return (
+    method === "GET" &&
+    isPriceApi(url) &&
+    !NEVER_SAVED.has(url.pathname) &&
+    // The files for shops without signal are kept apart from these 200 answers.
+    !url.pathname.startsWith("/v1/offline/")
+  );
 }
 
 /** Answers from the saved copy at once and refreshes it for the next time, for a week. */

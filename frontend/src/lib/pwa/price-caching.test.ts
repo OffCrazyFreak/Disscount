@@ -12,6 +12,7 @@ describe("which price answers the service worker saves", () => {
     expect(isSavedPrice(at("/v1/price-ranges"), "POST")).toBe(false);
     expect(isSavedPrice(at("/v1/price-history?keys=1"), "GET")).toBe(false);
     expect(isSavedPrice(at("/v1/search/version"), "GET")).toBe(false);
+    expect(isSavedPrice(at("/v1/offline/458_160"), "GET")).toBe(false);
   });
 
   it("knows only our price hosts", () => {

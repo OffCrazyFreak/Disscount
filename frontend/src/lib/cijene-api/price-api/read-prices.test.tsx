@@ -5,6 +5,10 @@ import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project, as these reads run in the browser.
 
+const captureException = vi.hoisted(() => vi.fn());
+
+vi.mock("@sentry/nextjs", () => ({ captureException }));
+
 const API = "https://api.example";
 // The browser hides an answer from another address without it, as it does a gateway error.
 const CORS = { "Access-Control-Allow-Origin": "*" };
@@ -31,6 +35,7 @@ function ourRouteAnswers() {
 beforeEach(() => {
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", API);
+  captureException.mockReset();
 });
 
 describe("readPrices", () => {
@@ -67,6 +72,50 @@ describe("readPrices", () => {
 
     expect(await searchVersion()).toBe(VERSION.rebuiltAt);
     expect(ourRoute).toHaveBeenCalledOnce();
+  });
+
+  it("leaves an address that cannot be reached alone for a minute", async () => {
+    ourRouteAnswers();
+    const tried = vi.fn();
+    server.use(
+      http.get(`${API}/v1/search/version`, () => {
+        tried();
+        return HttpResponse.error();
+      }),
+    );
+    vi.useFakeTimers({ toFake: ["Date"] });
+
+    try {
+      await searchVersion();
+      await searchVersion();
+      expect(tried).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + 61_000);
+      await searchVersion();
+      expect(tried).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reports an answer it does not know once, and no outage", async () => {
+    ourRouteAnswers();
+    server.use(
+      http.get(`${API}/v1/search/version`, () =>
+        HttpResponse.json({}, { status: 503, headers: CORS }),
+      ),
+    );
+    await searchVersion();
+    expect(captureException).not.toHaveBeenCalled();
+
+    server.use(
+      http.get(`${API}/v1/search/version`, () =>
+        HttpResponse.json({ other: 1 }, { headers: CORS }),
+      ),
+    );
+    await searchVersion();
+    await searchVersion();
+    expect(captureException).toHaveBeenCalledOnce();
   });
 
   it("keeps a refusal, so a busy moment never doubles the load", async () => {

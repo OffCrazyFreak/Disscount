@@ -49,7 +49,10 @@ import {
   toHostedStorePrices,
   toLocationPrices,
 } from "@/lib/cijene-api/price-api/price-shapes";
-import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
+import {
+  HAS_PRICE_API,
+  readPrices,
+} from "@/lib/cijene-api/price-api/read-prices";
 import { toShownFacets } from "@/lib/cijene-api/price-api/shown-facets";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
 import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
@@ -128,7 +131,8 @@ export async function getProductByName(
     return productSearchResponseSchema.parse(data);
   }
 
-  if (canBeBarcodeLookup(search)) {
+  // Our own route does this lookup itself.
+  if (HAS_PRICE_API && canBeBarcodeLookup(search)) {
     const product = await getProductByEan({ ean: search.q }).catch(() => null);
 
     if (product) return { products: [product] };
