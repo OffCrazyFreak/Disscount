@@ -89,5 +89,18 @@
     "intro": "Dein PingAI-Konto nutzt ab jetzt <email>{newEmail}</email>. An diese Adresse schicken wir keine Konto-E-Mails mehr.",
     "button": "Schreib uns",
     "footnote": "Die Änderung kommt nicht von dir? Schreib uns sofort, dann helfen wir dir, dein Konto zurückzubekommen."
+  },
+  "weekly": {
+    "subjectOffer": "{product}: {price}, {usual}",
+    "subjectOffers": "Diese Woche günstiger: {product} und {count, plural, one {# weiteres} other {# weitere}}",
+    "subjectCard": "Läuft bald ab: {card}",
+    "subjectCards": "Laufen bald ab: {card} und {count, plural, one {# weitere} other {# weitere}}",
+    "preview": "{shop}: {product} {price}, {usual}.",
+    "pricesOf": "Preise vom {date}",
+    "more": "und {count} weitere in der App",
+    "button": "PingAI öffnen",
+    "reason": "Du bekommst diese E-Mail, weil die wöchentliche E-Mail in deinen Einstellungen an ist.",
+    "links": "<off>Wöchentliche E-Mail abschalten</off> · <day>Tag ändern</day>",
+    "photoCredit": "Fotos: <source>Open Food Facts</source>, <licence>CC BY-SA 3.0</licence>"
   }
 }

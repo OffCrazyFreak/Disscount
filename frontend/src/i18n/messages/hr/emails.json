@@ -89,5 +89,18 @@
     "intro": "Tvoj PingAI račun od sada koristi adresu <email>{newEmail}</email>. Na ovu adresu više ne šaljemo obavijesti o računu.",
     "button": "Javi nam se",
     "footnote": "Ova promjena nije od tebe? Javi nam se odmah, pomoći ćemo ti vratiti račun."
+  },
+  "weekly": {
+    "subjectOffer": "{product}: {price}, {usual}",
+    "subjectOffers": "Jeftinije ovaj tjedan: {product} i još {count}",
+    "subjectCard": "Uskoro istječe: {card}",
+    "subjectCards": "Uskoro istječu: {card} i još {count}",
+    "preview": "{shop}: {product} {price}, {usual}.",
+    "pricesOf": "Cijene od {date}",
+    "more": "i još {count} u aplikaciji",
+    "button": "Otvori PingAI",
+    "reason": "Šaljemo ti ovaj email jer je u postavkama uključen tjedni email.",
+    "links": "<off>Isključi tjedni email</off> · <day>Promijeni dan</day>",
+    "photoCredit": "Fotografije: <source>Open Food Facts</source>, <licence>CC BY-SA 3.0</licence>"
   }
 }
