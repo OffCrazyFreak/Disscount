@@ -172,7 +172,8 @@
     "listTitleMax": "Enter a name of up to 100 characters",
     "thresholdInvalid": "Enter a number, e.g. 15",
     "percentageRange": "Enter a percentage from 1 to 99",
-    "absoluteRange": "Enter an amount from €0.10 to €999"
+    "absoluteRange": "Enter an amount from €0.10 to €999",
+    "savingOverPrice": "The discount must be less than the product's price"
   },
   "list": {
     "searchPlaceholder": "Search products",

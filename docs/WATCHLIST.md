@@ -84,6 +84,7 @@ The rule modal (`features/products/components/forms/watchlist/watchlist-item-mod
 
 - A product can carry one rule of each type, so "10 % off or 0.50 € off" is two rows.
 - The ranges and defaults live in `features/products/utils/watchlist-thresholds.ts`. The backend checks that the value is positive (`@Positive` on `WatchlistItemRequest`) and that a `PERCENTAGE` rule is at most 100 (`@PercentageAtMostHundred`, reported on `thresholdValue`, #703 limits for long text and pins). An `ABSOLUTE` rule has no upper limit on the server, so a client other than ours could store 5000 €.
+- An `ABSOLUTE` rule stays under the product's average price of today, for the buttons and for typing (`watchlistLimits`), because an alert for a saving as big as the price would never come (owner, 2026-12-24). With no price known only the fixed range holds, a product at 0.10 € or less can still have the least rule, and rules saved before stay as they are.
 - `parseThreshold` accepts the whole string or nothing, so "10abc" is invalid rather than read as 10.
 - The product page's watchlist toggle (`features/products/components/info/watchlist-action-button.tsx`) opens the modal; the watchlist page's own button (`features/watchlist/components/item/watchlist-action-button.tsx`) edits or removes.
 

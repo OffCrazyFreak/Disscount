@@ -14,14 +14,28 @@ export function thresholdField(
   return watchType === WatchType.absolute ? "absoluteValue" : "percentageValue";
 }
 
+const valuesSchema = z.object({
+  watchType: z.enum(WatchType),
+  percentageValue: z.string(),
+  absoluteValue: z.string(),
+});
+
+export type WatchlistFormData = z.infer<typeof valuesSchema>;
+
+function rangeProblem(watchType: WatchType, value: number) {
+  if (watchType === WatchType.percentage) {
+    return "products.validation.percentageRange";
+  }
+
+  // Inside the range the text states, so only the product's price can have refused it.
+  return value >= 0.1 && value <= 999
+    ? "products.validation.savingOverPrice"
+    : "products.validation.absoluteRange";
+}
+
 // Strings in form state for free typing; the schema owns parsing and range.
-export const watchlistFormSchema = z
-  .object({
-    watchType: z.enum(WatchType),
-    percentageValue: z.string(),
-    absoluteValue: z.string(),
-  })
-  .superRefine((data, ctx) => {
+export function watchlistFormSchema(avgPrice: number) {
+  return valuesSchema.superRefine((data, ctx) => {
     // Only the selected mode is submitted, so an unfinished number in the other must not hold the form invalid.
     const path = thresholdField(data.watchType);
     const value = parseThreshold(data[path]);
@@ -36,17 +50,13 @@ export const watchlistFormSchema = z
     }
 
     // The range messages state 1 to 99 and 0.1 to 999 themselves; keep them equal to watchlistLimits.
-    const { min, max } = watchlistLimits(data.watchType);
+    const { min, max } = watchlistLimits(data.watchType, avgPrice);
     if (value < min || value > max) {
       ctx.addIssue({
         code: "custom",
         path: [path],
-        message:
-          data.watchType === WatchType.percentage
-            ? "products.validation.percentageRange"
-            : "products.validation.absoluteRange",
+        message: rangeProblem(data.watchType, value),
       });
     }
   });
-
-export type WatchlistFormData = z.infer<typeof watchlistFormSchema>;
+}

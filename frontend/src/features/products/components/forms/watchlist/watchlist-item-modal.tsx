@@ -189,6 +189,7 @@ export default function WatchlistItemModal({
 
                 <WatchlistThresholdInput
                   minPrice={minPrice}
+                  avgPrice={avgPrice}
                   existingItemForType={existingItemForType}
                   loading={isCheckingWatchlist}
                 />

@@ -1,10 +1,17 @@
 import { WatchType } from "@/lib/api";
 import type { WatchlistItemDto } from "@/lib/api/schemas/lists/watchlist";
 
-export function watchlistLimits(watchType: WatchType) {
-  return watchType === WatchType.absolute
-    ? { min: 0.1, max: 999, unit: "€" }
-    : { min: 1, max: 99, unit: "%" };
+/** `avgPrice` of 0 means no price is known, and then only the fixed range holds. */
+export function watchlistLimits(watchType: WatchType, avgPrice: number) {
+  if (watchType === WatchType.percentage) return { min: 1, max: 99 };
+
+  const min = 0.1;
+  if (avgPrice <= 0) return { min, max: 999 };
+
+  // A price cannot fall by all of itself, so an alert for that would never come. The average is inexact by a hair.
+  const underPrice = (Math.ceil(avgPrice * 100 - 1e-6) - 1) / 100;
+
+  return { min, max: Math.min(999, Math.max(min, underPrice)) };
 }
 
 const PERCENTAGE_SUGGESTION = "10";
@@ -48,7 +55,7 @@ export function thresholdBaselines(
     avgPrice > 0 ? Math.round(avgPrice * 0.1 * 100) / 100 : PRICE_FALLBACK;
 
   // Clamped because a tenth off under 1€ falls below the 0.1€ minimum, opening the modal invalid.
-  const { min, max } = watchlistLimits(WatchType.absolute);
+  const { min, max } = watchlistLimits(WatchType.absolute, avgPrice);
   const suggested = Math.min(max, Math.max(min, tenth));
 
   return {

@@ -172,7 +172,8 @@
     "listTitleMax": "Ime sme imeti največ 100 znakov",
     "thresholdInvalid": "Vpiši število, npr. 15",
     "percentageRange": "Vpiši odstotek od 1 do 99",
-    "absoluteRange": "Vpiši znesek od 0,10 € do 999 €"
+    "absoluteRange": "Vpiši znesek od 0,10 € do 999 €",
+    "savingOverPrice": "Popust mora biti manjši od cene izdelka"
   },
   "list": {
     "searchPlaceholder": "Išči izdelke",
