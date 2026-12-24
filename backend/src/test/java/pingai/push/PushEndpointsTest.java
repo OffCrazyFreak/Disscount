@@ -102,6 +102,14 @@ class PushEndpointsTest extends FullStackTest {
         assertThat(choices()).hasSize(1);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"EMAIL_LINK", "BOUNCE"})
+    void aSignedInPersonCannotNameASourceThatIsNoScreen(String source) throws Exception {
+        save(ana, phone, address, CHOICE.replace("CARD", source)).andExpect(status().isBadRequest());
+
+        assertThat(choices()).isEmpty();
+    }
+
     @Test
     void aBrowserIsNotSavedByItselfUnlessTheAccountHasPushOn() throws Exception {
         save(ana, phone, address, "null").andExpect(status().isNoContent());

@@ -1,11 +1,11 @@
 import "server-only";
 
-import * as Sentry from "@sentry/nextjs";
 import { eq, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import { userLocale } from "@/lib/email/email-copy";
+import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { switchWeeklyEmail } from "@/lib/weekly-email/switch-by-link";
 
 /** For an address Resend no longer sends to; most belong to nobody here, as the account is shared with other mail. */
@@ -24,9 +24,7 @@ export async function stopMailTo(address: string, origin: string) {
   });
 
   // The person can no longer get a sign-in or password email either, so the owner has to hear of it.
-  Sentry.withScope((scope) => {
-    // The request holds the address.
-    scope.addEventProcessor((event) => ({ ...event, request: undefined }));
+  withPrivateRequest((scope) => {
     scope.setUser({ id: account.id });
     scope.setTag("origin", origin);
     scope.captureMessage("An account's address takes no more mail", "warning");

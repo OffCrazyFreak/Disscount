@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@sentry/nextjs", () => ({ withScope: vi.fn() }));
 
 const stopMailTo = vi.fn(async () => undefined);
 vi.mock("@/lib/weekly-email/stop-mail-to", () => ({ stopMailTo }));

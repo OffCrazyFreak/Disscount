@@ -40,9 +40,13 @@ export default function UnsubscribePanel() {
     mutationFn: () => takeBackUnsubscribe(undoToken ?? "", locale),
   });
 
+  // After half an hour only settings can turn it on again.
+  const isUndoOver = takeBack.error instanceof InvalidLinkError;
+
   const step = currentStep();
   const hasFailed =
-    (turnOff.isError && step === "ask") || (takeBack.isError && step === "off");
+    (turnOff.isError && step === "ask") ||
+    (takeBack.isError && step === "off" && !isUndoOver);
 
   function currentStep(): Step {
     if (token === null || turnOff.error instanceof InvalidLinkError) {
@@ -74,7 +78,7 @@ export default function UnsubscribePanel() {
         )}
       </CardHeader>
 
-      <CardContent className="space-y-4 text-center">
+      <CardContent className="pt-4 text-center">
         {step === "ask" && (
           <Button
             aria-busy={turnOff.isPending}
@@ -86,7 +90,7 @@ export default function UnsubscribePanel() {
           </Button>
         )}
 
-        {step === "off" && undoToken && (
+        {step === "off" && undoToken && !isUndoOver && (
           <Button
             variant="outline"
             aria-busy={takeBack.isPending}
@@ -98,14 +102,14 @@ export default function UnsubscribePanel() {
           </Button>
         )}
 
-        {step === "invalid" && (
+        {(step === "invalid" || isUndoOver) && (
           <Button variant="outline" asChild>
             <Link href={SETTINGS}>{t("invalid.settings")}</Link>
           </Button>
         )}
 
         {/* Stays mounted, so a screen reader hears the line when it appears. */}
-        <p role="status" className="text-destructive text-sm">
+        <p role="status" className="text-destructive text-sm not-empty:mt-4">
           {hasFailed && t("failed")}
         </p>
       </CardContent>

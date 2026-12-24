@@ -63,6 +63,23 @@ describe("UnsubscribePanel", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("leads to settings once it is too late to take it back", async () => {
+    answerOff({ undoToken: "old" });
+    server.use(
+      http.post("*/api/weekly-email/resubscribe", () =>
+        HttpResponse.json({}, { status: 400 }),
+      ),
+    );
+    renderWithProviders(<UnsubscribePanel />);
+    await press("Isključi tjedni email");
+    await press("Ponovno uključi");
+
+    expect(await screen.findByRole("link")).toHaveTextContent(
+      "Otvori postavke",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
   it("keeps the button when it failed, and says so", async () => {
     answerOff({}, 503);
     renderWithProviders(<UnsubscribePanel />);

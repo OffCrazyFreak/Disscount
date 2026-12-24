@@ -22,7 +22,7 @@ flowchart LR
 
 - The link holds `v1.<account id>.<signature>`: no address and no end, because people unsubscribe from old emails too. `UNSUBSCRIBE_SECRET` signs it.
 - Opening the page changes nothing, because mail scanners open links by themselves. The button does, and so does the mail app's own button ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058.txt)), which sends no cookie and follows no redirect.
-- After turning it off, the page offers to turn it on again (owner, 2026-12-24). That takes a second token, which lasts 30 minutes and is given only when this press changed the switch, so a forwarded email can turn the weekly email off and never on.
+- After turning it off, the page offers to turn it on again (owner, 2026-12-24). That takes a second token, which lasts 30 minutes and is given only when this press changed the switch, so a forwarded email can never turn on a weekly email that was off before.
 - The web app may not write the backend's tables. It signs a 60 second token with the purpose `email-link`, as account deletion does, and that token opens only this one route.
 - The token leaves the address before Sentry and Umami start (`link-token-storage.ts`), the page sends no `Referer` (any address with `token` in `next.config.ts`), and the service worker never stores the page.
 

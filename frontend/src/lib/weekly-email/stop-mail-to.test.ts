@@ -1,24 +1,31 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
 const { state, scope } = vi.hoisted(() => ({
-  state: { accounts: [] as { id: string; locale: string | null }[] },
+  state: {
+    accounts: [] as { id: string; locale: string | null }[],
+    asked: undefined as { sql: string; params: unknown[] } | undefined,
+  },
   scope: {
-    addEventProcessor: vi.fn(),
     setUser: vi.fn(),
     setTag: vi.fn(),
     captureMessage: vi.fn(),
   },
 }));
-vi.mock("@sentry/nextjs", () => ({
-  withScope: (work: (given: typeof scope) => void) => work(scope),
+vi.mock("@/lib/sentry/with-private-request", () => ({
+  withPrivateRequest: (work: (given: typeof scope) => void) => work(scope),
 }));
 vi.mock("@/db", () => ({
   db: {
     select: () => ({
       from: () => ({
-        where: () => ({ limit: async () => state.accounts }),
+        where: (condition: SQL) => {
+          state.asked = new PgDialect().sqlToQuery(condition);
+          return { limit: async () => state.accounts };
+        },
       }),
     }),
   },
@@ -42,11 +49,9 @@ describe("stopMailTo", () => {
       reason: "BOUNCE",
       locale: "sl",
     });
+    expect(state.asked?.sql).toContain("lower(");
+    expect(state.asked?.params).toEqual(["ana@example.com"]);
     expect(scope.captureMessage).toHaveBeenCalledOnce();
-    const [cleanUp] = scope.addEventProcessor.mock.calls[0];
-    expect(cleanUp({ request: { data: "ana@example.com" } }).request).toBe(
-      undefined,
-    );
   });
 
   it("ignores an address no account uses", async () => {

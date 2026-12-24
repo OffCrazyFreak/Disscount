@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
 import { Resend } from "resend";
 
 import {
@@ -6,6 +5,7 @@ import {
   readBodyWithin,
   TOO_LARGE,
 } from "@/lib/backend-proxy/request/request-body";
+import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { serverEnv } from "@/lib/server-env";
 import { stopMailTo } from "@/lib/weekly-email/stop-mail-to";
 
@@ -40,7 +40,9 @@ export async function POST(request: Request) {
     try {
       await stopMailTo(event.data.email, event.data.origin);
     } catch (error) {
-      Sentry.captureException(error, { tags: { flow: "resend-webhook" } });
+      withPrivateRequest((scope) =>
+        scope.setTag("flow", "resend-webhook").captureException(error),
+      );
 
       // Resend asks again later.
       return new Response(null, { status: 500 });
