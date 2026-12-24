@@ -32,12 +32,13 @@ export function useSecurityActions() {
   async function revokeOtherSessions() {
     setRevoking(true);
     const { error } = await authClient.revokeOtherSessions();
-    const isDone = !error && (await stopsPushElsewhere());
+    const isPushStopped = !error && (await stopsPushElsewhere());
     setRevoking(false);
 
-    if (!isDone) {
+    if (!isPushStopped) {
       toast.error(t("security.actions.revokeFailed"));
-      return false;
+      // The sessions may be gone already, so the list is read again.
+      return !error;
     }
     toast.success(t("security.actions.revoked"));
     return true;
