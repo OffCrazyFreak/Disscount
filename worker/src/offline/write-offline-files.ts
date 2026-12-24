@@ -29,14 +29,6 @@ export interface IOfflineInput {
   now: Date;
 }
 
-function soldIds(chains: { products: { id: number }[] }[]): Int32Array {
-  const ids = new Set(
-    chains.flatMap(({ products }) => products.map(({ id }) => id)),
-  );
-
-  return Int32Array.from(ids);
-}
-
 async function savePrices(
   input: IOfflineInput,
   catalogue: Awaited<ReturnType<typeof readCatalogue>>,
@@ -62,7 +54,10 @@ async function savePrices(
       tmpDir,
     )) {
       files.set(square, await saveFile(input.offlineDir, encodePrices(chains)));
-      soldIn.set(square, soldIds(chains));
+      soldIn.set(
+        square,
+        Int32Array.from(new Set(chains.flatMap(({ ids }) => ids))),
+      );
     }
   } finally {
     state.close();

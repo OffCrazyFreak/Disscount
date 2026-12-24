@@ -2,7 +2,9 @@ import { expect, it } from "vitest";
 
 import { decodePrices } from "../../../test/decode-prices.js";
 
-import { encodePrices, type IChainBlock } from "./encode-prices.js";
+import { chainBlock, type IExampleChain } from "../../../test/chain-block.js";
+
+import { encodePrices } from "./encode-prices.js";
 
 // The same numbers every run, spread enough to meet every branch.
 function randomNumbers(seed: number) {
@@ -14,7 +16,7 @@ function randomNumbers(seed: number) {
   };
 }
 
-function randomChain(code: string, storeCount: number): IChainBlock {
+function randomChain(code: string, storeCount: number): IExampleChain {
   const random = randomNumbers(storeCount + 7);
   let id = 0;
 
@@ -45,7 +47,7 @@ function randomChain(code: string, storeCount: number): IChainBlock {
   };
 }
 
-function expected({ code, date, stores, products }: IChainBlock) {
+function expected({ code, date, stores, products }: IExampleChain) {
   return products.flatMap((product) =>
     product.stores.map(
       (slot, n) =>
@@ -59,5 +61,7 @@ it("keeps every price through the file", () => {
     randomChain(`chain${stores}`, stores),
   );
 
-  expect(decodePrices(encodePrices(chains))).toEqual(chains.flatMap(expected));
+  expect(decodePrices(encodePrices(chains.map(chainBlock)))).toEqual(
+    chains.flatMap(expected),
+  );
 });

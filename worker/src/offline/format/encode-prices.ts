@@ -9,13 +9,11 @@ export interface IProductPrices {
   specials: number[];
 }
 
-export interface IChainBlock {
+export interface IChainHeader {
   code: string;
   /** The day the chain's prices are from */
   date: string;
   stores: string[];
-  /** Ascending by id */
-  products: IProductPrices[];
 }
 
 export const PRICES_FORM = 1;
@@ -44,71 +42,90 @@ function setBit(row: Uint8Array, position: number) {
 
 /**
  * One chain in one square: per product its usual price and special, a bit per store that sells it and a bit per store
- * that asks another price, then only those other prices. Whole-byte rows keep a day's change small.
+ * that asks another price, then only those other prices. Whole-byte rows keep a day's change small. Each product goes
+ * straight into its bytes, since a city's millions of prices do not fit in the worker's memory as objects.
  */
-function writeChain(out: ByteWriter, { stores, products }: IChainBlock) {
-  const rowBytes = (stores.length + 7) >> 3;
-  const sold = new Uint8Array(products.length * rowBytes);
-  const differs = new Uint8Array(products.length * rowBytes);
-  const otherPrices = new ByteWriter();
-  const otherSpecials: { position: number; code: number }[] = [];
-  const usual = products.map((product) => ({
-    price: mostCommon(product.prices),
-    special: mostCommon(
-      product.specials.map((special, n) =>
-        specialCode(product.prices[n]!, special),
-      ),
-    ),
-  }));
-  let position = 0;
+export class ChainBlock {
+  readonly ids: number[] = [];
 
-  products.forEach((product, n) => {
-    const row = n * rowBytes;
+  private readonly idSteps = new ByteWriter();
+  private readonly usualPrices = new ByteWriter();
+  private readonly usualSpecials = new ByteWriter();
+  private readonly sold = new ByteWriter();
+  private readonly differs = new ByteWriter();
+  private readonly otherPrices = new ByteWriter();
+  private readonly otherSpecialSteps = new ByteWriter();
+  private readonly otherSpecials = new ByteWriter();
+  private otherSpecialCount = 0;
+  private lastOtherSpecial = 0;
+  private position = 0;
 
-    product.stores.forEach((store, at) => {
-      const price = product.prices[at]!;
-      const code = specialCode(price, product.specials[at]!);
+  constructor(readonly header: IChainHeader) {}
 
-      setBit(sold.subarray(row, row + rowBytes), store);
+  /** Products come in the order of their ids. */
+  add({ id, stores, prices, specials }: IProductPrices) {
+    const rowBytes = (this.header.stores.length + 7) >> 3;
+    const soldHere = new Uint8Array(rowBytes);
+    const differsHere = new Uint8Array(rowBytes);
+    const codes = specials.map((special, n) =>
+      specialCode(prices[n]!, special),
+    );
+    const usualPrice = mostCommon(prices);
+    const usualSpecial = mostCommon(codes);
 
-      if (price !== usual[n]!.price) {
-        setBit(differs.subarray(row, row + rowBytes), store);
-        otherPrices.signed(price - usual[n]!.price);
+    stores.forEach((slot, n) => {
+      setBit(soldHere, slot);
+
+      if (prices[n] !== usualPrice) {
+        setBit(differsHere, slot);
+        this.otherPrices.signed(prices[n]! - usualPrice);
       }
 
-      if (code !== usual[n]!.special) otherSpecials.push({ position, code });
+      if (codes[n] !== usualSpecial) {
+        this.otherSpecialSteps.whole(this.position - this.lastOtherSpecial);
+        this.otherSpecials.whole(codes[n]!);
+        this.lastOtherSpecial = this.position;
+        this.otherSpecialCount += 1;
+      }
 
-      position += 1;
+      this.position += 1;
     });
-  });
 
-  out.whole(products.length);
-  products.forEach(({ id }, n) => out.whole(id - (products[n - 1]?.id ?? 0)));
-  usual.forEach(({ price }) => out.whole(price));
-  usual.forEach(({ special }) => out.whole(special));
-  out.raw(sold);
-  out.raw(differs);
-  out.raw(otherPrices.done());
-  out.whole(otherSpecials.length);
-  otherSpecials.forEach((other, n) =>
-    out.whole(other.position - (otherSpecials[n - 1]?.position ?? 0)),
-  );
-  otherSpecials.forEach(({ code }) => out.whole(code));
+    this.idSteps.whole(id - (this.ids.at(-1) ?? 0));
+    this.ids.push(id);
+    this.usualPrices.whole(usualPrice);
+    this.usualSpecials.whole(usualSpecial);
+    this.sold.raw(soldHere);
+    this.differs.raw(differsHere);
+  }
+
+  writeTo(out: ByteWriter) {
+    out.whole(this.ids.length);
+    out.raw(this.idSteps.done());
+    out.raw(this.usualPrices.done());
+    out.raw(this.usualSpecials.done());
+    out.raw(this.sold.done());
+    out.raw(this.differs.done());
+    out.raw(this.otherPrices.done());
+    out.whole(this.otherSpecialCount);
+    out.raw(this.otherSpecialSteps.done());
+    out.raw(this.otherSpecials.done());
+  }
 }
 
 /** A square's price file: a JSON header with each chain's stores, then the chains' blocks in the same order. */
-export function encodePrices(chains: IChainBlock[]): Uint8Array {
+export function encodePrices(chains: ChainBlock[]): Uint8Array {
   const out = new ByteWriter();
   const header = new TextEncoder().encode(
     JSON.stringify({
       form: PRICES_FORM,
-      chains: chains.map(({ code, date, stores }) => ({ code, date, stores })),
+      chains: chains.map((chain) => chain.header),
     }),
   );
 
   out.whole(header.length);
   out.raw(header);
-  chains.forEach((chain) => writeChain(out, chain));
+  chains.forEach((chain) => chain.writeTo(out));
 
   return out.done();
 }

@@ -8,7 +8,7 @@ import { copyQueryOut, toCsv } from "../db/copy.js";
 import { readCsv } from "../import/sql.js";
 
 import type { IOfflineCatalogue } from "./catalogue.js";
-import type { IChainBlock, IProductPrices } from "./format/encode-prices.js";
+import { ChainBlock, type IProductPrices } from "./format/encode-prices.js";
 
 // A linked code counts as its main product, as every online answer does.
 const PRODUCTS = `
@@ -85,7 +85,7 @@ function storeLists(catalogue: IOfflineCatalogue): Map<string, string[]> {
 
 export interface ISquarePrices {
   square: string;
-  chains: IChainBlock[];
+  chains: ChainBlock[];
 }
 
 /** Every square's prices, one square in memory at a time. */
@@ -100,33 +100,37 @@ export async function* readSquares(
   const lists = storeLists(catalogue);
   const result = await duck.stream(PRICES);
   let current: ISquarePrices | undefined;
-  let chain: IChainBlock | undefined;
+  let chain: ChainBlock | undefined;
   let product: IProductPrices | undefined;
+
+  function closeProduct() {
+    if (product) chain!.add(product);
+    product = undefined;
+  }
 
   for await (const rows of result.yieldRows()) {
     for (const [square, code, id, slot, price, special] of rows as PriceRow[]) {
-      if (current?.square !== square) {
+      const isNewSquare = current?.square !== square;
+      const isNewChain = isNewSquare || chain?.header.code !== code;
+
+      if (isNewChain || product?.id !== id) closeProduct();
+
+      if (isNewSquare) {
         if (current) yield current;
 
         current = { square, chains: [] };
-        chain = undefined;
       }
 
-      if (chain?.code !== code) {
-        chain = {
+      if (isNewChain) {
+        chain = new ChainBlock({
           code,
           date: catalogue.chainDates.get(code) ?? "",
           stores: lists.get(`${square} ${code}`)!,
-          products: [],
-        };
-        current.chains.push(chain);
-        product = undefined;
+        });
+        current!.chains.push(chain);
       }
 
-      if (product?.id !== id) {
-        product = { id, stores: [], prices: [], specials: [] };
-        chain.products.push(product);
-      }
+      product ??= { id, stores: [], prices: [], specials: [] };
 
       if (product.stores.at(-1) === slot) continue;
 
@@ -136,5 +140,6 @@ export async function* readSquares(
     }
   }
 
+  closeProduct();
   if (current) yield current;
 }

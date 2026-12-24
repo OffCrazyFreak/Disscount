@@ -27,13 +27,12 @@ import {
   nearbyProduct,
   nearbyStorePrices,
 } from "@/lib/cijene-api/nearby/nearby-answers";
-import { orNearby } from "@/lib/cijene-api/nearby/or-nearby";
+import { orNearby, orNearbyIfGone } from "@/lib/cijene-api/nearby/or-nearby";
 import {
   CIJENE_QUERY_KEYS,
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
 import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
-import { isOffline } from "@/lib/api/query-client-defaults";
 import {
   knownRebuild,
   keptAddress,
@@ -164,16 +163,17 @@ function productSearchPagesOptions(
     queryFn: async ({ client, pageParam }) => {
       const rebuiltAt = knownRebuild(client);
       const search = { ...searchParams, page: pageParam };
-      const nearby =
-        isOffline() && canBeBarcodeLookup(search)
-          ? await nearbyProduct(client, search.q)
-          : null;
-      const page = nearby
-        ? { products: [nearby] }
-        : await getProductByName(search, {
-            v: rebuiltAt,
-            ...keptAddress(client),
-          });
+      const page = await orNearbyIfGone(
+        () =>
+          getProductByName(search, { v: rebuiltAt, ...keptAddress(client) }),
+        async () => {
+          const product = canBeBarcodeLookup(search)
+            ? await nearbyProduct(client, search.q)
+            : null;
+
+          return product && { products: [product] };
+        },
+      );
 
       return { ...page, rebuiltAt };
     },

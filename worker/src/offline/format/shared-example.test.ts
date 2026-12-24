@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { expect, it } from "vitest";
 
-import { encodePrices, type IChainBlock } from "./encode-prices.js";
+import { chainBlock, type IExampleChain } from "../../../test/chain-block.js";
+
+import { encodePrices } from "./encode-prices.js";
 
 const PATH = new URL(
   "../../../../contracts/offline-prices.json",
@@ -13,10 +15,12 @@ const PATH = new URL(
 // A layout old phones cannot read needs a new PRICES_FORM; then write the example anew with UPDATE_EXAMPLE=1.
 it("writes the example both sides agree on", () => {
   const example = JSON.parse(readFileSync(PATH, "utf8")) as {
-    chains: IChainBlock[];
+    chains: IExampleChain[];
     file: string;
   };
-  const file = Buffer.from(encodePrices(example.chains)).toString("base64");
+  const file = Buffer.from(
+    encodePrices(example.chains.map(chainBlock)),
+  ).toString("base64");
 
   if (process.env.UPDATE_EXAMPLE) {
     writeFileSync(PATH, `${JSON.stringify({ ...example, file }, null, 2)}\n`);

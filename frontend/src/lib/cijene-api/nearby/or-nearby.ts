@@ -14,31 +14,38 @@ function after(ms: number): Promise<typeof SLOW> {
   return new Promise((resolve) => setTimeout(() => resolve(SLOW), ms));
 }
 
-/** The online answer, or the phone's own when nothing gets through in time; a late online one still replaces it. */
-export async function orNearby<T>(
-  { client, queryKey }: { client: Client; queryKey: QueryKey },
+/** The online answer, or the phone's own when there is no connection. */
+export async function orNearbyIfGone<T>(
   askOnline: () => Promise<T>,
   askFiles: () => Promise<T | null>,
 ): Promise<T> {
   if (isOffline()) return (await askFiles()) ?? askOnline();
 
-  const online = askOnline();
-
   try {
-    const first = await Promise.race([online, after(SLOW_AFTER_MS)]);
-    if (first !== SLOW) return first as T;
+    return await askOnline();
   } catch (error) {
     const nearby = isNetworkFailure(error) ? await askFiles() : null;
     if (nearby) return nearby;
 
     throw error;
   }
+}
+
+/** Also the phone's own when nothing gets through in time; an online answer that still comes later replaces it. */
+export async function orNearby<T>(
+  { client, queryKey }: { client: Client; queryKey: QueryKey },
+  askOnline: () => Promise<T>,
+  askFiles: () => Promise<T | null>,
+): Promise<T> {
+  const answer = orNearbyIfGone(askOnline, askFiles);
+  const first = await Promise.race([answer, after(SLOW_AFTER_MS)]);
+  if (first !== SLOW) return first as T;
 
   const nearby = await askFiles();
-  if (!nearby) return online;
+  if (!nearby) return answer;
 
-  online.then(
-    (answer) => client.setQueryData(queryKey, answer),
+  answer.then(
+    (late) => client.setQueryData(queryKey, late),
     () => undefined,
   );
 
