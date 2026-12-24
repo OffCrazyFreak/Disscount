@@ -4,7 +4,7 @@ import {
 } from "@/lib/notifications/group-by-shop";
 import type { WeeklyOffer } from "@/lib/weekly-email/sending/request-schema";
 
-// Gmail cuts an email at about 102 KB and hides the unsubscribe link with the rest; 20 rows take about 37.
+// Gmail cuts an email at about 102 KB and hides the unsubscribe link with the rest; 20 rows take about 43.
 export const MOST_ROWS = 20;
 
 interface IChosenRows {

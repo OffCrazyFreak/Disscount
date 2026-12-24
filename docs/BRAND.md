@@ -112,7 +112,7 @@ frontend/src/lib/og/render-og.tsx                         # shared OG renderer (
 
 frontend/public/qr-codes/      # QR codes pointing at disscount.me, for the cart and wordmark marks, in png / jpeg / svg
 frontend/public/fonts/         # Saira Stencil SemiBold as woff2, so email clients can fetch the wordmark face
-frontend/public/email/         # app screenshots and the author photo the marketing/emails/ templates link to
+frontend/public/email/         # app screenshots and the author photo the marketing/emails/ templates link to; also logo-white.png, the white cart with "pingai" in Saira Stencil that heads every email, made by hand until the new wordmark exists
 ```
 
 Each logo mark lives in its own subfolder so the pack stays browsable, and filenames keep the full mark prefix (`cart/cart-rgb.svg`, not `cart/rgb.svg`) so a file stays self-descriptive once someone downloads and copies it around.

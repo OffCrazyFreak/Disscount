@@ -48,9 +48,11 @@ The route is on the public web app, so it answers 404 without `INTERNAL_API_SECR
 
 `weekly-email-copy.ts` turns the news into texts, `emails/components/weekly-email.tsx` draws it.
 
-- Shops as in the bell, at most 20 rows, then "i još N u aplikaciji": Gmail cuts an email at about 102 KB and would hide the unsubscribe link. Twenty rows take about 37 KB.
-- The subject names the product with the biggest saving. Prices say "od" where a chain's stores differ, as in the bell.
-- Photos are the 256 px files shown at 40 px, only those somebody confirmed, and a grey square otherwise. Outlook on Windows cannot draw WebP, so a comment only it understands hides them there. A photo from Open Food Facts brings a credit line, which its licence asks for.
+Every email, account mail included, has the same frame (`email-layout.tsx`): a green header with the logo and the heading, white rounded cards (`email-card.tsx`), a full-width green button (`email-button.tsx`) and a grey footer. The owner chose it from three drawings on 2026-12-24 ("B: app cards", "everything should be consistent"), and lets mail apps recolour it in dark mode. What mail apps cannot do decided the rest: Gmail shows no web font, so the wordmark is a picture (`public/email/logo-white.png`) whose alt text looks like it; Outlook on Windows draws square corners and no shadow, which costs nothing but looks.
+
+- Shops as in the bell, at most 20 rows, then "i još N u aplikaciji": Gmail cuts an email at about 102 KB and would hide the unsubscribe link. Twenty rows take about 43 KB.
+- The subject names the product with the biggest saving. Prices say "od" where a chain's stores differ, as in the bell. The usual price is struck through with the saving beside it, and the plain text version says "obično" instead (`isText`).
+- Photos are the 256 px files shown at 54 px, only those somebody confirmed, and a grey square otherwise. Outlook on Windows cannot draw WebP, so a comment only it understands hides them there. A photo from Open Food Facts brings a credit line, which its licence asks for.
 - The plain text version keeps a product and its price on one line, so it is made here and not by Resend.
 - See it with `pnpm email` in `frontend/`.
 
