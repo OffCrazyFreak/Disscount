@@ -27,7 +27,7 @@ import {
   nearbyProduct,
   nearbyStorePrices,
 } from "@/lib/cijene-api/nearby/nearby-answers";
-import { ANSWERED_NEARBY, orNearby } from "@/lib/cijene-api/nearby/or-nearby";
+import { orNearby } from "@/lib/cijene-api/nearby/or-nearby";
 import {
   CIJENE_QUERY_KEYS,
   canonicalizeStorePricesParams,
@@ -60,8 +60,7 @@ function storesByChainQueryOptions(chainCode: string) {
 
 const PRODUCT_STALE_MS = 6 * 60 * 60 * 1000;
 
-// A product cached before lookups named its aisle refetches at once, or lists would file it under "Ostalo" for hours.
-// So does one from this device's own files, once there is a connection.
+// Refetches at once when it came from this phone's files, or was cached before lookups named its aisle.
 export function productStaleTime(query: {
   state: { data?: ProductResponse };
 }): number {
@@ -83,7 +82,7 @@ export function productByEanQueryOptions(params: GetProductParams) {
       ),
     enabled: Boolean(params.ean),
     staleTime: productStaleTime,
-    ...ANSWERED_NEARBY,
+    networkMode: "offlineFirst",
   });
 }
 
@@ -114,7 +113,7 @@ function storePricesQueryOptions(params: GetPricesParams) {
       ),
     enabled: Boolean(canonicalParams.eans),
     staleTime: ({ state }) => (state.data?.nearby ? 0 : PRODUCT_STALE_MS),
-    ...ANSWERED_NEARBY,
+    networkMode: "offlineFirst",
   });
 }
 
@@ -187,7 +186,7 @@ function productSearchPagesOptions(
     placeholderData: hasQuery ? keepPreviousData : undefined,
     staleTime: staleUnlessRebuilt(currentRebuild),
     // A scanned barcode can be answered from this phone's own files.
-    ...(canBeBarcodeLookup(searchParams) && ANSWERED_NEARBY),
+    networkMode: canBeBarcodeLookup(searchParams) ? "offlineFirst" : "online",
   });
 }
 

@@ -13,7 +13,7 @@ export interface INamedProduct {
   unit: string | null;
 }
 
-/** Finds a barcode in a names file by halves, as its lines are in byte order; making a map of them takes far more memory. */
+/** Finds a barcode in a names file by halves, since its lines are in byte order; a map would take far more memory. */
 export class NameIndex {
   private readonly starts: Uint32Array;
   private readonly ids: Int32Array;

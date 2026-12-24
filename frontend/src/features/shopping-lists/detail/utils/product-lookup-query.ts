@@ -3,7 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import cijeneService, { productStaleTime } from "@/lib/cijene-api";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { nearbyProduct } from "@/lib/cijene-api/nearby/nearby-answers";
-import { ANSWERED_NEARBY, orNearby } from "@/lib/cijene-api/nearby/or-nearby";
+import { orNearby } from "@/lib/cijene-api/nearby/or-nearby";
 import { keptAddress } from "@/lib/cijene-api/price-rebuild";
 import { isProductNotFound } from "@/features/shopping-lists/detail/utils/item-price-state";
 
@@ -23,7 +23,7 @@ export function productLookupQuery(ean: string) {
         () => nearbyProduct(context.client, ean),
       ),
     staleTime: productStaleTime,
-    ...ANSWERED_NEARBY,
+    networkMode: "offlineFirst",
     // The app default of one retry, minus a 404, which asking again cannot change.
     retry: (failureCount, error) =>
       !isProductNotFound(error) && failureCount < 1,
