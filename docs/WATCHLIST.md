@@ -2,7 +2,7 @@
 
 A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): how a user follows a product, how the app decides a watched product is cheap, where that shows up, and what the backend does and does not do. Written for someone still learning the codebase.
 
-> **Mental model in one sentence:** the backend stores the rule ("tell me when this EAN is at least 10 % off"), the price worker compares each new price list with what the product usually costs in the person's shops and keeps the result, and the bell, the watchlist page and the Praćenje badge all show that one result. Nothing is sent while the app is closed yet (#942, shoppers hear about a price drop only when they open the app).
+> **Mental model in one sentence:** the backend stores the rule ("tell me when this EAN is at least 10 % off"), the price worker compares each new price list with what the product usually costs in the person's shops and keeps the result, and the bell, the watchlist page and the Praćenje badge all show that one result. While the app is closed, push tells people who turned it on ([PUSH.md](PUSH.md)); there is no email yet (#942, shoppers hear about a price drop only when they open the app).
 
 ---
 
