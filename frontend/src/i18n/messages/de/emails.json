@@ -96,6 +96,7 @@
     "subjectCard": "Läuft bald ab: {card}",
     "subjectCards": "Laufen bald ab: {card} und {count, plural, one {# weitere} other {# weitere}}",
     "preview": "{shop}: {product} {price}, {usual}.",
+    "products": "{count, plural, one {# Produkt, das du beobachtest} other {# Produkte, die du beobachtest}}",
     "pricesOf": "Preise vom {date}",
     "more": "und {count, number} weitere in der App",
     "button": "PingAI öffnen",

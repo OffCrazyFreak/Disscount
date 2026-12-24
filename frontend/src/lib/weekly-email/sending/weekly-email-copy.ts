@@ -3,6 +3,7 @@ import { createTranslator } from "next-intl";
 import { Link } from "react-email";
 
 import type { IWeeklyEmailProps } from "@/emails/components/weekly-email";
+import { formatLocale } from "@/i18n/formatting";
 import type { AppLocale } from "@/i18n/locales";
 import { localePath } from "@/i18n/locale-path";
 import type hrMessages from "@/i18n/messages/hr";
@@ -55,6 +56,10 @@ export function weeklyEmailFrom(
   const t = createTranslator({ locale, messages, namespace: "emails.weekly" });
   const tCommon = createTranslator({ locale, messages, namespace: "common" });
 
+  const percent = new Intl.NumberFormat(formatLocale(locale), {
+    style: "percent",
+  });
+
   function money(cents: number) {
     return formatPrice(cents / 100, locale);
   }
@@ -69,6 +74,10 @@ export function weeklyEmailFrom(
           ? tCommon("shopPrice.from", { price: lowest })
           : lowest,
       usual: tCommon("shopPrice.usual", { price: money(drop.usualCents) }),
+      usualPrice: money(drop.usualCents),
+      saved: percent.format(
+        -savedPercent(drop.usualCents, price.avgCents) / 100,
+      ),
     };
   }
 
@@ -164,11 +173,13 @@ export function weeklyEmailFrom(
       heading: tCommon(
         best ? "notifications.title" : "notifications.cardsTitle",
       ),
+      products: best ? t("products", { count: offers.length }) : null,
       pricesOf: best
         ? t("pricesOf", { date: formatDate(best.drop.priceDate, locale) })
         : null,
       shops: shops.map(({ chain, offers: inShop }) => ({
         name: getChainLabel(chain),
+        logoUrl: `${appUrl()}/store-chains/${chain}.png`,
         rows: inShop.map(rowOf),
       })),
       more: hidden > 0 ? t("more", { count: hidden }) : null,

@@ -114,15 +114,18 @@ export async function sendWeeklyEmail(
   });
   const react = WeeklyEmailTemplate(props);
   // Without the address of each product, which would break its line.
-  const text = toPlainText(await render(react), {
-    selectors: [
-      {
-        selector: "a[data-row]",
-        format: "anchor",
-        options: { ignoreHref: true },
-      },
-    ],
-  });
+  const text = toPlainText(
+    await render(WeeklyEmailTemplate({ ...props, isText: true })),
+    {
+      selectors: [
+        {
+          selector: "a[data-row]",
+          format: "anchor",
+          options: { ignoreHref: true },
+        },
+      ],
+    },
+  );
 
   const slot = await recipientSendLog.tryReserve(account.email, DAILY_CAP);
   if (slot === "day_full") return "full";

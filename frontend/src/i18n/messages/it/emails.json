@@ -96,6 +96,7 @@
     "subjectCard": "In scadenza: {card}",
     "subjectCards": "In scadenza: {card} e {count, plural, one {un'altra} other {altre #}}",
     "preview": "{shop}: {product} {price}, {usual}.",
+    "products": "{count, plural, one {# prodotto che segui} other {# prodotti che segui}}",
     "pricesOf": "Prezzi del {date}",
     "more": "e {count, plural, one {un altro} other {altri #}} nell'app",
     "button": "Apri PingAI",

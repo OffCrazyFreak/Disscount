@@ -96,6 +96,7 @@
     "subjectCard": "Kmalu poteče: {card}",
     "subjectCards": "Kmalu potečejo: {card} in še {count, number}",
     "preview": "{shop}: {product} {price}, {usual}.",
+    "products": "{count, plural, one {# izdelek, ki ga spremljaš} two {# izdelka, ki ju spremljaš} few {# izdelki, ki jih spremljaš} other {# izdelkov, ki jih spremljaš}}",
     "pricesOf": "Cene z dne {date}",
     "more": "in še {count, number} v aplikaciji",
     "button": "Odpri PingAI",
