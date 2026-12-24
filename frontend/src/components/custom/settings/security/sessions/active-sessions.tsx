@@ -22,7 +22,7 @@ export default function ActiveSessions() {
   const { data: current } = useSession();
   const sessions = useAccountSessions(current?.session.id, true);
   const revoke = useRevokeAccountSession();
-  const { revokeOtherSessions, revoking } = useSecurityActions();
+  const { revokeOtherSessions, revoking, isPushLeftOn } = useSecurityActions();
   const [revokeOthersOpen, setRevokeOthersOpen] = useState(false);
 
   const hasOtherSessions = (sessions.data ?? []).some((s) => !s.isCurrent);
@@ -74,7 +74,7 @@ export default function ActiveSessions() {
             variant="outline"
             icon={LogOut}
             iconPlacement="left"
-            disabled={revoking || !hasOtherSessions}
+            disabled={revoking || !(hasOtherSessions || isPushLeftOn)}
             onClick={() => setRevokeOthersOpen(true)}
           >
             {t("security.actions.revokeButton")}

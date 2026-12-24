@@ -28,16 +28,18 @@ export function useSecurityActions() {
   const router = useRouter();
   const { logout } = useUser();
   const [revoking, setRevoking] = useState(false);
+  const [isPushLeftOn, setIsPushLeftOn] = useState(false);
 
   async function revokeOtherSessions() {
     setRevoking(true);
     const { error } = await authClient.revokeOtherSessions();
     const isPushStopped = !error && (await stopsPushElsewhere());
     setRevoking(false);
+    setIsPushLeftOn(!error && !isPushStopped);
 
     if (!isPushStopped) {
       toast.error(t("security.actions.revokeFailed"));
-      return false;
+      return !error;
     }
     toast.success(t("security.actions.revoked"));
     return true;
@@ -59,5 +61,5 @@ export function useSecurityActions() {
     return null;
   }
 
-  return { revokeOtherSessions, deleteAccount, revoking };
+  return { revokeOtherSessions, deleteAccount, revoking, isPushLeftOn };
 }
