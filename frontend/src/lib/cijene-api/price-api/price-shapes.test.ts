@@ -7,57 +7,54 @@ import {
 import {
   toHostedProduct,
   toHostedStorePrices,
-} from "@/lib/cijene-api/server/backend/own-price-shapes";
+} from "@/lib/cijene-api/price-api/price-shapes";
 
 const meta = { version: "2026-12-07|2026-12-07T14:07:32Z" };
 const euro = (amountCents: number) => ({ amountCents, currency: "EUR" });
 
 describe("toHostedStorePrices", () => {
-  it("writes prices as decimal text and takes coordinates, phone and a missing zipcode from cijene.dev's store list", () => {
-    const hosted = toHostedStorePrices(
-      {
-        items: [
-          {
-            productKey: "3850000000001",
-            canonicalKey: "3850000000001",
-            chain: "konzum",
-            store: {
-              code: "K1",
-              type: null,
-              address: "Ilica 1",
-              city: "Zagreb",
-              zipcode: null,
-              lat: 45.81,
-              lon: 15.97,
-              distanceKm: null,
-            },
-            priceDate: "2026-12-07",
-            regularPrice: euro(129),
-            specialPrice: euro(99),
+  it("writes prices as decimal text and keeps the store's own fields", () => {
+    const hosted = toHostedStorePrices({
+      items: [
+        {
+          productKey: "3850000000001",
+          canonicalKey: "3850000000001",
+          chain: "konzum",
+          store: {
+            code: "K1",
+            type: null,
+            address: "Ilica 1",
+            city: "Zagreb",
+            zipcode: "10000",
+            lat: 45.81,
+            lon: 15.97,
+            distanceKm: null,
           },
-          {
-            productKey: "3850000000001",
-            canonicalKey: "3850000000001",
-            chain: "spar",
-            store: {
-              code: "S1",
-              type: null,
-              address: null,
-              city: "Split",
-              zipcode: "21000",
-              lat: null,
-              lon: null,
-              distanceKm: null,
-            },
-            priceDate: "2026-12-06",
-            regularPrice: euro(1000),
-            specialPrice: null,
+          priceDate: "2026-12-07",
+          regularPrice: euro(129),
+          specialPrice: euro(99),
+        },
+        {
+          productKey: "3850000000001",
+          canonicalKey: "3850000000001",
+          chain: "spar",
+          store: {
+            code: "S1",
+            type: null,
+            address: null,
+            city: "Split",
+            zipcode: "21000",
+            lat: null,
+            lon: null,
+            distanceKm: null,
           },
-        ],
-        meta,
-      },
-      new Map([["konzum:K1", { phone: "01 111", zipcode: "10000" }]]),
-    );
+          priceDate: "2026-12-06",
+          regularPrice: euro(1000),
+          specialPrice: null,
+        },
+      ],
+      meta,
+    });
 
     const [konzum, spar] = storePricesResponseSchema.parse(hosted).store_prices;
 
@@ -68,7 +65,7 @@ describe("toHostedStorePrices", () => {
     expect(konzum.store).toMatchObject({
       zipcode: "10000",
       lat: 45.81,
-      phone: "01 111",
+      phone: null,
     });
     expect(spar.regular_price).toBe(10);
     expect(spar.special_price).toBeNull();

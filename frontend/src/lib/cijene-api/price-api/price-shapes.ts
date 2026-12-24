@@ -1,21 +1,15 @@
-import type { Money, Offers, PriceProduct, SearchHit } from "@/lib/api/schemas";
 import type {
+  Money,
+  Offers,
+  PriceProduct,
+  PriceRanges,
+  SearchHit,
+} from "@/lib/api/schemas";
+import type {
+  LocationPricesResponse,
   UpstreamProductResponse,
   UpstreamStorePricesResponse,
 } from "@/lib/cijene-api/schemas";
-
-/** What offers lack: the store's phone, and a postal code where the price file had none (docs/PRICE-WORKER.md). */
-export interface IStoreAttributes {
-  phone: string | null;
-  zipcode: string | null;
-}
-
-export type StoreAttributes = Map<string, IStoreAttributes>;
-
-const NO_ATTRIBUTES: IStoreAttributes = {
-  phone: null,
-  zipcode: null,
-};
 
 // cijene.dev sends prices as decimal text, which the browser's schemas expect.
 function priceText(money: Money): string {
@@ -25,13 +19,9 @@ function priceText(money: Money): string {
 /** Our offers in the /v1/prices shape the browser validates, so the switch changes nothing it sees. */
 export function toHostedStorePrices(
   offers: Offers,
-  attributes: StoreAttributes,
 ): UpstreamStorePricesResponse {
   return {
     store_prices: offers.items.map((offer) => {
-      const extra =
-        attributes.get(`${offer.chain}:${offer.store.code}`) ?? NO_ATTRIBUTES;
-
       // The distance stays out: the store prices shape has no field for it, and the browser measures its own.
       const { distanceKm: _distanceKm, ...store } = offer.store;
 
@@ -48,8 +38,8 @@ export function toHostedStorePrices(
           // cijene.dev's own chain id, which no screen reads but installed apps on older code still require.
           chain_id: 0,
           ...store,
-          zipcode: store.zipcode ?? extra.zipcode,
-          phone: extra.phone,
+          // Only the store list has phones, and no screen reads one from a price.
+          phone: null,
         },
       };
     }),
@@ -86,5 +76,20 @@ export function toHostedProduct(
       avg_price: priceText(chain.avgPrice),
       price_date: chain.priceDate,
     })),
+  };
+}
+
+/** Each product's lowest and highest price in the chosen towns, by its key. */
+export function toLocationPrices({
+  items,
+}: PriceRanges): LocationPricesResponse {
+  return {
+    prices: Object.fromEntries(
+      items.map(({ productKey, minPrice, maxPrice }) => [
+        productKey,
+        { min: minPrice.amountCents / 100, max: maxPrice.amountCents / 100 },
+      ]),
+    ),
+    partial: false,
   };
 }

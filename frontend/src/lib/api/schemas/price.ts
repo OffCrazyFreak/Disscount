@@ -178,3 +178,6 @@ export const priceRangesSchema = z.object({
   items: z.array(productPriceRangeSchema),
   meta: priceMetaSchema,
 });
+
+export type PriceRanges = z.infer<typeof priceRangesSchema>;
+export type SearchResult = z.infer<typeof searchResultSchema>;

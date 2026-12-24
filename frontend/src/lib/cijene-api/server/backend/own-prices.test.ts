@@ -2,9 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cijene-api/client", () => ({ cijeneApiV1Client: {} }));
-vi.mock("@/lib/cijene-api/server/store-attributes", () => ({
-  getStoreAttributes: async () => new Map(),
-}));
 
 const { fetchOwnStorePrices } =
   await import("@/lib/cijene-api/server/backend/own-prices");

@@ -15,3 +15,5 @@ export const chainsSchema = z.object({
   items: z.array(chainSummarySchema),
   meta: priceMetaSchema,
 });
+
+export type Chains = z.infer<typeof chainsSchema>;

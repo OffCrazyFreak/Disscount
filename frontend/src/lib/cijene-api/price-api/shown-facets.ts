@@ -1,7 +1,4 @@
-import "server-only";
-
-import type { AppLocale } from "@/i18n/locales";
-import { loadMessages } from "@/i18n/load-messages";
+import type { ICategoryNames } from "@/i18n/load-category-names";
 import type { SearchFacets } from "@/lib/api/schemas";
 import type {
   AisleOption,
@@ -13,21 +10,16 @@ import {
   typeValue,
 } from "@/lib/cijene-api/utils/category-values";
 
-type Names = Record<string, string | undefined>;
-
 function byCount(a: { count: number }, b: { count: number }) {
   return b.count - a.count;
 }
 
-/** Named here because browsers never load the 294 type names; an id the app has no name for yet is left out. */
-export async function toShownFacets(
+/** An id the app has no name for yet is left out. */
+export function toShownFacets(
   facets: SearchFacets,
   picked: string[],
-  locale: AppLocale,
-): Promise<ProductSearchFacets> {
-  const messages = await loadMessages(locale);
-  const aisleNames = messages.aisles as Names;
-  const typeNames = (messages.categories as { types: Names }).types;
+  { aisles: aisleNames, types: typeNames }: ICategoryNames,
+): ProductSearchFacets {
   const aisles = new Map<string, AisleOption>();
 
   function addAisle(id: string, count: number) {

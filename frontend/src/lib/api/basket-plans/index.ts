@@ -6,19 +6,17 @@ import {
   type BasketPlan,
   type BasketPlanRequest,
 } from "@/lib/api/schemas";
-import cijeneRouteClient from "@/lib/cijene-api/route-client";
+import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
 
 // Null when none of the list's products is known yet, which the screen shows as no store nearby.
 async function getBasketPlan(
   request: BasketPlanRequest,
 ): Promise<BasketPlan | null> {
   try {
-    const response = await cijeneRouteClient.post(
-      "/api/cijene/basket-plans",
-      request,
-    );
-
-    return basketPlanSchema.parse(response.data);
+    return await readPrices(basketPlanSchema, {
+      priceApi: { path: "/v1/basket-plans", body: request },
+      ourRoute: { path: "/api/cijene/basket-plans", body: request },
+    });
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) return null;
     throw error;

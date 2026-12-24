@@ -47,4 +47,5 @@ export const storeDirectoryResponse = z.object({
 });
 
 export type DirectoryStoreDto = z.infer<typeof directoryStoreDto>;
+export type StoreDirectoryDto = z.infer<typeof storeDirectoryDtoSchema>;
 export type StoreDirectoryResponse = z.infer<typeof storeDirectoryResponse>;

@@ -1,16 +1,24 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import {
+  type StoreDirectoryDto,
   StoreDirectoryResponse,
   storeDirectoryResponse,
 } from "@/lib/api/schemas";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
-import cijeneRouteClient from "@/lib/cijene-api/route-client";
+import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
 
 async function getStoreDirectory(): Promise<StoreDirectoryResponse> {
-  const response = await cijeneRouteClient.get("/api/cijene/store-directory");
-
-  return storeDirectoryResponse.parse(response.data);
+  return readPrices(storeDirectoryResponse, {
+    priceApi: {
+      path: "/v1/stores",
+      toOurForm: (answer) => ({
+        ...(answer as StoreDirectoryDto),
+        generatedAt: new Date().toISOString(),
+      }),
+    },
+    ourRoute: { path: "/api/cijene/store-directory" },
+  });
 }
 
 // Under the "cijene" root so the list persists for offline use like the rest of the public store data.

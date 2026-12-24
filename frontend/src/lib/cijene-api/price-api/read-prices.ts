@@ -1,4 +1,5 @@
 import axios, { type AxiosInstance, isAxiosError } from "axios";
+import type { z } from "zod";
 
 import { pageLanguageHeaders } from "@/lib/api/page-language-headers";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
@@ -31,18 +32,37 @@ function isRefusal(error: unknown): boolean {
   );
 }
 
+interface IPriceRead {
+  path: string;
+  /** Sent as JSON, for what must not or cannot stand in an address. */
+  body?: unknown;
+  /** Turns an answer into the form our own routes send, which saved data and every screen have. */
+  toOurForm?: (answer: unknown) => unknown;
+}
+
+async function ask<TSchema extends z.ZodType>(
+  client: AxiosInstance,
+  schema: TSchema,
+  { path, body, toOurForm }: IPriceRead,
+): Promise<z.output<TSchema>> {
+  const { data } =
+    body === undefined ? await client.get(path) : await client.post(path, body);
+
+  return schema.parse(toOurForm ? await toOurForm(data) : data);
+}
+
 /** Our own /api/cijene routes answer when the price API cannot, or answers in a shape this version does not know. */
-export async function readPrices<T>(
-  fromPriceApi: (client: AxiosInstance) => Promise<T>,
-  fromOurRoutes: (client: AxiosInstance) => Promise<T>,
-): Promise<T> {
-  if (!priceApi) return fromOurRoutes(cijeneRouteClient);
+export async function readPrices<TSchema extends z.ZodType>(
+  schema: TSchema,
+  read: { priceApi: IPriceRead; ourRoute: IPriceRead },
+): Promise<z.output<TSchema>> {
+  if (!priceApi) return ask(cijeneRouteClient, schema, read.ourRoute);
 
   try {
-    return await fromPriceApi(priceApi);
+    return await ask(priceApi, schema, read.priceApi);
   } catch (error) {
     if (isRefusal(error)) throw error;
 
-    return fromOurRoutes(cijeneRouteClient);
+    return ask(cijeneRouteClient, schema, read.ourRoute);
   }
 }
