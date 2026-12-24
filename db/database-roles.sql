@@ -302,6 +302,11 @@ SELECT format('GRANT SELECT, INSERT, UPDATE, DELETE ON app.push_message TO %I', 
 WHERE to_regclass('app.push_message') IS NOT NULL
 \gexec
 
+-- It also claims a person's week before the web app sends the weekly email (docs/EMAIL.md); it never reads an address.
+SELECT format('GRANT SELECT, INSERT, DELETE ON app.email_message TO %I', :'worker')
+WHERE to_regclass('app.email_message') IS NOT NULL
+\gexec
+
 -- The audit retention job runs in Spring, so only the backend login may run the purges; it reaches no web table.
 GRANT USAGE ON SCHEMA web TO :"backend";
 

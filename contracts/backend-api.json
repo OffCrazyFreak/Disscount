@@ -1035,6 +1035,30 @@
       },
       "type" : "object"
     },
+    "EmailDayRequest" : {
+      "properties" : {
+        "day" : {
+          "format" : "int32",
+          "maximum" : 7,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [ "day" ],
+      "type" : "object"
+    },
+    "EmailDto" : {
+      "properties" : {
+        "day" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "isOn" : {
+          "type" : [ "boolean", "null" ]
+        }
+      },
+      "type" : "object"
+    },
     "EmailLinkRequest" : {
       "properties" : {
         "isOn" : {
@@ -1062,6 +1086,22 @@
           "type" : "boolean"
         }
       },
+      "type" : "object"
+    },
+    "EmailSwitchRequest" : {
+      "properties" : {
+        "choice" : {
+          "$ref" : "#/components/schemas/ChoiceRequest"
+        },
+        "isOn" : {
+          "type" : "boolean"
+        },
+        "locale" : {
+          "pattern" : "hr|en|it|sl|de",
+          "type" : "string"
+        }
+      },
+      "required" : [ "choice", "isOn", "locale" ],
       "type" : "object"
     },
     "ExpiringCardDto" : {

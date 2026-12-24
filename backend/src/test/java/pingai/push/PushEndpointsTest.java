@@ -237,9 +237,11 @@ class PushEndpointsTest extends FullStackTest {
         setHour(18);
         jdbc.update("insert into app.push_message (user_id, local_date, claimed_at) values (?, current_date, now())", ana.getId());
 
+        jdbc.update("insert into app.email_message (user_id, week_start, claimed_at) values (?, current_date, now())", ana.getId());
+
         transaction.executeWithoutResult(status -> events.publishEvent(new AccountErased(ana.getId(), null)));
 
-        for (String table : List.of("push_subscription", "push_message", "alert_settings", "notification_choice")) {
+        for (String table : List.of("push_subscription", "push_message", "email_message", "alert_settings", "notification_choice")) {
             assertThat(jdbc.queryForObject("select count(*) from app." + table + " where user_id = ?", Integer.class, ana.getId()))
                     .as(table).isZero();
         }
