@@ -1,4 +1,4 @@
-import type { InstallPlatform } from "@/components/custom/pwa/use-install-prompt";
+import type { InstallPlatform } from "@/lib/pwa/install-platform";
 
 /** A desktop has no home screen; shared so the banner, card and sheet agree. */
 export function isDesktopPlatform(platform: InstallPlatform): boolean {
