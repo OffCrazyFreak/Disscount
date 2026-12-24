@@ -11,7 +11,7 @@ const example = JSON.parse(
 export const POSITION = { latitude: 45.813, longitude: 15.977 };
 const SQUARE = "458_114";
 
-/** Product 7 of the shared example, 1.99 EUR in Konzum's store 1. */
+/** Product 7 of the shared example, at its lowest on offer in a Konzum store for 1.49 EUR. */
 export const PRODUCT = { ean: "3850000000017", name: "Mlijeko Probno" };
 
 const prices = Buffer.from(example.file, "base64");

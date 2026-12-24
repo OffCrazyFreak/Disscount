@@ -48,6 +48,6 @@ test("a product never opened before shows nearby prices without a connection", a
 
   await expect(page.getByRole("heading", { name: PRODUCT.name })).toBeVisible();
   await expect(page.getByText(/Prikazujemo spremljene cijene/)).toBeVisible();
-  await expect(page.getByText(/1,99/).first()).toBeVisible();
+  await expect(page.getByText(/1,49/).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
