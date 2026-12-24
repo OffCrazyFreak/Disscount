@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Product search over prices.search_product (price platform plan, step 5 D): match tiers (the exact key, the exact name
- * or its start, all words as written, all words with the last as a prefix, any word), each word in its Croatian lemma,
+ * or its start, all words as written, all words with the last as a prefix, any word when too few products hold them all), each word in its Croatian lemma,
  * then the query's product type and its aisle, then how many chains sell it.
  */
 @Service
@@ -59,6 +59,18 @@ class ProductSearchService {
                   and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
             )
             """;
+
+    // A page of products with every word is enough; with fewer, products with only some of the words follow.
+    private static final int ENOUGH_FULL_MATCHES = 24;
+
+    private static final String FULL_MATCHES = """
+            select count(*) from (
+                select 1 from prices.search_product s
+                where (s.key = ? or s.document @@ to_tsquery('prices.hr', ?))
+                  and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
+                limit %d
+            ) full_match
+            """.formatted(ENOUGH_FULL_MATCHES);
 
     // A query's type by vote: this share of the best matches with a type, out of at least this many.
     private static final double VOTE_SHARE = 0.6;
@@ -180,9 +192,16 @@ class ProductSearchService {
         String like = query.folded().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %";
         String exact = query.words().isEmpty() ? "" : query.allExact();
         String all = query.words().isEmpty() ? "" : query.allWords();
-        String any = query.words().isEmpty() ? "" : query.anyWord();
+        String matching = query.words().isEmpty() || hasEnoughFullMatches(key, all, chainIds) ? all : query.anyWord();
 
-        return new Object[] {key, query.folded(), like, exact, all, key, any, chainIds, chainIds};
+        return new Object[] {key, query.folded(), like, exact, all, key, matching, chainIds, chainIds};
+    }
+
+    // Before the aisle, type and brand filters, so the results, their total and the filter counts agree.
+    private boolean hasEnoughFullMatches(String key, String all, Short[] chainIds) {
+        Integer found = jdbc.queryForObject(FULL_MATCHES, Integer.class, key, all, chainIds, chainIds);
+
+        return found != null && found >= ENOUGH_FULL_MATCHES;
     }
 
     // When no type's own words name the query, the best text matches can: "kava" finds mostly coffee.

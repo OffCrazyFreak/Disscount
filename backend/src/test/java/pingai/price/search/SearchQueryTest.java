@@ -76,6 +76,24 @@ class SearchQueryTest {
     }
 
     @Test
+    void neverMatchesASmallWordAUnitOrAShortNumberAlone() {
+        assertThat(parse("pasta za zube").anyWord()).isEqualTo("(pasta) | (zube:*)");
+        assertThat(parse("pasta za zube").allWords()).isEqualTo("(pasta) & (za) & (zube:*)");
+        assertThat(parse("mlijeko 1 l").anyWord()).isEqualTo("(mlijeko)");
+        assertThat(parse("mlijeko 2024").anyWord()).isEqualTo("(mlijeko) | (2024:*)");
+    }
+
+    @Test
+    void keepsAShortWordThatChangesTheMeaning() {
+        assertThat(parse("kruh bez glutena").anyWord()).isEqualTo("(kruh) | (bez) | (glutena:*)");
+    }
+
+    @Test
+    void asksForAllWordsWhenEveryWordIsSmall() {
+        assertThat(parse("za 100 g").anyWord()).isEqualTo(parse("za 100 g").allWords());
+    }
+
+    @Test
     void readsABarcodeAsAProductKey() {
         assertThat(parse("003850000000001").key()).isEqualTo("3850000000001");
         assertThat(parse("konzum:123").key()).isEqualTo("konzum:123");

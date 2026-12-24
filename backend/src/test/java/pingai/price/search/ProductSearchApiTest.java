@@ -168,6 +168,42 @@ class ProductSearchApiTest extends FullStackTest {
 
     }
 
+    // 24 more products with every word of "mlijeko trajno", a page of full matches.
+    private void addAPageOfLongLifeMilk() throws SQLException {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+                select 'konzum:' || n, 'Mlijeko trajno ' || n, 'milk', 'dairy', true, '{901}', 1, 100 + n,
+                       'mlijeko trajno ' || n, to_tsvector('prices.hr', 'mlijeko trajno ' || n)
+                from generate_series(1001, 1024) n;
+                """);
+    }
+
+    @Test
+    void addsProductsWithOnlySomeOfTheWordsOnlyWhenFewHoldThemAll() throws Exception {
+        JsonNode few = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno")).andExpect(status().isOk()));
+        assertThat(few.path("total").asLong()).isEqualTo(4);
+
+        addAPageOfLongLifeMilk();
+
+        JsonNode many = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno").param("size", "100"))
+                .andExpect(status().isOk()));
+        assertThat(many.path("total").asLong()).isEqualTo(25);
+        assertThat(keys(many)).doesNotContain("3850000000002", "3850000000003", "3850000000004");
+
+        // The filters count the same products as the results, and one chain's own matches decide for that chain.
+        JsonNode facets = body(mvc.perform(get("/v1/search/facets").param("q", "mlijeko trajno")).andExpect(status().isOk()));
+        assertThat(facets.at("/aisles/0/count").asLong()).isEqualTo(25);
+        assertThat(facets.path("aisles")).hasSize(1);
+    }
+
+    @Test
+    void neverListsAProductForASmallWordAlone() throws Exception {
+        JsonNode result = body(mvc.perform(get("/v1/search").param("q", "trajno za")).andExpect(status().isOk()));
+
+        assertThat(keys(result)).containsExactly("3850000000001");
+    }
+
     @Test
     void namesTheSearchTablesRebuildSoACachedResultCanTellItIsOlder() throws Exception {
         runAsWorker("delete from prices.search_state;");
