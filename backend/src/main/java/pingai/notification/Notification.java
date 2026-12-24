@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
 
-/** One message for the bell, push and email, open while it is true; the price worker writes the price drops (docs/WATCHLIST.md). */
+/** One message for the bell, push and email, open while it is true; the price worker writes the price drops, {@link CardExpiryNotices} the cards. */
 @Entity
 @Table(name = "notification", indexes = @Index(name = "idx_notification_user", columnList = "user_id"))
 @Getter
@@ -54,4 +54,27 @@ class Notification {
 
     @Column(name = "pushed_on")
     private LocalDate pushedOn;
+
+    static Notification opened(
+            UUID userId, NotificationKind kind, String subject, Map<String, Object> data, LocalDateTime now, boolean asNews) {
+        Notification opened = new Notification();
+        opened.id = UUID.randomUUID();
+        opened.userId = userId;
+        opened.kind = kind;
+        opened.subject = subject;
+        opened.data = data;
+        opened.createdAt = now;
+        opened.newsAt = asNews ? now : null;
+        return opened;
+    }
+
+    /** Opens a closed row again too, with its marks kept, so the same thing is never news twice. */
+    void keepOpen(Map<String, Object> current) {
+        endedAt = null;
+        if (!data.equals(current)) data = current;
+    }
+
+    void end(LocalDateTime now) {
+        if (endedAt == null) endedAt = now;
+    }
 }

@@ -15,6 +15,7 @@ import {
 import { useNotifications } from "@/context/notifications/notifications-context";
 import { useUser } from "@/context/user-context";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
+import { useExpiringCards } from "@/lib/notifications/use-expiring-cards";
 import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 
 interface INotificationsPopoverProps {
@@ -33,7 +34,9 @@ export default function NotificationsPopover({
   const { openBellSignal } = useNotifications();
   const { isAuthenticated } = useUser();
   const bell = useBellQuery({ enabled: isAuthenticated });
-  const { count } = useNewPriceDrops();
+  const { count: newDrops } = useNewPriceDrops();
+  const newCards = useExpiringCards().filter((card) => card.isNew).length;
+  const count = newDrops + newCards;
 
   const [isOpen, setIsOpen] = useState(false);
 

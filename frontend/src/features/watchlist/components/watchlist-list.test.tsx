@@ -50,8 +50,8 @@ vi.mock(
 );
 
 const marksSeen = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/notifications/use-mark-price-drops-seen", () => ({
-  useMarkPriceDropsSeen: marksSeen,
+vi.mock("@/lib/notifications/use-mark-news-seen", () => ({
+  useMarkNewsSeen: marksSeen,
 }));
 
 const PRICES: IPriceContext = {

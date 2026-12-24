@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { getBell, markSeen } from "@/lib/api/notifications/queries";
-import type { BellDto, PriceDropDto, ShownNews } from "@/lib/api/types";
+import type { BellDto, ShownNews } from "@/lib/api/types";
 import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 
 export function useBellQuery({ enabled = true } = {}) {
@@ -25,9 +25,13 @@ export function useMarkSeen() {
         queryKey: NOTIFICATION_QUERY_KEYS.bell,
       });
 
-      function wasShown(drop: PriceDropDto) {
-        return news.some(
-          ({ id, newsAt }) => id === drop.id && newsAt === drop.newsAt,
+      function withoutShown<
+        T extends { id: string; isNew: boolean; newsAt: string | null },
+      >(rows: T[]): T[] {
+        return rows.map((row) =>
+          news.some(({ id, newsAt }) => id === row.id && newsAt === row.newsAt)
+            ? { ...row, isNew: false }
+            : row,
         );
       }
 
@@ -37,9 +41,8 @@ export function useMarkSeen() {
         (bell) =>
           bell && {
             ...bell,
-            priceDrops: bell.priceDrops.map((drop) =>
-              wasShown(drop) ? { ...drop, isNew: false } : drop,
-            ),
+            priceDrops: withoutShown(bell.priceDrops),
+            expiringCards: withoutShown(bell.expiringCards),
           },
       );
     },

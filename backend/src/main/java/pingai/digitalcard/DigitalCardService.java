@@ -15,6 +15,7 @@ import pingai.storename.StoreNameService;
 import pingai.user.AccountErased;
 import org.springframework.beans.factory.annotation.Qualifier;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,6 +49,7 @@ public class DigitalCardService {
     @Qualifier(PhotoStoreConfig.CARD_PHOTOS)
     private final PhotoStore photoStore;
     private final DigitalCardMapper mapper;
+    private final ApplicationEventPublisher events;
 
     public List<DigitalCardDto> list(UUID userId) {
         List<DigitalCard> cards = cardRepository.findActiveByUserId(userId);
@@ -95,6 +97,7 @@ public class DigitalCardService {
         apply(card, request);
         // Flushed so @PreUpdate stamps updatedAt once, before the reply is built from it.
         card = cardRepository.saveAndFlush(card);
+        events.publishEvent(new DigitalCardChanged(userId));
 
         // Only a new custom name counts as a use, so edits and replays cannot inflate a suggestion.
         if (card.getChainCode() == null
@@ -124,6 +127,7 @@ public class DigitalCardService {
         if (cardRepository.updateArchivedAt(id, userId, archived ? Timestamps.nowUtc() : null) == 0) {
             throw new NotFoundException(NOT_FOUND);
         }
+        events.publishEvent(new DigitalCardChanged(userId));
         return toDto(requireActive(userId, id));
     }
 
@@ -144,7 +148,8 @@ public class DigitalCardService {
         photoRepository.deleteAllByCardId(id);
 
         card.setDeletedAt(Timestamps.nowUtc());
-        cardRepository.save(card);
+        cardRepository.saveAndFlush(card);
+        events.publishEvent(new DigitalCardChanged(userId));
     }
 
     @Transactional

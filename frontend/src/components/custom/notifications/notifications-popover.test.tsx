@@ -2,15 +2,25 @@ import type { ComponentProps } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
 import {
   NotificationsProvider,
   useNotifications,
 } from "@/context/notifications/notifications-context";
-import type { PriceDropDto, SeenRequest, ShownNews } from "@/lib/api/types";
-import { priceDrop, shopPrice, shownNews } from "@/test/fixtures/bell-fixtures";
+import type {
+  ExpiringCardDto,
+  PriceDropDto,
+  SeenRequest,
+  ShownNews,
+} from "@/lib/api/types";
+import {
+  expiringCard,
+  priceDrop,
+  shopPrice,
+  shownNews,
+} from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
@@ -40,9 +50,16 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+const openModalUrl = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/modal/modal-navigation", () => ({ openModalUrl }));
+
 let seen: ShownNews[][];
 
-function serve(priceDrops: PriceDropDto[], watched = 1) {
+function serve(
+  priceDrops: PriceDropDto[],
+  watched = 1,
+  expiringCards: ExpiringCardDto[] = [],
+) {
   server.use(
     http.get("*/api/notifications/me", () =>
       HttpResponse.json({
@@ -50,6 +67,7 @@ function serve(priceDrops: PriceDropDto[], watched = 1) {
           ...drop,
           isNew: drop.isNew && !seen.flat().some(({ id }) => id === drop.id),
         })),
+        expiringCards,
         watchedPrices: [],
       }),
     ),
@@ -89,6 +107,8 @@ beforeEach(() => {
   seen = [];
   profile.pinnedStores = [{ storeName: "Konzum" }];
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe("NotificationsPopover", () => {
   it("links every shop to its own view, with its best two offers and the rest counted", async () => {
@@ -171,7 +191,11 @@ describe("NotificationsPopover", () => {
         "*/api/notifications/me",
         async () => {
           await answered;
-          return HttpResponse.json({ priceDrops: [kava], watchedPrices: [] });
+          return HttpResponse.json({
+            priceDrops: [kava],
+            expiringCards: [],
+            watchedPrices: [],
+          });
         },
         { once: true },
       ),
@@ -209,6 +233,45 @@ describe("NotificationsPopover", () => {
     const panel = await openBell("Obavijesti");
 
     await waitFor(() => expect(panel).not.toHaveTextContent("Učitavanje"));
+    expect(panel).not.toHaveTextContent("Još ne pratiš");
+  });
+
+  it("puts ending cards above the shops, counts them, and opens the one tapped", async () => {
+    vi.setSystemTime("2026-12-24T10:00:00Z");
+    const gift = expiringCard("Poklon dm", "2026-12-31");
+    const last = expiringCard("Zadnji dan", "2026-12-24", { isNew: false });
+    const kava = priceDrop("Kava", [shopPrice("lidl", 240)]);
+    serve([kava], 1, [last, gift]);
+
+    const panel = await openBell("Obavijesti (2)");
+    expect(panel).toHaveAccessibleName("Kartice koje istječu");
+    expect(panel).toHaveTextContent(
+      /Zadnji dan.*Vrijedi samo još danas.*Poklon dm.*Vrijedi još 7 dana, do 31\.12\.2026\..*Jeftinije u tvojim trgovinama.*Lidl/,
+    );
+    await waitFor(() =>
+      expect(seen).toEqual([[shownNews(kava), shownNews(gift)]]),
+    );
+
+    await userEvent.click(
+      within(panel).getByRole("button", { name: "Poklon dm novo" }),
+    );
+    expect(openModalUrl).toHaveBeenCalledWith({
+      name: "digital-card",
+      action: "view",
+      id: gift.cardId,
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("shows a card alone, with a line that nothing is cheaper", async () => {
+    vi.setSystemTime("2026-12-24T10:00:00Z");
+    serve([], 0, [expiringCard("Poklon dm", "2026-12-25", { isNew: false })]);
+
+    const panel = await openBell("Obavijesti");
+    expect(panel).toHaveTextContent("Vrijedi još 1 dan, do 25.12.2026.");
+    expect(panel).toHaveTextContent(
+      "Danas ništa nije jeftinije u tvojim trgovinama.",
+    );
     expect(panel).not.toHaveTextContent("Još ne pratiš");
   });
 

@@ -13,6 +13,7 @@ import {
   type WatchlistItemDto,
 } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { cardChanges } from "@/lib/offline/queue/card-changes";
 import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
@@ -34,6 +35,7 @@ import {
   withQueuedLists,
 } from "@/lib/offline/queue/queue-cache";
 import {
+  expiringCard,
   priceDrop,
   shopPrice,
   watchedItem,
@@ -270,6 +272,7 @@ describe("the list queue", () => {
     queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, [oldMilk, milk, coffee]);
     queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
       priceDrops: [milkOffer, priceDrop("coffee", [shopPrice("lidl", 240)])],
+      expiringCards: [],
       watchedPrices: [],
     });
 
@@ -285,6 +288,52 @@ describe("the list queue", () => {
 
     await changes.removeWatch(milk.id);
     expect(offered()).toEqual(["coffee"]);
+  });
+
+  it("renames an ending card in the bell offline, and drops it once its date changes or it is archived", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const [gift, voucher] = ["Poklon", "Bon"].map((name) =>
+      expiringCard(name, "2026-12-31"),
+    );
+    queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    });
+    const changes = cardChanges(queryClient);
+
+    function shown() {
+      return queryClient
+        .getQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell)
+        ?.expiringCards.map((card) => card.cardName);
+    }
+
+    function save(cardName: string, expiresOn: string) {
+      return changes.saveCard({
+        cardId: gift.cardId,
+        isNew: false,
+        data: {
+          cardName,
+          cardType: "gift",
+          storeName: "dm",
+          codeValue: "123",
+          codeType: "unknown",
+          cardColor: "#3F51B5",
+          expiresOn,
+        },
+      });
+    }
+
+    await save("Za mamu", "2026-12-31");
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await changes.pinCard(voucher.cardId, true);
+    await save("Za mamu", "2027-06-30");
+    expect(shown()).toEqual(["Bon"]);
+
+    await changes.archiveCard(voucher.cardId, true);
+    expect(shown()).toEqual([]);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {

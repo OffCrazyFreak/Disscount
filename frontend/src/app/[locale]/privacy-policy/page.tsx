@@ -35,6 +35,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.priceAlerts",
   });
+  const tCardReminders = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.cardReminders",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -60,7 +64,7 @@ export default async function PrivacyPolicyPage() {
     <LegalPage
       title="Pravila privatnosti"
       intro="Ova pravila objašnjavaju koje podatke PingAI prikuplja i kako ih koristi."
-      lastUpdated="23. prosinca 2026."
+      lastUpdated="24. prosinca 2026."
     >
       <LegalSection heading="Koje podatke prikupljamo">
         <p>
@@ -104,6 +108,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading={tPriceAlerts("heading")}>
         <p>{tPriceAlerts("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tCardReminders("heading")}>
+        <p>{tCardReminders("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tIpAddresses("heading")}>

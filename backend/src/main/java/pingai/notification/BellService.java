@@ -3,6 +3,7 @@ package pingai.notification;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -14,13 +15,14 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import pingai.notification.BellDto.ExpiringCardDto;
 import pingai.notification.BellDto.PriceDropDto;
 import pingai.notification.BellDto.ShopPriceDto;
 import pingai.notification.BellDto.WatchedPriceDto;
 import pingai.notification.SeenRequest.ShownNews;
 import pingai.shared.Timestamps;
 
-/** Reads what the price worker keeps in app.notification and app.watch_state (docs/WATCHLIST.md section 7). */
+/** Reads the open rows of app.notification and the prices in app.watch_state (docs/WATCHLIST.md section 7). */
 @Service
 class BellService {
 
@@ -42,6 +44,14 @@ class BellService {
             where n.user_id = ? and n.kind = 'PRICE_DROP' and n.ended_at is null
             group by n.id
             order by n.created_at desc, n.id
+            """;
+
+    // The date is checked here too, because a card runs out at midnight and the job closes its row a little later.
+    private static final String EXPIRING_CARDS = """
+            select id, data, news_at is not null and seen_at is null as is_new, news_at
+            from app.notification
+            where user_id = ? and kind = 'CARD_EXPIRY' and ended_at is null and data->>'expiresOn' >= ?
+            order by data->>'expiresOn', data->>'cardName', id
             """;
 
     private static final String WATCHED_PRICES = WATCHES + """
@@ -69,6 +79,7 @@ class BellService {
     public BellDto bellOf(UUID userId) {
         return new BellDto(
                 jdbc.query(PRICE_DROPS, this::priceDrop, userId, userId),
+                jdbc.query(EXPIRING_CARDS, this::expiringCard, userId, LocalDate.now(CardExpiryNotices.ZAGREB).toString()),
                 jdbc.query(WATCHED_PRICES, BellService::watchedPrice, userId, userId));
     }
 
@@ -91,12 +102,27 @@ class BellService {
                 row.getObject("news_at", LocalDateTime.class));
     }
 
+    private ExpiringCardDto expiringCard(ResultSet row, int index) throws SQLException {
+        StoredCard card = json.readValue(row.getString("data"), StoredCard.class);
+
+        return new ExpiringCardDto(
+                row.getObject("id", UUID.class),
+                card.cardId(), card.cardName(), card.cardType(), card.chainCode(), card.storeName(), card.expiresOn(),
+                row.getBoolean("is_new"),
+                row.getObject("news_at", LocalDateTime.class));
+    }
+
     private static WatchedPriceDto watchedPrice(ResultSet row, int index) throws SQLException {
         return new WatchedPriceDto(
                 row.getString("product_api_id"),
                 row.getObject("best_cents", Integer.class),
                 row.getObject("lowest_cents", Integer.class),
                 row.getObject("usual_cents", Integer.class));
+    }
+
+    /** The data of a CARD_EXPIRY row, as {@link CardExpiryNotices} writes it. */
+    private record StoredCard(
+            UUID cardId, String cardName, String cardType, String chainCode, String storeName, LocalDate expiresOn) {
     }
 
     /** The data of a PRICE_DROP row, as worker/src/alerts/write-notifications.ts writes it. */

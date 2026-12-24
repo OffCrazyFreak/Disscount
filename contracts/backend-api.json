@@ -324,6 +324,12 @@
     },
     "BellDto" : {
       "properties" : {
+        "expiringCards" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ExpiringCardDto"
+          },
+          "type" : "array"
+        },
         "priceDrops" : {
           "items" : {
             "$ref" : "#/components/schemas/PriceDropDto"
@@ -1007,6 +1013,42 @@
         },
         "zipcode" : {
           "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "ExpiringCardDto" : {
+      "properties" : {
+        "cardId" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "cardName" : {
+          "type" : "string"
+        },
+        "cardType" : {
+          "type" : "string"
+        },
+        "chainCode" : {
+          "type" : [ "string", "null" ]
+        },
+        "expiresOn" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "id" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "isNew" : {
+          "type" : "boolean"
+        },
+        "newsAt" : {
+          "format" : "date-time",
+          "type" : [ "string", "null" ]
+        },
+        "storeName" : {
+          "type" : "string"
         }
       },
       "type" : "object"
