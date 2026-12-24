@@ -34,6 +34,10 @@ describe("sampleServerTrace", () => {
     expect(rateFor(url)).toBe(0.1);
   });
 
+  it("records nothing of a request whose body names a person", () => {
+    expect(rateFor("https://pingai.eu/api/webhooks/resend")).toBe(0);
+  });
+
   it("keeps the decision the browser already made", () => {
     expect(
       sampleServerTrace({

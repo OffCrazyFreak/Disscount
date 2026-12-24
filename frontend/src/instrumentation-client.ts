@@ -15,8 +15,10 @@ import {
   scrubBreadcrumbOnPage,
 } from "@/lib/sentry/shopping-list-privacy";
 import { clientEnv } from "@/lib/env";
+import { moveUnsubscribeTokenOutOfUrl } from "@/lib/weekly-email/link-token-storage";
 
 const isResetTokenInUrl = moveResetTokenOutOfUrl();
+moveUnsubscribeTokenOutOfUrl();
 
 Sentry.init({
   dsn: clientEnv.NEXT_PUBLIC_SENTRY_DSN,

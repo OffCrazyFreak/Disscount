@@ -27,6 +27,7 @@ Reference documentation for PingAI. Each file is a standalone deep-dive into one
 - [TESTING.md](TESTING.md) - the Vitest setup: Node and jsdom projects, shared helpers, MSW, what to test and what is left to a browser.
 - [WATCHLIST.md](WATCHLIST.md) - the watchlist: stored rules, price alerts found on the server, the bell and the price drop badge, suggestions, offline.
 - [PUSH.md](PUSH.md) - push notifications: who gets one and when, saved devices and when they are forgotten, the sender in the price worker, the keys.
+- [EMAIL.md](EMAIL.md) - the weekly email: its switch and day, turning it off from an email without signing in, addresses that take no more mail.
 - [SCANNER.md](SCANNER.md) - the barcode scanner: callers and presets, camera picking, photo scanning, feedback, CSP and the WebAssembly decoder.
 - [SETTINGS.md](SETTINGS.md) - Postavke: the four tabs, the long-lived form and its parallel saves, Sigurnost, and what account deletion erases and keeps.
 - [ADMIN.md](ADMIN.md) - the admin dashboard: who sees it, how `/api/admin/**` is checked, the users, contact and photo tabs.

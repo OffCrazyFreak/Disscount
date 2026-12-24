@@ -213,6 +213,8 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
+  "EmailLinkRequest",
+  "EmailLinkResponse",
   "PushHourRequest",
   "SetMainRequest",
   "SubscriptionRequest",
@@ -280,6 +282,8 @@ const BACKEND_ONLY_ENUMS = [
   "NotificationKind",
   "ChoiceChannel",
   "ChoiceSource",
+  "ScreenSource",
+  "LinkReason",
 ];
 
 function enumValues(schema: z.ZodType): string[] {

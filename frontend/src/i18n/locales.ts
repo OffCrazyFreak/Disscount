@@ -28,3 +28,8 @@ export const OPEN_GRAPH_LOCALES: Record<AppLocale, string> = {
 export function isLocale(value: unknown): value is AppLocale {
   return typeof value === "string" && LOCALES.includes(value as AppLocale);
 }
+
+/** An empty or unknown value falls back to Croatian rather than failing what asked. */
+export function resolveLocale(value: unknown): AppLocale {
+  return isLocale(value) ? value : DEFAULT_LOCALE;
+}

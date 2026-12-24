@@ -13,6 +13,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -115,13 +116,9 @@ public class SecurityConfig {
         return http.build();
     }
 
-    private static AuthorizationDecision isAccountErasureToken(
-            Supplier<? extends Authentication> authentication,
-            RequestAuthorizationContext context
-    ) {
-        boolean isErasureToken = authentication.get() instanceof JwtAuthenticationToken jwt
-                && TokenPurpose.isAccountErasure(jwt.getToken());
-        return new AuthorizationDecision(isErasureToken);
+    private static AuthorizationManager<RequestAuthorizationContext> onlyFor(String purpose) {
+        return (authentication, context) -> new AuthorizationDecision(
+                authentication.get() instanceof JwtAuthenticationToken jwt && TokenPurpose.is(purpose, jwt.getToken()));
     }
 
     private static AuthorizationDecision isOrdinarySessionToken(
@@ -159,7 +156,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers(PublicRoutes.openMatchers()).access(SecurityConfig::isNotPurposeScoped)
                 // Only the deleteUser hook mints this, so a session token cannot erase the profile and keep its login.
-                .requestMatchers(HttpMethod.DELETE, "/api/users/me").access(SecurityConfig::isAccountErasureToken)
+                .requestMatchers(HttpMethod.DELETE, "/api/users/me").access(onlyFor(TokenPurpose.ACCOUNT_ERASURE))
+                // Only the web app mints this, after it checked an email's link or Resend's report.
+                .requestMatchers("/api/email/link/**").access(onlyFor(TokenPurpose.EMAIL_LINK))
                 .requestMatchers("/actuator/health").permitAll()
                 // The docs are public and read-only; each route they describe keeps its own rule here.
                 .requestMatchers(HttpMethod.GET,

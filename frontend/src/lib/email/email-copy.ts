@@ -4,7 +4,7 @@ import { Link } from "react-email";
 
 import type { IActionEmailProps } from "@/emails/components/action-email";
 import type { ICodeEmailProps } from "@/emails/components/code-email";
-import { DEFAULT_LOCALE, isLocale, type AppLocale } from "@/i18n/locales";
+import { resolveLocale, type AppLocale } from "@/i18n/locales";
 import type hrMessages from "@/i18n/messages/hr";
 import { loadMessages } from "@/i18n/load-messages";
 import {
@@ -30,11 +30,6 @@ export type EmailKind =
 
 interface IActionEmailValues {
   newEmail?: string;
-}
-
-// A null or unknown stored locale falls back to Croatian rather than failing a send.
-function resolveLocale(value: unknown): AppLocale {
-  return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
 // better-auth does not type additionalFields inside its own hooks, so read it defensively.
