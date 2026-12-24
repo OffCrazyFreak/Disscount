@@ -5,7 +5,7 @@
   },
   "cardReminders": {
     "heading": "Erinnerungen an Karten",
-    "body": "Wenn du bei einer gespeicherten Karte das Ablaufdatum einträgst, halten wir 7 Tage vorher eine Erinnerung mit Name, Art und Händler der Karte und diesem Datum fest und zeigen sie dir in den Benachrichtigungen. Wir löschen die Erinnerung 90 Tage nachdem die Karte abläuft, du sie archivierst oder ihr Datum änderst, und sofort, wenn du die Karte oder dein Konto löschst. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO)."
+    "body": "Wenn du bei einer gespeicherten Karte das Ablaufdatum einträgst, halten wir 7 Tage vorher, oder sofort, wenn sie früher abläuft, eine Erinnerung mit Name, Art und Händler der Karte und diesem Datum fest und zeigen sie dir in den Benachrichtigungen. Wir löschen die Erinnerung 90 Tage nachdem die Karte abläuft, du sie archivierst oder ihr Datum änderst, und sofort, wenn du die Karte oder dein Konto löschst. Rechtsgrundlage ist die Erbringung des Dienstes, den du nutzt (Artikel 6 Absatz 1 Buchstabe b DSGVO)."
   },
   "ipAddresses": {
     "heading": "IP-Adressen",

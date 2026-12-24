@@ -5,7 +5,7 @@
   },
   "cardReminders": {
     "heading": "Card reminders",
-    "body": "When you enter the date a saved card is valid until, we record a reminder 7 days before it with the card's name, type and store and that date, and show it in your notifications. We delete the reminder 90 days after the card expires, or after you archive it or change its date, and right away when you delete the card or your account. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR)."
+    "body": "When you enter the date a saved card is valid until, 7 days before it, or right away if it is closer, we record a reminder with the card's name, type and store and that date, and show it in your notifications. We delete the reminder 90 days after the card expires, or after you archive it or change its date, and right away when you delete the card or your account. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR)."
   },
   "ipAddresses": {
     "heading": "IP addresses",

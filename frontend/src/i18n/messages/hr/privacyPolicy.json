@@ -5,7 +5,7 @@
   },
   "cardReminders": {
     "heading": "Podsjetnici za kartice",
-    "body": "Kad spremljenoj kartici upišeš datum do kojeg vrijedi, 7 dana prije zabilježimo podsjetnik s nazivom, vrstom i trgovinom kartice te tim datumom, i pokažemo ti ga u obavijestima. Podsjetnik brišemo 90 dana nakon što kartica istekne, ili nakon što je arhiviraš ili joj promijeniš datum, a odmah kad obrišeš karticu ili račun. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a)."
+    "body": "Kad spremljenoj kartici upišeš datum do kojeg vrijedi, 7 dana prije, ili odmah ako istječe ranije, zabilježimo podsjetnik s nazivom, vrstom i trgovinom kartice te tim datumom, i pokažemo ti ga u obavijestima. Podsjetnik brišemo 90 dana nakon što kartica istekne, ili nakon što je arhiviraš ili joj promijeniš datum, a odmah kad obrišeš karticu ili račun. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a)."
   },
   "ipAddresses": {
     "heading": "IP adrese",

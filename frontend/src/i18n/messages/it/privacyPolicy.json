@@ -5,7 +5,7 @@
   },
   "cardReminders": {
     "heading": "Promemoria delle carte",
-    "body": "Quando inserisci la data di scadenza di una carta salvata, 7 giorni prima registriamo un promemoria con il nome, il tipo e il negozio della carta e quella data, e te lo mostriamo nelle notifiche. Eliminiamo il promemoria 90 giorni dopo che la carta scade, o dopo che la archivi o ne cambi la data, e subito quando elimini la carta o l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."
+    "body": "Quando inserisci la data di scadenza di una carta salvata, 7 giorni prima, o subito se scade prima, registriamo un promemoria con il nome, il tipo e il negozio della carta e quella data, e te lo mostriamo nelle notifiche. Eliminiamo il promemoria 90 giorni dopo che la carta scade, o dopo che la archivi o ne cambi la data, e subito quando elimini la carta o l'account. La base giuridica è la fornitura del servizio che richiedi (articolo 6, paragrafo 1, lettera b del GDPR)."
   },
   "ipAddresses": {
     "heading": "Indirizzi IP",

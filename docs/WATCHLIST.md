@@ -137,7 +137,7 @@ The worker's login may read who watches what and at which chains and every notif
 
 **Saved cards** (`CardExpiryNotices`, owner 2026-12-24: a warning 7 days ahead, once, for every card with a date). The backend writes these rows, because the worker cannot read cards.
 
-- A row is open from 7 days before the card's date until the end of that day in Croatia, for a card that is not archived. Its subject is the card's id and date, so a new date is a new message.
+- A row is open from 7 days before the card's date until the end of that day in Croatia, for a card that is not archived. The bell hides it at midnight by its date; the hourly job closes the row after that. Its subject is the card's id and date, so a new date is a new message.
 - `CardExpiryJob` runs hourly and opens rows as news. Saving a card or taking it out of the archive checks that person's cards at once and opens that card's row silently, because they have the card in front of them; another card that is due is still news. Both only change what differs, so a missed run repairs itself.
 - A closed row opens again as seen, so an archived card that comes back is not news twice. Deleting a card deletes its rows, because they hold its name.
 - Writes take the same lock as every card write. The job deletes them 90 days after they end, because the worker, which clears every old row, does not run everywhere; `find-alerts.test.ts` checks that it leaves an open one alone.
