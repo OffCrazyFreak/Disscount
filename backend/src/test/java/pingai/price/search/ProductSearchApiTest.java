@@ -182,6 +182,8 @@ class ProductSearchApiTest extends FullStackTest {
 
     @Test
     void addsProductsWithOnlySomeOfTheWordsOnlyWhenFewHoldThemAll() throws Exception {
+        runAsWorker("update prices.search_product set chain_ids = '{901,902}' where key = '3850000000004'");
+
         JsonNode few = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno")).andExpect(status().isOk()));
         assertThat(few.path("total").asLong()).isEqualTo(4);
 
@@ -192,7 +194,12 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(many.path("total").asLong()).isEqualTo(25);
         assertThat(keys(many)).doesNotContain("3850000000002", "3850000000003", "3850000000004");
 
-        // The filters count the same products as the results, and one chain's own matches decide for that chain.
+        // Spar has one of them, so its own few full matches still let the other milks in.
+        JsonNode inSpar = body(mvc.perform(get("/v1/search").param("q", "mlijeko trajno").param("chains", "spar"))
+                .andExpect(status().isOk()));
+        assertThat(inSpar.path("total").asLong()).isEqualTo(2);
+
+        // The filters count the same products as the results.
         JsonNode facets = body(mvc.perform(get("/v1/search/facets").param("q", "mlijeko trajno")).andExpect(status().isOk()));
         assertThat(facets.at("/aisles/0/count").asLong()).isEqualTo(25);
         assertThat(facets.path("aisles")).hasSize(1);
@@ -254,7 +261,8 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
         assertThat(prepared.at("/items/1/chains/0/brand").isNull()).isTrue();
 
-        runAsWorker("update prices.search_state set rebuilt_at = '-infinity'");
+        // An import after the rebuild makes the prepared prices a day old.
+        runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");
 
         JsonNode due = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
         assertThat(due.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");

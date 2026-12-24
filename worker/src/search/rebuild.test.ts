@@ -117,6 +117,49 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(variants.rows).toEqual([{ variant: "bez laktoz" }]);
   });
 
+  it("prepares a chain's prices over its linked codes, weighted by stores and named by the current one", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('M1'), ('M2');
+      INSERT INTO catalogue.product_link (member_key, product_key, method, from_day)
+      VALUES ('M2', 'M1', 'owner', '2026-12-12');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'A9', '2026-12-01' FROM prices.chain WHERE code = 'alpha';
+      INSERT INTO prices.chain_product
+        (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen, replaced_on)
+      SELECT c.id, v.code, p.id, p.key, v.name, v.brand, NULL, 'kom', '1 l', '2026-12-01', v.replaced_on::date
+      FROM (VALUES ('OLD', 'M1', 'Sok stari', 'STARI', '2026-12-01'), ('NEW', 'M2', 'Sok novi', 'NOVI', NULL))
+        AS v(code, key, name, brand, replaced_on)
+      JOIN prices.product p ON p.key = v.key CROSS JOIN prices.chain c WHERE c.code = 'alpha';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+      SELECT cp.id, s.id, v.price, v.special, v.available, '2026-12-01'
+      FROM (VALUES ('OLD', 1, 300, 100, NULL), ('NEW', 1, 200, 0, true), ('NEW', 2, 201, NULL, true),
+                   ('OLD', 2, 5, NULL, false)) AS v(code, store, price, special, available)
+      JOIN prices.chain_product cp ON cp.code = v.code
+      JOIN (SELECT id, chain_id, row_number() OVER (PARTITION BY chain_id ORDER BY id) AS n FROM prices.store) s
+        ON s.chain_id = cp.chain_id AND s.n = v.store`);
+    await refreshSearch(pool);
+
+    const result = await pool.query<{ chains: unknown }>(
+      "SELECT chains FROM prices.search_hit WHERE key = 'M1'",
+    );
+
+    // 100 in one store and 200.5, rounded to 201, in two; the unavailable 5 counts nowhere.
+    expect(result.rows[0]?.chains).toEqual([
+      {
+        chain: "alpha",
+        code: "NEW",
+        name: "Sok novi",
+        brand: "NOVI",
+        unit: "kom",
+        quantity: "1 l",
+        price_date: "2026-12-01",
+        min_cents: 100,
+        max_cents: 201,
+        avg_cents: 167,
+      },
+    ]);
+  });
+
   it("lists a local model's guess on its category page only when at least 70% sure", async () => {
     async function sureAt(probability: number) {
       await pool.query(

@@ -192,7 +192,8 @@ class ProductSearchService {
         String like = query.folded().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %";
         String exact = query.words().isEmpty() ? "" : query.allExact();
         String all = query.words().isEmpty() ? "" : query.allWords();
-        String matching = query.words().isEmpty() || hasEnoughFullMatches(key, all, chainIds) ? all : query.anyWord();
+        String any = query.words().isEmpty() ? "" : query.anyWord();
+        String matching = any.equals(all) || hasEnoughFullMatches(key, all, chainIds) ? all : any;
 
         return new Object[] {key, query.folded(), like, exact, all, key, matching, chainIds, chainIds};
     }

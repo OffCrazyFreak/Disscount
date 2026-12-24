@@ -80,6 +80,8 @@ class SearchQueryTest {
         assertThat(parse("pasta za zube").anyWord()).isEqualTo("(pasta) | (zube:*)");
         assertThat(parse("pasta za zube").allWords()).isEqualTo("(pasta) & (za) & (zube:*)");
         assertThat(parse("mlijeko 1 l").anyWord()).isEqualTo("(mlijeko)");
+        assertThat(parse("mlijeko 1l").anyWord()).isEqualTo("(mlijeko)");
+        assertThat(parse("mlijeko 1500g").anyWord()).isEqualTo("(mlijeko)");
         assertThat(parse("mlijeko 2024").anyWord()).isEqualTo("(mlijeko) | (2024:*)");
     }
 

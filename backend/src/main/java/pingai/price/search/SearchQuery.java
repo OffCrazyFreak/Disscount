@@ -25,7 +25,8 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
     private static final Set<String> WEAK_WORDS = Set.of("i", "u", "o", "a", "s", "sa", "z", "za", "od", "do", "na", "iz",
             "po", "ili", "te", "k", "g", "ml", "l", "kg", "m", "cm", "mm", "kom", "d");
 
-    private static final Pattern SHORT_NUMBER = Pattern.compile("\\d{1,3}");
+    // "100", or a size written together: "1l", "500g".
+    private static final Pattern NUMBER_OR_SIZE = Pattern.compile("\\d{1,3}|\\d+(g|dag|kg|ml|cl|dl|l|mm|cm|m|kom|d)");
 
     /** dictionary answers which of the words the Croatian dictionary knows; those are never taken for typos. */
     static SearchQuery parse(String text, SearchVocabulary vocabulary, SearchSynonyms synonyms,
@@ -65,7 +66,7 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
     }
 
     private static boolean isWeak(String word) {
-        return WEAK_WORDS.contains(word) || SHORT_NUMBER.matcher(word).matches();
+        return WEAK_WORDS.contains(word) || NUMBER_OR_SIZE.matcher(word).matches();
     }
 
     // Words hold only a to z and 0 to 9, so they are safe inside to_tsquery.

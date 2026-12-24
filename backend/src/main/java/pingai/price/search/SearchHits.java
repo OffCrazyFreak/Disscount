@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * current codes name the chain. The figures come from the worker's newest chain_price_history row, written in the same
  * transaction as current_price, because adding up every store live took seconds a page (Sentry DISSCOUNT-BACKEND-M).
  * The worker prepares the same answer with each search rebuild (worker/src/search/rebuild.ts), which spares a page most
- * of its reads; this live lookup answers for products it has not prepared and while a rebuild is due.
+ * of its reads; this live lookup answers for products it has not prepared and while a rebuild is due, also after a failed one.
  */
 final class SearchHits {
 
@@ -95,7 +95,7 @@ final class SearchHits {
     private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
         Map<String, List<ChainPriceDto>> chains = new HashMap<>();
 
-        if (SearchCatalogue.isRebuilt(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
+        if (SearchCatalogue.isCurrent(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
 
         String[] missing = keys.stream().filter(key -> !chains.containsKey(key)).toArray(String[]::new);
 

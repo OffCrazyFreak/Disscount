@@ -82,10 +82,13 @@ class SearchCatalogue {
                 .stream().filter(Objects::nonNull).findFirst().orElse("none");
     }
 
-    /** False before the first rebuild and from a change of product links or taxonomy until the next one. */
-    static boolean isRebuilt(JdbcTemplate jdbc) {
+    /** False until a rebuild has followed the newest import and the newest change of product links or taxonomy. */
+    static boolean isCurrent(JdbcTemplate jdbc) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
-                "select coalesce(max(rebuilt_at) > '-infinity', false) from prices.search_state", Boolean.class));
+                """
+                select coalesce((select max(rebuilt_at) from prices.search_state)
+                    >= (select max(imported_at) from prices.archive_version), false)
+                """, Boolean.class));
     }
 
     Snapshot current() {
