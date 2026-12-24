@@ -2,8 +2,6 @@
 
 A push notification is the message a phone or computer shows while the app is closed. PingAI sends each person at most one a day, with the price drops on their watchlist and the cards about to expire. The bell in the app holds the same news ([WATCHLIST.md](WATCHLIST.md#7-alerts-found-on-the-server)); push only carries it outside. The design and the owner's decisions are in [#942 (shoppers hear about a price drop only when they open the app)](https://github.com/OffCrazyFreak/Disscount/issues/942).
 
-**State on 2026-12-24:** the server can store devices and send, and the service worker can show a message. No screen lets anyone turn push on yet, so nobody gets one.
-
 ## 1. How it works
 
 A browser that allows notifications gets an address from its maker (Google, Mozilla, Apple or Microsoft). Whoever knows that address and holds our private key can hand the maker a message, and the maker wakes the device. The message is encrypted with a key only that browser has, so the maker passes on text it cannot read.
@@ -21,7 +19,7 @@ sequenceDiagram
     W->>DB: mark the day as sent
     W->>P: encrypted message
     P->>B: wakes the service worker
-    B->>B: show the message; a tap brings the app forward or opens it
+    B->>B: show the message; a tap opens the bell
 ```
 
 1. **Who is due.** The worker looks for people with news who have not had a push today, whose hour has come, and who have at least one saved device. News is a `notification` row that has not ended, belongs to a product still on the watchlist or to a card, was not seen in the bell, was not pushed before, and became news today or yesterday. People are taken in random order, so a few whose devices refuse never hold up the others. Yesterday counts because a drop found in the evening can come after the person's hour. A card that has already expired does not count.
@@ -33,7 +31,7 @@ sequenceDiagram
 
 The message is the JSON format iPhones and Firefox can show without our code ([declarative push](https://webkit.org/blog/16535/meet-declarative-web-push/)). Chrome and the others run the service worker, which shows the same fields. A message that cannot be read still shows "PingAI", because browsers withdraw the permission from a site whose pushes show nothing.
 
-A tap brings an open page forward and tells it to open the bell (`push-opened`), or opens the app at `/?bell=push`. The page's side of both comes with the screens. The service worker opens only addresses of its own site.
+A tap brings an open page forward and tells it to open the bell (`push-opened`), or opens the app at `/?bell=push`. The bell does both itself (`use-open-bell-from-push.ts`), because it mounts only once the person is known; anything earlier would ask a bell that is not there yet. The service worker opens only addresses of its own site.
 
 ## 2. Devices, and when they go
 
@@ -48,23 +46,44 @@ A device belongs to the session that saved it. The backend knows the session fro
 | "Sign out other devices"                                                            | Every other device is deleted at once, also those whose session had expired                                                                                                                                                  |
 | New password                                                                        | Deleted by `PushDeviceCleanup` within 5 minutes, also devices whose session had expired                                                                                                                                      |
 | Session expired because the person did not visit                                    | Kept until 90 days after the last visit, because push is what brings them back (owner, 2026-12-24)                                                                                                                           |
-| Someone else signs in on the same browser                                           | The earlier person's row is deleted when the app reports the browser, also when the new person has push off                                                                                                                  |
+| Someone else signs in on the same browser                                           | The app ends the browser's sign-up at once, so the push service refuses the next send and the row goes; when the new person has push on, saving their browser deletes the row right away                                     |
 | Push service answers 404 or 410                                                     | Deleted; the browser gave the address up                                                                                                                                                                                     |
 | Push service unreachable, answers 500 and up, or the device's key is not a real key | Counted; deleted after 5 failures in a row over more than a day                                                                                                                                                              |
 | Push service answers 429                                                            | Nothing; it wants fewer messages to that device                                                                                                                                                                              |
 | Any other answer                                                                    | Counted the same way once anyone got a message that day. Before that, a refusal is our mistake, such as a wrong key: no device is blamed, nobody loses their day, sending stops and the health check goes red until it works |
 | Account deleted                                                                     | Devices, sent days, the switch and the choices are all deleted (`PushErasure`)                                                                                                                                               |
 
-## 3. Tables and API
+## 3. Turning it on
 
-Migration `V44__push_notifications.sql`, schema `app`.
+Two questions stand between a person and a push. Ours comes first, because the browser's own can be asked only a few times and a "no" there can be undone only in the browser's settings.
 
-| Table                 | One row per          | Holds                                                                                                                    |
-| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                               |
-| `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                            |
-| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`                                                                      |
-| `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card or from settings; the backend cannot edit it |
+| Where                               | When it shows                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The card above the menu             | Once per device, after the first watched product, or on the next visit of someone who already watches one. "Ne sada" is remembered on the device, and the card never comes back |
+| "Obavijesti aplikacije" in settings | Always, except on a site without keys, and in onboarding, which saves at the end and comes before the first watched product                                                     |
+| The same switch in the watch window | While push is off for the account                                                                                                                                               |
+
+- **The switch is the account's.** On a device that is not allowed yet it shows "on" with a line and a button to allow it there. It applies at once, because a browser asks only right after a tap.
+- **The order in `turnOn` matters** (`use-push.ts`): the browser's question first, before anything is awaited, or Safari refuses. Then the sign-up, the save, and one message shown by the app itself, so the person sees that it works.
+- **Four answers:** allowed, blocked (says where to undo it, by kind of device), closed without an answer (the card stays), and a failed sign-up (try again).
+- **On an iPhone** push works only for an app on the home screen, so in a browser tab the card shows how to add it, and asks again inside the app.
+- **Every start and every new session** saves the browser again without a `choice` (`push-sync.tsx`), while the account is on and this browser is allowed. When the account is off, or nobody is signed in, it ends the browser's own sign-up, so nothing an earlier person left can arrive.
+- **Signing out** ends the sign-up in the browser itself, which also works offline, and takes away messages still on the screen (`stop-push-here.ts`).
+- **An app kept open since before push** still runs an old service worker that would show nothing. The sign-up asks the worker whether it can show a push and fails when it does not answer, until the person reloads to the new version.
+- **Counted in Umami** by kind of device only, with the page left out because its address can name a product: `push-asked`, `push-turned-on`, `push-turned-off`, `push-opened`.
+
+When a text the person agrees to changes, change `PUSH_TEXT_VERSION` in `use-push.ts`; the record of choices keeps it.
+
+## 4. Tables and API
+
+Migrations `V44__push_notifications.sql` and `V45__push_choice_in_the_watch_window.sql`, schema `app`.
+
+| Table                 | One row per          | Holds                                                                                                                                 |
+| --------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                                            |
+| `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                                         |
+| `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`                                                                                   |
+| `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card, settings or the watch window; the backend cannot edit it |
 
 All endpoints are under `/api/push/me` and act on the signed-in person.
 
@@ -77,7 +96,7 @@ All endpoints are under `/api/push/me` and act on the signed-in person.
 | `POST /off`             | turns push off and forgets every browser                                                                                           |
 | `PUT /hour`             | sets the hour, 8 to 21                                                                                                             |
 
-## 4. Automatic vs manual
+## 5. Automatic vs manual
 
 | What                       | Automatic                                                                                                     | Manual                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -88,18 +107,18 @@ All endpoints are under `/api/push/me` and act on the signed-in person.
 
 The check fails when push services refused messages before anyone got one that day, or when five or more people were due in one run and no device answered. A few phones out of reach are no alarm.
 
-## 5. Key files
+## 6. Key files
 
-| Path                                                        | Role                                                             |
-| ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| `backend/src/main/java/pingai/push/`                        | devices, the switch, the hour, the choices and the cleanup       |
-| `backend/src/main/java/pingai/push/PushServiceAddress.java` | the push services an address may belong to                       |
-| `worker/src/push/`                                          | who is due, the text, the sending and the outcomes               |
-| `worker/src/push/push-texts.ts`                             | the five languages; the worker has no message catalog of its own |
-| `frontend/src/lib/push/`, `frontend/src/app/sw.ts`          | showing a message and handling the tap                           |
-| `frontend/public/brand/icons/badge-96.png`                  | the white cart in Android's status bar ([BRAND.md](BRAND.md))    |
+| Path                                                             | Role                                                                                                                                |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/src/main/java/pingai/push/`                             | devices, the switch, the hour, the choices and the cleanup                                                                          |
+| `backend/src/main/java/pingai/push/PushServiceAddress.java`      | the push services an address may belong to                                                                                          |
+| `worker/src/push/`                                               | who is due, the text, the sending and the outcomes                                                                                  |
+| `worker/src/push/push-texts.ts`                                  | the five languages; the worker has no message catalog of its own                                                                    |
+| `frontend/src/lib/push/`, `frontend/src/components/custom/push/` | the sign-up, the card, the switch, showing a message and opening the bell; `frontend/src/app/sw.ts` holds the service worker's side |
+| `frontend/public/brand/icons/badge-96.png`                       | the white cart in Android's status bar ([BRAND.md](BRAND.md))                                                                       |
 
-## 6. Config
+## 7. Config
 
 | Var                 | Read by         | Notes                                                                                        |
 | ------------------- | --------------- | -------------------------------------------------------------------------------------------- |
@@ -109,15 +128,15 @@ The check fails when push services refused messages before anyone got one that d
 
 VAPID is the standard by which a server proves to a push service who it is. Make a pair with `pnpm exec web-push generate-vapid-keys` in `worker/`, a different one for each environment. All three blank turns sending off; some but not all, or two that are not a pair, fails every run before anyone's day is claimed.
 
-## 7. Libraries
+## 8. Libraries
 
 - `web-push` (worker): encrypts the message and signs the request. The request itself goes out with `fetch`, because the library has no limit on the total time of one send.
 
-## 8. Gotchas
+## 9. Gotchas
 
 - **Never replace the key pair.** Every saved device is tied to the public key it signed up with, so a new pair silently ends push for everyone until each person's browser signs up again. Keep the private key where the other production secrets are.
 - **The address is a request our server makes to a place a browser named.** `PushServiceAddress` lets through only the known push services, without a port or login, and the worker follows no redirect, so nobody can point the sender at another server. A new browser with its own push service has to be added there.
-- **The app must report the browser on every start, also while push is off.** That is how the server learns that someone else uses it now, and how a device comes back after a new password or a confirmed one, which replace the session.
+- **The start-up check carries two duties** (`push-sync.tsx`): a new password or a confirmed one replaces the session, so the browser has to be saved again, and a browser whose person has push off must lose the sign-up an earlier person left.
 - **`docker-compose.prod.yml` has no push settings**, because it has no price worker to send anything.
 - **Run `db/database-roles.sql` right after the migration.** Until then the cleanup and the sender may not read their tables, and the backend can still edit `notification_choice`.
 - **A `choice` belongs only to a tap.** The app may save a browser again by itself, for example after a new password; it must leave `choice` out, or it would record a yes nobody gave.
@@ -127,8 +146,8 @@ VAPID is the standard by which a server proves to a push service who it is. Make
 
 The tests run the sender against a real Postgres with a fake push service, and the device endpoints and cleanup against the real migrations. No test reaches a real push service or shows a message on a phone.
 
-## 9. Future improvements & TODOs
+## 10. Future improvements & TODOs
 
-- [ ] [#942](https://github.com/OffCrazyFreak/Disscount/issues/942) (shoppers hear about a price drop only when they open the app): the card that asks, the switch and hour in settings, opening the bell after a tap, and the privacy policy.
+- [ ] [#942](https://github.com/OffCrazyFreak/Disscount/issues/942) (shoppers hear about a price drop only when they open the app): the weekly email.
 - [ ] [#133](https://github.com/OffCrazyFreak/Disscount/issues/133) (app icon badge): a count on the app's icon.
 - iPhones deliver push only to the app on the home screen. After hours in the background a tap there can bring the app forward without opening the bell ([WebKit bug 268797](https://bugs.webkit.org/show_bug.cgi?id=268797), open on 2026-12-09).

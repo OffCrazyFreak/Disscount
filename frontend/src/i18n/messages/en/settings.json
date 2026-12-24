@@ -47,11 +47,8 @@
     }
   },
   "notifications": {
+    "emailSection": "Email and contact",
     "hint": "Choose how, about what and when you want to hear about discounts and news.",
-    "push": {
-      "label": "Allow app notifications",
-      "description": "We only tell you about discounts on products you watch. No spam."
-    },
     "email": {
       "label": "Allow email notifications",
       "description": "We email you only about discounts on products you watch. No spam."

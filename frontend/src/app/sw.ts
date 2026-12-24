@@ -26,6 +26,11 @@ import { keepWorkerScriptAddress } from "@/lib/pwa/worker-script-address";
 import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
 import { openFromPush } from "@/lib/push/open-from-push";
 import { readPushContent } from "@/lib/push/push-content";
+import { PUSH_LOOK } from "@/lib/push/push-look";
+import {
+  CAN_SHOW_PUSH_MESSAGE,
+  isWorkerMessage,
+} from "@/lib/push/worker-messages";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -171,6 +176,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (isWorkerMessage(event.data, CAN_SHOW_PUSH_MESSAGE)) {
+    event.ports[0]?.postMessage(CAN_SHOW_PUSH_MESSAGE);
+    return;
+  }
+
   if (!isStorePagesMessage(event.data)) return;
 
   event.waitUntil(
@@ -187,8 +197,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       ...options,
-      icon: "/brand/icons/icon-192.png",
-      badge: "/brand/icons/badge-96.png",
+      ...PUSH_LOOK,
       data: { address },
     }),
   );
@@ -196,5 +205,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(openFromPush(self.clients, event.notification.data.address));
+  // The message shown right after turning on has no address of its own.
+  const address = event.notification.data?.address ?? self.location.origin;
+
+  event.waitUntil(openFromPush(self.clients, address));
 });

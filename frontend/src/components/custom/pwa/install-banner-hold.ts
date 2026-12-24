@@ -37,10 +37,11 @@ export function useInstallBannerHold(key: string, isHeld: boolean) {
   }, [key, isHeld]);
 }
 
-export function useIsInstallBannerHeld() {
+/** `ownKey`: the hold of the one asking, which is no reason for it to hide. */
+export function useIsInstallBannerHeld(ownKey?: string) {
   return useSyncExternalStore(
     subscribe,
-    () => holds.size > 0,
+    () => [...holds].some((key) => key !== ownKey),
     () => false,
   );
 }

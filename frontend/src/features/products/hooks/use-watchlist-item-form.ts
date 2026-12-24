@@ -12,6 +12,7 @@ import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useModalError } from "@/hooks/state/use-modal-error";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
+import { sayWatchedOnAskCard } from "@/lib/push/ask-card-state";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraftField } from "@/utils/browser/local-storage";
 import {
@@ -113,14 +114,17 @@ export function useWatchlistItemForm(
       await confirmSaved(queryClient, [entry]);
 
       removeFormDraftField(draftKey, field);
-      toast.success(
-        saved
-          ? t("watchlistModal.toast.updated", {
-              from: saved.thresholdValue,
-              to: value,
-            })
-          : t("watchlistModal.toast.added"),
-      );
+
+      if (saved) {
+        toast.success(
+          t("watchlistModal.toast.updated", {
+            from: saved.thresholdValue,
+            to: value,
+          }),
+        );
+      } else if (!sayWatchedOnAskCard()) {
+        toast.success(t("watchlistModal.toast.added"));
+      }
     } catch (error) {
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;

@@ -47,11 +47,8 @@
     }
   },
   "notifications": {
+    "emailSection": "Email i kontakt",
     "hint": "Odaberi kako, o čemu i kada želiš primati obavijesti o popustima i novostima.",
-    "push": {
-      "label": "Dopusti obavijesti aplikacije",
-      "description": "Javit ćemo ti popuste samo za proizvode koje pratiš, bez spama."
-    },
     "email": {
       "label": "Dopusti email obavijesti",
       "description": "Emailom ti javljamo popuste samo za proizvode koje pratiš, bez spama."

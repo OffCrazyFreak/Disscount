@@ -25,7 +25,6 @@ export function useSettingsDefaults() {
     () => ({
       username: user?.username ?? "",
       acquisitionChannel: user?.acquisitionChannel ?? null,
-      notificationsPush: !!user?.notificationsPushEnabledAt,
       notificationsEmail: !!user?.notificationsEmailEnabledAt,
       newsletter: !!user?.newsletterEnabledAt,
       feedbackContact: !!user?.feedbackContactEnabledAt,

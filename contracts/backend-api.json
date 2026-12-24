@@ -5,7 +5,7 @@
     "AdminAction" : [ "DELETE_CONTACT_MESSAGE", "DELETE_USER", "DEMOTE_FROM_ADMIN", "MARK_CONTACT_MESSAGE_READ", "MARK_CONTACT_MESSAGE_UNREAD", "PROMOTE_TO_ADMIN", "READ_AUDIT", "READ_CONTACT_LIST", "READ_CONTACT_LIST_WITH_DELETED", "READ_CONTACT_MESSAGE", "READ_USER_LIST", "RESTORE_CONTACT_MESSAGE" ],
     "CardPhotoSlot" : [ "back", "front", "icon" ],
     "ChoiceChannel" : [ "PUSH" ],
-    "ChoiceSource" : [ "CARD", "SETTINGS" ],
+    "ChoiceSource" : [ "CARD", "SETTINGS", "WATCH_WINDOW" ],
     "HiddenReason" : [ "ADMIN", "JOB_SKIPPED" ],
     "ImageSource" : [ "ADMIN", "OPEN_FOOD_FACTS", "USER" ],
     "ImageStatus" : [ "CANDIDATE", "HIDDEN", "PENDING", "VERIFIED" ],
@@ -636,7 +636,7 @@
     "ChoiceRequest" : {
       "properties" : {
         "source" : {
-          "enum" : [ "CARD", "SETTINGS" ],
+          "enum" : [ "CARD", "SETTINGS", "WATCH_WINDOW" ],
           "type" : "string"
         },
         "textVersion" : {

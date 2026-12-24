@@ -1,4 +1,4 @@
-import { PUSH_OPENED_MESSAGE } from "@/lib/push/push-opened-message";
+import { PUSH_OPENED_MESSAGE } from "@/lib/push/worker-messages";
 
 /** An open page is only brought forward, because iPhones lose a navigation asked for at the same time. */
 export async function openFromPush(

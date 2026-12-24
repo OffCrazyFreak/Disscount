@@ -47,11 +47,8 @@
     }
   },
   "notifications": {
+    "emailSection": "E-Mail und Kontakt",
     "hint": "Wähle, wie, worüber und wann du Benachrichtigungen zu Angeboten und Neuigkeiten bekommst.",
-    "push": {
-      "label": "App-Benachrichtigungen erlauben",
-      "description": "Wir melden dir nur Angebote zu Produkten auf deiner Merkliste. Kein Spam."
-    },
     "email": {
       "label": "E-Mail-Benachrichtigungen erlauben",
       "description": "Per E-Mail melden wir dir nur Angebote zu Produkten auf deiner Merkliste. Kein Spam."

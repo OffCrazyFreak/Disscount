@@ -43,6 +43,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.cardReminders",
   });
+  const tPush = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.push",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -122,6 +126,10 @@ export default async function PrivacyPolicyPage() {
         <p>{tCardReminders("body")}</p>
       </LegalSection>
 
+      <LegalSection heading={tPush("heading")}>
+        <p>{tPush("body")}</p>
+      </LegalSection>
+
       <LegalSection heading={tIpAddresses("heading")}>
         <p>{tIpAddresses("body")}</p>
       </LegalSection>
@@ -163,8 +171,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading="Dijeljenje podataka">
         <p>
-          Ne prodajemo tvoje podatke. Koristimo Google i Facebook isključivo za
-          prijavu putem tvojih postojećih računa.
+          Ne prodajemo tvoje podatke. Google i Facebook koristimo za prijavu
+          putem tvojih postojećih računa. Ako uključiš obavijesti aplikacije,
+          šifrirane poruke dostavlja proizvođač tvog preglednika, a to može biti
+          i Google.
         </p>
       </LegalSection>
 

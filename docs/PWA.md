@@ -22,7 +22,7 @@ _Installability was last verified on Android and iOS on 2026-07-04. Offline read
 | Install UX                   | floating dismissible banner + sidebar and landing cards + a four-platform instructions sheet                                                                                                                                                                 |
 | Icons / splash / screenshots | `public/brand/icons`, `public/splash` (18 iOS sizes), `public/screenshots` (2); see `docs/BRAND.md`                                                                                                                                                          |
 | Screen wake lock             | `frontend/src/features/digital-cards/hooks/use-wake-lock.ts`, held while the digital card view modal is open and requested again when the tab returns to view; where it is unsupported or refused, the modal's brightness hint warns that the screen may dim |
-| What is NOT built yet        | turning on push notifications (receiving one works, [PUSH.md](PUSH.md)), app badging (see [TODOs](#14-future-improvements-and-todos))                                                                                                                        |
+| What is NOT built yet        | app badging (see [TODOs](#14-future-improvements-and-todos))                                                                                                                                                                                                 |
 
 **The one rule that explains most decisions:** public data may be cached by the service worker; **private (authenticated) data is never written to the HTTP Cache Storage**, it lives only in IndexedDB (the React Query snapshot, the list queue and the card photo stores) and goes when the person signs out or another account signs in.
 
@@ -529,7 +529,6 @@ Read from `frontend/package.json`.
 
 ## 14. Future improvements and TODOs
 
-- [ ] #221 (push notifications): sending and receiving are built ([PUSH.md](PUSH.md)); the screens that turn them on are not.
 - [ ] **Max brightness** while showing a loyalty-card barcode. Screen Wake Lock shipped with the digital cards view modal; the app has no way to raise brightness, so the modal shows a dismissible hint instead.
 - [ ] **Real manifest screenshots** to replace the branded placeholder cards.
 - [ ] Package the PWA for the **Google Play Store** via a Trusted Web Activity (Bubblewrap / PWABuilder), and optionally the iOS App Store. The generated icons and splash/screenshot assets are the same ones a store listing needs.

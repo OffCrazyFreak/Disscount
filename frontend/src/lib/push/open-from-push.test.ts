@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { openFromPush } from "@/lib/push/open-from-push";
-import { PUSH_OPENED_MESSAGE } from "@/lib/push/push-opened-message";
+import { PUSH_OPENED_MESSAGE } from "@/lib/push/worker-messages";
 
 const ADDRESS = "https://pingai.eu/?bell=push";
 

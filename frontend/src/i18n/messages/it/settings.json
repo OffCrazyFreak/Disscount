@@ -47,11 +47,8 @@
     }
   },
   "notifications": {
+    "emailSection": "Email e contatto",
     "hint": "Scegli come, su cosa e quando ricevere notifiche su offerte e novità.",
-    "push": {
-      "label": "Consenti le notifiche dell'app",
-      "description": "Ti avvisiamo solo delle offerte sui prodotti che segui, senza spam."
-    },
     "email": {
       "label": "Consenti le notifiche via email",
       "description": "Ti scriviamo via email solo per le offerte sui prodotti che segui, senza spam."

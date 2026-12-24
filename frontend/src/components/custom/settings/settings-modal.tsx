@@ -156,7 +156,7 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
             <ProfileTab />
           </TabsContent>
           <TabsContent value="obavijesti">
-            <NotificationsTab />
+            <NotificationsTab showPush />
           </TabsContent>
           <TabsContent value="preference">
             <PreferencesTab showLanguage />

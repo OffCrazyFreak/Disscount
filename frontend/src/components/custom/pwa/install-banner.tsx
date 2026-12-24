@@ -33,7 +33,8 @@ export default function InstallBanner() {
     // On the client because it compares against Date.now(); starts dismissed so it cannot flash.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDismissed(isInstallBannerSnoozed());
-  }, []);
+    // Read again after a hold, because "Ne sada" on the push card snoozes this one too.
+  }, [isHeld]);
 
   function handleDismiss() {
     setDismissed(true);

@@ -193,7 +193,7 @@ The price history tab draws one line per chain over time with Recharts (`price-h
 
 ## 9. Watchlist and price alerts
 
-The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the price worker compares it with the product's usual price and keeps the running offers. No email or push sends them yet, so the user sees one only in the app.
+The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the price worker compares it with the product's usual price and keeps the running offers. The user sees them in the app, and as a push once they turn it on ([PUSH.md](PUSH.md)); no email sends them yet.
 
 On the product page, the watchlist button opens `?modal=watchlist&ean=` to set or edit the rules. Everything else (the API, the threshold maths, the bell, the price drop badge, suggestions and offline behaviour) is documented in [WATCHLIST.md](WATCHLIST.md).
 
@@ -315,7 +315,6 @@ Not covered: the proxy routes against real upstream responses, the fuzzy fallbac
 | **401 from upstream is our fault**                       | `withCijeneRoute` turns it into 502. Passing it through would make the app think the user is logged out                                                                                                                                                     |
 | **Persisted keys are forever**                           | Changing a `CIJENE_QUERY_KEYS` shape strands every user's offline copy; it is not a free rename                                                                                                                                                             |
 | **Watchlist ranges live mostly in the frontend**         | The backend accepts any positive threshold, a percentage only up to 100; a new client must apply `watchlistLimits` itself                                                                                                                                   |
-| **Alerts need the app open**                             | No server job checks prices, so a user who does not open the app hears nothing. Do not document email or push alerts until they exist                                                                                                                       |
 | **The sitemaps cannot be prerendered**                   | The backend is not reachable during the Docker build, hence `connection()`; removing it fails the build or writes empty files                                                                                                                               |
 
 ---
@@ -326,5 +325,5 @@ Not covered: the proxy routes against real upstream responses, the fuzzy fallbac
 - [ ] `getServerProduct` uses the client's 30 second timeout, while prices and the photo have their own short ones; a slow upstream holds the HTML that long.
 - [ ] #278: show sale prices and flag sales that are not below the 30-day low. #63: base discount detection on price history.
 - [ ] #279: each store's price level against its chain on the map. #277: where a whole shopping list is cheapest.
-- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#15-future-improvements-and-todos) (#222, #221, #216).
+- [ ] Tracked in [WATCHLIST.md](WATCHLIST.md#15-future-improvements-and-todos) (#222, #216).
 - [ ] #83, #84: browse by discount and by brand.

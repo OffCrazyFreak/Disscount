@@ -23,6 +23,7 @@ import {
 } from "@/features/products/utils/product-utils";
 import WatchlistTypePicker from "@/features/products/components/forms/watchlist/watchlist-type-picker";
 import FormRootError from "@/components/custom/common/feedback/form-root-error";
+import WatchlistPushSwitch from "@/features/products/components/forms/watchlist/watchlist-push-switch";
 import WatchlistThresholdInput from "@/features/products/components/forms/watchlist/watchlist-threshold-input";
 import { useWatchlistItemForm } from "@/features/products/hooks/use-watchlist-item-form";
 import { useFormDraft } from "@/hooks/state/use-form-draft";
@@ -191,6 +192,8 @@ export default function WatchlistItemModal({
                   existingItemForType={existingItemForType}
                   loading={isCheckingWatchlist}
                 />
+
+                <WatchlistPushSwitch />
               </form>
             </Form>
           </div>

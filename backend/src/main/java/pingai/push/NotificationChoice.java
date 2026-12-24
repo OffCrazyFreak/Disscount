@@ -22,7 +22,7 @@ class NotificationChoice {
 
     enum ChoiceChannel { PUSH }
 
-    enum ChoiceSource { CARD, SETTINGS }
+    enum ChoiceSource { CARD, SETTINGS, WATCH_WINDOW }
 
     @Id
     private UUID id;
