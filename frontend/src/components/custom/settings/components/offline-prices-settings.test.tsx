@@ -40,7 +40,7 @@ describe("the settings of prices without signal", () => {
     renderWithProviders(<OfflinePricesSettings />);
 
     expect(
-      await screen.findByText("10,8 MB, cijene od 24.12.2026."),
+      await screen.findByText("Zauzima 10,8 MB. Cijene su od 24.12.2026."),
     ).toBeInTheDocument();
   });
 

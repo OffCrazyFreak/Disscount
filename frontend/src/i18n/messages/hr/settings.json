@@ -83,17 +83,18 @@
     },
     "offlinePrices": {
       "label": "Cijene bez signala",
-      "hint": "Cijene iz trgovina oko tvojih lokacija čuvamo na ovom uređaju, pa ih vidiš i kad u trgovini nema signala.",
+      "hint": "Cijene iz trgovina oko tvojih lokacija čuvamo na ovom uređaju, pa ih vidiš i kad u trgovini nema signala. Preuzimamo ih sami jednom dnevno, i preko mobilnih podataka.",
       "keep": "Čuvaj cijene na ovom uređaju",
-      "radius": "Koliko daleko",
+      "radius": "Trgovine u krugu od",
       "radiusOption": "{km, number} km",
-      "held": "{size} MB, cijene od {date}",
+      "held": "Zauzima {size} MB. Cijene su od {date}",
       "empty": "Još ništa nije preuzeto. Cijene se preuzimaju u pozadini čim odabereš lokaciju.",
-      "leftOut": "Neke lokacije ne stanu u 40 MB, pa za njih nema cijena bez signala.",
-      "update": "Osvježi",
+      "off": "Cijene se ne čuvaju na ovom uređaju.",
+      "leftOut": "Neke lokacije ne stanu u 40 MB. Smanji krug ili ukloni koju lokaciju.",
+      "update": "Ažuriraj",
       "updating": "Preuzimanje",
       "failed": "Cijene nisu preuzete. Pokušaj ponovno.",
-      "notDeleted": "Cijene nisu obrisane s uređaja. Isključi ponovno."
+      "notDeleted": "Cijene nisu obrisane s uređaja. Uključi čuvanje pa ga ponovno isključi."
     }
   },
   "save": {

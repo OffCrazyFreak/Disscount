@@ -30,7 +30,7 @@ interface IStoreItemProps {
   storePrices: StorePrice[];
   pricesStatus: StorePricesStatus;
   product: ProductResponse;
-  /** The Zagreb date the page rendered on, so the server HTML and hydration show the same badge. */
+  /** Prices of this day show no date: the Zagreb date of the server render, or the day the page's note names. */
   today: string;
   isExpanded?: boolean;
   onToggle?: () => void;

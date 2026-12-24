@@ -160,6 +160,12 @@ export default function OfflinePricesSettings() {
           />
         </>
       )}
+
+      {!isOn && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("off")}
+        </p>
+      )}
     </div>
   );
 }

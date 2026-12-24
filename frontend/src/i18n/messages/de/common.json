@@ -281,6 +281,6 @@
     "usual": "sonst {price}"
   },
   "nearbyPrices": {
-    "note": "Schwacher oder kein Empfang. Wir zeigen Preise vom {date} aus Läden rund um deine Orte."
+    "note": "Wir zeigen gespeicherte Preise vom {date} aus Läden rund um deine Orte."
   }
 }

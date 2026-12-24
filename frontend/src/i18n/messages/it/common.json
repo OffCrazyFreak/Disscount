@@ -281,6 +281,6 @@
     "usual": "di solito {price}"
   },
   "nearbyPrices": {
-    "note": "Segnale debole o assente. Mostriamo i prezzi del {date} dei negozi intorno alle tue località."
+    "note": "Mostriamo i prezzi salvati del {date} dei negozi intorno alle tue località."
   }
 }

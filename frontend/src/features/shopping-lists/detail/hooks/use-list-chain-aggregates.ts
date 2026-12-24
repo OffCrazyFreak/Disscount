@@ -43,7 +43,7 @@ export function useListChainAggregates(shoppingList: ShoppingListDto) {
     }),
   });
 
-  const { products: nearby } = useNearbyProducts(eans, reads);
+  const { products: nearby, day: nearbyDay } = useNearbyProducts(eans, reads);
   const productsData = useMemo(
     () =>
       eans
@@ -58,5 +58,5 @@ export function useListChainAggregates(shoppingList: ShoppingListDto) {
     [productsData, activeItems],
   );
 
-  return { activeItems, productsData, productsLoading, allChains };
+  return { activeItems, productsData, productsLoading, allChains, nearbyDay };
 }

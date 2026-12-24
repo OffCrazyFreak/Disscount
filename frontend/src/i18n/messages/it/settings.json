@@ -83,17 +83,18 @@
     },
     "offlinePrices": {
       "label": "Prezzi senza segnale",
-      "hint": "Conserviamo su questo dispositivo i prezzi dei negozi intorno alle tue località, così li vedi anche quando in negozio non c'è segnale.",
+      "hint": "Conserviamo su questo dispositivo i prezzi dei negozi intorno alle tue località, così li vedi anche quando in negozio non c'è segnale. Li scarichiamo una volta al giorno, anche con i dati mobili.",
       "keep": "Conserva i prezzi su questo dispositivo",
-      "radius": "Quanto lontano",
+      "radius": "Negozi nel raggio di",
       "radiusOption": "{km, number} km",
-      "held": "{size} MB, prezzi del {date}",
+      "held": "Occupa {size} MB. I prezzi sono del {date}",
       "empty": "Ancora niente da mostrare. I prezzi si scaricano in background appena scegli una località.",
-      "leftOut": "Alcune località non entrano in 40 MB, quindi per loro non ci sono prezzi senza segnale.",
+      "off": "I prezzi non vengono conservati su questo dispositivo.",
+      "leftOut": "Alcune località non entrano in 40 MB. Riduci il raggio o rimuovi una località.",
       "update": "Aggiorna",
       "updating": "Download in corso",
       "failed": "I prezzi non sono stati scaricati. Riprova.",
-      "notDeleted": "I prezzi non sono stati eliminati dal dispositivo. Disattiva di nuovo."
+      "notDeleted": "I prezzi non sono stati eliminati dal dispositivo. Attiva e disattiva di nuovo."
     }
   },
   "save": {
