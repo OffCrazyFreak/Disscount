@@ -78,8 +78,7 @@ export async function sendDue(
   pool: pg.Pool,
   options: ISendOptions,
 ): Promise<SendCounts> {
-  const now = options.now ?? new Date();
-  const today = toZagrebDate(now);
+  const today = toZagrebDate(options.now ?? new Date());
   const counts: SendCounts = {
     people: 0,
     isKeyRefused: false,
@@ -93,6 +92,8 @@ export async function sendDue(
   await forgetOldDays(pool, today);
 
   for (;;) {
+    // Read again each time, so a long run stops at 22:00 too.
+    const now = options.now ?? new Date();
     const due = await claimDue(pool, { now, today, limit: PEOPLE_AT_A_TIME });
 
     if (due.length === 0) return counts;
