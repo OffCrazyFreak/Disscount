@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios";
+
 import {
   type ListChainsResponse,
   type ListStoresResponse,
@@ -28,16 +30,17 @@ import {
 } from "@/lib/cijene-api/schemas";
 import { loadCategoryNames } from "@/i18n/load-category-names";
 import {
-  type Chains,
-  type Offers,
+  chainsSchema,
+  freshnessSchema,
+  offersSchema,
   type PriceHistory,
   priceHistorySchema,
-  type PriceProduct,
-  type PriceRanges,
-  type SearchFacets,
-  type SearchResult,
+  priceProductSchema,
+  priceRangesSchema,
+  searchFacetsSchema,
+  searchResultSchema,
   searchVersionSchema,
-  type StoreDirectoryDto,
+  storeDirectoryDtoSchema,
 } from "@/lib/api/schemas";
 import {
   toChainList,
@@ -50,6 +53,7 @@ import {
   toLocationPrices,
 } from "@/lib/cijene-api/price-api/price-shapes";
 import {
+  converted,
   HAS_PRICE_API,
   readPrices,
 } from "@/lib/cijene-api/price-api/read-prices";
@@ -58,6 +62,7 @@ import cijeneRouteClient from "@/lib/cijene-api/route-client";
 import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import { buildQueryString } from "@/utils/format/generic";
+import { decodeProductId } from "@/utils/links/product-id";
 
 // The backend refuses a longer query; the words past that rarely change the top matches.
 const MAX_QUERY_LENGTH = 100;
@@ -66,7 +71,7 @@ export async function listChains(): Promise<ListChainsResponse> {
   return readPrices(listChainsResponseSchema, {
     priceApi: {
       path: "/v1/chains",
-      toOurForm: (answer) => toChainList(answer as Chains),
+      toOurForm: converted(chainsSchema, toChainList),
     },
     ourRoute: { path: "/api/cijene/chains" },
   });
@@ -78,23 +83,26 @@ export async function listStoresByChain(
   return readPrices(listStoresResponseSchema, {
     priceApi: {
       path: "/v1/stores",
-      toOurForm: (answer) =>
-        toChainStores(answer as StoreDirectoryDto, chainCode),
+      toOurForm: converted(storeDirectoryDtoSchema, (answer) =>
+        toChainStores(answer, chainCode),
+      ),
     },
     ourRoute: { path: `/api/cijene/stores/${chainCode}` },
   });
 }
 
+/** The ean may come still encoded, straight from a page's address. */
 export async function getProductByEan(
   params: GetProductParams,
+  rebuiltAt?: string,
 ): Promise<ProductResponse> {
   const { ean, chains } = getProductParamsSchema.parse(params);
-  const query = buildQueryString({ chains });
+  const query = buildQueryString({ chains, v: rebuiltAt });
 
   return readPrices(productResponseSchema, {
     priceApi: {
-      path: `/v1/products/${encodeURIComponent(ean)}?${query}`,
-      toOurForm: (answer) => toHostedProduct(answer as PriceProduct),
+      path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${query}`,
+      toOurForm: converted(priceProductSchema, toHostedProduct),
     },
     ourRoute: { path: `/api/cijene/products/${ean}?${query}` },
   });
@@ -116,6 +124,17 @@ export async function getPriceHistory(
   });
 }
 
+// A busy moment ends the search too; anything else may still be found by its words.
+async function findProduct(ean: string, rebuiltAt?: string) {
+  try {
+    return await getProductByEan({ ean }, rebuiltAt);
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 429) throw error;
+
+    return null;
+  }
+}
+
 /** rebuiltAt only changes the URL, so the service worker's cached answer from an older search table is not reused. */
 export async function getProductByName(
   params: SearchProductsParams,
@@ -133,7 +152,7 @@ export async function getProductByName(
 
   // Our own route does this lookup itself.
   if (HAS_PRICE_API && canBeBarcodeLookup(search)) {
-    const product = await getProductByEan({ ean: search.q }).catch(() => null);
+    const product = await findProduct(search.q, rebuiltAt);
 
     if (product) return { products: [product] };
   }
@@ -152,9 +171,9 @@ export async function getProductByName(
   return readPrices(productSearchResponseSchema, {
     priceApi: {
       path: `/v1/search?${query}`,
-      toOurForm: (answer) => ({
-        products: (answer as SearchResult).items.map(toHostedProduct),
-      }),
+      toOurForm: converted(searchResultSchema, ({ items }) => ({
+        products: items.map(toHostedProduct),
+      })),
     },
     ourRoute: { path: ourPath },
   });
@@ -177,12 +196,13 @@ export async function getSearchFacets(
   return readPrices(productSearchFacetsSchema, {
     priceApi: {
       path: `/v1/search/facets?${query}`,
-      toOurForm: async (answer) =>
+      toOurForm: converted(searchFacetsSchema, async (facets) =>
         toShownFacets(
-          answer as SearchFacets,
+          facets,
           search.category ?? [],
           await loadCategoryNames(search.locale),
         ),
+      ),
     },
     ourRoute: {
       path: `/api/cijene/search-facets?${buildQueryString({ ...search, v: rebuiltAt })}`,
@@ -208,7 +228,7 @@ export async function getPrices(
   return readPrices(storePricesResponseSchema, {
     priceApi: {
       path: `/v1/offers?${buildQueryString({ keys: eans, chains, city })}`,
-      toOurForm: (answer) => toHostedStorePrices(answer as Offers),
+      toOurForm: converted(offersSchema, toHostedStorePrices),
     },
     ourRoute: {
       path: `/api/cijene/prices?${buildQueryString({ eans, chains, city })}`,
@@ -225,7 +245,7 @@ export async function getLocationPrices(
     priceApi: {
       path: "/v1/price-ranges",
       body: { keys: eans.split(","), chains: chains.split(","), cities },
-      toOurForm: (answer) => toLocationPrices(answer as PriceRanges),
+      toOurForm: converted(priceRangesSchema, toLocationPrices),
     },
     ourRoute: {
       // Only the URL changes with v, so the service worker's answer from an older rebuild is not reused.
@@ -238,7 +258,7 @@ export async function getChainStats(): Promise<ChainStatsResponse> {
   return readPrices(chainStatsResponseSchema, {
     priceApi: {
       path: "/v1/chains",
-      toOurForm: (answer) => toChainStats(answer as Chains),
+      toOurForm: converted(chainsSchema, toChainStats),
     },
     ourRoute: { path: "/api/cijene/chain-stats" },
   });
@@ -247,9 +267,10 @@ export async function getChainStats(): Promise<ChainStatsResponse> {
 /** Healthy while prices can be read. */
 export async function healthCheck(): Promise<HealthCheckResponse> {
   return readPrices(healthCheckResponseSchema, {
+    // Never saved or cached, unlike the chains, so an outage shows.
     priceApi: {
-      path: "/v1/chains",
-      toOurForm: () => ({ status: "healthy" }),
+      path: "/v1/freshness",
+      toOurForm: converted(freshnessSchema, () => ({ status: "healthy" })),
     },
     ourRoute: { path: "/api/cijene/health" },
   });

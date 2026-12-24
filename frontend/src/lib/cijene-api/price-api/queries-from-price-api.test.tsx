@@ -8,7 +8,10 @@ import { server } from "@/test/msw-server";
 const API = "https://api.example";
 const headers = { "Access-Control-Allow-Origin": "*" };
 const meta = { version: "2026-12-24|2026-12-24T03:00:00Z" };
-const euro = (amountCents: number) => ({ amountCents, currency: "EUR" });
+
+function euro(amountCents: number) {
+  return { amountCents, currency: "EUR" };
+}
 
 const HIT = {
   key: "3850000000001",
@@ -47,7 +50,9 @@ function answer(path: string, body: unknown, status = 200) {
   return asked;
 }
 
-const queries = () => import("@/lib/cijene-api/queries");
+function queries() {
+  return import("@/lib/cijene-api/queries");
+}
 
 beforeEach(() => {
   vi.resetModules();
@@ -98,6 +103,63 @@ describe("the price API from the browser", () => {
     answer(`/v1/products/${HIT.key}`, {}, 404);
     expect((await getProductByName({ q: HIT.key })).products).toEqual([]);
     expect(search).toHaveLength(1);
+  });
+
+  it("stops at a busy answer to a typed barcode instead of asking twice", async () => {
+    const search = answer("/v1/search", { items: [], total: 0, meta });
+    answer(`/v1/products/${HIT.key}`, {}, 429);
+    const { getProductByName } = await queries();
+
+    await expect(getProductByName({ q: HIT.key })).rejects.toMatchObject({
+      response: { status: 429 },
+    });
+    expect(search).toHaveLength(0);
+  });
+
+  it("asks for a chain's own code once encoded, as a page's address holds it", async () => {
+    const asked = answer("/v1/products/:key", {
+      ...HIT,
+      canonicalKey: HIT.key,
+      meta,
+    });
+    const { getProductByEan } = await queries();
+
+    await getProductByEan({ ean: "konzum%3A12" });
+    await getProductByEan({ ean: "konzum:12" });
+
+    expect(asked.map((url) => url.pathname)).toEqual([
+      "/v1/products/konzum%3A12",
+      "/v1/products/konzum%3A12",
+    ]);
+  });
+
+  it("asks our own route when a price is missing, instead of showing zero", async () => {
+    const prices = { "1": { min: 1, max: 2 } };
+    server.use(
+      http.post(`${API}/v1/price-ranges`, () =>
+        HttpResponse.json(
+          {
+            items: [
+              {
+                productKey: "1",
+                minPrice: { amountCents: null, currency: "EUR" },
+                maxPrice: euro(135),
+              },
+            ],
+            meta,
+          },
+          { headers },
+        ),
+      ),
+      http.get("*/api/cijene/location-prices", () =>
+        HttpResponse.json({ prices, partial: false }),
+      ),
+    );
+    const { getLocationPrices } = await queries();
+
+    expect(
+      await getLocationPrices({ eans: "1", chains: "spar", cities: ["Split"] }),
+    ).toEqual({ prices, partial: false });
   });
 
   it("names the filters in the page's language", async () => {
@@ -185,6 +247,11 @@ describe("the price API from the browser", () => {
       ],
       meta,
       dguDate: null,
+    });
+    answer("/v1/freshness", {
+      status: "ok",
+      priceDate: "2026-12-24",
+      chains: [],
     });
     const { listChains, getChainStats, listStoresByChain, healthCheck } =
       await queries();

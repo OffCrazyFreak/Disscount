@@ -16,4 +16,17 @@ export const chainsSchema = z.object({
   meta: priceMetaSchema,
 });
 
+/** Whether prices are current, as the backend's GET /v1/freshness sends it. */
+export const freshnessSchema = z.object({
+  status: z.enum(["ok", "stale"]),
+  priceDate: z.iso.date().nullable(),
+  chains: z.array(
+    z.object({
+      chain: z.string(),
+      priceDate: z.iso.date(),
+      stale: z.boolean(),
+    }),
+  ),
+});
+
 export type Chains = z.infer<typeof chainsSchema>;

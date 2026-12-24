@@ -57,7 +57,7 @@ class PriceRangeService {
 
     PriceRangesDto ranges(PriceRangesRequest request) {
         PriceMetaDto meta = ImportedVersion.read(jdbc);
-        Asked asked = new Asked(meta.version(), sorted(request.keys(), CanonicalBarcode::of),
+        Asked asked = new Asked(meta.version(), rebuiltAt(), sorted(request.keys(), CanonicalBarcode::of),
                 sorted(request.chains(), chain -> chain.toLowerCase(Locale.ROOT)), sorted(request.cities(), city -> city));
 
         List<PriceRangeDto> items = recent.find(asked).orElseGet(() -> {
@@ -68,6 +68,11 @@ class PriceRangeService {
         });
 
         return new PriceRangesDto(items, meta);
+    }
+
+    // Product links change with a rebuild too, without a new import.
+    private String rebuiltAt() {
+        return jdbc.queryForObject("select max(rebuilt_at)::text from prices.search_state", String.class);
     }
 
     private List<PriceRangeDto> read(Asked asked) {

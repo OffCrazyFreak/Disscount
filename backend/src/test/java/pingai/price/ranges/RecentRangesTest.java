@@ -20,7 +20,7 @@ class RecentRangesTest {
     private static final List<PriceRangeDto> MILK = List.of(new PriceRangeDto("1", MoneyDto.euro(99), MoneyDto.euro(135)));
 
     private static Asked asked(String version, String city) {
-        return new Asked(version, List.of("1"), List.of("spar"), List.of(city));
+        return new Asked(version, null, List.of("1"), List.of("spar"), List.of(city));
     }
 
     @Test

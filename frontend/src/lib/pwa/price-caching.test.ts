@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { isPriceApi, isSavedPrice } from "@/lib/pwa/price-caching";
 
-const at = (path: string) => new URL(path, "https://api.pingai.eu");
+function at(path: string) {
+  return new URL(path, "https://api.pingai.eu");
+}
 
 describe("which price answers the service worker saves", () => {
   it("saves plain reads and leaves out what must be current", () => {

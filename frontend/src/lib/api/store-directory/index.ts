@@ -1,21 +1,21 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 
 import {
-  type StoreDirectoryDto,
+  storeDirectoryDtoSchema,
   StoreDirectoryResponse,
   storeDirectoryResponse,
 } from "@/lib/api/schemas";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
-import { readPrices } from "@/lib/cijene-api/price-api/read-prices";
+import { converted, readPrices } from "@/lib/cijene-api/price-api/read-prices";
 
 async function getStoreDirectory(): Promise<StoreDirectoryResponse> {
   return readPrices(storeDirectoryResponse, {
     priceApi: {
       path: "/v1/stores",
-      toOurForm: (answer) => ({
-        ...(answer as StoreDirectoryDto),
+      toOurForm: converted(storeDirectoryDtoSchema, (directory) => ({
+        ...directory,
         generatedAt: new Date().toISOString(),
-      }),
+      })),
     },
     ourRoute: { path: "/api/cijene/store-directory" },
   });

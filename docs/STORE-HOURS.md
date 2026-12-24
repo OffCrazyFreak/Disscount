@@ -6,15 +6,15 @@ How PingAI knows whether a store is open, where the hours come from, and why a S
 
 ## 1. Quick reference
 
-| Question                         | Answer                                                                                                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where are hours stored?          | Our own Postgres, `prices.store_hours`, `store_hours_overlay`, `store_hours_run`, `store_hours_job` (Flyway `V30`)                                                |
-| Why not in the cijene-api fork?  | Hours change weekly and come from the chains' sites; the fork's store table suits stable fields, and it is AGPL                                                   |
-| Which time zone?                 | Always `Europe/Zagreb`, whatever the device or server runs in                                                                                                     |
-| Can a Sunday be open by default? | No. Without a dated entry a Sunday is "not confirmed", unless the store is marked exempt (`sundays: "weekly"`)                                                    |
-| Public holidays?                 | Closed by law unless a dated entry says otherwise; the dates come from `date-holidays`                                                                            |
-| When does data go stale?         | Each layer 14 days after its own `verifiedAt` (two missed weekly refreshes); a stale layer counts as unknown                                                      |
-| API                              | `GET /v1/store-hours/compact` on the price API, or `GET /api/cijene/store-hours`; cached an hour, stale-while-revalidate a day; not cached until a crawl finishes |
+| Question                         | Answer                                                                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where are hours stored?          | Our own Postgres, `prices.store_hours`, `store_hours_overlay`, `store_hours_run`, `store_hours_job` (Flyway `V30`)                                                                          |
+| Why not in the cijene-api fork?  | Hours change weekly and come from the chains' sites; the fork's store table suits stable fields, and it is AGPL                                                                             |
+| Which time zone?                 | Always `Europe/Zagreb`, whatever the device or server runs in                                                                                                                               |
+| Can a Sunday be open by default? | No. Without a dated entry a Sunday is "not confirmed", unless the store is marked exempt (`sundays: "weekly"`)                                                                              |
+| Public holidays?                 | Closed by law unless a dated entry says otherwise; the dates come from `date-holidays`                                                                                                      |
+| When does data go stale?         | Each layer 14 days after its own `verifiedAt` (two missed weekly refreshes); a stale layer counts as unknown                                                                                |
+| API                              | `GET /v1/store-hours/compact` on the price API, cached an hour, or `GET /api/cijene/store-hours`, cached an hour and stale-while-revalidate a day; neither is cached until a crawl finishes |
 
 ## 2. The model
 

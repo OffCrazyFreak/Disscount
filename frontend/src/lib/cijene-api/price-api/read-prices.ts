@@ -57,6 +57,14 @@ interface IPriceRead {
   toOurForm?: (answer: unknown) => unknown;
 }
 
+/** Checked before it is converted, or a missing price could turn into zero and still pass as our own form. */
+export function converted<TWire extends z.ZodType>(
+  wire: TWire,
+  convert: (answer: z.output<TWire>) => unknown,
+) {
+  return (answer: unknown) => convert(wire.parse(answer));
+}
+
 async function ask<TSchema extends z.ZodType>(
   client: AxiosInstance,
   schema: TSchema,
