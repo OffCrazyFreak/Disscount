@@ -2,6 +2,7 @@ package pingai.price.stores;
 
 import java.time.Duration;
 
+import pingai.price.PricePageSlots;
 import pingai.price.stores.StoreDtos.StoreDirectoryDto;
 import pingai.price.stores.StoreDtos.StoreHoursRowsDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,21 +26,24 @@ class StoreController {
 
     private final StoreHoursService hours;
 
-    StoreController(StoreDirectoryService stores, StoreHoursService hours) {
+    private final PricePageSlots slots;
+
+    StoreController(StoreDirectoryService stores, StoreHoursService hours, PricePageSlots slots) {
         this.stores = stores;
         this.hours = hours;
+        this.slots = slots;
     }
 
     @Operation(summary = "Every store in the price files with its map pin, phone and where the pin came from")
     @GetMapping("/stores")
     public ResponseEntity<StoreDirectoryDto> stores() {
-        return ResponseEntity.ok().cacheControl(ONE_HOUR).body(stores.directory());
+        return ResponseEntity.ok().cacheControl(ONE_HOUR).body(slots.plainReads.run(stores::directory));
     }
 
     @Operation(summary = "Every store's opening hours and announced Sunday or holiday hours, as the worker crawled them")
     @GetMapping("/store-hours")
     public ResponseEntity<StoreHoursRowsDto> storeHours() {
-        StoreHoursRowsDto body = hours.hours();
+        StoreHoursRowsDto body = slots.plainReads.run(hours::hours);
 
         // A partial first fill must not sit in a cache for an hour.
         return ResponseEntity.ok().cacheControl(body.complete() ? ONE_HOUR : CacheControl.noStore()).body(body);

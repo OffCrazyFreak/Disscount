@@ -9,10 +9,12 @@ import pingai.price.PriceDtos.NearbyOffersRequest;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
+import pingai.shared.ClientIp;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
@@ -32,6 +34,10 @@ class PriceController {
 
     // A whole shopping list fits, and 300 barcodes stay inside Tomcat's default 8 KB request line.
     static final int MAX_KEYS = 300;
+
+    // What a visitor may ask for directly, as the web app's own route allows; the web server asks for whole lists.
+    static final int MAX_PUBLIC_KEYS = 10;
+    static final int MAX_PUBLIC_KEYS_IN_A_CITY = 100;
 
     // A shopping list of up to 100 products in one request; a longer one asks in pages.
     static final int MAX_HISTORY_KEYS = 100;
@@ -56,12 +62,18 @@ class PriceController {
     public ResponseEntity<OffersDto> offers(
             @Parameter(description = "Comma-separated product keys: barcodes or chain:code") @RequestParam String keys,
             @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains,
-            @Parameter(description = "Part of the store's city name, any case") @RequestParam(required = false) String city) {
+            @Parameter(description = "Part of the store's city name, any case") @RequestParam(required = false) String city,
+            HttpServletRequest request) {
         List<String> productKeys = commaList(keys);
 
         if (productKeys.isEmpty() || productKeys.size() > MAX_KEYS) throw new BadRequestException("error.price.keys");
 
         String place = city == null || city.isBlank() ? null : city.strip();
+        int maxPublicKeys = place == null ? MAX_PUBLIC_KEYS : MAX_PUBLIC_KEYS_IN_A_CITY;
+
+        if (ClientIp.isFromOutside(request) && productKeys.size() > maxPublicKeys) {
+            throw new BadRequestException("error.price.publicKeys");
+        }
 
         List<String> chainCodes = commaList(chains);
 
@@ -102,7 +114,7 @@ class PriceController {
             throw new BadRequestException("error.price.historyKeys");
         }
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(history.history(productKeys, from));
+        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.plainReads.run(() -> history.history(productKeys, from)));
     }
 
     private static List<String> commaList(String value) {

@@ -147,11 +147,13 @@ public class SecurityConfig {
     @Order(2)
     public SecurityFilterChain filterChain(
             HttpSecurity http,
+            BetterAuthProperties betterAuth,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver
     ) throws Exception {
         AuthenticationEntryPoint entryPoint = new ProblemAuthenticationEntryPoint(exceptionResolver);
 
         http
+            .addFilter(new PriceCorsFilter(betterAuth.issuer()))
             .csrf(csrf -> csrf.disable())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authz -> authz
