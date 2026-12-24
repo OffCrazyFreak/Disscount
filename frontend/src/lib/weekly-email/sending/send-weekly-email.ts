@@ -14,6 +14,7 @@ import { userLocale } from "@/lib/email/email-copy";
 import type { IEmailProvider, IEmailResult } from "@/lib/email/provider";
 import { recipientSendLog } from "@/lib/email/recipient-send-log";
 import { appUrl } from "@/lib/env";
+import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { chooseRows } from "@/lib/weekly-email/sending/choose-rows";
 import { findPhotos } from "@/lib/weekly-email/sending/find-photos";
@@ -38,11 +39,28 @@ function outcomeOf({
   if (!error) return "sent";
   if (errorName && FULL.has(errorName)) return "full";
   if (errorStatus === 429) return "later";
-  if (errorStatus === 401 || errorStatus === 403) return "refused";
-  // 409: this week's email was sent before, with other words. Any other 4xx is about this one email.
-  if (errorStatus && errorStatus >= 400 && errorStatus < 500) return "skipped";
+  if (!errorStatus || errorStatus < 400 || errorStatus >= 500) return null;
 
-  return null;
+  // 409: this week's email was sent before, with other words.
+  if (errorStatus === 409) return "skipped";
+
+  const isAboutThisOne =
+    errorName === "validation_error" && [400, 422].includes(errorStatus);
+
+  return isAboutThisOne ? "skipped" : "refused";
+}
+
+/** The error's name and never its message, which can hold the address. */
+function reportError({ errorName, errorStatus }: IEmailResult) {
+  withPrivateRequest((scope) =>
+    scope
+      .setTags({
+        flow: "weekly-email",
+        emailError: errorName ?? "none",
+        emailStatus: errorStatus ?? "none",
+      })
+      .captureMessage("Resend did not take a weekly email", "error"),
+  );
 }
 
 function linksOf(userId: string, locale: AppLocale) {
@@ -108,16 +126,19 @@ export async function sendWeeklyEmail(
   if (slot === "day_full") return "full";
   if (slot === "recipient_full") return "later";
 
-  const outcome = outcomeOf(
-    await provider.send({
-      to: account.email,
-      subject,
-      react,
-      text,
-      headers,
-      idempotencyKey: `weekly-email/${email.userId}/${email.weekStart}`,
-    }),
-  );
+  const result = await provider.send({
+    to: account.email,
+    subject,
+    react,
+    text,
+    headers,
+    idempotencyKey: `weekly-email/${email.userId}/${email.weekStart}`,
+  });
+  const outcome = outcomeOf(result);
+
+  if (outcome === null || outcome === "skipped" || outcome === "refused") {
+    reportError(result);
+  }
   if (outcome !== "sent" && outcome !== null) {
     await recipientSendLog.release(account.email).catch(() => undefined);
   }

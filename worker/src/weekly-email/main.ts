@@ -34,7 +34,7 @@ async function run(): Promise<boolean | null> {
       // A deploy restarts the web app, and the next run is ten minutes away.
       if (counts.unreachable > 0) return null;
 
-      return counts.refused === 0 && counts.unclear === 0;
+      return counts.failed + counts.refused + counts.unclear === 0;
     } finally {
       await lock.release();
     }

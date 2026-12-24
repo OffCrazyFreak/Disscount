@@ -32,5 +32,5 @@
     ],
     "cards": [{ "cardName": "dm poklon kartica", "expiresOn": "2026-12-31" }]
   },
-  "outcomes": ["sent", "skipped", "later", "full", "refused"]
+  "outcomes": ["sent", "skipped", "later", "full", "failed", "refused"]
 }

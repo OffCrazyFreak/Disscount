@@ -211,6 +211,10 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.WORKER, "delete from app.push_subscription where false");
         allowed(DatabaseRoles.WORKER, "select user_id, push_hour from app.alert_settings");
         allowed(DatabaseRoles.WORKER, "delete from app.push_message where false");
+        allowed(DatabaseRoles.WORKER, "select user_id, week_start, claimed_at from app.email_message");
+        allowed(DatabaseRoles.WORKER, "insert into app.email_message (user_id, week_start, claimed_at) select user_id, week_start, claimed_at from app.email_message where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.email_message where false");
+        refused(DatabaseRoles.WORKER, "update app.email_message set claimed_at = now() where false");
 
         refused(DatabaseRoles.WORKER, "select session_id from app.push_subscription");
         refused(DatabaseRoles.WORKER, "update app.push_subscription set endpoint = 'elsewhere' where false");

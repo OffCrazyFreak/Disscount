@@ -27,15 +27,16 @@ The worker reads the news and never an address; the web app knows addresses and 
 
 The week is claimed before anything goes out, so a crash loses an email and never doubles one. What the worker does next depends on the answer:
 
-| Answer                              | Meaning                                                             | The person's week | The run   |
-| ----------------------------------- | ------------------------------------------------------------------- | ----------------- | --------- |
-| `sent`                              | Resend took it                                                      | done              | goes on   |
-| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done              | goes on   |
-| `later`                             | this one cannot go now, or could not be read                        | given back        | goes on   |
-| `full`                              | the day's or the month's limit is reached                           | given back        | ends      |
-| `refused`, 401, 404                 | a setting of ours is wrong                                          | given back        | ends, red |
-| nobody answered (deploy)            | nothing was sent                                                    | given back        | ends      |
-| 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red |
+| Answer                              | Meaning                                                             | The person's week | The run      |
+| ----------------------------------- | ------------------------------------------------------------------- | ----------------- | ------------ |
+| `sent`                              | Resend took it                                                      | done              | goes on      |
+| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done              | goes on      |
+| `later`                             | this one cannot go now                                              | given back        | goes on      |
+| `full`                              | the day's or the month's limit is reached                           | given back        | ends         |
+| `failed`                            | the web app could not read or make this one                         | given back        | goes on, red |
+| `refused`, 401, 404                 | a setting of ours is wrong                                          | given back        | ends, red    |
+| nobody answered (deploy)            | nothing was sent                                                    | given back        | ends         |
+| 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red    |
 
 They stop once 40 emails of any kind went out in the last 24 hours, which leaves at least 60 of Resend's 100 a day for sign-ups and passwords (owner, 2026-12-23).
 

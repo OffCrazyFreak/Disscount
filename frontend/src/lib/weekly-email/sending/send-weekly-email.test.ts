@@ -17,6 +17,16 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/lib/email/recipient-send-log", () => ({ recipientSendLog: log }));
+const { setTags, captureMessage } = vi.hoisted(() => ({
+  setTags: vi.fn(),
+  captureMessage: vi.fn(),
+}));
+vi.mock("@/lib/sentry/with-private-request", () => ({
+  withPrivateRequest: (report: (scope: object) => void) => {
+    const scope = { setTags: setTags.mockReturnThis(), captureMessage };
+    report(scope);
+  },
+}));
 vi.mock("@/lib/weekly-email/sending/find-photos", () => ({
   findPhotos: async () => new Map(),
 }));
@@ -52,6 +62,8 @@ beforeEach(() => {
   ];
   log.tryReserve.mockReset().mockResolvedValue("reserved");
   log.release.mockClear();
+  setTags.mockReset();
+  captureMessage.mockReset();
   send.mockReset().mockResolvedValue({ id: "1", error: null });
 });
 
@@ -108,7 +120,11 @@ describe("sendWeeklyEmail", () => {
     ["daily_quota_exceeded", 429, "full", true],
     ["rate_limit_exceeded", 429, "later", true],
     ["invalid_api_key", 403, "refused", true],
+    ["validation_error", 403, "refused", true],
+    ["invalid_from_address", 422, "refused", true],
+    ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
+    ["invalid_idempotent_request", 409, "skipped", true],
     ["application_error", null, null, false],
     ["internal_server_error", 500, null, false],
   ])(
@@ -120,4 +136,35 @@ describe("sendWeeklyEmail", () => {
       expect(log.release).toHaveBeenCalledTimes(isGivenBack ? 1 : 0);
     },
   );
+
+  it("reports what went wrong without the address", async () => {
+    send.mockResolvedValue({
+      id: null,
+      error: "ana@example.com is no address",
+      errorName: "validation_error",
+      errorStatus: 422,
+    });
+
+    await sendWeeklyEmail(EMAIL, { send });
+
+    expect(setTags).toHaveBeenCalledWith({
+      flow: "weekly-email",
+      emailError: "validation_error",
+      emailStatus: 422,
+    });
+    expect(JSON.stringify(captureMessage.mock.calls)).not.toContain("ana@");
+  });
+
+  it("reports nothing when it went out or only has to wait", async () => {
+    await sendWeeklyEmail(EMAIL, { send });
+    send.mockResolvedValue({
+      id: null,
+      error: "slow down",
+      errorName: "rate_limit_exceeded",
+      errorStatus: 429,
+    });
+    await sendWeeklyEmail(EMAIL, { send });
+
+    expect(captureMessage).not.toHaveBeenCalled();
+  });
 });

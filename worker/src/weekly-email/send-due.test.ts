@@ -84,14 +84,15 @@ function card(userId: string, expiresOn: string) {
   );
 }
 
-/** Runs once at a time of Croatia's winter and answers what was handed over. */
+/** Runs once, in Croatia's winter unless told otherwise, and answers what was handed over. */
 async function run(
   time: string,
   answer: HandOverOutcome | ((to: string) => HandOverOutcome) = "sent",
+  offset = "+01:00",
 ) {
   const handed: IWeeklyEmail[] = [];
   const counts = await sendDue(pool, {
-    now: new Date(`${time}:00+01:00`),
+    now: new Date(`${time}:00${offset}`),
     async handOver(email) {
       handed.push(email);
       return typeof answer === "function" ? answer(email.userId) : answer;
@@ -166,6 +167,36 @@ describe("sendDue", () => {
     expect((await run("2026-12-27T10:00")).people).toEqual([]);
   });
 
+  it.each([
+    ["spring", "2027-03-28", "+02:00", "2027-03-22"],
+    ["autumn", "2026-10-25", "+01:00", "2026-10-19"],
+  ])(
+    "keeps to nine on the Sunday the clocks change in %s",
+    async (_, sunday, offset, weekStart) => {
+      await wants(ANA, { day: 7, since: "2026-01-01" });
+      await pool.query("UPDATE app.notification SET news_at = $1::date - 1", [
+        sunday,
+      ]);
+
+      expect((await run(`${sunday}T08:59`, "sent", offset)).people).toEqual([]);
+
+      const { handed } = await run(`${sunday}T09:00`, "sent", offset);
+      expect(handed).toEqual([expect.objectContaining({ weekStart })]);
+    },
+  );
+
+  it("sends one email when two runs start together", async () => {
+    const runs = await Promise.allSettled([
+      run("2026-12-26T09:08"),
+      run("2026-12-26T09:08"),
+    ]);
+
+    const people = runs.flatMap((one) =>
+      one.status === "fulfilled" ? one.value.people : [],
+    );
+    expect(people).toEqual([ANA]);
+  });
+
   it("leaves out a card that has run out", async () => {
     await card(ANA, "2026-12-25");
 
@@ -208,6 +239,7 @@ describe("sendDue", () => {
   it.each<[HandOverOutcome, boolean]>([
     ["skipped", false],
     ["later", true],
+    ["failed", true],
     ["refused", true],
     ["unreachable", true],
     ["unclear", false],

@@ -8,6 +8,7 @@ export type SendCounts = Record<HandOverOutcome, number>;
 const WAS_NOT_SENT = new Set<HandOverOutcome>([
   "later",
   "full",
+  "failed",
   "refused",
   "unreachable",
 ]);
@@ -30,6 +31,7 @@ export async function sendDue(
     skipped: 0,
     later: 0,
     full: 0,
+    failed: 0,
     refused: 0,
     unreachable: 0,
     unclear: 0,

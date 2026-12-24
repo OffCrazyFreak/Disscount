@@ -86,7 +86,7 @@ describe("POST /api/internal/weekly-email", () => {
   ])("lets the others go on when %s", async (_, body) => {
     sendWeeklyEmail.mockRejectedValue(new Error("down"));
 
-    expect(await (await handOver(body)).json()).toEqual({ outcome: "later" });
+    expect(await (await handOver(body)).json()).toEqual({ outcome: "failed" });
     expect(withPrivateRequest).toHaveBeenCalledOnce();
   });
 });

@@ -54,6 +54,6 @@ export async function POST(request: Request) {
     );
 
     // The provider never throws, so nothing was sent; others go on, as one unreadable row must not stop them all.
-    return NextResponse.json({ outcome: "later" });
+    return NextResponse.json({ outcome: "failed" });
   }
 }

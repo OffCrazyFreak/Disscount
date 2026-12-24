@@ -13,16 +13,18 @@ const NEVER_ARRIVED = new Set([
   "ECONNREFUSED",
   "ENOTFOUND",
   "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
   "UND_ERR_CONNECT_TIMEOUT",
 ]);
 
 const answerSchema = z.object({
-  outcome: z.enum(["sent", "skipped", "later", "full", "refused"]),
+  outcome: z.enum(["sent", "skipped", "later", "full", "failed", "refused"]),
 });
 
 /**
  * sent and skipped: done for this week. later: this person cannot get one now. full: no more emails today.
- * refused: a setting of ours is wrong. unreachable: the web app is down. unclear: it may have gone out.
+ * failed: the web app could not make this one. refused: a setting of ours is wrong. unreachable: the web app is down. unclear: it may have gone out.
  */
 export type HandOverOutcome =
   z.infer<typeof answerSchema>["outcome"] | "unreachable" | "unclear";

@@ -32,4 +32,4 @@ export type WeeklyOffer = WeeklyEmail["offers"][number];
 
 /** The worker keeps or gives back the person's week by it (worker/src/weekly-email/hand-over.ts). */
 export type WeeklyEmailOutcome =
-  "sent" | "skipped" | "later" | "full" | "refused";
+  "sent" | "skipped" | "later" | "full" | "failed" | "refused";
