@@ -1,5 +1,6 @@
 import type pg from "pg";
 
+import { isStillTrue } from "../alerts/still-true.js";
 import type { INews } from "./compose-message.js";
 
 export interface IDue {
@@ -7,20 +8,11 @@ export interface IDue {
   news: INews;
 }
 
-/**
- * What may still go out as news on a day. News of the day before counts, for an evening price drop after the hour. The
- * watch is checked here too, as the bell does, because the alerts job closes a removed one's row only after new prices.
- */
+/** What may still go out as news on a day. News of the day before counts, for an evening price drop after the hour. */
 function isSendable(day: string) {
   return `n.ended_at IS NULL AND n.news_at IS NOT NULL AND n.seen_at IS NULL AND n.pushed_on IS NULL
     AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' >= ${day} - 1
-    AND CASE n.kind
-      WHEN 'CARD_EXPIRY' THEN (n.data->>'expiresOn')::date >= ${day}
-      ELSE EXISTS (
-        SELECT 1 FROM app.watchlist_item w
-        LEFT JOIN catalogue.current_link l ON l.member_key = w.product_api_id
-        WHERE w.user_id = n.user_id AND w.deleted_at IS NULL AND coalesce(l.product_key, w.product_api_id) = n.subject)
-    END`;
+    AND ${isStillTrue(day)}`;
 }
 
 // A person's hour has come and something is new to them that they have not seen (docs/PUSH.md). The noon push waits for

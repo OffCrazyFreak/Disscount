@@ -1,0 +1,36 @@
+{
+  "request": {
+    "userId": "3f2b8c1e-0000-4000-8000-000000000001",
+    "weekStart": "2026-12-21",
+    "offers": [
+      {
+        "productKey": "3850102101017",
+        "name": "Maslac Dukat",
+        "sizeAmount": 0.25,
+        "sizeUnit": "kg",
+        "usualCents": 289,
+        "priceDate": "2026-12-26",
+        "shops": [
+          {
+            "chain": "konzum",
+            "avgCents": 229,
+            "lowestCents": 219,
+            "isSale": true
+          },
+          { "chain": "lidl", "avgCents": 239, "lowestCents": 239 }
+        ]
+      },
+      {
+        "productKey": "konzum:12",
+        "name": "Kruh",
+        "sizeAmount": null,
+        "sizeUnit": null,
+        "usualCents": 199,
+        "priceDate": "2026-12-26",
+        "shops": [{ "chain": "konzum", "avgCents": 149, "lowestCents": 149 }]
+      }
+    ],
+    "cards": [{ "cardName": "dm poklon kartica", "expiresOn": "2026-12-31" }]
+  },
+  "outcomes": ["sent", "skipped", "later", "full", "refused"]
+}

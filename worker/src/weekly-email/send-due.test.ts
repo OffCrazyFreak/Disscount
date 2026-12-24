@@ -1,0 +1,247 @@
+import { readFile } from "node:fs/promises";
+
+import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
+import type pg from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { startPricesDatabase } from "../../test/postgres.js";
+import { forgetOldWeeks, type IWeeklyEmail } from "./claim-next.js";
+import type { HandOverOutcome } from "./hand-over.js";
+import { sendDue } from "./send-due.js";
+
+const ANA = "3f2b8c1e-0000-4000-8000-000000000001";
+const IVO = "3f2b8c1e-0000-4000-8000-000000000002";
+// 2026-12-26 is a Saturday, the day everyone starts with.
+const SATURDAY = 6;
+
+let container: StartedPostgreSqlContainer;
+let pool: pg.Pool;
+
+beforeAll(async () => {
+  ({ container, pool } = await startPricesDatabase());
+  await pool.query(
+    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp); CREATE TABLE app.watchlist_item (user_id uuid, product_api_id text, deleted_at timestamp);",
+  );
+
+  for (const file of [
+    "V38__price_alerts.sql",
+    "V39__one_table_for_all_messages.sql",
+    "V44__push_notifications.sql",
+    "V45__push_choice_in_the_watch_window.sql",
+    "V46__weekly_email_switch.sql",
+    "V47__weekly_email_sent.sql",
+  ]) {
+    const migration = new URL(
+      `../../../backend/src/main/resources/db/migration/${file}`,
+      import.meta.url,
+    );
+
+    await pool.query(await readFile(migration, "utf8"));
+  }
+}, 120_000);
+
+afterAll(async () => {
+  await pool?.end();
+  await container?.stop();
+}, 60_000);
+
+beforeEach(async () => {
+  await pool.query(`
+    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.alert_settings, app.email_message CASCADE;
+    INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
+  await wants(ANA);
+  await offer(ANA, "Maslac");
+});
+
+function wants(
+  userId: string,
+  { day = SATURDAY, since = "2026-12-01", isOn = true } = {},
+) {
+  return pool.query(
+    `INSERT INTO app.alert_settings (user_id, push_hour, email_on, email_day, email_since) VALUES ($1, 12, $2, $3, $4)
+     ON CONFLICT (user_id) DO UPDATE SET email_on = $2, email_day = $3, email_since = $4`,
+    [userId, isOn, day, since],
+  );
+}
+
+async function offer(userId: string, name: string, newsAt = "2026-12-24") {
+  await pool.query(
+    "INSERT INTO app.watchlist_item (user_id, product_api_id) VALUES ($1, $2)",
+    [userId, name],
+  );
+  await pool.query(
+    `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
+     VALUES ($1, 'PRICE_DROP', $2::text, jsonb_build_object('name', $2::text), now(), $3::timestamp)`,
+    [userId, name, newsAt],
+  );
+}
+
+function card(userId: string, expiresOn: string) {
+  return pool.query(
+    `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
+     VALUES ($1, 'CARD_EXPIRY', 'card', jsonb_build_object('cardName', 'dm', 'expiresOn', $2::text), now(), '2026-12-24')`,
+    [userId, expiresOn],
+  );
+}
+
+/** Runs once at a time of Croatia's winter and answers what was handed over. */
+async function run(
+  time: string,
+  answer: HandOverOutcome | ((to: string) => HandOverOutcome) = "sent",
+) {
+  const handed: IWeeklyEmail[] = [];
+  const counts = await sendDue(pool, {
+    now: new Date(`${time}:00+01:00`),
+    async handOver(email) {
+      handed.push(email);
+      return typeof answer === "function" ? answer(email.userId) : answer;
+    },
+  });
+
+  return { handed, counts, people: handed.map(({ userId }) => userId) };
+}
+
+describe("sendDue", () => {
+  it("sends once on the person's day, with what they have not seen", async () => {
+    await offer(ANA, "Kruh");
+    await pool.query(
+      "UPDATE app.notification SET seen_at = now() WHERE subject = 'Kruh'",
+    );
+    await card(ANA, "2026-12-31");
+
+    const { handed } = await run("2026-12-26T09:08");
+
+    expect(handed).toEqual([
+      {
+        userId: ANA,
+        weekStart: "2026-12-21",
+        offers: [{ name: "Maslac", productKey: "Maslac" }],
+        cards: [expect.objectContaining({ cardName: "dm" })],
+      },
+    ]);
+    expect((await run("2026-12-26T09:18")).people).toEqual([]);
+    expect((await run("2026-12-27T09:08")).people).toEqual([]);
+  });
+
+  it.each([
+    ["before nine", "2026-12-26T08:59"],
+    ["from nine in the evening", "2026-12-26T21:00"],
+  ])("sends nothing %s", async (_, time) => {
+    expect((await run(time)).people).toEqual([]);
+  });
+
+  it.each<[string, () => Promise<unknown>]>([
+    ["the switch is off", () => wants(ANA, { isOn: false })],
+    [
+      "it was turned on after their day",
+      () => wants(ANA, { since: "2026-12-27" }),
+    ],
+    [
+      "everything was seen",
+      () => pool.query("UPDATE app.notification SET seen_at = now()"),
+    ],
+    [
+      "the offer is over",
+      () => pool.query("UPDATE app.notification SET ended_at = now()"),
+    ],
+    [
+      "it opened silently",
+      () => pool.query("UPDATE app.notification SET news_at = NULL"),
+    ],
+    [
+      "the news is over a week old",
+      () => pool.query("UPDATE app.notification SET news_at = '2026-12-19'"),
+    ],
+    [
+      "the product is no longer watched",
+      () => pool.query("UPDATE app.watchlist_item SET deleted_at = now()"),
+    ],
+    [
+      "the account is gone",
+      () => pool.query("UPDATE app.app_user SET deleted_at = now()"),
+    ],
+  ])("sends nothing when %s", async (_, arrange) => {
+    await arrange();
+
+    expect((await run("2026-12-27T10:00")).people).toEqual([]);
+  });
+
+  it("leaves out a card that has run out", async () => {
+    await card(ANA, "2026-12-25");
+
+    const { handed } = await run("2026-12-26T09:08");
+    expect(handed[0]!.cards).toEqual([]);
+  });
+
+  it("makes up for a full day on the next ones, the longest wait first", async () => {
+    await wants(IVO, { day: 7 });
+    await offer(IVO, "Ulje");
+
+    const full = await run("2026-12-26T09:08", "full");
+    expect(full.people).toEqual([ANA]);
+
+    const next = await run("2026-12-27T09:08");
+    expect(next.people).toEqual([ANA, IVO]);
+    expect(next.handed[0]!.weekStart).toBe("2026-12-21");
+  });
+
+  it("waits a week when the person's day had no news", async () => {
+    await pool.query("UPDATE app.notification SET news_at = '2026-12-28'");
+
+    expect((await run("2026-12-29T09:08")).people).toEqual([]);
+    expect((await run("2027-01-02T09:08")).people).toEqual([ANA]);
+  });
+
+  it("goes on past the new year, one email a week", async () => {
+    await run("2026-12-26T09:08");
+    await offer(ANA, "Kava", "2026-12-31");
+
+    const { handed } = await run("2027-01-02T09:08");
+    expect(handed).toEqual([
+      expect.objectContaining({
+        weekStart: "2026-12-28",
+        offers: [{ name: "Kava", productKey: "Kava" }],
+      }),
+    ]);
+  });
+
+  it.each<[HandOverOutcome, boolean]>([
+    ["skipped", false],
+    ["later", true],
+    ["refused", true],
+    ["unreachable", true],
+    ["unclear", false],
+  ])("after %s, tries again: %s", async (outcome, isTriedAgain) => {
+    await run("2026-12-26T09:08", outcome);
+
+    expect((await run("2026-12-26T09:18")).people).toEqual(
+      isTriedAgain ? [ANA] : [],
+    );
+  });
+
+  it("passes over one who cannot get it now, and stops where all would fail", async () => {
+    await wants(IVO);
+    await offer(IVO, "Ulje");
+
+    const later = await run("2026-12-26T09:08", (to) =>
+      to === ANA ? "later" : "sent",
+    );
+    expect(later.people).toEqual([ANA, IVO]);
+
+    await pool.query("TRUNCATE app.email_message");
+    expect((await run("2026-12-26T09:18", "unclear")).people).toEqual([ANA]);
+  });
+
+  it("forgets the weeks older than ninety days", async () => {
+    await pool.query(`
+      INSERT INTO app.email_message (user_id, week_start, claimed_at)
+      VALUES ('${ANA}', '2026-09-07', now()), ('${ANA}', '2026-12-14', now())`);
+
+    await forgetOldWeeks(pool, "2026-12-26");
+
+    const { rows } = await pool.query(
+      "SELECT week_start::text AS week FROM app.email_message",
+    );
+    expect(rows).toEqual([{ week: "2026-12-14" }]);
+  });
+});
