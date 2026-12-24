@@ -14,40 +14,38 @@ import {
 } from "@/components/ui/popover";
 import { useNotifications } from "@/context/notifications/notifications-context";
 import { useUser } from "@/context/user-context";
-import { useBellQuery, useMarkSeen } from "@/lib/api/notifications/hooks";
+import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 
 interface INotificationsPopoverProps {
   /** Only one mounted bell should opt in, or they all open together. */
   openViaContext?: boolean;
+  /** After a choice in the panel, for a surface that has to close with it. */
+  onSelect?: () => void;
 }
 
 export default function NotificationsPopover({
   openViaContext = false,
+  onSelect,
 }: INotificationsPopoverProps) {
   const t = useTranslations("common.notifications");
   const titleId = useId();
   const { openBellSignal } = useNotifications();
   const { isAuthenticated } = useUser();
   const bell = useBellQuery({ enabled: isAuthenticated });
-  const { newIds, count } = useNewPriceDrops();
-  const { mutate: markSeen } = useMarkSeen();
+  const { count } = useNewPriceDrops();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [newAtOpen, setNewAtOpen] = useState<string[]>([]);
 
   // Seeded with the current signal so a remount replays nothing; only a bump while mounted counts as a request.
   const lastHandledSignal = useRef(openBellSignal);
 
-  function handleOpenChange(open: boolean) {
-    setIsOpen(open);
-    if (!open) return;
+  const openOnRequest = useEffectEvent(() => setIsOpen(true));
 
-    setNewAtOpen(newIds);
-    if (newIds.length > 0) markSeen(newIds);
+  function handleSelect() {
+    setIsOpen(false);
+    onSelect?.();
   }
-
-  const openOnRequest = useEffectEvent(() => handleOpenChange(true));
 
   useEffect(() => {
     if (!openViaContext || openBellSignal === lastHandledSignal.current) return;
@@ -57,7 +55,7 @@ export default function NotificationsPopover({
   }, [openViaContext, openBellSignal]);
 
   return (
-    <Popover open={isOpen} onOpenChange={handleOpenChange}>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
@@ -85,8 +83,7 @@ export default function NotificationsPopover({
           titleId={titleId}
           bell={bell.data}
           isLoading={bell.isLoading}
-          newAtOpen={newAtOpen}
-          onSelect={() => setIsOpen(false)}
+          onSelect={handleSelect}
         />
       </PopoverContent>
     </Popover>

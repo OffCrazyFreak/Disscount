@@ -4,7 +4,10 @@ import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
-import { NotificationsProvider } from "@/context/notifications/notifications-context";
+import {
+  NotificationsProvider,
+  useNotifications,
+} from "@/context/notifications/notifications-context";
 import type { PriceDropDto } from "@/lib/api/types";
 import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
@@ -154,6 +157,58 @@ describe("NotificationsPopover", () => {
       within(panel).getByRole("button", { name: "Prikaži sve trgovine" }),
     );
     expect(within(panel).getAllByRole("link")).toHaveLength(7);
+    expect(within(panel).getByRole("link", { name: /Tommy/ })).toHaveFocus();
+  });
+
+  it("marks offers that arrive after a button on the page opened it", async () => {
+    const kava = priceDrop("Kava", [shopPrice("konzum", 240)]);
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    serve([kava]);
+    server.use(
+      http.get(
+        "*/api/notifications/me",
+        async () => {
+          await answered;
+          return HttpResponse.json({ priceDrops: [kava], watchedPrices: [] });
+        },
+        { once: true },
+      ),
+    );
+
+    function PageButton() {
+      const { requestOpenBell } = useNotifications();
+      return <button onClick={requestOpenBell}>open</button>;
+    }
+
+    renderWithProviders(
+      <NotificationsProvider>
+        <PageButton />
+        <NotificationsPopover openViaContext />
+      </NotificationsProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "open" }));
+    const panel = await screen.findByRole("dialog");
+    expect(seen).toEqual([]);
+
+    answer();
+    expect(await within(panel).findByText("novo")).toBeInTheDocument();
+    await waitFor(() => expect(seen).toEqual([[kava.id]]));
+    expect(within(panel).getByText("novo")).toBeInTheDocument();
+  });
+
+  it("does not say that nothing is watched when the watchlist failed to load", async () => {
+    serve([]);
+    server.use(
+      http.get("*/api/watchlist/me", () =>
+        HttpResponse.json({}, { status: 400 }),
+      ),
+    );
+
+    const panel = await openBell("Obavijesti");
+
+    await waitFor(() => expect(panel).not.toHaveTextContent("Učitavanje"));
+    expect(panel).not.toHaveTextContent("Još ne pratiš");
   });
 
   it.each([

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -24,6 +25,7 @@ export default function ShopOffersList({
 }: IShopOffersListProps) {
   const t = useTranslations("common.notifications");
   const [showsAll, setShowsAll] = useState(false);
+  const listRef = useRef<HTMLUListElement>(null);
 
   const shops = groupByShop(priceDrops);
   const isShort =
@@ -32,6 +34,12 @@ export default function ShopOffersList({
   function openPinnedStores() {
     onSelect();
     openModalUrl({ name: "settings", tab: "preference" });
+  }
+
+  // The button leaves with the click, so keyboard focus moves to the first shop it revealed.
+  function showAllShops() {
+    flushSync(() => setShowsAll(true));
+    listRef.current?.children[SHOPS_WITHOUT_PINS]?.querySelector("a")?.focus();
   }
 
   return (
@@ -47,7 +55,7 @@ export default function ShopOffersList({
         </button>
       )}
 
-      <ul className="divide-y">
+      <ul ref={listRef} className="divide-y">
         {(isShort ? shops.slice(0, SHOPS_WITHOUT_PINS) : shops).map((shop) => (
           <li key={shop.chain}>
             <ShopOffersLink shop={shop} onSelect={onSelect} />
@@ -57,11 +65,7 @@ export default function ShopOffersList({
 
       {isShort && (
         <div className="border-t p-2">
-          <Button
-            variant="ghost"
-            className="w-full"
-            onClick={() => setShowsAll(true)}
-          >
+          <Button variant="ghost" className="w-full" onClick={showAllShops}>
             {t("allShops")}
           </Button>
         </div>

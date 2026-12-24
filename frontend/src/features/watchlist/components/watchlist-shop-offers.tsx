@@ -22,6 +22,8 @@ export default function WatchlistShopOffers({
   hasOthers,
 }: IWatchlistShopOffersProps) {
   const t = useTranslations("watchlist.shopView");
+  // Two barcodes of one product share an offer, and the bell counts it once.
+  const offerCount = new Set(items.map(({ item }) => item.offer?.id)).size;
 
   return (
     <>
@@ -44,7 +46,7 @@ export default function WatchlistShopOffers({
         </h3>
 
         <p className="shrink-0 text-sm text-muted-foreground">
-          {t("cheaperCount", { count: items.length })}
+          {t("cheaperCount", { count: offerCount })}
         </p>
       </div>
 

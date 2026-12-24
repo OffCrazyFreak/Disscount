@@ -1,14 +1,13 @@
 import { useTranslations } from "next-intl";
 
-import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import ScrollFadeArea from "@/components/custom/common/scroll-fade/scroll-fade-area";
 import BellEmptyState from "@/components/custom/notifications/components/bell-empty-state";
+import BellNotice from "@/components/custom/notifications/components/bell-notice";
 import ShopOffersList from "@/components/custom/notifications/components/shop-offers-list";
 import { useUser } from "@/context/user-context";
 import { Link } from "@/i18n/navigation";
-import { watchlistService } from "@/lib/api";
 import type { BellDto } from "@/lib/api/types";
-import { groupWatchlistItemsByProduct } from "@/lib/watchlist/watchlist-grouping-utils";
+import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
 import { WATCHLIST_HREF } from "@/utils/links/watchlist-links";
 
 interface IBellPanelProps {
@@ -16,8 +15,6 @@ interface IBellPanelProps {
   /** Undefined until the first answer. */
   bell: BellDto | undefined;
   isLoading: boolean;
-  /** New when the panel opened: seen from then on, and marked until it closes. */
-  newAtOpen: string[];
   onSelect: () => void;
 }
 
@@ -25,49 +22,22 @@ export default function BellPanel({
   titleId,
   bell,
   isLoading,
-  newAtOpen,
   onSelect,
 }: IBellPanelProps) {
   const t = useTranslations("common.notifications");
-  const { accountUser, isAuthenticated } = useUser();
-  const watchlist = watchlistService.useGetCurrentUserWatchlist({
-    enabled: isAuthenticated,
-  });
+  const { accountUser } = useUser();
+  // Mounted only while the bell is open, so these stay "novo" until it closes.
+  const seenNow = useMarkPriceDropsSeen();
 
   // Unknown pins read as pinned, or a slow profile would invite someone who already chose their stores.
   const hasPinnedStores = accountUser?.pinnedStores?.length !== 0;
 
-  if (isLoading || watchlist.isLoading) {
-    return (
-      <div
-        id={titleId}
-        className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground"
-      >
-        <BlockLoadingSpinner size={16} />
-        {t("loading")}
-      </div>
-    );
-  }
+  if (isLoading) return <BellNotice titleId={titleId} isLoading />;
 
-  if (!bell) {
-    return (
-      <p
-        id={titleId}
-        className="p-6 text-center text-sm text-pretty text-muted-foreground"
-      >
-        {t("loadError")}
-      </p>
-    );
-  }
+  if (!bell) return <BellNotice titleId={titleId} />;
 
   if (bell.priceDrops.length === 0) {
-    return (
-      <BellEmptyState
-        titleId={titleId}
-        watchedCount={groupWatchlistItemsByProduct(watchlist.data ?? []).length}
-        onSelect={onSelect}
-      />
-    );
+    return <BellEmptyState titleId={titleId} onSelect={onSelect} />;
   }
 
   return (
@@ -83,7 +53,7 @@ export default function BellPanel({
         <ShopOffersList
           priceDrops={bell.priceDrops.map((drop) => ({
             ...drop,
-            isNew: drop.isNew || newAtOpen.includes(drop.id),
+            isNew: drop.isNew || seenNow.includes(drop.id),
           }))}
           hasPinnedStores={hasPinnedStores}
           onSelect={onSelect}

@@ -33,7 +33,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/features/watchlist/hooks/use-mark-price-drops-seen", () => ({
+vi.mock("@/lib/notifications/use-mark-price-drops-seen", () => ({
   useMarkPriceDropsSeen: () => undefined,
 }));
 

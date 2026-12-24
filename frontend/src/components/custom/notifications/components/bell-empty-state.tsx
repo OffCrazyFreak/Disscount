@@ -1,22 +1,35 @@
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import BellNotice from "@/components/custom/notifications/components/bell-notice";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/context/user-context";
 import { Link } from "@/i18n/navigation";
+import { watchlistService } from "@/lib/api";
+import { groupWatchlistItemsByProduct } from "@/lib/watchlist/watchlist-grouping-utils";
 import { WATCHLIST_HREF } from "@/utils/links/watchlist-links";
 
 interface IBellEmptyStateProps {
   titleId: string;
-  watchedCount: number;
   onSelect: () => void;
 }
 
 export default function BellEmptyState({
   titleId,
-  watchedCount,
   onSelect,
 }: IBellEmptyStateProps) {
   const t = useTranslations("common.notifications");
+  const { isAuthenticated } = useUser();
+  const watchlist = watchlistService.useGetCurrentUserWatchlist({
+    enabled: isAuthenticated,
+  });
+
+  if (watchlist.isLoading) return <BellNotice titleId={titleId} isLoading />;
+
+  // Unknown is not zero: without an answer nobody is told that they watch nothing.
+  if (!watchlist.data) return <BellNotice titleId={titleId} />;
+
+  const watchedCount = groupWatchlistItemsByProduct(watchlist.data).length;
   const isWatching = watchedCount > 0;
 
   return (

@@ -33,6 +33,11 @@ export function useMarkSeen() {
               ids.includes(drop.id) ? { ...drop, isNew: false } : drop,
             ),
           },
+        // The prices are as old as before, and the page says when they were last updated.
+        {
+          updatedAt: queryClient.getQueryState(NOTIFICATION_QUERY_KEYS.bell)
+            ?.dataUpdatedAt,
+        },
       );
     },
     onSettled: () =>

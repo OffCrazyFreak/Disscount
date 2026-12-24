@@ -1,6 +1,6 @@
 import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useBellQuery, useMarkSeen } from "@/lib/api/notifications/hooks";
 import type { BellDto } from "@/lib/api/types";
@@ -21,8 +21,11 @@ function useBellAndSeen() {
   return { bell: useBellQuery(), seen: useMarkSeen() };
 }
 
-const newNames = (bell?: BellDto) =>
-  bell?.priceDrops.filter((drop) => drop.isNew).map((drop) => drop.name);
+function newNames(bell?: BellDto) {
+  return bell?.priceDrops.filter((drop) => drop.isNew).map((drop) => drop.name);
+}
+
+afterEach(() => vi.useRealTimers());
 
 describe("useMarkSeen", () => {
   it("clears the given rows before the server answers and leaves the others new", async () => {
@@ -41,12 +44,15 @@ describe("useMarkSeen", () => {
 
     const { result } = renderHookWithProviders(useBellAndSeen);
     await waitFor(() => expect(result.current.bell.data).toBeDefined());
+    const loadedAt = result.current.bell.dataUpdatedAt;
+    vi.setSystemTime(loadedAt + 60_000);
     act(() => result.current.seen.mutate([KAVA.id]));
 
     await waitFor(() =>
       expect(newNames(result.current.bell.data)).toEqual(["Ulje"]),
     );
     await waitFor(() => expect(seen).toEqual({ ids: [KAVA.id] }));
+    expect(result.current.bell.dataUpdatedAt).toBe(loadedAt);
     answer();
   });
 

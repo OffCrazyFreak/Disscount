@@ -101,7 +101,7 @@ Every stated percent uses the chain's average price, as the rule does. The price
 
 **The bell** (`components/custom/notifications/notifications-popover.tsx`, owner 2026-12-24). It answers which shop is worth going to, so it groups by shop (`lib/notifications/group-by-shop.ts`): the shop with the most offers first, and a product on offer in two shops under both. Each shop shows its two biggest savings and "i još N", and the whole block is one link to the watchlist page with that shop first. With nothing pinned every chain counts, so the first five shops show, the rest open with a tap, and a line invites the person to choose their shops. The landing page can open the bell through `requestOpenBell` ([LANDING.md](LANDING.md)).
 
-**New.** An offer is new until the person has looked. Opening the bell, or visiting `/watchlist` with the tab visible, marks the offers it showed as seen, by id, so one that arrives meanwhile stays new. The number clears at once on this device and on the others with their next answer. When the server never hears of it, the next answer brings the number back. The "novo" marks stay until the bell closes.
+**New.** An offer is new until the person has looked. Opening the bell, or visiting `/watchlist` with the tab visible, marks the offers it showed as seen, by id (`use-mark-price-drops-seen.ts`). It waits for the server's fresh answer, because a new lower price keeps the id of its row, and a copy saved yesterday must not mark today's price as seen. The number clears at once on this device and on the others with their next answer. When the server never hears of it, the next answer brings the number back. The "novo" marks stay until the bell closes.
 
 **The Praćenje badge** shows the same number (`useNewPriceDrops`, `lib/notifications/use-new-price-drops.ts`), and `price-drop-status.tsx` announces a change of it.
 
@@ -109,9 +109,9 @@ Every stated percent uses the chain's average price, as the rule does. The price
 
 ## 7. Alerts found on the server
 
-The first server-side step of #942 (price alerts reach shoppers while the app is closed): the price worker works out who should hear about what, with a better rule than the browser's, and stores it. Until the bell reads these rows, users see only the browser's alerts of sections 5 and 6.
+The first server-side step of #942 (price alerts reach shoppers while the app is closed): the price worker works out who should hear about what, and stores it. The bell and the watchlist page show what it stored.
 
-**When.** `node dist/alerts/main.js` runs in the worker's container every 10 minutes from 8:00 to 23:50, apart from the import, with its own lock. It does nothing while an import still writes, because an import commits its prices before it joins changed barcodes, and nothing when the newest price version is already in `alert_run`.
+**When.** `node dist/alerts/main.js` runs in the worker's container every 10 minutes from 8:00 to 23:50, apart from the import, with its own lock. It does nothing while an import still writes, because an import commits its prices before it joins changed barcodes, and when the newest price version is already in `alert_run` it only gives new and changed watches their first price.
 
 **The rule** (`worker/src/alerts/`, owner 2026-12-23). For each watch it takes the cheapest chain average among the person's pinned chains, or among all chains when nothing is pinned, and compares it with the middle value of the same number over the 30 days before. With under 14 days of prices there is no usual price and no alert. Any one of a product's rules is enough. An old and a new barcode of one product are one watch, with the rules of both.
 
@@ -206,13 +206,14 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 14. Gotchas and lessons learned
 
-| Gotcha                                                  | Why it bites                                                                                                   | What to do                                                                       |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **A new watch has no price yet**                        | The worker writes the state on its next run, at most 10 minutes later during the day and at 8:00 after a night | The card says prices are being checked; do not treat a missing price as an error |
-| **Ranges are mostly frontend only**                     | The server accepts any positive number up to 100 for a percentage and any positive number in euros             | A new client must apply `watchlistLimits` itself                                 |
-| **Re-adding after a delete makes a new row**            | The upsert only matches live rows, so the soft-deleted one stays behind                                        | Expected; history is not reused                                                  |
-| **One product query per watched EAN**                   | A long watchlist means many parallel calls on the watchlist page                                               | Fine at the limit of 50; the bell no longer needs them                           |
-| **The two shown prices do not give the stated percent** | The shown price is the cheapest store, the percent uses the chain's average                                    | Expected, see [Section 5](#5-when-a-rule-fires)                                  |
+| Gotcha                                                  | Why it bites                                                                                                                                                                           | What to do                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **A new watch has no price yet**                        | The worker writes the state on its next run, at most 10 minutes later during the day and at 8:00 after a night                                                                         | The card says prices are being checked; do not treat a missing price as an error |
+| **New pinned shops change prices with a delay**         | Prices are stored per person by the worker, for the shops pinned at its last run, so the bell and the page show the old shops for up to 10 minutes, or until 8:00 after a night change | Expected; a pinned shop change refetches the bell but cannot speed up the worker |
+| **Ranges are mostly frontend only**                     | The server accepts any positive number up to 100 for a percentage and any positive number in euros                                                                                     | A new client must apply `watchlistLimits` itself                                 |
+| **Re-adding after a delete makes a new row**            | The upsert only matches live rows, so the soft-deleted one stays behind                                                                                                                | Expected; history is not reused                                                  |
+| **One product query per watched EAN**                   | A long watchlist means many parallel calls on the watchlist page                                                                                                                       | Fine at the limit of 50; the bell no longer needs them                           |
+| **The two shown prices do not give the stated percent** | The shown price is the cheapest store, the percent uses the chain's average                                                                                                            | Expected, see [Section 5](#5-when-a-rule-fires)                                  |
 
 ---
 
