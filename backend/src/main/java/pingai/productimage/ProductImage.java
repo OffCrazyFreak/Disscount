@@ -53,13 +53,13 @@ public class ProductImage {
     @Column(name = "hidden_reason", length = 12)
     private HiddenReason hiddenReason;
 
-    /** Open Food Facts image name: "front_hr" for a selected front, "raw:100" for an uploaded photo. */
     /** Which Open * Facts database holds an imported photo; unused for uploads. */
     @Builder.Default
     @Convert(converter = OffDatabase.Column.class)
     @Column(name = "off_database", length = 16)
     private OffDatabase offDatabase = OffDatabase.FOOD;
 
+    /** Open Food Facts image name: "front_hr" for a selected front, "raw:100" for an uploaded photo. */
     @Column(name = "external_key", length = 32)
     private String externalKey;
 

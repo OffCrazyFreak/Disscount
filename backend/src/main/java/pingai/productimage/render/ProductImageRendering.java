@@ -121,6 +121,7 @@ public class ProductImageRendering {
     /** True while the row is still the uncopied candidate the job loaded, so the job may write to it. */
     public static boolean stillWaiting(ProductImage current, ProductImage loaded) {
         return current.getStatus() == ImageStatus.CANDIDATE && !current.isRendered()
+                && current.getOffDatabase() == loaded.getOffDatabase()
                 && Objects.equals(current.getExternalRev(), loaded.getExternalRev());
     }
 
