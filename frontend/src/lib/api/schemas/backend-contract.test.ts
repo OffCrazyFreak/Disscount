@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { PRICE_FORM } from "@/lib/cijene-api/queries";
 import type { z } from "zod";
 
 import {
@@ -293,6 +297,17 @@ describe("backend contract", () => {
     );
 
     expect(drift).toEqual(ACCEPTED_DRIFT);
+  });
+
+  it("asks for the form of price answers the backend sends", () => {
+    const api = JSON.parse(
+      readFileSync(
+        new URL("../../../../../contracts/openapi-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { info: { version: string } };
+
+    expect(PRICE_FORM).toBe(api.info.version);
   });
 
   it("files every backend enum as mirrored by zod or as backend only", () => {

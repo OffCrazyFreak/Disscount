@@ -64,13 +64,23 @@ import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import { buildQueryString } from "@/utils/format/generic";
 import { decodeProductId } from "@/utils/links/product-id";
 
+/** The backend's KeptAnswers.FORM, so Cloudflare never hands this version an answer kept in another form. */
+export const PRICE_FORM = "1";
+
+// Named in the address, so an answer kept by Cloudflare or this device is never asked for again after an import.
+function kept(rebuiltAt: string | undefined) {
+  return { v: rebuiltAt, f: rebuiltAt && PRICE_FORM };
+}
+
 // The backend refuses a longer query; the words past that rarely change the top matches.
 const MAX_QUERY_LENGTH = 100;
 
-export async function listChains(): Promise<ListChainsResponse> {
+export async function listChains(
+  rebuiltAt?: string,
+): Promise<ListChainsResponse> {
   return readPrices(listChainsResponseSchema, {
     priceApi: {
-      path: "/v1/chains",
+      path: `/v1/chains?${buildQueryString(kept(rebuiltAt))}`,
       toOurForm: converted(chainsSchema, toChainList),
     },
     ourRoute: { path: "/api/cijene/chains" },
@@ -97,26 +107,28 @@ export async function getProductByEan(
   rebuiltAt?: string,
 ): Promise<ProductResponse> {
   const { ean, chains } = getProductParamsSchema.parse(params);
-  const query = buildQueryString({ chains, v: rebuiltAt });
 
   return readPrices(productResponseSchema, {
     priceApi: {
-      path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${query}`,
+      path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${buildQueryString({ chains, ...kept(rebuiltAt) })}`,
       toOurForm: converted(priceProductSchema, toHostedProduct),
     },
-    ourRoute: { path: `/api/cijene/products/${ean}?${query}` },
+    ourRoute: {
+      path: `/api/cijene/products/${ean}?${buildQueryString({ chains, v: rebuiltAt })}`,
+    },
   });
 }
 
 export async function getPriceHistory(
   eans: string[],
   from: string,
+  rebuiltAt?: string,
 ): Promise<PriceHistory> {
   const keys = eans.join(",");
 
   return readPrices(priceHistorySchema, {
     priceApi: {
-      path: `/v1/price-history?${buildQueryString({ keys, from })}`,
+      path: `/v1/price-history?${buildQueryString({ keys, from, ...kept(rebuiltAt) })}`,
     },
     ourRoute: {
       path: `/api/cijene/price-history?${buildQueryString({ eans: keys, from })}`,
@@ -165,7 +177,7 @@ export async function getProductByName(
     size: search.limit,
     sort: search.sort,
     page: search.page,
-    v: rebuiltAt,
+    ...kept(rebuiltAt),
   });
 
   return readPrices(productSearchResponseSchema, {
@@ -190,7 +202,7 @@ export async function getSearchFacets(
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,
-    v: rebuiltAt,
+    ...kept(rebuiltAt),
   });
 
   return readPrices(productSearchFacetsSchema, {
@@ -222,12 +234,13 @@ export async function getSearchVersion(): Promise<string> {
 
 export async function getPrices(
   params: GetPricesParams,
+  rebuiltAt?: string,
 ): Promise<StorePricesResponse> {
   const { eans, chains, city } = getPricesParamsSchema.parse(params);
 
   return readPrices(storePricesResponseSchema, {
     priceApi: {
-      path: `/v1/offers?${buildQueryString({ keys: eans, chains, city })}`,
+      path: `/v1/offers?${buildQueryString({ keys: eans, chains, city, ...kept(rebuiltAt) })}`,
       toOurForm: converted(offersSchema, toHostedStorePrices),
     },
     ourRoute: {
@@ -254,10 +267,12 @@ export async function getLocationPrices(
   });
 }
 
-export async function getChainStats(): Promise<ChainStatsResponse> {
+export async function getChainStats(
+  rebuiltAt?: string,
+): Promise<ChainStatsResponse> {
   return readPrices(chainStatsResponseSchema, {
     priceApi: {
-      path: "/v1/chains",
+      path: `/v1/chains?${buildQueryString(kept(rebuiltAt))}`,
       toOurForm: converted(chainsSchema, toChainStats),
     },
     ourRoute: { path: "/api/cijene/chain-stats" },

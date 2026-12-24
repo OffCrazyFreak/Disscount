@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { HAS_PRICE_API } from "@/lib/cijene-api/price-api/read-prices";
 import { getSearchVersion } from "@/lib/cijene-api/queries";
 
 /** How long search pages and city prices count as fresh while no newer rebuild is known. */
@@ -92,4 +93,16 @@ export function staleUnlessRebuilt(current: string | undefined) {
       ? 0
       : PRICE_STALE_MS;
   };
+}
+
+/** The rebuild a read is sent with; it never waits, and a check older than 5 minutes is renewed for the next read. */
+export function rebuildForRead(
+  client: QueryFunctionContext["client"],
+): string | undefined {
+  // Our own routes keep nothing by rebuild, so without a price address there is nothing to name.
+  if (!HAS_PRICE_API) return undefined;
+
+  void client.prefetchQuery(searchVersionQueryOptions());
+
+  return knownRebuild(client);
 }

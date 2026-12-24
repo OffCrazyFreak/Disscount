@@ -1,5 +1,6 @@
 package pingai.contract;
 
+import pingai.price.KeptAnswers;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -21,8 +22,8 @@ final class PublicPriceApi {
     static ObjectNode of(JsonNode apiDocs) {
         ObjectNode api = ((ObjectNode) apiDocs).objectNode();
         api.set("openapi", apiDocs.path("openapi"));
-        // The address differs per environment, so no servers.
-        api.putObject("info").put("title", "PingAI prices").put("version", "1");
+        // The address differs per environment, so no servers; the web app's test holds PRICE_FORM to the version.
+        api.putObject("info").put("title", "PingAI prices").put("version", KeptAnswers.FORM);
 
         ObjectNode paths = api.putObject("paths");
         for (String path : apiDocs.path("paths").propertyNames()) {

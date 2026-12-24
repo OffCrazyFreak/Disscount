@@ -88,6 +88,7 @@ describe("the price API from the browser", () => {
       size: "100",
       page: "1",
       v: "v1",
+      f: "1",
     });
   });
 

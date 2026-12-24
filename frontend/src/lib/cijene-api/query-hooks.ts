@@ -29,6 +29,7 @@ import {
 } from "@/lib/cijene-api/keys";
 import {
   knownRebuild,
+  rebuildForRead,
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
@@ -36,7 +37,7 @@ import {
 export function chainsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chains,
-    queryFn: listChains,
+    queryFn: ({ client }) => listChains(rebuildForRead(client)),
     staleTime: 24 * 60 * 60 * 1000,
   });
 }
@@ -64,7 +65,7 @@ export function productStaleTime(query: {
 export function productByEanQueryOptions(params: GetProductParams) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.product(params),
-    queryFn: () => getProductByEan(params),
+    queryFn: ({ client }) => getProductByEan(params, rebuildForRead(client)),
     enabled: Boolean(params.ean),
     staleTime: productStaleTime,
   });
@@ -75,7 +76,8 @@ function productSearchQueryOptions(searchParams: SearchProductsParams) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productSearch(searchParams),
-    queryFn: () => getProductByName(searchParams),
+    queryFn: ({ client }) =>
+      getProductByName(searchParams, rebuildForRead(client)),
     enabled: hasQuery,
     // Old results stay on screen while the next search loads; none show while the search is cleared.
     placeholderData: hasQuery ? keepPreviousData : undefined,
@@ -88,7 +90,7 @@ function storePricesQueryOptions(params: GetPricesParams) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
-    queryFn: () => getPrices(canonicalParams),
+    queryFn: ({ client }) => getPrices(canonicalParams, rebuildForRead(client)),
     enabled: Boolean(canonicalParams.eans),
     staleTime: 6 * 60 * 60 * 1000,
   });
@@ -97,7 +99,7 @@ function storePricesQueryOptions(params: GetPricesParams) {
 function chainStatsQueryOptions() {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.chainStats,
-    queryFn: getChainStats,
+    queryFn: ({ client }) => getChainStats(rebuildForRead(client)),
     staleTime: 6 * 60 * 60 * 1000,
   });
 }
