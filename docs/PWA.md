@@ -411,7 +411,7 @@ The screenshot generator script was removed after the images were generated, so 
 | `frontend/src/components/custom/offline/queued-change-chip.tsx`                       | "Nije spremljeno" chip on rows with a refused change                                                                                                                                 |
 | `frontend/src/lib/offline/cache/purge.ts`                                             | clears in-memory + IndexedDB cache on logout                                                                                                                                         |
 | `frontend/src/app/share-target/route.ts`                                              | receives a system share and redirects it into `/products?q=`                                                                                                                         |
-| `frontend/src/lib/offline/prefetch/`                                                  | saves the store data when idle and the signed-in person's lists and cards right after restore, both started by `components/custom/pwa/prefetch-offline-data.tsx`                     |
+| `frontend/src/lib/offline/prefetch/`                                                  | saves the store data when idle and the signed-in person's lists and cards right after restore, both started by `components/custom/pwa/offline-data/prefetch-offline-data.tsx`        |
 
 ---
 
