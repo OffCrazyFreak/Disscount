@@ -24,13 +24,13 @@ import {
   beforeFirstImport,
   fromBackend,
   parseOrLog,
-} from "@/lib/cijene-api/server/price-backend";
-import { toShownFacets } from "@/lib/cijene-api/server/search-facet-names";
+} from "@/lib/cijene-api/server/backend/price-backend";
+import { toShownFacets } from "@/lib/cijene-api/server/backend/search-facet-names";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import {
   toHostedProduct,
   toHostedStorePrices,
-} from "@/lib/cijene-api/server/own-price-shapes";
+} from "@/lib/cijene-api/server/backend/own-price-shapes";
 import { getStoreAttributes } from "@/lib/cijene-api/server/store-attributes";
 import { buildQueryString } from "@/utils/format/generic";
 

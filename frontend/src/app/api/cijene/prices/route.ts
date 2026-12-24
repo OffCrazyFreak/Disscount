@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import { upstreamStorePricesResponseSchema } from "@/lib/cijene-api/schemas";
-import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/backend/own-prices";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 // Our archives have no coordinates; a lone `d`, which older app versions still send, is ignored as upstream does.

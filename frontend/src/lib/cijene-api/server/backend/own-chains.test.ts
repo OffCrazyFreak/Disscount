@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/cijene-api/client", () => ({ cijeneApiV1Client: hosted }));
 
 const { fetchOwnChains, fetchOwnChainStats, fetchOwnChainStores } =
-  await import("@/lib/cijene-api/server/own-chains");
+  await import("@/lib/cijene-api/server/backend/own-chains");
 
 const meta = { version: "2026-12-23|2026-12-23T20:09:31Z" };
 

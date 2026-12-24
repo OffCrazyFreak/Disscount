@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { StoreAttributes } from "@/lib/cijene-api/server/own-price-shapes";
+import type { StoreAttributes } from "@/lib/cijene-api/server/backend/own-price-shapes";
 import {
   fetchPricedStores,
   storeKey,

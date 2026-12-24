@@ -5,7 +5,7 @@ import {
   type SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
 import { getServerProductData } from "@/lib/cijene-api/server/get-product";
-import { fetchOwnSearch } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnSearch } from "@/lib/cijene-api/server/backend/own-prices";
 import { searchProductsWithFuzzyFallback } from "@/lib/cijene-api/utils/product-search-fallback";
 import { isWellFormedProductId } from "@/utils/links/product-id";
 

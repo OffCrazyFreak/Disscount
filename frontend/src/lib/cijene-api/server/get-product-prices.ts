@@ -5,7 +5,7 @@ import {
   storePricesResponseSchema,
   type StorePricesResponse,
 } from "@/lib/cijene-api/schemas";
-import { fetchOwnStorePrices } from "@/lib/cijene-api/server/own-prices";
+import { fetchOwnStorePrices } from "@/lib/cijene-api/server/backend/own-prices";
 import {
   SERVER_LOOKUP_REVALIDATE_SECONDS,
   type FetchedLookup,

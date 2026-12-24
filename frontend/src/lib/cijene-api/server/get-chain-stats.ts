@@ -6,7 +6,7 @@ import {
   chainStatsResponseSchema,
   type ChainStats,
 } from "@/lib/cijene-api/schemas";
-import { fetchOwnChainStats } from "@/lib/cijene-api/server/own-chains";
+import { fetchOwnChainStats } from "@/lib/cijene-api/server/backend/own-chains";
 import { SERVER_LOOKUP_REVALIDATE_SECONDS } from "@/lib/cijene-api/server/server-lookup-cache";
 
 // Throws on an outage, and a rejected lookup is never stored for the hour.

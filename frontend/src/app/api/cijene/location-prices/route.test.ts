@@ -10,7 +10,7 @@ vi.mock("@/lib/rate-limit/limit-by-ip", () => ({
 
 const mocks = vi.hoisted(() => ({ fetchOwnStorePrices: vi.fn() }));
 
-vi.mock("@/lib/cijene-api/server/own-prices", () => ({
+vi.mock("@/lib/cijene-api/server/backend/own-prices", () => ({
   fetchOwnStorePrices: mocks.fetchOwnStorePrices,
 }));
 

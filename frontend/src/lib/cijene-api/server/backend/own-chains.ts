@@ -14,7 +14,7 @@ import {
   beforeFirstImport,
   fromBackend,
   parseOrLog,
-} from "@/lib/cijene-api/server/price-backend";
+} from "@/lib/cijene-api/server/backend/price-backend";
 
 async function fetchChainSummaries(): Promise<
   z.infer<typeof chainsSchema>["items"]

@@ -7,7 +7,7 @@ vi.mock("@/lib/cijene-api/server/store-attributes", () => ({
 }));
 
 const { fetchOwnStorePrices } =
-  await import("@/lib/cijene-api/server/own-prices");
+  await import("@/lib/cijene-api/server/backend/own-prices");
 
 const answers: (() => void)[] = [];
 const backend = vi.fn(

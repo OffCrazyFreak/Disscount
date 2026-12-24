@@ -7,7 +7,7 @@ import {
 import {
   toHostedProduct,
   toHostedStorePrices,
-} from "@/lib/cijene-api/server/own-price-shapes";
+} from "@/lib/cijene-api/server/backend/own-price-shapes";
 
 const meta = { version: "2026-12-07|2026-12-07T14:07:32Z" };
 const euro = (amountCents: number) => ({ amountCents, currency: "EUR" });

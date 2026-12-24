@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import { listStoresResponseSchema } from "@/lib/cijene-api/schemas";
-import { fetchOwnChainStores } from "@/lib/cijene-api/server/own-chains";
+import { fetchOwnChainStores } from "@/lib/cijene-api/server/backend/own-chains";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 // cijene.dev answers until our first import, and a dot or slash would reach another of its paths.
