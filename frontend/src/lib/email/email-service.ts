@@ -27,13 +27,16 @@ interface IActionEmailArgs {
   locale: AppLocale;
   url: string;
   newEmail?: string;
-  // The same mail confirms a new sign-up and the new address of an existing account.
-  isEmailChange?: boolean;
 }
 
 interface ITokenEmailArgs extends IActionEmailArgs {
   // Hashed into the idempotency key, so a retried hook does not send a duplicate.
   token: string;
+}
+
+interface IVerificationEmailArgs extends ITokenEmailArgs {
+  // better-auth asks for one mail to confirm both a new sign-up and the new address of an existing account.
+  isEmailChange: boolean;
 }
 
 interface ICodeEmailArgs {
@@ -123,11 +126,10 @@ export class EmailService {
   private async sendAction(
     kind: EmailKind,
     idempotencyKey: string,
-    { to, locale, url, newEmail, isEmailChange }: IActionEmailArgs,
+    { to, locale, url, newEmail }: IActionEmailArgs,
   ) {
     const { subject, props } = await buildActionEmail(locale, kind, url, {
       newEmail,
-      isEmailChange,
     });
 
     return this.send(
@@ -136,9 +138,9 @@ export class EmailService {
     );
   }
 
-  async sendVerificationEmail(args: ITokenEmailArgs) {
+  async sendVerificationEmail(args: IVerificationEmailArgs) {
     return this.sendAction(
-      "verification",
+      args.isEmailChange ? "newAddress" : "verification",
       tokenIdempotencyKey("verify-email", args.token),
       args,
     );

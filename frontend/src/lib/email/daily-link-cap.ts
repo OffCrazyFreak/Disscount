@@ -6,6 +6,7 @@ export const DAILY_LINK_EMAIL_CAP = 80;
 // Sent to whatever address a stranger types in, so a flood of these is what could spend the day's quota.
 export const DAILY_CAPPED_KINDS: ReadonlySet<EmailKind> = new Set([
   "verification",
+  "newAddress",
   "passwordReset",
   "setPassword",
   "accountExists",

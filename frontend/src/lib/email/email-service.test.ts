@@ -5,6 +5,7 @@ const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
 
 vi.mock("@sentry/nextjs", () => sentry);
 
+import hr from "@/i18n/messages/hr";
 import {
   DAILY_LINK_EMAIL_CAP,
   DAILY_SIGNED_IN_EMAIL_CAP,
@@ -23,6 +24,7 @@ const args = {
   url: `https://pingai.eu/api/auth/reset-password/${TOKEN}`,
   token: TOKEN,
   newEmail: "new@example.com",
+  isEmailChange: false,
 };
 
 function recordingService(outcome: ReserveOutcome = "reserved") {
@@ -103,6 +105,23 @@ describe("EmailService token idempotency keys", () => {
     await service.sendPasswordReset({ ...args, token: "another-token" });
 
     expect(sent[1]?.idempotencyKey).not.toBe(sent[0]?.idempotencyKey);
+  });
+});
+
+describe("EmailService verification email", () => {
+  it.each([
+    ["a new sign-up", false, hr.emails.verification],
+    ["the new address of an account", true, hr.emails.newAddress],
+  ])("words the mail for %s", async (_, isEmailChange, copy) => {
+    const { sent, gate, service } = recordingService();
+
+    await service.sendVerificationEmail({ ...args, isEmailChange });
+
+    expect(sent[0]?.subject).toBe(copy.subject);
+    expect(JSON.stringify(sent[0]?.react)).toContain(
+      JSON.stringify(copy.footnote),
+    );
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
   });
 });
 

@@ -21,6 +21,7 @@ export type EmailKind =
   | "passwordReset"
   | "setPassword"
   | "changeEmail"
+  | "newAddress"
   | "breachedPassword"
   | "accountExists"
   | "completeSignUp"
@@ -29,7 +30,6 @@ export type EmailKind =
 
 interface IActionEmailValues {
   newEmail?: string;
-  isEmailChange?: boolean;
 }
 
 // A null or unknown stored locale falls back to Croatian rather than failing a send.
@@ -102,10 +102,7 @@ export function actionEmailFrom(
       buttonLabel: t(`${kind}.button`),
       buttonUrl: url,
       fallback: t.rich("layout.fallback", { url, link: linkTo(url) }),
-      footnote:
-        kind === "verification" && values.isEmailChange
-          ? t("verification.footnoteEmailChange")
-          : t(`${kind}.footnote`),
+      footnote: t(`${kind}.footnote`),
       footer: t.rich("layout.footer", homeLink(locale)),
     },
   };

@@ -9,8 +9,7 @@
     "heading": "Che bello averti qui!",
     "intro": "Conferma il tuo indirizzo email e l'account PingAI è pronto. Poi potrai salvare le liste della spesa e seguire i prezzi dei prodotti che preferisci.",
     "button": "Conferma indirizzo email",
-    "footnote": "Non hai creato tu questo account? Non cliccare il pulsante, perché la password l'ha scelta qualcun altro. Ignora questa email oppure imposta la tua password con “Password dimenticata” nella pagina di accesso.",
-    "footnoteEmailChange": "Non riconosci questa richiesta? Non cliccare il pulsante e ignora questa email."
+    "footnote": "Non hai creato tu questo account? Non cliccare il pulsante, perché la password l'ha scelta qualcun altro. Ignora questa email oppure imposta la tua password con “Password dimenticata” nella pagina di accesso."
   },
   "passwordReset": {
     "subject": "Reimposta la password",
@@ -35,6 +34,14 @@
     "intro": "Qualcuno ha chiesto di cambiare l'indirizzo email dell'account PingAI in <email>{newEmail}</email>. La modifica vale solo dopo la tua conferma.",
     "button": "Conferma modifica",
     "footnote": "Se non hai richiesto tu questa operazione, cambia subito la password e scrivici. L'indirizzo resta lo stesso finché non confermi."
+  },
+  "newAddress": {
+    "subject": "Conferma il nuovo indirizzo email dell'account",
+    "preview": "Basta un clic e l'account passa a questo indirizzo.",
+    "heading": "È il tuo nuovo indirizzo?",
+    "intro": "Confermalo e l'account PingAI passa a questo indirizzo email. Da quel momento lo userai per accedere e chiuderemo la sessione sugli altri dispositivi.",
+    "button": "Conferma nuovo indirizzo",
+    "footnote": "Non riconosci questa richiesta? Non cliccare il pulsante e ignora questa email."
   },
   "breachedPassword": {
     "subject": "La tua password è stata trovata in una violazione di dati",
