@@ -22,6 +22,9 @@ const HISTORY = "history";
 // Level 11 takes twice as long for files 0.4% smaller (measured on six squares, 2026-12-24).
 const QUALITY = 10;
 
+// 24 saves 1.6% of the largest file for nearly three times the memory.
+const WINDOW_BITS = 22;
+
 // Two weeks of files take about 0.8 GB, so this only stops something that went wrong.
 const LIMIT_BYTES = 1_000_000_000;
 
@@ -58,7 +61,7 @@ export async function saveFile(
   const packed = await compress(content, {
     params: {
       [constants.BROTLI_PARAM_QUALITY]: QUALITY,
-      [constants.BROTLI_PARAM_LGWIN]: constants.BROTLI_MAX_WINDOW_BITS,
+      [constants.BROTLI_PARAM_LGWIN]: WINDOW_BITS,
       [constants.BROTLI_PARAM_SIZE_HINT]: content.length,
     },
   });

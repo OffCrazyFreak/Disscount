@@ -24,9 +24,16 @@ import {
   healthCheck,
 } from "@/lib/cijene-api/queries";
 import {
+  nearbyProduct,
+  nearbyStorePrices,
+} from "@/lib/cijene-api/nearby/nearby-answers";
+import { ANSWERED_NEARBY, orNearby } from "@/lib/cijene-api/nearby/or-nearby";
+import {
   CIJENE_QUERY_KEYS,
   canonicalizeStorePricesParams,
 } from "@/lib/cijene-api/keys";
+import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
+import { isOffline } from "@/lib/api/query-client-defaults";
 import {
   knownRebuild,
   keptAddress,
@@ -54,20 +61,29 @@ function storesByChainQueryOptions(chainCode: string) {
 const PRODUCT_STALE_MS = 6 * 60 * 60 * 1000;
 
 // A product cached before lookups named its aisle refetches at once, or lists would file it under "Ostalo" for hours.
+// So does one from this device's own files, once there is a connection.
 export function productStaleTime(query: {
   state: { data?: ProductResponse };
 }): number {
   const product = query.state.data;
 
-  return product && !("aisle_id" in product) ? 0 : PRODUCT_STALE_MS;
+  return product && (product.nearby || !("aisle_id" in product))
+    ? 0
+    : PRODUCT_STALE_MS;
 }
 
 export function productByEanQueryOptions(params: GetProductParams) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.product(params),
-    queryFn: ({ client }) => getProductByEan(params, keptAddress(client)),
+    queryFn: (context) =>
+      orNearby(
+        context,
+        () => getProductByEan(params, keptAddress(context.client)),
+        () => nearbyProduct(context.client, params.ean),
+      ),
     enabled: Boolean(params.ean),
     staleTime: productStaleTime,
+    ...ANSWERED_NEARBY,
   });
 }
 
@@ -90,9 +106,15 @@ function storePricesQueryOptions(params: GetPricesParams) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
-    queryFn: ({ client }) => getPrices(canonicalParams, keptAddress(client)),
+    queryFn: (context) =>
+      orNearby(
+        context,
+        () => getPrices(canonicalParams, keptAddress(context.client)),
+        () => nearbyStorePrices(context.client, canonicalParams),
+      ),
     enabled: Boolean(canonicalParams.eans),
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: ({ state }) => (state.data?.nearby ? 0 : PRODUCT_STALE_MS),
+    ...ANSWERED_NEARBY,
   });
 }
 
@@ -142,10 +164,17 @@ function productSearchPagesOptions(
     queryKey: CIJENE_QUERY_KEYS.productSearchPages(searchParams),
     queryFn: async ({ client, pageParam }) => {
       const rebuiltAt = knownRebuild(client);
-      const page = await getProductByName(
-        { ...searchParams, page: pageParam },
-        { v: rebuiltAt, ...keptAddress(client) },
-      );
+      const search = { ...searchParams, page: pageParam };
+      const nearby =
+        isOffline() && canBeBarcodeLookup(search)
+          ? await nearbyProduct(client, search.q)
+          : null;
+      const page = nearby
+        ? { products: [nearby] }
+        : await getProductByName(search, {
+            v: rebuiltAt,
+            ...keptAddress(client),
+          });
 
       return { ...page, rebuiltAt };
     },
@@ -157,6 +186,8 @@ function productSearchPagesOptions(
     enabled: hasQuery,
     placeholderData: hasQuery ? keepPreviousData : undefined,
     staleTime: staleUnlessRebuilt(currentRebuild),
+    // A scanned barcode can be answered from this phone's own files.
+    ...(canBeBarcodeLookup(searchParams) && ANSWERED_NEARBY),
   });
 }
 

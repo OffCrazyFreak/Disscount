@@ -73,6 +73,8 @@ export const upstreamProductResponseSchema = z.object({
   canonical_ean: z.string().optional(),
   // Our aisle for the product, set only where the category pages list it; cijene.dev never sends it.
   aisle_id: z.string().nullable().optional(),
+  // Set by this device alone, when the answer came from the files it keeps for shops without signal.
+  nearby: z.boolean().optional(),
   // An unreadable price is dropped, because it would be NaN in every total and sort; a shape change still fails loudly.
   chains: z
     .array(upstreamChainProductResponseSchema)
@@ -159,6 +161,8 @@ const storePriceSchema = upstreamStorePriceSchema.transform((price) => ({
 
 export const storePricesResponseSchema = z.object({
   store_prices: z.array(storePriceSchema),
+  // As on a product.
+  nearby: z.boolean().optional(),
 });
 
 export type StorePrice = z.output<typeof storePriceSchema>;

@@ -1,0 +1,49 @@
+{
+  "chains": [
+    {
+      "code": "konzum",
+      "date": "2026-12-24",
+      "stores": ["1", "20", "0301"],
+      "products": [
+        {
+          "id": 7,
+          "stores": [0, 1, 2],
+          "prices": [199, 199, 219],
+          "specials": [0, 149, 0]
+        },
+        {
+          "id": 130,
+          "stores": [2],
+          "prices": [100000],
+          "specials": [99999]
+        },
+        {
+          "id": 99999,
+          "stores": [0, 2],
+          "prices": [45, 30],
+          "specials": [0, 30]
+        }
+      ]
+    },
+    {
+      "code": "spar",
+      "date": "2026-12-23",
+      "stores": ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"],
+      "products": [
+        {
+          "id": 7,
+          "stores": [0, 8, 9],
+          "prices": [189, 209, 189],
+          "specials": [0, 0, 0]
+        },
+        {
+          "id": 130,
+          "stores": [9],
+          "prices": [5],
+          "specials": [7]
+        }
+      ]
+    }
+  ],
+  "file": "twF7ImZvcm0iOjEsImNoYWlucyI6W3siY29kZSI6Imtvbnp1bSIsImRhdGUiOiIyMDI2LTEyLTI0Iiwic3RvcmVzIjpbIjEiLCIyMCIsIjAzMDEiXX0seyJjb2RlIjoic3BhciIsImRhdGUiOiIyMDI2LTEyLTIzIiwic3RvcmVzIjpbIkEwIiwiQTEiLCJBMiIsIkEzIiwiQTQiLCJBNSIsIkE2IiwiQTciLCJBOCIsIkE5Il19XX0DB3udjAbHAaCNBi0AAgDgIKAgACAoHQIBBGQBAgd7vQEFAAWAwABAAIAAACgA"
+}

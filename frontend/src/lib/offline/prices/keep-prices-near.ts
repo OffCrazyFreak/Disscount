@@ -1,0 +1,62 @@
+import * as Sentry from "@sentry/nextjs";
+
+import type { DirectoryStoreDto } from "@/lib/api/schemas";
+import { isOffline } from "@/lib/api/query-client-defaults";
+import { refreshOfflinePrices } from "@/lib/offline/prices/files/refresh-offline-prices";
+import {
+  DEFAULT_RADIUS_KM,
+  wantedSquares,
+} from "@/lib/offline/prices/files/wanted-squares";
+import { wantsToSaveData } from "@/lib/offline/save-data";
+import { isGeolocationGranted } from "@/utils/browser/geolocation-permission";
+import { getAppStorage } from "@/utils/browser/storage/core";
+import type { ILatLon } from "@/utils/geo/distance";
+
+// A town is enough here, so a position from the last hour saves the phone's battery.
+const POSITION_OPTIONS: PositionOptions = {
+  maximumAge: 60 * 60 * 1000,
+  timeout: 10_000,
+};
+
+// Only when already allowed: these files are no reason to ask for the location.
+async function allowedPosition(): Promise<ILatLon | null> {
+  if (!(await isGeolocationGranted())) return null;
+
+  return new Promise((resolve) =>
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
+      () => resolve(null),
+      POSITION_OPTIONS,
+    ),
+  );
+}
+
+interface IPlaces {
+  stores: DirectoryStoreDto[];
+  towns: string[];
+  favorites: string[];
+}
+
+/** Downloads the prices around the person's places when they are a day old or a place is new. */
+export async function keepPricesNear(
+  places: IPlaces,
+  { force = false } = {},
+): Promise<void> {
+  const { isOff, radiusKm = DEFAULT_RADIUS_KM } =
+    getAppStorage().offlinePrices ?? {};
+  if (isOff || (!force && wantsToSaveData())) return;
+
+  try {
+    const position = await allowedPosition();
+
+    await refreshOfflinePrices(
+      wantedSquares({ ...places, position, radiusKm }),
+      { force },
+    );
+  } catch (error) {
+    // A dropped connection is ordinary, and the next opening tries again.
+    if (!isOffline() && !(error instanceof TypeError)) {
+      Sentry.captureException(error, { tags: { source: "offline-prices" } });
+    }
+  }
+}

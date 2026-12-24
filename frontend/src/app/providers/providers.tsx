@@ -9,6 +9,7 @@ import { UserProvider } from "@/context/user-context";
 import { CameraScannerProvider } from "@/context/scanner-context";
 import { NotificationsProvider } from "@/context/notifications/notifications-context";
 import { ProductsSheetProvider } from "@/context/products-sheet-context";
+import KeepOfflinePrices from "@/components/custom/pwa/keep-offline-prices";
 import PrefetchOfflineData from "@/components/custom/pwa/prefetch-offline-data";
 import RequestPersistentStorage from "@/components/custom/pwa/request-persistent-storage";
 import StorePagesForLocale from "@/components/custom/pwa/store-pages-for-locale";
@@ -46,6 +47,7 @@ export default function Providers({ children }: IProvidersProps) {
                     <ToasterProvider>
                       <RequestPersistentStorage />
                       <PrefetchOfflineData />
+                      <KeepOfflinePrices />
                       <StorePagesForLocale />
                       <ScanShortcut />
                       <AppUpdatePrompt />

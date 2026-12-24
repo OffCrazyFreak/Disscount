@@ -12,6 +12,7 @@
     "load:history": "node dist/load-history.js",
     "load:labels": "node dist/load-labels.js",
     "link:candidates": "node dist/link-candidates.js",
+    "write:offline": "node --max-old-space-size=384 dist/offline/main.js",
     "find:alerts": "node dist/alerts/main.js",
     "eval:dgu": "node dist/eval-dgu.js",
     "export:unsure": "node dist/export-unsure.js",
