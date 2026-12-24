@@ -203,6 +203,7 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "CardArchiveRequest",
   "CardPinRequest",
   "CardUsedEntry",
+  "ChoiceRequest",
   // compactStoreHoursResponse checks its nested shapes, which Java only passes on.
   "CompactStoreHoursDto",
   "CropRequest",
@@ -210,7 +211,12 @@ const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
+  // No screen turns push on yet (#942).
+  "PushDto",
+  "PushHourRequest",
   "SetMainRequest",
+  "SubscriptionRequest",
+  "TurnOffRequest",
   "UpdateAccountTypeRequest",
 ];
 
@@ -272,6 +278,8 @@ const BACKEND_ONLY_ENUMS = [
   "SearchSort",
   "Visibility",
   "NotificationKind",
+  "ChoiceChannel",
+  "ChoiceSource",
 ];
 
 function enumValues(schema: z.ZodType): string[] {

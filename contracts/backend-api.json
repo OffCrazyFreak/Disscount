@@ -4,6 +4,8 @@
     "AcquisitionChannel" : [ "APP_STORE", "BLOG_OR_NEWS", "EVENT", "FACEBOOK", "FRIEND_OR_FAMILY", "GOOGLE_SEARCH", "INSTAGRAM", "ONLINE_AD", "OTHER", "POSTER_OR_FLYER", "TIKTOK", "YOUTUBE" ],
     "AdminAction" : [ "DELETE_CONTACT_MESSAGE", "DELETE_USER", "DEMOTE_FROM_ADMIN", "MARK_CONTACT_MESSAGE_READ", "MARK_CONTACT_MESSAGE_UNREAD", "PROMOTE_TO_ADMIN", "READ_AUDIT", "READ_CONTACT_LIST", "READ_CONTACT_LIST_WITH_DELETED", "READ_CONTACT_MESSAGE", "READ_USER_LIST", "RESTORE_CONTACT_MESSAGE" ],
     "CardPhotoSlot" : [ "back", "front", "icon" ],
+    "ChoiceChannel" : [ "PUSH" ],
+    "ChoiceSource" : [ "CARD", "SETTINGS" ],
     "HiddenReason" : [ "ADMIN", "JOB_SKIPPED" ],
     "ImageSource" : [ "ADMIN", "OPEN_FOOD_FACTS", "USER" ],
     "ImageStatus" : [ "CANDIDATE", "HIDDEN", "PENDING", "VERIFIED" ],
@@ -629,6 +631,20 @@
           "$ref" : "#/components/schemas/PriceMetaDto"
         }
       },
+      "type" : "object"
+    },
+    "ChoiceRequest" : {
+      "properties" : {
+        "source" : {
+          "enum" : [ "CARD", "SETTINGS" ],
+          "type" : "string"
+        },
+        "textVersion" : {
+          "pattern" : "\\d{4}-\\d{2}-\\d{2}",
+          "type" : "string"
+        }
+      },
+      "required" : [ "source", "textVersion" ],
       "type" : "object"
     },
     "CompactStoreHoursDto" : {
@@ -1657,6 +1673,36 @@
       },
       "type" : "object"
     },
+    "PushDto" : {
+      "properties" : {
+        "hour" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "isDeviceSaved" : {
+          "type" : "boolean"
+        },
+        "isOn" : {
+          "type" : [ "boolean", "null" ]
+        },
+        "publicKey" : {
+          "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "PushHourRequest" : {
+      "properties" : {
+        "hour" : {
+          "format" : "int32",
+          "maximum" : 21,
+          "minimum" : 8,
+          "type" : "integer"
+        }
+      },
+      "required" : [ "hour" ],
+      "type" : "object"
+    },
     "SearchAisleFacetDto" : {
       "properties" : {
         "count" : {
@@ -2196,6 +2242,32 @@
       },
       "type" : "object"
     },
+    "SubscriptionRequest" : {
+      "properties" : {
+        "auth" : {
+          "pattern" : "[A-Za-z0-9_-]{16,40}",
+          "type" : "string"
+        },
+        "choice" : {
+          "$ref" : "#/components/schemas/ChoiceRequest"
+        },
+        "endpoint" : {
+          "maxLength" : 1024,
+          "minLength" : 0,
+          "type" : "string"
+        },
+        "locale" : {
+          "pattern" : "hr|en|it|sl|de",
+          "type" : "string"
+        },
+        "p256dh" : {
+          "pattern" : "[A-Za-z0-9_-]{80,120}",
+          "type" : "string"
+        }
+      },
+      "required" : [ "auth", "endpoint", "locale", "p256dh" ],
+      "type" : "object"
+    },
     "TimeRangeDto" : {
       "properties" : {
         "closes" : {
@@ -2205,6 +2277,19 @@
           "type" : "string"
         }
       },
+      "type" : "object"
+    },
+    "TurnOffRequest" : {
+      "properties" : {
+        "choice" : {
+          "$ref" : "#/components/schemas/ChoiceRequest"
+        },
+        "locale" : {
+          "pattern" : "hr|en|it|sl|de",
+          "type" : "string"
+        }
+      },
+      "required" : [ "choice", "locale" ],
       "type" : "object"
     },
     "UpdateAccountTypeRequest" : {

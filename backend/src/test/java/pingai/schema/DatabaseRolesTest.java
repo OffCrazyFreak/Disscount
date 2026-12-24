@@ -204,6 +204,29 @@ class DatabaseRolesTest {
                 "authn_login_blocked_breached:false:false"));
     }
 
+    @Test
+    void theWorkerSendsPushAndCannotSignADeviceUpOrReadAChoice() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "select id, user_id, endpoint, p256dh, auth, locale, failures, failing_since from app.push_subscription");
+        allowed(DatabaseRoles.WORKER, "update app.push_subscription set failures = 1, failing_since = now(), last_success_at = null where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.push_subscription where false");
+        allowed(DatabaseRoles.WORKER, "select user_id, push_hour from app.alert_settings");
+        allowed(DatabaseRoles.WORKER, "delete from app.push_message where false");
+
+        refused(DatabaseRoles.WORKER, "select session_id from app.push_subscription");
+        refused(DatabaseRoles.WORKER, "update app.push_subscription set endpoint = 'elsewhere' where false");
+        refused(DatabaseRoles.WORKER, "update app.alert_settings set push_hour = 8 where false");
+        refused(DatabaseRoles.WORKER, "select * from app.notification_choice");
+    }
+
+    @Test
+    void theBackendNeverChangesAChoiceAndSeesWhichSessionsStillRun() throws SQLException {
+        allowed(DatabaseRoles.BACKEND, "delete from app.notification_choice where false");
+        allowed(DatabaseRoles.BACKEND, "select 1 from auth.session s where s.id = gen_random_uuid() and s.expires_at > now()");
+        allowed(DatabaseRoles.BACKEND, "select 1 from auth.account a where a.user_id = gen_random_uuid() and a.provider_id = 'credential' and a.updated_at > now()");
+
+        refused(DatabaseRoles.BACKEND, "update app.notification_choice set turned_on = true");
+    }
+
     private static String adminAuditRow(UUID actor, String age) {
         return """
                 insert into app.admin_audit (id, actor_user_id, action, occurred_at)

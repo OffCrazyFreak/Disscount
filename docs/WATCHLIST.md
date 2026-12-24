@@ -173,14 +173,14 @@ The worker's login may read who watches what and at which chains and every notif
 
 ## 10. What is automatic vs manual
 
-| Task                                         | Automatic or manual | Notes                                                                           |
-| -------------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
-| Finding offers                               | Automatic           | The price worker, every 10 minutes ([Section 7](#7-alerts-found-on-the-server)) |
-| Telling the user while the app is closed     | Not built           | No push or email; see [Section 15](#15-future-improvements-and-todos)           |
-| Clearing the number on the bell and Praćenje | Automatic           | On opening the bell or a visible visit to `/watchlist`                          |
-| Sending offline adds and removes             | Automatic           | The durable list queue, at start, on reconnect and on return to the app         |
-| Purging soft-deleted rows                    | Not built           | Soft-deleted rules stay in the table                                            |
-| Changing threshold ranges                    | Manual code change  | `watchlist-thresholds.ts`; the backend only caps a percentage at 100            |
+| Task                                         | Automatic or manual | Notes                                                                                                                              |
+| -------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Finding offers                               | Automatic           | The price worker, every 10 minutes ([Section 7](#7-alerts-found-on-the-server))                                                    |
+| Telling the user while the app is closed     | Not built           | Push can be sent but nobody can turn it on yet ([PUSH.md](PUSH.md)); no email; see [Section 15](#15-future-improvements-and-todos) |
+| Clearing the number on the bell and Praćenje | Automatic           | On opening the bell or a visible visit to `/watchlist`                                                                             |
+| Sending offline adds and removes             | Automatic           | The durable list queue, at start, on reconnect and on return to the app                                                            |
+| Purging soft-deleted rows                    | Not built           | Soft-deleted rules stay in the table                                                                                               |
+| Changing threshold ranges                    | Manual code change  | `watchlist-thresholds.ts`; the backend only caps a percentage at 100                                                               |
 
 ---
 
@@ -229,6 +229,6 @@ No environment variables or feature flags. The watchlist uses the app's common s
 
 ## 15. Future improvements and TODOs
 
-- [ ] #221: deliver alerts as Web Push notifications. #216: build a compliant email alert path; push and email start switched off for everyone since V37. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
+- [ ] #221 (push notifications): let people turn push notifications on; the sending is built ([PUSH.md](PUSH.md)). #216 (email alerts and consent): build a compliant email alert path; push and email start switched off for everyone since V37. The offers are already found on the server; the design is in #942 (shoppers hear about a price drop only when they open the app).
 - [ ] #278: show sale prices.
 - [ ] Sorting controls on the watchlist are part of the sorting rework noted in [SEARCH.md](SEARCH.md#12-future-improvements--todos).

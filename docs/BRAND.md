@@ -96,6 +96,7 @@ frontend/public/brand/
 ├── icons/                     # favicon + PWA / home-screen icons (auto-wired)
 │   ├── icon.svg               # primary favicon (white plate + green cart)
 │   ├── mask-icon.svg          # Safari pinned-tab silhouette (tinted brand green)
+│   ├── badge-96.png           # the same silhouette in white, for Android's status bar
 │   ├── icon-192.png
 │   ├── icon-512.png
 │   ├── icon-maskable-192.png
@@ -184,6 +185,8 @@ These need no manual upload; the app references them directly.
 | Apple      | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                  |
 | Safari tab | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                               |
 
+**The notification badge** (`brand/icons/badge-96.png`) is set by the service worker (`src/app/sw.ts`): a white cart on nothing, shown next to the clock on Android while a push notification waits. Android keeps only its shape, and without it shows the browser's icon ([PUSH.md](PUSH.md)).
+
 The theme colour is set in `layout.tsx` `viewport.themeColor` as a light/dark pair (`#ffffff` / `#121212`) so the mobile browser chrome matches the page. The OG and Twitter link-preview images are generated dynamically (see section 8), and their alt text is exported from the same modules.
 
 **PWA icons** are declared in `src/app/manifest.ts`: `icon-192` and `icon-512` (`purpose: "any"`, cart at 86% to match `icon.svg`), plus `icon-maskable-192` and `icon-maskable-512` (`purpose: "maskable"`, cart at 70% so its diagonal clears Android's 80% safe-zone circle). The white plate is a deliberate brand call taken against the usual advice to fill Android's adaptive background with your primary colour; the green fill was built and compared before the white one was kept, so do not flip it without asking (see [Polarity](PWA.md#polarity)). Both maskable sizes ship because an `any` icon is not masked but shrunk onto Android's own white plate, and Chrome will reach for one if it wants a size the maskable set does not offer. The install surfaces (`install-banner.tsx` and `install-card.tsx`) reuse `icon-192.png`. Ratios and the reasoning behind them live in [`PWA.md`](PWA.md#icon-sizing).
@@ -239,16 +242,16 @@ Next renders each of these images once per language after a deploy and serves th
 
 All live in `frontend/scripts/` and are run manually with `node`. They share four helper modules, so the cart, its animation, the brand green and the sRGB tagging are each defined once.
 
-| Script                        | Produces                                                  | Key ideas                                                                                                                          |
-| ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/cart-source.mjs`         | (helper) `renderCart(width)`, `cartOnSquare(size, ratio)` | Strips the `<style>` block from the animated SVG to freeze the finished cart, then rasterizes it                                   |
-| `lib/cart-frames.mjs`         | (helper) easings + `cartFrameSvg()`                       | librsvg can't play CSS animation, so the draw-on is rebuilt frame by frame with cubic-bezier easings                               |
-| `lib/brand.mjs`               | (helper) `GREEN`, `GREEN_RGB`                             | The one definition of the brand green, so a palette change cannot land in one generator and be missed in another                   |
-| `lib/srgb.mjs`                | (helper) `SRGB`, `srgbPng()`, `writeSrgbPng()`            | One sRGB tagging convention for every output; an untagged PNG is read as device-native and over-saturates the green                |
-| `generate-logos.mjs`          | The 40-file logo matrix                                   | A `markFile()` router sends each output into its per-mark subfolder; `flood()` fixes edge fringe (see gotchas)                     |
-| `generate-pwa-icons.mjs`      | PWA icons + `favicon.ico`                                 | Green cart on a white plate throughout; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico`             |
-| `generate-ios-splash.mjs`     | 18 iOS splash screens                                     | Composites the cart + a smaller wordmark label centred on white, per device from the JSON list                                     |
-| `generate-shortcut-icons.mjs` | `brand/shortcuts/*`, 2 tiles per shortcut                 | The one generator that does not start from the cart: it renders the nav item's own `lucide-react` component, white on a green tile |
+| Script                        | Produces                                                  | Key ideas                                                                                                                                                       |
+| ----------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/cart-source.mjs`         | (helper) `renderCart(width)`, `cartOnSquare(size, ratio)` | Strips the `<style>` block from the animated SVG to freeze the finished cart, then rasterizes it                                                                |
+| `lib/cart-frames.mjs`         | (helper) easings + `cartFrameSvg()`                       | librsvg can't play CSS animation, so the draw-on is rebuilt frame by frame with cubic-bezier easings                                                            |
+| `lib/brand.mjs`               | (helper) `GREEN`, `GREEN_RGB`                             | The one definition of the brand green, so a palette change cannot land in one generator and be missed in another                                                |
+| `lib/srgb.mjs`                | (helper) `SRGB`, `srgbPng()`, `writeSrgbPng()`            | One sRGB tagging convention for every output; an untagged PNG is read as device-native and over-saturates the green                                             |
+| `generate-logos.mjs`          | The 40-file logo matrix                                   | A `markFile()` router sends each output into its per-mark subfolder; `flood()` fixes edge fringe (see gotchas)                                                  |
+| `generate-pwa-icons.mjs`      | PWA icons, the notification badge, `favicon.ico`          | Green cart on a white plate, except the badge, which is a white cart on nothing; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico` |
+| `generate-ios-splash.mjs`     | 18 iOS splash screens                                     | Composites the cart + a smaller wordmark label centred on white, per device from the JSON list                                                                  |
+| `generate-shortcut-icons.mjs` | `brand/shortcuts/*`, 2 tiles per shortcut                 | The one generator that does not start from the cart: it renders the nav item's own `lucide-react` component, white on a green tile                              |
 
 **Order matters** if you run them fresh: `generate-logos.mjs` first (it writes `cart/cart-rgb.svg`, which the other two read via `cart-source.mjs`), then the icon and splash scripts. `generate-shortcut-icons.mjs` reads none of them, so it can run whenever.
 
