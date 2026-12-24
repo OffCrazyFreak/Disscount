@@ -83,10 +83,12 @@ const NEW_PASSWORD_FIELDS: Record<string, string> = {
 };
 
 // Signed with better-auth's own JWKS keys, which the backend already trusts.
-export const signServerToken: SignJwt = async (payload) => {
+export async function signServerToken(
+  ...[payload]: Parameters<SignJwt>
+): Promise<string> {
   const { token } = await auth.api.signJWT({ body: { payload } });
   return token;
-};
+}
 
 const JWKS_PATH = "/jwks";
 const SIGNING_KEYS_CACHE_MS = 5 * 60 * 1000;

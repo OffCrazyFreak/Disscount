@@ -7,6 +7,7 @@ import UnsubscribePanel from "@/app/[locale]/unsubscribe/components/unsubscribe-
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
+const TOKEN_KEY = "pingai-unsubscribe-token";
 const OFF = "*/api/weekly-email/unsubscribe";
 
 function answerOff(body: object, status = 200) {
@@ -22,8 +23,7 @@ async function press(name: string) {
 }
 
 beforeEach(() => {
-  sessionStorage.clear();
-  window.history.replaceState(null, "", "/unsubscribe?token=v1.a.b");
+  sessionStorage.setItem(TOKEN_KEY, "v1.a.b");
 });
 
 describe("UnsubscribePanel", () => {
@@ -105,7 +105,7 @@ describe("UnsubscribePanel", () => {
   });
 
   it("says the same when the address holds no token", () => {
-    window.history.replaceState(null, "", "/unsubscribe");
+    sessionStorage.clear();
     renderWithProviders(<UnsubscribePanel />);
 
     expect(heading()).toHaveTextContent("Ovaj link ne radi.");

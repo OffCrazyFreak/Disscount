@@ -16,7 +16,10 @@ import {
 
 const SETTINGS = "/?modal=settings/obavijesti";
 
-const noChanges = () => () => undefined;
+/** The token never changes while the page is open. */
+function noChanges() {
+  return () => undefined;
+}
 
 type Step = "ask" | "off" | "backOn" | "invalid";
 
