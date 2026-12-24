@@ -3,9 +3,11 @@ import type { QueryClient } from "@tanstack/react-query";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
+  BellDto,
   DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
@@ -19,8 +21,8 @@ import {
   applyToWatchlist,
 } from "@/lib/offline/queue/apply-change";
 import {
+  applyToExpiringCards,
   dropUnwatchedOffers,
-  updateExpiringCard,
 } from "@/lib/offline/queue/bell-cache";
 import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
 import {
@@ -67,6 +69,14 @@ export function withQueuedWatchlist(
 
 export function withQueuedCards(cards: DigitalCardDto[]) {
   return layered().reduce(applyToCards, cards);
+}
+
+/** The person's own unsent card changes, on top of an answer that does not know them yet. */
+export function withQueuedCardsInBell(bell: BellDto): BellDto {
+  return {
+    ...bell,
+    expiringCards: layered().reduce(applyToExpiringCards, bell.expiringCards),
+  };
 }
 
 function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
@@ -119,7 +129,15 @@ function applyToWatchlistCaches(
 function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   if (areaOf(entry.change) !== "cards") return;
 
-  updateExpiringCard(queryClient, entry);
+  editCachedData<BellDto>(
+    queryClient,
+    NOTIFICATION_QUERY_KEYS.bell,
+    (bell) =>
+      bell && {
+        ...bell,
+        expiringCards: applyToExpiringCards(bell.expiringCards, entry),
+      },
+  );
 
   const startsWallet = isCreate(entry.change);
   editCachedData<DigitalCardDto[]>(

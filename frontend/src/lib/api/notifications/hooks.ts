@@ -4,11 +4,12 @@ import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { getBell, markSeen } from "@/lib/api/notifications/queries";
 import type { BellDto, ShownNews } from "@/lib/api/types";
 import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { withQueuedCardsInBell } from "@/lib/offline/queue/queue-cache";
 
 export function useBellQuery({ enabled = true } = {}) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.bell,
-    queryFn: getBell,
+    queryFn: async () => withQueuedCardsInBell(await getBell()),
     enabled,
   });
 }

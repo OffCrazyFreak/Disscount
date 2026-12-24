@@ -33,6 +33,7 @@ import {
   layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
+  withQueuedCardsInBell,
 } from "@/lib/offline/queue/queue-cache";
 import {
   expiringCard,
@@ -40,6 +41,7 @@ import {
   shopPrice,
   watchedItem,
 } from "@/test/fixtures/bell-fixtures";
+import { addDays, zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
@@ -330,11 +332,23 @@ describe("the list queue", () => {
 
     await changes.pinCard(voucher.cardId, true);
     await changes.archiveCard(voucher.cardId, false);
-    await save("Za mamu", "2027-06-30");
+    const inThreeDays = addDays(zagrebClock(new Date()).date, 3);
+    await save("Za mamu", inThreeDays);
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await save("Za mamu", addDays(inThreeDays, 5));
     expect(shown()).toEqual(["Bon"]);
 
     await changes.archiveCard(voucher.cardId, true);
     expect(shown()).toEqual([]);
+
+    // The server answers before it has heard of either change.
+    const answer = {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    };
+    expect(withQueuedCardsInBell(answer).expiringCards).toEqual([]);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {

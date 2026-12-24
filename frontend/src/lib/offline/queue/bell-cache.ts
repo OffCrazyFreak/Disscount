@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api/types";
 import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { daysBetween, zagrebClock } from "@/lib/store-hours/zagreb-clock";
 
 /** The last rule of a product takes its offer out of the bell too, unless another barcode of it is watched. */
 export function dropUnwatchedOffers(
@@ -45,30 +46,41 @@ export function dropUnwatchedOffers(
   );
 }
 
-/** A card archived, deleted or given another date is no longer about to end; a new name shows at once. */
-export function updateExpiringCard(
-  queryClient: QueryClient,
+/** The same 7 days the server warns ahead. */
+const WARNING_DAYS = 7;
+
+function isAboutToEnd(expiresOn: string): boolean {
+  const daysLeft = daysBetween(zagrebClock(new Date()).date, expiresOn);
+
+  return daysLeft >= 0 && daysLeft <= WARNING_DAYS;
+}
+
+/** A card archived, deleted or no longer about to end leaves the bell; a new name or date shows at once. */
+export function applyToExpiringCards(
+  cards: ExpiringCardDto[],
   { change }: IQueuedChange,
-) {
-  if (!("cardId" in change) || change.kind === "cardPin") return;
+): ExpiringCardDto[] {
+  if (!("cardId" in change) || change.kind === "cardPin") return cards;
   // Only the server knows whether a card out of the archive is about to end.
-  if (change.kind === "cardArchive" && !change.archived) return;
+  if (change.kind === "cardArchive" && !change.archived) return cards;
 
-  function updated(card: ExpiringCardDto): ExpiringCardDto[] {
-    if (!("cardId" in change) || card.cardId !== change.cardId) return [card];
+  return cards.flatMap((card) => {
+    if (card.cardId !== change.cardId) return [card];
     if (change.kind !== "cardPut") return [];
-    if (change.data.expiresOn !== card.expiresOn) return [];
 
-    const { cardName, cardType, storeName, chainCode } = change.data;
-    return [
-      { ...card, cardName, cardType, storeName, chainCode: chainCode ?? null },
-    ];
-  }
+    const { cardName, cardType, storeName, chainCode, expiresOn } = change.data;
+    const renamed = {
+      ...card,
+      cardName,
+      cardType,
+      storeName,
+      chainCode: chainCode ?? null,
+    };
+    if (expiresOn === card.expiresOn) return [renamed];
 
-  editCachedData<BellDto>(
-    queryClient,
-    NOTIFICATION_QUERY_KEYS.bell,
-    (bell) =>
-      bell && { ...bell, expiringCards: bell.expiringCards.flatMap(updated) },
-  );
+    // The person has just typed this date, so it is not news.
+    return expiresOn && isAboutToEnd(expiresOn)
+      ? [{ ...renamed, expiresOn, isNew: false }]
+      : [];
+  });
 }

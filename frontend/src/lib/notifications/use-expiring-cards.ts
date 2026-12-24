@@ -1,4 +1,5 @@
 import { useUser } from "@/context/user-context";
+import { useCurrentMinute } from "@/hooks/runtime/use-current-minute";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import type { ExpiringCardDto } from "@/lib/api/types";
 import { daysBetween, zagrebClock } from "@/lib/store-hours/zagreb-clock";
@@ -26,6 +27,8 @@ export function withDaysLeft(
 export function useExpiringCards(): IEndingCard[] {
   const { isAuthenticated } = useUser();
   const bell = useBellQuery({ enabled: isAuthenticated });
+  // Passed on, so a bell left open past midnight counts the days again.
+  const now = useCurrentMinute();
 
-  return withDaysLeft(bell.data?.expiringCards ?? []);
+  return withDaysLeft(bell.data?.expiringCards ?? [], now ?? undefined);
 }

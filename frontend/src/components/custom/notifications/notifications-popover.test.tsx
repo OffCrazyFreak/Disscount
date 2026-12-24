@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -285,6 +285,22 @@ describe("NotificationsPopover", () => {
       await within(panel).findByRole("link", { name: "Pronađi proizvod" }),
     ).toHaveAttribute("href", "/products");
     expect(panel).toHaveTextContent("Još ne pratiš nijedan proizvod");
+  });
+
+  it("takes a card out when its last day ends while the bell is open", async () => {
+    // Half a minute before midnight in Zagreb.
+    vi.useFakeTimers({
+      now: new Date("2026-12-24T22:59:30Z"),
+      toFake: ["Date", "setTimeout", "clearTimeout"],
+      shouldAdvanceTime: true,
+    });
+    serve([], 1, [expiringCard("Poklon dm", "2026-12-24", { isNew: false })]);
+    const panel = await openBell("Obavijesti");
+    expect(panel).toHaveTextContent("Vrijedi samo još danas");
+
+    act(() => vi.advanceTimersByTime(60_000));
+
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Poklon dm");
   });
 
   it.each([

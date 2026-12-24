@@ -33,13 +33,14 @@ export default function BellPanel({
   // Mounted only while the bell is open, so these stay "novo" until it closes.
   const cards = useExpiringCards();
   const watchedCount = useWatchedCount({ enabled: hasNoOffers });
+  const watchesNothing = hasNoOffers && watchedCount === 0;
   const wasNew = useMarkNewsSeen([...(bell?.priceDrops ?? []), ...cards]);
 
   // Unknown pins read as pinned, or a slow profile would invite someone who already chose their stores.
   const hasPinnedStores = accountUser?.pinnedStores?.length !== 0;
 
   function noOffersText() {
-    if (watchedCount === 0) return t("emptyNotWatching");
+    if (watchesNothing) return t("emptyNotWatching");
 
     return hasPinnedStores ? t("noOffers") : t("emptyWatching");
   }
@@ -103,11 +104,11 @@ export default function BellPanel({
       </ScrollFadeArea>
 
       <Link
-        href={watchedCount === 0 ? "/products" : WATCHLIST_HREF}
+        href={watchesNothing ? "/products" : WATCHLIST_HREF}
         onClick={onSelect}
         className="block border-t px-4 py-3 text-center text-sm text-green-700 transition-colors hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        {watchedCount === 0 ? t("findProduct") : t("allWatched")}
+        {watchesNothing ? t("findProduct") : t("allWatched")}
       </Link>
     </>
   );
