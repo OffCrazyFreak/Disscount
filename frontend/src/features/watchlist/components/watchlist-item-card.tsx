@@ -32,9 +32,10 @@ export default function WatchlistItemCard({
       quantity={quantity}
       isLoading={item.isLoading}
       onNavigate={() => primeProductNavigation(item.productApiId, item.product)}
+      wrapsAside
       trailing={trailing}
       actions={
-        <div className="flex flex-col items-center gap-2 sm:flex-row-reverse">
+        <div className="flex flex-row-reverse flex-wrap items-center gap-2">
           {actions}
         </div>
       }
