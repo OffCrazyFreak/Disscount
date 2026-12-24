@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
-import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
+import { useMarkNewsSeen } from "@/lib/notifications/use-mark-news-seen";
 import type { PriceDropDto, SeenRequest, ShownNews } from "@/lib/api/types";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { priceDrop, shopPrice, shownNews } from "@/test/fixtures/bell-fixtures";
@@ -25,7 +25,7 @@ const KAVA = priceDrop("Kava", [shopPrice("lidl", 240)]);
 
 function useBellOnScreen() {
   const drops = useBellQuery().data?.priceDrops ?? [];
-  const wasMarked = useMarkPriceDropsSeen(drops);
+  const wasMarked = useMarkNewsSeen(drops);
 
   return drops.filter(wasMarked).map((drop) => drop.name);
 }
@@ -38,7 +38,11 @@ function serve(seenStatus: number) {
   server.use(
     http.get("*/api/notifications/me", () => {
       asked += 1;
-      return HttpResponse.json({ priceDrops: [answered], watchedPrices: [] });
+      return HttpResponse.json({
+        priceDrops: [answered],
+        expiringCards: [],
+        watchedPrices: [],
+      });
     }),
     http.put("*/api/notifications/me/seen", async ({ request }) => {
       seen.push(((await request.json()) as SeenRequest).news);
@@ -56,7 +60,7 @@ beforeEach(() => {
 
 afterEach(() => onlineManager.setOnline(true));
 
-describe("useMarkPriceDropsSeen", () => {
+describe("useMarkNewsSeen", () => {
   it("asks once per visit, even when the server keeps failing", async () => {
     serve(500);
 
@@ -92,7 +96,7 @@ describe("useMarkPriceDropsSeen", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(
       NOTIFICATION_QUERY_KEYS.bell,
-      { priceDrops: [ulje], watchedPrices: [] },
+      { priceDrops: [ulje], expiringCards: [], watchedPrices: [] },
       { updatedAt: 1 },
     );
     serve(200);
@@ -106,7 +110,7 @@ describe("useMarkPriceDropsSeen", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(
       NOTIFICATION_QUERY_KEYS.bell,
-      { priceDrops: [KAVA], watchedPrices: [] },
+      { priceDrops: [KAVA], expiringCards: [], watchedPrices: [] },
       { updatedAt: 1 },
     );
     serve(200);
@@ -139,7 +143,7 @@ describe("useMarkPriceDropsSeen", () => {
   it("leaves offers that are not on screen new", async () => {
     serve(200);
     const { result } = renderHookWithProviders(() => {
-      useMarkPriceDropsSeen([]);
+      useMarkNewsSeen([]);
       return useBellQuery();
     });
 

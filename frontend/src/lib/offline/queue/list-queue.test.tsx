@@ -13,11 +13,12 @@ import {
   type WatchlistItemDto,
 } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { cardChanges } from "@/lib/offline/queue/card-changes";
 import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -27,17 +28,20 @@ import {
   deleteQueueForIdentity,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/send-change";
+import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/sending/send-change";
 import {
   layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
-} from "@/lib/offline/queue/queue-cache";
+  withQueuedCardsInBell,
+} from "@/lib/offline/queue/cache/queue-cache";
 import {
+  expiringCard,
   priceDrop,
   shopPrice,
   watchedItem,
 } from "@/test/fixtures/bell-fixtures";
+import { addDays, zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
@@ -270,6 +274,7 @@ describe("the list queue", () => {
     queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, [oldMilk, milk, coffee]);
     queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
       priceDrops: [milkOffer, priceDrop("coffee", [shopPrice("lidl", 240)])],
+      expiringCards: [],
       watchedPrices: [],
     });
 
@@ -285,6 +290,65 @@ describe("the list queue", () => {
 
     await changes.removeWatch(milk.id);
     expect(offered()).toEqual(["coffee"]);
+  });
+
+  it("renames an ending card in the bell offline, and drops it once its date changes or it is archived", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const [gift, voucher] = ["Poklon", "Bon"].map((name) =>
+      expiringCard(name, "2026-12-31"),
+    );
+    queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    });
+    const changes = cardChanges(queryClient);
+
+    function shown() {
+      return queryClient
+        .getQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell)
+        ?.expiringCards.map((card) => card.cardName);
+    }
+
+    function save(cardName: string, expiresOn: string) {
+      return changes.saveCard({
+        cardId: gift.cardId,
+        isNew: false,
+        data: {
+          cardName,
+          cardType: "gift",
+          storeName: "dm",
+          codeValue: "123",
+          codeType: "unknown",
+          cardColor: "#3F51B5",
+          expiresOn,
+        },
+      });
+    }
+
+    await save("Za mamu", "2026-12-31");
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await changes.pinCard(voucher.cardId, true);
+    await changes.archiveCard(voucher.cardId, false);
+    const inThreeDays = addDays(zagrebClock(new Date()).date, 3);
+    await save("Za mamu", inThreeDays);
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await save("Za mamu", addDays(inThreeDays, 5));
+    expect(shown()).toEqual(["Bon"]);
+
+    await changes.archiveCard(voucher.cardId, true);
+    expect(shown()).toEqual([]);
+
+    // The server answers before it has heard of either change.
+    const answer = {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    };
+    expect(withQueuedCardsInBell(answer).expiringCards).toEqual([]);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {

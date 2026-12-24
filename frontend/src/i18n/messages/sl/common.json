@@ -182,7 +182,10 @@
     "openWatchlist": "Spremljani izdelki",
     "emptyNotWatching": "Ne spremljaš še nobenega izdelka",
     "emptyNotWatchingHint": "Dodaj, kar pogosto kupuješ, in tukaj se pokaže, kje je ceneje.",
-    "findProduct": "Poišči izdelek"
+    "findProduct": "Poišči izdelek",
+    "cardsTitle": "Kartice, ki potečejo",
+    "cardUntil": "{days, plural, =0 {Velja samo še danes} one {Velja še # dan, do {date}} two {Velja še # dneva, do {date}} few {Velja še # dni, do {date}} other {Velja še # dni, do {date}}}",
+    "noOffers": "Danes v tvojih trgovinah ni nič ceneje."
   },
   "install": {
     "actionDesktop": "Namesti aplikacijo",

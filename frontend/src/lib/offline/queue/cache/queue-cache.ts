@@ -1,11 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
-import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import type {
   BellDto,
   DigitalCardDto,
@@ -19,8 +19,12 @@ import {
   applyToList,
   applyToLists,
   applyToWatchlist,
-} from "@/lib/offline/queue/apply-change";
-import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
+} from "@/lib/offline/queue/cache/apply-change";
+import {
+  applyToExpiringCards,
+  dropUnwatchedOffers,
+} from "@/lib/offline/queue/cache/bell-cache";
+import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
   isCreate,
@@ -67,6 +71,14 @@ export function withQueuedCards(cards: DigitalCardDto[]) {
   return layered().reduce(applyToCards, cards);
 }
 
+/** The person's own unsent card changes, on top of an answer that does not know them yet. */
+export function withQueuedCardsInBell(bell: BellDto): BellDto {
+  return {
+    ...bell,
+    expiringCards: layered().reduce(applyToExpiringCards, bell.expiringCards),
+  };
+}
+
 function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
   const { change } = entry;
   if (!("listId" in change)) return;
@@ -85,38 +97,6 @@ function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
     queryClient,
     SHOPPING_LIST_QUERY_KEYS.myItems,
     (items) => items && applyToItems(items, entry),
-  );
-}
-
-/** The last rule of a product takes its offer out of the bell too, unless another barcode of it is watched. */
-function dropUnwatchedOffers(queryClient: QueryClient, entry: IQueuedChange) {
-  const { change } = entry;
-  if (change.kind !== "watchDelete") return;
-
-  const watches =
-    queryClient.getQueryData<WatchlistItemDto[]>(WATCHLIST_QUERY_KEYS.me) ?? [];
-  const removed = watches.find((watch) => watch.id === change.watchId);
-  const isStillWatched = watches.some(
-    (watch) =>
-      watch !== removed && watch.productApiId === removed?.productApiId,
-  );
-  if (!removed || isStillWatched) return;
-
-  editCachedData<BellDto>(
-    queryClient,
-    NOTIFICATION_QUERY_KEYS.bell,
-    (bell) =>
-      bell && {
-        ...bell,
-        priceDrops: bell.priceDrops
-          .map((drop) => ({
-            ...drop,
-            productApiIds: drop.productApiIds.filter(
-              (id) => id !== removed.productApiId,
-            ),
-          }))
-          .filter((drop) => drop.productApiIds.length > 0),
-      },
   );
 }
 
@@ -148,6 +128,16 @@ function applyToWatchlistCaches(
 // Only a new card may start the wallet from nothing; anything else on an unloaded wallet would show it empty.
 function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   if (areaOf(entry.change) !== "cards") return;
+
+  editCachedData<BellDto>(
+    queryClient,
+    NOTIFICATION_QUERY_KEYS.bell,
+    (bell) =>
+      bell && {
+        ...bell,
+        expiringCards: applyToExpiringCards(bell.expiringCards, entry),
+      },
+  );
 
   const startsWallet = isCreate(entry.change);
   editCachedData<DigitalCardDto[]>(

@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { watchlistService, WatchType } from "@/lib/api";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useModalError } from "@/hooks/state/use-modal-error";
 import { stashModalError } from "@/lib/modal/modal-error-bus";

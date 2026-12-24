@@ -182,7 +182,10 @@
     "openWatchlist": "Watchlist",
     "emptyNotWatching": "You're not watching any products yet",
     "emptyNotWatchingHint": "Add what you often buy and you'll see here where it's cheaper.",
-    "findProduct": "Find a product"
+    "findProduct": "Find a product",
+    "cardsTitle": "Cards about to expire",
+    "cardUntil": "{days, plural, =0 {Valid only today} one {Valid for # more day, until {date}} other {Valid for # more days, until {date}}}",
+    "noOffers": "Nothing is cheaper in your stores today."
   },
   "install": {
     "actionDesktop": "Install app",

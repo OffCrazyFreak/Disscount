@@ -2,7 +2,7 @@
 
 import { useLocale } from "next-intl";
 
-import { useMinuteTick } from "@/hooks/runtime/use-minute-tick";
+import { useCurrentMinute } from "@/hooks/runtime/use-current-minute";
 import { formatRelativeTime, parseServerDate } from "@/utils/format/date";
 import { formatDateTime } from "@/utils/format/strings";
 
@@ -11,7 +11,7 @@ interface IRelativeTimeProps {
 }
 
 export default function RelativeTime({ value }: IRelativeTimeProps) {
-  const mounted = useMinuteTick();
+  const now = useCurrentMinute();
   const locale = useLocale();
 
   const timestamp = value ? parseServerDate(value).getTime() : Number.NaN;
@@ -19,8 +19,9 @@ export default function RelativeTime({ value }: IRelativeTimeProps) {
 
   const absolute = formatDateTime(value, locale);
 
-  // formatRelativeTime reads Date.now(), so the server render would disagree.
-  if (!mounted) return <span>{absolute}</span>;
+  if (!now) return <span>{absolute}</span>;
 
-  return <span title={absolute}>{formatRelativeTime(timestamp, locale)}</span>;
+  return (
+    <span title={absolute}>{formatRelativeTime(timestamp, now, locale)}</span>
+  );
 }

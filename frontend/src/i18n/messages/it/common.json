@@ -182,7 +182,10 @@
     "openWatchlist": "Prodotti che segui",
     "emptyNotWatching": "Non segui ancora nessun prodotto",
     "emptyNotWatchingHint": "Aggiungi quello che compri spesso e qui vedi dove costa meno.",
-    "findProduct": "Trova un prodotto"
+    "findProduct": "Trova un prodotto",
+    "cardsTitle": "Carte in scadenza",
+    "cardUntil": "{days, plural, =0 {Valida solo oggi} one {Valida ancora # giorno, fino al {date}} other {Valida ancora # giorni, fino al {date}}}",
+    "noOffers": "Oggi niente costa meno nei tuoi negozi."
   },
   "install": {
     "actionDesktop": "Installa l'app",

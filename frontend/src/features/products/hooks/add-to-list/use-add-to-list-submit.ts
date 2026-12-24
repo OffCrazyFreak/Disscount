@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import { wasDiscarded } from "@/lib/offline/queue/queue-state";
 import { isLimitReached } from "@/lib/limits/limit-reached";

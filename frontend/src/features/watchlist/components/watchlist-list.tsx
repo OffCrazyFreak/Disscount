@@ -10,7 +10,7 @@ import WatchlistItem from "@/features/watchlist/components/item/watchlist-item";
 import WatchlistShopOffers from "@/features/watchlist/components/watchlist-shop-offers";
 import { sortWatchedItems } from "@/features/watchlist/utils/sort-watched-items";
 import { splitByShop } from "@/features/watchlist/utils/split-by-shop";
-import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
+import { useMarkNewsSeen } from "@/lib/notifications/use-mark-news-seen";
 import type {
   IPriceContext,
   IWatchedItem,
@@ -37,9 +37,7 @@ export default function WatchlistList({
 }: IWatchlistListProps) {
   const t = useTranslations("watchlist");
   // Here and not on the page, so offers behind the other tab, a search or a spinner stay new.
-  useMarkPriceDropsSeen(
-    isLoading ? [] : items.flatMap(({ offer }) => offer ?? []),
-  );
+  useMarkNewsSeen(isLoading ? [] : items.flatMap(({ offer }) => offer ?? []));
 
   if (isLoading) {
     return (

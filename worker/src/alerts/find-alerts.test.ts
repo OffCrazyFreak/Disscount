@@ -124,6 +124,20 @@ async function day(date: string, cents?: number | null, time?: string) {
 }
 
 describe("findAlerts", () => {
+  it("leaves the rows of saved cards to the backend that writes them", async () => {
+    await pool.query(`
+      INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
+      SELECT user_id, 'CARD_EXPIRY', 'card:2026-12-31', '{"cardName": "Poklon"}', now(), now() FROM app.watchlist_item`);
+    const card = "SELECT * FROM app.notification WHERE kind = 'CARD_EXPIRY'";
+    const before = await pool.query(card);
+
+    await day("2026-12-02", 240);
+    await day("2026-12-03", 300);
+
+    expect(before.rows).toHaveLength(1);
+    expect((await pool.query(card)).rows).toEqual(before.rows);
+  });
+
   it("finds a drop once, with the product's name, size and whether the shop declared a sale", async () => {
     await price(11, "2026-12-02", 240);
     await version("2026-12-02");

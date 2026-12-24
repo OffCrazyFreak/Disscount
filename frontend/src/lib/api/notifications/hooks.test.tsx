@@ -33,7 +33,11 @@ describe("useMarkSeen", () => {
     let answer = () => {};
     const answered = new Promise<void>((resolve) => (answer = resolve));
 
-    serveBell(() => ({ priceDrops: [KAVA, ULJE], watchedPrices: [] }));
+    serveBell(() => ({
+      priceDrops: [KAVA, ULJE],
+      expiringCards: [],
+      watchedPrices: [],
+    }));
     server.use(
       http.put("*/api/notifications/me/seen", async ({ request }) => {
         seen = await request.json();
@@ -57,7 +61,11 @@ describe("useMarkSeen", () => {
   });
 
   it("brings the number back when the server never heard of it", async () => {
-    serveBell(() => ({ priceDrops: [KAVA], watchedPrices: [] }));
+    serveBell(() => ({
+      priceDrops: [KAVA],
+      expiringCards: [],
+      watchedPrices: [],
+    }));
     server.use(
       http.put("*/api/notifications/me/seen", () =>
         HttpResponse.json({}, { status: 500 }),

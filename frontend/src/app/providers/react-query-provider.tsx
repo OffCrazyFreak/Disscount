@@ -23,9 +23,9 @@ import {
   bindListQueue,
   sendQueuedChanges,
   setAfterCardSaved,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
-import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
+import { layerQueueOnCache } from "@/lib/offline/queue/cache/queue-cache";
 import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";

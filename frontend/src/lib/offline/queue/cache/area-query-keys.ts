@@ -14,6 +14,6 @@ export function queryRootsOf(area: ChangeArea): QueryKey[] {
     case "watchlist":
       return [WATCHLIST_QUERY_KEYS.all, NOTIFICATION_QUERY_KEYS.all];
     case "cards":
-      return [DIGITAL_CARD_QUERY_KEYS.me];
+      return [DIGITAL_CARD_QUERY_KEYS.me, NOTIFICATION_QUERY_KEYS.all];
   }
 }

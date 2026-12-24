@@ -5,7 +5,7 @@ import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
 import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
-import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
+import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
   type ChangeArea,
@@ -22,11 +22,11 @@ import {
   refreshQueuedChanges,
   removeFromQueueState,
 } from "@/lib/offline/queue/queue-state";
-import { sendChange } from "@/lib/offline/queue/send-change";
+import { sendChange } from "@/lib/offline/queue/sending/send-change";
 import {
   checkSessionFor,
   type CheckSession,
-} from "@/lib/offline/queue/session-check";
+} from "@/lib/offline/queue/sending/session-check";
 import {
   renameWatch,
   takeOverWatchId,

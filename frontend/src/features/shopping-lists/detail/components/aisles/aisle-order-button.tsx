@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import AisleOrderRow from "@/features/shopping-lists/detail/components/aisles/aisle-order-row";
 import { useAisleOrderDraft } from "@/features/shopping-lists/detail/components/aisles/use-aisle-order-draft";
 import { shoppingListService } from "@/lib/api";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import type { ShoppingListDto } from "@/lib/api/types";
 
 interface IAisleOrderButtonProps {

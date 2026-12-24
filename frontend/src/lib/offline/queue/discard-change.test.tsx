@@ -11,7 +11,7 @@ import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   bindListQueue,
   sendQueuedChanges,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import {
   deleteQueueExceptFor,
   readQueuedChanges,

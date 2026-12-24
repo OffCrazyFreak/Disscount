@@ -39,6 +39,10 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.offlinePrices",
   });
+  const tCardReminders = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.cardReminders",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -112,6 +116,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading={tPriceAlerts("heading")}>
         <p>{tPriceAlerts("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tCardReminders("heading")}>
+        <p>{tCardReminders("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tIpAddresses("heading")}>

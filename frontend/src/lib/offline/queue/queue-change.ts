@@ -2,13 +2,13 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
-import { applyChangeToCache } from "@/lib/offline/queue/queue-cache";
+import { applyChangeToCache } from "@/lib/offline/queue/cache/queue-cache";
 import {
   laneOf,
   type IQueuedChange,
   type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
-import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
+import { sendQueuedChanges } from "@/lib/offline/queue/sending/queue-sender";
 import {
   addToQueueState,
   getQueuedChanges,
