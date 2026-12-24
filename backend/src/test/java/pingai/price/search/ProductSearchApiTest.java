@@ -267,7 +267,13 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode unprepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
         assertThat(unprepared.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
 
-        runAsWorker("update prices.search_state set results_prepared = true");
+        // A change of product links asks for a rebuild this way.
+        runAsWorker("update prices.search_state set results_prepared = true, rebuilt_at = '-infinity'");
+
+        JsonNode relinked = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(relinked.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+
+        runAsWorker("update prices.search_state set rebuilt_at = now()");
 
         // An import after the rebuild makes the prepared prices a day old.
         runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");
