@@ -35,12 +35,14 @@ function textOr(value: unknown, fallback: string): string {
   return typeof value === "string" && value !== "" ? value : fallback;
 }
 
-/** Only this site's own pages open from a message. */
+/** Only this site's own pages open from a message. URL.canParse is missing on iPhones before 17, which do get push. */
 function ownAddress(address: unknown, origin: string): string {
-  const isOurs =
-    typeof address === "string" &&
-    URL.canParse(address) &&
-    new URL(address).origin === origin;
+  try {
+    const url = new URL(String(address));
+    if (url.origin === origin) return url.href;
+  } catch {
+    // Not an address, so the bell opens instead.
+  }
 
-  return isOurs ? address : `${origin}/?bell=push`;
+  return `${origin}/?bell=push`;
 }
