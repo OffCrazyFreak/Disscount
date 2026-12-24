@@ -1,7 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
@@ -42,6 +42,8 @@ beforeEach(() => {
   seen = [];
   page.isVisible = true;
 });
+
+afterEach(() => onlineManager.setOnline(true));
 
 describe("useMarkPriceDropsSeen", () => {
   it("asks once per visit, even when the server keeps failing", async () => {
@@ -87,5 +89,25 @@ describe("useMarkPriceDropsSeen", () => {
     renderHookWithProviders(useMarkPriceDropsSeen, { queryClient });
 
     await waitFor(() => expect(seen).toEqual([[KAVA.id]]));
+  });
+
+  it("marks nothing offline, where a saved copy is all there is", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      NOTIFICATION_QUERY_KEYS.bell,
+      { priceDrops: [KAVA], watchedPrices: [] },
+      { updatedAt: 1 },
+    );
+    serve(200);
+    onlineManager.setOnline(false);
+
+    const { result } = renderHookWithProviders(useMarkPriceDropsSeen, {
+      queryClient,
+    });
+    expect(result.current).toEqual([]);
+
+    onlineManager.setOnline(true);
+    await waitFor(() => expect(seen).toEqual([[KAVA.id]]));
+    expect(asked).toBeGreaterThan(0);
   });
 });

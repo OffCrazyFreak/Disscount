@@ -12,7 +12,7 @@ export function useNewPriceDrops() {
   return {
     newIds,
     count: newIds.length,
-    /** Answered, with no refetch in flight. */
-    isSettled: bell.isSuccess && !bell.isFetching,
+    /** Answered, with no refetch in flight or waiting for a connection. */
+    isSettled: isAuthenticated && bell.isSuccess && bell.fetchStatus === "idle",
   };
 }
