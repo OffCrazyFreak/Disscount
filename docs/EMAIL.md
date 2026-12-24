@@ -2,11 +2,11 @@
 
 > **Mental model in one sentence:** the backend keeps who wants the weekly email and on which day, anyone holding the link from an email can turn it off without signing in, and an address that Resend gave up on turns it off by itself.
 
-Sending is not built yet (#942, shoppers hear about a price drop only when they open the app). What stands is everything that lets a person stop it, so that no email ever goes out without a working way to end it. Account mail, such as sign-up links and new passwords, is described in [AUTH.md](AUTH.md).
+Neither sending nor the switch in settings is built yet (#942, shoppers hear about a price drop only when they open the app). What stands is everything that lets a person stop it, so that no email ever goes out without a working way to end it. Account mail, such as sign-up links and new passwords, is described in [AUTH.md](AUTH.md).
 
 ## 1. The switch
 
-`app.alert_settings` holds it beside push's: `email_on`, empty until the person chooses, and `email_day`, 1 for Monday to 7 for Sunday, 6 unless they pick another. Every change writes a row to `app.notification_choice` with the channel `EMAIL` and where it came from: the card, settings, the link in an email, or an address that takes no more mail. A signed-in request cannot name the last two.
+`app.alert_settings` holds it beside push's: `email_on`, empty until the person chooses, and `email_day`, 1 for Monday to 7 for Sunday, 6 unless they pick another. Every change writes a row to `app.notification_choice` with the channel `EMAIL` and where it came from: the link in an email or an address that takes no more mail, and once they are built, the card and settings. A signed-in request cannot name the first two.
 
 `app_user.notifications_email_enabled_at` is an older column that nothing reads for this. V37 emptied it for everyone.
 

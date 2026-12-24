@@ -18,7 +18,7 @@ import { clientEnv } from "@/lib/env";
 import { moveUnsubscribeTokenOutOfUrl } from "@/lib/weekly-email/link-token-storage";
 
 const isResetTokenInUrl = moveResetTokenOutOfUrl();
-const isUnsubscribeTokenInUrl = moveUnsubscribeTokenOutOfUrl();
+moveUnsubscribeTokenOutOfUrl();
 
 Sentry.init({
   dsn: clientEnv.NEXT_PUBLIC_SENTRY_DSN,
@@ -36,7 +36,7 @@ Sentry.init({
         ]
       : []),
     // Replay records the URL with no scrub hook, so a token left in it keeps Replay off for this load.
-    ...(isResetTokenInUrl || isUnsubscribeTokenInUrl
+    ...(isResetTokenInUrl
       ? []
       : [
           Sentry.replayIntegration({
