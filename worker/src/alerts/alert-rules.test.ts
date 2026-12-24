@@ -34,6 +34,10 @@ function judge(
   return judgeOffer(chainDays(rows, DAYS), rules, day);
 }
 
+function offerChains(...args: Parameters<typeof judge>): string[] {
+  return judge(...args).offers.map(({ chain }) => chain);
+}
+
 /** The days an alert fires on, walking the last 30 days with the state carried over like nightly runs. */
 function alertDays(rows: IHistoryRow[], rules = TEN_PERCENT): string[] {
   const chains = chainDays(rows, DAYS);
@@ -89,23 +93,22 @@ describe("judgeOffer", () => {
     expect(judge(rows)).toEqual({
       best: { chain: "konzum", avgCents: 240, lowestCents: 240 },
       usualCents: 280,
-      offerChains: ["konzum"],
+      offers: [{ chain: "konzum", avgCents: 240, lowestCents: 240 }],
     });
   });
 
   it("accepts exactly the threshold, in percent and in euros, and any one of two rules", () => {
     const rows = [row("2026-01-01", 290), row(LAST_DAY, 261)];
 
-    expect(judge(rows).offerChains).toEqual(["konzum"]);
+    expect(offerChains(rows)).toEqual(["konzum"]);
+    expect(offerChains(rows, [{ type: "ABSOLUTE", threshold: 0.29 }])).toEqual([
+      "konzum",
+    ]);
+    expect(offerChains(rows, [{ type: "ABSOLUTE", threshold: 0.3 }])).toEqual(
+      [],
+    );
     expect(
-      judge(rows, [{ type: "ABSOLUTE", threshold: 0.29 }]).offerChains,
-    ).toEqual(["konzum"]);
-    expect(
-      judge(rows, [{ type: "ABSOLUTE", threshold: 0.3 }]).offerChains,
-    ).toEqual([]);
-    expect(
-      judge(rows, [{ type: "ABSOLUTE", threshold: 0.3 }, ...TEN_PERCENT])
-        .offerChains,
+      offerChains(rows, [{ type: "ABSOLUTE", threshold: 0.3 }, ...TEN_PERCENT]),
     ).toEqual(["konzum"]);
   });
 
@@ -118,7 +121,7 @@ describe("judgeOffer", () => {
       row(LAST_DAY, 240, "tommy", 3),
     ];
 
-    expect(judge(rows).offerChains).toEqual(["tommy", "konzum"]);
+    expect(offerChains(rows)).toEqual(["tommy", "konzum"]);
   });
 
   it("knows no usual price under 14 days of prices", () => {
@@ -127,7 +130,7 @@ describe("judgeOffer", () => {
     expect(judge(rows("2026-12-07")).usualCents).toBeNull();
     expect(judge(rows("2026-12-06"))).toMatchObject({
       usualCents: 300,
-      offerChains: ["konzum"],
+      offers: [{ chain: "konzum" }],
     });
   });
 });
@@ -196,7 +199,7 @@ describe("one alert per offer", () => {
       ["2026-11-22"],
     );
     expect(
-      judge([row("2026-01-01", 300), row("2026-11-22", 240)]).offerChains,
+      offerChains([row("2026-01-01", 300), row("2026-11-22", 240)]),
     ).toEqual([]);
   });
 });

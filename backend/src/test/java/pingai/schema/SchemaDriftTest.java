@@ -156,9 +156,9 @@ class SchemaDriftTest extends FullStackTest {
         assertThat(toUsers).containsExactlyInAnyOrder(
                 "contact_message.user_id",
                 "favorite_store.user_id",
+                "notification.user_id",
                 "pinned_place.user_id",
                 "pinned_store.user_id",
-                "price_alert.user_id",
                 "shopping_list.owner_id",
                 "shopping_list_item.updated_by_user_id",
                 "wallet_card.user_id",

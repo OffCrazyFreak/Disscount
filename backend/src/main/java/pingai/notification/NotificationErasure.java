@@ -1,4 +1,4 @@
-package pingai.alert;
+package pingai.notification;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -10,9 +10,9 @@ import pingai.user.AccountErased;
 
 @Service
 @RequiredArgsConstructor
-class PriceAlertErasure {
+class NotificationErasure {
 
-    private final PriceAlertRepository alerts;
+    private final NotificationRepository notifications;
     private final WatchStateRepository states;
 
     /** The watches stay on the anonymised account, but nobody is left to alert. */
@@ -20,7 +20,8 @@ class PriceAlertErasure {
     @Order(35)
     @Transactional
     public void onAccountErased(AccountErased erased) {
-        alerts.deleteAllByUserId(erased.userId());
+        // The price worker locks the states first too, so the two never wait for each other.
         states.deleteAllByUserId(erased.userId());
+        notifications.deleteAllByUserId(erased.userId());
     }
 }

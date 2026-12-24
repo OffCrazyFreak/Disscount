@@ -8,17 +8,17 @@ A reference for the watchlist (`/watchlist`, "Praćeni proizvodi" in Croatian): 
 
 ## 1. Quick reference
 
-| Thing                 | Value                                                                                                                                                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                                                                                                                                 |
-| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                                                                                                                          |
-| Backend table         | `watchlist_item`, soft deleted                                                                                                                                                                                       |
-| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))                                                                                                          |
-| Backend endpoints     | `POST /api/watchlist`, `PUT /api/watchlist/{id}`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}`                                                                          |
-| Where alerts are made | In the browser, every time the watched products' prices load                                                                                                                                                         |
-| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                                                                                                                            |
-| Server-side alerts    | Found by the price worker after each import and stored in `price_alert`; nothing shows or sends them yet (#942, price alerts reach shoppers while the app is closed), see [Section 7](#7-alerts-found-on-the-server) |
-| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                                                                                                                                 |
+| Thing                 | Value                                                                                                                                                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page                  | `/watchlist`, login required (logged out users see a sign-in prompt, not a redirect)                                                                                                                                  |
+| Rule modal            | `?modal=watchlist&ean=<ean>` (optional `&type=percentage\|absolute`), opened from a product                                                                                                                           |
+| Backend table         | `watchlist_item`, soft deleted                                                                                                                                                                                        |
+| Limit                 | 50 entries per person, counted when a new entry is added ([BACKEND.md §7.1](BACKEND.md#71-per-user-limits))                                                                                                           |
+| Backend endpoints     | `POST /api/watchlist`, `PUT /api/watchlist/{id}`, `GET /api/watchlist/me`, `GET /api/watchlist/product/{ean}`, `DELETE /api/watchlist/{id}`                                                                           |
+| Where alerts are made | In the browser, every time the watched products' prices load                                                                                                                                                          |
+| Where alerts appear   | The header bell, the Praćenje nav badge (header, sidebar, bottom nav), the watchlist page                                                                                                                             |
+| Server-side alerts    | Found by the price worker after each import and stored in `notification`; nothing shows or sends them yet (#942, price alerts reach shoppers while the app is closed), see [Section 7](#7-alerts-found-on-the-server) |
+| Copy                  | `frontend/src/i18n/messages/<locale>/watchlist.json`                                                                                                                                                                  |
 
 ---
 
@@ -130,15 +130,24 @@ The first server-side step of #942 (price alerts reach shoppers while the app is
 
 **The rule** (`worker/src/alerts/`, owner 2026-12-23). For each watch it takes the cheapest chain average among the person's pinned chains, or among all chains when nothing is pinned, and compares it with the middle value of the same number over the 30 days before. With under 14 days of prices there is no usual price and no alert. Any one of a product's rules is enough. An old and a new barcode of one product are one watch, with the rules of both.
 
-**One alert per offer.** An alert is stored when an offer starts, at the earliest 7 days after the last alert for that product, or at any time when the price is 5% under the last alert. A new watch, or one whose rules or pinned stores changed, starts from the prices shown at that moment: a run without a new version only records those starts. An offer that was already running is noted silently, and a drop in the day's next version is news. The very first run does this for everyone. A chain missing from a day's file keeps its last price, so a missing file neither starts nor ends an offer.
+**One alert per offer.** An offer is news when it starts, at the earliest 7 days after the last alert for that product, or at any time when the price is 5% under the last alert. A new watch, or one whose rules or pinned stores changed, starts from the prices shown at that moment, and an offer that was already running is never news. The very first run did this for everyone. A chain missing from a day's file keeps its last price, so a missing file neither starts nor ends an offer.
 
-| Table         | Holds                                                                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `watch_state` | one row per person and product: today's best and usual price, whether an offer runs, the last alert, and a hash of the settings it was worked out with         |
-| `price_alert` | one row per person, product and day, with the name, size, chains on offer (cheapest first), prices and whether the shop declared a sale; deleted after 90 days |
-| `alert_run`   | one row per price version worked through                                                                                                                       |
+**One table for every message** (owner, 2026-12-24: "A general list of messages"). `notification` holds what the bell, push and email will show, one row per message with a `kind`: `PRICE_DROP` now, and `CARD_EXPIRY` once saved cards warn about their date. A row is open while it is true, and at most one is open per person, kind and `subject` (the product's main key).
 
-The worker's login may read who watches what and at which chains, never a name or address (`db/database-roles.sql`), and logs only counts. Deleting an account deletes its rows in both tables at once (`PriceAlertErasure`). Which chains a pinned store stands for is decided twice, in the app and in the worker, and `contracts/pinned-chain-cases.json` tests both.
+- A watch on offer has an open row with the usual price and every shop on offer in `data`: `{ name, sizeAmount, sizeUnit, usualCents, priceDate, shops: [{ chain, avgCents, lowestCents, isSale }] }`, cheapest shop first. Each new price version refreshes it.
+- `news_at` says when it last became news. It is empty when the row opened silently, and while it is empty the row does not count as new and is not sent. A silent row becomes news when the price falls 5% under the last alert, or under the price the watch started from. News empties `seen_at` and `pushed_on`; a silent refresh keeps them.
+- `ended_at` closes a row when the offer ends, when no shop sells the product any more, when the watch is removed, and when its barcode is joined to another. Removed watches are found on every run, so usually within 10 minutes during the day, or once a running import is done. When a sold out product returns at the same price, a new row opens silently.
+- Closed rows are deleted 90 days after they closed.
+- A run reads and writes in one snapshot, so it starts again, up to three times, when a person marks a row seen meanwhile.
+- `price_alert`, the table before this one, is empty and unused; a later release drops it.
+
+| Table          | Holds                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `watch_state`  | one row per person and product: today's best and usual price, whether an offer runs, the last alert, and a hash of the settings it was worked out with |
+| `notification` | one row per message, as above                                                                                                                          |
+| `alert_run`    | one row per price version worked through                                                                                                               |
+
+The worker's login may read who watches what and at which chains and every notification, never a person's name or address (`db/database-roles.sql`), and logs only counts. Deleting an account deletes its rows in both tables at once (`NotificationErasure`). Which chains a pinned store stands for is decided twice, in the app and in the worker, and `contracts/pinned-chain-cases.json` tests both.
 
 ---
 
@@ -186,7 +195,7 @@ The worker's login may read who watches what and at which chains, never a name o
 | `frontend/src/features/products/utils/watchlist-thresholds.ts`                                          | Ranges, defaults, threshold parsing                                           |
 | `frontend/src/context/notifications/use-watchlist-notifications.ts`, `build-watchlist-notifications.ts` | The bell's notification list and summary                                      |
 | `worker/src/alerts/`                                                                                    | Finding alerts on the server: reading, the rule, one alert per offer, writing |
-| `backend/src/main/java/pingai/alert/`                                                                   | The alert entities and their erasure                                          |
+| `backend/src/main/java/pingai/notification/`                                                            | The notification and watch state entities and their erasure                   |
 | `frontend/src/utils/browser/storage/watchlist.ts`                                                       | The localStorage snapshot store, cached for `useSyncExternalStore`            |
 
 ---

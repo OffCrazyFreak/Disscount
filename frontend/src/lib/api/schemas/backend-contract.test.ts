@@ -235,6 +235,8 @@ const BACKEND_ONLY_ENUMS = [
   "HiddenReason",
   "SearchSort",
   "Visibility",
+  // No endpoint answers it yet; the bell's will.
+  "NotificationKind",
 ];
 
 function enumValues(schema: z.ZodType): string[] {

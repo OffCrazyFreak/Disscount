@@ -1,7 +1,7 @@
 {
   "priceAlerts": {
     "heading": "Sniženja praćenih proizvoda",
-    "body": "Kad pratiš proizvod, nakon svake nove objave cijena uspoređujemo njegovu cijenu u tvojim trgovinama s uobičajenom cijenom u zadnjih 30 dana. Zabilježimo kad pojeftini, po kojoj cijeni i u kojim trgovinama. Za to koristimo samo popis praćenih proizvoda, tvoja pravila i trgovine iz postavki. Dok pratiš proizvod, čuvamo i njegovu zadnju usporedbu. Zapis o sniženju brišemo nakon 90 dana, a sve zapise odmah kad obrišeš račun. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a)."
+    "body": "Kad pratiš proizvod, nakon svake nove objave cijena uspoređujemo njegovu cijenu u tvojim trgovinama s uobičajenom cijenom u zadnjih 30 dana. Zabilježimo kad pojeftini, po kojoj cijeni i u kojim trgovinama. Za to koristimo samo popis praćenih proizvoda, tvoja pravila i trgovine iz postavki. Dok pratiš proizvod, čuvamo i njegovu zadnju usporedbu. Zapis o sniženju brišemo 90 dana nakon što sniženje završi ili prestaneš pratiti proizvod, a sve zapise odmah kad obrišeš račun. Pravna osnova je izvršenje usluge koju tražiš (članak 6. stavak 1. točka (b) GDPR-a)."
   },
   "ipAddresses": {
     "heading": "IP adrese",

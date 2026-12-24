@@ -2,7 +2,15 @@ import { readFile } from "node:fs/promises";
 
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { startPricesDatabase } from "../../test/postgres.js";
 
@@ -25,15 +33,18 @@ beforeAll(async () => {
     CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp);
     CREATE TABLE app.pinned_store (user_id uuid, store_name text);
     CREATE TABLE app.watchlist_item (user_id uuid, product_api_id text, watch_type text, threshold_value float8, deleted_at timestamp);`);
-  await pool.query(
-    await readFile(
-      new URL(
-        "../../../backend/src/main/resources/db/migration/V38__price_alerts.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    ),
-  );
+
+  for (const file of [
+    "V38__price_alerts.sql",
+    "V39__one_table_for_all_messages.sql",
+  ]) {
+    const migration = new URL(
+      `../../../backend/src/main/resources/db/migration/${file}`,
+      import.meta.url,
+    );
+
+    await pool.query(await readFile(migration, "utf8"));
+  }
 }, 120_000);
 
 afterAll(async () => {
@@ -44,7 +55,7 @@ afterAll(async () => {
 // Milk at 3.00 in Konzum and 3.20 in Spar for months, watched by Ana, with one run done on the first of December.
 beforeEach(async () => {
   await pool.query(`
-    TRUNCATE app.app_user, app.pinned_store, app.watchlist_item, app.watch_state, app.price_alert, app.alert_run,
+    TRUNCATE app.app_user, app.pinned_store, app.watchlist_item, app.watch_state, app.notification, app.alert_run,
       catalogue.product_link, prices.search_product, prices.archive_version, prices.chain_price_history,
       prices.current_price, prices.chain_product, prices.product, prices.store, prices.chain CASCADE;
     INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (1, 'konzum', '2026-01-01'), (2, 'spar', '2026-01-01');
@@ -90,12 +101,26 @@ function watch(
   );
 }
 
-async function alerts() {
+/** Rows as "person product date shops usual", with "silent", "seen" or "ended" where they are. */
+async function rows(where = "true") {
   const { rows } = await pool.query<{ row: string }>(`
-    SELECT concat_ws(' ', right(user_id::text, 1), product_key, price_date, array_to_string(chains, ','), price_cents, usual_cents) AS row
-    FROM app.price_alert ORDER BY price_date, user_id, product_key`);
+    SELECT concat_ws(' ', right(user_id::text, 1), subject, data->>'priceDate',
+             (SELECT string_agg(concat_ws(':', shop->>'chain', shop->>'avgCents'), ',' ORDER BY place)
+              FROM jsonb_array_elements(data->'shops') WITH ORDINALITY AS s(shop, place)),
+             data->>'usualCents', CASE WHEN news_at IS NULL THEN 'silent' END,
+             CASE WHEN seen_at IS NOT NULL THEN 'seen' END, CASE WHEN ended_at IS NOT NULL THEN 'ended' END) AS row
+    FROM app.notification WHERE ${where} ORDER BY created_at, user_id, subject`);
 
   return rows.map(({ row }) => row);
+}
+
+const news = () => rows("news_at IS NOT NULL");
+
+async function day(date: string, cents?: number | null, time?: string) {
+  if (cents !== undefined) await price(11, date, cents);
+  await version(date, time);
+
+  return findAlerts(pool);
 }
 
 describe("findAlerts", () => {
@@ -116,33 +141,128 @@ describe("findAlerts", () => {
       alerts: 0,
     });
 
-    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-02 konzum 240 300`]);
-    const { rows } = await pool.query(
-      "SELECT product_name, size_amount::float8, size_unit, declared_sale, seen_at FROM app.price_alert",
-    );
-    expect(rows).toEqual([
+    const found = await pool.query("SELECT kind, data FROM app.notification");
+    expect(found.rows).toEqual([
       {
-        product_name: "Mlijeko",
-        size_amount: 1,
-        size_unit: "l",
-        declared_sale: true,
-        seen_at: null,
+        kind: "PRICE_DROP",
+        data: {
+          name: "Mlijeko",
+          sizeAmount: 1,
+          sizeUnit: "l",
+          usualCents: 300,
+          priceDate: "2026-12-02",
+          shops: [
+            { chain: "konzum", avgCents: 240, lowestCents: 240, isSale: true },
+          ],
+        },
       },
     ]);
   });
 
-  it("makes a deeper drop on the same day new again instead of adding a second alert", async () => {
-    await price(11, "2026-12-02", 240);
-    await version("2026-12-02");
+  it("makes a deeper drop new again in the same row, for the bell and for push", async () => {
+    await day("2026-12-02", 240);
+    await pool.query(
+      "UPDATE app.notification SET seen_at = now(), pushed_on = '2026-12-02'",
+    );
+    await day("2026-12-02", 200, "20:00");
+
+    expect(await rows()).toEqual([`1 ${MILK} 2026-12-02 konzum:200 300`]);
+    expect(await rows("pushed_on IS NOT NULL")).toEqual([]);
+  });
+
+  it("refreshes the prices of a running offer and adds a shop that joins, without news", async () => {
+    await day("2026-12-02", 240);
+    await pool.query("UPDATE app.notification SET seen_at = now()");
+    await price(12, "2026-12-03", 250);
+    await day("2026-12-03", 238);
+
+    expect(await rows()).toEqual([
+      `1 ${MILK} 2026-12-03 konzum:238,spar:250 300 seen`,
+    ]);
+  });
+
+  it("closes the row when the offer ends, and opens a silent one when it is soon back", async () => {
+    await day("2026-12-02", 240);
+    await day("2026-12-03", 300);
+    expect(await rows()).toEqual([`1 ${MILK} 2026-12-02 konzum:240 300 ended`]);
+
+    await day("2026-12-04", 240);
+    expect(await rows("ended_at IS NULL")).toEqual([
+      `1 ${MILK} 2026-12-04 konzum:240 300 silent`,
+    ]);
+
+    // Back within the week, but 5% under the last alert.
+    await day("2026-12-05", 300);
+    await day("2026-12-06", 220);
+    expect(await rows("ended_at IS NULL")).toEqual([
+      `1 ${MILK} 2026-12-06 konzum:220 300`,
+    ]);
+  });
+
+  it("shows no offer while every shop is sold out, and its return is not news", async () => {
+    await pool.query("INSERT INTO app.pinned_store VALUES ($1, 'konzum')", [
+      ANA,
+    ]);
     await findAlerts(pool);
-    await pool.query("UPDATE app.price_alert SET seen_at = now()");
-    await price(11, "2026-12-02", 200);
-    await version("2026-12-02", "20:00");
+    await day("2026-12-02", 240);
+    await day("2026-12-03", null);
+    expect(await rows("ended_at IS NULL")).toEqual([]);
+
+    await day("2026-12-12", 240);
+    expect(await rows("ended_at IS NULL")).toEqual([
+      `1 ${MILK} 2026-12-12 konzum:240 300 silent`,
+    ]);
+  });
+
+  it("closes the row of a removed watch without waiting for new prices", async () => {
+    await day("2026-12-02", 240);
+    await pool.query("UPDATE app.watchlist_item SET deleted_at = now()");
+    expect(await findAlerts(pool)).toBeNull();
+
+    expect(await rows("ended_at IS NULL")).toEqual([]);
+  });
+
+  it("opens a row for an offer that already ran before there was a table for it", async () => {
+    await day("2026-12-02", 240);
+    await pool.query("DELETE FROM app.notification");
+    await day("2026-12-03");
+
+    expect(await rows()).toEqual([
+      `1 ${MILK} 2026-12-03 konzum:240 300 silent`,
+    ]);
+  });
+
+  it("moves a running offer silently to the new main key when barcodes are joined", async () => {
+    await pool.query("UPDATE app.watchlist_item SET product_api_id = $1", [
+      OLD_MILK,
+    ]);
+    await pool.query(
+      "UPDATE prices.chain_product SET product_id = 2 WHERE id IN (11, 12)",
+    );
+    await findAlerts(pool);
+    await day("2026-12-02", 240);
+    await pool.query(
+      "INSERT INTO catalogue.product_link (member_key, product_key, method, from_day) VALUES ($1, $2, 'owner', '2026-12-01')",
+      [OLD_MILK, MILK],
+    );
     await findAlerts(pool);
 
-    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-02 konzum 200 300`]);
-    const { rows } = await pool.query("SELECT seen_at FROM app.price_alert");
-    expect(rows).toEqual([{ seen_at: null }]);
+    expect(await rows()).toEqual([
+      `1 ${OLD_MILK} 2026-12-02 konzum:240 300 ended`,
+      `1 ${MILK} 2026-12-02 konzum:240 300 silent`,
+    ]);
+  });
+
+  it("keeps a seen offer seen when the rule or the pinned stores change", async () => {
+    await day("2026-12-02", 240);
+    await pool.query("UPDATE app.notification SET seen_at = now()");
+    await pool.query("UPDATE app.watchlist_item SET threshold_value = 5");
+    await findAlerts(pool);
+    expect(await rows()).toEqual([`1 ${MILK} 2026-12-02 konzum:240 300 seen`]);
+
+    await pool.query("INSERT INTO app.pinned_store VALUES ($1, 'spar')", [ANA]);
+    await findAlerts(pool);
+    expect(await rows("ended_at IS NULL")).toEqual([]);
   });
 
   it("looks only at the pinned stores, and starts again silently when they change", async () => {
@@ -150,12 +270,12 @@ describe("findAlerts", () => {
     await price(11, "2026-12-02", 240);
     await version("2026-12-02");
     await findAlerts(pool);
-    expect(await alerts()).toEqual([]);
+    expect(await news()).toEqual([]);
 
     await pool.query("DELETE FROM app.pinned_store");
     await version("2026-12-03");
     await findAlerts(pool);
-    expect(await alerts()).toEqual([]);
+    expect(await news()).toEqual([]);
   });
 
   it("tells a watch made after a run about a drop in the day's next version", async () => {
@@ -165,9 +285,9 @@ describe("findAlerts", () => {
     await version("2026-12-01", "11:00");
     await findAlerts(pool);
 
-    expect(await alerts()).toEqual([
-      `1 ${MILK} 2026-12-01 konzum 240 300`,
-      `2 ${MILK} 2026-12-01 konzum 240 300`,
+    expect(await news()).toEqual([
+      `1 ${MILK} 2026-12-01 konzum:240 300`,
+      `2 ${MILK} 2026-12-01 konzum:240 300`,
     ]);
   });
 
@@ -177,7 +297,7 @@ describe("findAlerts", () => {
     await version("2026-12-01", "11:00");
     await findAlerts(pool);
 
-    expect(await alerts()).toHaveLength(2);
+    expect(await news()).toHaveLength(2);
   });
 
   it("says nothing about an offer that already ran when the watch was made", async () => {
@@ -189,7 +309,7 @@ describe("findAlerts", () => {
     await version("2026-12-03");
     await findAlerts(pool);
 
-    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-02 konzum 240 300`]);
+    expect(await news()).toEqual([`1 ${MILK} 2026-12-03 konzum:240 300`]);
   });
 
   it("keeps the last alert when another store of a pinned chain is added", async () => {
@@ -209,7 +329,7 @@ describe("findAlerts", () => {
     await version("2026-12-04");
     await findAlerts(pool);
 
-    expect(await alerts()).toHaveLength(1);
+    expect(await news()).toHaveLength(1);
   });
 
   it("catches up after days without a run", async () => {
@@ -217,7 +337,7 @@ describe("findAlerts", () => {
     await version("2026-12-06");
     await findAlerts(pool);
 
-    expect(await alerts()).toEqual([`1 ${MILK} 2026-12-06 konzum 240 300`]);
+    expect(await news()).toEqual([`1 ${MILK} 2026-12-06 konzum:240 300`]);
   });
 
   it("watches an old and a new barcode as one product, with the rules of both", async () => {
@@ -236,51 +356,63 @@ describe("findAlerts", () => {
     });
   });
 
-  it("keeps nothing for a removed watch, a deleted account or an alert older than 90 days", async () => {
+  it("tries again when a person marks the row seen while a run is writing", async () => {
+    await day("2026-12-02", 240);
+    const person = await pool.connect();
+
+    try {
+      await person.query("BEGIN");
+      await person.query("UPDATE app.notification SET seen_at = now()");
+      const run = day("2026-12-03", 238);
+
+      await vi.waitFor(
+        async () =>
+          expect(
+            (
+              await pool.query(
+                "SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
+              )
+            ).rowCount,
+          ).toBe(1),
+        { timeout: 5_000 },
+      );
+      await person.query("COMMIT");
+
+      expect(await run).toMatchObject({ date: "2026-12-03" });
+    } finally {
+      // Closes the connection, so a failed wait leaves no open transaction behind.
+      person.release(true);
+    }
+
+    expect(await rows()).toEqual([`1 ${MILK} 2026-12-03 konzum:238 300 seen`]);
+  });
+
+  it("keeps nothing of a deleted account, and an ended row for 90 days", async () => {
     await watch(IVO, MILK);
-    await price(11, "2026-12-02", 240);
-    await version("2026-12-02");
-    await findAlerts(pool);
+    await day("2026-12-02", 240);
     await pool.query(
       "UPDATE app.app_user SET deleted_at = now() WHERE id = $1",
       [IVO],
     );
-    await pool.query(
-      "UPDATE app.price_alert SET created_at = now() - interval '91 days' WHERE user_id = $1",
-      [ANA],
-    );
-    await pool.query(
-      "UPDATE app.watchlist_item SET deleted_at = now() WHERE user_id = $1",
-      [ANA],
-    );
-    await version("2026-12-03");
-    await findAlerts(pool);
+    await day("2026-12-03", 300);
+    expect(await rows()).toEqual([`1 ${MILK} 2026-12-02 konzum:240 300 ended`]);
 
-    expect(await alerts()).toEqual([]);
-    expect((await pool.query("SELECT 1 FROM app.watch_state")).rowCount).toBe(
-      0,
-    );
-  });
-
-  it("forgets an alert after 90 days while its watch goes on", async () => {
-    await price(11, "2026-12-02", 240);
-    await version("2026-12-02");
-    await findAlerts(pool);
     const age = (days: number) =>
       pool.query(
-        "UPDATE app.price_alert SET created_at = now() - make_interval(days => $1)",
+        "UPDATE app.notification SET ended_at = now() - make_interval(days => $1)",
         [days],
       );
 
     await age(89);
-    await version("2026-12-03");
     await findAlerts(pool);
-    expect(await alerts()).toHaveLength(1);
+    expect(await rows()).toHaveLength(1);
 
     await age(91);
-    await version("2026-12-04");
     await findAlerts(pool);
-    expect(await alerts()).toEqual([]);
+    expect(await rows()).toEqual([]);
+    expect(
+      (await pool.query("SELECT DISTINCT user_id FROM app.watch_state")).rows,
+    ).toEqual([{ user_id: ANA }]);
   });
 });
 

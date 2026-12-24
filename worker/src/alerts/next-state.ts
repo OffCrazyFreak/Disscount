@@ -13,7 +13,7 @@ const QUIET_DAYS = 7;
 
 /** A new watch, or one whose rules or shops changed: an offer already running is noted and never announced. */
 export function startState(judged: IJudgement, day: string): IOfferState {
-  const onOffer = judged.offerChains.length > 0;
+  const onOffer = judged.offers.length > 0;
 
   return {
     onOffer,
@@ -31,7 +31,7 @@ export function nextState(
   // A day out of stock neither ends an offer nor starts one, or its return would be announced as news.
   if (!judged.best) return { state: previous, isAlert: false };
 
-  const onOffer = judged.offerChains.length > 0;
+  const onOffer = judged.offers.length > 0;
   const { lastAlertCents, lastAlertOn } = previous;
 
   if (!onOffer) return { state: { ...previous, onOffer }, isAlert: false };
