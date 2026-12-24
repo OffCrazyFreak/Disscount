@@ -69,6 +69,7 @@ export default function ShoppingListStoreSummary({
           origin={distance.origin}
           towns={distance.towns}
           onPickTown={distance.chooseTown}
+          isNoted={nearbyDay !== null}
         />
       </ShoppingListStoresBody>
     );

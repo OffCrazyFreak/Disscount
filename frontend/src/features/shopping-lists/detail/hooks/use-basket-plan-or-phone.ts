@@ -5,6 +5,13 @@ import { useBasketPlan } from "@/lib/api/basket-plans";
 import type { BasketPlanRequest } from "@/lib/api/schemas";
 import { useStoreDirectory } from "@/lib/api/store-directory";
 import { useNearby } from "@/lib/cijene-api/nearby/use-nearby";
+import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
+
+function newestDay(found: INearbyProduct[]): string | null {
+  const days = found.flatMap(({ prices }) => prices.map(({ date }) => date));
+
+  return days.sort().at(-1) ?? null;
+}
 
 /** The stores near the shopper, ranked from the prices on this phone while the server cannot answer. */
 export function useBasketPlanOrPhone(request: BasketPlanRequest | null) {
@@ -24,17 +31,33 @@ export function useBasketPlanOrPhone(request: BasketPlanRequest | null) {
     return plan.stores.length > 0 ? plan : null;
   }, [request, found, directory]);
 
-  // The last answer for another distance or list stands in only until this phone has one for this.
+  // The last answer for another distance or list stands in only while its own is on the way.
   const isAnswered = online.data !== undefined && !online.isPlaceholderData;
 
-  if (isAnswered || !fromPhone) return { ...online, isLooking };
+  if (isAnswered) return { ...online, isLooking: false, phoneDay: null };
 
-  return {
-    ...online,
-    data: fromPhone,
-    isPending: false,
-    isError: false,
-    isPlaceholderData: false,
-    isLooking: false,
-  };
+  if (fromPhone) {
+    return {
+      ...online,
+      data: fromPhone,
+      isPending: false,
+      isError: false,
+      isPlaceholderData: false,
+      isLooking: false,
+      phoneDay: newestDay(found ?? []),
+    };
+  }
+
+  if (online.isPaused) {
+    return {
+      ...online,
+      data: undefined,
+      isPending: true,
+      isPlaceholderData: false,
+      isLooking,
+      phoneDay: null,
+    };
+  }
+
+  return { ...online, isLooking, phoneDay: null };
 }

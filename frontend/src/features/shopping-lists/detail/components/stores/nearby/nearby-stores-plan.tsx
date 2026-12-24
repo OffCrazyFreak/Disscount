@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import LabeledSelect from "@/components/custom/common/controls/labeled-select";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 import TownPicker from "@/components/custom/distance-sort/town-picker";
 import { useBasketPlanOrPhone } from "@/features/shopping-lists/detail/hooks/use-basket-plan-or-phone";
 import type { ShoppingListDto } from "@/lib/api/types";
@@ -30,6 +31,8 @@ interface INearbyStoresPlanProps {
   origin: IDistanceOrigin;
   towns: IStoreTown[];
   onPickTown: (town: string) => void;
+  /** The list already says that it shows saved prices */
+  isNoted: boolean;
 }
 
 /** Real stores near the shopper, cheapest whole list first, replacing the chain ranking (owner, #277). */
@@ -38,6 +41,7 @@ export default function NearbyStoresPlan({
   origin,
   towns,
   onPickTown,
+  isNoted,
 }: INearbyStoresPlanProps) {
   const t = useTranslations("shoppingListDetail.stores.nearby");
   const tStores = useTranslations("shoppingListDetail.stores");
@@ -108,6 +112,8 @@ export default function NearbyStoresPlan({
           }))}
         />
       </div>
+
+      {plan.phoneDay && !isNoted && <NearbyPricesNote day={plan.phoneDay} />}
 
       {items.length > MAX_PLANNED_ITEMS && (
         <p className="text-sm text-gray-600">

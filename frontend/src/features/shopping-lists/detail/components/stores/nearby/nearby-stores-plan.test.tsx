@@ -1,6 +1,7 @@
+import { onlineManager } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NearbyStoresPlan from "@/features/shopping-lists/detail/components/stores/nearby/nearby-stores-plan";
 import type { ShoppingListDto } from "@/lib/api/types";
@@ -69,6 +70,7 @@ function renderPlan() {
       origin={origin}
       towns={[]}
       onPickTown={() => {}}
+      isNoted={false}
     />,
   );
 }
@@ -76,6 +78,8 @@ function renderPlan() {
 beforeEach(() => {
   phone.held = undefined;
 });
+
+afterEach(() => onlineManager.setOnline(true));
 
 describe("NearbyStoresPlan", () => {
   it("ranks the stores from the phone's prices while the server cannot answer", async () => {
@@ -107,6 +111,51 @@ describe("NearbyStoresPlan", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Nema 1 od 2")).toBeInTheDocument();
     expect(screen.getByText(/2,70/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/spremljene cijene od 24\.12\.2026\./),
+    ).toBeInTheDocument();
+  });
+
+  it("does not pass the stores of another distance off as this one's without a connection", async () => {
+    server.use(
+      http.post("*/api/cijene/basket-plans", () =>
+        HttpResponse.json({
+          itemCount: 2,
+          stores: [
+            {
+              chain: "spar",
+              store: store("spar", "S1", 1.2),
+              itemsFound: 1,
+              total: money(270),
+              lines: [{ key: MILK, unitPrice: money(135), total: money(270) }],
+              missingKeys: [BREAD],
+            },
+          ],
+          split: null,
+          meta: META,
+        }),
+      ),
+    );
+    const { rerender } = renderPlan();
+    await screen.findByRole("button", { name: "Spar" });
+
+    onlineManager.setOnline(false);
+    rerender(
+      <NearbyStoresPlan
+        shoppingList={{ items: [shoppingList.items![0]] } as ShoppingListDto}
+        origin={origin}
+        towns={[]}
+        onPickTown={() => {}}
+        isNoted={false}
+      />,
+    );
+
+    expect(
+      await screen.findByText(/kad se ponovno spojiš na internet/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Spar" }),
+    ).not.toBeInTheDocument();
   });
 
   it("sends a rounded position and shows the stores, the missing items and a worthwhile split", async () => {
@@ -208,6 +257,7 @@ describe("NearbyStoresPlan", () => {
         origin={origin}
         towns={[]}
         onPickTown={() => {}}
+        isNoted={false}
       />,
     );
 
