@@ -153,12 +153,12 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 ## 7. Chain hubs
 
-`/chains` lists every chain we have a name and logo for (`MAPPED_CHAIN_CODES` from `storeNamesMap`), and `/chains/<code>` (`app/[locale]/chains/[slug]/page.tsx`) shows one chain: logo, `<h1>`, an intro with its store count, top cities and upstream price facts from `/v1/chain-stats/`, a link to the map filtered to the chain (`/map?chain=<code>`), and its cities by store count.
+`/chains` lists every chain we have a name and logo for (`MAPPED_CHAIN_CODES` from `storeNamesMap`), and `/chains/<code>` (`app/[locale]/chains/[slug]/page.tsx`) shows one chain: logo, `<h1>`, an intro with its store count, top cities and price facts from the backend's `/v1/chains`, a link to the map filtered to the chain (`/map?chain=<code>`), and its cities by store count.
 
 - Store counts come from our own store directory (`getStoreDirectory`), counting only the stores the map shows (`chainStores`), so a hub never counts a placeholder the map leaves out.
 - The city list shows the 20 places with the most stores and folds the rest into a native `<details>` disclosure (`chain-city-list.tsx`). Every city stays in the server HTML, so crawlers read all of them, and the disclosure opens without JavaScript.
 - An unknown or unmapped code is a 404, decided before any lookup.
-- A chain with no stores and no upstream prices is `noindex` and left out of the sitemap (`hasChainContent`). When chain stats are unavailable the hub stays indexable, because the store facts come from our own data.
+- A chain with no stores and no prices is `noindex` and left out of the sitemap (`hasChainContent`). When chain stats are unavailable the hub stays indexable, because the store facts come from our own data.
 - Croatian only, like the category hubs. The `/chains` pages are the crawlable store directory; the map itself is a client page.
 - Linked from the sidebar ("Trgovački lanci").
 

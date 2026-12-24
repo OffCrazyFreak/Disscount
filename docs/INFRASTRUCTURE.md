@@ -29,13 +29,15 @@ A complete reference for how PingAI is hosted, deployed, secured, backed up, and
 
 ## 2. Architecture
 
-Three long-running app containers (`frontend`, `backend`, `db`) per environment, plus the helper services in the table below, on a private Docker network. **Only the frontend is exposed:** the browser talks to the frontend, which proxies API calls to the backend internally. The backend and database are never reachable from the internet.
+Three long-running app containers (`frontend`, `backend`, `db`) per environment, plus the helper services in the table below, on a private Docker network. The browser talks to the frontend, which proxies API calls to the backend internally, and may read public prices through the `api` gateway ([Price API address](#price-api-address)). The backend's other addresses and the database are never reachable from the internet.
 
 ```mermaid
 flowchart LR
     User[Browser] -->|HTTPS| CF[Cloudflare]
     CF -->|HTTPS| Traefik[Traefik reverse proxy on VPS]
     Traefik -->|pingai.eu| FE[frontend: Next.js 16]
+    Traefik -->|api.pingai.eu| API[api: nginx, price addresses only]
+    API -->|/v1 price reads, internal| BE
     FE -->|/api/* proxy, internal| BE[backend: Spring Boot]
     FE -->|better-auth| DB[(Postgres)]
     BE -->|JPA| DB
@@ -45,12 +47,13 @@ flowchart LR
 | Service    | Tech                                                                                                                                                                                                                                            | Internal address | Public?               | Role                                                                                                                                                                     |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `frontend` | Next.js 16 (standalone)                                                                                                                                                                                                                         | `frontend:3000`  | **yes** (via Traefik) | UI + **better-auth** identity provider; proxies `/api/*` to backend                                                                                                      |
+| `api`      | nginx                                                                                                                                                                                                                                           | `api:80`         | **yes** (via Traefik) | lets the public `/v1` price reads through to the backend and nothing else                                                                                                |
 | `backend`  | Spring Boot 4.2 / Java 21                                                                                                                                                                                                                       | `backend:8080`   | no                    | REST API; validates better-auth JWTs (resource server)                                                                                                                   |
 | `db`       | Postgres 17 with the Croatian search dictionary (`db/Dockerfile`, built by every compose file with fixed file times, `SOURCE_DATE_EPOCH` 0 and no provenance record, so each deploy rebuilds the same image ID and leaves the database running) | `db:5432`        | no                    | one shared database, used by both                                                                                                                                        |
 | `migrate`  | (frontend build image; `pingai-migrator` on `dev`)                                                                                                                                                                                              | n/a              | no                    | one-shot: runs drizzle migrations (auth tables, store locations, store hours) on deploy, then exits                                                                      |
 | `worker`   | Node 24, DuckDB, supercronic (`pingai-worker`)                                                                                                                                                                                                  | n/a              | no                    | imports cijene.dev's daily price archives into R2 every 30 minutes from 09:00 to 23:30; runs only with the `prices` Compose profile ([PRICE-WORKER.md](PRICE-WORKER.md)) |
 
-**Why the backend isn't public:** the browser only ever calls `https://pingai.eu/api/...` (relative URLs). A Next.js route handler (`app/api/[...path]`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)) forwards those to `backend:8080` _server-side_, inside the Docker network. This means no CORS config is needed and the backend/DB have no internet-facing attack surface.
+**Why the backend isn't public:** for everything but public prices the browser calls `https://pingai.eu/api/...` (relative URLs). A Next.js route handler (`app/api/[...path]`, see [BACKEND-PROXY.md](BACKEND-PROXY.md)) forwards those to `backend:8080` _server-side_, inside the Docker network. Those calls therefore need no CORS, and the signed-in API and the database have no internet-facing attack surface. The price reads that pass the gateway are the one exception, with a CORS answer for our own app only.
 
 **Auth flow:** better-auth (in the frontend) mints **ES256 JWTs**, on the server, once per proxied call; the browser holds only its session cookie. The backend trusts them by fetching the public keys (**JWKS**) from `frontend:3000/api/auth/jwks` and checking the token issuer equals `https://pingai.eu`.
 
