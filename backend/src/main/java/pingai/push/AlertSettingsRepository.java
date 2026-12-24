@@ -4,7 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.UUID;
 
-interface AlertSettingsRepository extends JpaRepository<AlertSettings, UUID> {
+public interface AlertSettingsRepository extends JpaRepository<AlertSettings, UUID> {
 
     /** Everybody has settings; no row only means that nothing was chosen yet. */
     default AlertSettings of(UUID userId) {

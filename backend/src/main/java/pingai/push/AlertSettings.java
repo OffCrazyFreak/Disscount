@@ -15,7 +15,7 @@ import java.util.UUID;
 @Table(name = "alert_settings")
 @Getter
 @Setter
-class AlertSettings {
+public class AlertSettings {
 
     /** Owner, 2026-12-11. */
     static final int DEFAULT_PUSH_HOUR = 12;

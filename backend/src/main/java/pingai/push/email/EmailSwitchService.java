@@ -1,4 +1,4 @@
-package pingai.push;
+package pingai.push.email;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -8,8 +8,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import pingai.push.AlertSettings;
+import pingai.push.AlertSettingsRepository;
+import pingai.push.NotificationChoice;
 import pingai.push.NotificationChoice.ChoiceChannel;
 import pingai.push.NotificationChoice.ChoiceSource;
+import pingai.push.NotificationChoiceRepository;
 import pingai.user.ActiveUsers;
 
 /** The weekly email's switch and day, which stand beside push's in the same row (docs/EMAIL.md). */

@@ -1,4 +1,4 @@
-package pingai.push;
+package pingai.push.email;
 
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;

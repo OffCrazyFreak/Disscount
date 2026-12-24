@@ -52,7 +52,7 @@ Resend stops sending to an address after a permanent bounce or a spam report, fo
 
 | Path                                                                          | Role                                                     |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `backend/src/main/java/pingai/push/EmailSwitchService.java`                   | the switch, and the record of each change                |
+| `backend/src/main/java/pingai/push/email/`                                    | the switch, and the record of each change                |
 | `frontend/src/lib/weekly-email/`                                              | the signed links, the call to the backend, stopping mail |
 | `frontend/src/app/[locale]/unsubscribe/`                                      | the page                                                 |
 | `frontend/src/app/api/weekly-email/`, `frontend/src/app/api/webhooks/resend/` | the routes                                               |

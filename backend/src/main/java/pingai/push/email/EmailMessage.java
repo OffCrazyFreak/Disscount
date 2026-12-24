@@ -1,4 +1,4 @@
-package pingai.push;
+package pingai.push.email;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;

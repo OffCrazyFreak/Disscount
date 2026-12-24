@@ -18,11 +18,11 @@ import pingai.shared.Timestamps;
 @Entity
 @Table(name = "notification_choice", indexes = @Index(name = "idx_notification_choice_user", columnList = "user_id"))
 @Getter
-class NotificationChoice {
+public class NotificationChoice {
 
-    enum ChoiceChannel { PUSH, EMAIL }
+    public enum ChoiceChannel { PUSH, EMAIL }
 
-    enum ChoiceSource { CARD, SETTINGS, WATCH_WINDOW, EMAIL_LINK, BOUNCE }
+    public enum ChoiceSource { CARD, SETTINGS, WATCH_WINDOW, EMAIL_LINK, BOUNCE }
 
     @Id
     private UUID id;
@@ -50,7 +50,7 @@ class NotificationChoice {
     @Column(name = "source", nullable = false)
     private ChoiceSource source;
 
-    static NotificationChoice of(
+    public static NotificationChoice of(
             UUID userId, ChoiceChannel channel, boolean turnedOn, String textVersion, ChoiceSource source, String locale) {
         NotificationChoice choice = new NotificationChoice();
         choice.id = UUID.randomUUID();

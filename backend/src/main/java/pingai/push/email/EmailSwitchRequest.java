@@ -1,8 +1,10 @@
-package pingai.push;
+package pingai.push.email;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+
+import pingai.push.ChoiceRequest;
 
 record EmailSwitchRequest(
         @NotNull Boolean isOn,

@@ -14,7 +14,6 @@ class PushErasure {
 
     private final PushSubscriptionRepository devices;
     private final PushMessageRepository messages;
-    private final EmailMessageRepository emails;
     private final AlertSettingsRepository settings;
     private final NotificationChoiceRepository choices;
 
@@ -24,7 +23,6 @@ class PushErasure {
     public void onAccountErased(AccountErased erased) {
         devices.deleteAllByUserId(erased.userId());
         messages.deleteAllByUserId(erased.userId());
-        emails.deleteAllByUserId(erased.userId());
         settings.deleteById(erased.userId());
         choices.deleteAllByUserId(erased.userId());
     }

@@ -1,4 +1,4 @@
-package pingai.push;
+package pingai.push.email;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
