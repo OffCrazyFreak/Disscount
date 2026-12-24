@@ -50,11 +50,11 @@ function recordClientCalls() {
 
 describe("useSecurityActions revokeOtherSessions", () => {
   it.each([
-    [204, 0],
-    [500, 1],
+    [204, true, 0],
+    [500, false, 1],
   ])(
     "also stops push on the other devices, answered with %i",
-    async (status, errorsShown) => {
+    async (status, isDone, errorsShown) => {
       toastError.mockClear();
       auth.revokeOtherSessions.mockResolvedValue({ error: null });
       let calls = 0;
@@ -68,7 +68,7 @@ describe("useSecurityActions revokeOtherSessions", () => {
       const { result } = renderHookWithProviders(() => useSecurityActions());
 
       await act(async () => {
-        expect(await result.current.revokeOtherSessions()).toBe(true);
+        expect(await result.current.revokeOtherSessions()).toBe(isDone);
       });
       expect(calls).toBe(1);
       expect(toastError).toHaveBeenCalledTimes(errorsShown);

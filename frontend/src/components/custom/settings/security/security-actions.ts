@@ -37,8 +37,7 @@ export function useSecurityActions() {
 
     if (!isPushStopped) {
       toast.error(t("security.actions.revokeFailed"));
-      // The sessions may be gone already, so the list is read again.
-      return !error;
+      return false;
     }
     toast.success(t("security.actions.revoked"));
     return true;
