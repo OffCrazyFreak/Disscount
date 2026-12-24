@@ -45,11 +45,13 @@ export default function WatchlistItem({
   const isRefusedDelete = useHasRefusedDelete(watchIds);
 
   function isAchieved(rule: WatchlistItemDto): boolean {
-    if (!price || price.usualCents === null || price.bestAvgCents === null) {
-      return false;
-    }
+    // The price on the card, so a badge never claims more than the shop on screen gives.
+    const shown = offer?.shops.find(({ chain }) => chain === shopChain);
+    const avgCents = shown?.avgCents ?? price?.bestAvgCents ?? null;
 
-    return isRuleMet(rule, price.usualCents, price.bestAvgCents);
+    if (!price || price.usualCents === null || avgCents === null) return false;
+
+    return isRuleMet(rule, price.usualCents, avgCents);
   }
 
   function editRule(

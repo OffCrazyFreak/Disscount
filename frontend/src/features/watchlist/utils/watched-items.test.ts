@@ -10,8 +10,9 @@ import {
   watchedItem,
 } from "@/test/fixtures/bell-fixtures";
 
-const names = (items: { productName: string }[]) =>
-  items.map((item) => item.productName);
+function names(items: { productName: string }[]) {
+  return items.map((item) => item.productName);
+}
 
 describe("splitByShop", () => {
   const items = [

@@ -27,7 +27,7 @@ export default function BellPanel({
   const t = useTranslations("common.notifications");
   const { accountUser } = useUser();
   // Mounted only while the bell is open, so these stay "novo" until it closes.
-  const seenNow = useMarkPriceDropsSeen();
+  const wasNew = useMarkPriceDropsSeen(bell?.priceDrops ?? []);
 
   // Unknown pins read as pinned, or a slow profile would invite someone who already chose their stores.
   const hasPinnedStores = accountUser?.pinnedStores?.length !== 0;
@@ -53,7 +53,7 @@ export default function BellPanel({
         <ShopOffersList
           priceDrops={bell.priceDrops.map((drop) => ({
             ...drop,
-            isNew: drop.isNew || seenNow.includes(drop.id),
+            isNew: drop.isNew || wasNew(drop),
           }))}
           hasPinnedStores={hasPinnedStores}
           onSelect={onSelect}

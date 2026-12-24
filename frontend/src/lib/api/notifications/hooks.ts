@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { getBell, markSeen } from "@/lib/api/notifications/queries";
-import type { BellDto } from "@/lib/api/types";
+import type { BellDto, PriceDropDto, ShownNews } from "@/lib/api/types";
+import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 
 export function useBellQuery({ enabled = true } = {}) {
   return useQuery({
@@ -17,27 +18,29 @@ export function useMarkSeen() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (ids: string[]) => markSeen({ ids }),
-    onMutate: async (ids) => {
+    mutationFn: (news: ShownNews[]) => markSeen({ news }),
+    onMutate: async (news) => {
       // An answer still on its way was read before this and would make the rows new again.
       await queryClient.cancelQueries({
         queryKey: NOTIFICATION_QUERY_KEYS.bell,
       });
 
-      queryClient.setQueryData<BellDto>(
+      function wasShown(drop: PriceDropDto) {
+        return news.some(
+          ({ id, newsAt }) => id === drop.id && newsAt === drop.newsAt,
+        );
+      }
+
+      editCachedData<BellDto>(
+        queryClient,
         NOTIFICATION_QUERY_KEYS.bell,
         (bell) =>
           bell && {
             ...bell,
             priceDrops: bell.priceDrops.map((drop) =>
-              ids.includes(drop.id) ? { ...drop, isNew: false } : drop,
+              wasShown(drop) ? { ...drop, isNew: false } : drop,
             ),
           },
-        // The prices are as old as before, and the page says when they were last updated.
-        {
-          updatedAt: queryClient.getQueryState(NOTIFICATION_QUERY_KEYS.bell)
-            ?.dataUpdatedAt,
-        },
       );
     },
     onSettled: () =>

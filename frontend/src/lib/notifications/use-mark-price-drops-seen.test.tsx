@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
-import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
+import type { PriceDropDto, SeenRequest, ShownNews } from "@/lib/api/types";
+import { useBellQuery } from "@/lib/api/notifications/hooks";
+import { priceDrop, shopPrice, shownNews } from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -21,23 +23,32 @@ vi.mock("@/context/user-context", () => ({
 
 const KAVA = priceDrop("Kava", [shopPrice("lidl", 240)]);
 
+function useBellOnScreen() {
+  const drops = useBellQuery().data?.priceDrops ?? [];
+  const wasMarked = useMarkPriceDropsSeen(drops);
+
+  return drops.filter(wasMarked).map((drop) => drop.name);
+}
+
+let answered: PriceDropDto;
 let asked: number;
-let seen: string[][];
+let seen: ShownNews[][];
 
 function serve(seenStatus: number) {
   server.use(
     http.get("*/api/notifications/me", () => {
       asked += 1;
-      return HttpResponse.json({ priceDrops: [KAVA], watchedPrices: [] });
+      return HttpResponse.json({ priceDrops: [answered], watchedPrices: [] });
     }),
     http.put("*/api/notifications/me/seen", async ({ request }) => {
-      seen.push(((await request.json()) as { ids: string[] }).ids);
+      seen.push(((await request.json()) as SeenRequest).news);
       return HttpResponse.json({}, { status: seenStatus });
     }),
   );
 }
 
 beforeEach(() => {
+  answered = KAVA;
   asked = 0;
   seen = [];
   page.isVisible = true;
@@ -49,11 +60,11 @@ describe("useMarkPriceDropsSeen", () => {
   it("asks once per visit, even when the server keeps failing", async () => {
     serve(500);
 
-    const { result } = renderHookWithProviders(useMarkPriceDropsSeen);
+    const { result } = renderHookWithProviders(useBellOnScreen);
 
     await waitFor(() => expect(asked).toBe(2));
-    await waitFor(() => expect(result.current).toEqual([KAVA.id]));
-    expect(seen).toEqual([[KAVA.id]]);
+    await waitFor(() => expect(result.current).toEqual(["Kava"]));
+    expect(seen).toEqual([[shownNews(KAVA)]]);
   });
 
   it("waits in a background tab until the person looks", async () => {
@@ -61,7 +72,7 @@ describe("useMarkPriceDropsSeen", () => {
     page.isVisible = false;
 
     const queryClient = new QueryClient();
-    const { rerender } = renderHookWithProviders(useMarkPriceDropsSeen, {
+    const { rerender } = renderHookWithProviders(useBellOnScreen, {
       queryClient,
     });
     await waitFor(() =>
@@ -73,7 +84,7 @@ describe("useMarkPriceDropsSeen", () => {
 
     page.isVisible = true;
     rerender();
-    await waitFor(() => expect(seen).toEqual([[KAVA.id]]));
+    await waitFor(() => expect(seen).toEqual([[shownNews(KAVA)]]));
   });
 
   it("marks what the server answers now, not what was saved yesterday", async () => {
@@ -86,9 +97,9 @@ describe("useMarkPriceDropsSeen", () => {
     );
     serve(200);
 
-    renderHookWithProviders(useMarkPriceDropsSeen, { queryClient });
+    renderHookWithProviders(useBellOnScreen, { queryClient });
 
-    await waitFor(() => expect(seen).toEqual([[KAVA.id]]));
+    await waitFor(() => expect(seen).toEqual([[shownNews(KAVA)]]));
   });
 
   it("marks nothing offline, where a saved copy is all there is", async () => {
@@ -101,13 +112,38 @@ describe("useMarkPriceDropsSeen", () => {
     serve(200);
     onlineManager.setOnline(false);
 
-    const { result } = renderHookWithProviders(useMarkPriceDropsSeen, {
+    const { result } = renderHookWithProviders(useBellOnScreen, {
       queryClient,
     });
     expect(result.current).toEqual([]);
 
     onlineManager.setOnline(true);
-    await waitFor(() => expect(seen).toEqual([[KAVA.id]]));
+    await waitFor(() => expect(seen).toEqual([[shownNews(KAVA)]]));
     expect(asked).toBeGreaterThan(0);
+  });
+
+  it("marks a further price fall of the same row on the same visit", async () => {
+    const queryClient = new QueryClient();
+    serve(200);
+    renderHookWithProviders(useBellOnScreen, { queryClient });
+    await waitFor(() => expect(seen).toEqual([[shownNews(KAVA)]]));
+
+    answered = { ...KAVA, newsAt: "2026-12-25T08:00:00" };
+    await queryClient.invalidateQueries();
+
+    await waitFor(() =>
+      expect(seen).toEqual([[shownNews(KAVA)], [shownNews(answered)]]),
+    );
+  });
+
+  it("leaves offers that are not on screen new", async () => {
+    serve(200);
+    const { result } = renderHookWithProviders(() => {
+      useMarkPriceDropsSeen([]);
+      return useBellQuery();
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(seen).toEqual([]);
   });
 });

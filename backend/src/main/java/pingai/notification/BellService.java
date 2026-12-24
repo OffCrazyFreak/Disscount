@@ -3,6 +3,7 @@ package pingai.notification;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import tools.jackson.databind.ObjectMapper;
 import pingai.notification.BellDto.PriceDropDto;
 import pingai.notification.BellDto.ShopPriceDto;
 import pingai.notification.BellDto.WatchedPriceDto;
+import pingai.notification.SeenRequest.ShownNews;
 import pingai.shared.Timestamps;
 
 /** Reads what the price worker keeps in app.notification and app.watch_state (docs/WATCHLIST.md section 7). */
@@ -33,7 +35,7 @@ class BellService {
 
     // Joined to the live watches, so a removed one leaves the bell before the worker closes its row.
     private static final String PRICE_DROPS = WATCHES + """
-            select n.id, n.data, n.news_at is not null and n.seen_at is null as is_new,
+            select n.id, n.data, n.news_at is not null and n.seen_at is null as is_new, n.news_at,
                    array_agg(w.product_api_id order by w.product_api_id) as product_api_ids
             from app.notification n
             join watches w on w.product_key = n.subject
@@ -50,7 +52,9 @@ class BellService {
             """;
 
     private static final String MARK_SEEN = """
-            update app.notification set seen_at = ? where user_id = ? and id = any(?) and seen_at is null
+            update app.notification n set seen_at = ?
+            from unnest(?::uuid[], ?::timestamp[]) as shown(id, news_at)
+            where n.user_id = ? and n.id = shown.id and n.news_at = shown.news_at and n.seen_at is null
             """;
 
     private final JdbcTemplate jdbc;
@@ -69,8 +73,11 @@ class BellService {
     }
 
     @Transactional
-    public void markSeen(UUID userId, List<UUID> ids) {
-        jdbc.update(MARK_SEEN, Timestamps.nowUtc(), userId, ids.toArray(UUID[]::new));
+    public void markSeen(UUID userId, List<ShownNews> news) {
+        jdbc.update(MARK_SEEN, Timestamps.nowUtc(),
+                news.stream().map(ShownNews::id).toArray(UUID[]::new),
+                news.stream().map(shown -> shown.newsAt().toString()).toArray(String[]::new),
+                userId);
     }
 
     private PriceDropDto priceDrop(ResultSet row, int index) throws SQLException {
@@ -80,7 +87,8 @@ class BellService {
                 row.getObject("id", UUID.class),
                 Arrays.asList((String[]) row.getArray("product_api_ids").getArray()),
                 offer.name(), offer.sizeAmount(), offer.sizeUnit(), offer.usualCents(), offer.shops(),
-                row.getBoolean("is_new"));
+                row.getBoolean("is_new"),
+                row.getObject("news_at", LocalDateTime.class));
     }
 
     private static WatchedPriceDto watchedPrice(ResultSet row, int index) throws SQLException {

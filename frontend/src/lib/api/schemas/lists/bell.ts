@@ -18,6 +18,8 @@ export const priceDropSchema = z.object({
   usualCents: z.number(),
   shops: z.array(shopPriceSchema),
   isNew: z.boolean(),
+  /** When it last became news, null when it never was. */
+  newsAt: z.string().nullable(),
 });
 
 export const watchedPriceSchema = z.object({
@@ -32,10 +34,17 @@ export const bellSchema = z.object({
   watchedPrices: z.array(watchedPriceSchema),
 });
 
-export const seenRequestSchema = z.object({ ids: z.array(z.string()) });
+/** The row and which of its news was shown: a further price fall is news again under the same id. */
+export const shownNewsSchema = z.object({
+  id: z.string(),
+  newsAt: z.string(),
+});
+
+export const seenRequestSchema = z.object({ news: z.array(shownNewsSchema) });
 
 export type ShopPriceDto = z.infer<typeof shopPriceSchema>;
 export type PriceDropDto = z.infer<typeof priceDropSchema>;
 export type WatchedPriceDto = z.infer<typeof watchedPriceSchema>;
 export type BellDto = z.infer<typeof bellSchema>;
+export type ShownNews = z.infer<typeof shownNewsSchema>;
 export type SeenRequest = z.infer<typeof seenRequestSchema>;

@@ -8,6 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
+import pingai.notification.SeenRequest.ShownNews;
 import pingai.support.ApiContract;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
@@ -58,8 +59,8 @@ class BellApiTest extends FullStackTest {
         ApiContract.assertMatches("BellDto", bell);
         assertThat(bell.at("/priceDrops/0")).isEqualTo(json.readTree("""
                 {"id": "%s", "productApiIds": ["%s"], "name": "Mlijeko", "sizeAmount": 1, "sizeUnit": "l", "usualCents": 300,
-                 "shops": [{"chain": "konzum", "avgCents": 240, "lowestCents": 230, "isSale": true}], "isNew": true}
-                """.formatted(offer, MILK)));
+                 "shops": [{"chain": "konzum", "avgCents": 240, "lowestCents": 230, "isSale": true}], "isNew": true, "newsAt": "%s"}
+                """.formatted(offer, MILK, newsAt(offer))));
         assertThat(bell.at("/watchedPrices")).isEqualTo(json.readTree("""
                 [{"productApiId": "%s", "bestAvgCents": 240, "bestLowestCents": 230, "usualCents": 300}]
                 """.formatted(MILK)));
@@ -116,21 +117,34 @@ class BellApiTest extends FullStackTest {
         UUID anas = offer(ana, MILK, "now()", "null");
         UUID ivos = offer(ivo, MILK, "now()", "null");
 
-        markSeen(ana, anas, ivos, UUID.randomUUID());
+        markSeen(ana, shown(anas), shown(ivos), new ShownNews(UUID.randomUUID(), newsAt(anas)));
 
         assertThat(bellOf(ana).at("/priceDrops/0/isNew").booleanValue()).isFalse();
         assertThat(bellOf(ivo).at("/priceDrops/0/isNew").booleanValue()).isTrue();
 
         LocalDateTime first = seenAt(anas);
-        markSeen(ana, anas);
+        markSeen(ana, shown(anas));
         assertThat(seenAt(anas)).isEqualTo(first);
+    }
+
+    @Test
+    void aLowerPriceUnderTheSameRowStaysNewWhenOnlyTheOldOneWasShown() throws Exception {
+        UUID offer = offer(ana, MILK, "now()", "null");
+        ShownNews first = shown(offer);
+        MigratedPostgres.Database.runAsWorker("update app.notification set news_at = news_at + interval '1 day' where id = '" + offer + "'");
+
+        markSeen(ana, first);
+        assertThat(bellOf(ana).at("/priceDrops/0/isNew").booleanValue()).isTrue();
+
+        markSeen(ana, shown(offer));
+        assertThat(bellOf(ana).at("/priceDrops/0/isNew").booleanValue()).isFalse();
     }
 
     @Test
     void refusesAVisitorAndTooManyIds() throws Exception {
         mvc.perform(get("/api/notifications/me")).andExpect(status().isUnauthorized());
 
-        List<UUID> tooMany = Stream.generate(UUID::randomUUID).limit(501).toList();
+        List<ShownNews> tooMany = Stream.generate(() -> new ShownNews(UUID.randomUUID(), LocalDateTime.now())).limit(501).toList();
         mvc.perform(put("/api/notifications/me/seen").with(as(ana)).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(new SeenRequest(tooMany)))).andExpect(status().isBadRequest());
     }
@@ -139,9 +153,17 @@ class BellApiTest extends FullStackTest {
         return body(mvc.perform(get("/api/notifications/me").with(as(user))).andExpect(status().isOk()));
     }
 
-    private void markSeen(User user, UUID... ids) throws Exception {
+    private void markSeen(User user, ShownNews... news) throws Exception {
         mvc.perform(put("/api/notifications/me/seen").with(as(user)).contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(new SeenRequest(List.of(ids))))).andExpect(status().isNoContent());
+                .content(json.writeValueAsString(new SeenRequest(List.of(news))))).andExpect(status().isNoContent());
+    }
+
+    private ShownNews shown(UUID id) {
+        return new ShownNews(id, newsAt(id));
+    }
+
+    private LocalDateTime newsAt(UUID id) {
+        return jdbc.queryForObject("select news_at from app.notification where id = ?", LocalDateTime.class, id);
     }
 
     private LocalDateTime seenAt(UUID id) {

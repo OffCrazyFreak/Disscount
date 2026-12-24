@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import { WatchType } from "@/lib/api/types";
 import { isRuleMet } from "@/features/watchlist/utils/is-rule-met";
 
-const rule = (watchType: WatchType, thresholdValue: number) => ({
-  watchType,
-  thresholdValue,
-});
+function rule(watchType: WatchType, thresholdValue: number) {
+  return { watchType, thresholdValue };
+}
 
 describe("isRuleMet", () => {
   it("accepts exactly the threshold, in percent and in euros", () => {

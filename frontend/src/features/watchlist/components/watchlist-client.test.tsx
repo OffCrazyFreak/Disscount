@@ -33,10 +33,6 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/lib/notifications/use-mark-price-drops-seen", () => ({
-  useMarkPriceDropsSeen: () => undefined,
-}));
-
 // The rule itself is covered with the page that owns it; here only whether it applies.
 vi.mock("@/hooks/runtime/use-is-not-saved-offline", () => ({
   useIsNotSavedOffline: (hasSavedData: boolean) => !hasSavedData,

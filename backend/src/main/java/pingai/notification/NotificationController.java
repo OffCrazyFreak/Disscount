@@ -29,10 +29,10 @@ class NotificationController {
         return ResponseEntity.ok(bell.bellOf(userId));
     }
 
-    @Operation(summary = "Mark the given notifications of the current user as seen; ids of anyone else change nothing")
+    @Operation(summary = "Mark the given news of the current user as seen; newer news of the same row stays new, and ids of anyone else change nothing")
     @PutMapping("/seen")
     public ResponseEntity<Void> markSeen(@CurrentUser UUID userId, @Valid @RequestBody SeenRequest request) {
-        bell.markSeen(userId, request.ids());
+        bell.markSeen(userId, request.news());
         return ResponseEntity.noContent().build();
     }
 }

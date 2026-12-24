@@ -1240,6 +1240,10 @@
         "name" : {
           "type" : "string"
         },
+        "newsAt" : {
+          "format" : "date-time",
+          "type" : [ "string", "null" ]
+        },
         "productApiIds" : {
           "items" : {
             "type" : "string"
@@ -1547,17 +1551,16 @@
     },
     "SeenRequest" : {
       "properties" : {
-        "ids" : {
+        "news" : {
           "items" : {
-            "format" : "uuid",
-            "type" : "string"
+            "$ref" : "#/components/schemas/ShownNews"
           },
           "maxItems" : 500,
           "minItems" : 0,
           "type" : "array"
         }
       },
-      "required" : [ "ids" ],
+      "required" : [ "news" ],
       "type" : "object"
     },
     "SetMainRequest" : {
@@ -1858,6 +1861,20 @@
         }
       },
       "required" : [ "title" ],
+      "type" : "object"
+    },
+    "ShownNews" : {
+      "properties" : {
+        "id" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "newsAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        }
+      },
+      "required" : [ "id", "newsAt" ],
       "type" : "object"
     },
     "StoreDirectoryDto" : {

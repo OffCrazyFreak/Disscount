@@ -101,7 +101,7 @@ Every stated percent uses the chain's average price, as the rule does. The price
 
 **The bell** (`components/custom/notifications/notifications-popover.tsx`, owner 2026-12-24). It answers which shop is worth going to, so it groups by shop (`lib/notifications/group-by-shop.ts`): the shop with the most offers first, and a product on offer in two shops under both. Each shop shows its two biggest savings and "i još N", and the whole block is one link to the watchlist page with that shop first. With nothing pinned every chain counts, so the first five shops show, the rest open with a tap, and a line invites the person to choose their shops. The landing page can open the bell through `requestOpenBell` ([LANDING.md](LANDING.md)).
 
-**New.** An offer is new until the person has looked. Opening the bell, or visiting `/watchlist` with the tab visible, marks the offers it showed as seen, by id (`use-mark-price-drops-seen.ts`). It waits for the server's fresh answer, so nothing is marked offline, because a new lower price keeps the id of its row, and a copy saved yesterday must not mark today's price as seen. The number clears at once on this device and on the others with their next answer. When the server never hears of it, the next answer brings the number back. The "novo" marks stay until the bell closes.
+**New.** An offer is new until the person has looked. Opening the bell, or having the offer listed on `/watchlist` with the tab visible, marks it as seen (`use-mark-price-drops-seen.ts`); offers behind the suggestions tab, a search or a spinner stay new. The app sends the row's id with the `newsAt` it showed, because a further price fall is news again under the same id, and only that news is marked. It waits for the server's fresh answer, so nothing is marked offline. The number clears at once on this device and on the others with their next answer. When the server never hears of it, the next answer brings the number back. The "novo" marks stay until the bell closes.
 
 **The Praćenje badge** shows the same number (`useNewPriceDrops`, `lib/notifications/use-new-price-drops.ts`), and `price-drop-status.tsx` announces a change of it.
 
@@ -133,7 +133,7 @@ The first server-side step of #942 (price alerts reach shoppers while the app is
 
 The worker's login may read who watches what and at which chains and every notification, never a person's name or address (`db/database-roles.sql`), and logs only counts. Deleting an account deletes its rows in both tables at once (`NotificationErasure`). Which chains a pinned store stands for is decided twice, in the app and in the worker, and `contracts/pinned-chain-cases.json` tests both.
 
-**Reading it.** `GET /api/notifications/me` (`BellService`) answers `priceDrops`, the open rows, and `watchedPrices`, today's best and the usual price per watched barcode. Both are joined to the person's live watches, so a removed one is gone at once, and a joined barcode answers under the one the person watches. A watch without a price has not been checked yet. `PUT /api/notifications/me/seen` marks at most 500 of the caller's own rows and ignores every other id.
+**Reading it.** `GET /api/notifications/me` (`BellService`) answers `priceDrops`, the open rows, and `watchedPrices`, today's best and the usual price per watched barcode. Both are joined to the person's live watches, so a removed one is gone at once, and a joined barcode answers under the one the person watches. A watch without a price has not been checked yet. `PUT /api/notifications/me/seen` takes at most 500 pairs of `id` and `newsAt`, and marks the caller's own rows whose news is still that one.
 
 ---
 
@@ -156,6 +156,7 @@ The worker's login may read who watches what and at which chains and every notif
 
 - The `watchlist` and `notifications` query roots are persisted to IndexedDB (`lib/offline/cache/cached-query-keys.ts`), so the page and the bell render offline from the last answer. Names and photos come from the persisted `cijene` cache ([PRODUCTS.md](PRODUCTS.md#11-caching-and-offline)).
 - Adding, changing and removing a watch go through the durable list queue (`useWatchlistChanges` in `lib/api/watchlist/hooks.ts`, [PWA.md §6](PWA.md#6-offline-writes-queue-and-replay)), from the product modal and the watchlist page alike. The watch shows at once, and the watched product gets a red "Nije spremljeno" chip if the server refuses it.
+- Removing the last rule of a product takes its offer out of the saved bell at once, unless the offer is still watched under another barcode.
 - A new watch gets its id on the device and is sent as `PUT /api/watchlist/{id}`. Saving the same product and type again reuses the id already on screen. When the server answers another id, because that product and type were already watched, the queue takes that id over at once, in the waiting changes and in the cache, so a removal queued after it reaches the right row.
 - The watchlist query functions layer waiting changes on every answer, and a sent change invalidates the whole `["watchlist"]` and `["notifications"]` roots. Saving other pinned shops refetches the bell too.
 

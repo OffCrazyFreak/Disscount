@@ -2,6 +2,7 @@ import {
   WatchType,
   type PriceDropDto,
   type ShopPriceDto,
+  type ShownNews,
 } from "@/lib/api/types";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 
@@ -28,8 +29,14 @@ export function priceDrop(
     usualCents: 300,
     shops,
     isNew: true,
+    newsAt: "2026-12-24T08:00:00",
     ...overrides,
   };
+}
+
+/** What the app sends once the offer was on screen. */
+export function shownNews({ id, newsAt }: PriceDropDto): ShownNews {
+  return { id, newsAt: newsAt! };
 }
 
 /** A watched product usually at 3.00, with a 10% rule. */

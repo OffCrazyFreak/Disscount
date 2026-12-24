@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useBellQuery, useMarkSeen } from "@/lib/api/notifications/hooks";
 import type { BellDto } from "@/lib/api/types";
-import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
+import { priceDrop, shopPrice, shownNews } from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -46,12 +46,12 @@ describe("useMarkSeen", () => {
     await waitFor(() => expect(result.current.bell.data).toBeDefined());
     const loadedAt = result.current.bell.dataUpdatedAt;
     vi.setSystemTime(loadedAt + 60_000);
-    act(() => result.current.seen.mutate([KAVA.id]));
+    act(() => result.current.seen.mutate([shownNews(KAVA)]));
 
     await waitFor(() =>
       expect(newNames(result.current.bell.data)).toEqual(["Ulje"]),
     );
-    await waitFor(() => expect(seen).toEqual({ ids: [KAVA.id] }));
+    await waitFor(() => expect(seen).toEqual({ news: [shownNews(KAVA)] }));
     expect(result.current.bell.dataUpdatedAt).toBe(loadedAt);
     answer();
   });
@@ -66,7 +66,7 @@ describe("useMarkSeen", () => {
 
     const { result } = renderHookWithProviders(useBellAndSeen);
     await waitFor(() => expect(result.current.bell.data).toBeDefined());
-    act(() => result.current.seen.mutate([KAVA.id]));
+    act(() => result.current.seen.mutate([shownNews(KAVA)]));
 
     await waitFor(() => expect(result.current.seen.isError).toBe(true));
     await waitFor(() =>

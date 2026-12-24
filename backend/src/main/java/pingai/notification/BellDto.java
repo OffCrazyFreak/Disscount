@@ -1,6 +1,7 @@
 package pingai.notification;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,7 +19,8 @@ record BellDto(List<PriceDropDto> priceDrops, List<WatchedPriceDto> watchedPrice
             @Schema(nullable = true) String sizeUnit,
             int usualCents,
             List<ShopPriceDto> shops,
-            boolean isNew) {
+            boolean isNew,
+            @Schema(nullable = true) LocalDateTime newsAt) {
     }
 
     /** The rule and every stated saving use the average; the lowest is the chain's cheapest store. */

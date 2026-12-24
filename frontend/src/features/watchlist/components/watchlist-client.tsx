@@ -16,7 +16,6 @@ import SectionTabs from "@/components/custom/common/display/section-tabs";
 import WatchlistHeader from "@/features/watchlist/components/watchlist-header";
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
 import WatchlistSuggestions from "@/features/watchlist/components/watchlist-suggestions";
-import { useMarkPriceDropsSeen } from "@/lib/notifications/use-mark-price-drops-seen";
 import { useWatchlistData } from "@/features/watchlist/hooks/use-watchlist-data";
 import { WATCHLIST_SHOP_PARAM } from "@/utils/links/watchlist-links";
 
@@ -27,8 +26,6 @@ export default function WatchlistClient() {
   const searchParams = useSearchParams();
   const query = searchParams.get("q") ?? "";
   const shop = searchParams.get(WATCHLIST_SHOP_PARAM);
-
-  useMarkPriceDropsSeen();
 
   const {
     canShowAccountData,

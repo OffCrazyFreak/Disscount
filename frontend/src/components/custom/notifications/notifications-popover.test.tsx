@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
@@ -8,8 +9,8 @@ import {
   NotificationsProvider,
   useNotifications,
 } from "@/context/notifications/notifications-context";
-import type { PriceDropDto } from "@/lib/api/types";
-import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
+import type { PriceDropDto, SeenRequest, ShownNews } from "@/lib/api/types";
+import { priceDrop, shopPrice, shownNews } from "@/test/fixtures/bell-fixtures";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
@@ -25,7 +26,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({
     href,
     ...props
-  }: Omit<React.ComponentProps<"a">, "href"> & {
+  }: Omit<ComponentProps<"a">, "href"> & {
     href: string | { pathname: string; query: Record<string, string> };
   }) => (
     <a
@@ -39,7 +40,7 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
-let seen: string[][];
+let seen: ShownNews[][];
 
 function serve(priceDrops: PriceDropDto[], watched = 1) {
   server.use(
@@ -47,13 +48,13 @@ function serve(priceDrops: PriceDropDto[], watched = 1) {
       HttpResponse.json({
         priceDrops: priceDrops.map((drop) => ({
           ...drop,
-          isNew: drop.isNew && !seen.flat().includes(drop.id),
+          isNew: drop.isNew && !seen.flat().some(({ id }) => id === drop.id),
         })),
         watchedPrices: [],
       }),
     ),
     http.put("*/api/notifications/me/seen", async ({ request }) => {
-      seen.push(((await request.json()) as { ids: string[] }).ids);
+      seen.push(((await request.json()) as SeenRequest).news);
       return new HttpResponse(null, { status: 204 });
     }),
     http.get("*/api/watchlist/me", () =>
@@ -120,7 +121,7 @@ describe("NotificationsPopover", () => {
     serve([kava]);
 
     const panel = await openBell("Obavijesti (1)");
-    await waitFor(() => expect(seen).toEqual([[kava.id]]));
+    await waitFor(() => expect(seen).toEqual([[shownNews(kava)]]));
 
     expect(within(panel).getAllByText("novo")).toHaveLength(2);
     await userEvent.keyboard("{Escape}");
@@ -193,7 +194,7 @@ describe("NotificationsPopover", () => {
 
     answer();
     expect(await within(panel).findByText("novo")).toBeInTheDocument();
-    await waitFor(() => expect(seen).toEqual([[kava.id]]));
+    await waitFor(() => expect(seen).toEqual([[shownNews(kava)]]));
     expect(within(panel).getByText("novo")).toBeInTheDocument();
   });
 

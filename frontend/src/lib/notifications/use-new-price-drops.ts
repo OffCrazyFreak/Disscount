@@ -5,13 +5,10 @@ import { useBellQuery } from "@/lib/api/notifications/hooks";
 export function useNewPriceDrops() {
   const { isAuthenticated } = useUser();
   const bell = useBellQuery({ enabled: isAuthenticated });
-  const newIds = (bell.data?.priceDrops ?? [])
-    .filter((drop) => drop.isNew)
-    .map((drop) => drop.id);
+  const newDrops = (bell.data?.priceDrops ?? []).filter((drop) => drop.isNew);
 
   return {
-    newIds,
-    count: newIds.length,
+    count: newDrops.length,
     /** Answered, with no refetch in flight or waiting for a connection. */
     isSettled: isAuthenticated && bell.isSuccess && bell.fetchStatus === "idle",
   };

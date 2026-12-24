@@ -1,7 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { cleanup, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
+import type { WatchlistItemDto } from "@/lib/api/types";
 import type {
   IPriceContext,
   IWatchedItem,
@@ -14,7 +16,7 @@ import {
 import { renderWithProviders } from "@/test/render";
 
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/watchlist",
 }));
@@ -25,12 +27,31 @@ vi.mock("@/components/custom/product/product-card", () => ({
     name,
     trailing,
     actions,
-  }: Record<"name" | "trailing" | "actions", React.ReactNode>) => (
+  }: Record<"name" | "trailing" | "actions", ReactNode>) => (
     <article aria-label={String(name)}>
       {trailing}
       {actions}
     </article>
   ),
+}));
+
+// Its look carries the answer; here only what the card says about the rule.
+vi.mock(
+  "@/features/watchlist/components/item/watchlist-threshold-badges",
+  () => ({
+    default: ({
+      items,
+      isAchieved,
+    }: {
+      items: WatchlistItemDto[];
+      isAchieved: (rule: WatchlistItemDto) => boolean;
+    }) => <p>{items.every(isAchieved) ? "pravilo da" : "pravilo ne"}</p>,
+  }),
+);
+
+const marksSeen = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/notifications/use-mark-price-drops-seen", () => ({
+  useMarkPriceDropsSeen: marksSeen,
 }));
 
 const PRICES: IPriceContext = {
@@ -55,13 +76,38 @@ function renderList(
   );
 }
 
-const card = (name: string) => screen.getByRole("article", { name });
-const cardNames = () =>
-  screen
+function card(name: string) {
+  return screen.getByRole("article", { name });
+}
+
+function cardNames() {
+  return screen
     .getAllByRole("article")
     .map((element) => element.getAttribute("aria-label"));
+}
+
+it("marks as seen the offers of the products it lists", () => {
+  const milk = itemOnOffer("Mlijeko", [shopPrice("lidl", 240)]);
+  renderList([milk, watchedItem("Sol")]);
+
+  expect(marksSeen).toHaveBeenLastCalledWith([milk.offer]);
+});
 
 describe("a watched product's price", () => {
+  it("judges the rule on the shop the card shows, not on the cheapest one", () => {
+    const milk = itemOnOffer("Mlijeko", [
+      shopPrice("lidl", 240),
+      shopPrice("konzum", 285),
+    ]);
+
+    renderList([milk]);
+    expect(card("Mlijeko")).toHaveTextContent("pravilo da");
+    cleanup();
+
+    renderList([milk], { shop: "konzum" });
+    expect(card("Mlijeko")).toHaveTextContent("pravilo ne");
+  });
+
   it("shows an offer with its percent, the usual price and its shops", () => {
     renderList([itemOnOffer("Maslac", [shopPrice("konzum", 225, 219)])]);
 
