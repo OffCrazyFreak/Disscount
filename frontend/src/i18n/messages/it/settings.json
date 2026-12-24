@@ -80,6 +80,21 @@
       "label": "Lingua",
       "hint": "La lingua dell'app e delle email che ti inviamo.",
       "locked": "Prima salva o reimposta le modifiche, poi cambia lingua."
+    },
+    "offlinePrices": {
+      "label": "Prezzi senza segnale",
+      "hint": "Conserviamo su questo dispositivo i prezzi dei negozi intorno alle tue località, così li vedi anche quando in negozio non c'è segnale. Li scarichiamo una volta al giorno, anche con i dati mobili.",
+      "keep": "Conserva i prezzi su questo dispositivo",
+      "radius": "Negozi nel raggio di",
+      "radiusOption": "{km, number} km",
+      "held": "Occupa {size} MB. I prezzi sono del {date}",
+      "empty": "Ancora niente da mostrare. I prezzi si scaricano in background appena scegli una località.",
+      "off": "I prezzi non vengono conservati su questo dispositivo.",
+      "leftOut": "Alcune località non entrano in 40 MB. Riduci il raggio o rimuovi una località.",
+      "update": "Aggiorna",
+      "updating": "Download in corso",
+      "failed": "I prezzi non sono stati scaricati. Riprova.",
+      "notDeleted": "I prezzi non sono stati eliminati dal dispositivo. Attiva e disattiva di nuovo."
     }
   },
   "save": {

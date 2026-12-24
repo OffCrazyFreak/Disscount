@@ -27,7 +27,7 @@ RUN apt-get update \
     && chmod 755 /usr/local/bin/supercronic \
     && apt-get purge -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir /work && chown node:node /work
+    && mkdir /work /offline && chown node:node /work /offline
 
 # The jobs run on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg

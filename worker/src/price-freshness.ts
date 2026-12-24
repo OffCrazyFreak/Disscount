@@ -6,6 +6,18 @@ const STALE_AFTER_DAYS = 2;
 // The rebuild follows an import in the same run and takes about 10 minutes.
 const REBUILD_WITHIN_HOURS = 2;
 
+// A chain may skip a weekend; one gone for longer than the window has closed and stops counting.
+const STALLED_AFTER_DAYS = 3;
+const STALLED_WINDOW_DAYS = 10;
+
+const STALLED = `
+  WITH newest AS (
+    SELECT chain_id, max(data_date) AS day FROM prices.chain_day WHERE price_rows > 0 GROUP BY chain_id)
+  SELECT c.code FROM newest n
+  JOIN prices.chain c ON c.id = n.chain_id
+  WHERE (SELECT max(day) FROM newest) - n.day BETWEEN ${STALLED_AFTER_DAYS} AND ${STALLED_WINDOW_DAYS}
+  ORDER BY 1`;
+
 const FRESHNESS = `
   SELECT coalesce((SELECT max(data_date) FROM prices.chain_day WHERE price_rows > 0) > $1::date - ${STALE_AFTER_DAYS}, false)
            AS prices_fresh,
@@ -29,4 +41,11 @@ export async function stalePrices(
     ...(prices_fresh ? [] : ["prices"]),
     ...(search_behind ? ["search"] : []),
   ];
+}
+
+/** Chains that stopped publishing while the others go on, which the newest day of all chains hides. */
+export async function stalledChains(pool: pg.Pool): Promise<string[]> {
+  const { rows } = await pool.query<{ code: string }>(STALLED);
+
+  return rows.map(({ code }) => code);
 }

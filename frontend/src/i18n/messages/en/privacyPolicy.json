@@ -1,4 +1,8 @@
 {
+  "offlinePrices": {
+    "heading": "Prices without signal",
+    "body": "So that prices work in a store without signal, the app downloads to your device once a day the prices of stores around the places and stores you choose and, if location access is already allowed, around where you are. For this, Croatia is divided into squares of about 11 km. Your device itself works out which squares it needs; it does not send us your exact location and does not save it. Our server can therefore only see from a request which squares it is about, and we do not record those requests. The requests pass through Cloudflare, our processor, which also sees your IP address. The downloaded prices and the squares' codes stay on the device, also after you log out. You can turn the download off in settings, which deletes all of it. Without an account, you stop the download by removing location access in your browser, and the downloaded prices are deleted when you open the app after more than two weeks. The legal basis is performing the service you ask for (Article 6(1)(b) GDPR)."
+  },
   "priceAlerts": {
     "heading": "Price drops of products you watch",
     "body": "When you watch a product, we compare its price in your stores with its usual price over the last 30 days each time new prices come out. We record when it gets cheaper, at what price and in which stores. For this we use only the products you watch, your rules and the stores in your settings. While you watch a product, we also keep its latest comparison. We delete a recorded price drop 90 days after it ends or you stop watching the product, and all of them as soon as you delete your account. The legal basis is providing the service you ask for (Article 6(1)(b) GDPR)."

@@ -11,6 +11,7 @@ import {
 } from "@/features/products/utils/product-filters";
 import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
+import { useNearbyMatch } from "@/lib/cijene-api/nearby/use-nearby-match";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
 
@@ -65,9 +66,12 @@ export default function useInfiniteProducts(
   } = options ?? {};
 
   // Chains and places are filtered here, so their facet counts match the results; the backend caps a page at 100.
+  const narrowing = searchNarrowing(selectedCategories, selectedBrands);
   const {
-    data,
-    isLoading,
+    data: onlineData,
+    isLoading: isOnlineLoading,
+    fetchStatus,
+    dataUpdatedAt,
     isPlaceholderData,
     isFetching,
     error,
@@ -78,8 +82,22 @@ export default function useInfiniteProducts(
     q,
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
-    ...searchNarrowing(selectedCategories, selectedBrands),
+    ...narrowing,
   });
+  const nearbyMatch = useNearbyMatch(
+    { q, ...narrowing },
+    {
+      products: onlineData?.pages[0]?.products,
+      fetchStatus,
+      error,
+      dataUpdatedAt,
+    },
+  );
+  const data = useMemo(
+    () => (nearbyMatch ? { pages: [{ products: [nearbyMatch] }] } : onlineData),
+    [nearbyMatch, onlineData],
+  );
+  const isLoading = isOnlineLoading && !nearbyMatch;
 
   const allProducts = useMemo(
     () => data?.pages.flatMap((page) => page.products) ?? [],
@@ -97,7 +115,8 @@ export default function useInfiniteProducts(
     [data?.pages],
   );
 
-  const isTruncated = hasNextPage;
+  // A match from this phone is whole, whatever the search before it still shows.
+  const isTruncated = hasNextPage && !nearbyMatch;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -165,7 +184,7 @@ export default function useInfiniteProducts(
       isLoading ||
       pricesLoading ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
-    isRefreshing: isPlaceholderData,
+    isRefreshing: isPlaceholderData && !nearbyMatch,
     // A failed later page keeps the pages already shown.
     error: (data ? null : error) || pricesError,
     hasPartialPriceData: hasPartialError,

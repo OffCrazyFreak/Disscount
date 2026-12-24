@@ -23,6 +23,11 @@ export interface IShoppingListsPreferences {
   [key: string]: unknown;
 }
 
+export interface IOfflinePricesPreferences {
+  isOff?: boolean;
+  radiusKm?: number;
+}
+
 export type ItemGrouping = "name" | "store" | "aisle";
 
 // Never holds passwords or base64 images; see useFormDraft's exclude.
@@ -54,6 +59,7 @@ export interface IAppData {
   preferredCameraId?: string; // Manually chosen scanner camera; absent means auto-pick
   formDrafts?: Record<string, IFormDraft>;
   mapRecentSearches?: string[];
+  offlinePrices?: IOfflinePricesPreferences; // Per phone, as each keeps its own files
   productRecentSearches?: string[]; // Cleared when a session ends
   [key: string]: unknown;
 }

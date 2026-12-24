@@ -7,6 +7,7 @@ import { useUser } from "@/context/user-context";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { prefetchOwnData } from "@/lib/offline/prefetch/prefetch-own-data";
 import { prefetchStoreData } from "@/lib/offline/prefetch/prefetch-store-data";
+import { whenIdle } from "@/utils/browser/when-idle";
 
 // After restore, so a saved copy counts; a page opened offline saves the data once the connection is back.
 export default function PrefetchOfflineData() {
@@ -26,15 +27,7 @@ export default function PrefetchOfflineData() {
   useEffect(() => {
     if (isRestoring || !isOnline) return;
 
-    const run = () => void prefetchStoreData(queryClient);
-
-    if (typeof requestIdleCallback === "function") {
-      const id = requestIdleCallback(run, { timeout: 10_000 });
-      return () => cancelIdleCallback(id);
-    }
-
-    const id = setTimeout(run, 3_000);
-    return () => clearTimeout(id);
+    return whenIdle(() => void prefetchStoreData(queryClient));
   }, [isOnline, isRestoring, queryClient]);
 
   return null;

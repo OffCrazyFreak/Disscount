@@ -80,6 +80,21 @@
       "label": "Language",
       "hint": "The language of the app and the emails we send you.",
       "locked": "Save or reset your changes first, then switch language."
+    },
+    "offlinePrices": {
+      "label": "Prices without signal",
+      "hint": "We keep prices from stores around your locations on this device, so you see them even when a store has no signal. We download them once a day, also over mobile data.",
+      "keep": "Keep prices on this device",
+      "radius": "Stores within",
+      "radiusOption": "{km, number} km",
+      "held": "Takes up {size} MB. Prices are from {date}",
+      "empty": "Nothing downloaded yet. Prices download in the background once you choose a location.",
+      "off": "Prices are not kept on this device.",
+      "leftOut": "Some locations do not fit into 40 MB. Choose a smaller distance or remove a location.",
+      "update": "Update",
+      "updating": "Downloading",
+      "failed": "Prices were not downloaded. Try again.",
+      "notDeleted": "Prices were not deleted from the device. Turn this on and off again."
     }
   },
   "save": {

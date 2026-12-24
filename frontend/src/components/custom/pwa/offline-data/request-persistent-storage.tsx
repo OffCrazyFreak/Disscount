@@ -2,10 +2,16 @@
 
 import { useEffect } from "react";
 
-// Best-effort and silent, because the granting policy varies by browser, notably iOS.
+// Firefox shows a popup, so there requestPersistentStorage asks once, when there is something to keep.
+function asksWithPopup(): boolean {
+  return navigator.userAgent.includes("Firefox/");
+}
+
+// Best-effort, on every visit: other browsers decide silently and may agree later, for example once installed.
 export default function RequestPersistentStorage() {
   useEffect(() => {
     if (!navigator.storage?.persist || !navigator.storage.persisted) return;
+    if (asksWithPopup()) return;
 
     navigator.storage
       .persisted()

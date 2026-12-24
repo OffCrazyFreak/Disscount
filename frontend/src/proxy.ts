@@ -8,6 +8,7 @@ import {
   LOCALE_COOKIE,
   LOCALES,
 } from "@/i18n/locales";
+import { SAVED_PRODUCT_ID } from "@/lib/pwa/precached-pages";
 import {
   decodeProductId,
   isWellFormedProductId,
@@ -58,7 +59,7 @@ function hasValidEscapes(segment: string): boolean {
 /** Ids that can never be a product get their 404 here, without spending an upstream call on them. */
 function malformedProductResponse(request: NextRequest): NextResponse | null {
   const match = PRODUCT_PAGE_PATH.exec(request.nextUrl.pathname);
-  if (!match) return null;
+  if (!match || match[2] === SAVED_PRODUCT_ID) return null;
 
   // Next cannot route a broken percent escape at all, so it gets a bare 404.
   if (!hasValidEscapes(match[2]))
