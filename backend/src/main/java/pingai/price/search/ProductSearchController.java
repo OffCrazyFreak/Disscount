@@ -8,11 +8,13 @@ import java.util.Locale;
 import pingai.price.PriceDtos.SearchFacetsDto;
 import pingai.price.PriceDtos.SearchResultDto;
 import pingai.price.PriceDtos.SearchVersionDto;
+import pingai.price.KeptAnswers;
 import pingai.price.PricePageSlots;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -38,9 +40,12 @@ class ProductSearchController {
 
     private final PricePageSlots slots;
 
-    ProductSearchController(ProductSearchService search, PricePageSlots slots) {
+    private final KeptAnswers kept;
+
+    ProductSearchController(ProductSearchService search, PricePageSlots slots, KeptAnswers kept) {
         this.search = search;
         this.slots = slots;
+        this.kept = kept;
     }
 
     @Operation(summary = "Products matching a text, best match first")
@@ -53,15 +58,15 @@ class ProductSearchController {
             @Parameter(description = "best, price_asc, price_desc, unit_price or name") @RequestParam(defaultValue = "best") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "24") int size,
-            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
+            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters,
+            HttpServletRequest request) {
         requireQuery(q);
         if (page < 0 || page > MAX_PAGE || size < 1 || size > MAX_PAGE_SIZE) throw new BadRequestException("error.search.page");
 
         ProductSearchService.SearchSort order = sort(sort);
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES)
-                .body(slots.searches.run(() -> search.search(q, commaList(chains),
-                        narrowing(aisles, types, parameters), order, page, size)));
+        return slots.searches.run(() -> kept.of(request, search.search(q, commaList(chains),
+                narrowing(aisles, types, parameters), order, page, size)));
     }
 
     @Operation(summary = "The aisles, types and brands of a search's matches, each counted under the other filters")
@@ -71,10 +76,11 @@ class ProductSearchController {
             @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains,
             @Parameter(description = "Comma-separated aisle ids; a match fits any aisle or type") @RequestParam(required = false) String aisles,
             @Parameter(description = "Comma-separated product type ids") @RequestParam(required = false) String types,
-            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
+            @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters,
+            HttpServletRequest request) {
         requireQuery(q);
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.searchFacets.run(() -> slots.searches.run(() ->
+        return slots.searchFacets.run(() -> slots.searches.run(() -> kept.of(request,
                 search.facets(q, commaList(chains), narrowing(aisles, types, parameters)))));
     }
 

@@ -1,6 +1,5 @@
 package pingai.price;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -42,19 +41,19 @@ class PriceController {
     // A shopping list of up to 100 products in one request; a longer one asks in pages.
     static final int MAX_HISTORY_KEYS = 100;
 
-    // Prices change at most every half hour, when the worker imports a new archive version.
-    private static final CacheControl FIVE_MINUTES = CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic();
-
     private final PriceService prices;
 
     private final PriceHistoryService history;
 
     private final PricePageSlots slots;
 
-    PriceController(PriceService prices, PriceHistoryService history, PricePageSlots slots) {
+    private final KeptAnswers kept;
+
+    PriceController(PriceService prices, PriceHistoryService history, PricePageSlots slots, KeptAnswers kept) {
         this.prices = prices;
         this.history = history;
         this.slots = slots;
+        this.kept = kept;
     }
 
     @Operation(summary = "Each store's current price for the given products, optionally only some chains or one city")
@@ -77,8 +76,7 @@ class PriceController {
 
         List<String> chainCodes = commaList(chains);
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES)
-                .body(slots.products.run(() -> prices.offers(productKeys, chainCodes, place)));
+        return slots.products.run(() -> kept.of(request, prices.offers(productKeys, chainCodes, place)));
     }
 
     @Operation(summary = "Each store's current price for the given products in stores within a radius of a position")
@@ -97,24 +95,26 @@ class PriceController {
     @GetMapping("/products/{key}")
     public ResponseEntity<PriceProductDto> product(
             @PathVariable String key,
-            @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains) {
+            @Parameter(description = "Comma-separated chain codes") @RequestParam(required = false) String chains,
+            HttpServletRequest request) {
         List<String> chainCodes = commaList(chains);
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.products.run(() -> prices.product(key, chainCodes)));
+        return slots.products.run(() -> kept.of(request, prices.product(key, chainCodes)));
     }
 
     @Operation(summary = "Each chain's average, lowest and highest price of the given products from a day on, as change points")
     @GetMapping("/price-history")
     public ResponseEntity<PriceHistoryDto> priceHistory(
             @Parameter(description = "Comma-separated product keys: barcodes or chain:code") @RequestParam String keys,
-            @Parameter(description = "The range's first day, Europe/Zagreb") @RequestParam LocalDate from) {
+            @Parameter(description = "The range's first day, Europe/Zagreb") @RequestParam LocalDate from,
+            HttpServletRequest request) {
         List<String> productKeys = commaList(keys);
 
         if (productKeys.isEmpty() || productKeys.size() > MAX_HISTORY_KEYS) {
             throw new BadRequestException("error.price.historyKeys");
         }
 
-        return ResponseEntity.ok().cacheControl(FIVE_MINUTES).body(slots.histories.run(() -> history.history(productKeys, from)));
+        return slots.histories.run(() -> kept.of(request, history.history(productKeys, from)));
     }
 
     private static List<String> commaList(String value) {

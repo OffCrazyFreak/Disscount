@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { PRICE_FORM } from "@/lib/cijene-api/price-api/kept-address";
 import type { z } from "zod";
 
 import {
@@ -219,6 +223,9 @@ const ACCEPTED_DRIFT: Record<string, string> = {
   // Typed ListAccess in Java, but resolvedLinkAccess() never answers OWNER.
   "ShoppingListDto.linkAccess":
     "backend [NONE,VIEW,SHOP,EDIT,OWNER], zod [NONE,VIEW,SHOP,EDIT]",
+  // Read as false from a backend that is still the older one during a deploy.
+  "SearchVersionDto.current (null)":
+    "zod lets the key go missing, backend always sends it",
   // Rules, not shapes: the backend validates both with its own pattern or format.
   "UserRequest.onboardingOutcome": "zod union, not compared",
   "ContactMessageRequest.email": "zod union, not compared",
@@ -293,6 +300,17 @@ describe("backend contract", () => {
     );
 
     expect(drift).toEqual(ACCEPTED_DRIFT);
+  });
+
+  it("asks for the form of price answers the backend sends", () => {
+    const api = JSON.parse(
+      readFileSync(
+        new URL("../../../../../contracts/openapi-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { info: { version: string } };
+
+    expect(PRICE_FORM).toBe(api.info.version);
   });
 
   it("files every backend enum as mirrored by zod or as backend only", () => {

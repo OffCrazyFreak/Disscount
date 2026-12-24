@@ -1728,6 +1728,9 @@
     },
     "SearchVersionDto" : {
       "properties" : {
+        "current" : {
+          "type" : "boolean"
+        },
         "rebuiltAt" : {
           "type" : "string"
         }

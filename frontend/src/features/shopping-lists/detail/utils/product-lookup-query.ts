@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import cijeneService, { productStaleTime } from "@/lib/cijene-api";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { keptAddress } from "@/lib/cijene-api/price-rebuild";
 import { isProductNotFound } from "@/features/shopping-lists/detail/utils/item-price-state";
 
 function isNotKnownMissing(query: { state: { error: unknown } }) {
@@ -12,7 +13,8 @@ function isNotKnownMissing(query: { state: { error: unknown } }) {
 export function productLookupQuery(ean: string) {
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productByEan(ean),
-    queryFn: () => cijeneService.getProductByEan({ ean }),
+    queryFn: ({ client }) =>
+      cijeneService.getProductByEan({ ean }, keptAddress(client)),
     staleTime: productStaleTime,
     // The app default of one retry, minus a 404, which asking again cannot change.
     retry: (failureCount, error) =>

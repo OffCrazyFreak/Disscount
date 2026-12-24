@@ -158,8 +158,11 @@ export type SearchFacets = z.infer<typeof searchFacetsSchema>;
 
 export const searchVersionSchema = z.object({
   rebuiltAt: z.string(),
+  /** False while a newer import waits for its rebuild, and from a backend deployed before it said so */
+  current: z.boolean().default(false),
 });
 
+export type SearchVersion = z.infer<typeof searchVersionSchema>;
 export type SearchHit = z.infer<typeof searchHitSchema>;
 
 export const priceRangesRequestSchema = z.object({

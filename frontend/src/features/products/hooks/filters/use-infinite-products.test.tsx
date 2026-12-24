@@ -54,7 +54,7 @@ beforeEach(() => {
   rebuiltAt = "2026-12-22 11:17:19+00";
   server.use(
     http.get("*/api/cijene/search-version", () =>
-      HttpResponse.json({ rebuiltAt }),
+      HttpResponse.json({ rebuiltAt, current: true }),
     ),
   );
 });

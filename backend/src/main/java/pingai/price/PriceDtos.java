@@ -112,8 +112,8 @@ public final class PriceDtos {
     /** What a search can be narrowed to; an aisle or brand the other filter rules out stays, at zero. */
     public record SearchFacetsDto(List<SearchAisleFacetDto> aisles, List<SearchBrandFacetDto> brands) {}
 
-    /** When the worker last rebuilt the search table, or "none" before its first rebuild. */
-    public record SearchVersionDto(String rebuiltAt) {}
+    /** When the worker last rebuilt the search table, or "none"; not current while a newer import waits for its rebuild. */
+    public record SearchVersionDto(String rebuiltAt, boolean current) {}
 
     /** A product type and how many products its category page lists: checked labels and sure guesses only. */
     public record CategoryTypeDto(String id, String slug, String nameHr, String nameEn, long products) {}

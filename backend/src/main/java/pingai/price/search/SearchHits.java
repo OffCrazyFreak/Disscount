@@ -11,6 +11,7 @@ import pingai.price.PriceDtos.SearchHitDto;
 import pingai.price.PriceService;
 import pingai.price.ProductLinks;
 import pingai.price.ShownProduct;
+import pingai.price.SearchRebuild;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -95,7 +96,7 @@ final class SearchHits {
     private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
         Map<String, List<ChainPriceDto>> chains = new HashMap<>();
 
-        if (SearchCatalogue.areResultsPrepared(jdbc)) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
+        if (SearchRebuild.read(jdbc).current()) collect(jdbc, chains, PREPARED, (Object) keys.toArray(String[]::new));
 
         String[] missing = keys.stream().filter(key -> !chains.containsKey(key)).toArray(String[]::new);
 
