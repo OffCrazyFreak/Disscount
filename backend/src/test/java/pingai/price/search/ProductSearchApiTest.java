@@ -77,7 +77,7 @@ class ProductSearchApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from catalogue.product_type;
+                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from prices.search_hit; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
@@ -236,6 +236,29 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(chains).hasSize(1);
         assertThat(chains.get(0).path("chain").asString()).isEqualTo("konzum");
         assertThat(chains.get(0).path("minPrice").path("amountCents").asLong()).isEqualTo(129);
+    }
+
+    @Test
+    void showsThePreparedPricesOnlyWhileNoRebuildIsDue() throws Exception {
+        runAsWorker("""
+                insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",
+                    "price_date": "2026-12-06", "min_cents": 77, "max_cents": 79, "avg_cents": 78}]');
+                delete from prices.search_state;
+                insert into prices.search_state values (now());
+                """);
+
+        // The long-life milk was not prepared, so it is looked up live.
+        JsonNode prepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(prepared.at("/items/0/chains")).hasSize(2);
+        assertThat(prepared.at("/items/1/chains/0/chain").asString()).isEqualTo("spar");
+        assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
+        assertThat(prepared.at("/items/1/chains/0/brand").isNull()).isTrue();
+
+        runAsWorker("update prices.search_state set rebuilt_at = '-infinity'");
+
+        JsonNode due = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(due.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
+        assertThat(due.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(89);
     }
 
     @Test

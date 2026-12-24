@@ -67,6 +67,24 @@ describe("the search table", { timeout: 120_000 }, () => {
       "3850000000001 | Mlijeko | bread | bakery | t | 1 | 99 | 'kruh' 'mlijeko' 'x' 'y'",
     ]);
 
+    const hits = await pool.query<{ key: string; chains: unknown }>(
+      "SELECT key, chains FROM prices.search_hit",
+    );
+
+    // One entry for the chain, over both of its linked codes.
+    expect(hits.rows).toEqual([
+      {
+        key: "3850000000001",
+        chains: [
+          expect.objectContaining({
+            chain: "alpha",
+            min_cents: 99,
+            price_date: "2026-12-01",
+          }),
+        ],
+      },
+    ]);
+
     const words = await pool.query<{ word: string }>(
       "SELECT word FROM prices.search_word ORDER BY word",
     );

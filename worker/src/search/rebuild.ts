@@ -20,6 +20,36 @@ const CUT_NAME_PILE = 100;
 // The integer column's limit; a size typo such as "0.001G" must not overflow it and stop every rebuild.
 const MAX_UNIT_CENTS = 2_000_000_000;
 
+// What a result shows for each chain, by the rules the backend's live lookup follows (CHAINS in SearchHits.java): codes
+// moved to another barcode keep their prices until an import clears them, and a current code names the chain.
+const HITS = `
+  codes AS (
+    SELECT coalesce(l.product_key, p.key) AS key, cp.id, cp.chain_id, cp.code, cp.name, cp.brand, cp.category, cp.unit,
+           cp.quantity, cp.replaced_on
+    FROM prices.chain_product cp
+    JOIN prices.product p ON p.id = cp.product_id
+    LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  chain_prices AS (
+    SELECT c.key, c.chain_id, min(a.min_cents) AS min_cents, max(a.max_cents) AS max_cents,
+           round(sum(a.avg_cents::numeric * a.stores) / sum(a.stores))::integer AS avg_cents
+    FROM codes c
+    JOIN per_code a ON a.chain_product_id = c.id
+    GROUP BY c.key, c.chain_id),
+  named AS (
+    SELECT DISTINCT ON (key, chain_id) * FROM codes ORDER BY key, chain_id, replaced_on IS NOT NULL, id),
+  shown AS (SELECT chain_id, max(data_date) AS price_date FROM prices.chain_day GROUP BY chain_id),
+  hits AS (
+    INSERT INTO prices.search_hit (key, chains)
+    SELECT v.key, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+             'chain', c.code, 'code', n.code, 'name', n.name, 'brand', n.brand, 'category', n.category, 'unit', n.unit,
+             'quantity', n.quantity, 'price_date', s.price_date, 'min_cents', v.min_cents, 'max_cents', v.max_cents,
+             'avg_cents', v.avg_cents)))
+    FROM chain_prices v
+    JOIN named n ON n.key = v.key AND n.chain_id = v.chain_id
+    JOIN prices.chain c ON c.id = v.chain_id
+    JOIN shown s ON s.chain_id = v.chain_id
+    GROUP BY v.key)`;
+
 const REBUILD = `
   WITH lengths AS (
     SELECT chain_id, length(name) AS length, count(*) AS names FROM prices.chain_product
@@ -28,14 +58,21 @@ const REBUILD = `
     SELECT chain_id, length FROM (
       SELECT DISTINCT ON (chain_id) * FROM lengths ORDER BY chain_id, length DESC) longest
     WHERE length <= ${CUT_NAME_LENGTH} AND names >= ${CUT_NAME_PILE}),
+  -- The one pass over every store's price; a chain's figures are the ones the import writes to chain_price_history.
+  per_code AS MATERIALIZED (
+    SELECT chain_product_id, min(cents) AS min_cents, max(cents) AS max_cents, round(avg(cents))::integer AS avg_cents,
+           count(*) AS stores
+    FROM (SELECT chain_product_id, least(price_cents, coalesce(nullif(special_cents, 0), price_cents)) AS cents
+          FROM prices.current_price WHERE available IS DISTINCT FROM false) sold
+    GROUP BY chain_product_id),
   priced AS (
     SELECT cp.product_id, cp.chain_id, cp.name, cp.brand, coalesce(cp.display_name, cp.name) AS shown_name,
            length(cp.name) >= coalesce(cut.length, 'infinity'::numeric) AS name_cut, cp.size_amount, cp.size_unit,
-           min(least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents))) AS cents, count(*) AS stores
+           min(a.min_cents) AS cents, sum(a.stores)::bigint AS stores
     FROM prices.chain_product cp
-    JOIN prices.current_price a ON a.chain_product_id = cp.id
+    JOIN per_code a ON a.chain_product_id = cp.id
     LEFT JOIN cut ON cut.chain_id = cp.chain_id
-    WHERE cp.replaced_on IS NULL AND a.available IS DISTINCT FROM false
+    WHERE cp.replaced_on IS NULL
     GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand, cp.display_name, cut.length, cp.size_amount, cp.size_unit),
   keyed AS (
     SELECT coalesce(l.product_key, p.key) AS key, priced.*
@@ -77,6 +114,7 @@ const REBUILD = `
     JOIN stores s ON s.key = p.key
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
+  ${HITS},
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
@@ -109,13 +147,14 @@ async function rebuildSearch(
   await client.query("BEGIN");
 
   try {
-    await client.query("SET LOCAL statement_timeout = '15min'");
+    await client.query("SET LOCAL statement_timeout = '20min'");
     // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
     await client.query("SET LOCAL work_mem = '16MB'");
     await client.query("SET LOCAL hash_mem_multiplier = 1");
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
     await client.query("DELETE FROM prices.search_variant");
+    await client.query("DELETE FROM prices.search_hit");
 
     const { types, patterns } = typeNamePatterns();
     const products = await client.query(REBUILD, [
