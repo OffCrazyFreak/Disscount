@@ -48,7 +48,7 @@
   },
   "notifications": {
     "emailSection": "E-Mail und Kontakt",
-    "hint": "Wähle, wie, worüber und wann du Benachrichtigungen zu Angeboten und Neuigkeiten bekommst.",
+    "hint": "Gelegentliche E-Mails über die App selbst.",
     "newsletter": {
       "label": "Neuigkeiten und Updates",
       "description": "Gelegentlich Neuigkeiten zu PingAI per E-Mail, ohne Spam."

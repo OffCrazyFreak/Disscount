@@ -48,7 +48,7 @@
   },
   "notifications": {
     "emailSection": "Email i kontakt",
-    "hint": "Odaberi kako, o čemu i kada želiš primati obavijesti o popustima i novostima.",
+    "hint": "Povremeni emailovi o samoj aplikaciji.",
     "newsletter": {
       "label": "Novosti i ažuriranja",
       "description": "Povremene novosti o aplikaciji PingAI na tvoj email, bez spama."

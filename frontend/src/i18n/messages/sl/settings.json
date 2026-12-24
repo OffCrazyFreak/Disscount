@@ -48,7 +48,7 @@
   },
   "notifications": {
     "emailSection": "E-pošta in stik",
-    "hint": "Izberi, kako, o čem in kdaj želiš prejemati obvestila o popustih in novicah.",
+    "hint": "Občasna e-poštna sporočila o sami aplikaciji.",
     "newsletter": {
       "label": "Novice in posodobitve",
       "description": "Občasne novice o aplikaciji PingAI na tvoj e-naslov, brez spama."
