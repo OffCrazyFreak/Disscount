@@ -50,6 +50,20 @@ class ApiContractTest extends FullStackTest {
         assertThat(committed).as("%s is stale; refresh it with: %s", ApiContract.FILE, REFRESH).isEqualTo(current);
     }
 
+    // CI compares this file with the released one, so an app version already on phones keeps getting what it reads.
+    @Test
+    void theCommittedPriceApiDescribesThisBackend() throws Exception {
+        ObjectNode current = PublicPriceApi.of(body(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())));
+
+        if (Boolean.getBoolean("contract.update")) {
+            Files.writeString(PublicPriceApi.FILE, WRITER.writeValueAsString(current) + "\n");
+            return;
+        }
+
+        assertThat(json.readTree(PublicPriceApi.FILE.toFile()))
+                .as("%s is stale; refresh it with: %s", PublicPriceApi.FILE, REFRESH).isEqualTo(current);
+    }
+
     @Test
     void theWireCheckRejectsANullTheContractDoesNotDeclare() {
         ObjectNode card = json.createObjectNode().put("slot", "icon").putNull("sha256");
