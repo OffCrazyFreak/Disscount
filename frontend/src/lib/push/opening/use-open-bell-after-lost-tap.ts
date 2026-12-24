@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
 import { getPush } from "@/lib/api/push/queries";
-import type { PushDto } from "@/lib/api/schemas/push/push";
 import type { BellDto } from "@/lib/api/types";
 import {
   detectIOSInstallCapable,
@@ -19,7 +18,6 @@ import {
 
 interface ILostTapOptions {
   isEnabled: boolean;
-  isOpen: boolean;
   open: () => void;
 }
 
@@ -33,67 +31,58 @@ function hasNews(bell: BellDto | undefined): boolean {
 }
 
 /** An iPhone can bring the app forward after a tap and tell it nothing (WebKit bug 268797, docs/PUSH.md). */
-export function useOpenBellAfterLostTap({
-  isEnabled,
-  isOpen,
-  open,
-}: ILostTapOptions) {
+export function useOpenBellAfterLostTap({ isEnabled, open }: ILostTapOptions) {
   const queryClient = useQueryClient();
-
   const showBell = useShowBell(open);
+  // Asked for at the end, because the person may have moved to another page meanwhile.
+  const showBellNow = useEffectEvent(() => showBell());
 
-  // From the cache, which knows the message whose news the bell shows now.
-  const noteOpened = useEffectEvent(() => {
-    const push = queryClient.getQueryData<PushDto>(PUSH_QUERY_KEYS.me);
-    if (push?.lastSentOn) setLastPushOpenedOn(push.lastSentOn);
-  });
-
-  const openIfTapped = useEffectEvent(async () => {
-    const { lastSentOn: day } = await queryClient.fetchQuery({
+  const openIfTapped = useEffectEvent(async (left: AbortSignal) => {
+    await new Promise((resolve) => setTimeout(resolve, LIST_SETTLES_MS));
+    const { isOn, lastSentOn: day } = await queryClient.fetchQuery({
       queryKey: PUSH_QUERY_KEYS.me,
       queryFn: getPush,
       staleTime: 0,
     });
-    if (!day || day === getLastPushOpenedOn()) return;
-
-    await new Promise((resolve) => setTimeout(resolve, LIST_SETTLES_MS));
+    if (!isOn || !day || day === getLastPushOpenedOn()) return;
     if ((await shownMessageTags()).includes(day)) return;
 
     await queryClient.refetchQueries(
       { queryKey: NOTIFICATION_QUERY_KEYS.bell },
       { throwOnError: true },
     );
-    const wasOpenedMeanwhile = day === getLastPushOpenedOn();
-    if (wasOpenedMeanwhile || document.visibilityState !== "visible") return;
+    const bell = queryClient.getQueryState<BellDto>(
+      NOTIFICATION_QUERY_KEYS.bell,
+    );
+    // Still asking means the connection went, and the old answer says nothing about this message.
+    if (left.aborted || bell?.fetchStatus !== "idle") return;
+    if (document.visibilityState !== "visible") return;
 
     // Also with nothing new, or a later drop that was never pushed would open the bell in this message's name.
     setLastPushOpenedOn(day);
-    if (hasNews(queryClient.getQueryData(NOTIFICATION_QUERY_KEYS.bell))) {
-      showBell();
-    }
+    if (hasNews(bell.data)) showBellNow();
   });
 
   // Only where a tap can get lost; everywhere else it opens the bell by itself.
-  const isOnIPhoneHomeScreen =
+  const isOnHomeScreen =
     isEnabled && detectIOSInstallCapable() && detectStandalone();
 
   useEffect(() => {
-    if (isOnIPhoneHomeScreen && isOpen) noteOpened();
-  }, [isOnIPhoneHomeScreen, isOpen]);
+    if (!isOnHomeScreen) return;
 
-  useEffect(() => {
-    if (!isOnIPhoneHomeScreen) return;
+    const leaving = new AbortController();
 
     function handleVisibility() {
       if (document.visibilityState !== "visible") return;
 
       // Without a connection there is no newer news to show either.
-      openIfTapped().catch(() => undefined);
+      openIfTapped(leaving.signal).catch(() => undefined);
     }
 
-    document.addEventListener("visibilitychange", handleVisibility);
+    document.addEventListener("visibilitychange", handleVisibility, {
+      signal: leaving.signal,
+    });
 
-    return () =>
-      document.removeEventListener("visibilitychange", handleVisibility);
-  }, [isOnIPhoneHomeScreen]);
+    return () => leaving.abort();
+  }, [isOnHomeScreen]);
 }

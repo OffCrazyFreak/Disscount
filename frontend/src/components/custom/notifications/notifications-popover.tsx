@@ -50,7 +50,6 @@ export default function NotificationsPopover({
   useOpenBellFromPush(openViaContext, () => setIsOpen(true));
   useOpenBellAfterLostTap({
     isEnabled: openViaContext && isAuthenticated,
-    isOpen,
     open: () => setIsOpen(true),
   });
 
