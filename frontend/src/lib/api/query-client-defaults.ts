@@ -69,11 +69,6 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
   );
 }
 
-// Without a connection the second attempt waits for one, and the screen says so without a pause first.
-function retryDelay(failureCount: number) {
-  return isOffline() ? 0 : Math.min(1000 * 2 ** failureCount, 30_000);
-}
-
 /** True for failures nobody caused on purpose: server errors, network faults while online, parse errors. */
 export function isUnexpectedFailure(error: unknown) {
   // Offline, every request fails, and fetch() rejects with a TypeError axios never sees.
@@ -132,7 +127,6 @@ export function createQueryClientConfig(): QueryClientConfig {
         gcTime: unwatchedQueryGcTime(),
         staleTime: DEFAULT_STALE_TIME_MS,
         retry: shouldRetryQuery,
-        retryDelay,
       },
       // Off the allowlist a paused write is never saved to disk and would vanish on reload, so it fails at once.
       mutations: { networkMode: "always" },

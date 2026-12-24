@@ -3,6 +3,6 @@ CRON_TZ=Europe/Zagreb
 */30 9-23 * * * node /app/dist/main.js
 # Price alerts for the watchlist: its own job, so a long import or the opening hours crawl cannot hold it up.
 */10 8-23 * * * node /app/dist/alerts/main.js
-# Prices for phones without signal: skipped while an import runs, and early enough to end before the next one starts.
+# Prices for phones without signal: once a day, after the import that is running.
 # The capped heap keeps it well inside the container's memory.
 5,35 9-23 * * * node --max-old-space-size=384 /app/dist/offline/main.js

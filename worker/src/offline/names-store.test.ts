@@ -11,15 +11,20 @@ import { saveAllNames } from "./names-store.js";
 let dir: string;
 
 beforeEach(async () => {
+  links = [];
   dir = await mkdtemp(join(tmpdir(), "offline-names-"));
 });
 
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
+let links: { id: number; others: string }[] = [];
+
 // Names every product after its id.
 const pool = {
-  query: async (_: string, [ids]: [number[]]) => ({
-    rows: ids.map((id) => ({ id, key: String(id), name: `P${id}` })),
+  query: async (_: string, values?: [number[]]) => ({
+    rows: values
+      ? values[0].map((id) => ({ id, key: String(id), name: `P${id}` }))
+      : links,
   }),
 } as unknown as pg.Pool;
 
@@ -71,4 +76,22 @@ it("puts new products in the small file, and starts anew after a week or a damag
   await writeFile(join(dir, "names-groups.json"), "{ half");
   const mended = await writeOn("2026-12-09", grown, later.manifest);
   expect(mended.names.writtenAt).toBe(day("2026-12-09").toISOString());
+});
+
+it("names a product again when its barcodes changed", async () => {
+  const first = await writeOn("2026-12-01", { NORTH }, null);
+
+  links = [{ id: 2, others: "99" }];
+  const second = await writeOn("2026-12-02", { NORTH }, first.manifest);
+
+  expect(second.names.recent).not.toBeNull();
+  expect(second.squares).toEqual(first.squares);
+});
+
+it("writes names anew when the last set was never published", async () => {
+  const first = await writeOn("2026-12-01", { NORTH }, null);
+  await writeOn("2026-12-09", { NORTH }, first.manifest);
+  const retried = await writeOn("2026-12-10", { NORTH }, first.manifest);
+
+  expect(retried.names.writtenAt).toBe(day("2026-12-10").toISOString());
 });

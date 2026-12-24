@@ -40,11 +40,7 @@ function setBit(row: Uint8Array, position: number) {
   row[position >> 3]! |= 128 >> (position & 7);
 }
 
-/**
- * One chain in one square: per product its usual price and special, a bit per store that sells it and a bit per store
- * that asks another price, then only those other prices. Whole-byte rows keep a day's change small. Each product goes
- * straight into its bytes, since a city's millions of prices do not fit in the worker's memory as objects.
- */
+/** Takes each product straight into its bytes, since a city's millions of prices do not fit in memory as objects. */
 export class ChainBlock {
   readonly ids: number[] = [];
 

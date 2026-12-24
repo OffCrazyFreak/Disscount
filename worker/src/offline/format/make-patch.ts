@@ -48,11 +48,7 @@ function matchLength(
   return length;
 }
 
-/**
- * What turns yesterday's file into today's: runs of new bytes, each followed by a run copied from the old file. A
- * changed price mostly keeps its place, so after new bytes the copy is expected to go on just as far along. The four
- * kinds of numbers stand apart, which packs best.
- */
+/** A changed price mostly keeps its place, so after new bytes the copy is expected to go on just as far along. */
 export function makePatch(old: Uint8Array, next: Uint8Array): Uint8Array {
   const table = indexRuns(old);
   const freshLengths = new ByteWriter();

@@ -14,7 +14,7 @@ import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
 
-import { removeOldFiles } from "./file-store.js";
+import { publishManifest, removeOldFiles } from "./file-store.js";
 import type { FileEntry, IManifest } from "./manifest.js";
 import { namesFile } from "./names.js";
 import { writeOfflineFiles } from "./write-offline-files.js";
@@ -158,17 +158,34 @@ it("finds a product by its other barcode too, in byte order", async () => {
   expect(lines[1]!.slice(0, 2)).toEqual(["0", key]);
 });
 
-it("drops a file a week after the last manifest that named it", async () => {
-  const named = await manifest();
-  const stray = "a".repeat(22);
-  const kept = Object.values(named.squares)[0]!.prices[0];
+it("drops a file a week after the last list that named it, but never a published one", async () => {
+  const dir = await mkdtemp(join(offlineDir, "sweep-"));
 
-  await writeFile(join(offlineDir, stray), "");
+  function listed(day: string, file: string) {
+    return {
+      writtenAt: `${day}T10:00:00.000Z`,
+      names: { shared: [file, 1], recent: null },
+      squares: {},
+    } as unknown as IManifest;
+  }
 
-  await removeOldFiles(offlineDir, new Date("2026-12-05T10:00:00Z"));
-  expect(await readdir(offlineDir)).toContain(kept);
-  expect(await readdir(offlineDir)).not.toContain(stray);
+  const [older, newer, stray] = ["o", "n", "s"].map((letter) =>
+    letter.repeat(22),
+  ) as [string, string, string];
 
-  await removeOldFiles(offlineDir, new Date("2026-12-20T10:00:00Z"));
-  expect(await readdir(offlineDir)).not.toContain(kept);
+  for (const file of [older, newer, stray, `${stray}.part`]) {
+    await writeFile(join(dir, file), "");
+  }
+  await publishManifest(dir, listed("2026-12-01", older));
+  await publishManifest(dir, listed("2026-12-02", newer));
+
+  await removeOldFiles(dir, new Date("2026-12-05T10:00:00Z"));
+  expect((await readdir(dir)).sort()).toEqual(
+    ["history", "manifest.json", newer, older].sort(),
+  );
+
+  await removeOldFiles(dir, new Date("2026-12-20T10:00:00Z"));
+  expect((await readdir(dir)).sort()).toEqual(
+    ["history", "manifest.json", newer].sort(),
+  );
 });

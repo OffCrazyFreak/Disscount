@@ -64,7 +64,9 @@ async function reportStalePrices(pool: pg.Pool, pingKey: string | undefined) {
   const now = new Date();
   const stale = [
     ...(await stalePrices(pool, toZagrebDate(now))),
-    ...((await offlineIsOld(OFFLINE_DIR, now)) ? ["offline"] : []),
+    ...((await offlineIsOld(OFFLINE_DIR, now).catch(() => true))
+      ? ["offline"]
+      : []),
   ];
 
   if (stale.length > 0) {

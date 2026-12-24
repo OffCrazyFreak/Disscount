@@ -8,17 +8,46 @@ function addressOf(file: string): string {
   return `${clientEnv.NEXT_PUBLIC_PRICE_API_URL}/v1/offline/${file}`;
 }
 
+// Long enough for the largest file at 0.3 Mbit/s; a stalled one would keep later downloads and deleting waiting.
+const GIVE_UP_AFTER_MS = 3 * 60 * 1000;
+
+const running = new Set<AbortController>();
+
+/** Ends every download of this tab at once. */
+export function stopDownloads() {
+  for (const controller of running) controller.abort();
+}
+
+async function fetchWhole<T>(
+  file: string,
+  cache: RequestCache,
+  read: (response: Response) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GIVE_UP_AFTER_MS);
+
+  running.add(controller);
+
+  try {
+    return await read(
+      await fetch(addressOf(file), { cache, signal: controller.signal }),
+    );
+  } finally {
+    clearTimeout(timer);
+    running.delete(controller);
+  }
+}
+
 /** Null while the server has none, or has a form this version does not know until the app updates. */
-export async function fetchManifest(): Promise<OfflineManifest | null> {
-  const response = await fetch(addressOf("manifest.json"), {
-    cache: "no-cache",
+export function fetchManifest(): Promise<OfflineManifest | null> {
+  return fetchWhole("manifest.json", "no-cache", async (response) => {
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`offline list ${response.status}`);
+
+    const parsed = offlineManifestSchema.safeParse(await response.json());
+
+    return parsed.success ? parsed.data : null;
   });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`offline list ${response.status}`);
-
-  const parsed = offlineManifestSchema.safeParse(await response.json());
-
-  return parsed.success ? parsed.data : null;
 }
 
 /** A file is named by the hash of its content, so a damaged one is noticed and never kept. */
@@ -37,10 +66,11 @@ export async function fetchPriceFile(
   name: string,
 ): Promise<Uint8Array<ArrayBuffer>> {
   // Kept in our own database, so the browser's cache need not hold it a second time.
-  const response = await fetch(addressOf(name), { cache: "no-store" });
-  if (!response.ok) throw new Error(`offline file ${response.status}`);
+  const content = await fetchWhole(name, "no-store", async (response) => {
+    if (!response.ok) throw new Error(`offline file ${response.status}`);
 
-  const content = new Uint8Array(await response.arrayBuffer());
+    return new Uint8Array(await response.arrayBuffer());
+  });
 
   if ((await nameOf(content)) !== name) {
     throw new Error("offline file damaged on the way");

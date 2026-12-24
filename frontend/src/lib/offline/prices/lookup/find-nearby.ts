@@ -1,4 +1,5 @@
 import {
+  type IHeldPrices,
   readHeld,
   readPriceFile,
 } from "@/lib/offline/prices/files/price-files-store";
@@ -21,18 +22,26 @@ export interface INearbyProduct {
 // Reading a names file takes longer than a search in it, so they stay open while the app does.
 const openNames = new Map<string, NameIndex>();
 
-async function openNameFiles(names: string[]): Promise<NameIndex[]> {
-  for (const name of openNames.keys()) {
-    if (!names.includes(name)) openNames.delete(name);
-  }
+// Null when a download replaced the files meanwhile.
+async function openNameFiles(names: string[]): Promise<NameIndex[] | null> {
+  const files: NameIndex[] = [];
 
   for (const name of names) {
-    const content = openNames.has(name) ? undefined : await readPriceFile(name);
+    let file = openNames.get(name);
 
-    if (content) openNames.set(name, new NameIndex(content));
+    if (!file) {
+      const content = await readPriceFile(name);
+      if (!content) return null;
+
+      file = new NameIndex(content);
+    }
+    files.push(file);
   }
 
-  return names.flatMap((name) => openNames.get(name) ?? []);
+  openNames.clear();
+  names.forEach((name, index) => openNames.set(name, files[index]));
+
+  return files;
 }
 
 function findName(files: NameIndex[], key: string): INamedProduct | null {
@@ -45,12 +54,13 @@ function findName(files: NameIndex[], key: string): INamedProduct | null {
   return null;
 }
 
-/** Each product the kept files know, with its price in every nearby store that sells it. */
-export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
-  const held = await readHeld();
-  if (!held) return [];
-
+async function findIn(
+  held: IHeldPrices,
+  keys: string[],
+): Promise<INearbyProduct[] | null> {
   const names = await openNameFiles(held.names);
+  if (!names) return null;
+
   const products = keys.flatMap((askedKey) => {
     const product = findName(names, askedKey);
 
@@ -63,8 +73,9 @@ export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
 
   for (const name of held.prices) {
     const content = await readPriceFile(name);
+    if (!content) return null;
 
-    if (content) prices.push(...findPrices(content, wanted));
+    prices.push(...findPrices(content, wanted));
   }
 
   return products.map(({ askedKey, product }) => ({
@@ -72,4 +83,18 @@ export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
     product,
     prices: prices.filter(({ productId }) => productId === product.id),
   }));
+}
+
+/** Each product the kept files know, with its price in every kept store that sells it. */
+export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
+  // A download can replace the files while they are read; the second time it finds the new ones complete.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const held = await readHeld();
+    if (!held) return [];
+
+    const found = await findIn(held, keys);
+    if (found) return found;
+  }
+
+  return [];
 }

@@ -44,7 +44,8 @@ export function planFiles(
     for (const [name, bytes] of entries) sizes.set(name, bytes);
   }
 
-  const forEveryone = [manifest.names.shared, manifest.names.recent].flatMap(
+  // The recent ones first, since a barcode that moved to another product is named anew there.
+  const forEveryone = [manifest.names.recent, manifest.names.shared].flatMap(
     (entry) => (entry ? [entry] : []),
   );
   take(forEveryone);

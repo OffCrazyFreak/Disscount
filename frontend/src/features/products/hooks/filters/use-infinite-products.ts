@@ -11,6 +11,7 @@ import {
 } from "@/features/products/utils/product-filters";
 import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
+import { useNearbyMatch } from "@/lib/cijene-api/nearby/use-nearby-match";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
 
@@ -65,9 +66,11 @@ export default function useInfiniteProducts(
   } = options ?? {};
 
   // Chains and places are filtered here, so their facet counts match the results; the backend caps a page at 100.
+  const narrowing = searchNarrowing(selectedCategories, selectedBrands);
   const {
-    data,
-    isLoading,
+    data: onlineData,
+    isLoading: isOnlineLoading,
+    fetchStatus,
     isPlaceholderData,
     isFetching,
     error,
@@ -78,8 +81,17 @@ export default function useInfiniteProducts(
     q,
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
-    ...searchNarrowing(selectedCategories, selectedBrands),
+    ...narrowing,
   });
+  const nearbyMatch = useNearbyMatch(
+    { q, ...narrowing },
+    { products: onlineData?.pages[0]?.products, fetchStatus, error },
+  );
+  const data = useMemo(
+    () => (nearbyMatch ? { pages: [{ products: [nearbyMatch] }] } : onlineData),
+    [nearbyMatch, onlineData],
+  );
+  const isLoading = isOnlineLoading && !nearbyMatch;
 
   const allProducts = useMemo(
     () => data?.pages.flatMap((page) => page.products) ?? [],

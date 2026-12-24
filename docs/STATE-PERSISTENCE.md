@@ -10,14 +10,15 @@ _Last audited end-to-end on 2026-07-22: every user-facing input and form account
 
 ## 1. Quick reference
 
-| Thing              | Value                                                                                        |
-| ------------------ | -------------------------------------------------------------------------------------------- |
-| URL state          | search query `?q=`, product filters (repeated params), open modal `?modal=`                  |
-| localStorage key   | a single JSON object under `pingai_app`                                                      |
-| localStorage holds | modal-form drafts (24h TTL) + device preferences (view mode, chart periods, camera, banners) |
-| Draft engine       | `useFormDraft` (auto-save changed values on a 500ms debounce, restore on reopen)             |
-| Offline data store | persisted React Query cache in IndexedDB (see [PWA.md](PWA.md))                              |
-| Never persisted    | passwords, a picked avatar before it is saved, admin dashboard filters                       |
+| Thing                 | Value                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| URL state             | search query `?q=`, product filters (repeated params), open modal `?modal=`                                                |
+| localStorage key      | a single JSON object under `pingai_app`                                                                                    |
+| localStorage holds    | modal-form drafts (24h TTL) + device preferences (view mode, chart periods, camera, banners)                               |
+| Draft engine          | `useFormDraft` (auto-save changed values on a 500ms debounce, restore on reopen)                                           |
+| Offline data store    | persisted React Query cache in IndexedDB (see [PWA.md](PWA.md))                                                            |
+| Prices without signal | files in the IndexedDB database `pingai-offline-prices`, kept through sign-out ([PWA.md](PWA.md#5d-prices-without-signal)) |
+| Never persisted       | passwords, a picked avatar before it is saved, admin dashboard filters                                                     |
 
 **The one rule that explains most decisions:** state is placed by intent. Shareable or navigable state goes in the URL, personal per-device state goes in localStorage, and cached server data goes in IndexedDB.
 
@@ -136,6 +137,7 @@ Written by the small domain helpers in `utils/browser/storage/*`, each of which 
 | `lastLoginMethod`          | drives the "last used" sign-in badge                                                             | `auth.ts`           |
 | `lastSession`              | account and session id this device last saw, so an offline sign-out can name the session it ends | `auth.ts`           |
 | `pendingSignOut`           | the session a sign-out ended or still has to end, kept until a session read shows it gone        | `auth.ts`           |
+| `offlinePrices`            | whether this device keeps prices for shops without signal, and how far around its places         | `core.ts`           |
 
 The shape of the whole object is declared in `typings/local-storage.ts` as `IAppData`.
 

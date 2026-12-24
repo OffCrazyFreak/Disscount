@@ -120,7 +120,9 @@ function filesOf({ names, squares }: IManifest): string[] {
 
 /** Drops files no manifest of the last week names, so a phone halfway through a download can still finish. */
 export async function removeOldFiles(dir: string, now: Date) {
-  const kept = new Set<string>();
+  const published = await readManifest(dir);
+  // Whatever its age, since phones download from it until the next one is ready.
+  const kept = new Set(published ? filesOf(published) : []);
 
   await mkdir(join(dir, HISTORY), { recursive: true });
 
@@ -142,7 +144,11 @@ export async function removeOldFiles(dir: string, now: Date) {
   }
 
   for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (entry.isFile() && entry.name.length === 22 && !kept.has(entry.name)) {
+    const isAbandoned =
+      entry.name.endsWith(PART) ||
+      (entry.name.length === 22 && !kept.has(entry.name));
+
+    if (entry.isFile() && isAbandoned) {
       await rm(join(dir, entry.name));
     }
   }

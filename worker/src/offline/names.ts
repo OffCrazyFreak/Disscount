@@ -49,6 +49,35 @@ export function missingNames(
   return [...missing];
 }
 
+/** Each product's other barcodes, as one text per main product. */
+export async function otherBarcodes(
+  pool: pg.Pool,
+): Promise<Map<number, string>> {
+  const { rows } = await pool.query<{ id: number; others: string }>(
+    `SELECT p.id, string_agg(l.member_key, ' ' ORDER BY l.member_key) AS others
+     FROM catalogue.current_link l JOIN prices.product p ON p.key = l.product_key GROUP BY p.id`,
+  );
+
+  return new Map(rows.map(({ id, others }) => [id, others]));
+}
+
+/** Sold products that gained or lost a barcode since the week's files, which must be named again. */
+export function relinked(
+  now: Map<number, string>,
+  before: Map<number, string>,
+  soldIn: Map<string, Int32Array>,
+): number[] {
+  const changed = new Set(
+    [...now.keys(), ...before.keys()].filter(
+      (id) => now.get(id) !== before.get(id),
+    ),
+  );
+
+  return [...soldIn.values()].flatMap((ids) =>
+    [...ids].filter((id) => changed.has(id)),
+  );
+}
+
 // The product's other barcodes get a line of their own, without a name but with its main one. In byte order, which the
 // phone searches by halves.
 const NAMES = `

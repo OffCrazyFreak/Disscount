@@ -86,13 +86,14 @@
       "hint": "Cene iz trgovin okoli tvojih lokacij hranimo na tej napravi, zato jih vidiš tudi, ko v trgovini ni signala.",
       "keep": "Hrani cene na tej napravi",
       "radius": "Kako daleč",
-      "radiusOption": "{km} km",
+      "radiusOption": "{km, number} km",
       "held": "{size} MB, cene z dne {date}",
       "empty": "Nič še ni preneseno. Cene se prenesejo v ozadju, ko izbereš lokacijo.",
       "leftOut": "Nekatere lokacije ne gredo v 40 MB, zato zanje ni cen brez signala.",
       "update": "Osveži",
       "updating": "Prenašanje",
-      "failed": "Cene niso prenesene. Poskusi znova."
+      "failed": "Cene niso prenesene. Poskusi znova.",
+      "notDeleted": "Cene niso izbrisane z naprave. Izklopi znova."
     }
   },
   "save": {

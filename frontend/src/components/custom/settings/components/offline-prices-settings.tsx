@@ -20,6 +20,7 @@ import SettingRow from "@/components/custom/settings/ui/setting-row";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { cn } from "@/lib/utils";
 import { deleteOfflinePrices } from "@/lib/offline/prices/files/refresh-offline-prices";
+import { NEARBY_PRICES_KEY } from "@/lib/cijene-api/nearby/use-nearby";
 import { DEFAULT_RADIUS_KM } from "@/lib/offline/prices/files/wanted-squares";
 import { keepPricesNear } from "@/lib/offline/prices/keep-prices-near";
 import {
@@ -49,14 +50,21 @@ export default function OfflinePricesSettings() {
   const [isUpdating, setIsUpdating] = useState(false);
   const isOn = !saved.isOff;
 
+  async function showHeld() {
+    queryClient.removeQueries({ queryKey: NEARBY_PRICES_KEY });
+    await queryClient.invalidateQueries(heldPricesQueryOptions());
+  }
+
   async function update() {
     if (!places) return;
 
     setIsUpdating(true);
+
     if (!(await keepPricesNear(places, { force: true }))) {
       toast.error(t("failed"));
     }
-    await queryClient.invalidateQueries(heldPricesQueryOptions());
+
+    await showHeld();
     setIsUpdating(false);
   }
 
@@ -72,8 +80,8 @@ export default function OfflinePricesSettings() {
 
     if (keep) return update();
 
-    await deleteOfflinePrices();
-    await queryClient.invalidateQueries(heldPricesQueryOptions());
+    await deleteOfflinePrices().catch(() => toast.error(t("notDeleted")));
+    await showHeld();
   }
 
   return (
@@ -97,6 +105,7 @@ export default function OfflinePricesSettings() {
             label={<span id={radiusId}>{t("radius")}</span>}
             control={
               <Select
+                disabled={isUpdating}
                 value={String(saved.radiusKm ?? DEFAULT_RADIUS_KM)}
                 onValueChange={(km) => {
                   save({ radiusKm: Number(km) });

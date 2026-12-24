@@ -75,20 +75,37 @@ async function savePrices(
   return { files, soldIn };
 }
 
-/** Writes the day's files for phones without signal, once a day. True when it wrote them. */
-export async function writeOfflineFiles(
-  input: IOfflineInput,
-): Promise<boolean> {
-  const { pool, offlineDir, now } = input;
+/** Whether a new set is due, which needs no lock to find out. */
+export async function isWriteDue({
+  pool,
+  offlineDir,
+  now,
+}: Pick<IOfflineInput, "pool" | "offlineDir" | "now">): Promise<boolean> {
+  return (await findDue(pool, offlineDir, now)) !== null;
+}
+
+async function findDue(pool: pg.Pool, offlineDir: string, now: Date) {
   const version = await latestImportedVersion(pool);
-  if (!version) return false;
+  if (!version) return null;
 
   const written = await readManifest(offlineDir);
   const ids = await productNumbering(pool);
   // Files of another numbering or form share nothing with these.
   const last =
     written?.ids === ids && written.form === PRICES_FORM ? written : null;
-  if (!isOfflineDue(now, version, last)) return false;
+
+  return isOfflineDue(now, version, last) ? { version, ids, last } : null;
+}
+
+/** Writes the day's files for phones without signal, once a day. True when it wrote them. */
+export async function writeOfflineFiles(
+  input: IOfflineInput,
+): Promise<boolean> {
+  const { pool, offlineDir, now } = input;
+  const due = await findDue(pool, offlineDir, now);
+  if (!due) return false;
+
+  const { version, ids, last } = due;
 
   // First, so a full volume can free itself.
   await removeOldFiles(offlineDir, now);
@@ -121,6 +138,8 @@ export async function writeOfflineFiles(
       ),
     };
 
+    // Again with the day's files in; the next run removes them, as no manifest names them.
+    await refuseWhenFull(offlineDir);
     await publishManifest(offlineDir, manifest);
     await removeOldFiles(offlineDir, now);
 

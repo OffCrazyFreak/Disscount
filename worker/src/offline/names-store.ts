@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type pg from "pg";
+import { z } from "zod";
 
 import { replaceFile, saveFile } from "./file-store.js";
 import type { FileEntry, IManifest } from "./manifest.js";
@@ -9,6 +10,8 @@ import {
   groupNames,
   missingNames,
   namesFile,
+  otherBarcodes,
+  relinked,
   type INameGroups,
 } from "./names.js";
 
@@ -17,36 +20,35 @@ const GROUPS = "names-groups.json";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-interface IWeek {
-  groups: INameGroups;
-  /** Kept here, since a square without prices for a day is missing from that day's list */
-  files: Map<string, FileEntry | null>;
-}
+const weekSchema = z.object({
+  /** The names it belongs to; a set that was never published is written anew */
+  writtenAt: z.string(),
+  shared: z.array(z.number()),
+  /** Each square's file is kept here too, since a square without prices for a day is missing from that day's list */
+  squares: z.array(
+    z.tuple([
+      z.string(),
+      z.array(z.number()),
+      z.tuple([z.string(), z.number()]).nullable(),
+    ]),
+  ),
+  /** Each product's other barcodes */
+  links: z.array(z.tuple([z.number(), z.string()])),
+});
+
+type Week = z.infer<typeof weekSchema>;
 
 interface ISavedNames {
   names: IManifest["names"];
   squares: Map<string, FileEntry | null>;
 }
 
-interface ISavedWeek {
-  shared: number[];
-  squares: [square: string, ids: number[], file: FileEntry | null][];
-}
-
 // Null also for a damaged file, so the names are then written anew.
-async function readWeek(dir: string): Promise<IWeek | null> {
+async function readWeek(dir: string): Promise<Week | null> {
   try {
-    const { shared, squares } = JSON.parse(
-      await readFile(join(dir, GROUPS), "utf8"),
-    ) as ISavedWeek;
-
-    return {
-      groups: {
-        shared,
-        squares: new Map(squares.map(([square, ids]) => [square, ids])),
-      },
-      files: new Map(squares.map(([square, , file]) => [square, file])),
-    };
+    return weekSchema.parse(
+      JSON.parse(await readFile(join(dir, GROUPS), "utf8")),
+    );
   } catch {
     return null;
   }
@@ -70,13 +72,15 @@ async function writeWeek(
 
   const shared = await saveFile(dir, await namesFile(pool, groups.shared));
 
-  const week: ISavedWeek = {
+  const week: Week = {
+    writtenAt: now.toISOString(),
     shared: groups.shared,
     squares: [...groups.squares].map(([square, ids]) => [
       square,
       ids,
       squares.get(square) ?? null,
     ]),
+    links: [...(await otherBarcodes(pool))],
   };
   await replaceFile(join(dir, GROUPS), JSON.stringify(week));
 
@@ -98,22 +102,25 @@ export async function saveAllNames(
 
   if (
     !last ||
-    !week ||
-    now.getTime() - Date.parse(last.names.writtenAt) >= WEEK_MS
+    week?.writtenAt !== last.names.writtenAt ||
+    now.getTime() - Date.parse(week.writtenAt) >= WEEK_MS
   ) {
     return writeWeek(pool, dir, groupNames(soldIn), now);
   }
 
+  const files = new Map(week.squares.map(([square, , file]) => [square, file]));
+  const recent = new Set([
+    ...missingNames(soldIn, {
+      shared: week.shared,
+      squares: new Map(week.squares.map(([square, ids]) => [square, ids])),
+    }),
+    ...relinked(await otherBarcodes(pool), new Map(week.links), soldIn),
+  ]);
+
   return {
-    names: {
-      ...last.names,
-      recent: await saveNames(pool, dir, missingNames(soldIn, week.groups)),
-    },
+    names: { ...last.names, recent: await saveNames(pool, dir, [...recent]) },
     squares: new Map(
-      [...soldIn.keys()].map((square) => [
-        square,
-        week.files.get(square) ?? null,
-      ]),
+      [...soldIn.keys()].map((square) => [square, files.get(square) ?? null]),
     ),
   };
 }

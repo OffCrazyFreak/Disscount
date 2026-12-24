@@ -44,5 +44,11 @@ export function squaresAround(center: ILatLon, radiusKm: number): string[] {
     }
   }
 
-  return found.sort((a, b) => a.km - b.km).map(({ square }) => square);
+  const own = `${Math.floor(center.lat * ROWS_PER_DEGREE)}_${Math.floor(center.lon / COLUMN_DEGREES)}`;
+  const byDistance = found
+    .sort((a, b) => a.km - b.km)
+    .map(({ square }) => square);
+
+  // On a border the neighbour is no farther than its own square.
+  return [own, ...byDistance.filter((square) => square !== own)];
 }

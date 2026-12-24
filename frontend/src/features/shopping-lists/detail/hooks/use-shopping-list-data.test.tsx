@@ -334,25 +334,19 @@ describe("useShoppingListData price states", () => {
     expect(result.current.summary.productsLoading).toBe(false);
   });
 
-  it("reports prices that were never saved while offline", async () => {
+  it("reports prices that were never saved while offline", () => {
     onlineManager.setOnline(false);
-    server.use(
-      http.get("*/api/cijene/products/:ean", () => HttpResponse.error()),
-    );
 
     const { result } = renderHookWithProviders(
       () => useShoppingListData(LIST_ID),
       { queryClient: appLikeQueryClient() },
     );
 
-    // Only after the phone's own files had none either.
-    await waitFor(() =>
-      expect(result.current.priceStates).toEqual({
-        priced: "offline",
-        broken: "offline",
-        unknown: "offline",
-        bought: "ready",
-      }),
-    );
+    expect(result.current.priceStates).toEqual({
+      priced: "offline",
+      broken: "offline",
+      unknown: "offline",
+      bought: "ready",
+    });
   });
 });

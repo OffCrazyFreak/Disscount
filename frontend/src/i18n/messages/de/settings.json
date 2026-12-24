@@ -86,13 +86,14 @@
       "hint": "Wir behalten die Preise der Läden rund um deine Orte auf diesem Gerät, damit du sie auch ohne Empfang im Laden siehst.",
       "keep": "Preise auf diesem Gerät behalten",
       "radius": "Wie weit",
-      "radiusOption": "{km} km",
+      "radiusOption": "{km, number} km",
       "held": "{size} MB, Preise vom {date}",
       "empty": "Noch nichts heruntergeladen. Die Preise laden im Hintergrund, sobald du einen Ort wählst.",
       "leftOut": "Einige Orte passen nicht in 40 MB, für sie gibt es ohne Empfang keine Preise.",
       "update": "Aktualisieren",
       "updating": "Wird geladen",
-      "failed": "Die Preise wurden nicht geladen. Versuch es noch einmal."
+      "failed": "Die Preise wurden nicht geladen. Versuch es noch einmal.",
+      "notDeleted": "Die Preise wurden nicht vom Gerät gelöscht. Schalte es noch einmal aus."
     }
   },
   "save": {

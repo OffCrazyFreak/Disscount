@@ -86,13 +86,14 @@
       "hint": "Conserviamo su questo dispositivo i prezzi dei negozi intorno alle tue località, così li vedi anche quando in negozio non c'è segnale.",
       "keep": "Conserva i prezzi su questo dispositivo",
       "radius": "Quanto lontano",
-      "radiusOption": "{km} km",
+      "radiusOption": "{km, number} km",
       "held": "{size} MB, prezzi del {date}",
       "empty": "Ancora niente da mostrare. I prezzi si scaricano in background appena scegli una località.",
       "leftOut": "Alcune località non entrano in 40 MB, quindi per loro non ci sono prezzi senza segnale.",
       "update": "Aggiorna",
       "updating": "Download in corso",
-      "failed": "I prezzi non sono stati scaricati. Riprova."
+      "failed": "I prezzi non sono stati scaricati. Riprova.",
+      "notDeleted": "I prezzi non sono stati eliminati dal dispositivo. Disattiva di nuovo."
     }
   },
   "save": {

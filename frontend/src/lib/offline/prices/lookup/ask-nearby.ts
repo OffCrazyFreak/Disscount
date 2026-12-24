@@ -5,9 +5,6 @@ import type {
   INearbyQuestion,
 } from "@/lib/offline/prices/lookup/nearby-messages";
 
-// A list asks for each product on its own; together they need one pass over the files.
-const GATHER_MS = 20;
-
 // The open files take tens of MB of memory.
 const CLOSE_AFTER_MS = 60_000;
 
@@ -17,8 +14,6 @@ let worker: Worker | null = null;
 let closing: ReturnType<typeof setTimeout> | undefined;
 let lastId = 0;
 let openQuestions = 0;
-let gathered: Promise<INearbyProduct[]> | null = null;
-let gatheredKeys = new Set<string>();
 
 function closeWorker() {
   worker?.terminate();
@@ -70,25 +65,12 @@ function askWorker(keys: string[]): Promise<INearbyProduct[]> {
   });
 }
 
-async function askTogether(): Promise<INearbyProduct[]> {
-  await new Promise((resolve) => setTimeout(resolve, GATHER_MS));
-
-  const keys = [...gatheredKeys];
-  gathered = null;
-  gatheredKeys = new Set();
-
-  // Without files there is no point in starting the worker.
-  return (await readHeld()) ? askWorker(keys) : [];
-}
-
-/** What the files on this phone say about the products, none for a product no nearby store sells. */
+/** What the files on this phone say about the products, none for a product no kept store sells. */
 export async function askNearby(keys: string[]): Promise<INearbyProduct[]> {
-  for (const key of keys) gatheredKeys.add(key);
-  gathered ??= askTogether();
+  // Without files there is no point in starting the worker.
+  if (!(await readHeld())) return [];
 
-  const products = await gathered.catch(() => []);
+  const products = await askWorker(keys);
 
-  return products.filter(
-    ({ askedKey, prices }) => keys.includes(askedKey) && prices.length > 0,
-  );
+  return products.filter(({ prices }) => prices.length > 0);
 }

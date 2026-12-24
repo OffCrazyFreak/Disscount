@@ -24,16 +24,20 @@ export function wantedSquares({
   position,
   radiusKm,
 }: IChosenPlaces): string[] {
-  const favorite = new Set(favorites);
+  const byKey = new Map(
+    stores.map((store) => [toStoreKey(store.chain, store.code), store]),
+  );
   const centers = [
     position,
     ...towns.map((town) => townCenter(stores, town)),
   ].flatMap((center) => (center ? [center] : []));
-  const ofFavorites = stores.flatMap(({ chain, code, lat, lon }) =>
-    lat !== null && lon !== null && favorite.has(toStoreKey(chain, code))
-      ? squaresAround({ lat, lon }, 0)
-      : [],
-  );
+  const ofFavorites = favorites.flatMap((key) => {
+    const store = byKey.get(key);
+
+    return store && store.lat !== null && store.lon !== null
+      ? squaresAround({ lat: store.lat, lon: store.lon }, 0)
+      : [];
+  });
 
   return [
     ...new Set([

@@ -2,6 +2,7 @@ import {
   fetchManifest,
   fetchPriceFile,
   nameOf,
+  stopDownloads,
 } from "@/lib/offline/prices/files/fetch-price-files";
 import { applyPatch } from "@/lib/offline/prices/files/apply-patch";
 import {
@@ -49,14 +50,17 @@ async function updatedFile(
   change: { from: string; file: string } | undefined,
   name: string,
 ): Promise<Uint8Array<ArrayBuffer> | null> {
-  const old = change && (await readPriceFile(change.from));
-  if (!old) return null;
+  if (!change) return null;
 
   try {
+    const old = await readPriceFile(change.from);
+    if (!old) return null;
+
     const next = applyPatch(old, await fetchPriceFile(change.file));
 
     return (await nameOf(next)) === name ? next : null;
   } catch {
+    // The kept file or the change is damaged, and the whole file replaces both.
     return null;
   }
 }
@@ -154,11 +158,19 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   );
 }
 
+let lastTurn: Promise<void> = Promise.resolve();
+
 // One at a time across tabs, so a change made by hand waits for a running download instead of being lost.
 async function alone(run: () => Promise<void>): Promise<void> {
-  if (!navigator.locks) return run();
+  if (navigator.locks) {
+    await navigator.locks.request("pingai-offline-prices", run);
+    return;
+  }
 
-  await navigator.locks.request("pingai-offline-prices", run);
+  // Safari before 15.4 has no locks across tabs, so at least this tab waits its turn.
+  const turn = lastTurn.then(run);
+  lastTurn = turn.catch(() => undefined);
+  await turn;
 }
 
 /** Brings the kept prices up to the day's, at most once a day unless forced or a new place came up. */
@@ -170,7 +182,9 @@ export async function refreshOfflinePrices(refresh: IRefresh): Promise<void> {
   });
 }
 
-/** Frees all their room, once a download on its way has stopped. */
+/** Frees all their room. A download on its way is stopped first, and one in another tab stops at its next file. */
 export function deleteOfflinePrices(): Promise<void> {
+  stopDownloads();
+
   return alone(deleteFiles);
 }
