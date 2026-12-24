@@ -45,7 +45,7 @@ What each side adds:
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js server | A proxy that keeps the token on the server, validates every response with zod, maps errors, merges exact and fuzzy search, reduces store prices per city with an in-memory cache, and renders the product page with its data                                                                                                                                                                  |
 | Spring backend | Serves prices, price history, search and categories (`/v1/*`) from the price worker's import and never calls upstream's price endpoints. It reads the upstream daily archive once a day for the photo catalogue (name, brand, and how many priced store listings carry each EAN), stores photos, watchlist items and shopping list items keyed by EAN, and serves the EAN list to the sitemap |
-| Browser        | Keeps the backend's search order and filters the loaded results, computes discounts and watchlist alerts, and keeps what it has seen in IndexedDB                                                                                                                                                                                                                                             |
+| Browser        | Keeps the backend's search order and filters the loaded results, and keeps what it has seen in IndexedDB                                                                                                                                                                                                                                                                                      |
 
 The product shape (`productResponseSchema` in `frontend/src/lib/cijene-api/schemas.ts`) is `{ ean, brand, name, quantity, unit, chains[] }`. Each chain entry carries `chain` (the chain id) and that chain's own `code` (its product code), `name`, `brand`, `category`, `unit`, `quantity`, `min_price`, `max_price`, `avg_price` and `price_date`. A store price (`storePriceSchema`) adds `regular_price`, `special_price`, `unit_price`, `best_price_30` (the lowest price in the last 30 days, which Croatian law requires on a sale), `anchor_price` and the store itself. `quantity` stays text everywhere, because upstream and our backend both treat it as free text.
 
@@ -191,7 +191,7 @@ The price history tab draws one line per chain over time with Recharts (`price-h
 
 ## 9. Watchlist and price alerts
 
-The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the browser loads each watched product through the same `productByEanQueryOptions` cache entry the product page uses, and decides whether a rule fires. No backend job, email or push sends an alert, so the user sees one only while the app is open.
+The watchlist (`/watchlist`) lets a user follow a product and be told when it is cheap. The backend stores only the rule (`watchlist_item`: EAN, `PERCENTAGE` or `ABSOLUTE`, threshold); the price worker compares it with the product's usual price and keeps the running offers. No email or push sends them yet, so the user sees one only in the app.
 
 On the product page, the watchlist button opens `?modal=watchlist&ean=` to set or edit the rules. Everything else (the API, the threshold maths, the bell, the price drop badge, suggestions and offline behaviour) is documented in [WATCHLIST.md](WATCHLIST.md).
 
@@ -276,16 +276,16 @@ Versions are in `frontend/package.json` and `backend/pom.xml`. The ones whose ro
 
 ## 16. What is automatic vs manual
 
-| Thing                                         | Auto or manual       | How                                                                       |
-| --------------------------------------------- | -------------------- | ------------------------------------------------------------------------- |
-| Fresh prices every day                        | Auto                 | Upstream publishes; our caches expire within hours                        |
-| Daily catalogue import (sitemap EANs)         | Auto                 | Backend job, see [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#5-background-jobs) |
-| Product sitemaps                              | Auto                 | Rendered per request from the backend's EAN list                          |
-| Watchlist alerts                              | Auto, in the browser | Computed whenever the app loads the watched products                      |
-| Replaying offline watchlist and list writes   | Auto                 | The durable list queue, see [PWA.md](PWA.md) §6                           |
-| **The upstream token**                        | Manual               | Obtained once from the cijene API, set in Dokploy per environment         |
-| **Submitting the sitemaps to Search Console** | Manual               | Once; `robots.txt` already lists every file                               |
-| **A missing upstream field or endpoint**      | Manual               | An issue on `senko/cijene-api`                                            |
+| Thing                                         | Auto or manual      | How                                                                                                           |
+| --------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Fresh prices every day                        | Auto                | Upstream publishes; our caches expire within hours                                                            |
+| Daily catalogue import (sitemap EANs)         | Auto                | Backend job, see [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md#5-background-jobs)                                     |
+| Product sitemaps                              | Auto                | Rendered per request from the backend's EAN list                                                              |
+| Watchlist alerts                              | Auto, on the server | The price worker, every 10 minutes during the day ([WATCHLIST.md](WATCHLIST.md#7-alerts-found-on-the-server)) |
+| Replaying offline watchlist and list writes   | Auto                | The durable list queue, see [PWA.md](PWA.md) §6                                                               |
+| **The upstream token**                        | Manual              | Obtained once from the cijene API, set in Dokploy per environment                                             |
+| **Submitting the sitemaps to Search Console** | Manual              | Once; `robots.txt` already lists every file                                                                   |
+| **A missing upstream field or endpoint**      | Manual              | An issue on `senko/cijene-api`                                                                                |
 
 ---
 

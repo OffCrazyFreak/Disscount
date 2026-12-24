@@ -26,16 +26,18 @@
     "watch": "Spremljaj izdelek",
     "remove": "Odstrani izdelek"
   },
-  "discountRow": {
-    "srSuffix": ", {infoLabel}, odpri nastavitve trgovin"
-  },
-  "discountInfo": {
+  "price": {
     "loadError": "Ni naloženo",
-    "noData": "Ni podatkov",
-    "unavailable": "Ni na voljo",
+    "checking": "Preverjamo cene...",
+    "soldOut": "Ni v tvojih trgovinah",
+    "shortHistory": "Premalo starejših cen",
     "setPreferences": "Nastavi trgovine",
-    "preferredStoresInfo": "Popusti v tvojih trgovinah",
-    "allStoresInfo": "Vse trgovine s popustom"
+    "offersInfo": "Trgovine, kjer je ceneje",
+    "srSuffix": ", odpri nastavitve trgovin"
+  },
+  "shopView": {
+    "cheaperCount": "{count, plural, one {# cenejši} two {# cenejša} few {# cenejši} other {# cenejših}}",
+    "others": "Drugi spremljani izdelki"
   },
   "item": {
     "loading": "Nalaganje...",

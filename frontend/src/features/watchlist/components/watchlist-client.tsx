@@ -17,12 +17,15 @@ import WatchlistHeader from "@/features/watchlist/components/watchlist-header";
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
 import WatchlistSuggestions from "@/features/watchlist/components/watchlist-suggestions";
 import { useWatchlistData } from "@/features/watchlist/hooks/use-watchlist-data";
+import { WATCHLIST_SHOP_PARAM } from "@/utils/links/watchlist-links";
 
 export default function WatchlistClient() {
   const t = useTranslations("watchlist");
   const pathname = usePathname();
   // Read on the client and searched shallowly, because offline a server render per keystroke would lose what was typed.
-  const query = useSearchParams().get("q") ?? "";
+  const searchParams = useSearchParams();
+  const query = searchParams.get("q") ?? "";
+  const shop = searchParams.get(WATCHLIST_SHOP_PARAM);
 
   const {
     canShowAccountData,
@@ -31,11 +34,14 @@ export default function WatchlistClient() {
     isWatchlistLoaded,
     hasWatchedProducts,
     shoppingListItemsLoading,
+    pinnedStoreChainCodes,
     hasPinnedStores,
     productsLoading,
+    pricesLoading,
+    hasPrices,
     pricesUpdatedAt,
     filteredItems,
-    discountedItems,
+    watchedItems,
     filteredSuggestionItems,
   } = useWatchlistData(query);
   // Offline the failed session check can land before IndexedDB is read back.
@@ -94,8 +100,9 @@ export default function WatchlistClient() {
                   query={query}
                   itemCount={filteredItems.length}
                   pricesUpdatedAt={pricesUpdatedAt}
-                  discountedItems={discountedItems}
-                  productsLoading={productsLoading}
+                  watchedItems={watchedItems}
+                  shop={shop}
+                  isLoading={productsLoading || pricesLoading}
                 />
 
                 <WatchlistList
@@ -103,7 +110,8 @@ export default function WatchlistClient() {
                   isLoading={listLoading}
                   productsLoading={productsLoading}
                   query={query}
-                  hasPinnedStores={hasPinnedStores}
+                  shop={shop}
+                  prices={{ pricesLoading, hasPrices, hasPinnedStores }}
                 />
               </div>
             ),
@@ -116,7 +124,10 @@ export default function WatchlistClient() {
                   shortLabel: t("sectionNav.suggestionsShort"),
                   count: filteredSuggestionItems.length,
                   content: (
-                    <WatchlistSuggestions items={filteredSuggestionItems} />
+                    <WatchlistSuggestions
+                      items={filteredSuggestionItems}
+                      pinnedStoreChainCodes={pinnedStoreChainCodes}
+                    />
                   ),
                 },
               ]

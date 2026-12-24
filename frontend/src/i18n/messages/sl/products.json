@@ -68,7 +68,7 @@
   },
   "watchlistModal": {
     "title": "Spremljaj izdelek",
-    "description": "Nastavi najmanjši popust in javimo ti, ko ga izdelek doseže.",
+    "description": "Javimo ti, ko bo v tvojih trgovinah vsaj toliko ceneje kot v zadnjem mesecu.",
     "save": "Shrani",
     "track": "Spremljaj",
     "cancel": "Prekliči",
@@ -202,8 +202,7 @@
     "list": "Prikaz v seznamu"
   },
   "storePrice": {
-    "empty": "Ni popustov",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage} %)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage} %)"
   },
   "quickActions": {
     "titleFallback": "Dejanja za izdelek",

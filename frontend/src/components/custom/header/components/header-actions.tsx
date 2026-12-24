@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { useUser } from "@/context/user-context";
 import UserMenu from "@/components/custom/user-menu/user-menu";
-import NotificationsDropdown from "@/components/custom/notifications/notifications-dropdown";
+import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
 import { useIsMobile } from "@/hooks/use-mobile";
 import LanguageSwitcher from "@/components/custom/locale/language-switcher";
 
@@ -36,7 +36,7 @@ export default function HeaderActions({
       ) : canShowAccountData ? (
         <div className="flex items-center gap-4">
           {/* The page header stays mounted behind the compact bar, and only one bell may answer open requests. */}
-          <NotificationsDropdown openViaContext={!compact} />
+          <NotificationsPopover openViaContext={!compact} />
           <UserMenu />
         </div>
       ) : compact ? (

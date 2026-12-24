@@ -322,6 +322,23 @@
       },
       "type" : "object"
     },
+    "BellDto" : {
+      "properties" : {
+        "priceDrops" : {
+          "items" : {
+            "$ref" : "#/components/schemas/PriceDropDto"
+          },
+          "type" : "array"
+        },
+        "watchedPrices" : {
+          "items" : {
+            "$ref" : "#/components/schemas/WatchedPriceDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
     "BulkFavoriteStoreRequest" : {
       "properties" : {
         "stores" : {
@@ -1211,6 +1228,47 @@
       "required" : [ "storeApiId", "storeName" ],
       "type" : "object"
     },
+    "PriceDropDto" : {
+      "properties" : {
+        "id" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "isNew" : {
+          "type" : "boolean"
+        },
+        "name" : {
+          "type" : "string"
+        },
+        "newsAt" : {
+          "format" : "date-time",
+          "type" : [ "string", "null" ]
+        },
+        "productApiIds" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        },
+        "shops" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ShopPriceDto"
+          },
+          "type" : "array"
+        },
+        "sizeAmount" : {
+          "type" : [ "number", "null" ]
+        },
+        "sizeUnit" : {
+          "type" : [ "string", "null" ]
+        },
+        "usualCents" : {
+          "format" : "int32",
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
     "PriceHistoryDto" : {
       "properties" : {
         "coverage" : {
@@ -1491,6 +1549,20 @@
       },
       "type" : "object"
     },
+    "SeenRequest" : {
+      "properties" : {
+        "news" : {
+          "items" : {
+            "$ref" : "#/components/schemas/ShownNews"
+          },
+          "maxItems" : 500,
+          "minItems" : 0,
+          "type" : "array"
+        }
+      },
+      "required" : [ "news" ],
+      "type" : "object"
+    },
     "SetMainRequest" : {
       "properties" : {
         "imageId" : {
@@ -1499,6 +1571,25 @@
         }
       },
       "required" : [ "imageId" ],
+      "type" : "object"
+    },
+    "ShopPriceDto" : {
+      "properties" : {
+        "avgCents" : {
+          "format" : "int32",
+          "type" : "integer"
+        },
+        "chain" : {
+          "type" : "string"
+        },
+        "isSale" : {
+          "type" : "boolean"
+        },
+        "lowestCents" : {
+          "format" : "int32",
+          "type" : "integer"
+        }
+      },
       "type" : "object"
     },
     "ShoppingListCopyRequest" : {
@@ -1772,6 +1863,20 @@
       "required" : [ "title" ],
       "type" : "object"
     },
+    "ShownNews" : {
+      "properties" : {
+        "id" : {
+          "format" : "uuid",
+          "type" : "string"
+        },
+        "newsAt" : {
+          "format" : "date-time",
+          "type" : "string"
+        }
+      },
+      "required" : [ "id", "newsAt" ],
+      "type" : "object"
+    },
     "StoreDirectoryDto" : {
       "properties" : {
         "dguDate" : {
@@ -1969,6 +2074,26 @@
           "maxLength" : 40,
           "minLength" : 2,
           "type" : [ "string", "null" ]
+        }
+      },
+      "type" : "object"
+    },
+    "WatchedPriceDto" : {
+      "properties" : {
+        "bestAvgCents" : {
+          "format" : "int32",
+          "type" : [ "integer", "null" ]
+        },
+        "bestLowestCents" : {
+          "format" : "int32",
+          "type" : [ "integer", "null" ]
+        },
+        "productApiId" : {
+          "type" : "string"
+        },
+        "usualCents" : {
+          "format" : "int32",
+          "type" : [ "integer", "null" ]
         }
       },
       "type" : "object"

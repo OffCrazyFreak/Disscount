@@ -18,13 +18,13 @@ import {
 } from "@/constants/navigation";
 import { useUser } from "@/context/user-context";
 import { canAccessDashboard } from "@/lib/api/schemas/user/auth-user";
-import { useWatchlistPriceDropCount } from "@/lib/watchlist/use-watchlist-price-drop-count";
+import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
 import { isRouteActive } from "@/utils/links/routes";
 
 export default function SidebarMainNav() {
   const t = useTranslations("shell");
   const pathname = usePathname();
-  const { count: priceDropCount } = useWatchlistPriceDropCount();
+  const { count: priceDropCount } = useNewPriceDrops();
   const { user } = useUser();
 
   return (

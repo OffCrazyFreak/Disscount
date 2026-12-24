@@ -25,7 +25,7 @@ Reference documentation for PingAI. Each file is a standalone deep-dive into one
 - [IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) - how avatars, card photos and product photos are resized, stripped of metadata and checked on the server.
 - [API-CONTRACT.md](API-CONTRACT.md) - the committed contract that holds the zod schemas and the backend DTOs and enums to each other in CI, and how to refresh it.
 - [TESTING.md](TESTING.md) - the Vitest setup: Node and jsdom projects, shared helpers, MSW, what to test and what is left to a browser.
-- [WATCHLIST.md](WATCHLIST.md) - the watchlist: stored rules, browser-side price alerts, the bell and the price drop badge, suggestions, offline.
+- [WATCHLIST.md](WATCHLIST.md) - the watchlist: stored rules, price alerts found on the server, the bell and the price drop badge, suggestions, offline.
 - [SCANNER.md](SCANNER.md) - the barcode scanner: callers and presets, camera picking, photo scanning, feedback, CSP and the WebAssembly decoder.
 - [SETTINGS.md](SETTINGS.md) - Postavke: the four tabs, the long-lived form and its parallel saves, Sigurnost, and what account deletion erases and keeps.
 - [ADMIN.md](ADMIN.md) - the admin dashboard: who sees it, how `/api/admin/**` is checked, the users, contact and photo tabs.

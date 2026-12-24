@@ -53,6 +53,8 @@ jobs:
               - *setup
               - frontend/**
               - contracts/**
+              # backend-path.test.ts compares the forwarded addresses with the controllers.
+              - backend/src/main/java/**/*Controller.java
             markdown:
               - *workflow
               - *setup

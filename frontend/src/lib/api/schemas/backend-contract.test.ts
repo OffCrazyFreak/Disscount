@@ -14,6 +14,7 @@ import {
   adminPhotoQueuePageSchema,
   adminProductImageSchema,
   adminProductPhotosSchema,
+  bellSchema,
   bulkFavoriteStoreRequestSchema,
   contributorPhotoCountSchema,
   bulkPinnedPlaceRequestSchema,
@@ -62,12 +63,16 @@ import {
   photoQueueFilterSchema,
   pinnedPlaceDtoSchema,
   pinnedStoreDtoSchema,
+  priceDropSchema,
   productImageCropSchema,
   productImageSchema,
   productImageSourceSchema,
   productImagesResponseSchema,
   productImageStatusSchema,
   productThumbnailsResponseSchema,
+  seenRequestSchema,
+  shownNewsSchema,
+  shopPriceSchema,
   shoppingListCopyRequestSchema,
   shoppingListDtoSchema,
   shoppingListItemDtoSchema,
@@ -79,6 +84,7 @@ import {
   userDtoSchema,
   userLimitSchema,
   userRequestSchema,
+  watchedPriceSchema,
   watchlistItemDtoSchema,
   watchlistItemRequestSchema,
 } from "@/lib/api/schemas";
@@ -102,6 +108,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   AdminProductDto: adminProductPhotosSchema,
   AdminQueueItemDto: adminPhotoQueueItemSchema,
   AdminQueuePageDto: adminPhotoQueuePageSchema,
+  BellDto: bellSchema,
   BulkFavoriteStoreRequest: bulkFavoriteStoreRequestSchema,
   ContributorPhotoCountDto: contributorPhotoCountSchema,
   BulkPinnedPlaceRequest: bulkPinnedPlaceRequestSchema,
@@ -136,6 +143,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   HoursOverlayDto: hoursOverlayDtoSchema,
   DatedRangesDto: datedRangesWireSchema,
   TimeRangeDto: timeRangeWireSchema,
+  PriceDropDto: priceDropSchema,
   PriceHistoryDto: priceHistorySchema,
   PriceMetaDto: priceMetaSchema,
   PriceProductDto: priceProductSchema,
@@ -153,6 +161,9 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   ProductImageDto: productImageSchema,
   ProductImagesDto: productImagesResponseSchema,
   ProductThumbnailsDto: productThumbnailsResponseSchema,
+  SeenRequest: seenRequestSchema,
+  ShownNews: shownNewsSchema,
+  ShopPriceDto: shopPriceSchema,
   ShoppingListCopyRequest: shoppingListCopyRequestSchema,
   ShoppingListDto: shoppingListDtoSchema,
   ShoppingListItemDto: shoppingListItemDtoSchema,
@@ -163,6 +174,7 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   StoreNameSuggestionDto: storeNameSuggestionDtoSchema,
   UserDto: userDtoSchema,
   UserRequest: userRequestSchema,
+  WatchedPriceDto: watchedPriceSchema,
   WatchlistItemDto: watchlistItemDtoSchema,
   WatchlistItemRequest: watchlistItemRequestSchema,
 };
@@ -229,13 +241,12 @@ const MIRRORED_ENUMS: Record<string, string[]> = {
   WatchType: enumValues(watchlistItemDtoSchema.shape.watchType),
 };
 
-// Never in a response: hidden photo reasons, audit actions, file visibility and the lowercase search sort parameter.
+// Never in a response: photo reasons, audit actions, notification kinds, file visibility and the search sort.
 const BACKEND_ONLY_ENUMS = [
   "AdminAction",
   "HiddenReason",
   "SearchSort",
   "Visibility",
-  // No endpoint answers it yet; the bell's will.
   "NotificationKind",
 ];
 

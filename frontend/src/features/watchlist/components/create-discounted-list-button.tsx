@@ -8,17 +8,21 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ResponsiveLabel from "@/components/custom/common/display/responsive-label";
 import { shoppingListService } from "@/lib/api";
-import { IWatchlistItemWithProduct } from "@/features/watchlist/utils/watchlist-utils";
+import { pickShop } from "@/features/watchlist/utils/pick-shop";
+import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { formatDate } from "@/utils/format/strings";
 
 interface ICreateDiscountedListButtonProps {
-  discountedItems: IWatchlistItemWithProduct[];
+  items: IWatchedItem[];
+  /** The shop the person came for, which then keeps every product on offer there. */
+  tappedShop: string | null;
   /** Prices are still resolving, so the discounted set is not final yet */
   isLoading?: boolean;
 }
 
 export default function CreateDiscountedListButton({
-  discountedItems,
+  items,
+  tappedShop,
   isLoading = false,
 }: ICreateDiscountedListButtonProps) {
   const t = useTranslations("watchlist");
@@ -26,13 +30,18 @@ export default function CreateDiscountedListButton({
   const router = useRouter();
   const [isCreating, setIsCreating] = useState(false);
 
-  const addableProducts = discountedItems
-    .filter((item) => item.product)
-    .map((item) => item.product!);
+  // By offer, so a product watched under an old and a new barcode is added once.
+  const addable = new Map(
+    items.flatMap(({ product, offer }) =>
+      product && offer
+        ? [[offer.id, { product, chain: pickShop(offer, tappedShop) }]]
+        : [],
+    ),
+  );
 
   const actionLabel = t("createList.label");
   const buttonText = actionLabel;
-  const isDisabled = isCreating || isLoading || addableProducts.length === 0;
+  const isDisabled = isCreating || isLoading || addable.size === 0;
 
   async function handleCreateDiscountedList() {
     if (isDisabled) {
@@ -49,7 +58,7 @@ export default function CreateDiscountedListButton({
       });
 
       const createItemResults = await Promise.allSettled(
-        addableProducts.map((product) =>
+        [...addable.values()].map(({ product, chain }) =>
           shoppingListService.addItemToShoppingList(createdList.id, {
             ean: product.ean,
             name: product.name || product.ean,
@@ -58,7 +67,7 @@ export default function CreateDiscountedListButton({
             unit: product.unit || null,
             amount: 1,
             isChecked: false,
-            chainCode: null,
+            chainCode: chain,
             avgPrice: null,
             storePrice: null,
           }),
@@ -108,13 +117,13 @@ export default function CreateDiscountedListButton({
 
         {/* Visual only, or the label re-announces on every change; explicit margin as expandIcon zeroes the gap. */}
         <span aria-hidden="true" className="ml-1">
-          {`(${addableProducts.length})`}
+          {`(${addable.size})`}
         </span>
       </Button>
 
       {/* Outside the button so a polite region announces the count alone. */}
       <span aria-live="polite" className="sr-only">
-        {t("createList.productCount", { count: addableProducts.length })}
+        {t("createList.productCount", { count: addable.size })}
       </span>
     </>
   );

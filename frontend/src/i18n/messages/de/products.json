@@ -68,7 +68,7 @@
   },
   "watchlistModal": {
     "title": "Preisalarm setzen",
-    "description": "Leg einen Mindestrabatt fest, wir sagen dir Bescheid, sobald das Produkt ihn erreicht.",
+    "description": "Wir sagen dir Bescheid, wenn es bei deinen Händlern mindestens so viel günstiger ist als im letzten Monat.",
     "save": "Speichern",
     "track": "Preisalarm setzen",
     "cancel": "Abbrechen",
@@ -202,8 +202,7 @@
     "list": "Listenansicht"
   },
   "storePrice": {
-    "empty": "Keine Reduzierung",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage} %)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage} %)"
   },
   "quickActions": {
     "titleFallback": "Optionen für das Produkt",

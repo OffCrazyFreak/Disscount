@@ -168,11 +168,21 @@
     "label": "Notifiche",
     "labelWithCount": "Notifiche ({count})",
     "loading": "Caricamento...",
-    "emptyWatching": "Oggi nessuno sconto sui prodotti che segui.",
-    "emptyNotWatching": "Segui dei prodotti e ti avvisiamo quando vanno in offerta nei tuoi negozi.",
-    "addProducts": "Aggiungi prodotti",
-    "totalSavings": "Risparmio totale oggi:",
-    "savingsDetail": "(≥ {amount} su {count, plural, one {# prodotto} other {# prodotti}})"
+    "new": "novità",
+    "title": "Più economici nei tuoi negozi",
+    "titleAllShops": "Più economici nei negozi",
+    "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
+    "more": "e altri {count}",
+    "allShops": "Mostra tutti i negozi",
+    "pinStores": "Scegli i tuoi negozi",
+    "allWatched": "Tutti i prodotti che segui",
+    "loadError": "Notifiche non caricate. Riprova più tardi.",
+    "emptyWatching": "Oggi niente costa meno",
+    "emptyWatchingHint": "Segui {count, plural, one {# prodotto} other {# prodotti}}. Quando uno costa meno nei tuoi negozi, lo vedi qui.",
+    "openWatchlist": "Prodotti che segui",
+    "emptyNotWatching": "Non segui ancora nessun prodotto",
+    "emptyNotWatchingHint": "Aggiungi quello che compri spesso e qui vedi dove costa meno.",
+    "findProduct": "Trova un prodotto"
   },
   "install": {
     "actionDesktop": "Installa l'app",
@@ -262,5 +272,9 @@
   },
   "aisleGroups": {
     "other": "Altro"
+  },
+  "shopPrice": {
+    "from": "da {price}",
+    "usual": "di solito {price}"
   }
 }

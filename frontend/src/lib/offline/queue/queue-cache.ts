@@ -5,7 +5,9 @@ import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import type {
+  BellDto,
   DigitalCardDto,
   ShoppingListDto,
   ShoppingListItemDto,
@@ -86,10 +88,44 @@ function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
   );
 }
 
+/** The last rule of a product takes its offer out of the bell too, unless another barcode of it is watched. */
+function dropUnwatchedOffers(queryClient: QueryClient, entry: IQueuedChange) {
+  const { change } = entry;
+  if (change.kind !== "watchDelete") return;
+
+  const watches =
+    queryClient.getQueryData<WatchlistItemDto[]>(WATCHLIST_QUERY_KEYS.me) ?? [];
+  const removed = watches.find((watch) => watch.id === change.watchId);
+  const isStillWatched = watches.some(
+    (watch) =>
+      watch !== removed && watch.productApiId === removed?.productApiId,
+  );
+  if (!removed || isStillWatched) return;
+
+  editCachedData<BellDto>(
+    queryClient,
+    NOTIFICATION_QUERY_KEYS.bell,
+    (bell) =>
+      bell && {
+        ...bell,
+        priceDrops: bell.priceDrops
+          .map((drop) => ({
+            ...drop,
+            productApiIds: drop.productApiIds.filter(
+              (id) => id !== removed.productApiId,
+            ),
+          }))
+          .filter((drop) => drop.productApiIds.length > 0),
+      },
+  );
+}
+
 function applyToWatchlistCaches(
   queryClient: QueryClient,
   entry: IQueuedChange,
 ) {
+  dropUnwatchedOffers(queryClient, entry);
+
   editCachedData<WatchlistItemDto[]>(
     queryClient,
     WATCHLIST_QUERY_KEYS.me,
