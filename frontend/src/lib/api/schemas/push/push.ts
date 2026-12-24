@@ -12,7 +12,7 @@ export const pushSchema = z.object({
 export type PushDto = z.infer<typeof pushSchema>;
 
 /** Where the person tapped. */
-export type PushChoiceSource = "CARD" | "SETTINGS";
+export type PushChoiceSource = "CARD" | "SETTINGS" | "WATCH_WINDOW";
 
 export interface IPushChoice {
   source: PushChoiceSource;
