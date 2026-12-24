@@ -127,6 +127,7 @@ describe("query key factories", () => {
     expect(NOTIFICATION_QUERY_KEYS.bell).toStrictEqual([
       "notifications",
       "bell",
+      "v2",
     ]);
 
     expect(PREFERENCE_QUERY_KEYS.pinnedStores).toStrictEqual(["pinnedStores"]);

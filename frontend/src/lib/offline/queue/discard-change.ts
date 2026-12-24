@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import type {
@@ -9,7 +9,7 @@ import type {
   ShoppingListDto,
   ShoppingListItemDto,
 } from "@/lib/api/types";
-import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
+import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
   isCreate,

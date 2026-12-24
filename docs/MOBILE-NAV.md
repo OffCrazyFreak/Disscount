@@ -780,7 +780,7 @@ There is **no shadcn bottom-navigation component** and no suitable Radix primiti
 | Swapping a hold's target on a product page    | ✅ auto    | `productPageTarget` is resolved from the path at press time                                 |
 | **Adding or reordering a cell**               | ❌ manual  | Edit `bottom-nav-items.ts`, and remember a shipped tab set should not change                |
 | **Enabling a long press on a new cell**       | ❌ manual  | Flip `longPressEnabled` in `bottom-nav-items.ts`, and drop `comingSoon` so the cell unlocks |
-| Clearing the price-drop badge on a visit      | ✅ auto    | `useMarkPriceDropsSeen` marks the offers seen on the server while `/watchlist` is open      |
+| Clearing the price-drop badge on a visit      | ✅ auto    | `useMarkNewsSeen` marks the offers seen on the server while `/watchlist` is open            |
 | **Turning the React Query devtools back on**  | ❌ manual  | `NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS=true`, then restart the dev server                 |
 | **Verifying the iOS keyboard and safe areas** | ❌ manual  | Needs a real iPhone; DevTools emulation cannot show either                                  |
 

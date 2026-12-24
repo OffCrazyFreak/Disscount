@@ -41,6 +41,7 @@
     "moreDetails": "Altri dettagli",
     "validFrom": "Valida dal",
     "validUntil": "Valida fino al",
+    "validUntilHint": "Ti avvisiamo nelle notifiche 7 giorni prima.",
     "balanceLabel": "Saldo",
     "unitLabel": "Unità",
     "unitPoints": "Punti"

@@ -1,5 +1,6 @@
 import {
   WatchType,
+  type ExpiringCardDto,
   type PriceDropDto,
   type ShopPriceDto,
   type ShownNews,
@@ -34,8 +35,31 @@ export function priceDrop(
   };
 }
 
-/** What the app sends once the offer was on screen. */
-export function shownNews({ id, newsAt }: PriceDropDto): ShownNews {
+/** A gift card in its last week, new. */
+export function expiringCard(
+  cardName: string,
+  expiresOn: string,
+  overrides: Partial<ExpiringCardDto> = {},
+): ExpiringCardDto {
+  return {
+    id: `notice-${cardName}`,
+    cardId: `card-${cardName}`,
+    cardName,
+    cardType: "gift",
+    chainCode: "dm",
+    storeName: "dm",
+    expiresOn,
+    isNew: true,
+    newsAt: "2026-12-24T00:05:00",
+    ...overrides,
+  };
+}
+
+/** What the app sends once the offer or card was on screen. */
+export function shownNews({
+  id,
+  newsAt,
+}: PriceDropDto | ExpiringCardDto): ShownNews {
   return { id, newsAt: newsAt! };
 }
 

@@ -29,7 +29,7 @@ import {
   withQueuedItems,
   withQueuedList,
   withQueuedLists,
-} from "@/lib/offline/queue/queue-cache";
+} from "@/lib/offline/queue/cache/queue-cache";
 import { queueReady } from "@/lib/offline/queue/queue-state";
 import { useListHasPendingChanges } from "@/lib/offline/queue/use-queued-changes";
 

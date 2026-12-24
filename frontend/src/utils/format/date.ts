@@ -37,13 +37,15 @@ const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
   { amount: 12, unit: "months" },
 ];
 
-// Accepts a Date or epoch millis, such as React Query's `dataUpdatedAt`.
+/** Of a past moment, a Date or epoch millis; one newer than a clock that ticks each minute reads as now. */
 export function formatRelativeTime(
   date: Date | number,
+  now: Date,
   locale: string,
 ): string {
   const timestamp = typeof date === "number" ? date : date.getTime();
-  let duration = (timestamp - Date.now()) / 1000; // seconds; negative = past
+  // Seconds, negative for the past.
+  let duration = Math.min(timestamp - now.getTime(), 0) / 1000;
 
   const formatter = getRelativeTimeFormatter(locale);
 

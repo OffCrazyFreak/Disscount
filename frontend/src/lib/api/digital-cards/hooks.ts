@@ -7,7 +7,7 @@ import {
 } from "@/lib/api/digital-cards/queries";
 import type { DigitalCardDto } from "@/lib/api/types";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
-import { withQueuedCards } from "@/lib/offline/queue/queue-cache";
+import { withQueuedCards } from "@/lib/offline/queue/cache/queue-cache";
 import { queueReady } from "@/lib/offline/queue/queue-state";
 import { pruneToCards } from "@/lib/offline/card-photos/card-photo-store";
 

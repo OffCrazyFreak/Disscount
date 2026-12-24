@@ -182,7 +182,10 @@
     "openWatchlist": "Merkliste",
     "emptyNotWatching": "Du beobachtest noch kein Produkt",
     "emptyNotWatchingHint": "Füge hinzu, was du oft kaufst, und sieh hier, wo es günstiger ist.",
-    "findProduct": "Produkt finden"
+    "findProduct": "Produkt finden",
+    "cardsTitle": "Bald ablaufende Karten",
+    "cardUntil": "{days, plural, =0 {Nur noch heute gültig} one {Noch # Tag gültig, bis {date}} other {Noch # Tage gültig, bis {date}}}",
+    "noOffers": "Heute ist bei deinen Händlern nichts günstiger."
   },
   "install": {
     "actionDesktop": "App installieren",

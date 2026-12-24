@@ -41,6 +41,7 @@
     "moreDetails": "Mehr Details",
     "validFrom": "Gültig ab",
     "validUntil": "Gültig bis",
+    "validUntilHint": "Wir erinnern dich 7 Tage vorher in den Benachrichtigungen.",
     "balanceLabel": "Guthaben",
     "unitLabel": "Einheit",
     "unitPoints": "Punkte"

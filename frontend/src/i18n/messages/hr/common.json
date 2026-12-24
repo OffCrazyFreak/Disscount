@@ -182,7 +182,10 @@
     "openWatchlist": "Praćeni proizvodi",
     "emptyNotWatching": "Još ne pratiš nijedan proizvod",
     "emptyNotWatchingHint": "Dodaj ono što često kupuješ i ovdje ćeš vidjeti gdje je jeftinije.",
-    "findProduct": "Pronađi proizvod"
+    "findProduct": "Pronađi proizvod",
+    "cardsTitle": "Kartice koje istječu",
+    "cardUntil": "{days, plural, =0 {Vrijedi samo još danas} one {Vrijedi još # dan, do {date}} few {Vrijedi još # dana, do {date}} other {Vrijedi još # dana, do {date}}}",
+    "noOffers": "Danas ništa nije jeftinije u tvojim trgovinama."
   },
   "install": {
     "actionDesktop": "Instaliraj aplikaciju",

@@ -2,7 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
-import { sendNow } from "@/lib/offline/queue/queue-sender";
+import { sendNow } from "@/lib/offline/queue/sending/queue-sender";
 
 /** For a form: a change the server refuses at once is taken back and thrown, so the form reopens with the error. */
 export async function confirmSaved(
