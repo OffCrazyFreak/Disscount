@@ -5,11 +5,17 @@ import { getBell, markSeen } from "@/lib/api/notifications/queries";
 import type { BellDto, ShownNews } from "@/lib/api/types";
 import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { withQueuedCardsInBell } from "@/lib/offline/queue/cache/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
 
 export function useBellQuery({ enabled = true } = {}) {
   return useQuery({
     queryKey: NOTIFICATION_QUERY_KEYS.bell,
-    queryFn: async () => withQueuedCardsInBell(await getBell()),
+    queryFn: async () => {
+      const bell = await getBell();
+      await queueReady();
+
+      return withQueuedCardsInBell(bell);
+    },
     enabled,
   });
 }

@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { formatRelativeTime, parseServerDate } from "@/utils/format/date";
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe("parseServerDate", () => {
   it("reads a zone-less backend timestamp as UTC", () => {
