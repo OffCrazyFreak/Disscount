@@ -22,6 +22,7 @@ import {
 import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
 import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
 import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
+import { keepWorkerScriptAddress } from "@/lib/pwa/worker-script-address";
 import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
 
 declare global {
@@ -119,13 +120,17 @@ const runtimeCaching: RuntimeCaching[] = [
 // Serwist's own fallbacks read only the precache; every strategy falls back to a stored page instead.
 for (const rule of runtimeCaching) {
   if (rule.handler instanceof Strategy) {
-    rule.handler.plugins.push(storedPageFallback(STORED_PAGES_CACHE));
+    rule.handler.plugins.push(
+      storedPageFallback(STORED_PAGES_CACHE),
+      keepWorkerScriptAddress,
+    );
   }
 }
 
 const serwist = new Serwist({
   precacheEntries: PRECACHE_ENTRIES,
   precacheOptions: {
+    plugins: [keepWorkerScriptAddress],
     // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
     ignoreURLParametersMatching: [
       /^utm_/,
