@@ -101,7 +101,7 @@ class SearchCatalogue {
         Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
         Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType,
                 new SearchVariants(jdbc.queryForList(
-                        "select distinct unnest(variants) from prices.search_product order by 1", String.class)));
+                        "select variant from prices.search_variant order by variant", String.class)));
         snapshot = loaded;
 
         return loaded;

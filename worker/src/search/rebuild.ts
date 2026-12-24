@@ -70,8 +70,9 @@ const REBUILD = `
          p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
          -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
          -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
-         to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
-           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')) AS document
+         -- Stripped of word positions, which no search reads and which made the table a quarter larger.
+         strip(to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
+           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))) AS document
     FROM products p
     JOIN stores s ON s.key = p.key
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
@@ -83,7 +84,13 @@ const REBUILD = `
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
          b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents
   FROM built b
-  LEFT JOIN aisled r ON r.key = b.key`;
+  LEFT JOIN aisled r ON r.key = b.key
+  -- A search mostly finds products of one type, so they lie together and it reads a third of the blocks.
+  ORDER BY b.type_id, cardinality(b.chain_ids) DESC, b.stores DESC, b.key`;
+
+const VARIANTS = `
+  INSERT INTO prices.search_variant (variant)
+  SELECT DISTINCT unnest(variants) FROM prices.search_product`;
 
 // Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
 // typo fix never maps a query word onto a size or a code.
@@ -108,6 +115,7 @@ async function rebuildSearch(
     await client.query("SET LOCAL hash_mem_multiplier = 1");
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
+    await client.query("DELETE FROM prices.search_variant");
 
     const { types, patterns } = typeNamePatterns();
     const products = await client.query(REBUILD, [
@@ -116,6 +124,7 @@ async function rebuildSearch(
       patterns,
     ]);
     const words = await client.query(WORDS);
+    await client.query(VARIANTS);
 
     // The backend reloads its words and type names when this changes.
     // Replaced, never updated: a restore leaves prices tables empty, this one included.

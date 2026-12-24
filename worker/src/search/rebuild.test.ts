@@ -64,7 +64,7 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     // The linked milk joins the bread's row, whose label gives the type and aisle.
     expect(searched).toEqual([
-      "3850000000001 | Mlijeko | bread | bakery | t | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
+      "3850000000001 | Mlijeko | bread | bakery | t | 1 | 99 | 'kruh' 'mlijeko' 'x' 'y'",
     ]);
 
     const words = await pool.query<{ word: string }>(
@@ -72,6 +72,31 @@ describe("the search table", { timeout: 120_000 }, () => {
     );
 
     expect(words.rows.map(({ word }) => word)).toContain("mlijeko");
+  });
+
+  it("keeps products of one type together, those in most chains first, and lists the variants apart", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('T1'), ('T2'), ('T3'), ('T4');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, first_seen)
+      SELECT c.id, p.key, p.id, p.key, 'Sir bez laktoze ' || p.key, '2026-12-01'
+      FROM prices.product p JOIN prices.chain c ON c.code = 'alpha' OR p.key = 'T3' WHERE p.key LIKE 'T_';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'T_';
+      INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, model, labelled_on)
+      SELECT key, '2', type, 'haiku', 'test', '2026-12-11'
+      FROM (VALUES ('T1', 'milk'), ('T2', 'bread'), ('T3', 'milk')) AS label(key, type)`);
+    await refreshSearch(pool);
+
+    const stored = await pool.query<{ key: string }>(
+      "SELECT key FROM prices.search_product WHERE key LIKE 'T_' ORDER BY ctid",
+    );
+    const variants = await pool.query<{ variant: string }>(
+      "SELECT variant FROM prices.search_variant",
+    );
+
+    expect(stored.rows.map(({ key }) => key)).toEqual(["T2", "T3", "T1", "T4"]);
+    expect(variants.rows).toEqual([{ variant: "bez laktoz" }]);
   });
 
   it("lists a local model's guess on its category page only when at least 70% sure", async () => {

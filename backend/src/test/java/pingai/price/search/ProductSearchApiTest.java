@@ -77,7 +77,7 @@ class ProductSearchApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from catalogue.product_type;
+                delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
                 delete from prices.archive_version; delete from prices.chain;
@@ -115,6 +115,7 @@ class ProductSearchApiTest extends FullStackTest {
                 values
                     ('3850000000005', 'MLIJEKO BEZ LAKTOZE 1L', null, 'milk', 'dairy', '{bez laktoz}', '{901,902}', 9, 159,
                      'mlijeko bez laktoze 1l', to_tsvector('prices.hr', 'mlijeko bez laktoze 1l mlijeko'));
+                insert into prices.search_variant values ('bez laktoz');
                 delete from prices.search_state;
                 insert into prices.search_state values (clock_timestamp());
                 """);
