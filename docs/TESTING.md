@@ -107,6 +107,10 @@ ESLint guards two of these rules on test files: any `setTimeout` with a non-zero
 
 Read a file from `contracts/` while the test runs, with `readFileSync`, and never import it. The frontend image is built from `frontend/` alone, so an import would pass the type check and the tests and then stop the dev deploy, as happened before #948 (Let dev deploy again after the price alert tests). ESLint refuses a static import of that folder.
 
+## The offline test
+
+`pnpm test:offline` (Playwright, `frontend/e2e/`) opens the built app in Chromium, waits until the service worker runs and the nearby prices are downloaded, cuts the connection and opens a product that was never opened before. It exists because the price lookup once failed only in a built app served by its own service worker (#964, Show nearby prices in shops without signal). The prices come from `contracts/offline-prices.json`; no server is asked. CI runs it in the "Frontend build" job. Locally, build first with `NEXT_PUBLIC_PRICE_API_URL=https://prices-test.pingai.eu`, then run `pnpm exec playwright install --only-shell chromium` once. Playwright supports service workers only in Chromium, so an iPhone still needs a check by hand.
+
 ## What unit tests do not cover
 
 - **Async Server Components, `generateMetadata` and server actions.** Vitest cannot render async Server Components (the Next.js testing guide says so too). Move the logic into a plain function and test that, and leave the page itself to end-to-end tests.

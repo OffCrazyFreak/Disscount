@@ -141,6 +141,8 @@ jobs:
           EMAIL_FROM: ci@example.com
           CIJENE_API_URL: http://localhost:9999
           CIJENE_API_TOKEN: ci-dummy
+          # Leads nowhere; the offline test below answers for it.
+          NEXT_PUBLIC_PRICE_API_URL: https://prices-test.pingai.eu
 
       # A missing or empty service worker does not fail the build, and the PWA would die silently.
       # The offline page and the wallet are matched as manifest entries, because sw.ts holds their paths as strings too.
@@ -151,6 +153,12 @@ jobs:
           grep -q 'stored-pages-' public/sw.js
           grep -q '/manifest.webmanifest' public/sw.js
           grep -q 'zxing_reader.wasm' public/sw.js
+
+      # Some faults show only in a built app that already holds its service worker, with the connection gone.
+      - name: Use the built app without a connection
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:offline
 
       # A push is what seeds the cache: a pull request reads its base branch's copy but cannot write one
       # that anything else reads. This is why the build also runs on dev pushes.
