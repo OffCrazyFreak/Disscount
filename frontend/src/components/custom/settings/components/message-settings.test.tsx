@@ -90,6 +90,17 @@ describe("MessageSettings", () => {
     expect(screen.getAllByRole("switch")).toEqual([weeklySwitch()]);
   });
 
+  it("still lets a person end the email when push is not to be had", async () => {
+    push.isOffered = false;
+    saved.isOn = true;
+    renderWithProviders(<MessageSettings showPush />);
+
+    expect(
+      await screen.findByRole("switch", { name: "Tjedni email" }),
+    ).toBeChecked();
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+  });
+
   it("offers nothing on a site that sends nothing", () => {
     push.isOffered = false;
     renderWithProviders(<MessageSettings showPush />);
