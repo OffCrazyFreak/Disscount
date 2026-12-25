@@ -21,6 +21,8 @@ Run from `frontend/`:
 
 `pnpm check` runs every frontend done-check in one go: route types, `tsc`, both Prettier runs, the translation catalogs, ESLint, the Fallow verdict and Vitest.
 
+Local `pnpm check` reuses ESLint and Prettier results for unchanged files in `src/`. Both tools compare file contents and store results under `frontend/node_modules/.cache/`. ESLint also rechecks the full source tree when the lint rules, requested or installed dependencies, TypeScript settings or route file names change. Without pnpm’s installed lockfile, ESLint checks every file. To check every source file without those caches, run `pnpm lint` and `pnpm exec prettier --check src`, the same commands CI runs.
+
 ## Two projects
 
 `vitest.config.mts` splits the suite by file extension:
