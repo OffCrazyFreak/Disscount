@@ -42,3 +42,17 @@ it.each([
 it("stays small for small changes", () => {
   expect(makePatch(old, changed).length).toBeLessThan(25);
 });
+
+it("reuses the end of a large file after an insertion", () => {
+  const original = bytes(8_000_000, 11);
+  const split = 7_500_000;
+  const next = joined(
+    original.subarray(0, split),
+    bytes(1, 7),
+    original.subarray(split),
+  );
+  const patch = makePatch(original, next);
+
+  expect(patch.length).toBeLessThan(100);
+  expect(Buffer.from(applyPatch(original, patch)).equals(next)).toBe(true);
+});
