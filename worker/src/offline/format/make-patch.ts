@@ -6,7 +6,8 @@ const MIN_COPY = 5;
 // A run found anywhere else in the old file also needs its place, so it must be longer to pay off.
 const MIN_MOVED_COPY = 12;
 
-const TABLE_BITS = 20;
+// Smaller tables lose too many matches near the end of the shared product names file.
+const TABLE_BITS = 22;
 
 function hashAt(bytes: Uint8Array, at: number): number {
   let hash = 0;
