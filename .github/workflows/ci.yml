@@ -74,12 +74,12 @@ jobs:
             backup:
               - *workflow
               - backup/**
-              - db/Dockerfile
+              - db/**
             # The worker's tests read the shared barcode cases, the chain names and the prices schema migration.
             worker:
               - *workflow
               - worker/**
-              - db/Dockerfile
+              - db/**
               - contracts/barcode-vectors.json
               - contracts/chain-names.json
               - contracts/pinned-chain-cases.json
@@ -404,7 +404,7 @@ jobs:
           docker build --check --target flyway backend
           docker build --check --target migrator frontend
           docker build --check frontend
-          docker build --check backup
+          docker build --check -f backup/Dockerfile .
           docker build --check db
           docker build --check worker
 
@@ -440,7 +440,8 @@ jobs:
       # flyway waits for predeploy-dump, which runs this image and exits at once with backups off.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: backup
+          context: .
+          file: backup/Dockerfile
           load: true
           tags: ghcr.io/offcrazyfreak/pingai-backup:smoke
           cache-from: type=registry,ref=ghcr.io/offcrazyfreak/pingai-backup:buildcache
@@ -537,9 +538,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and smoke test
+      - name: Check that the database and restore use the same local dictionary
         run: |
-          docker build -t backup-check backup
+          docker build --network=none --no-cache -t db-check db
+          docker build -t backup-check -f backup/Dockerfile .
+          for image in db-check backup-check; do
+            docker run --rm --network none --entrypoint sh "$image" -c \
+              'cd /usr/local/share/postgresql/tsearch_data && sha256sum hr_folded.dict hr_folded.affix hr_folded.README' > "$image.sha256"
+          done
+          diff -u db-check.sha256 backup-check.sha256
+
+      - name: Smoke test the backup tools
+        run: |
           docker run --rm --entrypoint sh backup-check -c 'rclone version && age --version && supercronic -version && pg_dump --version && bash -n /usr/local/bin/backup-job'
 
       # The entrypoint is what fails first on a bad production setting, so run it the way Compose does.
@@ -625,7 +635,8 @@ jobs:
             context: backend
             target: flyway
           - image: backup
-            context: backup
+            context: .
+            file: backup/Dockerfile
             target: ""
           - image: worker
             context: worker
@@ -657,6 +668,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           target: ${{ matrix.target }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}

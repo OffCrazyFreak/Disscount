@@ -1,0 +1,4 @@
+*
+!backup/bin/
+!backup/crontab
+!db/dictionary/
