@@ -540,7 +540,11 @@ jobs:
 
       - name: Check that the database and restore use the same local dictionary
         run: |
-          docker build --network=none --no-cache -t db-check db
+          for build in 1 2; do
+            docker build --network=none --no-cache --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t db-check db
+            docker image inspect db-check --format '{{.Id}}' > "db-$build.id"
+          done
+          diff -u db-1.id db-2.id
           docker build -t backup-check -f backup/Dockerfile .
           for image in db-check backup-check; do
             docker run --rm --network none --entrypoint sh "$image" -c \

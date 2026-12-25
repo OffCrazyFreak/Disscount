@@ -12,4 +12,5 @@ for part in dic:dict aff:affix; do
         "hr_HR.${part%%:*}" > "/folded/hr_folded.${part#*:}"
 done
 cp README_hr_HR.txt /folded/hr_folded.README
-touch -d @0 /folded/hr_folded.* /folded
+mv /dictionary /folded/hr_HR
+touch -d @0 /folded/hr_HR/* /folded/hr_HR /folded/hr_folded.* /folded

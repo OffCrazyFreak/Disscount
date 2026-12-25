@@ -1,0 +1,21 @@
+Croatian Hunspell dictionary
+https://github.com/LibreOffice/dictionaries/tree/6c85a19c887b6147ec7d3a600b51cb2a44284fa2/hr_HR
+
+The dictionary, affixes and authors' credits are in hr_HR.tar.gz.
+See README_hr_HR.txt in that archive for credits and the original choice
+of GPL 2.0, LGPL 2.1 or MPL 1.1.
+
+The contents of the dictionary files and the changes described here are
+subject to the Mozilla Public License Version 1.1 (the "License"). You may
+not use these files except in compliance with the License. A copy is in
+MPL-1.1.txt and at https://www.mozilla.org/MPL/1.1/.
+
+Software distributed under the License is distributed on an "AS IS" basis,
+WITHOUT WARRANTY OF ANY KIND, either express or implied. See the License
+for the specific language governing rights and limitations under the License.
+
+On 2026-12-26 PingAI removed two personal email addresses from the credits
+and packaged the dictionary and affixes unchanged with install.sh, which
+folds Croatian accents for PostgreSQL search and renames the results to
+hr_folded.dict and hr_folded.affix. The included sources and script reproduce
+these changes.
