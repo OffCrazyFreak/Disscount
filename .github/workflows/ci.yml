@@ -461,6 +461,7 @@ jobs:
             echo "$2 answered $status"
             [[ "$status" == "$1" ]]
           }
+          answers 200 /
           answers 503 /v1/chains
           answers 404 /actuator/health
           answers 404 /api/products/catalog/eans
