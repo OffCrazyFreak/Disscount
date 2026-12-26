@@ -67,7 +67,7 @@ Add a rule here only for a mistake agents repeat, cannot learn from the code, an
 
 ### React and Next.js
 
-- Read the `frontend-design` skill before generating or redesigning UI.
+- Before generating or redesigning UI, read the project’s [frontend-design skill](.agents/skills/frontend-design/SKILL.md). Follow the project’s components, design tokens and accessibility rules in every case.
 - Write functions as `function name() {}`, arrows only for inline callbacks; outside `components/ui`, keep one component per kebab-case file, with a default export and its `I`-prefixed Props interface.
 - Import React names directly: `import { useState } from "react"`.
 - In client code let TanStack Query own server state, never a fetch in a `useEffect`; server components fetch on the server.
