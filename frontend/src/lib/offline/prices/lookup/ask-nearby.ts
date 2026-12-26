@@ -4,6 +4,7 @@ import type {
   INearbyAnswer,
   INearbyQuestion,
 } from "@/lib/offline/prices/lookup/nearby-messages";
+import reportLookupFailure from "@/lib/offline/prices/lookup/report-lookup-failure";
 
 // The open files take tens of MB of memory.
 const CLOSE_AFTER_MS = 60_000;
@@ -50,12 +51,16 @@ function askWorker(keys: string[]): Promise<INearbyProduct[]> {
     }
 
     function onAnswer({ data }: MessageEvent<INearbyAnswer>) {
-      if (data.id === question.id) finish(data.products);
+      if (data.id !== question.id) return;
+
+      if (data.failure) reportLookupFailure(data.failure);
+      finish(data.products);
     }
 
     // A worker that failed to load never answers, so the next question gets a new one.
     function onFailure() {
       if (worker === asked) closeWorker();
+      reportLookupFailure("the worker did not answer");
       finish([]);
     }
 
@@ -68,7 +73,11 @@ function askWorker(keys: string[]): Promise<INearbyProduct[]> {
 /** What the files on this phone say about the products, none for a product no kept store sells. */
 export async function askNearby(keys: string[]): Promise<INearbyProduct[]> {
   // Without files there is no point in starting the worker.
-  if (!(await readHeld())) return [];
+  const held = await readHeld().catch((error) => {
+    reportLookupFailure(String(error));
+    throw error;
+  });
+  if (!held) return [];
 
   const products = await askWorker(keys);
 

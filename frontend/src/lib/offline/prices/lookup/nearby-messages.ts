@@ -8,4 +8,5 @@ export interface INearbyQuestion {
 export interface INearbyAnswer {
   id: number;
   products: INearbyProduct[];
+  failure?: string;
 }
