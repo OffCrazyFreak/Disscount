@@ -6,6 +6,9 @@ import {
   IEmailResult,
 } from "@/lib/email/provider";
 
+// The breached-password sign-in awaits this inside the request, so a stalled Resend call must not hold it open.
+const SEND_TIMEOUT_MS = 10_000;
+
 // `from` must exactly match a verified Resend domain or the API returns 403.
 export class ResendProvider implements IEmailProvider {
   private readonly client: Resend;
@@ -20,23 +23,31 @@ export class ResendProvider implements IEmailProvider {
     to,
     subject,
     react,
+    text,
+    headers,
     idempotencyKey,
   }: IEmailMessage): Promise<IEmailResult> {
     try {
-      // The SDK returns { data, error } for API-level errors rather than throwing,
-      // and renders the React Email template (plus plain text) from `react` automatically.
+      // The SDK returns { data, error } for API errors, and renders the template and text from `react`.
       const { data, error } = await this.client.emails.send(
         {
           from: this.from,
           to: [to],
           subject,
           react,
+          text,
+          headers,
         },
-        idempotencyKey ? { idempotencyKey } : undefined,
+        { idempotencyKey, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) },
       );
 
       if (error) {
-        return { id: null, error: error.message };
+        return {
+          id: null,
+          error: error.message,
+          errorName: error.name,
+          errorStatus: error.statusCode,
+        };
       }
 
       return { id: data?.id ?? null, error: null };

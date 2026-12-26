@@ -1,149 +1,215 @@
-import { useQuery } from "@tanstack/react-query";
 import {
-  ListChainsResponse,
-  ListStoresResponse,
-  ProductResponse,
-  ProductSearchResponse,
-  StorePricesResponse,
-  ChainStatsResponse,
-  HealthCheckResponse,
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
+import {
   GetProductParams,
+  SEARCH_LAST_PAGE,
+  SearchFacetsParams,
   SearchProductsParams,
-  SearchStoresParams,
   GetPricesParams,
+  ProductResponse,
 } from "@/lib/cijene-api/schemas";
 import {
   listChains,
   listStoresByChain,
-  searchStores,
   getProductByEan,
   getProductByName,
+  getSearchFacets,
   getPrices,
   getChainStats,
   healthCheck,
 } from "@/lib/cijene-api/queries";
+import {
+  CIJENE_QUERY_KEYS,
+  canonicalizeStorePricesParams,
+} from "@/lib/cijene-api/keys";
+import {
+  knownRebuild,
+  keptAddress,
+  staleUnlessRebuilt,
+  useSearchRebuild,
+} from "@/lib/cijene-api/price-rebuild";
 
-export function useListChains() {
-  return useQuery<ListChainsResponse, Error>({
-    queryKey: ["cijene", "chains"],
-    queryFn: listChains,
-    staleTime: 60 * 60 * 1000, // 1 hour - chains don't change often
+export function chainsQueryOptions() {
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.chains,
+    queryFn: ({ client }) => listChains(keptAddress(client)),
+    staleTime: 24 * 60 * 60 * 1000,
   });
 }
 
-export function useListStoresByChain(chainCode: string) {
-  return useQuery<ListStoresResponse, Error>({
-    queryKey: ["cijene", "stores", "chain", chainCode],
+function storesByChainQueryOptions(chainCode: string) {
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.storesByChain(chainCode),
     queryFn: () => listStoresByChain(chainCode),
     enabled: Boolean(chainCode),
-    staleTime: 30 * 60 * 1000, // 30 minutes
-  });
-}
-
-/**
- * Single hook that does both "search" and "list all":
- *  • useStores()        → list all
- *  • useStores(filters) → apply filters
- */
-export function useSearchStores(params?: SearchStoresParams) {
-  return useQuery<ListStoresResponse, Error>({
-    queryKey: ["cijene", "stores", params ? JSON.stringify(params) : "all"],
-    queryFn: () => searchStores(params),
-    // enable when no params or when any non-empty filter provided
-    enabled:
-      params === undefined ||
-      Object.keys(params).length === 0 ||
-      Object.values(params).some((v) => v != null && v !== ""),
     staleTime: 30 * 60 * 1000,
   });
 }
 
-/**
- * Cache key for a single product by EAN. Shared so callers that already hold a
- * product (e.g. product cards) can seed the cache under the exact same key that
- * useGetProductByEan reads, making a URL-driven modal open instantly.
- */
-export function productByEanQueryKey(ean: string) {
-  return ["cijene", "product", "ean", JSON.stringify({ ean })];
+const PRODUCT_STALE_MS = 6 * 60 * 60 * 1000;
+
+// A product cached before lookups named its aisle refetches at once, or lists would file it under "Ostalo" for hours.
+export function productStaleTime(query: {
+  state: { data?: ProductResponse };
+}): number {
+  const product = query.state.data;
+
+  return product && !("aisle_id" in product) ? 0 : PRODUCT_STALE_MS;
+}
+
+export function productByEanQueryOptions(params: GetProductParams) {
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.product(params),
+    queryFn: ({ client }) => getProductByEan(params, keptAddress(client)),
+    enabled: Boolean(params.ean),
+    staleTime: productStaleTime,
+  });
+}
+
+function productSearchQueryOptions(searchParams: SearchProductsParams) {
+  const hasQuery = searchParams.q.length > 0;
+
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.productSearch(searchParams),
+    queryFn: ({ client }) =>
+      getProductByName(searchParams, keptAddress(client)),
+    enabled: hasQuery,
+    // Old results stay on screen while the next search loads; none show while the search is cleared.
+    placeholderData: hasQuery ? keepPreviousData : undefined,
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+}
+
+function storePricesQueryOptions(params: GetPricesParams) {
+  const canonicalParams = canonicalizeStorePricesParams(params);
+
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
+    queryFn: ({ client }) => getPrices(canonicalParams, keptAddress(client)),
+    enabled: Boolean(canonicalParams.eans),
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+}
+
+function chainStatsQueryOptions() {
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.chainStats,
+    queryFn: ({ client }) => getChainStats(keptAddress(client)),
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+}
+
+function healthCheckQueryOptions() {
+  return queryOptions({
+    queryKey: CIJENE_QUERY_KEYS.health,
+    queryFn: healthCheck,
+    staleTime: 30 * 1000,
+    retry: 1,
+  });
+}
+
+export function useListChains() {
+  return useQuery(chainsQueryOptions());
+}
+
+export function useListStoresByChain(
+  chainCode: string,
+  { enabled = true } = {},
+) {
+  const options = storesByChainQueryOptions(chainCode);
+
+  return useQuery({ ...options, enabled: enabled && options.enabled });
 }
 
 export function useGetProductByEan(params: GetProductParams) {
-  return useQuery<ProductResponse, Error>({
-    queryKey: ["cijene", "product", "ean", JSON.stringify(params)],
-    queryFn: () => getProductByEan(params),
-    enabled: Boolean(params.ean),
-    staleTime: 6 * 60 * 60 * 1000, // 6 hours
+  return useQuery(productByEanQueryOptions(params));
+}
+
+// A full page means the backend may have more; the hosted fallback answers one page only.
+function productSearchPagesOptions(
+  searchParams: Omit<SearchProductsParams, "page">,
+  currentRebuild: string | undefined,
+) {
+  const hasQuery = searchParams.q.length > 0;
+  const limit = searchParams.limit ?? 100;
+
+  return infiniteQueryOptions({
+    queryKey: CIJENE_QUERY_KEYS.productSearchPages(searchParams),
+    queryFn: async ({ client, pageParam }) => {
+      const rebuiltAt = knownRebuild(client);
+      const page = await getProductByName(
+        { ...searchParams, page: pageParam },
+        { v: rebuiltAt, ...keptAddress(client) },
+      );
+
+      return { ...page, rebuiltAt };
+    },
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _pages, lastPageParam) =>
+      lastPage.products.length >= limit && lastPageParam < SEARCH_LAST_PAGE
+        ? lastPageParam + 1
+        : undefined,
+    enabled: hasQuery,
+    placeholderData: hasQuery ? keepPreviousData : undefined,
+    staleTime: staleUnlessRebuilt(currentRebuild),
+  });
+}
+
+/** One search page after another, for a list that loads more as it is scrolled. */
+export function useSearchProductPages(
+  params: Omit<SearchProductsParams, "page">,
+) {
+  const currentRebuild = useSearchRebuild();
+
+  return useInfiniteQuery(
+    productSearchPagesOptions(
+      { ...params, q: params.q.trim() },
+      currentRebuild,
+    ),
+  );
+}
+
+/** The search's filter options; the last ones stay while the next load, as the results do. */
+export function useSearchFacets(params: SearchFacetsParams) {
+  const hasQuery = params.q.length > 0;
+  const currentRebuild = useSearchRebuild(hasQuery);
+
+  return useQuery({
+    queryKey: CIJENE_QUERY_KEYS.searchFacets(params),
+    queryFn: async ({ client }) => {
+      const rebuiltAt = knownRebuild(client);
+
+      return {
+        ...(await getSearchFacets(params, {
+          v: rebuiltAt,
+          ...keptAddress(client),
+        })),
+        rebuiltAt,
+      };
+    },
+    enabled: hasQuery,
+    placeholderData: hasQuery ? keepPreviousData : undefined,
+    staleTime: staleUnlessRebuilt(currentRebuild),
   });
 }
 
 export function useGetProductByName(params: SearchProductsParams) {
-  return useQuery<ProductSearchResponse, Error>({
-    queryKey: ["cijene", "products", "search", JSON.stringify(params)],
-    queryFn: () => getProductByName(params),
-    enabled: Boolean(params.q),
-    staleTime: 6 * 60 * 60 * 1000, // 6 hours
-  });
-}
-
-function canonicalizeCsv(value: string | undefined): string | undefined {
-  if (value === undefined) return undefined;
-
-  return [
-    ...new Set(
-      value
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  ]
-    .sort()
-    .join(",");
-}
-
-export function canonicalizeStorePricesParams(
-  params: GetPricesParams,
-): GetPricesParams {
-  return {
-    ...params,
-    eans: canonicalizeCsv(params.eans) ?? "",
-    chains: canonicalizeCsv(params.chains),
-    city: params.city?.trim(),
-    address: params.address?.trim(),
-  };
-}
-
-export function storePricesQueryKey(params: GetPricesParams) {
-  return ["cijene", "prices", "search", canonicalizeStorePricesParams(params)];
-}
-
-function productStorePricesQueryKey(params: GetPricesParams) {
-  return ["cijene", "prices", "product", canonicalizeStorePricesParams(params)];
+  return useQuery(productSearchQueryOptions({ ...params, q: params.q.trim() }));
 }
 
 export function useGetPrices(params: GetPricesParams) {
-  const canonicalParams = canonicalizeStorePricesParams(params);
-
-  return useQuery<StorePricesResponse, Error>({
-    queryKey: productStorePricesQueryKey(canonicalParams),
-    queryFn: () => getPrices(canonicalParams),
-    enabled: Boolean(canonicalParams.eans),
-    staleTime: 6 * 60 * 60 * 1000, // 6 hours
-  });
+  return useQuery(storePricesQueryOptions(params));
 }
 
 export function useGetChainStats() {
-  return useQuery<ChainStatsResponse, Error>({
-    queryKey: ["cijene", "chain-stats"],
-    queryFn: getChainStats,
-    staleTime: 6 * 60 * 60 * 1000, // 6 hours
-  });
+  return useQuery(chainStatsQueryOptions());
 }
 
 export function useHealthCheck() {
-  return useQuery<HealthCheckResponse, Error>({
-    queryKey: ["cijene", "health"],
-    queryFn: healthCheck,
-    staleTime: 30 * 1000, // 30 seconds
-    retry: 1, // Only retry once for health checks
-  });
+  return useQuery(healthCheckQueryOptions());
 }

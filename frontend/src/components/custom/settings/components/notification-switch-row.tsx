@@ -1,15 +1,15 @@
 "use client";
 
+import { useId } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { Switch } from "@/components/ui/switch";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 import SettingRow from "@/components/custom/settings/ui/setting-row";
-import ComingSoonBadge from "@/components/custom/common/coming-soon-badge";
+import ComingSoonBadge from "@/components/custom/common/feedback/coming-soon-badge";
 
-type SwitchFieldName =
-  "notificationsPush" | "notificationsEmail" | "newsletter" | "feedbackContact";
+type SwitchFieldName = "newsletter" | "feedbackContact";
 
 interface INotificationSwitchRowProps {
   name: SwitchFieldName;
@@ -25,6 +25,7 @@ export default function NotificationSwitchRow({
   comingSoon = false,
 }: INotificationSwitchRowProps) {
   const form = useFormContext<SettingsFormValues>();
+  const id = useId();
 
   return (
     <FormField
@@ -33,6 +34,7 @@ export default function NotificationSwitchRow({
       render={({ field }) => (
         <FormItem className="space-y-0 py-2">
           <SettingRow
+            id={id}
             label={
               <span className="flex items-center gap-2">
                 {label}
@@ -46,6 +48,8 @@ export default function NotificationSwitchRow({
                   checked={field.value}
                   onCheckedChange={field.onChange}
                   disabled={comingSoon}
+                  aria-labelledby={`${id}-label`}
+                  aria-describedby={`${id}-description`}
                 />
               </FormControl>
             }

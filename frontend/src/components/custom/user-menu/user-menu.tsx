@@ -1,24 +1,27 @@
 import { type ReactElement } from "react";
+import { useTranslations } from "next-intl";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import UserAvatar from "@/components/custom/common/user-avatar";
+import UserAvatar from "@/components/custom/common/display/user-avatar";
 import { useUser } from "@/context/user-context";
 import UserMenuHeader from "@/components/custom/user-menu/components/user-menu-header";
 import UserMenuItems from "@/components/custom/user-menu/components/user-menu-items";
+import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
 
 interface IUserMenuProps {
-  /** Replaces the avatar trigger (e.g. the sidebar's user row). Must be a
-   *  single element, since `asChild` clones it to attach props and a ref. */
+  /** Must be a single element, since `asChild` clones it to attach props and a ref. */
   trigger?: ReactElement;
   side?: "top" | "right" | "bottom" | "left";
 }
 
 export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
-  const { user, logout } = useUser();
+  const t = useTranslations("shell");
+  const { accountUser: user, logout } = useUser();
+  const requestSignOut = useGuardedSignOut(logout);
 
   const avatarUser = {
     name: user?.username || "",
@@ -32,7 +35,7 @@ export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
         {trigger ?? (
           <button
             type="button"
-            aria-label="Korisnički izbornik"
+            aria-label={t("userMenu.trigger")}
             className="cursor-pointer rounded-full"
           >
             <UserAvatar
@@ -44,12 +47,11 @@ export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side={side} className="w-max">
-        {/* User name and email */}
         <UserMenuHeader avatarUser={avatarUser} user={user} />
 
         <DropdownMenuSeparator />
 
-        <UserMenuItems onLogout={logout} />
+        <UserMenuItems onLogout={() => void requestSignOut()} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

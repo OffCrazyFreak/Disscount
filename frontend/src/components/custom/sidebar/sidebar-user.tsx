@@ -1,24 +1,23 @@
 "use client";
 
 import { ChevronsUpDown } from "lucide-react";
-import UserAvatar from "@/components/custom/common/user-avatar";
+import UserAvatar from "@/components/custom/common/display/user-avatar";
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import UserMenu from "@/components/custom/user-menu/user-menu";
-import NotificationsDropdown from "@/components/custom/notifications/notifications-dropdown";
+import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
 import { useUser } from "@/context/user-context";
 
-/**
- * Mobile-only sidebar footer row: the same user menu and notifications the
- * header shows on desktop, where its trigger isn't reachable from the sheet.
- */
+/** Mobile-only, because the header's menu trigger is not reachable from the sheet. */
 export default function SidebarUser() {
-  const { user, isAuthenticated } = useUser();
+  const { accountUser: user, canShowAccountData } = useUser();
+  const { setOpenMobile } = useSidebar();
 
-  if (!isAuthenticated || !user) return null;
+  if (!canShowAccountData || !user) return null;
 
   const avatarUser = {
     name: user.username || "",
@@ -54,7 +53,8 @@ export default function SidebarUser() {
           }
         />
 
-        <NotificationsDropdown />
+        {/* The sheet closes by itself only on a new page, and a shop can open on the page already shown. */}
+        <NotificationsPopover onSelect={() => setOpenMobile(false)} />
       </SidebarMenuItem>
     </SidebarMenu>
   );

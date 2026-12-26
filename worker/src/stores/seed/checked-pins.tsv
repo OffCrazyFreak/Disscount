@@ -1,0 +1,170 @@
+chain	code	lat	lon	source	address	city	zipcode
+boso	BERAVCI	45.1518747	18.4263366	dgu	BERAVCI 77	Beravci	
+boso	VRBICA	45.3057468	18.5587005	chain_locator	Kešinačka bb	Vrbica	
+djelo_vodice	02007	43.7832152	16.0192778	dgu	UZ CESTU 44	Šibenik	22000
+djelo_vodice	02059	43.8155415	15.5917856	dgu	PORVRTAJE 4	Betina	22244
+gavranovic	456	45.5515903	15.5361675	nominatim	Mahicno bb	Mahićno	
+gavranovic	458	45.5722288	15.5932592	nominatim	Mrzljaki bb	Draganić	
+gavranovic	512	45.3806811	15.5468487	dgu	Barilovic 91a	Duga Resa	
+konzum	0348	45.1068490	13.6230860	chain_locator	Tn Amarin	Rovinj	52210
+konzum	0455	46.1524813	15.7582196	dgu	Janka Leskovara 364	Pregrada	49218
+konzum	0842	43.6870249	16.7331199	dgu	Trg Franje Tuđmana 8	Otok Sinjski	21238
+konzum	0848	43.3747856	16.6335953	nominatim	Molo Lozna 1	Postira	21410
+mueller	1947	45.8132541	15.9780419	chain_locator	Trg bana Josipa Jelačića 8	Zagreb	10000
+mueller	3597	45.8025762	16.0505766	chain_locator	Slavonska avenija 11d	Zagreb	10000
+mueller	4906	45.7995507	15.8847136	chain_locator	Jankomir 33	Zagreb	10000
+mueller	4940	43.5947000	16.5787400	chain_locator	Ulica Matice Hrvatske 19	Dugopolje	21204
+mueller	4941	43.4428127	17.2007617	chain_locator	Glavina Donja 336	Imotski	21260
+mueller	4942	45.0976843	14.1142679	chain_locator	Pulska ulica 2b	Labin	52220
+mueller	4943	46.2490177	16.6257461	nominatim	Ulica žrtava fašizma 1	Ludbreg	42230
+mueller	4950	45.1741545	18.0542065	nominatim	Osječka 284	Slavonski Brod	35000
+mueller	4951	45.8712014	15.8274588	chain_locator	Zaprešićka 2	Zaprešić	10290
+mueller	4952	45.7566900	15.9867800	chain_locator	Avenija Većeslava Holjevca 62	Zagreb Buzin	10010
+mueller	4953	45.4970600	16.3585900	chain_locator	Zagrebačka ulica 49g	Sisak	44000
+mueller	4954	46.3192100	16.3069000	chain_locator	Optujska 171	Varaždin	42000
+mueller	4955	44.1162356	15.2698360	chain_locator	Ulica Akcije Maslenica 1	Zadar	23000
+mueller	4956	45.5462567	18.7095669	chain_locator	Josipa Reihl - Kira 36	Osijek	31000
+mueller	4957	43.7648781	15.7973865	chain_locator	Magistrala 67	Vodice	22211
+mueller	4958	45.5056452	15.5442216	chain_locator	Prilaz Većeslava Holjevca 12	Karlovac	47000
+mueller	4959	46.1467343	16.8344153	chain_locator	Gospodarska ulica 1	Koprivnica	48000
+mueller	4960	45.7970500	15.8563485	chain_locator	Velimira Škorpika 34	Zagreb	10000
+mueller	4961	45.8357660	16.0461970	chain_locator	Ulica Rudolfa Kolaka 14	Zagreb	10000
+mueller	4962	43.7558000	15.8786100	chain_locator	Put Vida 6	Šibenik	22000
+mueller	4963	45.5527613	18.6752628	chain_locator	Ul. Svetog Leopolda Bogdana Mandića 7	Osijek	31000
+mueller	4964	43.5129416	16.5018595	chain_locator	Vukovarska 207	Split	21000
+mueller	4967	45.3378499	14.4084102	nominatim	Zvonimirova 3	Rijeka	51000
+mueller	4968	45.8213812	17.4099530	nominatim	Osječka ulica bb	Virovitica	33000
+mueller	4971	43.5203404	16.4472615	nominatim	Put Brodarice 6	Split	21000
+mueller	4972	45.7765899	15.9787891	nominatim	Avenija Dubrovnik 16	Zagreb	10000
+mueller	4973	46.3956892	16.4278731	nominatim	Svetojelenska cesta 25	Čakovec	40000
+mueller	4975	44.8681533	13.8485236	chain_locator	Ciscuttijeva ulica 11	Pula	52100
+mueller	4976	45.7146176	16.0751020	chain_locator	Šetalište Franje Lučića 1	Velika Gorica	10410
+mueller	4977	44.8682287	13.8688639	nominatim	Ulica Rimske centurijacije 101	Pula	52100
+mueller	4978	45.5551750	18.6381580	chain_locator	Svilajska 31 A	Osijek	31000
+mueller	4979	45.8012900	15.7268208	nominatim	Kralja Petra Krešimira IV 4b	Samobor	10430
+mueller	4980	42.6241230	18.1926476	chain_locator	Šetalište dr. Franje Tuđmana 2a	Srebreno	20207
+mueller	4981	45.7701085	15.9381978	nominatim	Ulica Vice Vukova 6	Zagreb	10000
+mueller	4982	45.8901512	16.8524586	nominatim	Južna obilaznica 2a	Bjelovar	43000
+mueller	4983	44.1103880	15.2379500	chain_locator	Murvica 1	Zadar	23000
+mueller	4984	45.7934557	15.9688096	chain_locator	Josipa Marohnića 1	Zagreb	10000
+mueller	4985	45.3173360	14.4687234	chain_locator	Ulica Janka Polića Kamova 81	Rijeka	51000
+mueller	4987	45.7974817	15.9388913	chain_locator	Ozaljska 148	Zagreb	10000
+mueller	4988	45.8002256	15.9544767	chain_locator	Trešnjevački trg 1	Zagreb	10000
+mueller	4990	45.8145493	15.8682165	chain_locator	Huzjanova 2	Zagreb	10000
+mueller	4991	45.8180530	15.8882160	chain_locator	Luke Ilića Oriovčanina bb	Zagreb	10000
+mueller	4992	45.8099919	15.9984251	chain_locator	Tuškanova 37	Zagreb	10000
+mueller	4993	45.8150388	15.9967937	chain_locator	Trg Eugena Kvaternika 3	Zagreb	10000
+mueller	4994	45.7875559	15.9537535	chain_locator	Savska cesta 182	Zagreb	10000
+mueller	4996	42.6754499	18.1144890	chain_locator	Od izvora 26	Mokošica	20236
+mueller	4999	43.7022354	16.6387013	chain_locator	Glavička 11	Sinj	21230
+mueller	5002	44.1164107	15.2311958	chain_locator	Stjepana Radića 2	Zadar	23000
+mueller	5003	43.9417375	15.4530590	chain_locator	Dr. Franje Tuđmana 82	Biograd na moru	23210
+mueller	5005	44.3003052	15.0870479	chain_locator	Borisa Krnčevića 24	Vir	23234
+mueller	5006	43.8216700	15.5862700	chain_locator	Luke bb	Murter	22243
+mueller	5009	43.5518380	16.3385920	chain_locator	Don Ivana Vuletina 6	Kaštel Novi	21217
+mueller	5032	43.5036448	16.5351289	chain_locator	Gospe u siti 17	Podstrana	21312
+mueller	5033				Ulica 31/2	Blato	20271
+mueller	5036	43.1724284	16.4452428	chain_locator	Ulica Ive Miličića 4	Hvar	21450
+mueller	5038	43.5133345	16.4423454	chain_locator	Domovinskog rata 7	Split	21000
+mueller	5039	43.5076764	16.4673037	chain_locator	Ruđera Boškovića 18a	Split	21000
+mueller	5042	45.2408667	13.9367843	chain_locator	Trg Slobode 18	Pazin	52000
+mueller	5044	45.0806559	13.6384025	chain_locator	Trg na lokvi 1	Rovinj	52210
+mueller	5046	45.3815763	14.3858148	dgu	Vozišće 5	Viškovo	51216
+mueller	5047	45.1882759	14.6798819	nominatim	Kralja Tomislava 109d	Crikvenica	51260
+mueller	5051	45.6718439	15.6503955	nominatim	Zrinsko Frankopanska 2	Jastrebarsko	10450
+mueller	5052	45.4892421	15.5407994	chain_locator	Trg hrvatskih redarstvenika 1	Karlovac	47000
+mueller	5056	45.8036237	15.9935988	chain_locator	Avenija Marina Držića 4	Zagreb	10000
+mueller	5058	45.7855432	15.9278964	chain_locator	Hrgovići 73	Zagreb	10000
+mueller	5059	45.8121474	15.9842772	chain_locator	Trg hrvatskih velikana 2	Zagreb	10000
+mueller	5060	45.4492912	15.5006520	chain_locator	Jozefinska 10	Duga Resa	47250
+mueller	5061	46.3002794	16.3398162	chain_locator	Zagrebačka 51	Varaždin	42000
+mueller	5064	45.3397536	16.9781666	chain_locator	Trg Đure Szabe 2	Novska	44330
+mueller	5067	43.5057057	16.4564134	chain_locator	Poljička cesta 5	Split	21000
+mueller	5069	46.2631849	16.3759815	nominatim	Ulica grada Lipika 15	Turčin	42204
+mueller	5070	46.0228262	15.9042643	nominatim	Ulica Josipa Broza Tita 4	Zabok	49210
+mueller	5071	45.2300276	13.6199993	chain_locator	Ulica Mate Vlašića 46	Poreč	52440
+mueller	5072	43.0441551	17.6234612	chain_locator	Splitska ulica 57	Metković	20350
+mueller	5075	43.2897191	17.0239558	chain_locator	Europske zajednice 1	Makarska	21300
+mueller	5076	43.7128368	15.9131807	chain_locator	Velimira Škorpika 23	Šibenik	22000
+mueller	5078	45.7242500	16.0617500	chain_locator	Ulica dr. Jurja Dobrile 1A	Velika Gorica	10410
+mueller	5079	45.3266580	14.4430529	chain_locator	Trg. Ivana Koblera 1	Rijeka	51000
+mueller	5081	43.5476829	16.4136859	chain_locator	Cesta Dr. Franje Tuđmana 344	Kaštel Sućurac	21212
+mueller	5082	44.0329752	15.6171718	chain_locator	Kralja Dmitra Zvonimira 4	Benkovac	23420
+mueller	5083	43.4446180	16.6867487	nominatim	Put Ribnjaka 1a	Omiš	21310
+mueller	5084	45.0898489	13.6591382	nominatim	Ulica Spine 4	Rovinj	52210
+mueller	5085	45.9529366	16.2383847	chain_locator	Zagrebačka ulica 62 - 64	Sveti Ivan Zelina	10380
+mueller	5086	43.0548690	17.4333511	chain_locator	Obala Dr. Franje Tuđmana 1	Ploče	20340
+mueller	5088	45.8180800	16.0410300	chain_locator	Ulica Kneza Branimira 119b	Zagreb	10000
+mueller	5089	45.8584948	15.7975282	chain_locator	Ulica Ante Starčevića 22	Zaprešić	10290
+mueller	5090	45.3686629	18.9712199	nominatim	Ulica Priljevo 36	Vukovar	32000
+mueller	5091	46.0166765	16.5451160	chain_locator	Ulica kralja Tomislava 56/A	Križevci	48260
+mueller	5092	43.5419592	16.2892288	nominatim	Trogirska cesta 6	Trogir	21220
+mueller	5093	44.1399499	15.2273984	nominatim	Ulica Matije Gupca 59	Zadar	23000
+mueller	5094	45.8144900	16.1047500	chain_locator	Ulica 144. brigade Hrvatske vojske 5	Sesvete	10360
+mueller	5096	45.0343742	14.5678719	chain_locator	Vrsanska ul. 18 A	Krk	51500
+mueller	5097	45.2929650	18.7939220	chain_locator	Prilaz A.B. Šimića 1	Vinkovci	32100
+mueller	5098	45.3333470	14.5091090	chain_locator	Kukuljanovo 362	Bakar	51227
+mueller	5099	45.8099700	16.2086100	chain_locator	Zagrebačka ulica 154	Dugo Selo	10370
+ntl	20220	45.5461746	18.6777007	chain_locator	BOSUTSKO NASELJE 0	Osijek	
+ntl	20229	45.7521103	18.0640588	nominatim	B.RADICA 87, Viljevo	Viljevo	
+ntl	20528	45.5739841	18.4094187	dgu	M. GUPCA 96, Cret	Bizovac	
+ntl	20625	45.6243774	18.7704661	nominatim	P.SANDORA 0, Vardarac	Bilje	
+petrol	3623	46.0263670	15.9218920	chain_locator	Hum Zabočki 12D	Zabok	49210
+petrol	3640	45.5658840	15.5871500	chain_locator	Goljak 10A	Draganić	47000
+petrol	3650	44.1390880	15.3109010	chain_locator	Murvica IK 1A	Murvica	23000
+petrol	3652	44.1395840	15.3104120	chain_locator	Zadarska ulica 5	Murvica	23000
+petrol	3988	45.2188600	13.6489360	chain_locator	St. Danelon 1B	Poreč	52440
+petrol	4040	45.2323840	15.2582000	chain_locator	Otok Oštarski 8A	Ogulin	47300
+petrol	4099	45.1329840	14.5462480	chain_locator	Sveti Vid - Miholjice 201	Sveti Vid-Miholjice	51512
+petrol	5122	45.7605170	15.8997040	chain_locator	Karlovačka cesta 221	Zagreb	10250
+petrol	5159	45.8689400	16.1919800	chain_locator	Laktečka cesta 12	Zagreb	10382
+petrol	5160	45.8702960	16.1927240	chain_locator	Laktečka cesta 10	Zagreb	10382
+petrol	5163	45.9497070	16.6718440	chain_locator	Ladinec 21	Ladinec	48214
+petrol	5208	44.1187630	15.2728770	chain_locator	Crno 14D	Zadar	23000
+petrol	5219	45.3553280	14.3915170	chain_locator	Tići 42	Rijeka	51000
+petrol	5222	45.4422150	14.2753050	chain_locator	Veli Brgud 173	Veli Brgud	51214
+petrol	5223	45.4437100	14.2731500	chain_locator	Veli Brgud 174	Veli Brgud	51214
+petrol	5226	45.3555300	14.3533720	chain_locator	Ćikovići 300	Kastav	51215
+stridon	Prod.26	45.0815642	15.3618744	nominatim	143.Domobranske pukovnije bb	Plaški	
+studenac	1586	44.8664076	13.8493391	chain_locator	Dalmatinova Ulica 1	Pula	
+studenac	1590	45.4404654	13.5294980	chain_locator	Radnička Ulica 11	Umag	
+studenac	1757	45.8003880	16.9583800	chain_locator	Ulica Dr. Mateja Piškorića 24	Veliki Grđevac	
+studenac	1861	43.4556305	17.0681632	chain_locator	Poboji 160	Imotski	
+studenac	1863	43.4924136	16.2693979	chain_locator	Put Mavarčice 13A	Trogir	
+studenac	1883	45.8112331	15.8141678	chain_locator	Ulica Zdenci 8	Sveta Nedelja	
+studenac	T104	42.9613711	16.7162867	nominatim	Obala 3 16	Vela Luka	
+studenac	T119	42.9588262	16.7115883	nominatim	Obala 4 27	Vela Luka	
+studenac	T489	45.4384900	13.5301800	chain_locator	Zemljoradnička Ulica 17	Umag	
+studenac	T492	45.2260000	13.6036800	chain_locator	Vukovarska 19A	Poreč	
+studenac	T523	45.4345100	13.5254900	chain_locator	Ulica Ernesta Miloša 8C	Umag	
+studenac	T537	45.3260100	13.5626900	chain_locator	Ulica Eugena Kumičića 14	Novigrad	
+studenac	T541	45.3537400	14.1053000	chain_locator	Lupoglav 17/1	Lupoglav	
+studenac	T679	44.0334317	15.2461622	nominatim	Kukljica Ulica Iv 26	Kukljica	
+studenac	T701	44.1405112	14.8812140	nominatim	Soline 5	Soline	
+studenac	T752	44.0358010	15.2465327	nominatim	Kukljica Ulica Ii 41	Kukljica	
+studenac	T869	42.9644565	16.7163847	nominatim	Obala 2 23	Vela Luka	
+studenac	T891	44.8376532	13.8479381	nominatim	Pješčana Uvala 9 Ogranak 1	Pješčana Uvala	
+tommy	10172	42.5818610	18.2350090	chain_locator	Gornji Obod 36	Cavtat	20210
+tommy	10174	42.6583918	18.0903263	nominatim	Stjepana Cvijića 34	Dubrovnik	20000
+tommy	10213	43.5034170	16.9490398	nominatim	Cesta Dr Franje Tuđmana 9	Cista Provo	21256
+tommy	10258	43.9606810	15.4254240	chain_locator	Obala Kralja Tomislava 2	Svfilip i Jakov	23207
+tommy	10284	43.3870850	17.2418460	chain_locator	Runovići 406	Runovići	21261
+tommy	10315	42.8178261	17.6759775	nominatim	Metohija Mili 6	Ston	20230
+trgocentar	P100	46.0883996	15.9122436	nominatim	Vrankovec	Sveti Križ Začretje	
+trgocentar	P101	46.0883996	15.9122436	nominatim	Vrankovec	Sveti Križ Začretje	
+trgovina-krk	111019	44.9947814	14.7160500	nominatim	Baska Draga 239	Draga Bašćanska	
+trgovina-krk	111231	45.0790680	14.4591567	dgu	Milohnici 51D	Krk	
+trgovina-krk	125092	45.7630743	16.0030253	chain_locator	JURJA DENZLERA, DUGAVE	Zagreb	
+trgovina-krk	126064	45.4440233	16.2840963	dgu	Gajeva 50	Petrinja	
+trgovina-krk	126078	45.5929589	16.3463368	dgu	Desno Trebarjevo 78	Vrbovec	
+trgovina-krk	126093	45.6867809	16.1163914	dgu	Staro Cice	Vukovina	
+trgovina-krk	126102	45.3400042	16.0780697	dgu	Vidusevacka 2	Glina	
+trgovina-krk	126108	45.2611470	16.9517531	dgu	Kosutarica 52	Jasenovac	
+trgovina-krk	126123	45.4562281	16.4320046	dgu	Trg hrvatskih dragovoljaca 6	Sisak	
+trgovina-krk	126129	45.4434762	16.3680654	dgu	Novo Pracno 3	Sisak	
+trgovina-krk	126133	45.6527769	16.1410831	dgu	Rakitovec 310	Velika Gorica	
+trgovina-krk	126164	45.5844568	16.3706931	dgu	Desna Martinska Ves 67A	Vrbovec	
+trgovina-krk	126279	45.7894578	16.2758324	dgu	Zagrebacka 165	Dugo Selo	
+trgovina-krk	126288	45.7468940	16.2326066	dgu	Posavska ulica 20	Dugo Selo	
+trgovina-krk	126294	45.7233591	16.2068814	dgu	Bukevje 26a	Orle	
+trgovina-krk	126417	45.7169359	16.3170262	dgu	Drustveni dom u Trebovcu	Ivanić-Grad	

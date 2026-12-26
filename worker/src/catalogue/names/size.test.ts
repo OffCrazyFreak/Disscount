@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+
+import { sizeFromName, sizeFromQuantity, type ISize } from "./size.js";
+
+const kg = (amount: number): ISize => ({ amount, unit: "kg" });
+const l = (amount: number): ISize => ({ amount, unit: "l" });
+const kom = (amount: number): ISize => ({ amount, unit: "kom" });
+
+// Real chain names from dev, 2026-12-21.
+const NAMES: [string, ISize | null][] = [
+  ["MLIJEKO 2,8% 1L", l(1)],
+  ["Nivea micelarna vod. Purifying 400ml", l(0.4)],
+  ["KITEKAT GOVEDINA/POVRĆE 1,8kg", kg(1.8)],
+  ["PELINKOVAC 0,7 l WISE GRUS", l(0.7)],
+  ["LIKER PELINKOVAC ORANGE 0,10l BADEL", l(0.1)],
+  ["COCA COLA 6X0,33L", l(1.98)],
+  ["COCA COLA ZERO 6x150ml/4 LIM COCA COLA", l(0.9)],
+  ["PIVO STELA 4 x 0,5L LIM.", l(2)],
+  ["NAPOL.MANNER SNACK MINIS LJEŠNJAK/MLIJ.5X25 gr", kg(0.125)],
+  ["ČOK.SELECTION 60% KAKAO 100g KRAŠ #20", kg(0.1)],
+  ["ČOKOLADA EXC.NARANČA 100g/20 LINDT ORBICO", kg(0.1)],
+  ["RAJČICA PASIRANA 500g BRIK 12/1 IL DELIC.", kg(0.5)],
+  ["MLIJEKO 'Z BREGOV 2,8%mm 6X1L UHT NČ TE.EG. VINDIJA", l(6)],
+  ["*SOK PIPI NARANČA 0.25L  -20/1-  BOCA", l(0.25)],
+  ["GUMICE ZA KOSU 6KOM CRNE 546419 OFFERT.", kom(6)],
+  ["Profissimo silik. kalup za led 1 kom. TT", kom(1)],
+  ["FOLIJA ZA PEČENJE 30M", { amount: 30, unit: "m" }],
+  ["SOK JUICY MAR.BRES.JAB.1L", l(1)],
+  ["MLIJEKO TRAJNO 2,8% MM 1L DUKAT 6 PACK (1)", l(6)],
+  ["MLIJEKO DUKAT BRIK 6-PACK SLIM 2,8% 1,0 (1)", null],
+  ["MLIJEKO 2,8%mm 4*1L B.Č. TRAJNO UHT VINDIJA", l(4)],
+  ["MLIJEKO TRAJNO 2,8 % S VITAMINOM D 6X1 L DUKAT", l(6)],
+  ["MLIJEKO ZA KAVU 3.8%MM 1 l UHT VINDIJA(12) 720PAL", l(1)],
+  ["RAJČICA PASIR.500G POD", kg(0.5)],
+  ["SHEBA VREĆICA MINI IZBOR RIBE 6*50G", kg(0.3)],
+  ["PAPIR ZA PEČENJE MASNI 38x8m", null],
+  ["BOŽIÆ LAMP.500 WHITE LED 3M26", null],
+  ["TOM TAILOR PURE M..EDT30ML+GEL100ML", null],
+  ["BOJA ZA KOSU BLOND 7.0 60+60ml", null],
+  ["MASLINE ZELENE BEZ KOŠTICE 545/250g", null],
+  ["PAPIRNATE VREĆICE SMEĐE TISAK DJELO 12X20CM 1000/1", kom(1000)],
+  ["POSTELJINA 140x200 / 60x80 cm KREP", null],
+  ["PRIKLJUČNI AUDIO KABEL 3.5MM/USB-C NUVO", null],
+  ["JAJA M 10/1", kom(10)],
+  ["JAJA 10 KOMADA", kom(10)],
+  ["PAPIR ZA PEČENJE MASNI 38 x 8m", null],
+  ["DESERT 2x125g + 2x100g", null],
+  ["VITAMIN D3+K2 30 KOM", kom(30)],
+  ["TEQUILA HERRADURA RESPOSADO 0,7 (6)*", null],
+  ["DESER 125 g VOĆ.MIX 250 g", null],
+  ["ČAŠE COCKTAIL 4/1 MAISON FORLINE", kom(4)],
+  ["GARN. ČAŠA KALEIDO 6/1 240 ml NTL", kom(6)],
+  ["GIZEH FILTER OMOTNICE CARBON 200/1 FILIR", kom(200)],
+  ["SIRUP BAZGA 1/1 - FRUCTAL", null],
+  ["ŽENSKE GAĆE 2007/1", null],
+  ["LEDENI ČAJ XIXO BRESK.0,25L 4/1", l(0.25)],
+  ["KANTA 10 L BRODPLAST", null],
+  ["BOCA 500ML AR 12910", null],
+  ["FAKS KAPSULE 3X14KOM PROMO*", kom(42)],
+  ["BIOIB Condrovet Force 80tbl", kom(80)],
+  ["MAJONEZA 2.300g YESS", kg(2.3)],
+  ["PIĆE MULTI 2,772mL", l(2.772)],
+  ["KLJUČ TIP C2G", null],
+  ["KULEN E300 G GUSTI PPK", kg(0.3)],
+  ["Casamigos Tequila Blanco 40% 0,7 L", l(0.7)],
+  ["CASA LYCIUM 200 ML 6/1", kom(6)],
+  ["VLAŽNE MARAMICE 3x56/1", null],
+  ["ČAŠA ZA PIVO SORGUN - 6/1", null],
+  ["ECOVER all in 1 tab. za per.pos. 24 kom.", kom(24)],
+  ["ECOVER all in  1 tab. 24 kom.", kom(24)],
+  ["VLAŽNE MARAMICE 3 x 56/1", null],
+  ["ČAŠA -  6/1", null],
+  ["TABLETE 2*10TBL", kom(20)],
+  ["ČAŠA MAX 6/1", kom(6)],
+];
+
+const QUANTITIES: [string | null, string | null, ISize | null][] = [
+  [",25", "kg", kg(0.25)],
+  ["0.08 kg", "ko", kg(0.08)],
+  ["1.000 L", "L", l(1)],
+  ["500 G", "KG", kg(0.5)],
+  ["0,480 l", "KOMAD", l(0.48)],
+  ["50", "ML", l(0.05)],
+  ["20 kom", "KOMAD", kom(20)],
+  ["1", "kom", kom(1)],
+  ["0,45", "KOM", null],
+  ["0.00", "", null],
+  [null, "KOM", null],
+];
+
+describe("sizeFromName", () => {
+  it.each(NAMES)("%s", (name, size) => {
+    expect(sizeFromName(name)).toEqual(size);
+  });
+});
+
+describe("sizeFromQuantity", () => {
+  it.each(QUANTITIES)("%s %s", (quantity, unit, size) => {
+    expect(sizeFromQuantity(quantity, unit)).toEqual(size);
+  });
+});

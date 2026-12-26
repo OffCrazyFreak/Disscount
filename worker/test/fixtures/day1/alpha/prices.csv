@@ -1,0 +1,6 @@
+store_id,product_id,price,unit_price,best_price_30,anchor_price,special_price,available,special_sale_type,anchor_price_date
+S1,P1,1.20,,,,,1,,
+S1,P1,1.25,,,,,1,,
+S1,P2,0.99,,,,,1,,
+S2,P1,1.25,,,,,1,,
+S9,P1,1.30,,,,,,,

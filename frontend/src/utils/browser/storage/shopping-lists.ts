@@ -1,5 +1,9 @@
+import { toPeriodOption } from "@/constants/price-history";
 import { PeriodOption } from "@/typings/history-period-options";
-import { IShoppingListsPreferences } from "@/typings/local-storage";
+import type {
+  IShoppingListsPreferences,
+  ItemGrouping,
+} from "@/typings/local-storage";
 import { getAppStorage, setAppStorage } from "@/utils/browser/storage/core";
 
 function getListPrefs(listId: string): IShoppingListsPreferences {
@@ -17,32 +21,11 @@ function setListPrefs(listId: string, partial: IShoppingListsPreferences) {
   });
 }
 
-/** Items section open state; defaults to open. */
-export function getShoppingListItemsOpen(listId: string): boolean {
-  return getListPrefs(listId).itemsOpen ?? true;
-}
-
-export function setShoppingListItemsOpen(listId: string, isOpen: boolean) {
-  setListPrefs(listId, { itemsOpen: isOpen });
-}
-
-/** Price history section open state; defaults to closed. */
-export function getShoppingListPriceHistoryOpen(listId: string): boolean {
-  return getListPrefs(listId).priceHistoryOpen ?? false;
-}
-
-export function setShoppingListPriceHistoryOpen(
-  listId: string,
-  isOpen: boolean,
-) {
-  setListPrefs(listId, { priceHistoryOpen: isOpen });
-}
-
-/** Price history chart period; defaults to one week. */
+/** Price history chart period; the default when none is stored or the stored one no longer exists. */
 export function getShoppingListPriceHistoryPeriod(
   listId: string,
 ): PeriodOption {
-  return getListPrefs(listId).priceHistoryPeriod ?? "1W";
+  return toPeriodOption(getListPrefs(listId).priceHistoryPeriod);
 }
 
 export function setShoppingListPriceHistoryPeriod(
@@ -66,19 +49,33 @@ export function setShoppingListPriceHistoryChains(
   setListPrefs(listId, { priceHistoryChains: chains });
 }
 
-/** Stores section open state; defaults to open. */
-export function getShoppingListStoresOpen(listId: string): boolean {
-  return getListPrefs(listId).storesOpen ?? true;
+const ITEM_GROUPINGS: readonly string[] = ["name", "store", "aisle"];
+
+function isItemGrouping(value: unknown): value is ItemGrouping {
+  return typeof value === "string" && ITEM_GROUPINGS.includes(value);
 }
 
-export function setShoppingListStoresOpen(listId: string, isOpen: boolean) {
-  setListPrefs(listId, { storesOpen: isOpen });
+/** How this device shows a list's items; a list nobody picked a view for opens by aisle (owner, 2026-12-13). */
+export function getShoppingListGrouping(listId: string): ItemGrouping {
+  const prefs = getListPrefs(listId);
+
+  if (isItemGrouping(prefs.groupBy)) return prefs.groupBy;
+  // Older versions stored a switch: on was by store, and off was a picked A to Z.
+  if (prefs.groupByStore !== undefined) {
+    return prefs.groupByStore ? "store" : "name";
+  }
+
+  return "aisle";
 }
 
-/**
- * Preferred store-list optimisation mode, shared across all shopping lists.
- * Returns undefined when nothing is stored; the caller validates the value.
- */
+export function setShoppingListGrouping(
+  listId: string,
+  grouping: ItemGrouping,
+) {
+  setListPrefs(listId, { groupBy: grouping, groupByStore: undefined });
+}
+
+/** The caller validates the value. */
 export function getStoreOptimizeMode(): string | undefined {
   return getAppStorage().storeOptimizeMode;
 }

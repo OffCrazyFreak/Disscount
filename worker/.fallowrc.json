@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // The DGU licence's full source statement, kept for anywhere the processed addresses are published.
+  "ignoreExports": [
+    {
+      "file": "src/stores/dgu/dgu-{attribution,address-lookup}.ts",
+      "exports": ["DGU_ATTRIBUTION"]
+    }
+  ]
+}

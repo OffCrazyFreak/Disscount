@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "title": "Einkaufsliste",
+    "description": "Artikel der Einkaufsliste ansehen und verwalten."
+  },
+  "backToLists": "Zurück zu den Einkaufslisten",
+  "lastSynced": "Liste {time} aktualisiert",
+  "updatedByOthers": "Jemand hat die Liste gerade geändert.",
+  "access": {
+    "view": "Diese Liste kannst du nur ansehen.",
+    "shop": "Du kannst Artikel als gekauft markieren und den Händler wählen, aber die Liste nicht ändern.",
+    "edit": "Du kannst Mengen ändern und Produkte löschen, aber keine neuen hinzufügen.",
+    "withNextStep": "{text} {nextStep}",
+    "signIn": "Melde dich an, um sie zu bearbeiten.",
+    "askOwner": "Für mehr Rechte frag die Person, der die Liste gehört.",
+    "checking": "Wir prüfen deine Rechte..."
+  },
+  "actions": {
+    "deleteTitle": "Einkaufsliste löschen",
+    "deleteDescription": "Willst du die Liste „{title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.",
+    "deleteConfirm": "Löschen",
+    "edit": "Liste bearbeiten",
+    "copy": "Liste kopieren",
+    "share": "Liste teilen",
+    "editShare": "Freigabe bearbeiten",
+    "delete": "Liste löschen"
+  },
+  "toasts": {
+    "linkCopied": "Link kopiert",
+    "shareFailed": "Teilen hat nicht geklappt",
+    "itemDeleted": "Produkt entfernt.",
+    "listDeleted": "Liste gelöscht.",
+    "listDeleteFailed": "Die Liste konnte nicht gelöscht werden. Versuch es noch mal."
+  },
+  "unavailable": {
+    "deadLinkTitle": "Der Link gilt nicht mehr",
+    "deadLinkDescription": "Die Liste wird nicht mehr geteilt oder der Link stimmt nicht.",
+    "exploreProducts": "Produkte entdecken",
+    "loadFailedTitle": "Liste kann nicht geladen werden",
+    "loadFailedDescription": "Prüfe deine Internetverbindung und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "notSavedOffline": "Diese Liste ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
+    "openSavedLists": "Gespeicherte Listen öffnen"
+  },
+  "info": {
+    "created": "Erstellt:",
+    "updated": "Aktualisiert:",
+    "total": "Gesamt:",
+    "remaining": "Übrig:",
+    "spent": "Ausgegeben:",
+    "saved": "Gespart:",
+    "overpaid": "Zu viel bezahlt:",
+    "priceRange": "<low>{min}</low><mid> | {avg} | </mid><high>{max}</high>",
+    "savings": "{amount} ({percent} %)",
+    "unpricedItems": "{count, plural, one {# Artikel ohne Preis} other {# Artikel ohne Preis}}"
+  },
+  "items": {
+    "titleWithChecked": "{label} ({checked}/{total} gekauft)",
+    "emptyOwner": "Die Liste ist noch leer. Suche Produkte und füge sie hier hinzu.",
+    "empty": "Die Liste ist noch leer.",
+    "searchProducts": "Produkte suchen",
+    "markUnbought": "{name} als nicht gekauft markieren",
+    "markBought": "{name} als gekauft markieren",
+    "remove": "Produkt entfernen",
+    "amountLabel": "Menge:",
+    "decreaseAmount": "Menge um 1 verringern",
+    "increaseAmount": "Menge um 1 erhöhen",
+    "approxPrice": "~ {price}",
+    "pricePerUnit": "{price}/{unit}",
+    "noPrice": "Ohne Preis",
+    "priceLabel": "Preis pro Stück für {name}",
+    "rename": "{name} umbenennen",
+    "renameTitle": "Artikel umbenennen",
+    "renameField": "Name",
+    "renameSave": "Speichern",
+    "renameCancel": "Abbrechen",
+    "renameRequired": "Gib einen Namen für den Artikel ein."
+  },
+  "prices": {
+    "failed": "Preise nicht verfügbar",
+    "offline": "Preise nicht offline gespeichert",
+    "noPrices": "Keine Preise in Geschäften",
+    "failedCount": "{count, plural, one {Preise für # Artikel sind nicht verfügbar.} other {Preise für # Artikel sind nicht verfügbar.}}",
+    "retry": "Erneut versuchen",
+    "retrySucceeded": "Preise geladen.",
+    "withStore": "{store}: {reason}"
+  },
+  "priceHistory": {
+    "noData": "Noch kein Preisverlauf."
+  },
+  "stores": {
+    "noItems": "Die Liste ist noch leer. Suche Produkte und füge sie hier hinzu.",
+    "allChecked": "Alles gekauft!",
+    "loadError": "Die Preise konnten nicht geladen werden. Versuche es erneut.",
+    "noPrices": "Für die Artikel auf der Liste sind keine Preise verfügbar.",
+    "optimizeBy": "Sortieren nach:",
+    "optimize": {
+      "products": "Anzahl verfügbarer Produkte",
+      "basket": "Günstigster Warenkorb",
+      "total": "Anzahl günstigster Produkte",
+      "distance": "Entfernung"
+    },
+    "availableItems": "Verfügbar: {count}/{total}",
+    "dataFrom": "Stand: {date}",
+    "hasLowest": "hat ein Produkt mit dem niedrigsten Preis",
+    "hasHighest": "hat ein Produkt mit dem höchsten Preis",
+    "availability": "Verfügbarkeit der Produkte",
+    "min": "Minimum",
+    "avg": "Durchschnitt",
+    "max": "Maximum",
+    "stat": "{label}: {price}",
+    "lowestAmongChains": "(niedrigster unter den Händlern)",
+    "highestAmongChains": "(höchster unter den Händlern)",
+    "table": {
+      "empty": "Keine Artikel auf der Einkaufsliste",
+      "product": "Produkt",
+      "quantity": "Menge",
+      "price": "Preis",
+      "total": "Gesamt",
+      "unavailable": "Produkt nicht verfügbar",
+      "unavailableTooltip": "Das Produkt ist bei diesem Händler nicht verfügbar",
+      "lowestPrice": "niedrigster Preis",
+      "highestPrice": "höchster Preis"
+    },
+    "nearby": {
+      "fromLocation": "Geschäfte bis {radius} von deinem Standort. Wir senden ihn auf etwa 100 m gerundet und speichern ihn nicht.",
+      "fromTown": "Geschäfte bis {radius} von {town}.",
+      "radius": "Entfernung:",
+      "radiusOption": "bis {km, number} km",
+      "loading": "Wir suchen die günstigsten Geschäfte in der Nähe…",
+      "error": "Die Geschäfte in der Nähe wurden nicht geladen.",
+      "retry": "Erneut versuchen",
+      "empty": "Bis {radius} hat kein Geschäft Produkte von deiner Liste. Wähle eine größere Entfernung.",
+      "cheapest": "Günstigster Einkauf",
+      "total": "Gesamt: {price}",
+      "allItems": "Alles von deiner Liste",
+      "moreThanCheapest": "+{difference}",
+      "missing": "{missing, plural, one {# von {total} fehlt} other {# von {total} fehlen}}",
+      "contents": "Was im Korb ist",
+      "notHere": "Nicht in diesem Geschäft",
+      "splitTitle": "Spare {saving} ({percent, number, percent}) in zwei Geschäften",
+      "splitInstead": "Insgesamt {total} statt {single} in einem Geschäft.",
+      "splitStop": "{count, plural, one {# Produkt} other {# Produkte}} · {subtotal}",
+      "unknownProducts": "Noch kein Geschäft verkauft die Produkte auf deiner Liste.",
+      "offline": "Die Geschäfte in der Nähe laden, sobald du wieder online bist.",
+      "moreThanCheapestLabel": "{difference} mehr als im ersten Geschäft",
+      "truncated": "Wir berechnen die ersten {count, number} Produkte deiner Liste."
+    }
+  },
+  "emptyValue": "-",
+  "groups": {
+    "viewTrigger": "Ansicht: {view}",
+    "views": {
+      "name": "Von A bis Z",
+      "store": "Nach Geschäft",
+      "aisle": "Nach Abteilung"
+    },
+    "other": "Sonstiges",
+    "onMap": "Auf der Karte",
+    "summary": "{count, plural, one {# Produkt} other {# Produkte}}{partial, select, yes { · mindestens {subtotal}} none {} other { · {subtotal}}}",
+    "otherSummary": "{count, plural, one {# Artikel} other {# Artikel}}{partial, select, yes { · mindestens {subtotal}} none {} other { · {subtotal}}}",
+    "aisleSummary": "{bought} von {count} gekauft"
+  },
+  "quickAdd": {
+    "added": "Hinzugefügt: {name}",
+    "label": "Produkt oder Artikel hinzufügen",
+    "add": "Hinzufügen",
+    "searching": "Wir suchen Produkte…",
+    "suggestions": "{count, plural, =0 {Keine Produkte mit diesem Namen. Drück Enter, um ihn als Artikel hinzuzufügen.} one {# Produkt} other {# Produkte}}"
+  },
+  "sectionNav": {
+    "label": "Listenabschnitte",
+    "products": "Produkte"
+  },
+  "aisleOrder": {
+    "open": "Reihenfolge der Abteilungen",
+    "title": "Reihenfolge der Abteilungen",
+    "description": "Ordne die Abteilungen so, wie du durch den Laden gehst. Alle, mit denen du diese Liste teilst, sehen dieselbe Reihenfolge.",
+    "moveUp": "{name} nach oben",
+    "moveDown": "{name} nach unten",
+    "moved": "{name}: {position} von {total}",
+    "resetDone": "Standardreihenfolge wiederhergestellt",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "reset": "Standardreihenfolge",
+    "savedToast": "Reihenfolge der Abteilungen gespeichert",
+    "failedToast": "Die Reihenfolge konnte nicht gespeichert werden. Versuch es noch mal."
+  }
+}

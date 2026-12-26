@@ -1,0 +1,47 @@
+{
+  "offlinePrices": {
+    "heading": "Cene brez signala",
+    "body": "Da so cene na voljo tudi v trgovini brez signala, aplikacija enkrat na dan na tvojo napravo prenese cene trgovin okoli krajev in trgovin, ki jih izbereš, in, če je dostop do lokacije že dovoljen, okoli mesta, kjer si. Hrvaška je za to razdeljena na kvadrate, velike približno 11 km. Katere kvadrate potrebuje, določi naprava sama; tvoje točne lokacije nam ne pošlje in je ne shrani. Naš strežnik lahko zato iz zahteve vidi le, za katere kvadrate gre, teh zahtev pa ne beležimo. Zahteve gredo prek Cloudflara, našega obdelovalca, ki pri tem vidi tudi tvoj naslov IP. Prenesene cene in oznake kvadratov ostanejo na napravi, tudi po odjavi. V nastavitvah lahko prenos izklopiš, s čimer se vse to izbriše. Brez računa prenos ustaviš tako, da v brskalniku odstraniš dostop do lokacije, prenesene cene pa se izbrišejo, ko aplikacijo odpreš po več kot dveh tednih. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
+  "priceAlerts": {
+    "heading": "Znižanja spremljanih izdelkov",
+    "body": "Ko spremljaš izdelek, ob vsaki novi objavi cen primerjamo njegovo ceno v tvojih trgovinah z običajno ceno v zadnjih 30 dneh. Zabeležimo, kdaj se poceni, po kakšni ceni in v katerih trgovinah. Za to uporabljamo samo izdelke, ki jih spremljaš, tvoja pravila in trgovine iz nastavitev. Dokler spremljaš izdelek, hranimo tudi njegovo zadnjo primerjavo. Zapis o znižanju izbrišemo 90 dni po koncu znižanja ali po tem, ko nehaš spremljati izdelek, vse zapise pa takoj, ko izbrišeš račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
+  "cardReminders": {
+    "heading": "Opomniki za kartice",
+    "body": "Ko shranjeni kartici vpišeš datum, do katerega velja, 7 dni prej, ali takoj, če poteče prej, zabeležimo opomnik z imenom, vrsto in trgovino kartice ter tem datumom in ti ga pokažemo v obvestilih. Opomnik izbrišemo 90 dni po tem, ko kartica poteče, jo arhiviraš ali ji spremeniš datum, in takoj, ko izbrišeš kartico ali račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
+  "push": {
+    "heading": "Obvestila aplikacije",
+    "body": "Ko vklopiš obvestila, za vsako napravo, v kateri jih dovoliš, shranimo naslov za dostavo in šifrirne ključe, ki jih ustvari tvoj brskalnik, jezik, čas zadnjega obiska in podatek, ali je pošiljanje uspelo. Shranimo tudi uro, ki jo izbereš, in kdaj smo ti kaj poslali. Največ enkrat na dan pošljemo popuste na izdelke, ki jih spremljaš, in kartice, ki bodo kmalu potekle, brez oglasov. Sporočilo potuje šifrirano prek storitve izdelovalca tvojega brskalnika (Google, Mozilla, Apple ali Microsoft), ki ga ne more prebrati, vidi pa naslov naprave in čas pošiljanja. Zabeležimo tudi, kdaj obvestila vklopiš ali izklopiš in katero besedilo ti je bilo takrat prikazano. Napravo izbrišemo, ko obvestila izklopiš, se odjaviš ali spremeniš geslo, najpozneje pa 90 dni po zadnjem obisku. Podatke o pošiljanju izbrišemo po 90 dneh, vse drugo pa, ko izbrišeš račun. Obvestila lahko kadar koli izklopiš v nastavitvah. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
+  "weeklyEmail": {
+    "heading": "Tedenska e-pošta",
+    "body": "Ko vklopiš tedensko e-pošto, shranimo, da je vklopljena, dan, ki ga izbereš, kdaj smo jo nazadnje poslali ter kdaj jo vklopiš ali izklopiš in katero besedilo je bilo takrat prikazano. Največ enkrat na teden pošljemo znižanja izdelkov, ki jih spremljaš, in kartice, ki kmalu potečejo, ki so v aplikaciji še novi, brez oglasov. Pošiljamo jo prek storitve Resend, kot je opisano spodaj, zato Resend prejme tudi imena teh izdelkov in kartic. Fotografije izdelkov v sporočilu se naložijo z našega strežnika prek storitve Cloudflare, ki pri tem vidi naslov IP tvoje naprave ali posrednika tvoje e-poštne aplikacije. Ne beležimo, ali sporočilo odpreš. Izklopiš jo lahko v nastavitvah ali s povezavo v vsakem sporočilu, brez prijave. Podatke o pošiljanju izbrišemo po 90 dneh, vse drugo pa, ko izbrišeš račun. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR)."
+  },
+  "ipAddresses": {
+    "heading": "IP-naslovi",
+    "body": "Ob prijavi skupaj s sejo shranimo IP-naslov tvoje naprave, da lahko preverimo sumljive prijave v tvoj račun. Naslov izbrišemo najpozneje 30 dni po prijavi, potečeno sejo pa izbrišemo v celoti. IP-naslov shranimo tudi v varnostni dnevnik, opisan spodaj, prav tako največ 30 dni. Za zaščito pred zlorabo IP-naslov kratek čas uporabljamo tudi za omejevanje ponavljajočih se poskusov: pri prijavi in podobnih dejanjih do 15 minut v bazi, pri obrazcu za stik pa do 24 ur samo v pomnilniku strežnika. Ko varna povezava z našim strežnikom ne uspe, dnevnik napak strežnika zabeleži naslov te povezave. Te zapise uporabljamo samo za odpravljanje okvar. Varnostne kopije baze lahko te podatke vsebujejo še največ 31 dni. Ko pride do napake, IP-naslov prejme tudi Sentry in ga hrani največ 30 dni. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
+  },
+  "errorTracking": {
+    "heading": "Spremljanje napak",
+    "collected": "Ko se v aplikaciji zgodi napaka, tehnične podatke o njej pošljemo Sentryju, našemu obdelovalcu, ki jih hrani v Evropski uniji: opis napake, brskalnik in napravo, naslov strani, interno oznako tvojega računa, IP-naslov naprave ter glave in piškotke zahteve, brez podatkov za prijavo. Iz IP-naslova lahko Sentry določi približno lokacijo (državo, včasih mesto). Tvojega imena in e-poštnega naslova ne dodajamo dogodkom, vendar lahko neuspela zahteva vsebuje podatke, ki jih vpišeš, na primer ime in e-poštni naslov pri prijavi ali registraciji.",
+    "replay": "Pri majhnem delu obiskov in pri obiskih z napako posnamemo tudi potek seje, v katerem sta vse besedilo in vsak vnos zakrita. Gesla, žetone in piškotke seje odstranimo pred pošiljanjem. Podatke uporabljamo samo za odpravljanje napak. Sentry jih hrani največ 30 dni. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
+  },
+  "securityNotices": {
+    "heading": "Varnostna obvestila",
+    "body": "Ko se geslo tvojega računa spremeni, ti pošljemo e-poštno obvestilo. Ko spremeniš e-poštni naslov, obvestilo pošljemo na stari naslov in v njem navedemo novega. Tako lahko opaziš spremembo, za katero ne veš, in takoj ukrepaš. Ta obvestila so del zaščite računa, zato jih ne moreš izklopiti. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
+  },
+  "emailDelivery": {
+    "heading": "Pošiljanje e-pošte",
+    "body": "E-pošto o tvojem računu, na primer potrditev naslova, spremembo gesla in varnostna obvestila, pošiljamo prek storitve Resend (Plus Five Five, Inc.), našega obdelovalca podatkov v Združenih državah Amerike. Za to Resend prejme tvoj e-poštni naslov, vsebino sporočila in podatke o dostavi. Vse to hrani 30 dni. Prenos podatkov krijejo standardne pogodbene klavzule Evropske komisije. Pravna podlaga je izvajanje storitve, ki jo zahtevaš (člen 6(1)(b) GDPR), za varnostna obvestila pa zakoniti interes (člen 6(1)(f) GDPR). Resend hrani tudi seznam naslovov, prijavljenih na čakalni seznam in novosti, dokler se ne odjaviš ali zahtevaš izbrisa. Pravna podlaga za ta seznam je tvoja privolitev (člen 6(1)(a) GDPR)."
+  },
+  "securityLog": {
+    "heading": "Varnostni dnevnik",
+    "body": "Za zaščito tvojega računa beležimo prijave in neuspele prijave, potrditve identitete pred občutljivimi dejanji, odjave in odjave drugih naprav, spremembe gesla in e-poštnega naslova ter povezovanje in odstranjevanje prijave z Googlom ali Facebookom. Ob vsakem zapisu shranimo čas, notranji identifikator tvojega računa in državo, iz katere je prišla zahteva, prvih 29 dni pa tudi IP-naslov naprave in podatke o brskalniku. Pri neuspeli prijavi vpisani e-poštni naslov shranimo le kot enosmerno kodo, iz katere naslova ni mogoče prebrati. Zapise o neuspelih prijavah in potrditvah identitete izbrišemo po 30 dneh, ostale po 12 mesecih. Beležimo tudi dejanja skrbnikov: kdo je pregledal seznam uporabnikov ali sporočila iz obrazca za stik, kdo je sporočilo označil, izbrisal ali obnovil in kdo je izbrisal račun ali spremenil vlogo uporabnika. Te zapise hranimo 12 mesecev. Ko izbrišeš račun, zapisi ostanejo do izteka teh rokov, brez tvojega imena in e-poštnega naslova. Varnostne kopije baze lahko te podatke vsebujejo še do 31 dni. Zapise uporabljamo samo za odkrivanje in preiskovanje zlorab računov. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
+  },
+  "backups": {
+    "heading": "Varnostne kopije",
+    "body": "Bazo podatkov in fotografije redno kopiramo, da jih ne izgubimo zaradi okvare. Kopije hranimo šifrirane v Evropski uniji, pri Cloudflaru, našem obdelovalcu, nato se same izbrišejo, najpozneje 31 dni po nastanku. Ko izbrišeš račun, to, kar izbrišemo, izgine tudi iz kopij, ko kopije potečejo. Zapis o izbrisu z naključnim identifikatorjem tvojega računa in časom izbrisa hranimo v bazi brez roka, zato je tudi v vsaki kopiji baze, narejeni po izbrisu. Ob kopijah shranimo še ločeno psevdonimizirano oznako izbrisa, ki poteče kot kopije. Iz nobenega ni mogoče razbrati ne imena ne e-poštnega naslova. Če bi kdaj morali bazo obnoviti iz kopije, pred ponovnim odprtjem aplikacije znova izbrišemo račune, izbrisane po nastanku te kopije. Pravna podlaga je zakoniti interes (člen 6(1)(f) GDPR)."
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "title": "Produktdetails",
+    "productTitle": "{name}: Preise vergleichen",
+    "productDescription": "Vergleiche die Preise für {name} in {chains, plural, one {# Supermarktkette} other {# Supermarktketten}}. Niedrigster Preis: {price}.",
+    "notOfferedTitle": "{name}: derzeit nicht erhältlich",
+    "notOfferedDescription": "Kein Geschäft, das wir verfolgen, verkauft {name} derzeit. Sieh dir an, wie sich der Preis entwickelt hat."
+  },
+  "notFound": {
+    "title": "Produkt nicht gefunden",
+    "description": "Wir können dieses Produkt nicht laden. Such es am besten noch mal."
+  },
+  "notOffered": {
+    "title": "Derzeit nicht erhältlich",
+    "description": "Kein Geschäft, das wir verfolgen, verkauft dieses Produkt gerade. Preise erscheinen hier, sobald es wieder angeboten wird."
+  },
+  "sort": {
+    "label": "Sortieren nach:",
+    "stores": "Händler",
+    "price": "Preis",
+    "distance": "Entfernung"
+  },
+  "chains": {
+    "refreshed": "Preise {time} aktualisiert",
+    "publishedOn": "Preise veröffentlicht am {date}",
+    "loadError": "Die Preise konnten nicht geladen werden. Versuche es erneut.",
+    "offline": "Preise nicht offline gespeichert",
+    "empty": "Für dieses Produkt gibt es keine Preise.",
+    "whereToBuy": "Wo kaufen"
+  },
+  "priceHistory": {
+    "empty": "Noch kein Preisverlauf.",
+    "average": "Durchschnitt",
+    "chainPrice": "{price} · {stores, plural, one {# Filiale} other {# Filialen}}"
+  },
+  "storeItem": {
+    "dataFrom": "Stand: {date}",
+    "min": "Min.: {price}",
+    "average": "Durchschnitt: {price}",
+    "max": "Max.: {price}",
+    "pricesByLocation": "Preise nach Standort"
+  },
+  "pricesTable": {
+    "empty": "Für diesen Händler gibt es keine Preise",
+    "location": "Standort",
+    "address": "Adresse",
+    "price": "Preis",
+    "unknown": "Unbekannt",
+    "notAvailable": "k. A.",
+    "showOnMap": ", auf der Karte zeigen"
+  },
+  "sectionNav": {
+    "label": "Produktabschnitte"
+  },
+  "similarProducts": {
+    "heading": "Ähnliche Produkte"
+  }
+}

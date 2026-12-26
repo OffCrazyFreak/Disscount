@@ -1,0 +1,13 @@
+{
+  "label": "Tjedni email",
+  "description": "Popusti i kartice koje u aplikaciji još stoje kao nove. Bez novosti nema ni emaila.",
+  "day": "Dan",
+  "dayDescription": "Stiže od 9 sati.",
+  "failed": "Promjena nije uspjela. Pokušaj ponovno.",
+  "loadFailed": "Postavka se nije učitala. Osvježi stranicu.",
+  "card": {
+    "title": "Uključi tjedni email",
+    "text": "Jednom tjedno javit ćemo ti koji su praćeni proizvodi pojeftinili i koje ti kartice uskoro istječu.",
+    "done": "Tjedni email stiže {day, select, 1 {ponedjeljkom} 2 {utorkom} 3 {srijedom} 4 {četvrtkom} 5 {petkom} 6 {subotom} other {nedjeljom}}. Dan možeš promijeniti u postavkama."
+  }
+}

@@ -1,53 +1,51 @@
 import { ReactNode } from "react";
-import { Button, Link, Section, Text } from "react-email";
+import { Text } from "react-email";
 
+import EmailButton from "@/emails/components/email-button";
+import EmailCard from "@/emails/components/email-card";
 import EmailLayout from "@/emails/components/email-layout";
 
-interface IActionEmailProps {
+export interface IActionEmailProps {
+  locale: string;
   preview: string;
   heading: string;
   intro: ReactNode;
   buttonLabel: string;
   buttonUrl: string;
+  fallback: ReactNode;
   footnote: string;
+  footer: ReactNode;
 }
 
-// Shared by every single-call-to-action transactional email.
 export default function ActionEmail({
+  locale,
   preview,
   heading,
   intro,
   buttonLabel,
   buttonUrl,
+  fallback,
   footnote,
+  footer,
 }: IActionEmailProps) {
   return (
-    <EmailLayout preview={preview}>
-      <Text className="m-0 mb-2 text-xl font-bold text-gray-800">
-        {heading}
-      </Text>
+    <EmailLayout
+      locale={locale}
+      preview={preview}
+      heading={heading}
+      footer={footer}
+    >
+      <EmailCard>
+        <Text className="m-0 mb-5 text-base leading-relaxed text-gray-700">
+          {intro}
+        </Text>
 
-      <Text className="m-0 mb-6 text-sm leading-relaxed text-gray-600">
-        {intro}
-      </Text>
+        <EmailButton href={buttonUrl} label={buttonLabel} />
 
-      <Section className="mb-6">
-        <Button
-          href={buttonUrl}
-          className="box-border rounded-md bg-brand px-6 py-3 text-center text-sm font-semibold text-white no-underline"
-        >
-          {buttonLabel}
-        </Button>
-      </Section>
+        <Text className="m-0 mt-5 mb-4 text-xs text-gray-600">{fallback}</Text>
 
-      <Text className="m-0 mb-6 text-xs text-gray-500">
-        Ako gumb ne radi, kopiraj i zalijepi ovu poveznicu u preglednik:{" "}
-        <Link href={buttonUrl} className="break-all text-brand underline">
-          {buttonUrl}
-        </Link>
-      </Text>
-
-      <Text className="m-0 text-xs text-gray-500">{footnote}</Text>
+        <Text className="m-0 text-xs text-gray-600">{footnote}</Text>
+      </EmailCard>
     </EmailLayout>
   );
 }

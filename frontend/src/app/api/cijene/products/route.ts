@@ -1,11 +1,10 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
 import {
-  productSearchResponseSchema,
   searchProductsParamsSchema,
+  upstreamProductSearchResponseSchema,
 } from "@/lib/cijene-api/schemas";
-import { searchProductsWithFuzzyFallback } from "@/lib/cijene-api/utils/product-search-fallback";
-import { createApiError } from "@/lib/cijene-api/utils/response-utils";
+import { searchProducts } from "@/lib/cijene-api/server/search-products";
 import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
 
 function parseBooleanParam(value: string | null): boolean | undefined {
@@ -18,6 +17,7 @@ function parseBooleanParam(value: string | null): boolean | undefined {
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const limit = searchParams.get("limit");
+  const page = searchParams.get("page");
 
   const parsed = searchProductsParamsSchema.safeParse({
     q: searchParams.get("q")?.trim(),
@@ -25,16 +25,21 @@ export async function GET(request: NextRequest) {
     chains: searchParams.get("chains") || undefined,
     fuzzy: parseBooleanParam(searchParams.get("fuzzy")),
     limit: limit ? parseInt(limit) : undefined,
+    sort: searchParams.get("sort") || undefined,
+    // Number, not parseInt, so "1.5" or "1junk" fails the schema instead of reading as 1.
+    page: page ? Number(page) : undefined,
+    category: searchParams.getAll("category"),
+    brand: searchParams.getAll("brand"),
   });
 
   if (!parsed.success) {
-    return createApiError("Invalid parameters for products", {
-      status: 400,
-      details: z.treeifyError(parsed.error),
-    });
+    return proxyProblem("bad_request", request);
   }
 
-  return withCijeneRoute("products", productSearchResponseSchema, () =>
-    searchProductsWithFuzzyFallback(parsed.data),
+  return withCijeneRoute(
+    request,
+    "products",
+    upstreamProductSearchResponseSchema,
+    () => searchProducts(parsed.data),
   );
 }

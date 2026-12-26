@@ -1,0 +1,21 @@
+{
+  "title": "Wöchentliche E-Mail",
+  "ask": {
+    "heading": "Wöchentliche E-Mail abschalten?",
+    "text": "Wir schicken dir keine Wochenübersicht mehr. Alles andere bleibt gleich.",
+    "button": "Wöchentliche E-Mail abschalten"
+  },
+  "off": {
+    "heading": "Erledigt, die wöchentliche E-Mail ist aus.",
+    "undo": "Wieder einschalten"
+  },
+  "backOn": {
+    "heading": "Die wöchentliche E-Mail ist wieder an."
+  },
+  "invalid": {
+    "heading": "Dieser Link funktioniert nicht.",
+    "text": "Öffne den Link in der neuesten E-Mail oder schalte die E-Mail in den Einstellungen ab.",
+    "settings": "Einstellungen öffnen"
+  },
+  "failed": "Das hat nicht geklappt. Versuch es noch einmal."
+}

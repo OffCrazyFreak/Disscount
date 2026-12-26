@@ -1,0 +1,37 @@
+{
+  "appliesAtOnce": "Gilt sofort, ohne Speichern.",
+  "label": "App-Benachrichtigungen",
+  "description": "Preissenkungen bei Produkten, die du beobachtest, und ablaufende Karten. Höchstens eine am Tag.",
+  "offDescription": "Sie sind aus. Du siehst Preissenkungen, wenn du die App öffnest.",
+  "allowHere": "Auf diesem Gerät erlauben",
+  "showHow": "Zeig mir, wie",
+  "card": {
+    "title": "Benachrichtigungen einschalten",
+    "text": "Wir sagen dir Bescheid, wenn ein beobachtetes Produkt günstiger wird oder eine deiner Karten bald abläuft.",
+    "notNow": "Nicht jetzt",
+    "turnOn": "Einschalten"
+  },
+  "hour": {
+    "label": "Uhrzeit der Benachrichtigung",
+    "description": "Ungefähr um diese Zeit, auf allen deinen Geräten.",
+    "failed": "Die Änderung hat nicht geklappt. Versuch es noch einmal."
+  },
+  "status": {
+    "unsupported": "Dieser Browser unterstützt keine Benachrichtigungen. Öffne PingAI in Chrome, Safari oder Firefox.",
+    "needsHomeScreen": "Auf dem iPhone funktionieren Benachrichtigungen erst, wenn PingAI auf dem Home-Bildschirm ist. Füge es hinzu, öffne es von dort, dann fragen wir dich noch einmal.",
+    "missingHere": "Sie sind an, müssen auf diesem Gerät aber noch erlaubt werden.",
+    "undecided": "Der Browser hat keine Erlaubnis bekommen. Versuch es noch einmal.",
+    "failed": "Das Einschalten hat nicht geklappt. Versuch es noch einmal.",
+    "offFailed": "Das Ausschalten hat nicht geklappt. Versuch es noch einmal."
+  },
+  "blocked": {
+    "computer": "Benachrichtigungen von PingAI sind blockiert. Klicke auf das Symbol links neben der Adresse, schalte Benachrichtigungen ein und komm hierher zurück.",
+    "android": "Benachrichtigungen von PingAI sind blockiert. Tippe auf das Symbol links neben der Adresse, öffne die Berechtigungen, schalte Benachrichtigungen ein und komm hierher zurück.",
+    "installedApp": "Benachrichtigungen von PingAI sind blockiert. Öffne die Einstellungen deines Geräts, suche PingAI, schalte Benachrichtigungen ein und komm hierher zurück.",
+    "other": "Benachrichtigungen von PingAI sind blockiert. Erlaube sie in den Einstellungen deines Browsers und komm hierher zurück."
+  },
+  "confirmation": {
+    "title": "Benachrichtigungen sind an",
+    "body": "So melden wir dir Preissenkungen."
+  }
+}

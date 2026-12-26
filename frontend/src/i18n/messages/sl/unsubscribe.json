@@ -1,0 +1,21 @@
+{
+  "title": "Tedenska e-pošta",
+  "ask": {
+    "heading": "Želiš izklopiti tedensko e-pošto?",
+    "text": "Tedenskega pregleda ti ne bomo več pošiljali. Vse drugo ostane enako.",
+    "button": "Izklopi tedensko e-pošto"
+  },
+  "off": {
+    "heading": "Urejeno, tedenska e-pošta je izklopljena.",
+    "undo": "Znova vklopi"
+  },
+  "backOn": {
+    "heading": "Tedenska e-pošta je spet vklopljena."
+  },
+  "invalid": {
+    "heading": "Ta povezava ne deluje.",
+    "text": "Odpri povezavo iz zadnjega sporočila ali izklopi e-pošto v nastavitvah.",
+    "settings": "Odpri nastavitve"
+  },
+  "failed": "Ni uspelo. Poskusi znova."
+}
