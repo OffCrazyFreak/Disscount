@@ -1,11 +1,13 @@
-import { mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type pg from "pg";
 
 import { EXPORTS } from "../backfill/export.js";
 import { copyQueryOut } from "../db/copy.js";
+import { tryHistoryBackupLock } from "../db/run-lock.js";
 import { STORAGE_LIMIT_BYTES, type IBackupStore } from "../storage/r2.js";
+import { removeAbandonedDirs } from "../work-dir.js";
 
 export const PREFIX = "history-backup/v1/";
 
@@ -16,16 +18,17 @@ const KEPT = 4;
 const LAST_FILE = `${EXPORTS.days.file}.gz`;
 const HISTORY_FILE = `${EXPORTS.history.file}.gz`;
 
-// The history only grows, so a clearly smaller copy comes from a database that lost some of it.
+// The history only grows, so clearly fewer rows come from a database that lost some of it.
 const SMALLEST_SHARE = 0.9;
 
-const SCRATCH = "history-backup-";
+// The count is in the name, since the size of an unsorted copy changes with the order of its rows.
+const ROWS_FILE = "rows-";
 
 function dateOf(key: string) {
   return key.slice(PREFIX.length).split("/")[0]!;
 }
 
-/** The days that hold a whole copy, oldest first. */
+/** The days that hold a whole copy. */
 export async function backupDates(store: IBackupStore): Promise<string[]> {
   const files = await store.listFiles(PREFIX);
 
@@ -57,74 +60,89 @@ async function dropOld(store: IBackupStore) {
 }
 
 // One snapshot for both files; unsorted, because sorting millions of rows would spill over a gigabyte into the database.
-async function exportHistory(pool: pg.Pool, dir: string) {
+async function exportHistory(pool: pg.Pool, dir: string): Promise<number> {
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
 
-    for (const { file, query } of [EXPORTS.history, EXPORTS.days]) {
-      await copyQueryOut(client, query, join(dir, `${file}.gz`));
-    }
+    const { history, days } = EXPORTS;
+    const rows = await copyQueryOut(
+      client,
+      history.query,
+      join(dir, HISTORY_FILE),
+    );
 
+    await copyQueryOut(client, days.query, join(dir, LAST_FILE));
     await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
     client.release();
+
+    return rows;
+  } catch (error) {
+    // A connection left in the middle of a COPY never runs a ROLLBACK, so it is closed instead.
+    client.release(true);
+    throw error;
   }
 }
 
-async function refuseShrunk(store: IBackupStore, newest: string, path: string) {
-  const previous = (await store.listFiles(`${PREFIX}${newest}/`)).find(
-    ({ key }) => key.endsWith(HISTORY_FILE),
-  );
-  const { size } = await stat(path);
+async function refuseShrunk(store: IBackupStore, newest: string, rows: number) {
+  const prefix = `${PREFIX}${newest}/${ROWS_FILE}`;
+  const [marker] = await store.listFiles(prefix);
+  const previous = Number(marker?.key.slice(prefix.length) ?? 0);
 
-  if (previous && size < previous.size * SMALLEST_SHARE) {
+  if (rows < previous * SMALLEST_SHARE) {
     throw new Error(
-      `the history shrank from ${previous.size} to ${size} bytes; is it still waiting to be restored?`,
+      `the history shrank from ${previous} to ${rows} rows; is it still waiting to be restored?`,
     );
   }
 }
 
-async function upload(store: IBackupStore, dir: string, date: string) {
-  for (const name of [HISTORY_FILE, LAST_FILE]) {
-    const path = join(dir, name);
+async function upload(
+  store: IBackupStore,
+  dir: string,
+  date: string,
+  rows: number,
+) {
+  const marker = `${ROWS_FILE}${rows}`;
 
-    // R2 has no spending cap.
-    const used = await store.totalBytes();
-    if (used + (await stat(path)).size >= STORAGE_LIMIT_BYTES) {
-      throw new Error(
-        `price storage holds ${used} bytes, no room for a backup`,
-      );
-    }
+  await writeFile(join(dir, marker), "");
 
-    await store.putFile(`${PREFIX}${date}/${name}`, path, "application/gzip");
+  const names = [HISTORY_FILE, marker, LAST_FILE];
+  let adding = 0;
+
+  for (const name of names) adding += (await stat(join(dir, name))).size;
+
+  // R2 has no spending cap.
+  const used = await store.totalBytes();
+  if (used + adding >= STORAGE_LIMIT_BYTES) {
+    throw new Error(`price storage holds ${used} bytes, no room for a backup`);
+  }
+
+  for (const name of names) {
+    await store.putFile(
+      `${PREFIX}${date}/${name}`,
+      join(dir, name),
+      "application/octet-stream",
+    );
   }
 }
 
 async function scratchFolder(workDir: string) {
   await mkdir(workDir, { recursive: true });
+  await removeAbandonedDirs(workDir, new Date());
 
-  // What a killed run left behind; no other backup runs, as the schedule starts one a day.
-  for (const name of await readdir(workDir)) {
-    if (name.startsWith(SCRATCH))
-      await rm(join(workDir, name), { recursive: true, force: true });
-  }
-
-  return mkdtemp(join(workDir, SCRATCH));
+  return mkdtemp(join(workDir, "history-backup-"));
 }
 
-/** Copies the price history to storage once a week: it is the one thing a restore cannot import again without upstream. */
-export async function backupHistory(
+async function backup(
   pool: pg.Pool,
   store: IBackupStore,
   workDir: string,
   today: string,
 ): Promise<"made" | "recent" | "empty"> {
   await dropHalfCopies(store);
+  // Before anything can return or fail, so an interrupted cleanup is finished by the next run.
+  await dropOld(store);
 
   const newest = (await backupDates(store)).at(-1);
   const { rowCount } = await pool.query(
@@ -145,9 +163,10 @@ export async function backupHistory(
   const dir = await scratchFolder(workDir);
 
   try {
-    await exportHistory(pool, dir);
-    if (newest) await refuseShrunk(store, newest, join(dir, HISTORY_FILE));
-    await upload(store, dir, today);
+    const rows = await exportHistory(pool, dir);
+
+    if (newest) await refuseShrunk(store, newest, rows);
+    await upload(store, dir, today, rows);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -155,4 +174,21 @@ export async function backupHistory(
   await dropOld(store);
 
   return "made";
+}
+
+/** Copies the price history to storage once a week: it is the one thing a restore cannot import again without upstream. */
+export async function backupHistory(
+  pool: pg.Pool,
+  store: IBackupStore,
+  workDir: string,
+  today: string,
+): Promise<"made" | "recent" | "empty" | "running"> {
+  const lock = await tryHistoryBackupLock(pool);
+  if (!lock) return "running";
+
+  try {
+    return await backup(pool, store, workDir, today);
+  } finally {
+    await lock.release();
+  }
 }

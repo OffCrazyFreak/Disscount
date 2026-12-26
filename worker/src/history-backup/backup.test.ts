@@ -8,9 +8,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
+import { tryHistoryBackupLock } from "../db/run-lock.js";
 
 import { backupDates, backupHistory } from "./backup.js";
-import { fetchHistoryBackup } from "./fetch.js";
+import { fetchHistoryBackup, missingChains } from "./fetch.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -71,15 +72,19 @@ describe("the price history backup", { timeout: 60_000 }, () => {
       "2026-12-29",
     ]);
 
+    const lock = await tryHistoryBackupLock(pool);
+    await expect(backupHistory(pool, store, dir, "2027-01-05")).resolves.toBe(
+      "running",
+    );
+    await lock!.release();
+
     // A half copy goes, and a database holding a fraction of the history may not replace a good copy.
     store.sizes.set(
       "history-backup/v1/2026-12-30/chain-price-history.csv.gz",
       1,
     );
-    store.sizes.set(
-      "history-backup/v1/2026-12-29/chain-price-history.csv.gz",
-      1_000_000,
-    );
+    store.sizes.delete("history-backup/v1/2026-12-29/rows-1");
+    store.sizes.set("history-backup/v1/2026-12-29/rows-1000", 0);
     await expect(backupHistory(pool, store, dir, "2027-01-05")).rejects.toThrow(
       "shrank",
     );
@@ -104,5 +109,12 @@ describe("the price history backup", { timeout: 60_000 }, () => {
     await expect(
       readFile(join(dir, "history", "chain-day.csv"), "utf8"),
     ).resolves.toContain("alpha,2026-11-20");
+
+    // A second fetch into the same folder could mix two days.
+    await expect(fetchHistoryBackup(store, dir)).rejects.toThrow("EEXIST");
+
+    await expect(missingChains(pool, dir)).resolves.toEqual([]);
+    await pool.query("UPDATE prices.chain SET code = 'beta'");
+    await expect(missingChains(pool, dir)).resolves.toEqual(["alpha"]);
   });
 });

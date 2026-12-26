@@ -43,7 +43,7 @@ export async function copyQueryOut(
   client: pg.PoolClient,
   query: string,
   path: string,
-) {
+): Promise<number> {
   const stream = client.query(
     copyTo(`COPY (${query}) TO STDOUT (FORMAT csv, HEADER true)`),
   );
@@ -52,4 +52,6 @@ export async function copyQueryOut(
 
   if (path.endsWith(".gz")) await pipeline(stream, createGzip(), file);
   else await pipeline(stream, file);
+
+  return stream.rowCount;
 }

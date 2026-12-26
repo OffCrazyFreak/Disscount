@@ -1,5 +1,6 @@
 import { loadConfig } from "./config.js";
-import { fetchHistoryBackup } from "./history-backup/fetch.js";
+import { createPool } from "./db/pool.js";
+import { fetchHistoryBackup, missingChains } from "./history-backup/fetch.js";
 import { log } from "./log.js";
 import { createR2Store } from "./storage/r2.js";
 
@@ -17,6 +18,20 @@ async function main() {
   log.info("history backup fetched", {
     date: await fetchHistoryBackup(createR2Store(storage), dir, date),
   });
+
+  const pool = createPool();
+
+  try {
+    const missing = await missingChains(pool, dir);
+
+    if (missing.length > 0) {
+      throw new Error(
+        `this database has no chain ${missing.join(", ")} yet; loading now leaves their history out for good`,
+      );
+    }
+  } finally {
+    await pool.end();
+  }
 }
 
 try {

@@ -41,6 +41,8 @@ export function createR2Store(config: StorageConfig): IBackupStore {
     // R2 rejects the SDK's default checksum trailers, which the backend's old R2 client ran into.
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
+    // Without these a silent connection would hang a job, and the schedule waits for it.
+    requestHandler: { connectionTimeout: 10_000, socketTimeout: 120_000 },
   });
 
   async function* objects(prefix: string) {

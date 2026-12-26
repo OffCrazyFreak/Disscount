@@ -32,6 +32,8 @@ async function main() {
       );
 
       log.info("history backup", { outcome });
+      // The run that holds the lock reports for itself.
+      if (outcome === "running") return;
     } finally {
       await pool.end();
     }
