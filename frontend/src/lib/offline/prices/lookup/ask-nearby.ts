@@ -70,16 +70,22 @@ function askWorker(keys: string[]): Promise<INearbyProduct[]> {
   });
 }
 
-/** What the files on this phone say about the products, none for a product no kept store sells. */
-export async function askNearby(keys: string[]): Promise<INearbyProduct[]> {
+async function findOnPhone(keys: string[]): Promise<INearbyProduct[]> {
   // Without files there is no point in starting the worker.
-  const held = await readHeld().catch((error) => {
-    reportLookupFailure(String(error));
-    throw error;
-  });
-  if (!held) return [];
+  if (!(await readHeld())) return [];
 
   const products = await askWorker(keys);
 
   return products.filter(({ prices }) => prices.length > 0);
+}
+
+/** What the files on this phone say about the products, none for a product no kept store sells. */
+export async function askNearby(keys: string[]): Promise<INearbyProduct[]> {
+  try {
+    return await findOnPhone(keys);
+  } catch (error) {
+    reportLookupFailure(String(error));
+
+    return [];
+  }
 }
