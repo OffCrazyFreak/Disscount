@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Cut AI tells from any writing in English or Croatian, including chat replies, docs, PR text, emails and UI copy. Apply it to everything written for a person.
+description: Cut AI tells from any writing in English or Croatian, for text other people read, such as docs, PR text, emails and UI copy. Not for chat replies to the owner.
 ---
 
 # Unslop
