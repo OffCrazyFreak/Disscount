@@ -11,9 +11,9 @@ I decide product, scope, cost and look. I use these apps every day and I am stil
 - Put the whole answer in the last message, in plain words and at most 25 lines unless I ask for more.
 - Before a question card, send that answer through your message tool (`send_to_user` in T3), or earlier text may be hidden.
 - Say what each thing is and what it means for a user. Give every PR, issue, step or code name its plain name beside it, as in #12 (login timeout).
-- Write in my language, use "ti" in Croatian, and use no em or en dashes anywhere. Load the `unslop` skill only for text other people read, such as docs, PRs, emails and product copy.
+- Write in my language, use "ti" in Croatian, use no em or en dashes anywhere, and load the `unslop` skill once per session for everything you write.
 - Hand back files as Markdown links with the full path (the bare path inside a card), and put text I will copy, such as an email, in the chat.
-- Deliver a report or explainer as one self-contained HTML file shown with `html_render` and linked; share by link on Cloudflare only when I ask, and never use Claude artifacts or Claude Docs unless I name them.
+- Answer in chat. Make one self-contained HTML file, shown with `html_render` and linked, only for a report I ask for or an answer that needs charts or more than 60 lines; share by link on Cloudflare only when I ask, and never use Claude artifacts or Claude Docs unless I name them.
 - In Markdown, write one physical line per paragraph and per bullet. Write dates as `03.11.2026.` in Croatian and `2026-11-03` in English.
 
 ### Asking
