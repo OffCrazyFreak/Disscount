@@ -1,5 +1,6 @@
 import { createReadStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
+import { createGzip } from "node:zlib";
 
 import type pg from "pg";
 import { from as copyFrom, to as copyTo } from "pg-copy-streams";
@@ -47,5 +48,8 @@ export async function copyQueryOut(
     copyTo(`COPY (${query}) TO STDOUT (FORMAT csv, HEADER true)`),
   );
 
-  await pipeline(stream, createWriteStream(path));
+  const file = createWriteStream(path);
+
+  if (path.endsWith(".gz")) await pipeline(stream, createGzip(), file);
+  else await pipeline(stream, file);
 }

@@ -1,7 +1,11 @@
-import { createReadStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import { stat } from "node:fs/promises";
+import type { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
 import {
+  DeleteObjectCommand,
+  GetObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
@@ -17,7 +21,14 @@ export interface IObjectStore {
   totalBytes(): Promise<number>;
 }
 
-export function createR2Store(config: StorageConfig): IObjectStore {
+/** A store whose files can also be read back and dropped, which only the history backup needs. */
+export interface IBackupStore extends IObjectStore {
+  listFiles(prefix: string): Promise<{ key: string; size: number }[]>;
+  getFile(key: string, path: string): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+
+export function createR2Store(config: StorageConfig): IBackupStore {
   const client = new S3Client({
     region: "auto",
     endpoint: config.endpoint,
@@ -69,6 +80,30 @@ export function createR2Store(config: StorageConfig): IObjectStore {
       } finally {
         body.destroy();
       }
+    },
+
+    async listFiles(prefix) {
+      const files: { key: string; size: number }[] = [];
+
+      for await (const object of objects(prefix)) {
+        files.push({ key: object.Key!, size: object.Size ?? 0 });
+      }
+
+      return files;
+    },
+
+    async getFile(key, path) {
+      const { Body } = await client.send(
+        new GetObjectCommand({ Bucket: config.bucket, Key: key }),
+      );
+
+      await pipeline(Body as Readable, createWriteStream(path));
+    },
+
+    async remove(key) {
+      await client.send(
+        new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
+      );
     },
 
     async totalBytes() {
