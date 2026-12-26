@@ -209,6 +209,7 @@ Notes:
 ### Waiting
 
 - Run research, agents and long checks in the background; while they or CI run, keep working with me (plan, ask, independent tasks); end your turn when everything left waits on them or on me, and wake on the completion notice, with one long fallback and no recurring timer.
+- Before you end a turn to wait, start every step that doesn't need the result, such as the next PR, docs, cleanup or a card; a pending check alone is no reason to stop.
 - When agents will run over 10 minutes, say how many, on what and for how long approx in minutes, then post one line as each finishes.
 
 ### As a delegate
