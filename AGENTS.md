@@ -9,6 +9,7 @@ I decide product, scope, cost and look. I use these apps every day and I am stil
 ### Answering
 
 - Put the whole answer in the last message, in plain words and at most 25 lines unless I ask for more.
+- Answer a question in a few sentences, never a bare verdict.
 - Before a question card, send that answer through your message tool (`send_to_user` in T3), or earlier text may be hidden.
 - Say what each thing is and what it means for a user. Give every PR, issue, step or code name its plain name beside it, as in #12 (login timeout).
 - Write in my language, use "ti" in Croatian, use no em or en dashes anywhere, and load the `unslop` skill once per session for everything you write.
