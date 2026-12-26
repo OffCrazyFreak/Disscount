@@ -40,10 +40,10 @@ async function listSizeAs(path: string, real: number, listed: number) {
 }
 
 describe("extractArchive", () => {
-  it("unpacks an archive under the size limit", async () => {
+  it("lists only store folders and ignores archive-info.txt", async () => {
     await extractArchive(zipPath, dir);
 
-    expect(await listChains(dir)).not.toHaveLength(0);
+    expect(await listChains(dir)).toEqual(["alpha", "beta"]);
   });
 
   it("refuses an archive that unpacks past the limit", async () => {
