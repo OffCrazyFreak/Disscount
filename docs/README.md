@@ -2,6 +2,7 @@
 
 Reference documentation for PingAI. Each file is a standalone deep-dive into one part of the system. A "Key files" section lists only the files whose role is not obvious from the name or that sit outside the feature folder.
 
+- [Returning to work](../.agents/README.md) - recap decisions, resume interrupted work and review recurring mistakes in Claude Code and Codex.
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - infrastructure, env vars, DNS/SSL, backups, monitoring.
 - [BACKEND.md](BACKEND.md) - the Spring backend: feature packages and their dependency rules, transactions, the admin URL rule and the ownership guards, soft delete, problem responses, backend tests.
 - [BACKUPS.md](BACKUPS.md) - production backups: the sidecar, its schedule and buckets, the dump before each deploy, erasure markers, restoring.
