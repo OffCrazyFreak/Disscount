@@ -123,7 +123,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex) {
-        RefusalReports.count(ex.getMessage());
+        RefusalReports.count(ex.getReason());
         ProblemDetail detail = problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests", message(ex.getMessage()));
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))

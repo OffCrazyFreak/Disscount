@@ -40,6 +40,9 @@ public class PricedProducts {
                 join prices.product p on p.id = cp.product_id
                 where a.available is distinct from false
                 """, (RowCallbackHandler) row -> keys.add(row.getString(1)));
+        // The caller's transaction goes on to write, which keeps the usual limit.
+        jdbc.execute("set local statement_timeout to default");
+
         return keys;
     }
 }

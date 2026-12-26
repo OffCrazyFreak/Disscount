@@ -140,9 +140,9 @@ The API docs are open on every environment so anyone can read the API. Their pat
 
 `PricePageSlots` caps how many calls of each kind run at once, whoever sends them. The caps add up to 20 and the connection pool holds 22 (`spring.datasource.hikari.maximum-pool-size`), so price reads never keep a signed-in call waiting for a connection.
 
-Every query of the app's pool is cancelled after 30 seconds (`statement_timeout`, set as a connection option in `application.properties`), so a stuck one cannot keep its connection or its place in line. The Flyway job connects on its own and is not limited, and the import job's read of every current price (`PricedProducts.keys`) allows itself 5 minutes.
+Every query of the app's pool is cancelled after 30 seconds (`statement_timeout`, set as a connection option in `application.properties`), so a stuck one cannot keep its connection or its place in line. Flyway connects on its own, both the server's job and a `local` start, and is not limited, and the import job's read of every current price (`PricedProducts.keys`) allows itself 5 minutes.
 
-A 429 is counted by its message code, and `RefusalReports` sends one Sentry warning per code each hour with the count and nothing about who asked (owner, 2026-12-26).
+A 429 is counted by its reason (its message code, or `prices.no-free-slot` when no slot was free), and `RefusalReports` sends one Sentry warning per code each hour with the count and nothing about who asked (owner, 2026-12-26).
 
 ### 5.1 Admin routes: a URL rule and a guard bean
 
