@@ -13,6 +13,6 @@ self.addEventListener(
   ({ data }: MessageEvent<INearbyQuestion>) =>
     void findNearby(data.keys).then(
       (products) => answer({ id: data.id, products }),
-      () => answer({ id: data.id, products: [] }),
+      (error) => answer({ id: data.id, products: [], failure: String(error) }),
     ),
 );
