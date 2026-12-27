@@ -7,7 +7,7 @@ import { cva, VariantProps } from "class-variance-authority";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import useIsIdleReached from "@/hooks/runtime/use-is-idle-reached";
+import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -21,9 +21,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-const SidebarDrawer = dynamic(() => import("@/components/ui/sidebar-drawer"), {
-  ssr: false,
-});
+function loadSidebarDrawer() {
+  return import("@/components/ui/sidebar-drawer");
+}
+
+const SidebarDrawer = dynamic(loadSidebarDrawer, { ssr: false });
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -190,7 +192,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
-  const isIdleReached = useIsIdleReached();
+  const isDrawerPreloaded = useIsPreloaded(loadSidebarDrawer, isMobile);
 
   if (collapsible === "none") {
     return (
@@ -211,7 +213,7 @@ function Sidebar({
   // shows a grab handle. Width comes from the style prop, which beats the
   // drawer's direction-specific width classes.
   if (isMobile) {
-    if (!isIdleReached && !openMobile) return null;
+    if (!isDrawerPreloaded && !openMobile) return null;
 
     return (
       <SidebarDrawer

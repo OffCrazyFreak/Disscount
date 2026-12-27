@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "@/i18n/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import ProductSearchBar from "@/components/custom/search/product-search-bar";
 import SearchNavButton from "@/components/custom/search/search-nav-button";
@@ -37,7 +37,12 @@ export default function ProductsSheet() {
   const { user } = useUser();
 
   // Any navigation closes it, so a search never leaves its own results covered.
+  const lastPathnameRef = useRef(pathname);
   useEffect(() => {
+    // The tap that opens the sheet can also be what mounts it, so mounting must not close it.
+    if (lastPathnameRef.current === pathname) return;
+
+    lastPathnameRef.current = pathname;
     close();
   }, [pathname, close]);
 
