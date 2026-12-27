@@ -1372,14 +1372,14 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 17.0164417,
     },
   ],
-  // Imotski: Tommy's own point for 27B, 21 m from a second listing; audit of shared pins, 2026-12-27.
+  // Imotski: OSM node 4181421264 "Tommy"; audit of shared pins, 2026-12-27.
   [
     storeKey("tommy", "10296"),
     {
       address: "Bruna Bušića 27",
       city: "Imotski",
-      lat: 43.443433,
-      lon: 17.221807,
+      lat: 43.4434172,
+      lon: 17.2218499,
     },
   ],
   // Split: OSM node 1390544169; audit of shared pins, 2026-12-27.
@@ -1872,14 +1872,14 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.978414,
     },
   ],
-  // Zagreb: Tisak's point at the Dubec terminus, 2 m from OSM node 7858404367; audit of shared pins, 2026-12-27.
+  // Zagreb: OSM node 7858404367, the Dubec terminus stop; audit of shared pins, 2026-12-27.
   [
     storeKey("tisak", "930940"),
     {
       address: "Dubrava 240",
       city: "Zagreb",
-      lat: 45.8279161,
-      lon: 16.0779235,
+      lat: 45.8279178,
+      lon: 16.0779512,
     },
   ],
   // Virovitica: DGU address point; audit of shared pins, 2026-12-27.
