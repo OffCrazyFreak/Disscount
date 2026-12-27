@@ -8,6 +8,7 @@ import { pushPayload } from "./payload.js";
 import { PUSH_LOCALES } from "./push-texts.js";
 import {
   hasDeliveredOn,
+  holdForLater,
   recordOutcomes,
   releaseDay,
   type ISent,
@@ -112,5 +113,7 @@ export async function sendDue(
       );
       return { ...counts, isKeyRefused: true };
     }
+
+    await holdForLater(pool, sent, today);
   }
 }

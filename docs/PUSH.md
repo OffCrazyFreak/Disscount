@@ -24,10 +24,11 @@ sequenceDiagram
 
 1. **Who is due.** The worker looks for people with news who have not had a push today, whose hour has come, and who have at least one saved device. News is a `notification` row that has not ended, belongs to a product still on the watchlist or to a card, was not seen in the bell, was not pushed before, and became news today or yesterday. People are taken in random order, so a few whose devices refuse never hold up the others. Yesterday counts because a drop found in the evening can come after the person's hour. A card that has already expired does not count.
 2. **The hour** is 12 unless the person picked another from 8 to 21, always Croatian time. Someone whose first news comes later that day gets it on the next run, until 21:54. At 12 the run waits for the prices the chains publish around 11, and stops waiting at 14.
-3. **The day is claimed first.** The row in `push_message` and `pushed_on` on the news are written before anything goes out, 50 people at a time. A crash can therefore lose up to 50 people's message for a day, and it can never send one twice. Each device is read again right before its own send, so turning push off counts at once.
+3. **The day is claimed first.** The row in `push_message` and `pushed_on` on the news are written before anything goes out, 50 people at a time. A crash can therefore lose up to 50 people's message for a day, and never sends one twice. Only a try after an outage can (step 6). Each device is read again right before its own send, so turning push off counts at once.
 4. **The text** is written in each device's language (`worker/src/push/compose-message.ts`). One product: its name as the title, then the shop, the price and the usual price. Several: the best product "and 3 more", then how many each shop has, at most four shops. Up to three cards add a line each, or a card is the whole message when no price dropped. Prices of an earlier day say which day.
 5. **Sending** is encrypted and signed by `web-push` and sent with `fetch`, 20 at a time and 10 seconds each. A phone that stays off for 6 hours gets nothing, and one that was off for a while gets only the newest message.
-6. **The answer** decides what happens to the device (section 2).
+6. **The answer** decides what happens to the device (section 2). When no device of a person got the message and the push service was only down, busy or too slow, the news is given back and the next run an hour later tries again, until 21:54. After that, news that began that day and is still unseen goes out the next day. A send that timed out may have arrived after all, so in rare cases somebody gets a message twice.
+7. **The health check** `pingai-push` goes red when a push service failed and nobody has got a message that day, and stays red until somebody does or the day ends. One phone that cannot be reached is therefore no alarm, and an outage that begins after somebody was reached shows the next day, if it lasts. Push services accept a message for a phone that is off, so that is never the reason.
 
 The message is the JSON format iPhones and Firefox can show without our code ([declarative push](https://webkit.org/blog/16535/meet-declarative-web-push/)). Chrome and the others run the service worker, which shows the same fields. A message that cannot be read still shows "PingAI", because browsers withdraw the permission from a site whose pushes show nothing.
 
@@ -48,8 +49,8 @@ A device belongs to the session that saved it. The backend knows the session fro
 | Session expired because the person did not visit                                    | Kept until 90 days after the last visit, because push is what brings them back (owner, 2026-12-24)                                                                                                                           |
 | Someone else signs in on the same browser                                           | The app ends the browser's sign-up at once, so the push service refuses the next send and the row goes; when the new person has push on, saving their browser deletes the row right away                                     |
 | Push service answers 404 or 410                                                     | Deleted; the browser gave the address up                                                                                                                                                                                     |
-| Push service unreachable, answers 500 and up, or the device's key is not a real key | Counted; deleted after 5 failures in a row over more than a day                                                                                                                                                              |
-| Push service answers 429                                                            | Nothing; it wants fewer messages to that device                                                                                                                                                                              |
+| Push service unreachable, answers 500 and up, or the device's key is not a real key | Counted once a day, and tried again every hour when no other device of the person got it; deleted after 5 such days in a row                                                                                                 |
+| Push service answers 429                                                            | Tried again an hour later when no other device of the person got it; it wants fewer messages to that device                                                                                                                  |
 | Any other answer                                                                    | Counted the same way once anyone got a message that day. Before that, a refusal is our mistake, such as a wrong key: no device is blamed, nobody loses their day, sending stops and the health check goes red until it works |
 | Account deleted                                                                     | Devices, sent days, the switch and the choices are all deleted (`PushErasure`)                                                                                                                                               |
 
@@ -69,19 +70,20 @@ Two questions stand between a person and a push. Ours comes first, because the b
 - **On an iPhone** push works only for an app on the home screen, so in a browser tab the card shows how to add it, and asks again inside the app.
 - **Every start and every new session** saves the browser again without a `choice` (`push-sync.tsx`), while the account is on and this browser is allowed. When the account is off, or nobody is signed in, it ends the browser's own sign-up, so nothing an earlier person left can arrive.
 - **Signing out** ends the sign-up in the browser itself, which also works offline, and takes away messages still on the screen (`stop-push-here.ts`).
+- **A browser the server does not know** signs up anew instead of offering the address it still holds, because the push service may have given that one up, and then push would look on and never arrive.
 - **An app kept open since before push** still runs an old service worker that would show nothing. The sign-up asks the worker whether it can show a push and fails when it does not answer, until the person reloads to the new version.
-- **Counted in Umami** by kind of device only, with the page left out because its address can name a product: `push-asked`, `push-turned-on`, `push-turned-off`, `push-opened`.
+- **Counted in Umami** by kind of device only, with the page left out because its address can name a product (`lib/analytics/count-event.ts`): `push-asked`, `push-turned-on`, `push-turned-off`, `push-opened`. The bell counts the same way: `bell-opened`, `bell-shop-tapped`, and `bell-list-made` for a shopping list made after a shop was tapped.
 
 When a text the person agrees to changes, change `PUSH_TEXT_VERSION` in `use-push.ts`; the record of choices keeps it.
 
 ## 4. Tables and API
 
-Migrations `V44__push_notifications.sql` and `V45__push_choice_in_the_watch_window.sql`, schema `app`.
+Migrations `V44__push_notifications.sql`, `V45__push_choice_in_the_watch_window.sql` and `V49__push_tried_again.sql`, schema `app`.
 
 | Table                 | One row per          | Holds                                                                                                                                                                                   |
 | --------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `push_subscription`   | browser              | the address, its two keys, the session, the language, last visit, failures                                                                                                              |
-| `push_message`        | person and day       | when the day was claimed, how many devices got it and how many did not; deleted after 90 days                                                                                           |
+| `push_message`        | person and day       | when the day was claimed, how many tries reached a device and how many did not, which devices failed, and whether it waits for another try; deleted after 90 days                       |
 | `alert_settings`      | person               | `push_on` (empty until they choose) and `push_hour`; the weekly email's are in [EMAIL.md](EMAIL.md)                                                                                     |
 | `notification_choice` | change of the switch | when, on or off, which text was on screen, in which language, from the card, settings or the watch window; the backend cannot edit it; it also holds the choices about the weekly email |
 
@@ -105,7 +107,7 @@ All endpoints are under `/api/push/me` and act on the signed-in person.
 | Turning it on for a server |                                                                                                               | make a key pair, set the three variables, run `db/database-roles.sql` once after the migration                              |
 | Noticing a failure         | healthchecks.io check `pingai-push`                                                                           | the first ping makes it with a period of one day; give it the schedule of the crontab, Zagreb time, so silence shows sooner |
 
-The check fails when push services refused messages before anyone got one that day, or when five or more people were due in one run and no device answered. A few phones out of reach are no alarm.
+The check fails when push services refused messages before anyone got one that day, or when sending failed and nobody got one since. A phone that is off or gave its address up is no alarm.
 
 ## 6. Key files
 

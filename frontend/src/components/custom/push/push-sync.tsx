@@ -11,6 +11,7 @@ import { savePushDevice } from "@/lib/api/push/queries";
 import type { PushDto } from "@/lib/api/schemas/push/push";
 import { useSession } from "@/lib/auth/client";
 import {
+  markBrowserSaved,
   subscribeBrowser,
   unsubscribeBrowser,
 } from "@/lib/push/browser-subscription";
@@ -43,9 +44,11 @@ export default function PushSync() {
   useEffect(() => {
     if (!sessionId || !publicKey || permission !== "granted") return;
 
-    subscribeBrowser(publicKey)
+    subscribeBrowser(publicKey, { isKnown: isSaved === true })
       .then((address) => savePushDevice({ ...address, locale }))
       .then(() => {
+        markBrowserSaved();
+
         if (!isSaved) {
           return queryClient.invalidateQueries({
             queryKey: PUSH_QUERY_KEYS.me,
