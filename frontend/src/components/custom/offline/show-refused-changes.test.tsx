@@ -39,12 +39,12 @@ describe("the message about a refused change", () => {
     showRefusedChanges(
       new QueryClient(),
       [
+        refused({ kind: "listDelete", listId: "a" }, 403, "Zabranjeno."),
         refused(
           { kind: "profilePatch", data: { username: "iva" } },
           409,
           "Korisničko ime je zauzeto.",
         ),
-        refused({ kind: "listDelete", listId: "a" }, 403, "Zabranjeno."),
       ],
       t,
     );

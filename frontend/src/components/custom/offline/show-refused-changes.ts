@@ -3,7 +3,10 @@ import type { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { describeQueuedChange } from "@/components/custom/offline/describe-queued-change";
-import { requestUsernameFix } from "@/components/custom/settings/username-fix";
+import {
+  clearUsernameFix,
+  requestUsernameFix,
+} from "@/components/custom/settings/username-fix";
 import { parseProblem } from "@/lib/api/problem-details";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
@@ -41,6 +44,15 @@ function usernameFix({ entry, error }: IRefusedChange, label: string) {
   };
 }
 
+const shown = new Set<string | number>();
+
+/** Another account must not read the last one's names, or fix its username into their own. */
+export function dismissRefusedChanges() {
+  for (const id of shown) toast.dismiss(id);
+  shown.clear();
+  clearUsernameFix();
+}
+
 /** Says once what was not saved; it stays until closed, because nothing else on screen will say it. */
 export function showRefusedChanges(
   queryClient: QueryClient,
@@ -48,9 +60,8 @@ export function showRefusedChanges(
   t: RefusedTranslator,
 ) {
   // The limit dialog explains those.
-  const [first, ...rest] = refused.filter(
-    ({ error }) => !isLimitReached(error),
-  );
+  const unsaved = refused.filter(({ error }) => !isLimitReached(error));
+  const [first] = unsaved;
   if (!first) return;
 
   const { action, name, amount } = describeQueuedChange(
@@ -61,16 +72,20 @@ export function showRefusedChanges(
     name: name ?? t(unknownNameKey(action)),
     amount: amount ?? 1,
   });
-  const fix = usernameFix(first, t("fix"));
+  const fix = unsaved
+    .map((change) => usernameFix(change, t("fix")))
+    .find(Boolean);
+  const more = unsaved.length - 1;
   const lines = [
     fix?.message ?? what,
-    rest.length > 0 ? t("more", { count: rest.length }) : "",
+    more > 0 ? t("more", { count: more }) : "",
   ];
 
-  toast.error(t("title"), {
+  const id = toast.error(t("title"), {
     description: lines.filter(Boolean).join(" "),
     action: fix?.action,
     duration: Infinity,
     closeButton: true,
   });
+  shown.add(id);
 }

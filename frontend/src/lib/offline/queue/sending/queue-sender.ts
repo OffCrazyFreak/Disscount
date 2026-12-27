@@ -69,7 +69,7 @@ export function setAfterCardSaved(listener: (() => void) | undefined) {
   afterCardSaved = listener;
 }
 
-/** The provider binds once and again on a language change, so refusal toasts use the current language. */
+/** The provider binds its client once; a test binds its own, with a stand-in for the session check. */
 export function bindListQueue(
   queryClient: QueryClient,
   checkSession: CheckSession = checkSessionFor,
@@ -317,16 +317,25 @@ export function sendQueuedChanges(): Promise<void> {
   return drain;
 }
 
+/** A form says these refusals itself; one already held stays held until whoever held it lets go. */
+export function holdForForm(entryIds: string[]) {
+  const added = entryIds.filter((id) => !confirming.has(id));
+  for (const id of added) confirming.add(id);
+  return () => {
+    for (const id of added) confirming.delete(id);
+  };
+}
+
 type SendNowOutcome =
   { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
 
 /** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
 export async function sendNow(entryId: string): Promise<SendNowOutcome> {
-  confirming.add(entryId);
+  const release = holdForForm([entryId]);
   try {
     await sendQueuedChanges();
   } finally {
-    confirming.delete(entryId);
+    release();
   }
 
   const entry = getQueuedChanges().find((queued) => queued.id === entryId);

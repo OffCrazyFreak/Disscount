@@ -11,7 +11,10 @@ import {
   deleteOrphanedSnapshots,
   persistOptions,
 } from "@/lib/offline/cache/persister";
-import { showRefusedChanges } from "@/components/custom/offline/show-refused-changes";
+import {
+  dismissRefusedChanges,
+  showRefusedChanges,
+} from "@/components/custom/offline/show-refused-changes";
 import { createQueryClientConfig } from "@/lib/api/query-client-defaults";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { bindLastUsedQueryClient } from "@/lib/api/digital-cards/last-used";
@@ -121,7 +124,10 @@ export default function ReactQueryProviderWrapper({
 
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
-    const stopIdentity = subscribeToCacheIdentity(sendAfterSignIn);
+    const stopIdentity = subscribeToCacheIdentity(() => {
+      dismissRefusedChanges();
+      sendAfterSignIn();
+    });
     return () => {
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);

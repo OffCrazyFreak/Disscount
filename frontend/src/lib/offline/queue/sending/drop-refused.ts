@@ -14,6 +14,13 @@ type OnRefused = (refused: IRefusedChange[]) => void;
 
 let onRefused: OnRefused | undefined;
 
+let told = 0;
+
+/** Grows with every refusal told, so a flow can see whether one happened while it sent. */
+export function countRefusalsTold() {
+  return told;
+}
+
 export function setOnRefused(handler: OnRefused | undefined) {
   onRefused = handler;
 }
@@ -33,6 +40,7 @@ export async function dropRefused(
   if (refused.length === 0) return;
 
   // Told before discarding, while the cache still knows what the change was about.
+  told += refused.length;
   onRefused(refused);
   for (const { entry } of refused) {
     await discardQueuedChange(queryClient, entry);

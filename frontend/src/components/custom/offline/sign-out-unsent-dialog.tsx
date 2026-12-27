@@ -10,6 +10,7 @@ import ConfirmDialogHero from "@/components/custom/modal/confirm-dialog-hero";
 import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
+import { countRefusalsTold } from "@/lib/offline/queue/sending/drop-refused";
 import { sendQueuedChanges } from "@/lib/offline/queue/sending/queue-sender";
 import {
   dismissSignOutQuestion,
@@ -49,13 +50,18 @@ export default function SignOutUnsentDialog() {
   async function syncThenSignOut() {
     const asked = pendingSignOut;
     setBusy("sync");
+    const refusedBefore = countRefusalsTold();
     try {
       // Photos after their card saves, or an upload for a card the server has not seen is dropped.
       await sendQueuedChanges()
         .then(() => replayCardPhotoOutbox(queryClient, tCards))
         // The recount below decides; a photo store that fails must not leave the dialog stuck.
         .catch(() => undefined);
-      // Refused changes cannot be saved, so they too wait for the person to choose discarding.
+      // The message just shown says what was not saved; signing out now would take it away unread.
+      if (countRefusalsTold() !== refusedBefore) {
+        dismissSignOutQuestion();
+        return;
+      }
       if ((await countUnsentChanges()) > 0) {
         setIsStillUnsent(true);
         return;
