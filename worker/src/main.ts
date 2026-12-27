@@ -11,9 +11,19 @@ import { OFFLINE_DIR, WORK_DIR } from "./volumes.js";
 import { offlineIsOld } from "./offline/offline-age.js";
 import { stalePrices, stalledChains } from "./price-freshness.js";
 import { runOnce } from "./run.js";
+import {
+  flushSentry,
+  reportFailure,
+  sendChanges,
+  startSentry,
+} from "./sentry.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
+import {
+  reportApiChanges,
+  reportPriceFileChanges,
+} from "./upstream/report-changes.js";
 import { toZagrebDate } from "./zagreb-date.js";
 
 const HISTORY_CHECK = "pingai-prices-history";
@@ -83,6 +93,8 @@ async function main() {
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
 
+  startSentry();
+
   try {
     const config = loadConfig();
 
@@ -109,9 +121,17 @@ async function main() {
             workDir: WORK_DIR,
           }),
         syncHours,
+        reportPriceFileChanges: (csvDir, chains) =>
+          reportPriceFileChanges(WORK_DIR, csvDir, chains, sendChanges),
       });
 
       log.info("run finished", { outcome });
+
+      if (outcome === "imported") {
+        await reportApiChanges(WORK_DIR, sendChanges).catch((error: unknown) =>
+          log.warn("API description check failed", { error: String(error) }),
+        );
+      }
     } finally {
       // Also after a failed run, which is when a day may just have been skipped; its own failure is only logged.
       if (outcome !== "busy") {
@@ -134,6 +154,8 @@ async function main() {
     }
   } catch (error) {
     log.error("run failed", { error: String(error) });
+    reportFailure(error);
+    await flushSentry();
     await ping(pingKey, "fail");
     process.exitCode = 1;
   }
