@@ -13,6 +13,14 @@ export interface INearbyPrice {
   specialCents: number | null;
 }
 
+/** Which of a chain's stores in one square sell each of its products, as rows of bits. */
+export interface IChainRows {
+  chain: string;
+  stores: string[];
+  ids: Int32Array;
+  sold: Uint8Array;
+}
+
 interface IChainHeader {
   code: string;
   date: string;
@@ -29,7 +37,7 @@ function countBits(bytes: Uint8Array): number {
   return count;
 }
 
-function hasBit(row: Uint8Array, position: number): boolean {
+export function hasBit(row: Uint8Array, position: number): boolean {
   return (row[position >> 3] & (128 >> (position & 7))) !== 0;
 }
 
@@ -42,15 +50,15 @@ function readChain(
   file: ByteReader,
   { code, date, stores }: IChainHeader,
   wanted: Set<number>,
-  onIds?: (chain: string, ids: Int32Array) => void,
+  onRows?: (rows: IChainRows) => void,
 ): INearbyPrice[] {
   const products = file.whole();
   const rowBytes = (stores.length + 7) >> 3;
   const ids = file.steps(products);
-  onIds?.(code, ids);
   const usualPrices = file.wholes(products);
   const usualSpecials = file.wholes(products);
   const sold = file.raw(products * rowBytes);
+  onRows?.({ chain: code, stores, ids, sold });
   const differs = file.raw(products * rowBytes);
   const found = new Map<number, INearbyPrice>();
   let position = 0;
@@ -100,7 +108,7 @@ function readChain(
 export function findPrices(
   content: Uint8Array,
   wanted: Set<number>,
-  onIds?: (chain: string, ids: Int32Array) => void,
+  onRows?: (rows: IChainRows) => void,
 ): INearbyPrice[] {
   const file = new ByteReader(content);
   const header = JSON.parse(
@@ -108,6 +116,6 @@ export function findPrices(
   ) as { chains: IChainHeader[] };
 
   return header.chains.flatMap((chain) =>
-    readChain(file, chain, wanted, onIds),
+    readChain(file, chain, wanted, onRows),
   );
 }

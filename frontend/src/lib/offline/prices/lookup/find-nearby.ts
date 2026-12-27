@@ -95,7 +95,7 @@ export async function findHeld(lookup: Lookup): Promise<INearbyProduct[]> {
     if (found) return found;
   }
 
-  return [];
+  throw new Error("the kept files could not be read");
 }
 
 /** Each product the kept files know, with its price in every kept store that sells it. */

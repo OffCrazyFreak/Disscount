@@ -29,7 +29,6 @@ function holdsPrices(page: Page): Promise<boolean> {
   });
 }
 
-/** Opens the app, waits for the download of nearby prices and cuts the connection. */
 async function goOfflineWithPrices(context: BrowserContext, page: Page) {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(POSITION);

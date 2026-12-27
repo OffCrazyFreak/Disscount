@@ -25,8 +25,9 @@ export interface INameMatch {
   exact: number;
   /** The length of name and brand, which puts the plain product before its variants */
   length: number;
-  /** Read on demand, since most matches are cut before their fields are needed */
-  product: () => INamedProduct;
+  /** Where to read the product from, since most matches are cut before their fields are needed */
+  names: NameIndex;
+  line: number;
 }
 
 export function byName(a: INameMatch, b: INameMatch): number {
@@ -129,16 +130,14 @@ export class NameIndex {
       const exact = exactWords(text, words);
 
       if (exact !== null) {
-        const product = () => this.read(line)!;
-
-        found.push({ id, exact, length: text.length, product });
+        found.push({ id, exact, length: text.length, names: this, line });
       }
     });
 
     return found;
   }
 
-  private read(line: number): INamedProduct | null {
+  read(line: number): INamedProduct | null {
     const [key, name, brand, amount, unit] = this.fieldsAt(line);
 
     // Another barcode of a product: its line has no name and points to the main one.

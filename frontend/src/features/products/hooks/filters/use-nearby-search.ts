@@ -47,6 +47,8 @@ interface INearbySearch {
   isCapped: boolean;
   day: string | null;
   isLooking: boolean;
+  /** The search on this phone failed, which is not the same as finding nothing */
+  error: Error | null;
 }
 
 function newestDay(items: IProductListItem[]): string | null {
@@ -120,11 +122,12 @@ export default function useNearbySearch(
     brands: selectedBrands,
     chains: lowerCased(allowedChains),
     stores,
+    sort,
   };
   const canSearch = canSearchOnPhone(q, words, selectedCategories, stores);
   const isNeeded =
     Boolean(held && !isTooOld(held)) && canSearch && isStuck && read.isMissing;
-  const { data, isPending } = useQuery({
+  const { data, isPending, error } = useQuery({
     queryKey: [
       ...NEARBY_PRICES_KEY,
       "search",
@@ -144,11 +147,12 @@ export default function useNearbySearch(
   const isFiltered = allowedChains !== null || isPlaced;
 
   const items = useMemo(
-    () => found && nearbySearchItems(found, { sort, isFiltered, isPlaced }),
-    [found, sort, isFiltered, isPlaced],
+    () => found && nearbySearchItems(found, { isFiltered, isPlaced }),
+    [found, isFiltered, isPlaced],
   );
 
   return {
+    error: isNeeded ? error : null,
     items,
     isCapped: items?.length === SHOWN_MATCHES,
     day: dayOf(items, held?.day),

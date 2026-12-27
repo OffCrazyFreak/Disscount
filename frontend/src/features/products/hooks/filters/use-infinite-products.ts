@@ -167,7 +167,7 @@ export default function useInfiniteProducts(
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
     isRefreshing: isPlaceholderData && !nearbyMatch,
     // A failed later page keeps the pages already shown.
-    error: (data ? null : error) || pricesError,
+    error: (data ? null : error) || pricesError || nearby.error,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
   };
