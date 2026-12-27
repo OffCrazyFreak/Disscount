@@ -44,7 +44,7 @@ export interface IProductFacetSelects {
 
 interface IUseProductFacetsResult {
   facets: IProductFacetSelects;
-  /** Some options did not load, while the results under them did */
+  /** Some options did not load, whatever became of the results */
   hasFailed: boolean;
 }
 
@@ -109,13 +109,12 @@ export default function useProductFacets(
   const { data: searchFacets } = facetsQuery;
 
   // Same pages as the results list, so both derive from one cache entry.
-  const pagesQuery = useSearchProductPages({
+  const { data: pagesData } = useSearchProductPages({
     q: query,
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
     ...narrowing,
   });
-  const { data: pagesData } = pagesQuery;
   const facetData = useMemo(
     () =>
       pagesData && {
@@ -193,17 +192,11 @@ export default function useProductFacets(
     filters.selectedBrands,
   ]);
 
-  const haveOptionsFailed =
-    haveLocationsFailed ||
-    hasLoadFailed(chainsQuery) ||
-    hasLoadFailed(facetsQuery);
-
   return {
     facets,
-    // A failed search already has its own message on the page.
     hasFailed:
-      haveOptionsFailed &&
-      !hasLoadFailed(pagesQuery) &&
-      !filters.haveLocationsFailed,
+      haveLocationsFailed ||
+      hasLoadFailed(chainsQuery) ||
+      hasLoadFailed(facetsQuery),
   };
 }

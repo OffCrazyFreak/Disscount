@@ -9,11 +9,14 @@ import type { IUseProductFiltersResult } from "@/features/products/hooks/filters
 interface IProductFiltersRowProps {
   filters: IUseProductFiltersResult;
   query: string;
+  /** The page already shows the full message, so the filters stay quiet */
+  haveResultsFailed: boolean;
 }
 
 export default function ProductFiltersRow({
   filters,
   query,
+  haveResultsFailed,
 }: IProductFiltersRowProps) {
   const { facets, hasFailed } = useProductFacets(query, filters);
 
@@ -25,7 +28,7 @@ export default function ProductFiltersRow({
         <ClearFiltersButton filters={filters} showLabel className="shrink-0" />
       </div>
 
-      {hasFailed && <LoadFailedLine />}
+      {hasFailed && !haveResultsFailed && <LoadFailedLine />}
     </div>
   );
 }

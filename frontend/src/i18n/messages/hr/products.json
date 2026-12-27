@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Cijene nisu dostupne",
-    "pricesUnavailableText": "Sve radnje i dalje rade. Za raspon cijena pokušaj ponovno.",
     "partialPricesTitle": "Neke cijene nisu dostupne",
     "partialPricesText": "Raspon uključuje lokacije čije smo cijene uspjeli dohvatiti."
   },

@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Cene niso na voljo",
-    "pricesUnavailableText": "Vsa dejanja še vedno delujejo. Za cenovni razpon poskusi znova.",
     "partialPricesTitle": "Nekatere cene niso na voljo",
     "partialPricesText": "Razpon vključuje lokacije, katerih cene smo uspeli pridobiti."
   },

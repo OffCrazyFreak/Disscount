@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Preise nicht verfügbar",
-    "pricesUnavailableText": "Alle Optionen funktionieren weiter. Für die Preisspanne versuch es noch mal.",
     "partialPricesTitle": "Einige Preise fehlen",
     "partialPricesText": "Die Spanne enthält nur Standorte, deren Preise wir abrufen konnten."
   },

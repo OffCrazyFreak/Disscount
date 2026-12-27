@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Prezzi non disponibili",
-    "pricesUnavailableText": "Tutte le azioni funzionano comunque. Riprova per vedere l'intervallo di prezzi.",
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "L'intervallo comprende le località di cui siamo riusciti a ottenere i prezzi."
   },

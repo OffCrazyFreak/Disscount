@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { useUser } from "@/context/user-context";
 import { useProductImages } from "@/lib/api/product-images/hooks";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
@@ -29,19 +30,21 @@ export default function ProductThumbnailViewer({
 }: IProductThumbnailViewerProps) {
   const { user } = useUser();
   const [index, setIndex] = useState(0);
-  const t = useTranslations("common.loadFailed");
+  const t = useTranslations("productPhotos");
   const photos = useProductImages(ean);
   const images = photos.data?.images ?? [];
-  const hasFailed = hasLoadFailed(photos);
 
-  const reportFailure = useEffectEvent(() => {
-    toast.error(t("title"), { description: t("description") });
-    onClose();
-  });
-
-  useEffect(() => {
-    if (hasFailed) reportFailure();
-  }, [hasFailed]);
+  if (hasLoadFailed(photos)) {
+    return (
+      <ModalShell
+        open
+        onOpenChange={(open) => !open && onClose()}
+        title={t("manager.title")}
+      >
+        <LoadFailed />
+      </ModalShell>
+    );
+  }
 
   if (images.length === 0) return null;
 

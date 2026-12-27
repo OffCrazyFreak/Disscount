@@ -91,7 +91,11 @@ export default function ProductsClient({ query }: IProductsClientProps) {
         />
       </Suspense>
 
-      <ProductFiltersBar filters={filters} query={query} />
+      <ProductFiltersBar
+        filters={filters}
+        query={query}
+        haveResultsFailed={!isPending && hasError}
+      />
 
       <div className="flex items-center justify-between gap-4">
         <ProductsResultsTitle

@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Prices unavailable",
-    "pricesUnavailableText": "All actions still work. Try again for the price range.",
     "partialPricesTitle": "Some prices unavailable",
     "partialPricesText": "The range includes the locations whose prices we could fetch."
   },

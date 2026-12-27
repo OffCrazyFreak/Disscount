@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { Banner } from "@/components/custom/common/feedback/banner";
 
 interface IProductPricesNoticeProps {
@@ -15,15 +16,7 @@ export default function ProductPricesNotice({
   const t = useTranslations("products.actionsSheet");
 
   if (hasFailed) {
-    return (
-      <Banner
-        role="status"
-        variant="destructiveSoft"
-        icon={TriangleAlert}
-        title={t("pricesUnavailableTitle")}
-        text={t("pricesUnavailableText")}
-      />
-    );
+    return <LoadFailedLine message={t("pricesUnavailableTitle")} />;
   }
 
   if (!isPartial) return null;
