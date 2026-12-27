@@ -1,5 +1,7 @@
 package pingai.productimage;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import pingai.productimage.openfoodfacts.OffDatabase;
 import java.time.LocalDateTime;
@@ -100,9 +102,46 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
                                                     @Param("maxAttempts") int maxAttempts,
                                                     @Param("now") LocalDateTime now, Pageable page);
 
-    /** Takes one database's photos out of both render queues until then. */
+    /** The same for a new Open Food Facts revision. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            update ProductImage i set i.offDatabase = :database, i.externalRev = :rev, i.status = :candidate,
+                   i.hiddenReason = null, i.renderRetryAt = null, i.renderAttempts = null
+            where i.id = :id and i.fullKey is null
+              and (i.status = :candidate or (i.status = :hidden and i.hiddenReason = :skipped))
+            """)
+    int followRevision(@Param("id") UUID id, @Param("database") OffDatabase database, @Param("rev") String rev,
+                       @Param("candidate") ImageStatus candidate, @Param("hidden") ImageStatus hidden,
+                       @Param("skipped") HiddenReason skipped);
+
+    /** Held to the end of the transaction, so an admin's change cannot slip between a job's check and its write. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from ProductImage i where i.id = :id")
+    Optional<ProductImage> lockById(@Param("id") UUID id);
+
+    /** Takes one database's photos out of both render queues until then; a longer wait stays. */
     @Modifying
     @Transactional
-    @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database")
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database"
+            + " and (i.renderRetryAt is null or i.renderRetryAt < :until)")
     void pauseDatabase(@Param("database") OffDatabase database, @Param("until") LocalDateTime until);
+
+    @Modifying
+    @Transactional
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.source = :source"
+            + " and (i.renderRetryAt is null or i.renderRetryAt < :until)")
+    void pauseSource(@Param("source") ImageSource source, @Param("until") LocalDateTime until);
+
+    /** One conditional write, so an admin hiding the photo while an import runs is not overwritten. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            update ProductImage i set i.sourceUrl = :url, i.status = :candidate, i.hiddenReason = null,
+                   i.renderRetryAt = null, i.renderAttempts = null
+            where i.id = :id and i.fullKey is null
+              and (i.status = :candidate or (i.status = :hidden and i.hiddenReason = :skipped))
+            """)
+    int followSourceUrl(@Param("id") UUID id, @Param("url") String url, @Param("candidate") ImageStatus candidate,
+                        @Param("hidden") ImageStatus hidden, @Param("skipped") HiddenReason skipped);
 }

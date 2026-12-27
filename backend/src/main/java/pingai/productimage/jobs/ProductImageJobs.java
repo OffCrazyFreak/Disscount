@@ -4,13 +4,15 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import pingai.productimage.HiddenReason;
+import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
 import pingai.productimage.MainPicker;
 import pingai.productimage.ProductImage;
@@ -36,6 +38,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 @EnableConfigurationProperties(ProductImageJobProperties.class)
@@ -46,6 +49,7 @@ class ProductImageJobs {
     static final String CATALOG_IMPORT = "weekly-import";
     static final String PRICE_REFRESH = "price-refresh";
     static final String PHOTO_SEED = "photo-seed";
+    static final String ICECAT_SEED = "icecat-seed";
     // The Open Food Facts export is gigabytes, so the photo seed stays weekly.
     static final Duration SEED_EVERY = Duration.ofDays(7);
     static final int RENDER_BATCH = 10;
@@ -58,25 +62,31 @@ class ProductImageJobs {
     private final PhotoStore store;
     private final CatalogImportService catalog;
     private final OffSeedService seed;
+    private final IcecatSeedService icecat;
     private final ProductImageRendering rendering;
     private final ProductImageRepository images;
     private final ProductImageSetRepository sets;
     private final ProductImageImportRunRepository runs;
+    private final TransactionTemplate tx;
     private final AtomicBoolean importing = new AtomicBoolean();
     private final AtomicBoolean renderingNow = new AtomicBoolean();
 
     public ProductImageJobs(ProductImageJobProperties properties,
                             @Qualifier(PhotoStoreConfig.PRODUCT_PHOTOS) PhotoStore store, CatalogImportService catalog, OffSeedService seed,
+                            IcecatSeedService icecat,
                             ProductImageRendering rendering, ProductImageRepository images,
-                            ProductImageSetRepository sets, ProductImageImportRunRepository runs) {
+                            ProductImageSetRepository sets, ProductImageImportRunRepository runs,
+                            TransactionTemplate tx) {
         this.enabled = properties.enabled();
         this.store = store;
         this.catalog = catalog;
         this.seed = seed;
+        this.icecat = icecat;
         this.rendering = rendering;
         this.images = images;
         this.sets = sets;
         this.runs = runs;
+        this.tx = tx;
     }
 
     /**
@@ -111,7 +121,22 @@ class ProductImageJobs {
         } catch (Exception e) {
             log.error("Open Food Facts photo seed failed; it is retried at the next check", e);
         } finally {
+            seedIcecat();
             importing.set(false);
+        }
+    }
+
+    /** Apart from the Open Food Facts seed, so neither one's failure repeats the other's large download. */
+    private void seedIcecat() {
+        if (Thread.currentThread().isInterrupted() || !store.enabled() || !icecat.enabled()) return;
+        try {
+            if (!isDue(ICECAT_SEED, SEED_EVERY)) return;
+            icecat.seed();
+            runs.save(new ProductImageImportRun(ICECAT_SEED, Timestamps.nowUtc(), null));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.error("Open Icecat photo seed failed; it is retried at the next check", e);
         }
     }
 
@@ -152,9 +177,9 @@ class ProductImageJobs {
             List<ProductImage> batch = images.findUnrenderedMains(ImageStatus.CANDIDATE, Timestamps.nowUtc(),
                     PageRequest.of(0, RENDER_BATCH));
             Held held = null;
-            Set<OffDatabase> down = EnumSet.noneOf(OffDatabase.class);
+            Set<String> down = new HashSet<>();
             for (ProductImage image : batch) {
-                if (down.contains(image.getOffDatabase())) continue;
+                if (down.contains(hostOf(image))) continue;
                 try {
                     rendering.renderCandidate(image);
                     if (held != null) postpone(held.image(), held.cause());
@@ -173,8 +198,8 @@ class ProductImageJobs {
                 } catch (OffImageUnavailableException e) {
                     if (!e.concernsThisImageOnly()) {
                         log.warn("Product photo rendering paused: {}", e.getMessage());
-                        if (!onSisterHost(image)) return;
-                        pauseSister(image, down);
+                        if (!onSideHost(image)) return;
+                        pauseHost(image, down);
                         continue;
                     }
                     // A 403 or 500 for one file says nothing about the next one, so only this photo waits.
@@ -182,8 +207,8 @@ class ProductImageJobs {
                 } catch (RuntimeException e) {
                     // Network or disk trouble: stop here and try the same photos at the next tick.
                     log.warn("Product photo rendering paused: {}", e.getMessage());
-                    if (!onSisterHost(image)) return;
-                    pauseSister(image, down);
+                    if (!onSideHost(image)) return;
+                    pauseHost(image, down);
                 }
             }
             if (held != null) postpone(held.image(), held.cause());
@@ -198,9 +223,9 @@ class ProductImageJobs {
         List<ProductImage> older = images.findRenderedBeforeCurrentFiles(List.of(ImageStatus.VERIFIED, ImageStatus.PENDING),
                 MAX_RENDER_ATTEMPTS, Timestamps.nowUtc(), PageRequest.of(0, RENDER_BATCH));
         Held held = null;
-        Set<OffDatabase> down = EnumSet.noneOf(OffDatabase.class);
+        Set<String> down = new HashSet<>();
         for (ProductImage image : older) {
-            if (down.contains(image.getOffDatabase())) continue;
+            if (down.contains(hostOf(image))) continue;
             try {
                 rendering.rerender(image);
                 if (held != null) retryOlderLater(held.image(), held.cause());
@@ -217,8 +242,8 @@ class ProductImageJobs {
             } catch (OffImageUnavailableException e) {
                 if (!e.concernsThisImageOnly()) {
                     log.warn("Re-rendering older product photos paused: {}", e.getMessage());
-                    if (!onSisterHost(image)) return;
-                    pauseSister(image, down);
+                    if (!onSideHost(image)) return;
+                    pauseHost(image, down);
                     continue;
                 }
                 retryOlderLater(image, e);
@@ -226,8 +251,8 @@ class ProductImageJobs {
                 retryOlderLater(image, e);
             } catch (RuntimeException e) {
                 log.warn("Re-rendering older product photos paused: {}", e.getMessage());
-                if (!onSisterHost(image)) return;
-                pauseSister(image, down);
+                if (!onSideHost(image)) return;
+                pauseHost(image, down);
             }
         }
         if (held != null) retryOlderLater(held.image(), held.cause());
@@ -243,8 +268,7 @@ class ProductImageJobs {
             return;
         }
 
-        ProductImage image = current(held.image());
-        if (image != null) waitBriefly(image);
+        tx.executeWithoutResult(status -> current(held.image()).ifPresent(this::waitBriefly));
     }
 
     private void pauseOlder(Held held) {
@@ -253,22 +277,31 @@ class ProductImageJobs {
             return;
         }
 
-        images.findById(held.image().getId()).ifPresent(this::waitBriefly);
+        tx.executeWithoutResult(status -> images.lockById(held.image().getId()).ifPresent(this::waitBriefly));
     }
 
-    /** A sister host that is down must not hold back the photos on the other hosts. */
-    private static boolean onSisterHost(ProductImage image) {
-        return image.getOffDatabase() != OffDatabase.FOOD;
+    /** A sister database's or Open Icecat's host that is down must not hold back the photos on the other hosts. */
+    private static boolean onSideHost(ProductImage image) {
+        return image.getSource() == ImageSource.OPEN_ICECAT || image.getOffDatabase() != OffDatabase.FOOD;
     }
 
-    /** Its whole database waits; the photo that failed waits longer, so one bad file cannot hold the others back. */
-    private void pauseSister(ProductImage failed, Set<OffDatabase> down) {
-        down.add(failed.getOffDatabase());
-        images.pauseDatabase(failed.getOffDatabase(), Timestamps.nowUtc().plus(RENDER_PAUSE));
-        images.findById(failed.getId()).ifPresent(image -> {
+    private static String hostOf(ProductImage image) {
+        return image.getSource() == ImageSource.OPEN_ICECAT ? image.getSource().name() : image.getOffDatabase().name();
+    }
+
+    /** The whole host waits; the photo that failed waits longer, so one bad file cannot hold the others back. */
+    private void pauseHost(ProductImage failed, Set<String> down) {
+        down.add(hostOf(failed));
+        LocalDateTime until = Timestamps.nowUtc().plus(RENDER_PAUSE);
+        if (failed.getSource() == ImageSource.OPEN_ICECAT) {
+            images.pauseSource(ImageSource.OPEN_ICECAT, until);
+        } else {
+            images.pauseDatabase(failed.getOffDatabase(), until);
+        }
+        tx.executeWithoutResult(status -> images.lockById(failed.getId()).ifPresent(image -> {
             image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
             images.save(image);
-        });
+        }));
     }
 
     /** Lets the photos behind it in the queue have a turn without counting an attempt against this one. */
@@ -279,27 +312,27 @@ class ProductImageJobs {
 
     /** The photo keeps showing its earlier files; after the last attempt it simply keeps them. */
     private void retryOlderLater(ProductImage loaded, RuntimeException cause) {
-        images.findById(loaded.getId()).ifPresent(image -> {
+        tx.executeWithoutResult(status -> images.lockById(loaded.getId()).ifPresent(image -> {
             int attempts = countFailedAttempt(image);
             image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
             images.save(image);
             log.warn("Could not re-render product photo {} for {} (attempt {}): {}", image.getId(), image.getEan(),
                     attempts, cause.getMessage());
-        });
+        }));
     }
 
     private void postpone(ProductImage loaded, RuntimeException cause) {
-        ProductImage image = current(loaded);
-        if (image == null) return;
-        int attempts = countFailedAttempt(image);
-        if (attempts >= MAX_RENDER_ATTEMPTS) {
-            // A photo that keeps failing would hold the main slot forever, so the next photo or a user upload takes it.
-            hide(image, cause);
-            return;
-        }
-        log.warn("Retrying product photo {} for {} later: {}", image.getId(), image.getEan(), cause.getMessage());
-        image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
-        images.save(image);
+        tx.executeWithoutResult(status -> current(loaded).ifPresent(image -> {
+            int attempts = countFailedAttempt(image);
+            if (attempts >= MAX_RENDER_ATTEMPTS) {
+                // A photo that keeps failing would hold the main slot forever, so the next photo or a user upload takes it.
+                hide(image, cause);
+                return;
+            }
+            log.warn("Retrying product photo {} for {} later: {}", image.getId(), image.getEan(), cause.getMessage());
+            image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
+            images.save(image);
+        }));
     }
 
     private static int countFailedAttempt(ProductImage image) {
@@ -310,15 +343,13 @@ class ProductImageJobs {
 
     /** A photo that cannot be read (a CMYK JPEG, a dead link) would otherwise block the head of the queue forever. */
     private void skip(ProductImage loaded, RuntimeException cause) {
-        ProductImage image = current(loaded);
-        if (image != null) hide(image, cause);
+        tx.executeWithoutResult(status -> current(loaded).ifPresent(image -> hide(image, cause)));
     }
 
-    /** The row as it is after the download, or null once an admin or the import changed it, so their change stands. */
-    private ProductImage current(ProductImage loaded) {
-        return images.findById(loaded.getId())
-                .filter(i -> ProductImageRendering.stillWaiting(i, loaded))
-                .orElse(null);
+    /** The locked row after the download, or empty once an admin or the import changed it, so their change stands. */
+    private Optional<ProductImage> current(ProductImage loaded) {
+        return images.lockById(loaded.getId())
+                .filter(i -> ProductImageRendering.stillWaiting(i, loaded));
     }
 
     private void hide(ProductImage image, RuntimeException cause) {
@@ -326,12 +357,8 @@ class ProductImageJobs {
         image.setStatus(ImageStatus.HIDDEN);
         image.setHiddenReason(HiddenReason.JOB_SKIPPED);
         images.save(image);
-        sets.findById(image.getEan()).ifPresent(set -> {
-            if (image.getId().equals(set.getMainImageId())) {
-                set.setMainImageId(MainPicker.pick(images.findByEanOrderByCreatedAtAsc(image.getEan()))
-                        .map(ProductImage::getId).orElse(null));
-                sets.save(set);
-            }
-        });
+        UUID next = MainPicker.pick(images.findByEanOrderByCreatedAtAsc(image.getEan()))
+                .map(ProductImage::getId).orElse(null);
+        sets.replaceMain(image.getEan(), image.getId(), next);
     }
 }
