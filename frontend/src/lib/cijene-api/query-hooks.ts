@@ -33,6 +33,7 @@ import {
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
+import { decodeProductId } from "@/utils/links/product-id";
 
 export function chainsQueryOptions() {
   return queryOptions({
@@ -90,7 +91,12 @@ function storePricesQueryOptions(params: GetPricesParams) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
-    queryFn: ({ client }) => getPrices(canonicalParams, keptAddress(client)),
+    queryFn: ({ client }) =>
+      getPrices(
+        // The page's id is still percent encoded, and saved answers are kept under that.
+        { ...canonicalParams, eans: decodeProductId(canonicalParams.eans) },
+        keptAddress(client),
+      ),
     enabled: Boolean(canonicalParams.eans),
     staleTime: 6 * 60 * 60 * 1000,
   });
