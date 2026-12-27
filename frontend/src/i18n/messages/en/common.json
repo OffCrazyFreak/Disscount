@@ -71,6 +71,11 @@
       }
     }
   },
+  "loadFailed": {
+    "title": "This did not load",
+    "description": "The problem is on our side, and your data is still saved.",
+    "retry": "Try again"
+  },
   "lastSynced": {
     "refreshed": "Refreshed {time}"
   },

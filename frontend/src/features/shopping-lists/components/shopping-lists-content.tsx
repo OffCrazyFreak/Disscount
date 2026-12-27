@@ -10,7 +10,9 @@ import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
 import ShoppingListsResults from "@/features/shopping-lists/components/shopping-lists-results";
 import CreateShoppingListButton from "@/features/shopping-lists/components/create-shopping-list-button";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
+import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 import { filterByFields } from "@/utils/format/generic";
@@ -27,16 +29,15 @@ export default function ShoppingListsContent() {
 
   const { isAuthenticated } = useUser();
   // Disabled offline, where it still returns the lists saved on this device.
-  const {
-    data: shoppingLists = [],
-    isLoading,
-    isSuccess,
-  } = shoppingListService.useGetCurrentUserShoppingLists({
+  const listsQuery = shoppingListService.useGetCurrentUserShoppingLists({
     enabled: isAuthenticated,
   });
-  const isNotSavedOffline = useIsNotSavedOffline(isSuccess);
+  const shoppingLists = listsQuery.data ?? [];
+  const isNotSavedOffline = useIsNotSavedOffline(listsQuery.isSuccess);
 
-  const isUserLoading = useIsAccountDataLoading({ isLoading, isSuccess });
+  const isUserLoading = useIsAccountDataLoading(listsQuery);
+  const hasFailed = useHasAccountDataFailed(listsQuery);
+  const hasNoCount = isUserLoading || hasFailed;
 
   // The API has no defined order, so without this the list reshuffles between fetches.
   const matchingShoppingLists = filterByFields(
@@ -69,7 +70,7 @@ export default function ShoppingListsContent() {
                   query,
                   count: matchingShoppingLists.length,
                 })
-              : isUserLoading
+              : hasNoCount
                 ? t("client.myLists")
                 : t("client.myListsWithCount", {
                     count: matchingShoppingLists.length,
@@ -86,14 +87,18 @@ export default function ShoppingListsContent() {
         <SearchResultsStatus
           query={query}
           count={matchingShoppingLists.length}
-          isLoading={isUserLoading}
+          isLoading={hasNoCount}
         />
 
-        <ShoppingListsResults
-          isLoading={isUserLoading}
-          shoppingLists={matchingShoppingLists}
-          query={query}
-        />
+        {hasFailed ? (
+          <LoadFailed onRetry={() => void listsQuery.refetch()} />
+        ) : (
+          <ShoppingListsResults
+            isLoading={isUserLoading}
+            shoppingLists={matchingShoppingLists}
+            query={query}
+          />
+        )}
       </div>
     </>
   );

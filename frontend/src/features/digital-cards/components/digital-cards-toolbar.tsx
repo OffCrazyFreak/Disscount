@@ -13,7 +13,8 @@ interface IDigitalCardsToolbarProps {
   query: string;
   matchCount: number;
   totalCount: number;
-  isLoading: boolean;
+  /** The cards are loading or failed to load, so their number is unknown. */
+  hasNoCount: boolean;
   sortMode: CardSortMode;
   onSortChange: (mode: CardSortMode) => void;
 }
@@ -22,7 +23,7 @@ export default function DigitalCardsToolbar({
   query,
   matchCount,
   totalCount,
-  isLoading,
+  hasNoCount,
   sortMode,
   onSortChange,
 }: IDigitalCardsToolbarProps) {
@@ -33,7 +34,7 @@ export default function DigitalCardsToolbar({
       return t("list.searchResults", { query, count: matchCount });
     }
 
-    return isLoading
+    return hasNoCount
       ? t("list.myCards")
       : t("list.myCardsWithCount", { count: totalCount });
   }

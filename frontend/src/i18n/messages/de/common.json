@@ -71,6 +71,11 @@
       }
     }
   },
+  "loadFailed": {
+    "title": "Laden fehlgeschlagen",
+    "description": "Der Fehler liegt bei uns, deine Daten sind weiterhin gespeichert.",
+    "retry": "Erneut versuchen"
+  },
   "lastSynced": {
     "refreshed": "{time} aktualisiert"
   },

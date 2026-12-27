@@ -7,7 +7,9 @@ import { useTranslations } from "next-intl";
 import SearchBar from "@/components/custom/search/search-bar";
 import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
+import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
@@ -26,8 +28,7 @@ export default function WatchlistContent() {
   const shop = searchParams.get(WATCHLIST_SHOP_PARAM);
 
   const {
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     hasWatchedProducts,
     shoppingListItemsLoading,
     pinnedStoreChainCodes,
@@ -40,11 +41,9 @@ export default function WatchlistContent() {
     watchedItems,
     filteredSuggestionItems,
   } = useWatchlistData(query);
-  const isNotSavedOffline = useIsNotSavedOffline(isWatchlistLoaded);
-  const listLoading = useIsAccountDataLoading({
-    isLoading: watchlistLoading,
-    isSuccess: isWatchlistLoaded,
-  });
+  const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
+  const listLoading = useIsAccountDataLoading(watchlistQuery);
+  const hasFailed = useHasAccountDataFailed(watchlistQuery);
 
   if (isNotSavedOffline)
     return <NotSavedOffline title={t("client.loginTitle")} />;
@@ -71,7 +70,7 @@ export default function WatchlistContent() {
       <SearchResultsStatus
         query={query}
         count={filteredItems.length}
-        isLoading={listLoading || productsLoading}
+        isLoading={listLoading || hasFailed || productsLoading}
       />
 
       <SectionTabs
@@ -81,7 +80,9 @@ export default function WatchlistContent() {
             id: "watched",
             label: t("header.title"),
             shortLabel: t("sectionNav.watchedShort"),
-            content: (
+            content: hasFailed ? (
+              <LoadFailed onRetry={() => void watchlistQuery.refetch()} />
+            ) : (
               <div className="space-y-4">
                 <WatchlistHeader
                   query={query}
