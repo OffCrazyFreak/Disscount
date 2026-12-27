@@ -1,6 +1,6 @@
 import { router, searchBarShell } from "@/test/harness/search-bar-harness";
 import { Suspense } from "react";
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -65,7 +65,7 @@ describe("the search field a prebuilt page shows first", () => {
   }
 
   function earlyField() {
-    return screen.getByRole<HTMLInputElement>("searchbox", { name: /./ });
+    return within(container).getByRole<HTMLInputElement>("searchbox");
   }
 
   it("hands its text and focus to the field that replaces it", async () => {
@@ -81,6 +81,21 @@ describe("the search field a prebuilt page shows first", () => {
     expect(field).toHaveFocus();
   });
 
+  it("keeps the field typed in last over an older text elsewhere", async () => {
+    const other = document.body.appendChild(document.createElement("div"));
+    other.setAttribute("data-search-stand-in", "");
+    other.innerHTML = '<input value="sir">';
+    container.before(other);
+    const early = earlyField();
+    early.focus();
+    early.value = "kruh";
+
+    await startScripts();
+    other.remove();
+
+    expect(screen.getByRole("textbox")).toHaveValue("kruh");
+  });
+
   it("does not take focus that was elsewhere", async () => {
     await startScripts();
 
@@ -90,6 +105,8 @@ describe("the search field a prebuilt page shows first", () => {
   it("is a form the browser can send to the products page by itself", () => {
     const early = earlyField();
 
+    // A disabled submit button would stop Enter as well.
+    expect(screen.getByRole("button", { name: "Pretraži" })).toBeEnabled();
     expect(early.form).toHaveAttribute("action", "/products");
     expect(early).toHaveAttribute("name", "q");
   });

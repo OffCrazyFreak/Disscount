@@ -17,12 +17,14 @@ const NO_NAVIGATION: IUseSearchNavigationResult = {
   openResult: () => {},
 };
 
+type IProductSearchBarStandInProps = Omit<
+  ISearchBarFormProps,
+  "navigation" | "draftStore" | "action" | "name"
+>;
+
 /** The first HTML of a prebuilt page, which cannot read the address; the browser can send it before scripts run. */
 export default function ProductSearchBarStandIn(
-  props: Omit<
-    ISearchBarFormProps,
-    "navigation" | "draftStore" | "action" | "name"
-  >,
+  props: IProductSearchBarStandInProps,
 ) {
   const locale = useLocale();
 

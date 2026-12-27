@@ -140,6 +140,7 @@ export default function SearchBarForm({
             label={submitLabel}
             block={submitButtonLocation === "block"}
             isUnchanged={isUnchanged(queryValue)}
+            isAlwaysPressable={Boolean(action)}
             disabled={disabled}
           />
         )}

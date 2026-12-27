@@ -22,7 +22,7 @@ function readStandIns(): IEarlyTyping | null {
   const focused = inputs.find((input) => input === document.activeElement);
 
   return {
-    text: inputs.find((input) => input.value)?.value ?? "",
+    text: (focused ?? inputs.find((input) => input.value))?.value ?? "",
     focusedPlace:
       focused?.closest(`[${STAND_IN_ATTRIBUTE}]`)?.parentElement ?? null,
   };
