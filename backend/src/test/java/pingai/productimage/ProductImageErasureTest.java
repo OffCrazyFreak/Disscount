@@ -3,6 +3,8 @@ package pingai.productimage;
 import java.util.UUID;
 
 import pingai.config.UploadLimitConfig;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.jobs.OffCandidateWriter;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRendering;
@@ -33,7 +35,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageErasure.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, OffCandidateWriter.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageErasureTest {
 

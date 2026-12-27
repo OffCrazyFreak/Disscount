@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.AdminImageDto;
 import pingai.productimage.ProductImageDtos.AdminProductDto;
@@ -51,7 +53,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageQueryService.class, ListedEans.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
         PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageServiceTest {
 

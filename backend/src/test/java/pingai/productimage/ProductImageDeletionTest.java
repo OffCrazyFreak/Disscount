@@ -1,8 +1,11 @@
 package pingai.productimage;
 
+import java.util.List;
 import java.util.UUID;
 
 import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.ContributorPhotoCountDto;
 import pingai.productimage.jobs.OffCandidateWriter;
@@ -26,6 +29,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +42,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, OffCandidateWriter.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageDeletionTest {
 
@@ -50,6 +54,8 @@ class ProductImageDeletionTest {
     @Autowired ProductImageSetRepository sets;
     @Autowired ProductImageReportRepository reports;
     @Autowired OffCandidateWriter candidates;
+    @Autowired ProductImageCleanupService cleanup;
+    @Autowired ProductImageRendering rendering;
     @Autowired PlatformTransactionManager transactions;
     @Autowired @Qualifier(PhotoStoreConfig.PRODUCT_ORIGINALS) FakePhotoStore originals;
     @Autowired @Qualifier(PhotoStoreConfig.PRODUCT_PHOTOS) FakePhotoStore publicStore;
@@ -110,6 +116,47 @@ class ProductImageDeletionTest {
         assertThat(images.findById(photo.getId())).get().extracting(ProductImage::isDeleted).isEqualTo(false);
         assertThat(originals.objects).containsKey(photo.getOriginalKey());
         assertThat(publicStore.objects).containsKeys(photo.getFullKey(), photo.getSmallKey());
+    }
+
+    @Test
+    void aPublicFileThatWouldNotDeleteIsRetriedUntilItIsGone() {
+        writes.upload(ana, EAN, jpeg(400, 300));
+        ProductImage photo = images.findByEanOrderByCreatedAtAsc(EAN).get(0);
+        publicStore.failDeletes = true;
+
+        admin.delete(adminId, photo.getId());
+        assertThat(publicStore.objects).containsKeys(photo.getFullKey(), photo.getSmallKey());
+
+        publicStore.failDeletes = false;
+        cleanup.retryPending();
+        assertThat(publicStore.objects).isEmpty();
+    }
+
+    @Test
+    void aSharedFileGoesEvenWhenBothItsPhotosAreDroppedAtOnce() {
+        writes.upload(ana, EAN, jpeg(400, 300));
+        writes.upload(marko, EAN, jpeg(500, 300));
+        List<ProductImage> photos = images.findByEanOrderByCreatedAtAsc(EAN);
+        String shared = photos.get(0).getFullKey();
+        photos.get(1).setFullKey(shared);
+        images.save(photos.get(1));
+
+        TransactionTemplate separate = new TransactionTemplate(transactions);
+        separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        separate.executeWithoutResult(first -> {
+            drop(photos.get(0).getId(), shared);
+            separate.executeWithoutResult(second -> drop(photos.get(1).getId(), shared));
+        });
+        cleanup.retryPending();
+
+        assertThat(publicStore.objects).doesNotContainKey(shared);
+    }
+
+    private void drop(UUID id, String key) {
+        ProductImage photo = images.findById(id).orElseThrow();
+        photo.setFullKey(null);
+        images.saveAndFlush(photo);
+        rendering.dropFiles(key, null, null);
     }
 
     @Test

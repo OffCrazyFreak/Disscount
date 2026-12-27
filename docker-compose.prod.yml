@@ -101,6 +101,9 @@ services:
       # Blank switches the IndexNow pings after catalogue imports off.
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       INDEXNOW_HOST: ${INDEXNOW_HOST:-}
+      # Open Icecat account for the weekly photo import; blank switches it off.
+      ICECAT_USERNAME: ${ICECAT_USERNAME:-}
+      ICECAT_PASSWORD: ${ICECAT_PASSWORD:-}
       # Photo folders on the two photo volumes; blank switches those photos off (docs/PRODUCT-IMAGES.md).
       PHOTO_DIR: ${PHOTO_DIR:-}
       PUBLIC_PHOTO_DIR: ${PUBLIC_PHOTO_DIR:-}

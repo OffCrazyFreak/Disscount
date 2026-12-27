@@ -1,7 +1,7 @@
 // Sentry posts through the same-origin /monitoring tunnel, and Google and Facebook sign-in are redirects.
 const SCRIPT_ORIGINS = ["https://cloud.umami.is"];
 
-// Our photos, Open * Facts candidates not yet rendered (and their crop originals), and Google avatars.
+// Our photos, Open * Facts and Open Icecat candidates not yet rendered (and their crop originals), and Google avatars.
 const IMAGE_ORIGINS = [
   "https://*.pingai.eu",
   // Until the move from disscount.me is finished, dev and old records may still point at the old image host.
@@ -10,6 +10,7 @@ const IMAGE_ORIGINS = [
   "https://images.openbeautyfacts.org",
   "https://images.openproductsfacts.org",
   "https://images.openpetfoodfacts.org",
+  "https://images.icecat.biz",
   "https://*.googleusercontent.com",
 ];
 

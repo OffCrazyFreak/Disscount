@@ -28,7 +28,7 @@ export default function TermsOfServicePage() {
     <LegalPage
       title="Uvjeti korištenja"
       intro="Korištenjem aplikacije PingAI prihvaćaš ove uvjete."
-      lastUpdated="24. prosinca 2026."
+      lastUpdated="27. prosinca 2026."
     >
       <LegalSection heading="Prihvaćanje uvjeta">
         <p>
@@ -76,6 +76,28 @@ export default function TermsOfServicePage() {
           . Te slike prilagođavamo (obrezujemo, smanjujemo i stavljamo na bijelu
           podlogu) i dijelimo ih pod istom licencom. Dizajn pakiranja i zaštitni
           znakovi na slikama pripadaju njihovim vlasnicima.
+        </p>
+        <p>
+          Dio slika proizvoda preuzet je iz kataloga{" "}
+          <a
+            className="text-primary underline"
+            href="https://icecat.biz"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Icecat
+          </a>{" "}
+          pod licencom{" "}
+          <a
+            className="text-primary underline"
+            href="https://iceclog.com/open-content-license/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Content License
+          </a>
+          . Te slike smo prilagodili (smanjili i stavili na bijelu podlogu).
+          Database Right data-sheet 2026 Icecat. All rights reserved.
         </p>
         <p>
           Kad dodaš sliku proizvoda, potvrđuješ da je slika tvoja i da na njoj

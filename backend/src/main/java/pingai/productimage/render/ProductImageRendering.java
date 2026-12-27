@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -14,7 +15,6 @@ import pingai.productimage.openfoodfacts.OffImageUrls;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRenderer.Crop;
 import pingai.productimage.render.ProductImageRenderer.Rendered;
-import pingai.shared.AfterCommit;
 import pingai.shared.AfterRollback;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
@@ -29,6 +29,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Renders a photo from its untouched source, so a new crop never compounds an earlier one. */
 @Component
@@ -45,6 +46,8 @@ public class ProductImageRendering {
     private final OpenFoodFactsClient off;
     private final ProductImageRepository images;
     private final PhotoDecodeLimiter decodes;
+    private final TransactionTemplate tx;
+    private final ProductImageCleanupService cleanup;
 
     public void render(ProductImage image) {
         apply(image, upload(image));
@@ -58,9 +61,7 @@ public class ProductImageRendering {
         Rendered rendered = decodes.run(() -> render(original, 0, null, ean, null));
         logOverCeiling(ean, null, rendered);
 
-        // Keys of its own, so deleting them after a failed write can never take files another upload's row points at.
-        RenderedFiles files = filesAt(contentBase(ean, rendered) + "-" + UUID.randomUUID().toString().substring(0, 8),
-                rendered);
+        RenderedFiles files = filesAt(newBase(ean, rendered), rendered);
         try {
             store.put(files.fullKey(), rendered.full(), WEBP);
             store.put(files.smallKey(), rendered.small(), WEBP);
@@ -89,40 +90,33 @@ public class ProductImageRendering {
     /** Downloads take seconds, so it writes onto the current row and drops its copy if the photo changed meanwhile. */
     public void renderCandidate(ProductImage loaded) {
         RenderedFiles copy = upload(loaded);
-        ProductImage current = images.findById(loaded.getId())
-                .filter(i -> stillWaiting(i, loaded) && sameFraming(i, loaded))
-                .orElse(null);
-        if (current == null) {
-            deleteIfUnused(copy.fullKey(), null);
-            deleteIfUnused(copy.smallKey(), null);
-            return;
-        }
-        current.setRenderAttempts(null);
-        current.setRenderRetryAt(null);
-        apply(current, copy);
+        writeIf(loaded, copy, i -> stillWaiting(i, loaded) && sameFraming(i, loaded));
     }
 
     /** Renders a shown photo again from its source, dropping the result if an admin reframed or replaced it. */
     public void rerender(ProductImage loaded) {
         RenderedFiles copy = upload(loaded);
-        ProductImage current = images.findById(loaded.getId())
-                .filter(i -> Objects.equals(i.getFullKey(), loaded.getFullKey()) && sameFraming(i, loaded))
-                .orElse(null);
-        if (current == null) {
+        writeIf(loaded, copy, i -> Objects.equals(i.getFullKey(), loaded.getFullKey()) && sameFraming(i, loaded));
+    }
+
+    /** Checks and writes under one row lock, taken only after the slow download. */
+    private void writeIf(ProductImage loaded, RenderedFiles copy, Predicate<ProductImage> unchanged) {
+        tx.executeWithoutResult(status -> images.lockById(loaded.getId()).filter(unchanged).ifPresentOrElse(current -> {
+            current.setRenderAttempts(null);
+            current.setRenderRetryAt(null);
+            apply(current, copy);
+        }, () -> {
             deleteIfUnused(copy.fullKey(), null);
             deleteIfUnused(copy.smallKey(), null);
-            return;
-        }
-        current.setRenderAttempts(null);
-        current.setRenderRetryAt(null);
-        apply(current, copy);
+        }));
     }
 
     /** True while the row is still the uncopied candidate the job loaded, so the job may write to it. */
     public static boolean stillWaiting(ProductImage current, ProductImage loaded) {
         return current.getStatus() == ImageStatus.CANDIDATE && !current.isRendered()
                 && current.getOffDatabase() == loaded.getOffDatabase()
-                && Objects.equals(current.getExternalRev(), loaded.getExternalRev());
+                && Objects.equals(current.getExternalRev(), loaded.getExternalRev())
+                && Objects.equals(current.getSourceUrl(), loaded.getSourceUrl());
     }
 
     private static boolean sameFraming(ProductImage current, ProductImage loaded) {
@@ -141,8 +135,7 @@ public class ProductImageRendering {
         Rendered rendered = decodes.run(() -> render(source, image.getRotation(), crop, image.getEan(), image.getId()));
         logOverCeiling(image.getEan(), image.getId(), rendered);
 
-        RenderedFiles copy = filesAt(contentBase(image.getEan(), rendered), rendered);
-        // The keys follow the content, so the same photo uploaded earlier may already own these files.
+        RenderedFiles copy = filesAt(newBase(image.getEan(), rendered), rendered);
         AfterRollback.run(() -> {
             if (!images.anyRowPointsAt(copy.fullKey())) delete(copy.fullKey());
             if (!images.anyRowPointsAt(copy.smallKey())) delete(copy.smallKey());
@@ -152,8 +145,10 @@ public class ProductImageRendering {
         return copy;
     }
 
-    private static String contentBase(String ean, Rendered rendered) {
-        return PhotoStoreConfig.PRODUCTS_FOLDER + "/" + Barcodes.storageFolder(ean) + "/" + rendered.sha256().substring(0, 20);
+    /** Never a name used before, so a queued or late delete cannot take files another write is about to commit. */
+    private static String newBase(String ean, Rendered rendered) {
+        return PhotoStoreConfig.PRODUCTS_FOLDER + "/" + Barcodes.storageFolder(ean) + "/" + rendered.sha256().substring(0, 20)
+                + "-" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     private static RenderedFiles filesAt(String base, Rendered rendered) {
@@ -206,11 +201,11 @@ public class ProductImageRendering {
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
             return OffImageUrls.full(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
-        return null;
+        return image.getSourceUrl();
     }
 
     private byte[] source(ProductImage image) {
-        if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
+        if (image.getSource() == ImageSource.OPEN_FOOD_FACTS || image.getSource() == ImageSource.OPEN_ICECAT) {
             return off.download(originalUrl(image));
         }
         // A kept photo of an erased user has no original left to crop from.
@@ -235,9 +230,8 @@ public class ProductImageRendering {
 
     private void deleteIfUnused(String oldKey, String newKey) {
         if (oldKey == null || oldKey.equals(newKey)) return;
-        if (images.existsByFullKey(oldKey) || images.existsByThumbKey(oldKey) || images.existsBySmallKey(oldKey)) return;
-        // A rolled back transaction still points at the old file, so it may only go once the new keys are committed.
-        AfterCommit.run(() -> delete(oldKey));
+        // Whether another row still uses the file is checked after commit, so two deletes at once cannot both keep it.
+        cleanup.enqueue(oldKey);
     }
 
     /** Fails the erasure on failure, so an erased account's file cannot stay public; call after deleting the row. */

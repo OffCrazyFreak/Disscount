@@ -108,6 +108,7 @@ class ProductImageAdminService {
         set.setMainImageId(image.getId());
         set.setPinned(true);
         markReviewed(set, adminId);
+        sets.pinMain(ean, image.getId());
         return product(adminId, ean);
     }
 
