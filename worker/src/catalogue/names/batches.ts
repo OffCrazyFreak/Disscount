@@ -19,6 +19,7 @@ const candidate = z.strictObject({
   model: text.pipe(z.string().max(150)),
   provisional: z.boolean(),
   reason: text,
+  sourceHash: z.string().regex(/^[a-f0-9]{64}$/),
   inputHash: z.string().regex(/^[a-f0-9]{64}$/),
   rawSize: text.pipe(z.string().max(150)).nullable(),
 });
@@ -42,9 +43,9 @@ async function insert(
   await client.query(
     `INSERT INTO catalogue.product_name_candidate
     (batch_id,product_key,original_name,original_brand,name,brand,model,provisional,reason,input_hash,raw_size,source_hash)
-    SELECT $1,key,"originalName","originalBrand",name,brand,model,provisional,reason,"inputHash","rawSize", (SELECT source_hash FROM catalogue.product_name_inputs WHERE product_key=x.key)
+    SELECT $1,key,"originalName","originalBrand",name,brand,model,provisional,reason,"inputHash","rawSize", (SELECT source_hash FROM catalogue.product_name_inputs WHERE product_key=x.key AND source_hash=x."sourceHash")
     FROM jsonb_to_recordset($2::jsonb) AS x(key text,"originalName" text,"originalBrand" text,
-      name text,brand text,model text,provisional boolean,reason text,"inputHash" text,"rawSize" text)`,
+      name text,brand text,model text,provisional boolean,reason text,"inputHash" text,"rawSize" text,"sourceHash" text)`,
     [id, JSON.stringify(rows)],
   );
 }

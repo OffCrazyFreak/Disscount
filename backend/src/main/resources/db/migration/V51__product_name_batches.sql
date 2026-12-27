@@ -37,13 +37,29 @@ CREATE TABLE catalogue.product_name_approval (
     database_name text NOT NULL DEFAULT current_database()
 );
 
--- Compute only for the candidate keys, even when the catalogue has millions of store rows.
+-- Default grants cover all new catalogue tables, including this operator-only record.
+DO $$
+DECLARE grantee_name name;
+BEGIN
+    FOR grantee_name IN
+        SELECT DISTINCT grantee FROM information_schema.role_table_grants
+        WHERE table_schema='catalogue' AND table_name='product_name_approval' AND grantee<>current_user
+    LOOP
+        EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON catalogue.product_name_approval FROM %I', grantee_name);
+    END LOOP;
+END $$;
+
+-- The export hashes the five store columns in this order, sorting the row hashes by byte.
 CREATE VIEW catalogue.product_name_inputs AS
 SELECT p.key AS product_key,
-       encode(sha256(convert_to(jsonb_agg(jsonb_build_array(cp.id, cp.chain_id, cp.code, cp.name,
-           cp.brand, cp.quantity, cp.unit, cp.size_amount, cp.size_unit) ORDER BY cp.id)::text, 'UTF8')), 'hex') AS source_hash
+       encode(sha256(convert_to(string_agg(h.digest, '' ORDER BY h.digest COLLATE "C"), 'UTF8')), 'hex') AS source_hash
 FROM prices.product p
 JOIN prices.chain_product cp ON cp.product_id = p.id AND cp.replaced_on IS NULL
+JOIN prices.chain c ON c.id=cp.chain_id
+CROSS JOIN LATERAL (
+    SELECT encode(sha256(convert_to(jsonb_build_array(c.code, coalesce(cp.name,''), coalesce(cp.brand,''),
+        coalesce(cp.unit,''), coalesce(cp.quantity,''))::text, 'UTF8')), 'hex') AS digest
+) h
 WHERE NOT EXISTS (SELECT FROM catalogue.current_link l WHERE l.member_key=p.key OFFSET 0)
   AND NOT EXISTS (SELECT FROM catalogue.current_link l WHERE l.product_key=p.key OFFSET 0)
 GROUP BY p.key;

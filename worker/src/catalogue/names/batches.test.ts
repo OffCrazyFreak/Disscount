@@ -20,6 +20,13 @@ it("keeps an audit trail, refuses bad loads and restores the previous choice", a
     model: "test",
     provisional: false,
     reason: "checked",
+    sourceHash: createHash("sha256")
+      .update(
+        createHash("sha256")
+          .update('["test", "MLIJEKO", "", "", ""]')
+          .digest("hex"),
+      )
+      .digest("hex"),
     inputHash: "a".repeat(64),
     rawSize: "1 l",
   };
@@ -53,6 +60,11 @@ it("keeps an audit trail, refuses bad loads and restores the previous choice", a
     await expect(
       stageNames(client, "bad", file, { ...audit, provisional: true }),
     ).rejects.toThrow(/Separate/);
+    await client.query("UPDATE prices.chain_product SET quantity='12'");
+    await expect(stageNames(client, "stale", file, audit)).rejects.toThrow(
+      /source_hash/,
+    );
+    await client.query("UPDATE prices.chain_product SET quantity=NULL");
     await stageNames(client, "first", file, audit);
     expect(await live()).toEqual([]);
     await expect(switchNames(client, "first", true)).rejects.toThrow(
