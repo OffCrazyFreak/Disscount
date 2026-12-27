@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/test/msw-server";
 
@@ -40,6 +40,14 @@ function search(q: string) {
 }
 
 describe("GET /api/cijene/products", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "2026-12-07T14:07:32Z" }),
+      ),
+    );
+  });
+
   it("answers bad parameters with a translated problem", async () => {
     const response = await GET(
       new NextRequest("http://localhost:3000/api/cijene/products", {

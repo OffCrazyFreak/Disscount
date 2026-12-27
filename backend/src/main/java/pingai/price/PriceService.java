@@ -210,7 +210,7 @@ public class PriceService {
 
         return new PriceProductDto(canonical, linked.canonicalKey(),
                 shown.map(ShownProduct::name).filter(Objects::nonNull).orElseGet(() -> ProductTitle.name(priced)),
-                ProductTitle.brand(priced),
+                shown.map(ShownProduct::approvedBrand).orElseGet(() -> ProductTitle.brand(priced)),
                 aisleId(placement), typeId(placement), shown.map(ShownProduct::quantity).orElse(null),
                 shown.map(ShownProduct::unit).orElse(null), priced, meta);
     }
