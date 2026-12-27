@@ -13,6 +13,7 @@ const PAGE = `<!doctype html><style>html,body,#map{margin:0;width:100%;height:10
   maplibregl.setWorkerUrl("/lib/maplibre-gl-worker.mjs");
   const view = JSON.parse(decodeURIComponent(location.hash.slice(1)));
   const map = new maplibregl.Map({ container: "map", style: "/style.json", attributionControl: false, fadeDuration: 0, ...view });
+  map.on("error", ({ error }) => { window.drawError ??= error.message; });
   map.once("idle", () => { window.isDrawn = true; });
 </script>`;
 
@@ -69,9 +70,8 @@ export async function startTileServer(source) {
         .end(style);
     } else if (folder === "lib") {
       const type = rest[0].endsWith(".css") ? "text/css" : "text/javascript";
-      response
-        .writeHead(200, { "content-type": type })
-        .end(await readFile(join(MAPLIBRE, rest[0])));
+      const file = await readFile(join(MAPLIBRE, rest[0]));
+      response.writeHead(200, { "content-type": type }).end(file);
     } else if (folder === "tiles") {
       const tile = readTile(...rest.map(Number));
       if (tile) {

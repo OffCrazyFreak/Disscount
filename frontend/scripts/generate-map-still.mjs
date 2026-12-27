@@ -49,6 +49,10 @@ async function draw(page, view) {
   await page.reload();
   await page.waitForFunction(() => window.isDrawn, null, { timeout: 60_000 });
 
+  // The map counts as drawn even when its squares failed to load.
+  const error = await page.evaluate(() => window.drawError);
+  if (error) throw new Error(`Drawing failed: ${error}`);
+
   return page.screenshot();
 }
 
