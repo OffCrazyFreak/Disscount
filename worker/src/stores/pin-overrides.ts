@@ -2402,16 +2402,6 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.7450132,
     },
   ],
-  // Podgorač: the chain's own finder; 2026-12-28.
-  [
-    storeKey("boskovic", "81"),
-    {
-      address: "J. J. Strossmayera 48",
-      city: "Podgorač",
-      lat: 45.4734949,
-      lon: 18.1830485,
-    },
-  ],
   // Čista Velika: the chain's own finder; 2026-12-28.
   [
     storeKey("djelo", "02022"),
@@ -2430,16 +2420,6 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       city: "Karlovac",
       lat: 45.1148371,
       lon: 15.5859892,
-    },
-  ],
-  // Varaždin: the chain's own finder; 2026-12-28.
-  [
-    storeKey("ntl", "10104"),
-    {
-      address: "Augusta Senoe 12",
-      city: "Varaždin",
-      lat: 46.3101826,
-      lon: 16.3390753,
     },
   ],
   // Belišće: the chain's own finder; 2026-12-28.
