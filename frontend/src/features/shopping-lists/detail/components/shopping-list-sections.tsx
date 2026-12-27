@@ -13,10 +13,12 @@ interface IShoppingListSectionsProps extends ComponentProps<
   typeof ShoppingListItems
 > {
   unloadedItemIds: ReadonlySet<string>;
+  isPhoneLooking: boolean;
 }
 
 export default function ShoppingListSections({
   unloadedItemIds,
+  isPhoneLooking,
   ...itemsProps
 }: IShoppingListSectionsProps) {
   const t = useTranslations("shoppingListDetail.sectionNav");
@@ -60,6 +62,7 @@ export default function ShoppingListSections({
           <ShoppingListStoreSummary
             shoppingList={shoppingList}
             unloadedItemIds={unloadedItemIds}
+            isPhoneLooking={isPhoneLooking}
           />
         ),
       },

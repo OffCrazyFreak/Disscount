@@ -117,9 +117,11 @@ export function useShoppingListData(listId: string) {
     [eans, reads, nearby],
   );
 
+  // What is missing may still be saved on this phone, so nothing is called failed yet.
   const isPhoneLooking = nearby.isLooking && isAnyLookupMissing(reads);
   const isPricesLoading =
-    (isFirstLoad || isPhoneLooking) && nearby.products.size === 0;
+    (isFirstLoad && nearby.products.size === 0) ||
+    (isPhoneLooking && productsData.length === 0);
 
   // Stored during render, React's pattern for keeping information from earlier renders.
   const newErrors = lookupStates.filter(
@@ -225,6 +227,7 @@ export function useShoppingListData(listId: string) {
     storePrices,
     priceStates,
     unloadedItemIds,
+    isPhoneLooking,
     itemAisles,
     nearbyPricesFrom: nearby.day,
     retryFailedPrices,

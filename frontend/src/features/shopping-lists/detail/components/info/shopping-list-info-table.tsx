@@ -15,6 +15,8 @@ interface IShoppingListInfoTableProps {
   averagePrices: Record<string, number>;
   /** Items whose prices did not load, which is not the same as having none */
   unloadedItemIds: ReadonlySet<string>;
+  /** The missing prices may still turn up among those saved on this phone */
+  isPhoneLooking?: boolean;
   isPricesLoading?: boolean;
 }
 
@@ -22,6 +24,7 @@ export default function ShoppingListInfoTable({
   shoppingList,
   averagePrices,
   unloadedItemIds,
+  isPhoneLooking = false,
   isPricesLoading = false,
 }: IShoppingListInfoTableProps) {
   const t = useTranslations("shoppingListDetail");
@@ -98,7 +101,7 @@ export default function ShoppingListInfoTable({
             </td>
           </tr>
 
-          {!isPricesLoading && unloadedCount > 0 && (
+          {!isPricesLoading && !isPhoneLooking && unloadedCount > 0 && (
             <tr className="flex sm:table-row border-b">
               <td colSpan={2} className="p-2 text-muted-foreground">
                 {t("info.unloadedItems", { count: unloadedCount })}

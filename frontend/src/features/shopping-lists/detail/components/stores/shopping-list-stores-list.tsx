@@ -19,11 +19,14 @@ interface IShoppingListStoreSummaryProps {
   shoppingList: ShoppingListDto;
   /** From the rows' lookups, so the summary and the list banner never disagree. */
   unloadedItemIds: ReadonlySet<string>;
+  /** The missing prices may still turn up among those saved on this phone */
+  isPhoneLooking?: boolean;
 }
 
 export default function ShoppingListStoreSummary({
   shoppingList,
   unloadedItemIds,
+  isPhoneLooking = false,
 }: IShoppingListStoreSummaryProps) {
   // Shared with the section bar, so the link and the heading always read the same.
   const { accountUser } = useUser();
@@ -95,14 +98,16 @@ export default function ShoppingListStoreSummary({
     <StoreHoursProvider hours={hours}>
       <div className="space-y-2">
         <ShoppingListStoresBody
-          isLoading={productsLoading}
+          isLoading={
+            productsLoading || (isPhoneLooking && allChains.length === 0)
+          }
           hasItems={hasItems}
           hasActiveItems={hasActiveItems}
           hasError={leftUnloadedCount > 0}
           hasChains={allChains.length > 0}
         >
           <div className="space-y-4">
-            {leftUnloadedCount > 0 && (
+            {!isPhoneLooking && leftUnloadedCount > 0 && (
               <LoadFailedLine
                 message={t("failedCount", {
                   count: leftUnloadedCount,

@@ -49,6 +49,21 @@ describe("ShoppingListInfoTable", () => {
     expect(screen.queryByText(/bez cijene/i)).not.toBeInTheDocument();
   });
 
+  it("does not say prices failed while the phone looks for them", () => {
+    renderWithProviders(
+      <ShoppingListInfoTable
+        shoppingList={LIST}
+        averagePrices={{}}
+        unloadedItemIds={new Set(["milk"])}
+        isPhoneLooking
+      />,
+    );
+
+    expect(
+      screen.queryByText(/čija se cijena nije učitala/),
+    ).not.toBeInTheDocument();
+  });
+
   it("still says 0 euros for a product no store has a price for", () => {
     renderWithProviders(
       <ShoppingListInfoTable
