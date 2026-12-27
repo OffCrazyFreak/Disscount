@@ -12,7 +12,7 @@ import { useCardDraftIdentity } from "@/features/digital-cards/hooks/use-card-dr
 import { useCardPhotoActions } from "@/features/digital-cards/hooks/use-card-photo-actions";
 import { useDigitalCardForm } from "@/features/digital-cards/hooks/use-digital-card-form";
 import { useDigitalCardFormSubmit } from "@/features/digital-cards/hooks/use-digital-card-form-submit";
-import { useEditCard } from "@/features/digital-cards/hooks/use-edit-card";
+import { useCardById } from "@/features/digital-cards/hooks/use-card-by-id";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Form } from "@/components/ui/form";
 import type { DigitalCardRequest } from "@/lib/api/types";
@@ -39,7 +39,7 @@ export default function DigitalCardModal({
 }: IDigitalCardModalProps) {
   const t = useTranslations("digitalCards.form");
   const isEdit = action === "edit" && !!id;
-  const { card, loadState } = useEditCard(isEdit, id);
+  const { card, loadState } = useCardById(isEdit ? id : undefined);
 
   const { draftKey, cardId, renewCardId } = useCardDraftIdentity(
     isEdit ? id : undefined,

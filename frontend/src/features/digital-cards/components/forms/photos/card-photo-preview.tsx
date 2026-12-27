@@ -34,6 +34,7 @@ export default function CardPhotoPreview({
     saved,
     slot === "icon" ? "full" : "thumb",
   );
+  const hasSavedFailed = hasFailed && change === undefined;
   const url = change === null ? undefined : (pickedUrl ?? savedUrl);
 
   return (
@@ -52,11 +53,15 @@ export default function CardPhotoPreview({
           sizes="96px"
           className="object-cover"
         />
-      ) : hasFailed && change === undefined ? (
-        <CloudAlert className="size-6" role="img" aria-label={failedLabel} />
+      ) : hasSavedFailed ? (
+        <CloudAlert className="size-6" aria-hidden="true" />
       ) : (
         <ImageIcon className="size-6" aria-hidden="true" />
       )}
+
+      <span role="status" className="sr-only">
+        {hasSavedFailed && failedLabel}
+      </span>
     </div>
   );
 }

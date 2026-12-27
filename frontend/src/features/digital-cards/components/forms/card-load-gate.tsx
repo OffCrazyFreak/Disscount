@@ -4,11 +4,11 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
-import type { IEditCardLoadState } from "@/features/digital-cards/hooks/use-edit-card";
+import type { ICardLoadState } from "@/features/digital-cards/hooks/use-card-by-id";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ICardLoadGateProps {
-  loadState: IEditCardLoadState;
+  loadState: ICardLoadState;
   children: ReactNode;
 }
 

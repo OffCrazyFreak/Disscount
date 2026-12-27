@@ -11,10 +11,9 @@ import CardViewActions from "@/features/digital-cards/components/view/card-view-
 import ChainNote from "@/features/digital-cards/components/view/chain-note";
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
+import { useCardById } from "@/features/digital-cards/hooks/use-card-by-id";
 import { useWakeLock } from "@/features/digital-cards/hooks/use-wake-lock";
-import digitalCardService from "@/lib/api/digital-cards";
 import { recordCardUsed } from "@/lib/api/digital-cards/last-used";
-import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { closeModalUrl, swapModalUrl } from "@/lib/modal/modal-navigation";
 
 interface IDigitalCardViewModalProps {
@@ -27,9 +26,7 @@ export default function DigitalCardViewModal({
   id,
 }: IDigitalCardViewModalProps) {
   const t = useTranslations("digitalCards");
-  const cardsQuery = digitalCardService.useGetMyDigitalCards();
-  const { data: cards } = cardsQuery;
-  const card = cards?.find((candidate) => candidate.id === id);
+  const { card, loadState } = useCardById(id);
   const wakeLock = useWakeLock(open && !!card);
   const recorded = useRef(false);
 
@@ -45,20 +42,14 @@ export default function DigitalCardViewModal({
   }
 
   function renderBody() {
-    if (hasLoadFailed(cardsQuery)) return <LoadFailed isOwnData />;
-
-    if (cardsQuery.isPending) {
-      return (
-        <p className="text-sm text-muted-foreground">
-          {t("view.modal.loading")}
-        </p>
-      );
-    }
-
     if (!card) {
+      if (loadState.hasFailed) return <LoadFailed isOwnData />;
+
       return (
         <p role="status" className="text-sm text-muted-foreground">
-          {t("view.modal.notFound")}
+          {loadState.loading
+            ? t("view.modal.loading")
+            : t("view.modal.notFound")}
         </p>
       );
     }
