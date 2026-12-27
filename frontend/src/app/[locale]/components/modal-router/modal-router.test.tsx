@@ -8,6 +8,7 @@ const { session } = vi.hoisted(() => ({
   session: {
     user: { id: "account-a" } as { id: string } | null,
     saved: null as { id: string } | null,
+    hasRememberedAccount: false,
   },
 }));
 
@@ -17,6 +18,8 @@ vi.mock("@/context/user-context", () => ({
     accountUser: session.user ?? session.saved,
     isAuthenticated: !!session.user,
     canShowAccountData: true,
+    hasRememberedAccount: session.hasRememberedAccount,
+    isSignedOut: false,
     isLoading: false,
   }),
 }));
@@ -60,6 +63,7 @@ describe("ModalRouter", () => {
   beforeEach(() => {
     session.user = { id: "account-a" };
     session.saved = null;
+    session.hasRememberedAccount = false;
   });
 
   it("starts the settings form over when another account signs in", async () => {
@@ -80,6 +84,18 @@ describe("ModalRouter", () => {
 
     render(<ModalRouter />);
 
+    expect(await screen.findByText("account-a")).toBeInTheDocument();
+  });
+
+  it("keeps the settings closed until a remembered account is checked", async () => {
+    session.user = null;
+    session.saved = { id: "account-a" };
+    session.hasRememberedAccount = true;
+    const { rerender } = render(<ModalRouter />);
+    expect(screen.queryByText("account-a")).not.toBeInTheDocument();
+
+    session.hasRememberedAccount = false;
+    rerender(<ModalRouter />);
     expect(await screen.findByText("account-a")).toBeInTheDocument();
   });
 

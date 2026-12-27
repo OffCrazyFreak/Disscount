@@ -9,11 +9,13 @@ interface IAccountQuery {
 
 /** A remembered account's saved data shows while its session is still being checked. */
 export function useIsAccountDataLoading(query: IAccountQuery): boolean {
-  const { isInitializing, hasRememberedAccount } = useUser();
+  const { isInitializing, hasRememberedAccount, hasUnverifiedAccount } =
+    useUser();
   // The session check can end before IndexedDB is read back.
   const isRestoring = useIsRestoring();
+  const canShowSaved = hasRememberedAccount || hasUnverifiedAccount;
   const isAwaitingAccount =
-    isInitializing && !(hasRememberedAccount && query.isSuccess);
+    isInitializing && !(canShowSaved && query.isSuccess);
 
   return isRestoring || query.isLoading || isAwaitingAccount;
 }

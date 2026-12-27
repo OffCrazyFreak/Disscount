@@ -16,7 +16,8 @@ import { openModalUrl } from "@/lib/modal/modal-navigation";
 export function useFavoriteStores() {
   const t = useTranslations("map.favorites");
   // Offline at launch the saved account still stars; the queue checks the session before sending.
-  const { isAuthenticated, canShowAccountData } = useUser();
+  const { isAuthenticated, canShowAccountData, hasRememberedAccount } =
+    useUser();
   const query = useFavoriteStoresQuery({ enabled: isAuthenticated });
   const changes = useFavoriteStoreChanges();
   const queryClient = useQueryClient();
@@ -32,8 +33,10 @@ export function useFavoriteStores() {
     }
 
     const isStale =
-      !isAuthenticated &&
-      !!queryClient.getQueryState(FAVORITE_STORE_QUERY_KEYS.all)?.isInvalidated;
+      hasRememberedAccount ||
+      (!isAuthenticated &&
+        !!queryClient.getQueryState(FAVORITE_STORE_QUERY_KEYS.all)
+          ?.isInvalidated);
     // Every save replaces the whole list, so a missing or stale one would erase or revive stores.
     if (query.data === undefined || isStale) {
       toast.error(t("saveFailed"));

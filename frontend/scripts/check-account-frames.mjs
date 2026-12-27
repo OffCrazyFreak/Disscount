@@ -9,11 +9,12 @@ const { routes } = JSON.parse(
   readFileSync(join(".next", "prerender-manifest.json"), "utf8"),
 );
 
-/** One in the header and one on the sign-in screen itself. */
-function loginButtonsIn(file) {
-  return (
-    readFileSync(file, "utf8").match(/<svg[^>]*lucide-log-in/g)?.length ?? 0
-  );
+/** Inside <main>, because the header has a login button too. */
+function opensOnSignIn(file) {
+  const html = readFileSync(file, "utf8");
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+
+  return main.includes("lucide-log-in");
 }
 
 const problems = [];
@@ -25,7 +26,7 @@ for (const page of PAGES.flatMap((name) =>
 
   if (routes[`/${page}`]?.initialRevalidateSeconds !== false) {
     problems.push(`/${page} is no longer built once for everyone`);
-  } else if (loginButtonsIn(file) < 2) {
+  } else if (!opensOnSignIn(file)) {
     problems.push(`/${page} does not open on its sign-in screen`);
   }
 }

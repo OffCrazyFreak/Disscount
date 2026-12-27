@@ -30,18 +30,28 @@ export default function ModalRouter() {
     user,
     accountUser,
     isAuthenticated,
-    canShowAccountData: canOpenSavedEntities,
+    canShowAccountData,
+    hasRememberedAccount,
+    isSignedOut,
     isLoading,
   } = useUser();
+  // Forms save whole lists, so none starts from saved data that the check is about to refresh.
+  const canOpenSavedEntities = canShowAccountData && !hasRememberedAccount;
+  const canOpenSettings = !!accountUser && !hasRememberedAccount;
   // Offline, a saved card or saved settings open instead of asking for a login.
   const canOpenTarget = isEntityTarget(target)
     ? canOpenSavedEntities
     : target?.name === "settings"
-      ? !!accountUser
+      ? canOpenSettings
       : isAuthenticated;
   // The saved profile is read back from the device after the first render.
   const isRestoring = useIsRestoring();
-  const authGate = useAuthGate(target, canOpenTarget, isLoading || isRestoring);
+  const authGate = useAuthGate({
+    target,
+    canOpenTarget,
+    isLoading: isLoading || isRestoring,
+    isExpectedSignedOut: isSignedOut,
+  });
 
   const isAuthNeeded = useEverTrue(authGate.showAuthModal);
   // Mounted from the first opening on, so optimistic saves keep running after it closes.
@@ -74,7 +84,7 @@ export default function ModalRouter() {
         // Keyed by account, because a switch without a sign-out must not keep the last account's form values.
         <Fragment key={accountUser.id}>
           {user && <OnboardingGate />}
-          {isSettingsNeeded && <SettingsModalHost />}
+          {isSettingsNeeded && canOpenSettings && <SettingsModalHost />}
           {user && <ShoppingListActionsOutlet target={target} />}
         </Fragment>
       )}

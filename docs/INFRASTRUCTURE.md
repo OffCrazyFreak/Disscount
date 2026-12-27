@@ -248,7 +248,7 @@ and not (http.request.uri.path eq "/" and http.cookie contains "NEXT_LOCALE=" an
 
 **After each deploy** the `dokploy-deploy` action deletes everything Cloudflare holds for the site's hostname (`clear-page-copies.sh`), because an old page asks for script files the new release no longer has. It needs `CLOUDFLARE_PURGE_TOKEN` (a secret of the GitHub environment, allowed only Zone, Cache Purge on `pingai.eu`) and `CLOUDFLARE_ZONE_ID` (a variable). With neither the step does nothing and with only one it fails, so set both before turning the rule on. Before rolling back to a release older than the page copies, switch the rule off: its fixed pages tell Cloudflare to keep them for a year. If the step fails, the release is live but old pages may be too: Caching, Configuration, Custom Purge, Hostname, `dev.pingai.eu`.
 
-**To undo it at once,** switch the Cache Rule off. **To check it:** `curl -sI -H 'Sec-Fetch-Mode: navigate' https://dev.pingai.eu/products | grep -i cf-cache-status` says `HIT`, or `UPDATING` while a new copy is fetched; the same for `/shopping-lists` must say `BYPASS` or `DYNAMIC`.
+**To undo it at once,** switch the Cache Rule off. **To check it:** `curl -sI -H 'Sec-Fetch-Mode: navigate' https://dev.pingai.eu/products | grep -i cf-cache-status` says `HIT`, or `UPDATING` while a new copy is fetched; the same for `/spending` must say `BYPASS` or `DYNAMIC`.
 
 A copy can be a little behind: for about an hour after midnight a product page may still count from yesterday's date.
 

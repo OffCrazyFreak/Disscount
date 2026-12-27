@@ -86,7 +86,7 @@ function expectedAccount({
 
   return {
     isUnresolved,
-    hasRememberedAccount: isUnresolved && !isDeviceAnonymous && !isOtherAccount,
+    isRemembered: isUnresolved && !isDeviceAnonymous && !isOtherAccount,
     isExpectedSignedOut:
       isUnresolved &&
       isDeviceAnonymous &&
@@ -100,7 +100,7 @@ export function deriveAccountState(inputs: IAccountInputs) {
   const { isSwitchingAccount, user, isAwaitingProfile } =
     profileVisibility(inputs);
 
-  const { isUnresolved, hasRememberedAccount, isExpectedSignedOut } =
+  const { isUnresolved, isRemembered, isExpectedSignedOut } =
     expectedAccount(inputs);
 
   const isInitializing =
@@ -113,6 +113,9 @@ export function deriveAccountState(inputs: IAccountInputs) {
       cacheIdentity !== ANONYMOUS_IDENTITY &&
       // Still trying, or back as the same account with its profile a render behind.
       (sessionPending || inputs.session?.user?.id === cacheIdentity));
+
+  // Offline, a repeated check stays unverified, so what was opened then stays open.
+  const hasRememberedAccount = isRemembered && !hasUnverifiedAccount;
 
   const canShowAccountData =
     !!user ||
