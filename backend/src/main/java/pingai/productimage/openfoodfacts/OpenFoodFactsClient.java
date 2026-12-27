@@ -32,6 +32,7 @@ public class OpenFoodFactsClient {
     static final int MAX_IMAGE_BYTES = 15 * 1024 * 1024;
     // The request timeout ends at the headers, so a body that stops arriving is cut off here.
     static final Duration EXPORT_DEADLINE = Duration.ofHours(1);
+    private static final Duration IMAGE_DEADLINE = Duration.ofSeconds(60);
 
     // Open Food Facts allows 15 product reads a minute per IP and may ban an IP that goes over.
     static final int PRODUCT_READS_PER_MINUTE = 10;
@@ -84,7 +85,8 @@ public class OpenFoodFactsClient {
         HttpRequest request = request(url).timeout(Duration.ofSeconds(30)).build();
         try {
             HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
+            // The request timeout ends with the headers, so a stalled body needs its own deadline.
+            try (InputStream body = closingAfter(response.body(), IMAGE_DEADLINE)) {
                 if (response.statusCode() == 404 || response.statusCode() == 410) {
                     throw new OffImageGoneException(url, response.statusCode());
                 }
