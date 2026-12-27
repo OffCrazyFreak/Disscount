@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import pingai.productimage.MainPicker;
 import pingai.productimage.ProductImageRepository;
 import pingai.productimage.ProductImageSetRepository;
 import pingai.productimage.openfoodfacts.OffDatabase;
@@ -74,11 +73,6 @@ class OffSeedService {
 
     void apply(OffDatabase database, String ean, Front front) {
         candidates.upsert(database, ean, front.externalKey(), front.rev(), front.lang());
-        sets.findById(ean).filter(set -> !set.isPinned()).ifPresent(set -> {
-            MainPicker.pick(images.findByEanOrderByCreatedAtAsc(ean)).ifPresent(best -> {
-                set.setMainImageId(best.getId());
-                sets.save(set);
-            });
-        });
+        SeedMains.repick(sets, images, ean);
     }
 }
