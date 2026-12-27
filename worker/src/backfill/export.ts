@@ -22,8 +22,8 @@ export const EXPORTS = {
       FROM prices.chain_price_history h
       JOIN prices.chain_product cp ON cp.id = h.chain_product_id
       JOIN prices.chain c ON c.id = cp.chain_id
-      JOIN prices.product p ON p.id = cp.product_id
-      ORDER BY 1, 2, 3, 4`,
+      JOIN prices.product p ON p.id = cp.product_id`,
+    order: "1, 2, 3, 4",
   },
   days: {
     file: "chain-day.csv",
@@ -36,8 +36,8 @@ export const EXPORTS = {
       "partial",
     ],
     query: `SELECT c.code AS chain, d.data_date, d.archive_updated, d.price_rows, d.stores, d.partial
-      FROM prices.chain_day d JOIN prices.chain c ON c.id = d.chain_id
-      ORDER BY 1, 2`,
+      FROM prices.chain_day d JOIN prices.chain c ON c.id = d.chain_id`,
+    order: "1, 2",
   },
 };
 
@@ -45,8 +45,8 @@ export async function exportBackfill(pool: pg.Pool, dir: string) {
   const client = await pool.connect();
 
   try {
-    for (const { file, query } of Object.values(EXPORTS)) {
-      await copyQueryOut(client, query, join(dir, file));
+    for (const { file, query, order } of Object.values(EXPORTS)) {
+      await copyQueryOut(client, `${query} ORDER BY ${order}`, join(dir, file));
     }
   } finally {
     client.release();

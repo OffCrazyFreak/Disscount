@@ -6,6 +6,8 @@ CRON_TZ=Europe/Zagreb
 # Prices for phones without signal: once a day, after the import that is running.
 # The capped heap keeps it well inside the container's memory.
 5,35 9-23 * * * node --max-old-space-size=384 /app/dist/offline/main.js
+# A weekly copy of the price history to storage; looks daily, before the day's first import.
+20 7 * * * node /app/dist/history-backup/main.js
 # Push: after the alerts, and off the quarter hours, when the push services are busiest (docs/PUSH.md).
 4-59/10 8-21 * * * node /app/dist/push/main.js
 # Weekly email: from 9 o'clock on each person's day, after push (docs/EMAIL.md).
