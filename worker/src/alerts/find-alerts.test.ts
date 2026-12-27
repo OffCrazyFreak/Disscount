@@ -173,6 +173,25 @@ describe("findAlerts", () => {
     ]);
   });
 
+  it("marks a cheaper shop without a declared sale as not on sale", async () => {
+    await pool.query(
+      "UPDATE prices.current_price SET special_cents = NULL WHERE chain_product_id = 11",
+    );
+    await day("2026-12-02", 240);
+
+    const { rows } = await pool.query<{ shops: unknown }>(
+      "SELECT data->'shops' AS shops FROM app.notification",
+    );
+
+    expect(rows).toEqual([
+      {
+        shops: [
+          { chain: "konzum", avgCents: 240, lowestCents: 240, isSale: false },
+        ],
+      },
+    ]);
+  });
+
   it("makes a deeper drop new again in the same row, for the bell and for push", async () => {
     await day("2026-12-02", 240);
     await pool.query(
