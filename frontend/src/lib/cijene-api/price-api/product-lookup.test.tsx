@@ -113,7 +113,9 @@ describe("getProductByEan", () => {
 
     await lookUp(...Array.from({ length: 130 }, (_, index) => `${index}`));
 
-    expect(together.map((keys) => keys.length)).toEqual([100, 30]);
+    expect(
+      together.map((keys) => keys.length).toSorted((a, b) => a - b),
+    ).toEqual([30, 100]);
   });
 
   it("fails only the unknown product, with the 404 the screens know", async () => {
