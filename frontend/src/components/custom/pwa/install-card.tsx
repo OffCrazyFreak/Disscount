@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { CircleAlert, Plus } from "lucide-react";
@@ -17,7 +18,10 @@ import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
 
 const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
+  () =>
+    loadWindow(
+      () => import("@/components/custom/pwa/install-instructions-sheet"),
+    ),
   { ssr: false },
 );
 

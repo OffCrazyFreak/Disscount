@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +22,10 @@ import { countEvent } from "@/lib/analytics/count-event";
 import { snoozeInstallBanner } from "@/utils/browser/local-storage";
 
 const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
+  () =>
+    loadWindow(
+      () => import("@/components/custom/pwa/install-instructions-sheet"),
+    ),
   { ssr: false },
 );
 

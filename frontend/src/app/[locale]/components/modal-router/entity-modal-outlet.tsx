@@ -2,44 +2,72 @@
 
 import dynamic from "next/dynamic";
 
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import useLingeringTarget from "@/app/[locale]/components/modal-router/use-lingering-target";
 import type { ModalTarget } from "@/lib/modal/modal-registry";
 
 const ShoppingListModal = dynamic(
   () =>
-    import("@/features/shopping-lists/components/forms/shopping-list-modal"),
+    loadWindow(
+      () =>
+        import("@/features/shopping-lists/components/forms/shopping-list-modal"),
+    ),
   { ssr: false },
 );
 const ShareListModal = dynamic(
-  () => import("@/features/shopping-lists/components/forms/share-list-modal"),
+  () =>
+    loadWindow(
+      () =>
+        import("@/features/shopping-lists/components/forms/share-list-modal"),
+    ),
   { ssr: false },
 );
 
 const CopyListModal = dynamic(
-  () => import("@/features/shopping-lists/components/forms/copy-list-modal"),
+  () =>
+    loadWindow(
+      () =>
+        import("@/features/shopping-lists/components/forms/copy-list-modal"),
+    ),
   { ssr: false },
 );
 const DigitalCardModal = dynamic(
-  () => import("@/features/digital-cards/components/forms/digital-card-modal"),
+  () =>
+    loadWindow(
+      () =>
+        import("@/features/digital-cards/components/forms/digital-card-modal"),
+    ),
   { ssr: false },
 );
 const DigitalCardViewModal = dynamic(
   () =>
-    import("@/features/digital-cards/components/view/digital-card-view-modal"),
+    loadWindow(
+      () =>
+        import("@/features/digital-cards/components/view/digital-card-view-modal"),
+    ),
   { ssr: false },
 );
 const AddToShoppingListModal = dynamic(
   () =>
-    import("@/features/products/components/forms/add-to-shopping-list-form"),
+    loadWindow(
+      () =>
+        import("@/features/products/components/forms/add-to-shopping-list-form"),
+    ),
   { ssr: false },
 );
 const AddPlainItemModal = dynamic(
-  () => import("@/features/products/components/forms/add-plain-item-modal"),
+  () =>
+    loadWindow(
+      () => import("@/features/products/components/forms/add-plain-item-modal"),
+    ),
   { ssr: false },
 );
 const WatchlistItemModal = dynamic(
   () =>
-    import("@/features/products/components/forms/watchlist/watchlist-item-modal"),
+    loadWindow(
+      () =>
+        import("@/features/products/components/forms/watchlist/watchlist-item-modal"),
+    ),
   { ssr: false },
 );
 

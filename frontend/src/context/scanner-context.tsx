@@ -10,6 +10,7 @@ import {
   ReactNode,
 } from "react";
 import dynamic from "next/dynamic";
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import { prepareBeep } from "@/components/scanner/camera/scan-beep";
 import { IScannedCode, ScanPreset } from "@/typings/scanned-code";
 
@@ -28,7 +29,7 @@ interface ICameraScannerContext {
 
 // Lazy so the scanner library only downloads once someone opens the scanner.
 const CameraScanner = dynamic(
-  () => import("@/components/scanner/camera-scanner"),
+  () => loadWindow(() => import("@/components/scanner/camera-scanner")),
   { ssr: false },
 );
 
@@ -94,6 +95,8 @@ export function CameraScannerProvider({
       {children}
       {hasOpened && (
         <CameraScanner
+          open={isOpen}
+          onOpenChange={(open) => !open && closeScanner()}
           isOpen={isOpen}
           preset={preset}
           confirm={confirm}

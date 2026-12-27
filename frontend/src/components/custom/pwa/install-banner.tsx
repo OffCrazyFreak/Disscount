@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { X, Plus } from "lucide-react";
@@ -22,7 +23,10 @@ import {
 } from "@/utils/browser/local-storage";
 
 const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
+  () =>
+    loadWindow(
+      () => import("@/components/custom/pwa/install-instructions-sheet"),
+    ),
   { ssr: false },
 );
 
