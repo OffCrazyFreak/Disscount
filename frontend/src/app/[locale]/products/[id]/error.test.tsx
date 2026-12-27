@@ -16,6 +16,7 @@ vi.mock("@/lib/handle-boundary-error", () => ({
   handleBoundaryError: reported,
 }));
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/products/1",
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>
   ),

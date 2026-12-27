@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { typeName } from "@/app/[locale]/categories/utils/category-names";
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import type { CategoryAisle } from "@/lib/api/types";
 import { typePath } from "@/utils/links/category-links";
 
@@ -29,7 +29,7 @@ export default async function CategoryTypeLinks({
       <ul className="flex flex-wrap gap-2">
         {listed.map((type) => (
           <li key={type.id}>
-            <Link
+            <IntentLink
               href={typePath(aisle.slug, type.slug)}
               className="inline-flex items-baseline gap-1.5 rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -38,7 +38,7 @@ export default async function CategoryTypeLinks({
               <span className="text-xs text-muted-foreground">
                 {count.format(type.products)}
               </span>
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>

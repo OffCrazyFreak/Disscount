@@ -4,9 +4,10 @@ import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useIsRestoring, useQuery } from "@tanstack/react-query";
 
-import RouteError from "@/app/[locale]/error";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import RouteErrorCard from "@/components/custom/common/feedback/route-error-card";
 import SavedProductClient from "@/features/products/detail/components/saved-product-client";
+import { useRetryLoadedAhead } from "@/hooks/runtime/use-retry-loaded-ahead";
 import { handleBoundaryError } from "@/lib/handle-boundary-error";
 import { productByEanQueryOptions } from "@/lib/cijene-api/query-hooks";
 
@@ -21,6 +22,7 @@ export default function ProductRouteError({
   retry,
 }: IProductRouteErrorProps) {
   const { id } = useParams<{ id: string }>();
+  const isRetrying = useRetryLoadedAhead(error, retry);
   const isRestoring = useIsRestoring();
   // Disabled, so it only reads this device's copy; a plain cache read would stay stale under the React Compiler.
   const { data: savedProduct } = useQuery({
@@ -28,14 +30,15 @@ export default function ProductRouteError({
     enabled: false,
   });
   const hasSavedProduct = savedProduct !== undefined;
-  const showsSavedProduct = !isRestoring && hasSavedProduct;
+  const isWaiting = isRetrying || isRestoring;
+  const showsSavedProduct = !isWaiting && hasSavedProduct;
 
-  // RouteError reports its own error, so this covers only the saved product view.
+  // RouteErrorCard reports its own error, so this covers only the saved product view.
   useEffect(() => {
     if (showsSavedProduct) handleBoundaryError(error);
   }, [error, showsSavedProduct]);
 
-  if (isRestoring) {
+  if (isWaiting) {
     return (
       <div className="grid place-items-center">
         <BlockLoadingSpinner />
@@ -43,7 +46,7 @@ export default function ProductRouteError({
     );
   }
 
-  if (!hasSavedProduct) return <RouteError error={error} retry={retry} />;
+  if (!hasSavedProduct) return <RouteErrorCard error={error} retry={retry} />;
 
   return <SavedProductClient ean={id} />;
 }
