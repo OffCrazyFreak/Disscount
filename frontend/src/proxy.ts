@@ -95,7 +95,11 @@ function routeRequest(request: NextRequest): NextResponse {
     if (isLocale(saved) && saved !== DEFAULT_LOCALE) {
       const url = request.nextUrl.clone();
       url.pathname = `/${saved}`;
-      return NextResponse.redirect(url);
+
+      // A forged pair of language cookies gets past Cloudflare's rule, and a stored redirect would reach every visitor.
+      return NextResponse.redirect(url, {
+        headers: { "CDN-Cache-Control": "no-store" },
+      });
     }
   }
 
