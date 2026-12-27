@@ -37,7 +37,12 @@ async function readAudit(command: z.infer<typeof args>) {
     .parse(JSON.parse(await readFile(command[3], "utf8")));
 }
 
-async function requireApproval(pool: pg.Pool, id: string, digest?: string) {
+async function requireApproval(
+  pool: pg.Pool,
+  [action, id]: z.infer<typeof args>,
+  digest?: string,
+) {
+  if (action === "rollback") return;
   const target = await pool.query(
     `SELECT FROM catalogue.product_name_approval a
         WHERE database_name=current_database() AND file_sha256=coalesce($1,
@@ -55,9 +60,7 @@ async function main() {
   const audit = await readAudit(command);
   const pool = createPool("20min");
   try {
-    if (command[0] !== "rollback") {
-      await requireApproval(pool, command[1], audit?.fileSha256);
-    }
+    await requireApproval(pool, command, audit?.fileSha256);
     const lock = await waitForRunLock(pool);
     try {
       const client = await pool.connect();
