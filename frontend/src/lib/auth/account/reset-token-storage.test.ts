@@ -53,6 +53,28 @@ describe("moveResetTokenOutOfUrl", () => {
     );
   });
 
+  it("forgets the token of an abandoned reset on a page outside the reset", () => {
+    const storage = createStorage();
+    stubBrowser("https://pingai.eu/?modal=reset-password&token=abc", storage);
+    moveResetTokenOutOfUrl();
+
+    stubBrowser("https://pingai.eu/products", storage);
+    moveResetTokenOutOfUrl();
+
+    expect(readStoredResetToken()).toBeNull();
+  });
+
+  it("keeps the token when the open reset is loaded again", () => {
+    const storage = createStorage();
+    stubBrowser("https://pingai.eu/?modal=reset-password&token=abc", storage);
+    moveResetTokenOutOfUrl();
+
+    stubBrowser("https://pingai.eu/?modal=reset-password", storage);
+    moveResetTokenOutOfUrl();
+
+    expect(readStoredResetToken()).toBe("abc");
+  });
+
   it("leaves the URL alone when storage is blocked, so the modal still has it", () => {
     const blocked = createStorage();
     blocked.setItem = () => {
