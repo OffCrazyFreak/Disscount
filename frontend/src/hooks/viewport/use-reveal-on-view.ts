@@ -14,7 +14,6 @@ export function useRevealOnView(
     if (!element) return;
     if (element.getBoundingClientRect().top < window.innerHeight) return;
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase("waiting");
 
     const observer = new IntersectionObserver(
