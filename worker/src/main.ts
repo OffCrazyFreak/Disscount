@@ -5,6 +5,7 @@ import { availabilityDrops } from "./availability-drops.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
+import { groupsAreBehind } from "./import/price-groups/group-state.js";
 import { historyGaps, importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { OFFLINE_DIR, WORK_DIR } from "./volumes.js";
@@ -67,6 +68,7 @@ async function reportStalePrices(pool: pg.Pool, pingKey: string | undefined) {
   const now = new Date();
   const stale = [
     ...(await stalePrices(pool, toZagrebDate(now))),
+    ...((await groupsAreBehind(pool)) ? ["price groups"] : []),
     ...((await offlineIsOld(OFFLINE_DIR, now).catch(() => true))
       ? ["offline"]
       : []),

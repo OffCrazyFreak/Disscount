@@ -18,10 +18,12 @@ import {
 } from "./diff.js";
 import { computeChainPrices } from "./chain-prices.js";
 import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
+import { compareGroups } from "./price-groups/compare-groups.js";
+import { groupsMatch } from "./price-groups/group-state.js";
 import { ensureStateMatches } from "./rebuild-state.js";
 import { holdRenumberedStores } from "./store-codes.js";
 import { hasStrippedCodes } from "./stripped-codes.js";
-import { openState } from "./state.js";
+import { appliedVersion, openState } from "./state.js";
 import { rememberPeerMedians } from "./peer-medians.js";
 import { markSuspectPrices } from "./suspect.js";
 
@@ -116,6 +118,10 @@ async function importWithState(
 ) {
   await ensureStateMatches(client, duck, input.tmpDir, input.historyOnly);
 
+  const updatesGroups =
+    !input.historyOnly &&
+    (await groupsMatch(client, await appliedVersion(duck)));
+
   const { days, codes } = await loadChains(input, client, duck);
 
   await markSuspectPrices(duck, input.entry.date);
@@ -158,11 +164,15 @@ async function importWithState(
       ...day,
       partial: day.rows === 0 || partial.has(day.chainId),
     })),
-    input.historyOnly,
+    { historyOnly: input.historyOnly, updatesGroups },
   );
   // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.
   await rememberPeerMedians(duck, input.entry.date);
   await advanceState(duck, versionId(input.entry));
+
+  if (updatesGroups) {
+    await compareGroups(client, duck, input.tmpDir, versionId(input.entry));
+  }
 }
 
 // Imports one archive version: catalog, the day's diff, its R2 history, then Postgres in one transaction and the disk copy.
