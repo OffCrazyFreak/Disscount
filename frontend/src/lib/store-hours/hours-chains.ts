@@ -8,6 +8,10 @@ export const HOURS_CHAINS: Record<
   bakmaz: { enabled: true, finderUrl: "https://www.bakmaz.hr/prodajna-mjesta" },
   bipa: { enabled: true, finderUrl: "https://bipa.hr/poslovnice/" },
   boso: { enabled: true, finderUrl: "https://www.boso.hr/" },
+  boskovic: {
+    enabled: true,
+    finderUrl: "https://slavonija-boskovic.hr/poslovnice/",
+  },
   branka: { enabled: true, finderUrl: "https://www.branka.hr/" },
   djelo: { enabled: true, finderUrl: "https://djelo.hr/prodavaonice/" },
   djelo_vodice: {

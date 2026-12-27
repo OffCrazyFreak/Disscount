@@ -1212,6 +1212,96 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.9740841,
     },
   ],
+  // Zadar: DGU number 10 matches the branded storefront and the retailer's dated schedule.
+  [
+    storeKey("bakmaz", "5901"),
+    {
+      address: "I. B. Mažuranić 10",
+      city: "Zadar",
+      lat: 44.13305954,
+      lon: 15.22096788,
+    },
+  ],
+  // Vinkovci: DGU number 8 matches the Market Slavonija sign in a May 2024 street photo.
+  [
+    storeKey("boskovic", "3"),
+    {
+      address: "Krajiška 8",
+      city: "Vinkovci",
+      lat: 45.2847581,
+      lon: 18.81080749,
+    },
+  ],
+  // Blato: OSM node 687077373 matches the shop that the municipality lists in Dom kulture.
+  [
+    storeKey("mueller", "5033"),
+    {
+      address: "Ulica 31/2",
+      city: "Blato",
+      lat: 42.9381334,
+      lon: 16.7901269,
+    },
+  ],
+  // Čađavica: an August 2026 photo shows NTL at OSM node 1342230685; the retailer point is 250 m away.
+  [
+    storeKey("ntl", "20210"),
+    {
+      address: "ZAGREBACKA 32",
+      city: "Čađavica",
+      lat: 45.7433446,
+      lon: 17.8563565,
+    },
+  ],
+  // Laslovo: DGU number 23 matches the storefront photo and OSM way 863035132.
+  [
+    storeKey("ntl", "20566"),
+    {
+      address: "V.NAZORA 23",
+      city: "Laslovo",
+      lat: 45.4140911,
+      lon: 18.6994472,
+    },
+  ],
+  // Blato: the municipality and retailer place Pivac in the west wing of OSM way 80759362.
+  [
+    storeKey("pivac", "T129"),
+    {
+      address: "Trg dr. Franje Tuđmana 2",
+      city: "Blato",
+      lat: 42.9383,
+      lon: 16.79012,
+    },
+  ],
+  // Koprivnica: DGU number 6 matches the Robin storefront seen in street photos.
+  [
+    storeKey("robin", "37"),
+    {
+      address: "Ulica Braće Radić 6",
+      city: "Koprivnica",
+      lat: 46.16177476,
+      lon: 16.83564716,
+    },
+  ],
+  // Trnsko: centre of OSM way 821403247, 26 m from Tisak's point. The nearby iNovine is a separate kiosk.
+  [
+    storeKey("tisak", "901550"),
+    {
+      address: "Trnsko 29",
+      city: "Zagreb",
+      lat: 45.77221393,
+      lon: 15.9656453,
+    },
+  ],
+  // Žažina: DGU Zagrebačka 13 matches the photographed Mlin i pekare store 421.
+  [
+    storeKey("trgovina-krk", "126421"),
+    {
+      address: "Zagrebacka 13",
+      city: "Lekenik",
+      lat: 45.51611,
+      lon: 16.247058,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */

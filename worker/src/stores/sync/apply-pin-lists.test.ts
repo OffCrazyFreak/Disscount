@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(158);
+    expect(PIN_OVERRIDES.size).toBe(167);
   });
 
   it.each([
@@ -142,6 +142,68 @@ describe("pin overrides", () => {
   );
 });
 
+it.each([
+  ["bakmaz", "5901", "I. B. Mažuranić 10", "Zadar", 44.13305954, 15.22096788],
+  ["boskovic", "3", "Krajiška 8", "Vinkovci", 45.2847581, 18.81080749],
+  ["mueller", "5033", "Ulica 31/2", "Blato", 42.9381334, 16.7901269],
+  ["ntl", "20210", "ZAGREBACKA 32", "Čađavica", 45.7433446, 17.8563565],
+  ["ntl", "20566", "V.NAZORA 23", "Laslovo", 45.4140911, 18.6994472],
+  [
+    "robin",
+    "37",
+    "Ulica Braće Radić 6",
+    "Koprivnica",
+    46.16177476,
+    16.83564716,
+  ],
+  ["tisak", "901550", "Trnsko 29", "Zagreb", 45.77221393, 15.9656453],
+  ["trgovina-krk", "126421", "Zagrebacka 13", "Lekenik", 45.51611, 16.247058],
+])(
+  "pins the verified %s store %s",
+  async (chain, code, address, city, lat, lon) => {
+    const writer = { save: vi.fn(), clearPin: vi.fn() };
+    const store = row({
+      chain,
+      code,
+      address,
+      city,
+      lat: null,
+      lon: null,
+      pinAddress: null,
+      pinSource: null,
+    });
+
+    await applyPinLists([store], writer);
+
+    expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+      { chain, code, address },
+      { lat, lon, source: "manual", precision: "building" },
+    );
+  },
+);
+
+it("corrects the upstream pin for Pivac in Blato", async () => {
+  const address = "Trg dr. Franje Tuđmana 2";
+  const store = row({
+    chain: "pivac",
+    code: "T129",
+    address,
+    city: "Blato",
+    lat: 42.9439694,
+    lon: 16.7942405,
+    pinAddress: address,
+    pinSource: "upstream",
+  });
+  const writer = { save: vi.fn(), clearPin: vi.fn() };
+
+  await applyPinLists([store], writer);
+
+  expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+    { chain: "pivac", code: "T129", address },
+    { lat: 42.9383, lon: 16.79012, source: "manual", precision: "building" },
+  );
+});
+
 describe("pin holds", () => {
   const holds = new Set(["stanic:935"]);
 
@@ -162,21 +224,18 @@ describe("pin holds", () => {
     expect(writer.save).not.toHaveBeenCalled();
   });
 
-  it("hide both disputed Trgovina Krk pins through the shipped list", async () => {
+  it("keeps the disputed Trgovina Krk pin in Sela hidden", async () => {
     const chain = "trgovina-krk";
     const { clearPin } = await apply(
       [row({ chain, code: "126150" }), row({ chain, code: "126421" })],
       { holds: PIN_HOLDS },
     );
 
-    expect(clearPin.mock.calls).toEqual([
-      [chain, "126150"],
-      [chain, "126421"],
-    ]);
+    expect(clearPin.mock.calls).toEqual([[chain, "126150"]]);
   });
 
-  it("ship 29 stores", () => {
-    expect(PIN_HOLDS.size).toBe(29);
+  it("ship 26 stores", () => {
+    expect(PIN_HOLDS.size).toBe(26);
   });
 });
 

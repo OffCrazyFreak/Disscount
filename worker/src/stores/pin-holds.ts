@@ -4,7 +4,6 @@ import { storeKey } from "./store-key.js";
 export const PIN_HOLDS = new Set<string>([
   // ntl.hr's own coordinates for these are wrong or doubtful.
   storeKey("ntl", "10104"),
-  storeKey("ntl", "20210"),
   storeKey("ntl", "20249"),
   storeKey("ntl", "20317"),
   storeKey("ntl", "20322"),
@@ -14,7 +13,6 @@ export const PIN_HOLDS = new Set<string>([
   storeKey("ntl", "20363"),
   storeKey("ntl", "20502"),
   storeKey("ntl", "20507"),
-  storeKey("ntl", "20566"),
   storeKey("ntl", "20590"),
   storeKey("ntl", "20710"),
   storeKey("ntl", "34026"),
@@ -32,9 +30,8 @@ export const PIN_HOLDS = new Set<string>([
   storeKey("gavranovic", "474"),
   // Novska: the geocoded point and the chain's listing disagree.
   storeKey("stridon", "Prod.47"),
-  // Sela and Žažina: the existing pins are far from the listed addresses and the replacement points lack corroboration.
+  // Sela: the pin was far from the listed address and the replacement still needs storefront evidence.
   storeKey("trgovina-krk", "126150"),
-  storeKey("trgovina-krk", "126421"),
   // Dolac: permanently closed on Google; the chain's own store list is stale.
   storeKey("zabac", "PJ-6"),
 ]);

@@ -5,6 +5,7 @@ const CHAINS_READ = new Map([
   ["bakmaz", "https://www.bakmaz.hr/prodajna-mjesta"],
   ["bipa", "https://bipa.hr/poslovnice/"],
   ["boso", "https://www.boso.hr/"],
+  ["boskovic", "https://slavonija-boskovic.hr/poslovnice/"],
   ["branka", "https://www.branka.hr/"],
   ["djelo", "https://djelo.hr/prodavaonice/"],
   ["djelo_vodice", "https://djelo-vodice.hr/?page=stores"],
