@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(165);
+    expect(PIN_OVERRIDES.size).toBe(166);
   });
 
   it.each([
@@ -180,6 +180,28 @@ it.each([
     );
   },
 );
+
+it("corrects the upstream pin for Pivac in Blato", async () => {
+  const address = "Trg dr. Franje Tuđmana 2";
+  const store = row({
+    chain: "pivac",
+    code: "T129",
+    address,
+    city: "Blato",
+    lat: 42.9439694,
+    lon: 16.7942405,
+    pinAddress: address,
+    pinSource: "upstream",
+  });
+  const writer = { save: vi.fn(), clearPin: vi.fn() };
+
+  await applyPinLists([store], writer);
+
+  expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+    { chain: "pivac", code: "T129", address },
+    { lat: 42.9383, lon: 16.79012, source: "manual", precision: "building" },
+  );
+});
 
 describe("pin holds", () => {
   const holds = new Set(["stanic:935"]);

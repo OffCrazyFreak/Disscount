@@ -1262,6 +1262,16 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.6994472,
     },
   ],
+  // Blato: the municipality and retailer place Pivac in the west wing of OSM way 80759362.
+  [
+    storeKey("pivac", "T129"),
+    {
+      address: "Trg dr. Franje Tuđmana 2",
+      city: "Blato",
+      lat: 42.9383,
+      lon: 16.79012,
+    },
+  ],
   // Koprivnica: DGU number 6 matches the Robin storefront seen in street photos.
   [
     storeKey("robin", "37"),
