@@ -146,7 +146,11 @@ export function UserProvider({ children }: IUserProviderProps) {
   const { updatePinnedStores, updatePinnedPlaces, mergeUser } =
     useProfileUpdaters();
 
+  // A re-check of a failed lookup reads as pending, which would close what was opened offline.
+  const [wasUnverified, setWasUnverified] = useState(false);
+
   const account = deriveAccountState({
+    wasUnverified,
     session,
     sessionPending,
     sessionError,
@@ -158,6 +162,10 @@ export function UserProvider({ children }: IUserProviderProps) {
     hasProfileFailed: profileQuery.isError,
     profileFetchStatus: profileQuery.fetchStatus,
   });
+
+  if (!sessionPending && wasUnverified !== account.hasUnverifiedAccount) {
+    setWasUnverified(account.hasUnverifiedAccount);
+  }
 
   useEffect(() => {
     setUnverifiedSession(account.hasUnverifiedAccount);

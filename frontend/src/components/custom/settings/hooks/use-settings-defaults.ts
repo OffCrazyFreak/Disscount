@@ -34,13 +34,11 @@ export function useSettingsDefaults() {
     [user, storesQuery.data, placesQuery.data],
   );
 
-  // Offline with no saved pins the form would start empty, and saving one would replace the server's list.
+  // A pin list the device lacks would start empty, and saving one pick would replace the server's.
   const isReady =
     !!user &&
-    (!needsPins ||
-      [storesQuery, placesQuery].every(
-        (query) => !query.isLoading && !(query.isPaused && !query.data),
-      ));
+    !!(user.pinnedStores ?? storesQuery.data) &&
+    !!(user.pinnedPlaces ?? placesQuery.data);
 
   return { defaults, isReady };
 }

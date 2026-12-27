@@ -92,7 +92,10 @@ export default function SettingsModalHost() {
         }}
       >
         <SecurityProvider value={security}>
-          <SettingsModal open={open} tab={lastTab} />
+          <SettingsModal
+            open={open}
+            tab={!user && lastTab === "sigurnost" ? "profil" : lastTab}
+          />
         </SecurityProvider>
 
         <OnboardingWizard

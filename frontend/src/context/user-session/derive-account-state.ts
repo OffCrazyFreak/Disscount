@@ -6,6 +6,7 @@ import {
   mergeSessionUser,
 } from "@/context/user-session/merge-session-user";
 import { isUnverifiedAccount } from "@/context/user-session/sync-cache-identity";
+import { ANONYMOUS_IDENTITY } from "@/lib/offline/cache/cache-identity";
 
 interface IAccountInputs {
   session:
@@ -14,6 +15,8 @@ interface IAccountInputs {
     | undefined;
   sessionPending: boolean;
   sessionError: unknown;
+  /** The last finished lookup failed for a saved account. */
+  wasUnverified?: boolean;
   /** The account the last resolved session names; undefined until the first one resolves. */
   sessionAccount: string | null | undefined;
   cacheIdentity: string;
@@ -84,12 +87,12 @@ export function deriveAccountState(inputs: IAccountInputs) {
     isSwitchingAccount ||
     isAwaitingProfile;
 
-  const hasUnverifiedAccount = isUnverifiedAccount(
-    !!user,
-    sessionPending,
-    sessionError,
-    cacheIdentity,
-  );
+  const hasUnverifiedAccount =
+    isUnverifiedAccount(!!user, sessionPending, sessionError, cacheIdentity) ||
+    (!!inputs.wasUnverified &&
+      sessionPending &&
+      !user &&
+      cacheIdentity !== ANONYMOUS_IDENTITY);
 
   return {
     user,
