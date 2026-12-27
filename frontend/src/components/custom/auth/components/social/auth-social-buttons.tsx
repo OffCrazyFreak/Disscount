@@ -8,7 +8,7 @@ import GoogleIcon from "@/components/icons/google-icon";
 import FacebookIcon from "@/components/icons/facebook-icon";
 import { FACEBOOK_COMING_SOON } from "@/constants/auth/auth";
 import {
-  clearAccountExpectation,
+  cancelSignInReturn,
   expectSignInReturn,
 } from "@/lib/auth/account/expected-account";
 import { setLastLoginMethod } from "@/utils/browser/local-storage";
@@ -68,7 +68,7 @@ export default function AuthSocialButtons({
       });
       if (error) throw error;
     } catch {
-      clearAccountExpectation();
+      cancelSignInReturn();
       const label = PROVIDER_NAMES[provider];
       toast.error(t("social.error", { provider: label }));
       onPendingChange(null);

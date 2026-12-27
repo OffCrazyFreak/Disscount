@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import { UserProvider, useUser } from "@/context/user-context";
 import { USER_QUERY_KEYS } from "@/lib/api/users/keys";
-import { expectSignInReturn } from "@/lib/auth/account/expected-account";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { isUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 import { storedUser } from "@/test/fixtures/stored-user";
@@ -35,11 +34,13 @@ function renderDuringFirstCheck() {
   queryClient.setQueryData(USER_QUERY_KEYS.me, PROFILE);
   server.use(http.get("*/api/users/me", () => HttpResponse.json(PROFILE)));
 
-  const ui = () => (
-    <UserProvider>
-      <Probe />
-    </UserProvider>
-  );
+  function ui() {
+    return (
+      <UserProvider>
+        <Probe />
+      </UserProvider>
+    );
+  }
   const { rerender } = renderWithProviders(ui(), { queryClient });
 
   return function finishCheck(userId: string | null) {
@@ -78,7 +79,7 @@ describe("UserProvider during the first session check", () => {
   });
 
   it("shows loading after Google, and the sign-in screen if that sign-in was abandoned", async () => {
-    expectSignInReturn();
+    sessionStorage.setItem("pingai-sign-in-return", "1");
     const finishCheck = renderDuringFirstCheck();
     expect(screen.getByText("loading")).toBeInTheDocument();
 

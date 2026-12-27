@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import {
+  cancelSignInReturn,
   clearAccountExpectation,
   EXPECTED_ACCOUNT_SCRIPT,
   expectSignInReturn,
@@ -15,8 +16,10 @@ function isMarkedAfterLoad() {
   return document.documentElement.hasAttribute("data-expects-account");
 }
 
+const RETURN_MARK = "pingai-sign-in-return";
+
 describe("the script that runs before the first paint", () => {
-  beforeEach(() => clearAccountExpectation());
+  beforeEach(() => cancelSignInReturn());
 
   it("marks a device that remembers an account, until it signs out", () => {
     expect(isMarkedAfterLoad()).toBe(false);
@@ -29,7 +32,7 @@ describe("the script that runs before the first paint", () => {
   });
 
   it("marks the page load that comes back from Google, and only that one", () => {
-    expectSignInReturn();
+    sessionStorage.setItem(RETURN_MARK, "1");
     expect(isMarkedAfterLoad()).toBe(true);
     expect(isSignInReturnExpected()).toBe(true);
 
@@ -37,6 +40,17 @@ describe("the script that runs before the first paint", () => {
     expect(document.documentElement).not.toHaveAttribute(
       "data-expects-account",
     );
+    expect(isMarkedAfterLoad()).toBe(false);
+  });
+
+  it("keeps the mark when a session check ends between the tap and the redirect", () => {
+    expectSignInReturn();
+    expect(isSignInReturnExpected()).toBe(false);
+
+    clearAccountExpectation();
+    expect(isMarkedAfterLoad()).toBe(true);
+
+    cancelSignInReturn();
     expect(isMarkedAfterLoad()).toBe(false);
   });
 });
