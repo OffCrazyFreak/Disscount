@@ -16,6 +16,8 @@ export function startSentry(env: NodeJS.ProcessEnv = process.env) {
     environment: env.SENTRY_ENVIRONMENT || "local",
     // Only what is reported by hand: the defaults also watch every request and change how a crash ends the process.
     defaultIntegrations: false,
+    // With a stack Sentry titles a message after the function that sent it.
+    attachStacktrace: false,
     initialScope: { tags: { service: "worker" } },
   });
 }

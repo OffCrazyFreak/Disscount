@@ -48,6 +48,15 @@ describe("sendChanges", () => {
     ]);
   });
 
+  it("sends the message without a stack, or Sentry titles it after our function", async () => {
+    const { events, dsn } = await receiveEvents();
+    startSentry({ SENTRY_DSN: dsn });
+
+    await sendChanges([{ title: "x", sources: [] }]);
+
+    expect(events[0]).not.toHaveProperty("exception");
+  });
+
   it("counts as not sent when Sentry refuses it or is not set up", async () => {
     const { events, dsn } = await receiveEvents(429);
     startSentry({ SENTRY_DSN: dsn });
