@@ -33,6 +33,7 @@ vi.mock("idb-keyval", () => ({
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/sentry/browser-sentry");
 
 const CARD_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
 const SNAPSHOT_KEY = "pingai-react-query-cache:user-a";

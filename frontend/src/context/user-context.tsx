@@ -11,7 +11,7 @@ import {
   ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
 
 import { authClient, useSession } from "@/lib/auth/client";
 import {
@@ -98,7 +98,9 @@ export function UserProvider({ children }: IUserProviderProps) {
     // A failed lookup leaves the account unknown, as it does for the cache purge.
     if (!sessionError || identity) {
       // The account id only: email and name stay out of Sentry.
-      Sentry.setUser(identity ? { id: identity } : null);
+      withBrowserSentry((sentry) =>
+        sentry.setUser(identity ? { id: identity } : null),
+      );
     }
 
     // sessionIdentity can end a pending sign-out, so the resolved account is a result of this effect, not of render.

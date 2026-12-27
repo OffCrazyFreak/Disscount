@@ -11,6 +11,7 @@ const { pathname, reload } = vi.hoisted(() => ({
 }));
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/sentry/browser-sentry");
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
 // jsdom cannot reload, so the real recovery runs with a recorded reload instead.
 vi.mock("@/lib/pwa/chunk-load-recovery", async (importOriginal) => {

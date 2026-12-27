@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
 import axios, { type AxiosInstance, isAxiosError } from "axios";
 import type { z } from "zod";
 
@@ -46,7 +46,9 @@ function reportUnknownShape(error: unknown) {
   if (isAxiosError(error) || hasReportedShape) return;
 
   hasReportedShape = true;
-  Sentry.captureException(error, { tags: { source: "price-api" } });
+  withBrowserSentry((sentry) =>
+    sentry.captureException(error, { tags: { source: "price-api" } }),
+  );
 }
 
 interface IPriceRead {

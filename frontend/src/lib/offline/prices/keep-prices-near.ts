@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
 
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
 import { isOffline } from "@/lib/api/query-client-defaults";
@@ -71,7 +71,9 @@ export async function keepPricesNear(
       isOffline() || error instanceof TypeError || isStopped(error);
 
     if (!isConnection) {
-      Sentry.captureException(error, { tags: { source: "offline-prices" } });
+      withBrowserSentry((sentry) =>
+        sentry.captureException(error, { tags: { source: "offline-prices" } }),
+      );
     }
 
     return false;
