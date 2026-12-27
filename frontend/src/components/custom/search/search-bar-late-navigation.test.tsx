@@ -3,7 +3,7 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchBar, {
   type ISearchBarProps,
 } from "@/components/custom/search/search-bar";
@@ -126,8 +126,8 @@ describe("a navigation landing after the field moved on", () => {
         </>
       );
       const { rerender } = renderWithProviders(searchBarShell(boxes()));
-      const header = screen.getByRole("combobox", { name: "Header" });
-      const page = screen.getByRole("combobox", { name: "Page" });
+      const header = await screen.findByRole("combobox", { name: "Header" });
+      const page = await screen.findByRole("combobox", { name: "Page" });
 
       await user.type(header, "sir{Enter}");
       await user.keyboard("a");

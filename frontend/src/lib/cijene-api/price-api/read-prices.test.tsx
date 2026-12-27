@@ -8,6 +8,7 @@ import { server } from "@/test/msw-server";
 const captureException = vi.hoisted(() => vi.fn());
 
 vi.mock("@sentry/nextjs", () => ({ captureException }));
+vi.mock("@/lib/sentry/browser/browser-sentry");
 
 const API = "https://api.example";
 // The browser hides an answer from another address without it, as it does a gateway error.

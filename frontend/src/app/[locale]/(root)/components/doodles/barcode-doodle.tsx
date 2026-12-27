@@ -1,8 +1,7 @@
 "use client";
 
-import { motion } from "motion/react";
 import DoodleCanvas, {
-  drawVariants,
+  drawIn,
 } from "@/app/[locale]/(root)/components/doodles/doodle-canvas";
 
 interface IBarcodeDoodleProps {
@@ -25,14 +24,14 @@ export default function BarcodeDoodle({ className }: IBarcodeDoodleProps) {
   return (
     <DoodleCanvas viewBox="0 0 64 40" className={className}>
       {bars.map((bar, index) => (
-        <motion.line
+        <line
           key={bar.x}
           x1={bar.x}
           x2={bar.x}
           y1={20 - bar.height / 2}
           y2={20 + bar.height / 2}
           strokeWidth={bar.width}
-          variants={drawVariants(index * 0.08)}
+          {...drawIn(index * 0.08)}
         />
       ))}
       <g

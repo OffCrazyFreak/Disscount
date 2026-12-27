@@ -1,65 +1,27 @@
 "use client";
 
-import { useRef } from "react";
-import { motion } from "motion/react";
+import dynamic from "next/dynamic";
 
-import CartLogo from "@/components/icons/cart-logo";
-import CartChaser from "@/app/[locale]/(root)/components/doodles/cart-chaser";
-import { useCursorPose } from "@/app/[locale]/(root)/hooks/use-cursor-pose";
+import StillCart from "@/app/[locale]/(root)/components/sections/hero/still-cart";
+import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
 import { useFinePointer } from "@/hooks/viewport/use-fine-pointer";
 import { useReducedMotionSafe } from "@/hooks/viewport/use-reduced-motion-safe";
-import { useScrolledPast } from "@/hooks/viewport/use-scrolled-past";
 
-const CHASE_AFTER_SCROLL_PX = 10;
-const IDLE_SPIN_EVERY_S = 10;
-const IDLE_SPIN = {
-  duration: 1.2,
-  ease: "easeInOut",
-  delay: IDLE_SPIN_EVERY_S,
-  repeat: Infinity,
-  repeatDelay: IDLE_SPIN_EVERY_S,
-} as const;
+function loadInteractiveCart() {
+  return import("@/app/[locale]/(root)/components/sections/hero/interactive-hero-cart");
+}
 
+const InteractiveHeroCart = dynamic(loadInteractiveCart, {
+  ssr: false,
+  loading: StillCart,
+});
+
+/** Only a mouse makes the cart follow, so phones never download what that needs. */
 export default function HeroCart() {
-  const anchorRef = useRef<HTMLDivElement>(null);
+  const isFinePointer = useFinePointer();
+  const isReducedMotion = useReducedMotionSafe();
+  const isInteractive = isFinePointer && !isReducedMotion;
+  const isPreloaded = useIsPreloaded(loadInteractiveCart, isInteractive);
 
-  const finePointer = useFinePointer();
-  const reducedMotion = useReducedMotionSafe();
-  const interactive = finePointer && !reducedMotion;
-
-  const chasing = useScrolledPast(CHASE_AFTER_SCROLL_PX) && interactive;
-  const { scaleX, rotate, engaged } = useCursorPose(
-    anchorRef,
-    interactive && !chasing,
-  );
-
-  // Periodic "not completely static" tease, like the search button's shine.
-  const idleSpinning = !reducedMotion && !chasing && !engaged;
-
-  return (
-    <>
-      <motion.div
-        ref={anchorRef}
-        className="mx-auto w-40 sm:w-52"
-        style={{ transformPerspective: 800 }}
-        animate={
-          chasing
-            ? { opacity: 0, scale: 0.5, rotateY: 0 }
-            : { opacity: 1, scale: 1, rotateY: idleSpinning ? [0, 360] : 0 }
-        }
-        transition={{
-          default: { type: "spring", stiffness: 220, damping: 18 },
-          rotateY: idleSpinning
-            ? IDLE_SPIN
-            : { type: "spring", stiffness: 220, damping: 18 },
-        }}
-      >
-        <motion.div style={{ scaleX, rotate }}>
-          <CartLogo className="w-full h-auto text-primary" />
-        </motion.div>
-      </motion.div>
-
-      {interactive && <CartChaser anchorRef={anchorRef} active={chasing} />}
-    </>
-  );
+  return isInteractive && isPreloaded ? <InteractiveHeroCart /> : <StillCart />;
 }

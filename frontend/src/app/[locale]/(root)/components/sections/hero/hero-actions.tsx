@@ -9,8 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useCameraScanner } from "@/context/scanner-context";
 import { IScannedCode } from "@/typings/scanned-code";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 import { productPath } from "@/utils/links/product-links";
 
 export default function HeroActions() {
@@ -28,7 +28,15 @@ export default function HeroActions() {
   return (
     <>
       <Card className="bg-background max-w-xl mx-auto rounded-2xl shadow-xl p-8 space-y-4">
-        <Suspense fallback={<SearchBarSkeleton submitButtonLocation="block" />}>
+        <Suspense
+          fallback={
+            <ProductSearchBarStandIn
+              placeholder={t("hero.searchPlaceholder")}
+              allowScanning={false}
+              submitButtonLocation="block"
+            />
+          }
+        >
           <ProductSearchBar
             placeholder={t("hero.searchPlaceholder")}
             allowScanning={false}

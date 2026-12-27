@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import useIsIdleReached from "@/hooks/runtime/use-is-idle-reached";
 import { useStoreDirectory } from "@/lib/api/store-directory";
 import { toNearbyStorePrices } from "@/lib/cijene-api/nearby/nearby-shapes";
 import { nearbyOf, useNearby } from "@/lib/cijene-api/nearby/use-nearby";
@@ -38,8 +39,19 @@ function combine(online: StorePrice[], nearby: StorePrice[]) {
 }
 
 /** A product's price in every store, with what the files on this phone know while the internet cannot answer. */
-export function useStorePricesOrNearby(ean: string) {
-  const online = cijeneService.useGetPrices({ eans: ean });
+export function useStorePricesOrNearby(
+  ean: string,
+  { isNeededNow }: { isNeededNow: boolean },
+) {
+  // Thousands of rows that stay folded until a chain is opened, so the page draws first.
+  const isPageDrawn = useIsIdleReached();
+  const isEnabled = isPageDrawn || isNeededNow;
+  const online = cijeneService.useGetPrices(
+    { eans: ean },
+    { enabled: isEnabled },
+  );
+  const isWaiting =
+    online.isLoading || (!isEnabled && online.data === undefined);
   const onlinePrices = online.data?.store_prices;
   const { data: directory } = useStoreDirectory({ enabled: false });
   const { found: nearby, isLooking } = useNearby(
@@ -63,7 +75,7 @@ export function useStorePricesOrNearby(ean: string) {
   return {
     ...online,
     prices: hasNearby ? combined.prices : onlinePrices,
-    isLoading: (online.isLoading || (isLooking && !online.data)) && !hasNearby,
+    isLoading: (isWaiting || (isLooking && !online.data)) && !hasNearby,
     error: hasNearby ? null : online.error,
     nearbyDay: combined?.nearbyDay ?? null,
   };

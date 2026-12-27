@@ -2,7 +2,7 @@
 
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -34,6 +34,14 @@ import {
   getCacheIdentity,
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
+
+const ReactQueryDevtools = dynamic(
+  () =>
+    import("@tanstack/react-query-devtools").then(
+      (module) => module.ReactQueryDevtools,
+    ),
+  { ssr: false },
+);
 
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(

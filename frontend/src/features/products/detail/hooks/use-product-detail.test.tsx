@@ -1,3 +1,4 @@
+import { act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useProductDetail } from "@/features/products/detail/hooks/use-product-detail";
@@ -34,6 +35,7 @@ const productQuery = vi.hoisted(() => ({
 }));
 
 const prices = vi.hoisted(() => ({
+  isAsked: false,
   data: { store_prices: [] } as { store_prices: never[] } | undefined,
   fetchStatus: "idle" as "idle" | "fetching" | "paused",
 }));
@@ -47,19 +49,28 @@ vi.mock("@/lib/cijene-api", () => ({
       status: productQuery.status,
       fetchStatus: productQuery.fetchStatus,
     }),
-    useGetPrices: () => ({
-      data: prices.data,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 0,
-      fetchStatus: prices.fetchStatus,
-    }),
+    useGetPrices: (_params: unknown, { enabled }: { enabled: boolean }) => {
+      prices.isAsked = enabled;
+
+      return {
+        data: prices.data,
+        isLoading: false,
+        error: null,
+        dataUpdatedAt: 0,
+        fetchStatus: prices.fetchStatus,
+      };
+    },
   },
 }));
 
 // Geolocation is a boundary the suite cannot run; the stores order needs no origin.
 vi.mock("@/hooks/geo/use-distance-sort", () => ({
   useDistanceSort: () => ({ sortMode: "stores", distanceByChain: undefined }),
+}));
+
+// The browser never gets idle here, so only a visitor's own step can ask for the stores.
+vi.mock("@/hooks/runtime/use-is-idle-reached", () => ({
+  default: () => false,
 }));
 
 describe("useProductDetail", () => {
@@ -79,6 +90,21 @@ describe("useProductDetail", () => {
       "konzum",
       "spar",
     ]);
+  });
+
+  it("asks for the store prices as soon as a chain is opened, not while the page draws", () => {
+    prices.data = undefined;
+
+    const { result } = renderHookWithProviders(() =>
+      useProductDetail(SUGAR.ean),
+    );
+
+    expect(prices.isAsked).toBe(false);
+    expect(result.current.pricesLoading).toBe(true);
+
+    act(() => result.current.loadStores());
+
+    expect(prices.isAsked).toBe(true);
   });
 
   it("offline with no saved prices, says so instead of reporting no stores", () => {

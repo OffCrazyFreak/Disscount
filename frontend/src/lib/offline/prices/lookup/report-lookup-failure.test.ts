@@ -2,6 +2,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/sentry/browser/browser-sentry");
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 
 async function freshReport() {

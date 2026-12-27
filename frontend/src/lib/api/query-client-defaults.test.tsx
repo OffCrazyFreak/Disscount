@@ -25,6 +25,7 @@ import { httpError } from "@/test/backend/http-error";
 import { server } from "@/test/msw-server";
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/sentry/browser/browser-sentry");
 
 const isServerByDefault = environmentManager.isServer();
 

@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
   defaultShouldDehydrateQuery,
@@ -213,7 +213,9 @@ const offlinePersister: Persister = {
       return client && withoutTextPrices(withoutRetiredListWrites(client));
     } catch (error) {
       // React Query then deletes the saved copy and hands onError no error, so this is the only place to see why.
-      Sentry.captureException(error, { tags: { offlineCache: "restore" } });
+      withBrowserSentry((sentry) =>
+        sentry.captureException(error, { tags: { offlineCache: "restore" } }),
+      );
       throw error;
     }
   },

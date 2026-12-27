@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import SearchBarActions from "@/components/custom/search/search-bar-actions";
-import SearchSuggestions from "@/components/custom/search/search-suggestions";
+import LazySearchSuggestions from "@/components/custom/search/product/lazy-search-suggestions";
 import { useCameraScanner } from "@/context/scanner-context";
 import { useSearchInputProps } from "@/components/custom/search/use-search-input-props";
 import { IScannedCode } from "@/typings/scanned-code";
@@ -18,6 +18,8 @@ export interface ISearchBarFieldOptions {
   /** Names the field when a shortened placeholder would say too little */
   ariaLabel?: string;
   allowScanning?: boolean;
+  /** Its name in a form the browser sends itself */
+  name?: string;
   /** Exposes the field so an owner can focus it inside a gesture's own task */
   inputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -37,6 +39,7 @@ export default function SearchBarField({
   shortPlaceholder,
   ariaLabel,
   allowScanning = false,
+  name,
   inputRef: exposedInputRef,
   registration,
   queryValue,
@@ -62,6 +65,7 @@ export default function SearchBarField({
   const input = (
     <Input
       {...inputProps}
+      name={name ?? inputProps.name}
       // A combobox role is not allowed on type="search", and its list is why it has one.
       type={onPickSuggestion ? "text" : "search"}
       inputMode="search"
@@ -84,7 +88,7 @@ export default function SearchBarField({
       />
 
       {onPickSuggestion ? (
-        <SearchSuggestions
+        <LazySearchSuggestions
           query={queryValue}
           input={input}
           onPick={onPickSuggestion}
