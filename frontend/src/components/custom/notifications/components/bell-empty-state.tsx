@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 
 import BellNotice from "@/components/custom/notifications/components/bell-notice";
 import { Button } from "@/components/ui/button";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useUser } from "@/context/user-context";
 import { Link } from "@/i18n/navigation";
 import { watchlistService } from "@/lib/api";
@@ -24,10 +25,12 @@ export default function BellEmptyState({
     enabled: isAuthenticated,
   });
 
-  if (watchlist.isLoading) return <BellNotice titleId={titleId} isLoading />;
+  const { retry } = useFailedAccountData(watchlist);
+
+  if (watchlist.isLoading) return <BellNotice titleId={titleId} />;
 
   // Unknown is not zero: without an answer nobody is told that they watch nothing.
-  if (!watchlist.data) return <BellNotice titleId={titleId} />;
+  if (!watchlist.data) return <BellNotice titleId={titleId} onRetry={retry} />;
 
   const watchedCount = groupWatchlistItemsByProduct(watchlist.data).length;
   const isWatching = watchedCount > 0;

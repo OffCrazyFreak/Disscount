@@ -3,6 +3,7 @@
 import { useFormContext } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import {
   FormControl,
   FormField,
@@ -26,10 +27,19 @@ import { listPlaceOptions } from "@/utils/geo/place-options";
 export default function PinnedPlacesSelect() {
   const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const { data: locations } = useAllLocations();
+  const { data: locations, hasFailed } = useAllLocations();
   // The same cached query the locations come from; it carries the postcodes.
-  const { data: storesData } = useStoreDirectory();
+  const { data: storesData, refetch } = useStoreDirectory();
   const townLabel = useTownLabel();
+
+  if (hasFailed) {
+    return (
+      <LoadFailedLine
+        message={t("preferences.places.loadFailed")}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <FormField

@@ -257,6 +257,14 @@ describe("NotificationsPopover", () => {
 
     await waitFor(() => expect(panel).not.toHaveTextContent("Učitavanje"));
     expect(panel).not.toHaveTextContent("Još ne pratiš");
+
+    serve([], 2);
+    await userEvent.click(
+      within(panel).getByRole("button", { name: "Pokušaj ponovno" }),
+    );
+    expect(
+      await within(panel).findByText("Danas ništa nije jeftinije"),
+    ).toBeInTheDocument();
   });
 
   it("puts ending cards above the shops, counts them, and opens the one tapped", async () => {

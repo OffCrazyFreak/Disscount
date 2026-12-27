@@ -185,7 +185,7 @@
     "allShops": "Alle Händler zeigen",
     "pinStores": "Wähle deine Händler",
     "allWatched": "Alle beobachteten Produkte",
-    "loadError": "Benachrichtigungen wurden nicht geladen. Versuch es später noch einmal.",
+    "loadError": "Die Benachrichtigungen wurden nicht geladen.",
     "emptyWatching": "Heute ist nichts günstiger",
     "emptyWatchingHint": "Du beobachtest {count, plural, one {# Produkt} other {# Produkte}}. Wird eines bei deinen Händlern günstiger, siehst du es hier.",
     "openWatchlist": "Merkliste",

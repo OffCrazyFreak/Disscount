@@ -185,7 +185,7 @@
     "allShops": "Prikaži sve trgovine",
     "pinStores": "Odaberi svoje trgovine",
     "allWatched": "Svi praćeni proizvodi",
-    "loadError": "Obavijesti nisu učitane. Pokušaj ponovno kasnije.",
+    "loadError": "Obavijesti se nisu učitale.",
     "emptyWatching": "Danas ništa nije jeftinije",
     "emptyWatchingHint": "Pratiš {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}. Kad neki pojeftini u tvojim trgovinama, vidjet ćeš to ovdje.",
     "openWatchlist": "Praćeni proizvodi",

@@ -185,7 +185,7 @@
     "allShops": "Show all stores",
     "pinStores": "Choose your stores",
     "allWatched": "All watched products",
-    "loadError": "Notifications didn't load. Try again later.",
+    "loadError": "Notifications didn't load.",
     "emptyWatching": "Nothing is cheaper today",
     "emptyWatchingHint": "You watch {count, plural, one {# product} other {# products}}. When one gets cheaper in your stores, you'll see it here.",
     "openWatchlist": "Watchlist",

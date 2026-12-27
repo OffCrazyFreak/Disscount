@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/context/user-context";
@@ -45,8 +46,15 @@ interface ISettingsModalProps {
 export default function SettingsModal({ open, tab }: ISettingsModalProps) {
   const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const { isReady, saving, avatarTouched, save, resetToDefaults } =
-    useSettingsUi();
+  const {
+    isReady,
+    hasFailed,
+    retry,
+    saving,
+    avatarTouched,
+    save,
+    resetToDefaults,
+  } = useSettingsUi();
   const security = useSecurity();
   // Security changes must reach the server at once, so they wait for a checked session.
   const { user } = useUser();
@@ -159,6 +167,10 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
         </TabsList>
 
         {/* Until the saved values are here, anything typed would be overwritten by them. */}
+        {hasFailed && !isSecurityTab && (
+          <LoadFailedLine message={t("modal.loadFailed")} onRetry={retry} />
+        )}
+
         <form
           noValidate
           id="settings-form"

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useUser } from "@/context/user-context";
 import type {
   EmailDto,
@@ -27,7 +28,7 @@ export function useWeeklyEmail() {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { isAuthenticated } = useUser();
-  const { data, isError } = useQuery({
+  const query = useQuery({
     queryKey: WEEKLY_EMAIL_KEY,
     queryFn: async () => {
       await queueReady();
@@ -35,6 +36,9 @@ export function useWeeklyEmail() {
     },
     enabled: isAuthenticated,
   });
+  const { data } = query;
+  const { hasFailed: hasLoadFailed, retry: retryLoad } =
+    useFailedAccountData(query);
 
   /** Shown once the server has said yes; its own answer follows. */
   async function save(request: () => Promise<void>, change: Partial<EmailDto>) {
@@ -63,7 +67,8 @@ export function useWeeklyEmail() {
 
   return {
     isLoaded: data !== undefined,
-    hasLoadFailed: isError && data === undefined,
+    hasLoadFailed,
+    retryLoad,
     isOn: data?.isOn ?? null,
     day: data?.day ?? DEFAULT_DAY,
     turn,

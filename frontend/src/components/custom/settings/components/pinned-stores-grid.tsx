@@ -3,6 +3,8 @@
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { Skeleton } from "@/components/ui/skeleton";
 import StoreChainLogo from "@/components/custom/store-chain/store-chain-logo";
 import cijeneService from "@/lib/cijene-api";
@@ -14,7 +16,8 @@ import { compareHr } from "@/utils/format/strings";
 export default function PinnedStoresGrid() {
   const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const { data: chainStats, isLoading } = cijeneService.useGetChainStats();
+  const chainsQuery = cijeneService.useGetChainStats();
+  const { data: chainStats, isLoading } = chainsQuery;
 
   const selected = useWatch({ control: form.control, name: "pinnedStores" });
 
@@ -23,6 +26,15 @@ export default function PinnedStoresGrid() {
       ? selected.filter((code) => code !== chainCode)
       : [...selected, chainCode];
     form.setValue("pinnedStores", updated, { shouldDirty: true });
+  }
+
+  if (hasLoadFailed(chainsQuery)) {
+    return (
+      <LoadFailedLine
+        message={t("preferences.stores.loadFailed")}
+        onRetry={() => void chainsQuery.refetch()}
+      />
+    );
   }
 
   return (

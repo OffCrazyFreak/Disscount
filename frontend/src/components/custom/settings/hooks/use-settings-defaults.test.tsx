@@ -23,6 +23,7 @@ describe("useSettingsDefaults with no network", () => {
     });
 
     expect(result.current.isReady).toBe(true);
+    expect(result.current.hasFailed).toBe(false);
   });
 
   it("is not ready without them, or saving one pick would replace the list", () => {
@@ -34,5 +35,6 @@ describe("useSettingsDefaults with no network", () => {
     });
 
     expect(result.current.isReady).toBe(false);
+    expect(result.current.hasFailed).toBe(true);
   });
 });
