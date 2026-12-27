@@ -23,8 +23,9 @@ export const baselineEllipsis = localFont({
   declarations: [{ prop: "unicode-range", value: "U+2026" }],
 });
 
+// A 17 KB subset of the TTF beside it, which stays because the share image renderer cannot read woff2.
 export const sairaStencil = localFont({
-  src: "./Saira_Stencil/static/SairaStencil-SemiBold.ttf",
+  src: "./Saira_Stencil/saira-stencil-latin-ext.woff2",
   weight: "600",
   style: "normal",
   variable: "--font-saira-stencil",

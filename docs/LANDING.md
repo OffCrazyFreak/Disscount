@@ -167,7 +167,7 @@ Three fonts are loaded through `next/font/local` in `app/fonts/index.ts`.
 | ---------------------- | -------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Huninn                 | `--font-huninn`            | Body font (`--font-sans`)                           | Self-hosted 28 KB latin + latin-ext subset; the full Google TTF is a 4.5 MB CJK font and `next/font/google` has no fallback metrics for it |
 | Baseline ellipsis      | `--font-baseline-ellipsis` | U+2026 only, ahead of Huninn in `--font-sans`       | 588 byte face with one glyph, limited by `unicode-range`; see below                                                                        |
-| Saira Stencil SemiBold | `--font-saira-stencil`     | The "PingAI" wordmark, stat numbers, big CTA titles | Applied via the `.font-saira-stencil-semibold` utility in `globals.css`                                                                    |
+| Saira Stencil SemiBold | `--font-saira-stencil`     | The "PingAI" wordmark, stat numbers, big CTA titles | 17 KB latin + latin-ext subset, applied via the `.font-saira-stencil-semibold` utility in `globals.css`                                    |
 
 The latin-ext subset is what makes Croatian diacritics (č, ć, đ, š, ž) render; a plain latin subset would show tofu.
 
