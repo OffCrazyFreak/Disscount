@@ -15,6 +15,7 @@ import type {
 } from "@tanstack/react-query-persist-client";
 import { get, set, del, delMany, keys } from "idb-keyval";
 
+import { untilIdleOrHidden } from "@/utils/browser/when-idle";
 import {
   ANONYMOUS_IDENTITY,
   getCacheIdentity,
@@ -51,6 +52,9 @@ const indexedDbStorage = {
 // Tagged at dehydration because the throttle can hold it past a purge, when the key would name whoever signed in next.
 const snapshotGeneration = new WeakMap<PersistedClient, number>();
 
+// A save that waited for an idle moment writes this one, or it would put older data over a newer save.
+let newestSnapshot: PersistedClient | undefined;
+
 async function serializeUnlessPurged(client: PersistedClient) {
   const captured = snapshotGeneration.get(client);
   // Throwing is how a save is skipped: the persister drops a failed save when no retry is set.
@@ -64,7 +68,11 @@ async function serializeUnlessPurged(client: PersistedClient) {
 const throttledPersister = createAsyncStoragePersister({
   storage: indexedDbStorage,
   key: IDB_CACHE_KEY,
-  serialize: serializeUnlessPurged,
+  // Turning the cache into text blocks a phone for a tenth of a second, so it stays out of the way of an opening page.
+  serialize: async (client) => {
+    await untilIdleOrHidden();
+    return serializeUnlessPurged(newestSnapshot ?? client);
+  },
 });
 
 /** Only paused mutations resume, and an unpaused pending one blocks later card writes in its scope. */
@@ -203,6 +211,7 @@ function toSavedClient(client: PersistedClient): MarkedClient {
     priceShape: PRICE_SHAPE,
   };
   snapshotGeneration.set(resumable, currentPurgeGeneration());
+  newestSnapshot = resumable;
   return resumable;
 }
 

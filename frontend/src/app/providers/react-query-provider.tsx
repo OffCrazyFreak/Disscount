@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import {
   deleteOrphanedSnapshots,
   persistOptions,
+  saveCacheNow,
 } from "@/lib/offline/cache/persister";
 import {
   dismissRefusedChanges,
@@ -30,7 +31,10 @@ import {
 import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/queue/cache/queue-cache";
-import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
+import {
+  hasOldCardWrites,
+  migrateCardMutations,
+} from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
@@ -47,13 +51,24 @@ const ReactQueryDevtools = dynamic(
   { ssr: false },
 );
 
+async function moveOldCardWrites(queryClient: QueryClient) {
+  if (!hasOldCardWrites(queryClient)) return;
+
+  try {
+    await migrateCardMutations(queryClient);
+  } finally {
+    // At once, or a reload would find a moved change on disk again and send an old edit twice.
+    await saveCacheNow(queryClient);
+  }
+}
+
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
   tCards: PhotoToastTranslator,
 ) {
   // A move of older card writes that failed at start is tried again before each send.
-  void migrateCardMutations(queryClient)
+  void moveOldCardWrites(queryClient)
     .catch(() => undefined)
     .then(sendQueuedChanges)
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
@@ -146,7 +161,7 @@ export default function ReactQueryProviderWrapper({
         // Layered after the guest copies too, which carry no queued change of their own.
         void Promise.all([
           seeded,
-          migrateCardMutations(queryClient).catch(() => undefined),
+          moveOldCardWrites(queryClient).catch(() => undefined),
         ])
           .then(() => layerQueueOnCache(queryClient))
           .then(() => replayQueuedWrites(queryClient, tCards));

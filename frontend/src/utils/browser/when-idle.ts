@@ -8,3 +8,19 @@ export function whenIdle(run: () => void): () => void {
   const id = setTimeout(run, 3_000);
   return () => clearTimeout(id);
 }
+
+/** Leaving the app ends the wait at once, because a phone may never wake the page again. */
+export function untilIdleOrHidden(): Promise<void> {
+  if (document.visibilityState === "hidden") return Promise.resolve();
+
+  return new Promise((resolve) => {
+    function finish() {
+      cancel();
+      document.removeEventListener("visibilitychange", finish);
+      resolve();
+    }
+
+    const cancel = whenIdle(finish);
+    document.addEventListener("visibilitychange", finish);
+  });
+}

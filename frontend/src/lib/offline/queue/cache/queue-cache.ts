@@ -240,7 +240,7 @@ export async function applyChangeToCache(
   applyToCaches(queryClient, entry);
 }
 
-/** At start: the snapshot is saved at most once a second, so it can predate the last queued change. */
+/** At start: the snapshot waits for an idle page before it is saved, so it can predate the last queued change. */
 export async function layerQueueOnCache(queryClient: QueryClient) {
   await queueReady();
   for (const entry of layered()) {

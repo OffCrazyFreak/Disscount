@@ -62,6 +62,10 @@ function changeOf(mutation: Mutation): OfflineChange | undefined {
   return undefined;
 }
 
+export function hasOldCardWrites(queryClient: QueryClient) {
+  return queryClient.getMutationCache().getAll().some(shouldPersistMutation);
+}
+
 /** Card writes saved by an older version move into the queue once, in the order they were made, so none is lost. */
 export async function migrateCardMutations(queryClient: QueryClient) {
   // The restored writes belong to the account whose snapshot this is; a switch meanwhile leaves the rest to its purge.
