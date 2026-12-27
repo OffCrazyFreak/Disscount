@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(167);
+    expect(PIN_OVERRIDES.size).toBe(236);
   });
 
   it.each([
@@ -234,8 +234,20 @@ describe("pin holds", () => {
     expect(clearPin.mock.calls).toEqual([[chain, "126150"]]);
   });
 
-  it("ship 26 stores", () => {
-    expect(PIN_HOLDS.size).toBe(26);
+  it("ship 32 stores", () => {
+    expect(PIN_HOLDS.size).toBe(32);
+  });
+});
+
+describe("shipped pin overrides", () => {
+  it("give the Split Ribola shops that shared one pin their own points", () => {
+    const points = ["048", "049", "052", "056"].map((code) => {
+      const { lat, lon } = PIN_OVERRIDES.get(`ribola:${code}`)!;
+
+      return `${lat},${lon}`;
+    });
+
+    expect(new Set(points).size).toBe(4);
   });
 });
 

@@ -1302,6 +1302,696 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.247058,
     },
   ],
+  // Dubrovnik: OSM node 3039374055; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "921440"),
+    {
+      address: "Frana Supila 5",
+      city: "Dubrovnik",
+      lat: 42.6419395,
+      lon: 18.113592,
+    },
+  ],
+  // Dubrovnik: OSM node 2344668690; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "902350"),
+    {
+      address: "Bana Josipa Jelačića 1",
+      city: "Dubrovnik",
+      lat: 42.6469416,
+      lon: 18.093946,
+    },
+  ],
+  // Dubrovnik: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "098"),
+    {
+      address: "Obala Stjepana Radića 25",
+      city: "Dubrovnik",
+      lat: 42.6571771,
+      lon: 18.088708,
+    },
+  ],
+  // Dubrovnik: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "099"),
+    {
+      address: "Žuljanska 1",
+      city: "Dubrovnik",
+      lat: 42.6519335,
+      lon: 18.0873595,
+    },
+  ],
+  // Makarska: OSM node 4396583389; audit of shared pins, 2026-12-27.
+  [
+    storeKey("konzum", "0836"),
+    {
+      address: "Obala Kralja Tomislava 16",
+      city: "Makarska",
+      lat: 43.2953079,
+      lon: 17.0166657,
+    },
+  ],
+  // Makarska: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("bipa", "P-7425"),
+    {
+      address: "Obala kralja Tomislava 16",
+      city: "Makarska",
+      lat: 43.2952423,
+      lon: 17.0166179,
+    },
+  ],
+  // Makarska: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "041"),
+    {
+      address: "Vukovarska 7",
+      city: "Makarska",
+      lat: 43.3014316,
+      lon: 17.0164417,
+    },
+  ],
+  // Imotski: OSM node 4181421264 "Tommy"; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tommy", "10296"),
+    {
+      address: "Bruna Bušića 27",
+      city: "Imotski",
+      lat: 43.4434172,
+      lon: 17.2218499,
+    },
+  ],
+  // Split: OSM node 1390544169; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "048"),
+    {
+      address: "Radnicka 1",
+      city: "Split",
+      lat: 43.5096392,
+      lon: 16.4530993,
+    },
+  ],
+  // Split: OSM node 7680437023; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "049"),
+    {
+      address: "Vukovarska 131",
+      city: "Split",
+      lat: 43.5142814,
+      lon: 16.469398,
+    },
+  ],
+  // Split: OSM node 7997375541; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "052"),
+    {
+      address: "Rudera Boskovica 10",
+      city: "Split",
+      lat: 43.5055282,
+      lon: 16.4660478,
+    },
+  ],
+  // Split: OSM node 2991193878; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "056"),
+    {
+      address: "Papandopulova 7",
+      city: "Split",
+      lat: 43.507546,
+      lon: 16.472341,
+    },
+  ],
+  // Split: OSM node 1612136973; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "050"),
+    {
+      address: "Vinkovacka 60",
+      city: "Split",
+      lat: 43.5138877,
+      lon: 16.4550269,
+    },
+  ],
+  // Split: OSM node 1342546642; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "054"),
+    {
+      address: "Dinka Simunovica 14B",
+      city: "Split",
+      lat: 43.5056499,
+      lon: 16.4740788,
+    },
+  ],
+  // Split: OSM node 1937278884; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "057"),
+    {
+      address: "Mostarska 34",
+      city: "Split",
+      lat: 43.5231497,
+      lon: 16.4679739,
+    },
+  ],
+  // Solin: OSM node 1542010233; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "011"),
+    {
+      address: "Petra kresimira IV 33",
+      city: "Solin",
+      lat: 43.5332738,
+      lon: 16.4953709,
+    },
+  ],
+  // Solin: OSM node 2612605239; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "020"),
+    {
+      address: "Kralja Zvonimira 103",
+      city: "Solin",
+      lat: 43.5376741,
+      lon: 16.4909495,
+    },
+  ],
+  // Šibenik: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("djelo_vodice", "02053"),
+    {
+      address: "TRG DRAGE 2",
+      city: "Šibenik",
+      lat: 43.7323939,
+      lon: 15.8934813,
+    },
+  ],
+  // Šibenik: OSM node 10980629925; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "025"),
+    {
+      address: "Ul.Stjepana Radića 77 a i b",
+      city: "Šibenik",
+      lat: 43.7329489,
+      lon: 15.897192,
+    },
+  ],
+  // Vodice: OSM node 2408629807; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "909100"),
+    {
+      address: "Artina 1",
+      city: "Vodice",
+      lat: 43.7591642,
+      lon: 15.7783217,
+    },
+  ],
+  // Benkovac: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("studenac", "1457"),
+    {
+      address: "Ulica Kralja Tomislava 2A",
+      city: "Benkovac",
+      lat: 44.0334164,
+      lon: 15.6080819,
+    },
+  ],
+  // Zadar: OSM node 3770565016; audit of shared pins, 2026-12-27.
+  [
+    storeKey("pivac", "T031"),
+    {
+      address: "Put Murvice 33",
+      city: "Zadar",
+      lat: 44.1106358,
+      lon: 15.2442942,
+    },
+  ],
+  // Zadar: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ribola", "094"),
+    {
+      address: "Ulica Krste Odaka 5 A",
+      city: "Zadar",
+      lat: 44.1135571,
+      lon: 15.2624673,
+    },
+  ],
+  // Starigrad: OSM way 589690419; audit of shared pins, 2026-12-27.
+  [
+    storeKey("konzum", "1617"),
+    {
+      address: "Franje Tuđmana 14D",
+      city: "Starigrad",
+      lat: 44.2882515,
+      lon: 15.4468008,
+    },
+  ],
+  // Pula: OSM node 2780136492; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "916650"),
+    {
+      address: "Koparska 64",
+      city: "Pula",
+      lat: 44.8769408,
+      lon: 13.8605564,
+    },
+  ],
+  // Labin: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("plodine", "094"),
+    {
+      address: "Zelenice 46",
+      city: "Labin",
+      lat: 45.0961566,
+      lon: 14.1158386,
+    },
+  ],
+  // Nedešćina: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("plodine", "020"),
+    {
+      address: "Strmac 320",
+      city: "Nedešćina",
+      lat: 45.1201867,
+      lon: 14.1200305,
+    },
+  ],
+  // Malinska: OSM way 136706528; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111001"),
+    {
+      address: "Dubasljanska 80",
+      city: "Malinska",
+      lat: 45.1229381,
+      lon: 14.5283048,
+    },
+  ],
+  // Slavonski Brod: OSM node 2725731252; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "929280"),
+    {
+      address: "S.Pl.Horvata 38",
+      city: "Slavonski Brod",
+      lat: 45.1545641,
+      lon: 18.0237474,
+    },
+  ],
+  // Lovran: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111421"),
+    {
+      address: "Zrtava fasizma bb",
+      city: "Lovran",
+      lat: 45.2925981,
+      lon: 14.2758891,
+    },
+  ],
+  // Lovran: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111486"),
+    {
+      address: "Liganj 42, Liganj",
+      city: "Lovran",
+      lat: 45.2874139,
+      lon: 14.2591359,
+    },
+  ],
+  // Rijeka: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111429"),
+    {
+      address: "Milutina Baraca 20 A",
+      city: "Rijeka",
+      lat: 45.3340475,
+      lon: 14.4183239,
+    },
+  ],
+  // Rijeka: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111434"),
+    {
+      address: "Ulica Udatnoga 10",
+      city: "Rijeka",
+      lat: 45.3425953,
+      lon: 14.3981672,
+    },
+  ],
+  // Rijeka: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111490"),
+    {
+      address: "Dure Catti 6",
+      city: "Rijeka",
+      lat: 45.3440039,
+      lon: 14.3644563,
+    },
+  ],
+  // Rijeka: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111493"),
+    {
+      address: "Svilno 82 A, Svilno",
+      city: "Rijeka",
+      lat: 45.3527043,
+      lon: 14.4668804,
+    },
+  ],
+  // Opatija: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111406"),
+    {
+      address: "Marsala Tita 90",
+      city: "Opatija",
+      lat: 45.3376083,
+      lon: 14.3082161,
+    },
+  ],
+  // Opatija: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111407"),
+    {
+      address: "Marsala Tita 82 9",
+      city: "Opatija",
+      lat: 45.3385879,
+      lon: 14.3086747,
+    },
+  ],
+  // Opatija: OSM node 12546728170; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111488"),
+    {
+      address: "Ivana Poscica 10",
+      city: "Opatija",
+      lat: 45.3527625,
+      lon: 14.3208841,
+    },
+  ],
+  // Glina: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("pivac", "T188"),
+    {
+      address: "Stjepana i Antuna Radića 5",
+      city: "Glina",
+      lat: 45.3386437,
+      lon: 16.0900767,
+    },
+  ],
+  // Čavle: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111436"),
+    {
+      address: "Cavja 5",
+      city: "Čavle",
+      lat: 45.3555912,
+      lon: 14.485941,
+    },
+  ],
+  // Čavle: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111447"),
+    {
+      address: "Rakovo selo 1, Buzdohanj",
+      city: "Čavle",
+      lat: 45.3531174,
+      lon: 14.4827876,
+    },
+  ],
+  // Čavle: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111451"),
+    {
+      address: "Cernik 61,Cernik",
+      city: "Čavle",
+      lat: 45.3503701,
+      lon: 14.4950931,
+    },
+  ],
+  // Čavle: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111457"),
+    {
+      address: "Ravan 43, Mavrinci",
+      city: "Čavle",
+      lat: 45.345996,
+      lon: 14.4989527,
+    },
+  ],
+  // Čavle: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "111505"),
+    {
+      address: "Buzdohanj 41",
+      city: "Čavle",
+      lat: 45.3438722,
+      lon: 14.4803752,
+    },
+  ],
+  // Sisak: OSM node 2391778121; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "907560"),
+    {
+      address: "A.I S. Radića 33",
+      city: "Sisak",
+      lat: 45.4890645,
+      lon: 16.3727189,
+    },
+  ],
+  // Osijek: OSM way 73992969; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tifon", "017T"),
+    {
+      address: "Svetog Leopolda Bogdana Mandića 50",
+      city: "Osijek",
+      lat: 45.5499903,
+      lon: 18.6680507,
+    },
+  ],
+  // Daruvar: OSM node 9122522945; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "902790"),
+    {
+      address: "Trg Kralja Tomislava 17",
+      city: "Daruvar",
+      lat: 45.592379,
+      lon: 17.2238476,
+    },
+  ],
+  // Čačinci: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("konzum", "0248"),
+    {
+      address: "Trg Dr. Franje Tuđmana 2",
+      city: "Čačinci",
+      lat: 45.6004834,
+      lon: 17.8673121,
+    },
+  ],
+  // Slatina: OSM node 1342206133; audit of shared pins, 2026-12-27.
+  [
+    storeKey("ntl", "20206"),
+    {
+      address: "TRG SV. JOSIPA 2",
+      city: "Slatina",
+      lat: 45.7023481,
+      lon: 17.700467,
+    },
+  ],
+  // Zagreb: OSM way 1385649839; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "901770"),
+    {
+      address: "Savska Cesta 198",
+      city: "Zagreb",
+      lat: 45.7856709,
+      lon: 15.9530398,
+    },
+  ],
+  // Zagreb: OSM node 556059870; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "929960"),
+    {
+      address: "Pakoštanska 5",
+      city: "Zagreb",
+      lat: 45.789585,
+      lon: 15.9293687,
+    },
+  ],
+  // Zagreb: OSM node 10905415711; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "927500"),
+    {
+      address: "Rudeška Cesta 169 A",
+      city: "Zagreb",
+      lat: 45.7906132,
+      lon: 15.9134119,
+    },
+  ],
+  // Zagreb: OSM node 13647307238; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "930030"),
+    {
+      address: "Rudeška Cesta 169A",
+      city: "Zagreb",
+      lat: 45.7907749,
+      lon: 15.913154,
+    },
+  ],
+  // Zagreb: OSM node 6324847996; audit of shared pins, 2026-12-27.
+  [
+    storeKey("pivac", "T318"),
+    {
+      address: "Lastovska 38",
+      city: "Zagreb",
+      lat: 45.7909361,
+      lon: 15.9993286,
+    },
+  ],
+  // Zagreb: OSM node 1670880919; audit of shared pins, 2026-12-27.
+  [
+    storeKey("lidl", "217"),
+    {
+      address: "Lastovska Ulica 42",
+      city: "Zagreb",
+      lat: 45.7909654,
+      lon: 15.9990704,
+    },
+  ],
+  // Zagreb: OSM way 695750695; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "917540"),
+    {
+      address: "Trešnjevački Trg 2",
+      city: "Zagreb",
+      lat: 45.7996681,
+      lon: 15.9532823,
+    },
+  ],
+  // Zagreb: OSM way 875818617; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "920230"),
+    {
+      address: "Trg Kralja Tomislava 12",
+      city: "Zagreb",
+      lat: 45.8052947,
+      lon: 15.978414,
+    },
+  ],
+  // Zagreb: OSM node 7858404367, the Dubec terminus stop; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "930940"),
+    {
+      address: "Dubrava 240",
+      city: "Zagreb",
+      lat: 45.8279178,
+      lon: 16.0779512,
+    },
+  ],
+  // Virovitica: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "121321"),
+    {
+      address: "Pejaceviceva 5",
+      city: "Virovitica",
+      lat: 45.8285177,
+      lon: 17.3817275,
+    },
+  ],
+  // Virovitica: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "121324"),
+    {
+      address: "Osjecka 50",
+      city: "Virovitica",
+      lat: 45.8212667,
+      lon: 17.414358,
+    },
+  ],
+  // Virovitica: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "121328"),
+    {
+      address: "Strosmajerova 65",
+      city: "Virovitica",
+      lat: 45.8351449,
+      lon: 17.375432,
+    },
+  ],
+  // Zagreb: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "125062"),
+    {
+      address: "FRATERSCICA 115",
+      city: "Zagreb",
+      lat: 45.8349808,
+      lon: 15.9290804,
+    },
+  ],
+  // Zagreb: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "125073"),
+    {
+      address: "ERDEDYJEVA 12A",
+      city: "Zagreb",
+      lat: 45.8067548,
+      lon: 15.988113,
+    },
+  ],
+  // Zagreb: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "125107"),
+    {
+      address: "D. DEZELICA 37",
+      city: "Zagreb",
+      lat: 45.8104174,
+      lon: 15.9643114,
+    },
+  ],
+  // Zagreb: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgovina-krk", "125178"),
+    {
+      address: "Ogrizoviceva 33",
+      city: "Zagreb",
+      lat: 45.8020391,
+      lon: 15.9573872,
+    },
+  ],
+  // Stubičke Toplice: OSM node 4771500058; audit of shared pins, 2026-12-27.
+  [
+    storeKey("tisak", "919400"),
+    {
+      address: "Viktora Šipeka 25",
+      city: "Stubičke Toplice",
+      lat: 45.9773053,
+      lon: 15.9330094,
+    },
+  ],
+  // Zabok: OSM way 97906975; audit of shared pins, 2026-12-27.
+  [
+    storeKey("konzum", "0738"),
+    {
+      address: "Prilaz Dr. Franje Tuđmana 9A",
+      city: "Zabok",
+      lat: 46.0182432,
+      lon: 15.8940411,
+    },
+  ],
+  // Pregrada: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("trgocentar", "P171"),
+    {
+      address: "Ulica Janka Leskovara 36-5",
+      city: "Pregrada",
+      lat: 46.1511842,
+      lon: 15.7591223,
+    },
+  ],
+  // Pregrada: DGU address point; audit of shared pins, 2026-12-27.
+  [
+    storeKey("plodine", "161"),
+    {
+      address: "Janka Leskovara 12 2",
+      city: "Pregrada",
+      lat: 46.1571962,
+      lon: 15.7541818,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
