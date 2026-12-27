@@ -1,7 +1,9 @@
+import { unstable_cache } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { isHubIndexable } from "@/app/[locale]/categories/utils/category-page";
 import { aisleName } from "@/app/[locale]/categories/utils/category-names";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
@@ -22,21 +24,53 @@ interface INamedProduct {
   brand: string | null;
 }
 
-async function popularProducts(
-  aisles: CategoryAisle[],
-): Promise<INamedProduct[]> {
-  const listings = await getAisleFirstPages(
-    aisles.map((aisle) => aisle.id),
-    OPTIONAL_LOOKUP_TIMEOUT_MS,
-  );
+const POPULAR_REVALIDATE_SECONDS = 10 * 60;
 
-  return listings.flatMap((listing) =>
+async function findPopularProducts(aisleIds: string[]) {
+  const listings = await getAisleFirstPages(
+    aisleIds,
+    OPTIONAL_LOOKUP_TIMEOUT_MS,
+    POPULAR_PER_AISLE,
+  );
+  const products = listings.flatMap((listing) =>
     (listing?.products ?? [])
       .flatMap(({ ean, name, brand }) =>
         name ? [{ ean, name, brand: brand ?? null }] : [],
       )
       .slice(0, POPULAR_PER_AISLE),
   );
+
+  return { products, isComplete: !listings.includes(null) };
+}
+
+class IncompleteListingsError extends Error {
+  constructor(readonly products: INamedProduct[]) {
+    super("Some aisles did not answer in time");
+  }
+}
+
+// Two names from each aisle are one request per aisle, too many to repeat on every visit.
+const findCachedPopularProducts = unstable_cache(
+  async (aisleIds: string[]): Promise<INamedProduct[]> => {
+    const { products, isComplete } = await findPopularProducts(aisleIds);
+    // Thrown, because what throws is never kept, so missing links come back on the next visit.
+    if (!isComplete) throw new IncompleteListingsError(products);
+
+    return products;
+  },
+  ["products-landing-popular"],
+  { revalidate: POPULAR_REVALIDATE_SECONDS },
+);
+
+async function popularProducts(
+  aisles: CategoryAisle[],
+): Promise<INamedProduct[]> {
+  try {
+    return await findCachedPopularProducts(aisles.map((aisle) => aisle.id));
+  } catch (error) {
+    if (error instanceof IncompleteListingsError) return error.products;
+    throw error;
+  }
 }
 
 /** Null on a backend outage, because the search above must still render. */
@@ -96,12 +130,12 @@ export default async function ProductsLandingLinks() {
           <ul className="flex flex-wrap gap-2">
             {links.hubs.map((hub) => (
               <li key={hub.id}>
-                <Link
+                <IntentLink
                   href={aislePath(hub.slug)}
                   className="inline-flex rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {aisleName(tAisles, hub, locale)}
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>
