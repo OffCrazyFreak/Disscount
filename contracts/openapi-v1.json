@@ -1025,7 +1025,7 @@
     },
     "/v1/categories/{aisle}/products" : {
       "get" : {
-        "operationId" : "products_1",
+        "operationId" : "products",
         "parameters" : [ {
           "description" : "Aisle id",
           "in" : "path",
@@ -1236,7 +1236,7 @@
     },
     "/v1/products" : {
       "get" : {
-        "operationId" : "products",
+        "operationId" : "productsByKeys",
         "parameters" : [ {
           "description" : "Comma-separated product keys: barcodes or chain:code",
           "in" : "query",

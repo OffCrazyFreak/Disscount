@@ -12,11 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.MoneyDto;
 
-/**
- * Each chain's lowest, highest and average price of any number of products, a chain's codes combined as in ChainHistory
- * from the worker's newest chain_price_history rows. A code moved to another barcode keeps its prices until the day's
- * import clears them, so readers see the last published day whole; the chain's lowest-id current code names it.
- */
+/** A code moved to another barcode keeps its prices until the day's import clears them, so the last published day stays whole. */
 public final class ChainPrices {
 
     private static final String LIVE = """

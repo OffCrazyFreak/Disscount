@@ -113,7 +113,7 @@ class PriceController {
 
     @Operation(summary = "Up to 100 products as /v1/products/{key} gives one, for a shopping list or a watchlist in one request")
     @GetMapping("/products")
-    public ResponseEntity<ProductsDto> products(
+    public ResponseEntity<ProductsDto> productsByKeys(
             @Parameter(description = "Comma-separated product keys: barcodes or chain:code") @RequestParam String keys,
             HttpServletRequest request) {
         List<String> productKeys = commaList(keys);
