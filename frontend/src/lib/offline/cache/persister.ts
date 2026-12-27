@@ -15,6 +15,7 @@ import type {
 } from "@tanstack/react-query-persist-client";
 import { get, set, del, delMany, keys } from "idb-keyval";
 
+import { untilIdleOrHidden } from "@/utils/browser/when-idle";
 import {
   ANONYMOUS_IDENTITY,
   getCacheIdentity,
@@ -64,7 +65,11 @@ async function serializeUnlessPurged(client: PersistedClient) {
 const throttledPersister = createAsyncStoragePersister({
   storage: indexedDbStorage,
   key: IDB_CACHE_KEY,
-  serialize: serializeUnlessPurged,
+  // Turning the cache into text blocks a phone for a tenth of a second, so it stays out of the way of an opening page.
+  serialize: async (client) => {
+    await untilIdleOrHidden();
+    return serializeUnlessPurged(client);
+  },
 });
 
 /** Only paused mutations resume, and an unpaused pending one blocks later card writes in its scope. */

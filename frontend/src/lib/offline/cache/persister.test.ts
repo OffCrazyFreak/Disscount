@@ -6,6 +6,7 @@ import { trackPurge } from "@/lib/offline/cache/purge-gate";
 
 const db = new Map<string, unknown>();
 let identity = "alice";
+let idleWait = Promise.resolve();
 
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => db.get(key),
@@ -13,6 +14,9 @@ vi.mock("idb-keyval", () => ({
   del: async (key: string) => void db.delete(key),
   keys: async () => [...db.keys()],
   delMany: async (keys: string[]) => keys.forEach((key) => db.delete(key)),
+}));
+vi.mock("@/utils/browser/when-idle", () => ({
+  untilIdleOrHidden: () => idleWait,
 }));
 vi.mock("@/lib/offline/cache/cache-identity", () => ({
   ANONYMOUS_IDENTITY: "anon",
@@ -68,6 +72,21 @@ describe("persisted cache writes", () => {
     identity = "bob";
 
     release();
+    await vi.runAllTimersAsync();
+
+    expect([...db.keys()]).toEqual([]);
+  });
+
+  it("drops a snapshot purged while it waited for the page to be idle", async () => {
+    let becomeIdle = () => undefined as void;
+    idleWait = new Promise<void>((resolve) => (becomeIdle = resolve));
+    onTestFinished(() => void (idleWait = Promise.resolve()));
+
+    persistSnapshot();
+    await vi.runAllTimersAsync();
+    const release = startPurge();
+    release();
+    becomeIdle();
     await vi.runAllTimersAsync();
 
     expect([...db.keys()]).toEqual([]);
