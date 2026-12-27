@@ -57,7 +57,7 @@ beforeEach(async () => {
   await pool.query(`
     TRUNCATE app.app_user, app.pinned_store, app.watchlist_item, app.watch_state, app.notification, app.alert_run,
       catalogue.product_link, prices.search_product, prices.archive_version, prices.chain_price_history,
-      prices.current_price, prices.chain_product, prices.product, prices.store, prices.chain CASCADE;
+      prices.price_group, prices.price_group_state, prices.price_group_check, prices.current_price, prices.chain_product, prices.product, prices.store, prices.chain CASCADE;
     INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (1, 'konzum', '2026-01-01'), (2, 'spar', '2026-01-01');
     INSERT INTO prices.product (id, key) OVERRIDING SYSTEM VALUE VALUES (1, '${MILK}'), (2, '${OLD_MILK}');
     INSERT INTO prices.chain_product (id, chain_id, code, product_id, first_seen) OVERRIDING SYSTEM VALUE VALUES
@@ -169,6 +169,25 @@ describe("findAlerts", () => {
             { chain: "konzum", avgCents: 240, lowestCents: 240, isSale: true },
           ],
         },
+      },
+    ]);
+  });
+
+  it("marks a cheaper shop without a declared sale as not on sale", async () => {
+    await pool.query(
+      "UPDATE prices.current_price SET special_cents = NULL WHERE chain_product_id = 11",
+    );
+    await day("2026-12-02", 240);
+
+    const { rows } = await pool.query<{ shops: unknown }>(
+      "SELECT data->'shops' AS shops FROM app.notification",
+    );
+
+    expect(rows).toEqual([
+      {
+        shops: [
+          { chain: "konzum", avgCents: 240, lowestCents: 240, isSale: false },
+        ],
       },
     ]);
   });

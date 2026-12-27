@@ -2,6 +2,7 @@ import type pg from "pg";
 
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { fillStaleGroups } from "./import/price-groups/fill-groups.js";
 import { linkSwitches } from "./catalogue/link-switches.js";
 import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
@@ -264,12 +265,15 @@ async function importPending(
   if (pending.length === 0) {
     log.info("no new archive version", { today });
 
+    await fillStaleGroups(deps.pool, deps.workDir);
     await refreshStaleSearch(deps.pool);
 
     return "idle";
   }
 
   const { imported, failures } = await importAll(pending, history, deps);
+
+  await fillStaleGroups(deps.pool, deps.workDir);
 
   // Before the search refresh, so one rebuild shows the new prices, links and product types.
   if (imported.length > 0) {
