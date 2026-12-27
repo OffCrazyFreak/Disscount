@@ -30,15 +30,14 @@ export default function ProductRouteError({
     enabled: false,
   });
   const hasSavedProduct = savedProduct !== undefined;
-  const isWaiting = isRetrying || isRestoring;
-  const showsSavedProduct = !isWaiting && hasSavedProduct;
+  const showsSavedProduct = !isRestoring && hasSavedProduct;
 
   // RouteErrorCard reports its own error, so this covers only the saved product view.
   useEffect(() => {
     if (showsSavedProduct) handleBoundaryError(error);
   }, [error, showsSavedProduct]);
 
-  if (isWaiting) {
+  if (isRestoring || (isRetrying && !hasSavedProduct)) {
     return (
       <div className="grid place-items-center">
         <BlockLoadingSpinner />

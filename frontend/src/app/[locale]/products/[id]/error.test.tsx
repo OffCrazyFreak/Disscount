@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import ProductRouteError from "@/app/[locale]/products/[id]/error";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { rememberLoadedAhead } from "@/lib/pages-loaded-ahead";
 import { renderWithProviders } from "@/test/render";
 
 const EAN = "3850104051029";
@@ -44,6 +45,19 @@ describe("ProductRouteError", () => {
 
     expect(screen.getByText(`saved product ${EAN}`)).toBeInTheDocument();
     expect(reported).toHaveBeenCalledWith(error);
+  });
+
+  it("shows the saved product while it asks again for a page that failed before the tap", () => {
+    const retry = vi.fn();
+    rememberLoadedAhead("/products/1");
+    const error = Object.assign(new Error("down"), { digest: "4242" });
+
+    renderWithProviders(<ProductRouteError error={error} retry={retry} />, {
+      queryClient: clientWithSavedProduct(),
+    });
+
+    expect(screen.getByText(`saved product ${EAN}`)).toBeInTheDocument();
+    expect(retry).toHaveBeenCalledOnce();
   });
 
   it("keeps the error page for a product this device never saved", () => {

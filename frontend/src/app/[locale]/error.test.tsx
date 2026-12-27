@@ -5,7 +5,10 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import RouteError from "@/app/[locale]/error";
-import { rememberLoadedAhead } from "@/lib/pages-loaded-ahead";
+import {
+  forgetLoadedAhead,
+  rememberLoadedAhead,
+} from "@/lib/pages-loaded-ahead";
 import { renderWithProviders } from "@/test/render";
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
@@ -74,6 +77,19 @@ describe("RouteError", () => {
     rerender(<RouteError error={serverError()} retry={retry} />);
     expect(screen.getByRole("heading")).toBeInTheDocument();
     expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("shows a crash in the browser at once, even on a page loaded before the tap", () => {
+    const retry = vi.fn();
+    rememberLoadedAhead("/products/1");
+
+    renderWithProviders(
+      <RouteError error={new Error("crash")} retry={retry} />,
+    );
+
+    expect(screen.getByRole("heading")).toBeInTheDocument();
+    expect(retry).not.toHaveBeenCalled();
+    forgetLoadedAhead("/products/1");
   });
 
   it("reports the error to Sentry with the digest as a tag", () => {
