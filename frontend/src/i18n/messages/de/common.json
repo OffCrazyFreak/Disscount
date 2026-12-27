@@ -54,10 +54,18 @@
         "cardArchived": "Karte archiviert: {name}",
         "cardUnarchived": "Karte aus dem Archiv geholt: {name}",
         "cardPhotoAdded": "Kartenfoto: {name}",
-        "cardPhotoRemoved": "Kartenfoto entfernt: {name}"
+        "cardPhotoRemoved": "Kartenfoto entfernt: {name}",
+        "favoritesChanged": "Lieblingsgeschäfte geändert",
+        "profileChanged": "Profil geändert",
+        "storesChanged": "Geschäfte geändert",
+        "placesChanged": "Standorte geändert",
+        "pushHourChanged": "Uhrzeit der Benachrichtigungen geändert",
+        "emailDayChanged": "Tag der wöchentlichen E-Mail geändert"
       },
       "cards": "Karten",
-      "unknownCard": "Karte"
+      "unknownCard": "Karte",
+      "favorites": "Lieblingsgeschäfte",
+      "settings": "Einstellungen"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",

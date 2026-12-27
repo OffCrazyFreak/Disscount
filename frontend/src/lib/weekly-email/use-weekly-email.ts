@@ -12,7 +12,11 @@ import {
   turnWeeklyEmail,
   WEEKLY_EMAIL_KEY,
 } from "@/lib/api/weekly-email/queries";
+import { sendSignal } from "@/lib/api/send-signal";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { withQueuedWeeklyEmail } from "@/lib/offline/queue/cache/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
+import { saveOrQueue } from "@/lib/offline/queue/sending/save-or-queue";
 import { WEEKLY_EMAIL_TEXT_VERSION } from "@/lib/weekly-email/text-version";
 
 /** Saturday (owner, 2026-12-23). */
@@ -25,7 +29,10 @@ export function useWeeklyEmail() {
   const { isAuthenticated } = useUser();
   const { data, isError } = useQuery({
     queryKey: WEEKLY_EMAIL_KEY,
-    queryFn: getWeeklyEmail,
+    queryFn: async () => {
+      await queueReady();
+      return withQueuedWeeklyEmail(await getWeeklyEmail());
+    },
     enabled: isAuthenticated,
   });
 
@@ -49,7 +56,9 @@ export function useWeeklyEmail() {
   }
 
   async function setDay(day: number) {
-    await save(() => setWeeklyEmailDay(day), { day });
+    await saveOrQueue(queryClient, { kind: "emailDayPut", day }, () =>
+      save(() => setWeeklyEmailDay(day, sendSignal()), { day }),
+    );
   }
 
   return {
