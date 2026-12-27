@@ -130,6 +130,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       SELECT cp.id, s.id, 100, '2026-12-01'
       FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
       WHERE cp.code IN ('N1', 'N2', 'N3');
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('a',64));
       INSERT INTO catalogue.product_name_batch
         (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
       VALUES ('pilot', 'test', 100, 98, 1, true, repeat('a',64), ARRAY['N1']);
@@ -188,6 +189,7 @@ describe("the search table", { timeout: 120_000 }, () => {
 
   it("rolls back batch activation if the rebuild fails", async () => {
     await pool.query(`
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('b',64));
       INSERT INTO catalogue.product_name_batch
         (batch_id, recipe, sample_size, acceptable, wrong, file_sha256, sample_keys)
       VALUES ('failed', 'test', 100, 98, 1, repeat('b', 64), ARRAY['N1'])`);

@@ -49,6 +49,21 @@ BEGIN
     END LOOP;
 END $$;
 
+CREATE FUNCTION catalogue.require_name_approval() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM catalogue.product_name_approval
+        WHERE file_sha256=NEW.file_sha256 AND database_name=current_database()
+    ) THEN
+        RAISE EXCEPTION 'Missing product name approval';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER require_name_approval BEFORE INSERT OR UPDATE ON catalogue.product_name_batch
+FOR EACH ROW WHEN (NEW.active) EXECUTE FUNCTION catalogue.require_name_approval();
+
 -- The export hashes the five store columns in this order, sorting the row hashes by byte.
 CREATE VIEW catalogue.product_name_inputs AS
 SELECT p.key AS product_key,
@@ -68,6 +83,7 @@ GROUP BY p.key;
 CREATE VIEW catalogue.current_product_name AS
 SELECT DISTINCT ON (c.product_key) c.*
 FROM catalogue.product_name_candidate c JOIN catalogue.product_name_batch b USING (batch_id)
+JOIN catalogue.product_name_approval a ON a.file_sha256=b.file_sha256 AND a.database_name=current_database()
 JOIN LATERAL (SELECT source_hash FROM catalogue.product_name_inputs WHERE product_key=c.product_key OFFSET 0) i ON i.source_hash=c.source_hash
 WHERE b.active
 ORDER BY c.product_key, c.provisional, b.created_at DESC, c.batch_id DESC;

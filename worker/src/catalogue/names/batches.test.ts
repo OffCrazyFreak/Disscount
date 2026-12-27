@@ -70,6 +70,11 @@ it("keeps an audit trail, refuses bad loads and restores the previous choice", a
     await expect(switchNames(client, "first", true)).rejects.toThrow(
       /approval/,
     );
+    await expect(
+      client.query(
+        "UPDATE catalogue.product_name_batch SET active=true WHERE batch_id='first'",
+      ),
+    ).rejects.toThrow(/approval/);
     const other = createHash("sha256")
       .update(JSON.stringify({ ...row, provisional: true }))
       .digest("hex");

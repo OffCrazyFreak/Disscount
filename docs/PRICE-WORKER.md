@@ -194,7 +194,7 @@ A product's name and unit price need a clean name and a pack size, and the chain
 
 ### Reviewing product names on dev (#920)
 
-V51 stores draft names in `catalogue.product_name_candidate` and their audit in `catalogue.product_name_batch`. No batch starts active. The worker never calls a model during import. Each product keeps its store records. The exporter checks the current chain inputs, excludes ambiguous links and keeps a separate list of holds. A SHA-256 digest identifies the original input line for later comparison. The separate sourceHash checks all active store rows against the export at staging and on each rebuild. Repeat the export against fresh store data before each rollout.
+V51 stores draft names in `catalogue.product_name_candidate` and their audit in `catalogue.product_name_batch`. The loader stages batches as inactive. The database checks approval on activation and again when rebuilding search. The worker never calls a model during import. Each product keeps its store records. The exporter checks the current chain inputs, excludes ambiguous links and keeps a separate list of holds. A SHA-256 digest identifies the original input line for later comparison. The separate sourceHash checks all active store rows against the export at staging and on each rebuild. Repeat the export against fresh store data before each rollout.
 
 Use the built dev worker with its existing price bucket ending in `-dev` or `_dev`. Run each command separately, under the same import lock as price updates.
 
