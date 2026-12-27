@@ -19,13 +19,20 @@ function byChain(prices: INearbyPrice[]): Map<string, INearbyPrice[]> {
   return chains;
 }
 
+// Kept beside the objects, since a saved copy of one would read as covering every store.
+const fromPhone = new WeakSet<ProductResponse>();
+
+export function isFromPhone(product: ProductResponse): boolean {
+  return fromPhone.has(product);
+}
+
 /** The product as online, but with each chain's prices from the nearby stores alone. */
 export function toNearbyProduct(
   ean: string,
   { product, prices }: INearbyProduct,
   saved: ProductResponse | undefined,
 ): ProductResponse {
-  return {
+  const shaped: ProductResponse = {
     ean,
     name: product.name,
     brand: product.brand ?? "",
@@ -54,6 +61,9 @@ export function toNearbyProduct(
       };
     }),
   };
+  fromPhone.add(shaped);
+
+  return shaped;
 }
 
 export function toNearbyStorePrices(

@@ -1,3 +1,9 @@
+import {
+  exactWords,
+  foldText,
+  spacedWords,
+} from "@/lib/offline/prices/lookup/search-words";
+
 const NEW_LINE = 10;
 const TAB = 9;
 const MINUS = 45;
@@ -13,10 +19,26 @@ export interface INamedProduct {
   unit: string | null;
 }
 
+export interface INameMatch {
+  id: number;
+  /** How many of the searched words the name or brand holds whole */
+  exact: number;
+  /** The length of name and brand, which puts the plain product before its variants */
+  length: number;
+  /** Where to read the product from, since most matches are cut before their fields are needed */
+  names: NameIndex;
+  line: number;
+}
+
+export function byName(a: INameMatch, b: INameMatch): number {
+  return b.exact - a.exact || a.length - b.length;
+}
+
 /** Finds a barcode in a names file by halves, since its lines are in byte order; a map would take far more memory. */
 export class NameIndex {
   private readonly starts: Uint32Array;
   private readonly ids: Int32Array;
+  private texts?: string[];
 
   constructor(private readonly content: Uint8Array) {
     let lines = content.length > 0 ? 1 : 0;
@@ -84,7 +106,38 @@ export class NameIndex {
     return null;
   }
 
-  private read(line: number): INamedProduct | null {
+  // Folded once and kept, as every search reads every line; another barcode's line has no name.
+  private searchTexts(): string[] {
+    this.texts ??= foldText(new TextDecoder().decode(this.content))
+      .split("\n")
+      .map((line) => {
+        const [, , name, brand = ""] = line.split("\t");
+
+        return name ? ` ${spacedWords(`${name} ${brand}`)} ` : "";
+      });
+
+    return this.texts;
+  }
+
+  /** Every wanted product holding all the words. */
+  search(words: string[], isWanted: (id: number) => boolean): INameMatch[] {
+    const found: INameMatch[] = [];
+
+    this.searchTexts().forEach((text, line) => {
+      const id = this.ids[line];
+      if (!text || !isWanted(id)) return;
+
+      const exact = exactWords(text, words);
+
+      if (exact !== null) {
+        found.push({ id, exact, length: text.length, names: this, line });
+      }
+    });
+
+    return found;
+  }
+
+  read(line: number): INamedProduct | null {
     const [key, name, brand, amount, unit] = this.fieldsAt(line);
 
     // Another barcode of a product: its line has no name and points to the main one.

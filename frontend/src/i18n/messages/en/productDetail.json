@@ -49,6 +49,12 @@
     "notAvailable": "N/A",
     "showOnMap": ", show on the map"
   },
+  "priceReport": {
+    "tooltip": "Report a wrong price",
+    "label": "Report a wrong price, {store}",
+    "subject": "Wrong price: {product}",
+    "message": "Product: {product} (barcode {ean})\nStore: {store} ({id})\nPrice shown: {price} ({date})\n\nPrice in the store: "
+  },
   "sectionNav": {
     "label": "Product sections"
   },

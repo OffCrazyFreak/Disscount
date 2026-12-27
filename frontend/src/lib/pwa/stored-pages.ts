@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, LOCALES, type AppLocale } from "@/i18n/locales";
 import {
   OFFLINE_PAGE_PATH,
   SAVED_PRODUCT_PAGE,
+  SAVED_SEARCH_PAGE,
   STORED_PAGES,
   storedPageUrls,
 } from "@/lib/pwa/precached-pages";
@@ -153,8 +154,8 @@ function splitLocale(pathname: string): { locale: AppLocale; path: string } {
 function standInPath(path: string): string {
   if (path === "/") return "/";
 
-  const page = [...STORED_PAGES, SAVED_PRODUCT_PAGE].find((stored) =>
-    stored.serves.test(path),
+  const page = [...STORED_PAGES, SAVED_PRODUCT_PAGE, SAVED_SEARCH_PAGE].find(
+    (stored) => stored.serves.test(path),
   );
   return page?.path ?? OFFLINE_PAGE_PATH;
 }

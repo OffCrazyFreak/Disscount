@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { isFromPhone } from "@/lib/cijene-api/nearby/nearby-shapes";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import {
   openModalUrl,
@@ -13,6 +14,9 @@ export default function useProductModals(product: ProductResponse) {
   const queryClient = useQueryClient();
 
   function seed() {
+    // The modals look the phone up themselves.
+    if (isFromPhone(product)) return;
+
     queryClient.setQueryData(
       CIJENE_QUERY_KEYS.productByEan(product.ean),
       product,

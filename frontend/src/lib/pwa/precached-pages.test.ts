@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   SAVED_PRODUCT_PAGE,
+  SAVED_SEARCH_PAGE,
   storedPageUrls,
   storedPageFor,
 } from "@/lib/pwa/precached-pages";
@@ -50,5 +51,15 @@ describe("SAVED_PRODUCT_PAGE", () => {
   it("is precached in every language", () => {
     expect(storedPageUrls("/sl")).toContain("/sl/products/saved");
     expect(storedPageUrls("/it")).toContain("/it/map");
+  });
+});
+
+describe("SAVED_SEARCH_PAGE", () => {
+  it("stands in for the search address and is precached", () => {
+    expect(SAVED_SEARCH_PAGE.serves.test("/products")).toBe(true);
+    expect(SAVED_SEARCH_PAGE.serves.test("/products/3850104051029")).toBe(
+      false,
+    );
+    expect(storedPageUrls("/en")).toContain("/en/products/search-saved");
   });
 });
