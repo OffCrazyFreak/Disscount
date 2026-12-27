@@ -1,5 +1,6 @@
 {
   "form": {
+    "storesLoadFailed": "L'elenco dei negozi non si è caricato.",
     "newTitle": "Nuova carta",
     "editTitle": "Modifica carta",
     "description": "Salva la carta fedeltà e tienila sempre a portata di mano.",
@@ -41,8 +42,7 @@
     "validUntilHint": "Ti avvisiamo nelle notifiche 7 giorni prima.",
     "balanceLabel": "Saldo",
     "unitLabel": "Unità",
-    "unitPoints": "Punti",
-    "storesLoadFailed": "L'elenco dei negozi non si è caricato."
+    "unitPoints": "Punti"
   },
   "validation": {
     "dateFormat": "Scrivi la data nel formato AAAA-MM-GG",
@@ -82,82 +82,25 @@
     "unknown": "Solo numero/testo"
   },
   "colors": {
-    "graphite": {
-      "name": "Grafite",
-      "hue": "grigio"
-    },
-    "cherryBlossom": {
-      "name": "Fiore di ciliegio",
-      "hue": "rosa"
-    },
-    "flamingo": {
-      "name": "Fenicottero",
-      "hue": "rosso chiaro"
-    },
-    "mango": {
-      "name": "Mango",
-      "hue": "arancione"
-    },
-    "avocado": {
-      "name": "Avocado",
-      "hue": "giallo verde"
-    },
-    "peacock": {
-      "name": "Pavone",
-      "hue": "azzurro"
-    },
-    "lavender": {
-      "name": "Lavanda",
-      "hue": "blu violaceo"
-    },
-    "radicchio": {
-      "name": "Radicchio",
-      "hue": "rosa scuro"
-    },
-    "tomato": {
-      "name": "Pomodoro",
-      "hue": "rosso"
-    },
-    "tangerine": {
-      "name": "Mandarino",
-      "hue": "rosso arancio"
-    },
-    "banana": {
-      "name": "Banana",
-      "hue": "giallo"
-    },
-    "pistachio": {
-      "name": "Pistacchio",
-      "hue": "verde chiaro"
-    },
-    "basil": {
-      "name": "Basilico",
-      "hue": "verde scuro"
-    },
-    "sage": {
-      "name": "Salvia",
-      "hue": "verde"
-    },
-    "eucalyptus": {
-      "name": "Eucalipto",
-      "hue": "turchese"
-    },
-    "blueberry": {
-      "name": "Mirtillo",
-      "hue": "blu scuro"
-    },
-    "wisteria": {
-      "name": "Glicine",
-      "hue": "viola chiaro"
-    },
-    "amethyst": {
-      "name": "Ametista",
-      "hue": "viola"
-    },
-    "grape": {
-      "name": "Uva",
-      "hue": "viola scuro"
-    }
+    "graphite": { "name": "Grafite", "hue": "grigio" },
+    "cherryBlossom": { "name": "Fiore di ciliegio", "hue": "rosa" },
+    "flamingo": { "name": "Fenicottero", "hue": "rosso chiaro" },
+    "mango": { "name": "Mango", "hue": "arancione" },
+    "avocado": { "name": "Avocado", "hue": "giallo verde" },
+    "peacock": { "name": "Pavone", "hue": "azzurro" },
+    "lavender": { "name": "Lavanda", "hue": "blu violaceo" },
+    "radicchio": { "name": "Radicchio", "hue": "rosa scuro" },
+    "tomato": { "name": "Pomodoro", "hue": "rosso" },
+    "tangerine": { "name": "Mandarino", "hue": "rosso arancio" },
+    "banana": { "name": "Banana", "hue": "giallo" },
+    "pistachio": { "name": "Pistacchio", "hue": "verde chiaro" },
+    "basil": { "name": "Basilico", "hue": "verde scuro" },
+    "sage": { "name": "Salvia", "hue": "verde" },
+    "eucalyptus": { "name": "Eucalipto", "hue": "turchese" },
+    "blueberry": { "name": "Mirtillo", "hue": "blu scuro" },
+    "wisteria": { "name": "Glicine", "hue": "viola chiaro" },
+    "amethyst": { "name": "Ametista", "hue": "viola" },
+    "grape": { "name": "Uva", "hue": "viola scuro" }
   },
   "photos": {
     "legend": "Immagini",
