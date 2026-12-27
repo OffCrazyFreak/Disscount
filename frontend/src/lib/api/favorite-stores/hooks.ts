@@ -1,16 +1,11 @@
-import {
-  queryOptions,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMemo } from "react";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
-import {
-  getFavoriteStores,
-  updateFavoriteStores,
-} from "@/lib/api/favorite-stores/queries";
-import type { FavoriteStoreDto } from "@/lib/api/types";
+import { getFavoriteStores } from "@/lib/api/favorite-stores/queries";
+import { withQueuedFavorites } from "@/lib/offline/queue/cache/queue-cache";
+import { queueChange } from "@/lib/offline/queue/queue-change";
+import { queueReady } from "@/lib/offline/queue/queue-state";
 
 /** The backend caps the list here too; a longer request is rejected. */
 export const MAX_FAVORITE_STORES = 10;
@@ -18,7 +13,11 @@ export const MAX_FAVORITE_STORES = 10;
 function favoriteStoresQueryOptions() {
   return queryOptions({
     queryKey: FAVORITE_STORE_QUERY_KEYS.all,
-    queryFn: getFavoriteStores,
+    // Changes still in the queue are layered on every answer, so a refetch never hides them.
+    queryFn: async () => {
+      await queueReady();
+      return withQueuedFavorites(await getFavoriteStores());
+    },
   });
 }
 
@@ -26,49 +25,15 @@ export function useFavoriteStoresQuery({ enabled = true } = {}) {
   return useQuery({ ...favoriteStoresQueryOptions(), enabled });
 }
 
-const SAVE_MUTATION_KEY = [...FAVORITE_STORE_QUERY_KEYS.all, "save"];
-
-export function useSaveFavoriteStores() {
+/** Saves the whole list through the offline queue; resolves once stored. */
+export function useFavoriteStoreChanges() {
   const queryClient = useQueryClient();
 
-  return useMutation<
-    FavoriteStoreDto[],
-    Error,
-    string[],
-    { previous: FavoriteStoreDto[] | undefined }
-  >({
-    mutationKey: SAVE_MUTATION_KEY,
-    // Each save replaces the whole list, so they must reach the server in click order.
-    scope: { id: "favoriteStores" },
-    mutationFn: (keys) =>
-      updateFavoriteStores({
-        stores: keys.map((storeKey) => ({ storeKey })),
-      }),
-    onMutate: async (keys) => {
-      await queryClient.cancelQueries({
-        queryKey: FAVORITE_STORE_QUERY_KEYS.all,
-      });
-      const previous = queryClient.getQueryData<FavoriteStoreDto[]>(
-        FAVORITE_STORE_QUERY_KEYS.all,
-      );
-      queryClient.setQueryData<FavoriteStoreDto[]>(
-        FAVORITE_STORE_QUERY_KEYS.all,
-        keys.map((storeKey) => ({ id: storeKey, storeKey })),
-      );
-      return { previous };
-    },
-    onError: (_error, _keys, context) => {
-      queryClient.setQueryData(
-        FAVORITE_STORE_QUERY_KEYS.all,
-        context?.previous,
-      );
-    },
-    // A refetch between queued saves would show an older list for a moment.
-    onSettled: () =>
-      queryClient.isMutating({ mutationKey: SAVE_MUTATION_KEY }) === 1
-        ? queryClient.invalidateQueries({
-            queryKey: FAVORITE_STORE_QUERY_KEYS.all,
-          })
-        : undefined,
-  });
+  return useMemo(() => {
+    function save(storeKeys: string[]) {
+      return queueChange(queryClient, { kind: "favoritesPut", storeKeys });
+    }
+
+    return { save };
+  }, [queryClient]);
 }

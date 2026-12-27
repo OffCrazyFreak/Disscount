@@ -91,13 +91,13 @@
     }
   },
   "save": {
-    "offline": "You're offline, so your changes weren't saved. Connect and save again.",
     "onboardingDone": "You're all set!",
     "settingsSaved": "Settings saved!",
     "errors": {
       "user": "Couldn't save your profile. Try again.",
       "stores": "Couldn't save your stores. Try again.",
-      "places": "Couldn't save your locations. Try again."
+      "places": "Couldn't save your locations. Try again.",
+      "avatar": "Your profile picture was not saved. Check your connection and try again."
     }
   },
   "validation": {
