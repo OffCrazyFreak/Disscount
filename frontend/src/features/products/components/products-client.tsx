@@ -18,6 +18,7 @@ import { useRecordProductSearch } from "@/components/custom/search/use-record-pr
 import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import { Banner } from "@/components/custom/common/feedback/banner";
 import ScrollCue from "@/components/custom/fab/scroll-cue";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 
 interface IProductsClientProps {
   query: string;
@@ -54,6 +55,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     error,
     hasPartialPriceData,
     hasMatchesOutsideLocations,
+    nearbyDay,
   } = useInfiniteProducts(query, {
     allowedChains,
     selectedChains,
@@ -117,6 +119,8 @@ export default function ProductsClient({ query }: IProductsClientProps) {
           text={t("list.partialPricesText")}
         />
       )}
+
+      <NearbyPricesNote day={query ? nearbyDay : null} />
 
       <ProductsResults
         query={query}

@@ -5,7 +5,7 @@ import {
   packUnitLabel,
 } from "@/features/products/utils/pack-size";
 import { formatPrice } from "@/utils/price/price";
-import { getDisplayPrices } from "@/features/products/utils/product-display-prices";
+import { getDisplayPrices } from "@/features/products/utils/prices/product-display-prices";
 import { ProductResponse } from "@/lib/cijene-api/schemas";
 import type { IProductListPrice } from "@/features/products/typings/product-list-price-types";
 import ProductPriceScopeInfo from "@/features/products/components/product-item/product-price-scope-info";
