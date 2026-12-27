@@ -8,6 +8,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -193,6 +194,7 @@ function Sidebar({
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
   const isDrawerPreloaded = useIsPreloaded(loadSidebarDrawer, isMobile);
+  const isDrawerNeeded = useEverTrue(isDrawerPreloaded || openMobile);
 
   if (collapsible === "none") {
     return (
@@ -213,7 +215,7 @@ function Sidebar({
   // shows a grab handle. Width comes from the style prop, which beats the
   // drawer's direction-specific width classes.
   if (isMobile) {
-    if (!isDrawerPreloaded && !openMobile) return null;
+    if (!isDrawerNeeded) return null;
 
     return (
       <SidebarDrawer

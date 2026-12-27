@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 
 import CartLogo from "@/components/icons/cart-logo";
-import useIsIdleReached from "@/hooks/runtime/use-is-idle-reached";
+import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
 import { useFinePointer } from "@/hooks/viewport/use-fine-pointer";
 import { useReducedMotionSafe } from "@/hooks/viewport/use-reduced-motion-safe";
 
@@ -15,21 +15,21 @@ function StillCart() {
   );
 }
 
-const InteractiveHeroCart = dynamic(
-  () =>
-    import("@/app/[locale]/(root)/components/sections/hero/interactive-hero-cart"),
-  { ssr: false, loading: StillCart },
-);
+function loadInteractiveCart() {
+  return import("@/app/[locale]/(root)/components/sections/hero/interactive-hero-cart");
+}
+
+const InteractiveHeroCart = dynamic(loadInteractiveCart, {
+  ssr: false,
+  loading: StillCart,
+});
 
 /** Only a mouse makes the cart follow, so phones never download what that needs. */
 export default function HeroCart() {
   const isFinePointer = useFinePointer();
   const isReducedMotion = useReducedMotionSafe();
-  const isIdleReached = useIsIdleReached();
+  const isInteractive = isFinePointer && !isReducedMotion;
+  const isPreloaded = useIsPreloaded(loadInteractiveCart, isInteractive);
 
-  return isFinePointer && !isReducedMotion && isIdleReached ? (
-    <InteractiveHeroCart />
-  ) : (
-    <StillCart />
-  );
+  return isInteractive && isPreloaded ? <InteractiveHeroCart /> : <StillCart />;
 }
