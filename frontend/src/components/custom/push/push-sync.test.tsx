@@ -11,6 +11,7 @@ const { state, subscribeBrowser, unsubscribeBrowser, savePushDevice } =
       hasProfile: true,
       sessionError: null as object | null,
       isOn: true as boolean | null,
+      isDeviceSaved: true,
       permission: "granted",
     },
     subscribeBrowser: vi.fn(async () => ({
@@ -23,6 +24,7 @@ const { state, subscribeBrowser, unsubscribeBrowser, savePushDevice } =
   }));
 
 vi.mock("@/lib/push/browser-subscription", () => ({
+  markBrowserSaved: vi.fn(),
   subscribeBrowser,
   unsubscribeBrowser,
 }));
@@ -33,7 +35,11 @@ vi.mock("@/lib/api/push/queries", () => ({ savePushDevice }));
 vi.mock("@/lib/api/push/hooks", () => ({
   usePushQuery: () => ({
     data: state.hasProfile
-      ? { publicKey: "key", isOn: state.isOn, isDeviceSaved: true }
+      ? {
+          publicKey: "key",
+          isOn: state.isOn,
+          isDeviceSaved: state.isDeviceSaved,
+        }
       : undefined,
   }),
 }));
@@ -54,6 +60,7 @@ beforeEach(() => {
   state.hasProfile = true;
   state.sessionError = null;
   state.isOn = true;
+  state.isDeviceSaved = true;
   state.permission = "granted";
 });
 
@@ -71,6 +78,20 @@ describe("PushSync", () => {
     );
     expect(unsubscribeBrowser).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    "says whether the server still knows this browser (%s)",
+    async (isKnown) => {
+      state.isDeviceSaved = isKnown;
+      renderWithProviders(<PushSync />);
+
+      await waitFor(() =>
+        expect(subscribeBrowser).toHaveBeenCalledExactlyOnceWith("key", {
+          isKnown,
+        }),
+      );
+    },
+  );
 
   it.each([null, false])(
     "never signs up for an account that did not turn push on (%s), and ends what an earlier person left",

@@ -12,6 +12,7 @@ import {
 import type { PushChoiceSource, PushDto } from "@/lib/api/schemas/push/push";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
+  markBrowserSaved,
   showOnThisDevice,
   subscribeBrowser,
 } from "@/lib/push/browser-subscription";
@@ -58,7 +59,9 @@ export function usePush() {
       if (answer === "default") return "undecided";
       if (!publicKey) return "failed";
 
-      const address = await subscribeBrowser(publicKey);
+      const address = await subscribeBrowser(publicKey, {
+        isKnown: data?.isDeviceSaved === true,
+      });
       // The browser's question can stay open for long, and the yes belongs to whoever tapped.
       if (getCacheIdentity() !== account) return "failed";
 
@@ -67,6 +70,7 @@ export function usePush() {
         locale,
         choice: source && { source, textVersion: PUSH_TEXT_VERSION },
       });
+      markBrowserSaved();
     } catch {
       return "failed";
     }
