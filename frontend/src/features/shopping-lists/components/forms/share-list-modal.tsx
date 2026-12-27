@@ -23,7 +23,6 @@ export default function ShareListModal({ open, id }: IShareListModalProps) {
     linkAccess,
     setLinkAccess,
     isSaving,
-    isOffline,
     canShareLink: isLevelShareable,
     handleLinkShare,
     handleTextShare,
@@ -53,7 +52,6 @@ export default function ShareListModal({ open, id }: IShareListModalProps) {
           linkAccess={linkAccess}
           onLevelChange={setLinkAccess}
           isSaving={isSaving}
-          isOffline={isOffline}
           isLevelShareable={isLevelShareable}
           onLinkShare={handleLinkShare}
           onTextShare={handleTextShare}

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dialog";
 import { replayCardPhotoOutbox } from "@/lib/offline/card-photos/card-photo-outbox";
+import { noteRefusalsTold } from "@/lib/offline/queue/sending/refusal-count";
 import { sendQueuedChanges } from "@/lib/offline/queue/sending/queue-sender";
 import { dismissSignOutQuestion } from "@/lib/offline/sync/sync-ui-store";
 import { useGuardedSignOut } from "@/lib/offline/sync/use-guarded-sign-out";
@@ -112,6 +113,25 @@ describe("signing out with unsent changes", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Neke promjene još nisu spremljene.",
+    );
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it("stays when the send was refused something, even with nothing left", async () => {
+    unsent.total = 1;
+    renderMenuAndDialog();
+    vi.mocked(sendQueuedChanges).mockImplementationOnce(async () => {
+      noteRefusalsTold(1);
+      unsent.total = 0;
+    });
+
+    await userEvent.click(screen.getByRole("button", { name: "Odjava" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Prvo spremi, pa se odjavi" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
     expect(signOut).not.toHaveBeenCalled();
   });

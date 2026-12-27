@@ -1,7 +1,6 @@
 import type { RefObject } from "react";
 
 import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
 
 import type { ShoppingListItemDto } from "@/lib/api/types";
 import RemoveItemButton from "@/features/shopping-lists/detail/components/items/item/remove-item-button";
@@ -9,11 +8,6 @@ import ItemAmountControls from "@/features/shopping-lists/detail/components/item
 import ItemPriceDisplay from "@/features/shopping-lists/detail/components/items/item/item-price-display";
 import ItemCheckBox from "@/features/shopping-lists/detail/components/items/item/item-check-box";
 import ItemName from "@/features/shopping-lists/detail/components/items/item/item-name";
-import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import {
-  useHasRefusedChange,
-  useHasRefusedDelete,
-} from "@/lib/offline/queue/use-queued-changes";
 import RenamePlainItemButton from "@/features/shopping-lists/detail/components/items/plain-item/rename-plain-item-button";
 import ItemStoreCell from "@/features/shopping-lists/detail/components/items/item/item-store-cell";
 import ItemPhoto from "@/features/shopping-lists/detail/components/items/item/item-photo";
@@ -37,14 +31,6 @@ interface IShoppingListItemProps {
   lostFocusItemIdRef: RefObject<string | null>;
 }
 
-// A refused delete leaves the row on screen, faded, until the change is discarded.
-function rowClassName(isRefusedDelete: boolean) {
-  return cn(
-    "relative isolate flex flex-wrap items-center justify-between gap-6 py-1 sm:flex-nowrap",
-    isRefusedDelete && "opacity-60",
-  );
-}
-
 export default function ShoppingListItem({
   item,
   onUpdate,
@@ -65,12 +51,10 @@ export default function ShoppingListItem({
     priceState,
     lostFocusItemIdRef,
   );
-  const hasRefusedChange = useHasRefusedChange(item.id);
-  const isRefusedDelete = useHasRefusedDelete(item.id);
 
   return (
     <>
-      <div className={rowClassName(isRefusedDelete)}>
+      <div className="relative isolate flex flex-wrap items-center justify-between gap-6 py-1 sm:flex-nowrap">
         <div className="flex items-center gap-4 w-full sm:w-auto">
           <ItemCheckBox
             item={item}
@@ -80,7 +64,6 @@ export default function ShoppingListItem({
           />
           <ItemPhoto item={item} />
           <ItemName item={item} isFirst={isFirst} isLast={isLast} />
-          <QueuedChangeChip isRefused={hasRefusedChange} />
           <RenamePlainItemButton
             item={item}
             canRename={canEditItems}

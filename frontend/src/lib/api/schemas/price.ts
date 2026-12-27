@@ -95,6 +95,16 @@ export const priceProductSchema = z.object({
   meta: priceMetaSchema,
 });
 
+export const askedProductSchema = z.object({
+  askedKey: z.string(),
+  product: priceProductSchema.nullable(),
+});
+
+export const productsSchema = z.object({
+  items: z.array(askedProductSchema),
+  meta: priceMetaSchema,
+});
+
 export const historyPointSchema = z.object({
   date: z.iso.date(),
   avgPrice: moneySchema.nullable(),

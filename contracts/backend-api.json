@@ -161,6 +161,32 @@
       },
       "type" : "object"
     },
+    "AisleFirstProductsDto" : {
+      "properties" : {
+        "aisleId" : {
+          "type" : "string"
+        },
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/SearchHitDto"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "AskedProductDto" : {
+      "properties" : {
+        "askedKey" : {
+          "type" : "string"
+        },
+        "product" : {
+          "$ref" : "#/components/schemas/PriceProductDto",
+          "type" : "null"
+        }
+      },
+      "type" : "object"
+    },
     "BasketItemRequest" : {
       "properties" : {
         "amount" : {
@@ -1164,6 +1190,20 @@
       "required" : [ "storeKey" ],
       "type" : "object"
     },
+    "FirstProductsDto" : {
+      "properties" : {
+        "aisles" : {
+          "items" : {
+            "$ref" : "#/components/schemas/AisleFirstProductsDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        }
+      },
+      "type" : "object"
+    },
     "FreshnessDto" : {
       "properties" : {
         "chains" : {
@@ -1741,6 +1781,20 @@
             "type" : "string"
           },
           "type" : "object"
+        }
+      },
+      "type" : "object"
+    },
+    "ProductsDto" : {
+      "properties" : {
+        "items" : {
+          "items" : {
+            "$ref" : "#/components/schemas/AskedProductDto"
+          },
+          "type" : "array"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
         }
       },
       "type" : "object"

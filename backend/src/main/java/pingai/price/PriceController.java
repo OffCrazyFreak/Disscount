@@ -8,6 +8,7 @@ import pingai.price.PriceDtos.NearbyOffersRequest;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
+import pingai.price.PriceDtos.ProductsDto;
 import pingai.price.PriceDtos.StoresByPriceDto;
 import pingai.shared.ClientIp;
 import pingai.shared.errors.BadRequestException;
@@ -40,9 +41,11 @@ class PriceController {
     static final int MAX_PUBLIC_KEYS_IN_A_CITY = 100;
 
     // A shopping list of up to 100 products in one request; a longer one asks in pages.
-    static final int MAX_HISTORY_KEYS = 100;
+    static final int MAX_LIST_KEYS = 100;
 
     private final PriceService prices;
+
+    private final ProductLookup lookup;
 
     private final StoresByPrice storesByPrice;
 
@@ -52,10 +55,11 @@ class PriceController {
 
     private final KeptAnswers kept;
 
-    PriceController(PriceService prices, StoresByPrice storesByPrice, PriceHistoryService history, PricePageSlots slots,
-                    KeptAnswers kept) {
-        this.storesByPrice = storesByPrice;
+    PriceController(PriceService prices, ProductLookup lookup, StoresByPrice storesByPrice, PriceHistoryService history,
+                    PricePageSlots slots, KeptAnswers kept) {
         this.prices = prices;
+        this.lookup = lookup;
+        this.storesByPrice = storesByPrice;
         this.history = history;
         this.slots = slots;
         this.kept = kept;
@@ -104,7 +108,21 @@ class PriceController {
             HttpServletRequest request) {
         List<String> chainCodes = commaList(chains);
 
-        return slots.products.run(() -> kept.of(request, prices.product(key, chainCodes)));
+        return slots.products.run(() -> kept.of(request, lookup.product(key, chainCodes)));
+    }
+
+    @Operation(summary = "Up to 100 products as /v1/products/{key} gives one, for a shopping list or a watchlist in one request")
+    @GetMapping("/products")
+    public ResponseEntity<ProductsDto> productsByKeys(
+            @Parameter(description = "Comma-separated product keys: barcodes or chain:code") @RequestParam String keys,
+            HttpServletRequest request) {
+        List<String> productKeys = commaList(keys);
+
+        if (productKeys.isEmpty() || productKeys.size() > MAX_LIST_KEYS) {
+            throw new BadRequestException("error.price.listKeys");
+        }
+
+        return slots.products.run(() -> kept.of(request, lookup.products(productKeys)));
     }
 
     @Operation(summary = "A product's current price in every store, the stores of a chain that ask the same price together")
@@ -121,8 +139,8 @@ class PriceController {
             HttpServletRequest request) {
         List<String> productKeys = commaList(keys);
 
-        if (productKeys.isEmpty() || productKeys.size() > MAX_HISTORY_KEYS) {
-            throw new BadRequestException("error.price.historyKeys");
+        if (productKeys.isEmpty() || productKeys.size() > MAX_LIST_KEYS) {
+            throw new BadRequestException("error.price.listKeys");
         }
 
         return slots.histories.run(() -> kept.of(request, history.history(productKeys, from)));

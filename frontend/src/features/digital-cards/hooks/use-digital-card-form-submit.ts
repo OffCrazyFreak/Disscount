@@ -61,9 +61,6 @@ export function useDigitalCardFormSubmit({
     removeFormDraft(draftKey);
 
     const offline = !onlineManager.isOnline();
-    if (offline) {
-      toast.info(t("savedOffline"));
-    }
 
     const uploads = CARD_PHOTO_SLOTS.flatMap((slot) => {
       const file = photos[slot];
@@ -139,6 +136,7 @@ export function useDigitalCardFormSubmit({
 
     // A waiting save sends later from the queue and its photos follow from the outbox; offline this only shows them.
     if (outcome.kind === "waiting") {
+      toast.success(t("saved"));
       if (offline) void sendQueuedPhotos();
       return;
     }

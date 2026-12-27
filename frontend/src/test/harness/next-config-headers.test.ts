@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { isCopiedPage } from "@/lib/edge-copies/copied-pages";
 import nextConfig from "../../../next.config";
 
 interface IHeaderRule {
@@ -84,9 +85,11 @@ async function headersFor(path: string): Promise<Map<string, string>> {
 function matchesSource(source: string, path: string): boolean {
   const pattern = source
     .replace(/\/:path\*/g, "(?:/.*)?")
-    .replace(/:locale\(([^)]*)\)\?/g, "(?:$1)?");
+    .replace(/\/:locale\(([^)]*)\)\?/g, "(?:/(?:$1))?")
+    .replace(/\/:[a-z]+/g, "/[^/]+");
 
-  return new RegExp(`^${pattern}$`).test(path);
+  // Next also strips a trailing slash, so the bare root and "" are the same address.
+  return new RegExp(`^(?:${pattern})/?$`).test(path);
 }
 
 describe("next.config headers", () => {
@@ -129,5 +132,65 @@ describe("next.config headers", () => {
     expect(page.get("Content-Security-Policy")).toContain(
       "https://cloud.umami.is",
     );
+  });
+});
+
+describe("next.config.ts page copies at Cloudflare", () => {
+  it.each([
+    "/",
+    "/en",
+    "/products",
+    "/de/products/3850102101017",
+    "/categories/mlijeko/jogurt",
+    "/chains/konzum",
+  ])("lets Cloudflare keep %s", async (path) => {
+    const headers = await headersFor(path);
+
+    expect(headers.get("CDN-Cache-Control")).toMatch(
+      /^public, max-age=300, stale-while-revalidate=\d+$/,
+    );
+    expect(isCopiedPage(path)).toBe(true);
+  });
+
+  it.each([
+    "/shopping-lists/7f3c",
+    "/en/shopping-lists",
+    "/digital-cards",
+    "/watchlist",
+    "/spending",
+    "/dashboard",
+    "/map",
+    "/reset-password",
+    "/unsubscribe",
+    "/suggestions/12",
+    "/offline",
+    "/health",
+  ])("keeps Cloudflare from storing %s", async (path) => {
+    const headers = await headersFor(path);
+
+    expect(headers.get("CDN-Cache-Control")).toBe("no-store");
+    expect(isCopiedPage(path)).toBe(false);
+  });
+
+  it.each(["/api/auth/get-session", "/_next/static/a.js", "/sw.js"])(
+    "leaves %s to its own headers",
+    async (path) => {
+      expect((await headersFor(path)).has("CDN-Cache-Control")).toBe(false);
+    },
+  );
+
+  it("refuses a copy to requests Next answers without the page", async () => {
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const copied = rules.filter(({ headers }) =>
+      headers.some(({ value }) => value.includes("stale-while-revalidate")),
+    );
+
+    expect(copied.length).toBeGreaterThan(0);
+    for (const rule of copied) {
+      expect(rule.missing).toEqual([
+        { type: "header", key: "rsc" },
+        { type: "header", key: "x-middleware-prefetch" },
+      ]);
+    }
   });
 });

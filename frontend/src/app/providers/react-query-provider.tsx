@@ -11,11 +11,14 @@ import {
   deleteOrphanedSnapshots,
   persistOptions,
 } from "@/lib/offline/cache/persister";
+import {
+  dismissRefusedChanges,
+  showRefusedChanges,
+} from "@/components/custom/offline/show-refused-changes";
 import { createQueryClientConfig } from "@/lib/api/query-client-defaults";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { bindLastUsedQueryClient } from "@/lib/api/digital-cards/last-used";
 import {
-  refreshRefusedPhotos,
   replayCardPhotoOutbox,
   type PhotoToastTranslator,
 } from "@/lib/offline/card-photos/card-photo-outbox";
@@ -24,6 +27,7 @@ import {
   sendQueuedChanges,
   setAfterCardSaved,
 } from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/queue/cache/queue-cache";
 import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
@@ -53,7 +57,6 @@ function replayQueuedWrites(
     .catch(() => undefined)
     .then(sendQueuedChanges)
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
-    .then(refreshRefusedPhotos)
     .catch(() => undefined);
 }
 
@@ -65,6 +68,7 @@ export default function ReactQueryProviderWrapper({
   children,
 }: IReactQueryProviderWrapperProps) {
   const t = useTranslations("ui");
+  const tRefused = useTranslations("common.offline.refusedChange");
   const tCards = useTranslations("digitalCards");
 
   const [queryClient] = useState(() => {
@@ -77,15 +81,18 @@ export default function ReactQueryProviderWrapper({
     // Cards and the snapshot stay however long the app runs without visiting the wallet, restored ones too.
     client.setQueryDefaults(DIGITAL_CARD_QUERY_KEYS.all, { gcTime: Infinity });
 
-    bindListQueue(client, t);
+    bindListQueue(client);
 
     return client;
   });
 
-  // A language switch keeps this provider mounted, so rebind the queue to give its toasts the new language.
   useEffect(() => {
-    bindListQueue(queryClient, t);
-  }, [queryClient, t]);
+    // Bound again on a language switch, which keeps this provider mounted.
+    setOnRefused((refused) =>
+      showRefusedChanges(queryClient, refused, tRefused),
+    );
+    return () => setOnRefused(undefined);
+  }, [queryClient, tRefused]);
 
   useEffect(() => {
     // Blocked storage just leaves the old keys where they are.
@@ -112,14 +119,15 @@ export default function ReactQueryProviderWrapper({
     }
 
     setAfterCardSaved(() => {
-      void replayCardPhotoOutbox(queryClient, tCards)
-        .then(refreshRefusedPhotos)
-        .catch(() => undefined);
+      void replayCardPhotoOutbox(queryClient, tCards).catch(() => undefined);
     });
 
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
-    const stopIdentity = subscribeToCacheIdentity(sendAfterSignIn);
+    const stopIdentity = subscribeToCacheIdentity(() => {
+      dismissRefusedChanges();
+      sendAfterSignIn();
+    });
     return () => {
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);

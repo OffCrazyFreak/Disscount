@@ -72,7 +72,6 @@
     "create": "Create",
     "reset": "Reset",
     "loadError": "Couldn't load the list. Try again.",
-    "offlineToast": "You're offline. The change will sync when you're back online.",
     "updatedToast": "List saved!",
     "createdToast": "Your list is ready!"
   },
@@ -103,7 +102,6 @@
     "title": "Share list",
     "description": "Send a link and let someone help you with the shopping.",
     "saving": "Saving sharing settings...",
-    "offline": "You're offline. The change will be saved when you're back online.",
     "shareLink": "Share link",
     "shareText": "Share as text",
     "accessLabel": "Who has access to the list",

@@ -1,3 +1,4 @@
+import { toastLostPhoto } from "@/lib/offline/card-photos/toast-lost-photo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -137,22 +138,27 @@ export function useCardPhotoActions(cardId: string) {
     mark(slot, outcome === "kept" ? "queued" : "error");
     // The form already closed on "saved", so a refusal is announced; a lost connection waits quietly.
     const waitsQuietly = isNetworkFailure(error) || httpStatus(error) === 404;
-    if (outcome === "dropped" || !waitsQuietly) {
+    if (outcome === "dropped") {
+      toastLostPhoto(problemMessage(error, t("saveFailed")));
+    } else if (!waitsQuietly) {
       toast.error(problemMessage(error, t("saveFailed")));
     }
   }
 
   async function sendRemoval({ slot, nonce }: IQueuedCardPhoto): Promise<void> {
+    let isLost = false;
     try {
       if (navigator.onLine) {
         const result = await sendQueuedCardPhoto(queryClient, cardId, slot);
 
         // A newer choice queued while this waited was sent instead and owns the slot.
         if (result.nonce !== undefined && result.nonce !== nonce) return;
-        if (result.outcome === "dropped") throw result.error;
+        isLost = result.outcome === "dropped";
+        if (isLost) throw result.error;
       }
     } catch {
-      toast.error(t("removeFailed"));
+      if (isLost) toastLostPhoto(t("removeFailed"));
+      else toast.error(t("removeFailed"));
       return;
     }
 

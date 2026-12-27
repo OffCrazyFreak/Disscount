@@ -7,14 +7,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import pingai.price.ImportedVersion;
+import pingai.price.PriceDtos.AisleFirstProductsDto;
 import pingai.price.PriceDtos.CategoriesDto;
 import pingai.price.PriceDtos.CategoryAisleDto;
 import pingai.price.PriceDtos.CategoryProductsDto;
 import pingai.price.PriceDtos.CategoryTypeDto;
+import pingai.price.PriceDtos.FirstProductsDto;
 import pingai.price.PriceDtos.PriceMetaDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
+import pingai.price.PriceDtos.SearchHitDto;
 import pingai.price.ProductLinks;
 import pingai.price.ProductPlacements;
 import pingai.price.search.ProductSearchService.SearchSort;
@@ -42,6 +46,16 @@ class CategoryService {
             from catalogue.aisle a
             join catalogue.product_type t on t.aisle_id = a.id
             order by a.position, a.id, t.position, t.id
+            """;
+
+    // Asked per aisle, so each reads only its own first rows of the index.
+    private static final String FIRST_KEYS = """
+            select s.key from unnest(?::text[]) with ordinality as aisle(id, n)
+            cross join lateral (
+                select key, aisle_rank from prices.search_product
+                where type_sure and aisle_id = aisle.id order by aisle_rank, key limit ?
+            ) s
+            order by aisle.n, s.aisle_rank, s.key
             """;
 
     private record Tree(String version, List<CategoryAisleDto> aisles) {
@@ -86,6 +100,18 @@ class CategoryService {
         long total = type.isPresent() ? type.get().products() : productsIn(aisleId);
 
         return Optional.of(new CategoryProductsDto(SearchHits.read(jdbc, keys), total, meta));
+    }
+
+    /** An aisle that lists no product has no items. */
+    public FirstProductsDto firstProducts(int size) {
+        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        List<String> aisles = tree().aisles().stream().map(CategoryAisleDto::id).toList();
+        List<String> keys = jdbc.queryForList(FIRST_KEYS, String.class, aisles.toArray(String[]::new), size);
+        Map<String, List<SearchHitDto>> byAisle = SearchHits.read(jdbc, keys).stream()
+                .collect(Collectors.groupingBy(SearchHitDto::aisleId));
+
+        return new FirstProductsDto(aisles.stream()
+                .map(id -> new AisleFirstProductsDto(id, byAisle.getOrDefault(id, List.of()))).toList(), meta);
     }
 
     private long productsIn(String aisleId) {

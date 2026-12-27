@@ -132,6 +132,7 @@ The pages use our own taxonomy of 29 aisles and 294 product types (price platfor
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /v1/categories`                        | every aisle in shop order with its types, each with its id, Croatian slug, Croatian and English name and listed product count, empty ones included                          |
 | `GET /v1/categories/{aisle}/products?type=` | one page of an aisle's or one of its types' products as search hits with each chain's prices, 24 by default, pages 0 to 2500; 404 for an unknown aisle or a type outside it |
+| `GET /v1/categories/first-products?size=`   | the first products of every aisle, 2 by default and 10 at most, for the `/products` landing; the price API address does not let it through                                  |
 | `GET /v1/products/{key}/category`           | the aisle and type whose pages list the product, under its main key; 404 when none does                                                                                     |
 
 The tree and its counts are cached in the backend until the worker's next search rebuild (`prices.search_state`).
@@ -169,7 +170,7 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 ## 8. The `/products` landing
 
-`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. It asks the backend for only those 2 products per aisle (`POPULAR_PER_AISLE`), so the section is complete soon after a deploy empties the cache (#953). The lookups use the 2.5 second optional timeout, one slow aisle costs only its own links, and a backend outage leaves the section out so the search still renders.
+`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. It asks the backend for those 2 products of every aisle (`POPULAR_PER_AISLE`) in one request, so the first visit after a deploy empties the cache already gets every link; 29 separate requests, two at a time, ran out of time then (#953). Both lookups use the 2.5 second optional timeout. Without the products the aisle links still show, and a backend outage leaves the section out so the search still renders.
 
 ---
 

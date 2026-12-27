@@ -46,11 +46,9 @@ import {
 } from "@/lib/offline/queue/queued-change";
 import { getQueuedChanges, queueReady } from "@/lib/offline/queue/queue-state";
 
-// A refused create stays layered to carry its red chip; a refused edit or delete would hide what the server has.
+// A refused change is about to be dropped, so only waiting ones are laid over the server's answer.
 function layered() {
-  return getQueuedChanges().filter(
-    (entry) => entry.status === "pending" || isCreate(entry.change),
-  );
+  return getQueuedChanges().filter((entry) => entry.status === "pending");
 }
 
 export function withQueuedList(list: ShoppingListDto | undefined, id: string) {
@@ -242,23 +240,10 @@ export async function applyChangeToCache(
   applyToCaches(queryClient, entry);
 }
 
-/** A refused edit or delete may still sit in the saved snapshot, applied before the server refused it. */
-function refetchRefusedEdits(queryClient: QueryClient) {
-  const refused = getQueuedChanges().filter(
-    (entry) => entry.status === "failed" && !isCreate(entry.change),
-  );
-  const areas = new Set(refused.map((entry) => areaOf(entry.change)));
-
-  for (const queryKey of [...areas].flatMap(queryRootsOf)) {
-    void queryClient.invalidateQueries({ queryKey });
-  }
-}
-
 /** At start: the snapshot is saved at most once a second, so it can predate the last queued change. */
 export async function layerQueueOnCache(queryClient: QueryClient) {
   await queueReady();
   for (const entry of layered()) {
     applyToCaches(queryClient, entry);
   }
-  refetchRefusedEdits(queryClient);
 }

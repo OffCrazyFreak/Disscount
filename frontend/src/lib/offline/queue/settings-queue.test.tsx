@@ -16,6 +16,7 @@ import {
   sendQueuedChanges,
 } from "@/lib/offline/queue/sending/queue-sender";
 import { saveOrQueue } from "@/lib/offline/queue/sending/save-or-queue";
+import { setUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
@@ -32,11 +33,7 @@ const PROFILE = {
 function setUp() {
   const queryClient = new QueryClient();
   queryClient.setQueryData(USER_QUERY_KEYS.me, PROFILE);
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
 
   return queryClient;
 }
@@ -127,6 +124,18 @@ describe("settings saved without internet", () => {
     );
 
     expect(direct).not.toHaveBeenCalled();
+  });
+
+  it("never sends directly on a session nobody has checked", async () => {
+    const queryClient = setUp();
+    const direct = vi.fn();
+    setUnverifiedSession(true);
+
+    await saveOrQueue(queryClient, rename, direct);
+    setUnverifiedSession(false);
+
+    expect(direct).not.toHaveBeenCalled();
+    expect(getQueuedChanges()).toHaveLength(1);
   });
 
   it("keeps the order when an earlier save fails after a newer one was made", async () => {

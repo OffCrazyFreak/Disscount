@@ -8,7 +8,7 @@ import { SettingsFormValues } from "@/components/custom/settings/settings-schema
 
 /** Stores map to their chain codes (storeApiId), because that is what a save writes. */
 export function useSettingsDefaults() {
-  const { user } = useUser();
+  const { accountUser: user } = useUser();
 
   const needsPins = !!user && (!user.pinnedStores || !user.pinnedPlaces);
   const storesQuery = preferencesService.useGetPinnedStores({
@@ -34,9 +34,11 @@ export function useSettingsDefaults() {
     [user, storesQuery.data, placesQuery.data],
   );
 
+  // A pin list the device lacks would start empty, and saving one pick would replace the server's.
   const isReady =
     !!user &&
-    (!needsPins || (!storesQuery.isLoading && !placesQuery.isLoading));
+    !!(user.pinnedStores ?? storesQuery.data) &&
+    !!(user.pinnedPlaces ?? placesQuery.data);
 
   return { defaults, isReady };
 }

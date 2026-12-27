@@ -5,13 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ModalRouter from "@/app/[locale]/components/modal-router/modal-router";
 
 const { session } = vi.hoisted(() => ({
-  session: { user: { id: "account-a" } as { id: string } | null },
+  session: {
+    user: { id: "account-a" } as { id: string } | null,
+    saved: null as { id: string } | null,
+  },
 }));
 
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({
     user: session.user,
-    isAuthenticated: true,
+    accountUser: session.user ?? session.saved,
+    isAuthenticated: !!session.user,
     canShowAccountData: true,
     isLoading: false,
   }),
@@ -45,7 +49,9 @@ vi.mock(
 // Stands in for the settings form: state seeded once on mount, like useForm's defaults.
 vi.mock("@/components/custom/settings/settings-modal-host", () => ({
   default: function SeededOnMount() {
-    const [seededFor] = useState(session.user?.id ?? "seeded with no profile");
+    const [seededFor] = useState(
+      session.user?.id ?? session.saved?.id ?? "seeded with no profile",
+    );
     return <p>{seededFor}</p>;
   },
 }));
@@ -53,6 +59,7 @@ vi.mock("@/components/custom/settings/settings-modal-host", () => ({
 describe("ModalRouter", () => {
   beforeEach(() => {
     session.user = { id: "account-a" };
+    session.saved = null;
   });
 
   it("starts the settings form over when another account signs in", async () => {
@@ -65,6 +72,15 @@ describe("ModalRouter", () => {
     rerender(<ModalRouter />);
 
     expect(screen.getByText("account-b")).toBeInTheDocument();
+  });
+
+  it("opens the settings from the saved profile when the session is unchecked", async () => {
+    session.user = null;
+    session.saved = { id: "account-a" };
+
+    render(<ModalRouter />);
+
+    expect(await screen.findByText("account-a")).toBeInTheDocument();
   });
 
   it("does not seed the settings form while the new account's profile loads", () => {

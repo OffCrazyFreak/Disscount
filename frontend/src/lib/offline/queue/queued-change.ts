@@ -111,7 +111,7 @@ export function laneOf(change: OfflineChange): string {
   return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
-/** The list, item or watch whose row shows this change's chip. */
+/** The row a change is about, which its later changes share. */
 export function subjectOf(change: OfflineChange): string {
   switch (change.kind) {
     case "listPut":
@@ -141,7 +141,7 @@ export function subjectOf(change: OfflineChange): string {
   }
 }
 
-/** A watch PUT counts, as it cannot tell a new watch from a new threshold; a refused threshold stays shown. */
+/** A watch PUT counts, as it cannot tell a new watch from a new threshold. */
 export function isCreate(change: OfflineChange) {
   return (
     (change.kind === "listPut" && change.isNew === true) ||

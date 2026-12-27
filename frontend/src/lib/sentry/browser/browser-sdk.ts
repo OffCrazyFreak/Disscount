@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
 import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/browser/ignored-browser-errors";
 import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/browser/ignore-service-worker-noise";
+import { sampleBrowserTrace } from "@/lib/sentry/browser/browser-trace-sampler";
 import {
   scrubSensitiveData,
   sentryScrubbingOptions,
@@ -40,7 +41,7 @@ Sentry.init({
   beforeSend: (event) =>
     isServiceWorkerRegistrationNoise(event) ? null : scrubSensitiveData(event),
 
-  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
+  tracesSampler: sampleBrowserTrace,
 
   // 1% feeds replay-derived detectors; at 10% the plan's 50 replays ran out, dropping error replays too.
   replaysSessionSampleRate: 0.01,

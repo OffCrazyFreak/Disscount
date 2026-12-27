@@ -10,7 +10,6 @@
     "loadError": "Impossibile caricare la carta. Riprova.",
     "notFound": "Carta non trovata. Forse è stata eliminata.",
     "saveFailed": "Carta non salvata. Controlla i dati inseriti.",
-    "savedOffline": "Sei offline. Salveremo la modifica appena ti riconnetti.",
     "saved": "Carta salvata.",
     "storeLabel": "Negozio",
     "storePlaceholder": "Scegli o scrivi un negozio",
@@ -117,7 +116,6 @@
       "removed": "Rimuoviamo l'immagine quando salvi",
       "added": "Salviamo l'immagine con la carta",
       "uploading": "Invio...",
-      "queued": "In attesa di invio",
       "error": "Invio non riuscito",
       "saved": "Salvata",
       "empty": "Nessuna immagine"
