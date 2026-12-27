@@ -3,10 +3,14 @@ import "@/lib/zod-jitless";
 
 import { moveResetTokenOutOfUrl } from "@/lib/auth/account/reset-token-storage";
 import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
+import { dropSharedTrace } from "@/lib/sentry/browser/drop-shared-trace";
 import { moveUnsubscribeTokenOutOfUrl } from "@/lib/weekly-email/link-token-storage";
 
 const isResetTokenInUrl = moveResetTokenOutOfUrl();
 moveUnsubscribeTokenOutOfUrl();
+
+// Now, because Sentry loads later, when an in-app move may have changed the address.
+dropSharedTrace(window.location.pathname);
 
 // Sentry's own handlers take over once it has loaded, so these cover only the time before.
 function reportEarlyError(event: ErrorEvent) {
