@@ -31,9 +31,10 @@ export function useReauthForm(reauth: Reauth) {
     setSubmitting(true);
     setFailure(null);
 
-    const result = await request.submit(
-      method === "password" ? { password: value } : { code: value },
-    );
+    // With no connection it throws, and the dialog cannot be closed while it submits.
+    const result = await request
+      .submit(method === "password" ? { password: value } : { code: value })
+      .catch((): IProofFailure => ({ reason: "failed" }));
 
     setSubmitting(false);
     if (!result) {
