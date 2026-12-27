@@ -130,7 +130,7 @@ export function useWatchlistItemForm(
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 
-      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
+      // Refused at once, or not stored on the device; a refusal while waiting is told later.
       stashModalError(draftKey, error);
       openModalUrl({
         name: "watchlist",

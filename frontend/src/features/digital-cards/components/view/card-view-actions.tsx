@@ -41,7 +41,7 @@ export default function CardViewActions({
   const archived = !!card.archivedAt;
 
   function handleDelete() {
-    // The card leaves the list at once; a refusal brings it back faded, with the red chip.
+    // The card leaves the list at once; a refusal brings it back and is told.
     void changes.deleteCard(card.id);
     setConfirmingDelete(false);
     onDeleted();

@@ -3,7 +3,6 @@
 import { Calendar, ListChecks } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ShoppingListDto } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import HoldProgressRing from "@/components/custom/common/controls/hold-progress-ring";
 import StretchedLink from "@/components/custom/common/controls/stretched-link";
@@ -13,11 +12,6 @@ import { openModalUrl } from "@/lib/modal/modal-navigation";
 import useCardLongPress from "@/hooks/gestures/use-card-long-press";
 import ShoppingListActionButtons from "@/features/shopping-lists/detail/components/actions/shopping-list-action-buttons";
 import ShoppingListVisibilityIndicator from "@/features/shopping-lists/components/shopping-list-visibility-indicator";
-import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
-import {
-  useHasRefusedDelete,
-  useListHasRefusedChange,
-} from "@/lib/offline/queue/use-queued-changes";
 
 interface IShoppingListListItemProps {
   shoppingList: ShoppingListDto;
@@ -33,8 +27,6 @@ export default function ShoppingListListItem({
   ).length;
   const totalCount = shoppingList.items.length;
   const listPath = shoppingListPath(shoppingList.id);
-  const hasRefusedChange = useListHasRefusedChange(shoppingList.id);
-  const isRefusedDelete = useHasRefusedDelete(shoppingList.id);
 
   const { pressProps, actionProps, cancelNavigationAfterPress } =
     useCardLongPress(() =>
@@ -45,10 +37,7 @@ export default function ShoppingListListItem({
     <Card
       {...pressProps}
       // Suppresses the iOS selection callout a long press would raise on touch.
-      className={cn(
-        "relative isolate p-4 transition-shadow hover:shadow-md [@media(hover:none)]:select-none [-webkit-touch-callout:none]",
-        isRefusedDelete && "opacity-60",
-      )}
+      className="relative isolate p-4 transition-shadow hover:shadow-md [@media(hover:none)]:select-none [-webkit-touch-callout:none]"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 sm:flex sm:gap-4">
         <h3 className="min-w-0 break-words text-pretty text-lg font-bold sm:flex-1">
@@ -81,8 +70,6 @@ export default function ShoppingListListItem({
               })}
             </span>
           </div>
-
-          <QueuedChangeChip isRefused={hasRefusedChange} />
         </div>
 
         {/* Desktop only. Touch reaches the same actions by holding the card. */}

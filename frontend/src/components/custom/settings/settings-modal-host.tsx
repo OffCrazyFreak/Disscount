@@ -15,6 +15,7 @@ import {
 import { useSettingsDefaults } from "@/components/custom/settings/hooks/use-settings-defaults";
 import { useLastSettingsTarget } from "@/components/custom/settings/hooks/use-last-settings-target";
 import { useSettingsSave } from "@/components/custom/settings/hooks/use-settings-save";
+import { useUsernameFix } from "@/components/custom/settings/hooks/use-username-fix";
 import { useAvatarDraft } from "@/components/custom/settings/hooks/use-avatar-draft";
 import SettingsUiProvider from "@/components/custom/settings/settings-context";
 import SettingsModal from "@/components/custom/settings/settings-modal";
@@ -41,6 +42,8 @@ export default function SettingsModalHost() {
     initializedRef.current = true;
     form.reset(defaults);
   }, [isReady, defaults, form]);
+
+  useUsernameFix(form, isReady, defaults.username);
 
   const { restored, clearDraft, flushDraft } = useFormDraft({
     draftKey: SETTINGS_DRAFT_KEY,

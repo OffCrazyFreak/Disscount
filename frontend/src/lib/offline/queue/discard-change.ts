@@ -137,7 +137,7 @@ export async function discardQueuedChange(
   // Photos picked with a discarded card save would otherwise land on the card without the save.
   for (const { change } of dropped) {
     if (change.kind !== "cardPut") continue;
-    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+    await discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
       () => undefined,
     );
   }

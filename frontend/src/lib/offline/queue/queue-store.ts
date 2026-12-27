@@ -86,7 +86,7 @@ export async function writeQueuedChange(
   return true;
 }
 
-/** A change discarded from the sync sheet while a send was running must not go out after all. */
+/** A change discarded while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
   if (deletedIds.has(id)) return false;
   if (memoryOnly.has(id) || !hasIndexedDb()) return memoryOnly.has(id);

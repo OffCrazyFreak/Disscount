@@ -9,7 +9,6 @@ interface IShareListPanelProps {
   linkAccess: LinkAccess;
   onLevelChange: (level: LinkAccess) => void;
   isSaving: boolean;
-  isOffline: boolean;
   isLevelShareable: boolean;
   onLinkShare: () => void;
   onTextShare: () => void;
@@ -19,7 +18,6 @@ export default function ShareListPanel({
   linkAccess,
   onLevelChange,
   isSaving,
-  isOffline,
   isLevelShareable,
   onLinkShare,
   onTextShare,
@@ -43,12 +41,6 @@ export default function ShareListPanel({
         isSaving={isSaving}
         hintId={hintId}
       />
-
-      {isOffline && (
-        <p className="text-xs text-muted-foreground">
-          {t("shareModal.offline")}
-        </p>
-      )}
 
       <ShareListButtons
         canShareLink={canShareLink}

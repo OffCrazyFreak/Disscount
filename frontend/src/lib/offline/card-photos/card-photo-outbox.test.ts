@@ -1,11 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
-import { getRefusedPhotos } from "@/lib/offline/card-photos/refused-photos-state";
 
 const db = new Map<string, unknown>();
 const queued = vi.hoisted((): IQueuedChange[] => []);
@@ -62,7 +62,6 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 const {
   countQueuedCardPhotos,
   discardPhotosOfRefusedSave,
-  discardRefusedPhoto,
   discardQueuedCardPhoto,
   enqueueCardPhoto,
   enqueueCardPhotoRemoval,
@@ -125,13 +124,10 @@ describe("sendQueuedCardPhoto", () => {
       nonce: replacement,
     });
     expect(setCache).not.toHaveBeenCalled();
-    expect(db.get("user:card:front")).toMatchObject({
-      nonce: replacement,
-      status: "failed",
-    });
+    expect(db.size).toBe(0);
   });
 
-  it("keeps a refused photo refused, without sending it again", async () => {
+  it("drops a refused photo, so it is never sent again", async () => {
     upload.mockRejectedValueOnce(rejectWith(413));
 
     await enqueueCardPhoto("card", "front", photo("a"));
@@ -139,9 +135,8 @@ describe("sendQueuedCardPhoto", () => {
       "dropped",
     );
 
-    expect((await sendQueuedCardPhoto(client, "card", "front")).outcome).toBe(
-      "dropped",
-    );
+    expect(db.size).toBe(0);
+    await sendQueuedCardPhoto(client, "card", "front");
     expect(upload).toHaveBeenCalledTimes(1);
   });
 
@@ -160,7 +155,7 @@ describe("sendQueuedCardPhoto", () => {
     });
   });
 
-  it("keeps a photo queued more than a week ago as refused, without sending it", async () => {
+  it("drops a photo queued more than a week ago, without sending it", async () => {
     const queuedAt = Date.now();
     await enqueueCardPhoto("card", "front", photo("a"));
     vi.spyOn(Date, "now").mockReturnValue(queuedAt + EIGHT_DAYS_MS);
@@ -170,7 +165,7 @@ describe("sendQueuedCardPhoto", () => {
     vi.restoreAllMocks();
     expect(result.outcome).toBe("dropped");
     expect(upload).not.toHaveBeenCalled();
-    expect(db.get("user:card:front")).toMatchObject({ status: "failed" });
+    expect(db.size).toBe(0);
   });
 
   it("keeps a photo whose card has not reached the server when asked to", async () => {
@@ -361,24 +356,34 @@ describe("a refused card photo", () => {
   beforeEach(() => {
     db.clear();
     upload.mockReset();
+    vi.mocked(toast.error).mockClear();
     vi.stubGlobal("indexedDB", {});
   });
 
-  it("shows in the sheet, is skipped by the replay and goes once discarded", async () => {
+  it("is told once by the replay and dropped", async () => {
     upload.mockRejectedValueOnce(rejectWith(413));
     await enqueueCardPhoto("card", "front", photo("a"));
-    await sendQueuedCardPhoto(client, "card", "front");
-
-    expect(getRefusedPhotos()).toMatchObject([
-      { cardId: "card", slot: "front", op: "put" },
-    ]);
 
     await replayCardPhotoOutbox(new QueryClient(), (key) => key);
-    expect(upload).toHaveBeenCalledTimes(1);
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
 
-    await discardRefusedPhoto(new QueryClient(), getRefusedPhotos()[0]!);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenCalledTimes(1);
     expect(db.size).toBe(0);
-    expect(getRefusedPhotos()).toEqual([]);
+  });
+
+  it("left by an earlier build is dropped without a word", async () => {
+    await enqueueCardPhoto("card", "front", photo("a"));
+    db.set("user:card:front", {
+      ...(db.get("user:card:front") as object),
+      status: "failed",
+    });
+
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    expect(db.size).toBe(0);
   });
 });
 
@@ -388,7 +393,7 @@ describe("a card photo whose card is gone", () => {
     upload.mockReset();
   });
 
-  it("is deleted quietly instead of kept as refused", async () => {
+  it("is deleted quietly", async () => {
     upload.mockRejectedValueOnce(rejectWith(404));
     await enqueueCardPhoto("card", "front", photo("a"));
 

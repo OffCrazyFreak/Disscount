@@ -86,11 +86,7 @@ function serverCard(cardName = DATA.cardName): DigitalCardDto {
 
 function newClient(cards: DigitalCardDto[] = []) {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   queryClient.setQueryData(DIGITAL_CARD_QUERY_KEYS.me, cards);
   return queryClient;
 }

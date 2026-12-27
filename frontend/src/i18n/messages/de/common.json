@@ -23,16 +23,23 @@
     },
     "retry": "Erneut versuchen",
     "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
-    "changeRefused": "Nicht gespeichert",
-    "syncSheet": {
-      "title": "Änderungen auf diesem Gerät",
-      "description": "Änderungen, die wir noch nicht gespeichert haben.",
-      "refused": "nicht gespeichert",
-      "discard": "Änderung verwerfen",
-      "watchlist": "Beobachtete Produkte",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
+      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
+      "syncFirst": "Erst speichern, dann abmelden",
+      "discard": "Abmelden und Änderungen verwerfen",
+      "cancel": "Abbrechen",
+      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
+      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+    },
+    "refusedChange": {
+      "title": "Nicht gespeichert",
+      "more": "{count, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}",
+      "fix": "Korrigieren",
       "unknownItem": "Artikel",
       "unknownList": "Liste",
       "unknownProduct": "Produkt",
+      "unknownCard": "Karte",
       "action": {
         "listCreated": "Neue Liste: {name}",
         "listRenamed": "Liste umbenannt: {name}",
@@ -61,20 +68,7 @@
         "placesChanged": "Standorte geändert",
         "pushHourChanged": "Uhrzeit der Benachrichtigungen geändert",
         "emailDayChanged": "Tag der wöchentlichen E-Mail geändert"
-      },
-      "cards": "Karten",
-      "unknownCard": "Karte",
-      "favorites": "Lieblingsgeschäfte",
-      "settings": "Einstellungen"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
-      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
-      "syncFirst": "Erst speichern, dann abmelden",
-      "discard": "Abmelden und Änderungen verwerfen",
-      "cancel": "Abbrechen",
-      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
-      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+      }
     }
   },
   "lastSynced": {

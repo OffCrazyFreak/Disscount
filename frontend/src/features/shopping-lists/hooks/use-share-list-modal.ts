@@ -87,7 +87,6 @@ export function useShareListModal(id: string) {
     linkAccess,
     setLinkAccess,
     isSaving,
-    isOffline: !isOnline,
     canShareLink,
     handleLinkShare,
     handleTextShare,
