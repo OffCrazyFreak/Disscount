@@ -85,8 +85,11 @@ export function useShoppingListPriceHistory(
 
   const priceChange = useMemo(
     // A sum missing some products would show a change that never happened.
-    () => (hasFailed ? null : calculateTotalPriceChange(chartData, eans)),
-    [hasFailed, chartData, eans],
+    () =>
+      isLoading || hasFailed
+        ? null
+        : calculateTotalPriceChange(chartData, eans),
+    [isLoading, hasFailed, chartData, eans],
   );
 
   return {
