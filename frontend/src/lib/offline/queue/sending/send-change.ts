@@ -6,6 +6,7 @@ import {
   updateShoppingList,
   updateShoppingListItem,
 } from "@/lib/api/shopping-lists/queries";
+import { updateFavoriteStores } from "@/lib/api/favorite-stores/queries";
 import {
   putWatchlistItem,
   removeFromWatchlist,
@@ -95,6 +96,12 @@ async function send(change: OfflineChange): Promise<string | undefined> {
       return;
     case "cardArchive":
       await setDigitalCardArchived(change.cardId, change.archived, signal);
+      return;
+    case "favoritesPut":
+      await updateFavoriteStores(
+        { stores: change.storeKeys.map((storeKey) => ({ storeKey })) },
+        signal,
+      );
       return;
   }
 }

@@ -54,10 +54,12 @@
         "cardArchived": "Karte archiviert: {name}",
         "cardUnarchived": "Karte aus dem Archiv geholt: {name}",
         "cardPhotoAdded": "Kartenfoto: {name}",
-        "cardPhotoRemoved": "Kartenfoto entfernt: {name}"
+        "cardPhotoRemoved": "Kartenfoto entfernt: {name}",
+        "favoritesChanged": "Lieblingsgeschäfte geändert"
       },
       "cards": "Karten",
-      "unknownCard": "Karte"
+      "unknownCard": "Karte",
+      "favorites": "Lieblingsgeschäfte"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",

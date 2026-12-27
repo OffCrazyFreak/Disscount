@@ -43,7 +43,9 @@ export type OfflineChange =
     }
   | { kind: "cardDelete"; cardId: string }
   | { kind: "cardPin"; cardId: string; pinned: boolean }
-  | { kind: "cardArchive"; cardId: string; archived: boolean };
+  | { kind: "cardArchive"; cardId: string; archived: boolean }
+  /** The whole list, as the server replaces it. */
+  | { kind: "favoritesPut"; storeKeys: string[] };
 
 export type QueuedChangeStatus = "pending" | "failed";
 
@@ -64,16 +66,20 @@ const WATCHLIST_LANE = "watchlist";
 // One lane for every card, since a pin or archive must follow the save that creates the card.
 const CARDS_LANE = "cards";
 
-export type ChangeArea = "lists" | "watchlist" | "cards";
+const FAVORITES_LANE = "favorites";
+
+export type ChangeArea = "lists" | "watchlist" | "cards" | "favorites";
 
 /** Which screens and caches a change belongs to. */
 export function areaOf(change: OfflineChange): ChangeArea {
   if ("listId" in change) return "lists";
+  if (change.kind === "favoritesPut") return "favorites";
   return "cardId" in change ? "cards" : "watchlist";
 }
 
 export function laneOf(change: OfflineChange): string {
   if ("listId" in change) return `list:${change.listId}`;
+  if (change.kind === "favoritesPut") return FAVORITES_LANE;
   return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
@@ -96,6 +102,8 @@ export function subjectOf(change: OfflineChange): string {
     case "cardPin":
     case "cardArchive":
       return change.cardId;
+    case "favoritesPut":
+      return FAVORITES_LANE;
   }
 }
 

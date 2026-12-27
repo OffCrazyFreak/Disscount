@@ -3,18 +3,21 @@ import type { QueryClient } from "@tanstack/react-query";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import type {
   BellDto,
   DigitalCardDto,
+  FavoriteStoreDto,
   ShoppingListDto,
   ShoppingListItemDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
 import {
   applyToCards,
+  applyToFavorites,
   applyToItems,
   applyToList,
   applyToLists,
@@ -69,6 +72,10 @@ export function withQueuedWatchlist(
 
 export function withQueuedCards(cards: DigitalCardDto[]) {
   return layered().reduce(applyToCards, cards);
+}
+
+export function withQueuedFavorites(favorites: FavoriteStoreDto[]) {
+  return layered().reduce(applyToFavorites, favorites);
 }
 
 /** The person's own unsent card changes, on top of an answer that does not know them yet. */
@@ -148,10 +155,19 @@ function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   );
 }
 
+function applyToFavoriteCache(queryClient: QueryClient, entry: IQueuedChange) {
+  editCachedData<FavoriteStoreDto[]>(
+    queryClient,
+    FAVORITE_STORE_QUERY_KEYS.all,
+    (favorites) => favorites && applyToFavorites(favorites, entry),
+  );
+}
+
 function applyToCaches(queryClient: QueryClient, entry: IQueuedChange) {
   applyToListCaches(queryClient, entry);
   applyToWatchlistCaches(queryClient, entry);
   applyToCardCaches(queryClient, entry);
+  applyToFavoriteCache(queryClient, entry);
 }
 
 /** The optimistic edit; a later fetch layers the same change again, which changes nothing. */

@@ -54,10 +54,12 @@
         "cardArchived": "Card archived: {name}",
         "cardUnarchived": "Card restored from archive: {name}",
         "cardPhotoAdded": "Card photo: {name}",
-        "cardPhotoRemoved": "Card photo removed: {name}"
+        "cardPhotoRemoved": "Card photo removed: {name}",
+        "favoritesChanged": "Changed favourite stores"
       },
       "cards": "Cards",
-      "unknownCard": "card"
+      "unknownCard": "card",
+      "favorites": "Favourite stores"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",

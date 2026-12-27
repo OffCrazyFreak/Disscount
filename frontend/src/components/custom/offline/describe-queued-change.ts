@@ -37,7 +37,8 @@ export type QueuedChangeAction =
   | "cardPinned"
   | "cardUnpinned"
   | "cardArchived"
-  | "cardUnarchived";
+  | "cardUnarchived"
+  | "favoritesChanged";
 
 export interface IQueuedChangeDescription {
   action: QueuedChangeAction;
@@ -184,6 +185,8 @@ export function describeQueuedChange(
         action: "watchRemoved",
         name: cachedWatchProductName(queryClient, change.watchId),
       };
+    case "favoritesPut":
+      return { action: "favoritesChanged" };
     default:
       return describeCardChange(queryClient, change);
   }

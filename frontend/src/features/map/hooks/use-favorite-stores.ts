@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { useUser } from "@/context/user-context";
 import {
   MAX_FAVORITE_STORES,
+  useFavoriteStoreChanges,
   useFavoriteStoresQuery,
-  useSaveFavoriteStores,
 } from "@/lib/api/favorite-stores/hooks";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 
@@ -15,7 +15,7 @@ export function useFavoriteStores() {
   const t = useTranslations("map.favorites");
   const { isAuthenticated } = useUser();
   const query = useFavoriteStoresQuery({ enabled: isAuthenticated });
-  const save = useSaveFavoriteStores();
+  const changes = useFavoriteStoreChanges();
 
   const keys = isAuthenticated
     ? (query.data ?? []).map((favorite) => favorite.storeKey)
@@ -33,24 +33,18 @@ export function useFavoriteStores() {
       return;
     }
 
-    if (keys.includes(storeKey)) {
-      save.mutate(
-        keys.filter((key) => key !== storeKey),
-        {
-          onError: () => toast.error(t("saveFailed")),
-        },
-      );
-      return;
-    }
+    const isRemoval = keys.includes(storeKey);
 
-    if (keys.length >= MAX_FAVORITE_STORES) {
+    if (!isRemoval && keys.length >= MAX_FAVORITE_STORES) {
       toast.error(t("limit", { max: MAX_FAVORITE_STORES }));
       return;
     }
 
-    save.mutate([...keys, storeKey], {
-      onError: () => toast.error(t("saveFailed")),
-    });
+    const next = isRemoval
+      ? keys.filter((key) => key !== storeKey)
+      : [...keys, storeKey];
+
+    changes.save(next).catch(() => toast.error(t("saveFailed")));
   }
 
   return { keys, isFavorite: (key: string) => keys.includes(key), toggle };

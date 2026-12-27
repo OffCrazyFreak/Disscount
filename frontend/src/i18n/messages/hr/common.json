@@ -54,10 +54,12 @@
         "cardArchived": "Arhivirana kartica: {name}",
         "cardUnarchived": "Vraćena iz arhive: {name}",
         "cardPhotoAdded": "Slika kartice: {name}",
-        "cardPhotoRemoved": "Uklonjena slika kartice: {name}"
+        "cardPhotoRemoved": "Uklonjena slika kartice: {name}",
+        "favoritesChanged": "Promijenjene omiljene trgovine"
       },
       "cards": "Kartice",
-      "unknownCard": "kartica"
+      "unknownCard": "kartica",
+      "favorites": "Omiljene trgovine"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
