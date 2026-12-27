@@ -15,7 +15,6 @@ import {
 import {
   listChains,
   listStoresByChain,
-  getProductByEan,
   getProductByName,
   getSearchFacets,
   getChainStats,
@@ -31,6 +30,7 @@ import {
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
+import { getProductByEan } from "@/lib/cijene-api/price-api/product-lookup";
 import { getStorePrices } from "@/lib/cijene-api/store-prices";
 import { decodeProductId } from "@/utils/links/product-id";
 

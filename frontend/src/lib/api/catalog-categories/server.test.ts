@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import {
-  getAisleFirstPages,
   getCategories,
   getCategoryProducts,
+  getFirstProducts,
   getProductTaxonomy,
 } from "@/lib/api/catalog-categories/server";
 import { server } from "@/test/msw-server";
@@ -184,84 +184,41 @@ describe("getProductTaxonomy", () => {
   });
 });
 
-describe("getAisleFirstPages", () => {
-  it("asks for only as many products as the page shows", async () => {
-    const sizes: (string | null)[] = [];
+describe("getFirstProducts", () => {
+  it("answers every aisle's first products from one request", async () => {
+    const asked: string[] = [];
     server.use(
       http.get(
-        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
+        `${BACKEND_ORIGIN}/v1/categories/first-products`,
         ({ request }) => {
-          sizes.push(new URL(request.url).searchParams.get("size"));
-
-          return HttpResponse.json({ items: [hit("1")], total: 1, meta: META });
-        },
-      ),
-    );
-
-    await getAisleFirstPages(["s1", "s2"], 1_000, 2);
-
-    expect(sizes).toEqual(["2", "2"]);
-  });
-
-  it("keeps under the backend's 3 first-page listings at once and answers every aisle in order", async () => {
-    let running = 0;
-    let most = 0;
-    server.use(
-      http.get(
-        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
-        async ({ params }) => {
-          running += 1;
-          most = Math.max(most, running);
-          await new Promise((resolve) => setImmediate(resolve));
-          running -= 1;
-
-          if (params.aisle === "broken")
-            return new HttpResponse(null, { status: 429 });
+          asked.push(new URL(request.url).search);
 
           return HttpResponse.json({
-            items: [hit(String(params.aisle))],
-            total: 1,
+            aisles: [
+              { aisleId: "bakery", items: [hit("1"), hit("2")] },
+              { aisleId: "kitchen", items: [] },
+            ],
             meta: META,
           });
         },
       ),
     );
 
-    const aisles = ["a1", "a2", "broken", "a4", "a5", "a6", "a7"];
-    const listings = await getAisleFirstPages(aisles);
+    const byAisle = await getFirstProducts(2);
 
-    expect(most).toBeLessThanOrEqual(2);
-    expect(
-      listings.map((listing) => listing?.products[0]?.ean ?? null),
-    ).toEqual(["a1", "a2", null, "a4", "a5", "a6", "a7"]);
+    expect(asked).toEqual(["?size=2"]);
+    expect(byAisle.get("bakery")?.map(({ ean }) => ean)).toEqual(["1", "2"]);
+    expect(byAisle.get("kitchen")).toEqual([]);
   });
-  it("gives up on the remaining aisles once the shared deadline has passed", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    let asked = 0;
+
+  it("fails on a busy backend, so the page is not saved without its products", async () => {
     server.use(
       http.get(
-        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
-        ({ params }) => {
-          asked += 1;
-          // The first batch uses up the whole budget, as a backend that stopped answering would.
-          vi.setSystemTime(Date.now() + 3_000);
-
-          return HttpResponse.json({
-            items: [hit(String(params.aisle))],
-            total: 1,
-            meta: META,
-          });
-        },
+        `${BACKEND_ORIGIN}/v1/categories/first-products`,
+        () => new HttpResponse(null, { status: 429 }),
       ),
     );
 
-    const listings = await getAisleFirstPages(
-      ["b1", "b2", "b3", "b4", "b5"],
-      2_500,
-    );
-    vi.useRealTimers();
-
-    expect(asked).toBe(2);
-    expect(listings.slice(2)).toEqual([null, null, null]);
+    await expect(getFirstProducts(3)).rejects.toThrow("429");
   });
 });

@@ -3,23 +3,19 @@ import { isAxiosError } from "axios";
 import {
   type ListChainsResponse,
   type ListStoresResponse,
-  type ProductResponse,
   type ProductSearchResponse,
   type LocationPricesResponse,
   type ChainStatsResponse,
   type HealthCheckResponse,
-  type GetProductParams,
   type ProductSearchFacets,
   type SearchFacetsParams,
   type SearchProductsParams,
   listChainsResponseSchema,
   listStoresResponseSchema,
-  productResponseSchema,
   productSearchResponseSchema,
   locationPricesResponseSchema,
   chainStatsResponseSchema,
   healthCheckResponseSchema,
-  getProductParamsSchema,
   productSearchFacetsSchema,
   searchFacetsParamsSchema,
   searchProductsParamsSchema,
@@ -30,7 +26,6 @@ import {
   freshnessSchema,
   type PriceHistory,
   priceHistorySchema,
-  priceProductSchema,
   priceRangesSchema,
   searchFacetsSchema,
   searchResultSchema,
@@ -53,12 +48,12 @@ import {
   HAS_PRICE_API,
   readPrices,
 } from "@/lib/cijene-api/price-api/read-prices";
+import { getProductByEan } from "@/lib/cijene-api/price-api/product-lookup";
 import { toShownFacets } from "@/lib/cijene-api/price-api/shown-facets";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
 import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import { buildQueryString } from "@/utils/format/generic";
-import { decodeProductId } from "@/utils/links/product-id";
 
 // The backend refuses a longer query; the words past that rarely change the top matches.
 const MAX_QUERY_LENGTH = 100;
@@ -86,24 +81,6 @@ export async function listStoresByChain(
       ),
     },
     ourRoute: { path: `/api/cijene/stores/${chainCode}` },
-  });
-}
-
-/** The ean may come still encoded, straight from a page's address. */
-export async function getProductByEan(
-  params: GetProductParams,
-  address: IKeptAddress = {},
-): Promise<ProductResponse> {
-  const { ean, chains } = getProductParamsSchema.parse(params);
-
-  return readPrices(productResponseSchema, {
-    priceApi: {
-      path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${buildQueryString({ chains, ...address })}`,
-      toOurForm: converted(priceProductSchema, toHostedProduct),
-    },
-    ourRoute: {
-      path: `/api/cijene/products/${ean}?${buildQueryString({ chains, v: address.v })}`,
-    },
   });
 }
 

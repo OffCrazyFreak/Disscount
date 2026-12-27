@@ -75,32 +75,42 @@ async function ask<TSchema extends z.ZodType>(
   return schema.parse(toOurForm ? await toOurForm(data) : data);
 }
 
+type PriceApiRead<T> = { answer: T } | { isUnreachable: boolean };
+
+/** Without an answer when our own routes should give it. */
+export async function askPriceApi<TSchema extends z.ZodType>(
+  schema: TSchema,
+  read: IPriceRead,
+): Promise<PriceApiRead<z.output<TSchema>>> {
+  if (!priceApi || Date.now() < pausedUntil) return { isUnreachable: false };
+
+  try {
+    return { answer: await ask(priceApi, schema, read) };
+  } catch (error) {
+    // Turning an answer into our form may ask for more, whose failure says nothing about this address.
+    const isThisRead = isAxiosError(error) && error.config?.url === read.path;
+
+    if (isThisRead && isFinal(error.response?.status)) throw error;
+
+    reportUnknownShape(error);
+
+    return { isUnreachable: isThisRead && !error.response };
+  }
+}
+
 /** Our own /api/cijene routes answer when the price API cannot, or answers in a shape this version does not know. */
 export async function readPrices<TSchema extends z.ZodType>(
   schema: TSchema,
   read: { priceApi: IPriceRead; ourRoute: IPriceRead },
 ): Promise<z.output<TSchema>> {
-  if (!priceApi || Date.now() < pausedUntil) {
-    return ask(cijeneRouteClient, schema, read.ourRoute);
-  }
+  const first = await askPriceApi(schema, read.priceApi);
 
-  try {
-    return await ask(priceApi, schema, read.priceApi);
-  } catch (error) {
-    // Turning an answer into our form may ask for more, whose failure says nothing about this address.
-    const isThisRead =
-      isAxiosError(error) && error.config?.url === read.priceApi.path;
+  if ("answer" in first) return first.answer;
 
-    if (isThisRead && isFinal(error.response?.status)) throw error;
+  const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
 
-    reportUnknownShape(error);
-    const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
+  // Our route answered, so the connection works and the address itself does not.
+  if (first.isUnreachable) pausedUntil = Date.now() + PAUSE_MS;
 
-    // Our route answered, so the connection works and the address itself does not.
-    if (isThisRead && !error.response) {
-      pausedUntil = Date.now() + PAUSE_MS;
-    }
-
-    return answer;
-  }
+  return answer;
 }

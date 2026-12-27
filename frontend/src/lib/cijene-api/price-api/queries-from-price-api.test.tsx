@@ -123,7 +123,8 @@ describe("the price API from the browser", () => {
       canonicalKey: HIT.key,
       meta,
     });
-    const { getProductByEan } = await queries();
+    const { getProductByEan } =
+      await import("@/lib/cijene-api/price-api/product-lookup");
 
     await getProductByEan({ ean: "konzum%3A12" });
     await getProductByEan({ ean: "konzum:12" });
