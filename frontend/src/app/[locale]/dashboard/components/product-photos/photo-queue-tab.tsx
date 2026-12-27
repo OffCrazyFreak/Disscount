@@ -76,7 +76,7 @@ export default function PhotoQueueTab() {
             <BlockLoadingSpinner size={24} />
           </div>
         ) : hasLoadFailed(query) ? (
-          <LoadFailed onRetry={() => void query.refetch()} />
+          <LoadFailed />
         ) : (
           <p className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
             {t("queue.empty")}

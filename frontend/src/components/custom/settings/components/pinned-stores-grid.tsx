@@ -29,12 +29,7 @@ export default function PinnedStoresGrid() {
   }
 
   if (hasLoadFailed(chainsQuery)) {
-    return (
-      <LoadFailedLine
-        message={t("preferences.stores.loadFailed")}
-        onRetry={() => void chainsQuery.refetch()}
-      />
-    );
+    return <LoadFailedLine message={t("preferences.stores.loadFailed")} />;
   }
 
   return (

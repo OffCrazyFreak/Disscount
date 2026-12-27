@@ -29,16 +29,11 @@ export default function PinnedPlacesSelect() {
   const form = useFormContext<SettingsFormValues>();
   const { data: locations, hasFailed } = useAllLocations();
   // The same cached query the locations come from; it carries the postcodes.
-  const { data: storesData, refetch } = useStoreDirectory();
+  const { data: storesData } = useStoreDirectory();
   const townLabel = useTownLabel();
 
   if (hasFailed) {
-    return (
-      <LoadFailedLine
-        message={t("preferences.places.loadFailed")}
-        onRetry={() => void refetch()}
-      />
-    );
+    return <LoadFailedLine message={t("preferences.places.loadFailed")} />;
   }
 
   return (

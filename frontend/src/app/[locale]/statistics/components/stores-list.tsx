@@ -41,7 +41,7 @@ export default function ChainList() {
             {t("chains.loading")}
           </div>
         ) : hasLoadFailed(query) ? (
-          <LoadFailed onRetry={() => void query.refetch()} />
+          <LoadFailed />
         ) : chainStats ? (
           <div>
             {sortedStats.map((stat, index) => (

@@ -25,7 +25,6 @@ export default function HealthStatus() {
     return (
       <LoadFailedLine
         message={t("health.error")}
-        onRetry={() => void query.refetch()}
         className="justify-start px-0"
       />
     );

@@ -105,7 +105,7 @@ const StoreItem = memo(
                   {t("storeItem.loadingStores")}
                 </div>
               ) : hasLoadFailed(query) ? (
-                <LoadFailedLine onRetry={() => void query.refetch()} />
+                <LoadFailedLine />
               ) : storesData?.stores && storesData.stores.length > 0 ? (
                 <ScrollFadeArea
                   className="max-h-128"

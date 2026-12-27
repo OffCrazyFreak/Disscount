@@ -53,7 +53,6 @@ export default function ActiveSessions() {
       {haveSessionsFailed && (
         <LoadFailedLine
           message={t("security.sessions.loadFailed")}
-          onRetry={() => void sessions.refetch()}
           className="justify-start px-0"
         />
       )}
