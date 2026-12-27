@@ -76,6 +76,7 @@ class PriceApiTest extends FullStackTest {
     void removeTheImport() throws SQLException {
         runAsWorker("""
                 delete from catalogue.product_link;
+                delete from prices.search_product where key = '3850000000001';
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -259,6 +260,21 @@ class PriceApiTest extends FullStackTest {
         assertThat(konzum.path("maxPrice").path("amountCents").asLong()).isEqualTo(149);
         assertThat(konzum.path("avgPrice").path("amountCents").asLong()).isEqualTo(129);
         assertThat(product.path("chains").get(1).path("chain").asString()).isEqualTo("spar");
+    }
+
+    @Test
+    void productDetailUsesTheApprovedBrandOnlyWhenTheWorkerAppliedOne() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document, name_batch)
+                values ('3850000000001', 'Trajno mlijeko', 'Dukat test', '{901,902}', 3, 99, 'trajno mlijeko', '', 'pilot');
+                """);
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("name").asString()).isEqualTo("Trajno mlijeko");
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat test");
+
+        runAsWorker("update prices.search_product set name_batch = null where key = '3850000000001'");
+        assertThat(body(mvc.perform(get("/v1/products/" + MILK))).path("brand").asString()).isEqualTo("Dukat");
     }
 
     @Test

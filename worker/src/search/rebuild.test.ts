@@ -11,7 +11,7 @@ import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
-import { refreshSearch } from "./rebuild.js";
+import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -115,6 +115,103 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     expect(stored.rows.map(({ key }) => key)).toEqual(["T2", "T3", "T1", "T4"]);
     expect(variants.rows).toEqual([{ variant: "bez laktoz" }]);
+  });
+
+  it("uses approved names only while the original name and brand still match", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('names', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'S1', '2026-12-01' FROM prices.chain WHERE code = 'names';
+      INSERT INTO prices.product (key) VALUES ('N1'), ('N2'), ('N3');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, p.key, p.id, 'Sir bez laktoze ' || p.key, '2026-12-01'
+      FROM prices.product p CROSS JOIN prices.chain c WHERE c.code = 'names' AND p.key IN ('N1', 'N2', 'N3');
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code IN ('N1', 'N2', 'N3');
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
+      VALUES ('pilot', 'test', 100, 98, 1, true, repeat('a',64), ARRAY['N1']);
+      INSERT INTO catalogue.product_name_candidate
+        (batch_id, product_key, original_name, original_brand, name, brand, model, provisional, reason, input_hash, source_hash)
+      SELECT 'pilot', i.product_key, v.original_name, v.original_brand, v.name, v.brand, 'test', false, 'test',
+             repeat('a',64), i.source_hash
+      FROM catalogue.product_name_inputs i
+      JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
+                   ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
+                   ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'))
+        AS v(product_key, original_name, original_brand, name, brand) USING (product_key)`);
+    await refreshSearch(pool);
+
+    const result = await pool.query(`
+      SELECT key, name, brand, name_batch, folded_name, variants, min_cents,
+             document @@ to_tsquery('simple', 'laktoze & svjezi & mljekara') AS searchable
+      FROM prices.search_product WHERE key IN ('N1', 'N2', 'N3') ORDER BY key`);
+
+    expect(result.rows).toEqual([
+      {
+        key: "N1",
+        name: "Svježi sir Protein N1",
+        brand: "Mljekara",
+        name_batch: "pilot",
+        folded_name: "svjezi sir protein n1",
+        variants: ["bez laktoz"],
+        min_cents: 100,
+        searchable: true,
+      },
+      expect.objectContaining({
+        key: "N2",
+        name: "Sir bez laktoze N2",
+        brand: null,
+        name_batch: null,
+      }),
+      expect.objectContaining({
+        key: "N3",
+        name: "Sir bez laktoze N3",
+        brand: null,
+        name_batch: null,
+      }),
+    ]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET quantity = '2 kg' WHERE code = 'N1'",
+    );
+    await refreshSearch(pool);
+    const stale = await pool.query(
+      "SELECT name, name_batch FROM prices.search_product WHERE key = 'N1'",
+    );
+    expect(stale.rows).toEqual([
+      { name: "Sir bez laktoze N1", name_batch: null },
+    ]);
+  });
+
+  it("rolls back batch activation if the rebuild fails", async () => {
+    await pool.query(`
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, file_sha256, sample_keys)
+      VALUES ('failed', 'test', 100, 98, 1, repeat('b', 64), ARRAY['N1'])`);
+    const before = await rows();
+    const client = await pool.connect();
+
+    try {
+      await expect(
+        rebuildSearch(client, async () => {
+          await client.query(
+            "UPDATE catalogue.product_name_batch SET active = true WHERE batch_id = 'failed'",
+          );
+          throw new Error("forced failure");
+        }),
+      ).rejects.toThrow("forced failure");
+    } finally {
+      client.release();
+    }
+
+    const batch = await pool.query(
+      "SELECT active FROM catalogue.product_name_batch WHERE batch_id = 'failed'",
+    );
+    expect(batch.rows).toEqual([{ active: false }]);
+    expect(await rows()).toEqual(before);
   });
 
   it("prepares a chain's prices over its linked codes, weighted by stores and named by the current one", async () => {
