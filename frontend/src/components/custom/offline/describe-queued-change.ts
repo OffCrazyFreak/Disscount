@@ -10,7 +10,11 @@ import type {
   ShoppingListPatchRequest,
   WatchlistItemDto,
 } from "@/lib/api/types";
-import type { OfflineChange } from "@/lib/offline/queue/queued-change";
+import {
+  isSettingsChange,
+  type OfflineChange,
+  type SettingsChange,
+} from "@/lib/offline/queue/queued-change";
 
 function listPatchAction(data: ShoppingListPatchRequest): QueuedChangeAction {
   if (data.aisleOrder !== undefined) return "listReordered";
@@ -37,7 +41,13 @@ export type QueuedChangeAction =
   | "cardPinned"
   | "cardUnpinned"
   | "cardArchived"
-  | "cardUnarchived";
+  | "cardUnarchived"
+  | "favoritesChanged"
+  | "profileChanged"
+  | "storesChanged"
+  | "placesChanged"
+  | "pushHourChanged"
+  | "emailDayChanged";
 
 export interface IQueuedChangeDescription {
   action: QueuedChangeAction;
@@ -130,10 +140,21 @@ function itemPatchAction(isChecked: boolean | undefined): QueuedChangeAction {
   return "itemChanged";
 }
 
+const SETTINGS_ACTIONS: Record<SettingsChange["kind"], QueuedChangeAction> = {
+  profilePatch: "profileChanged",
+  pinnedStoresPut: "storesChanged",
+  pinnedPlacesPut: "placesChanged",
+  pushHourPut: "pushHourChanged",
+  emailDayPut: "emailDayChanged",
+};
+
 export function describeQueuedChange(
   queryClient: QueryClient,
   change: OfflineChange,
 ): IQueuedChangeDescription {
+  if (isSettingsChange(change))
+    return { action: SETTINGS_ACTIONS[change.kind] };
+
   const listTitle =
     "listId" in change
       ? (cachedList(queryClient, change.listId)?.title ??
@@ -184,6 +205,8 @@ export function describeQueuedChange(
         action: "watchRemoved",
         name: cachedWatchProductName(queryClient, change.watchId),
       };
+    case "favoritesPut":
+      return { action: "favoritesChanged" };
     default:
       return describeCardChange(queryClient, change);
   }

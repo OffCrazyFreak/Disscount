@@ -91,13 +91,13 @@
     }
   },
   "save": {
-    "offline": "Du bist offline, deshalb wurden die Änderungen nicht gespeichert. Verbinde dich und speichere erneut.",
     "onboardingDone": "Alles bereit!",
     "settingsSaved": "Einstellungen gespeichert!",
     "errors": {
       "user": "Das Profil konnte nicht gespeichert werden. Versuch es noch mal.",
       "stores": "Die Händler konnten nicht gespeichert werden. Versuch es noch mal.",
-      "places": "Die Standorte konnten nicht gespeichert werden. Versuch es noch mal."
+      "places": "Die Standorte konnten nicht gespeichert werden. Versuch es noch mal.",
+      "avatar": "Dein Profilbild wurde nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal."
     }
   },
   "validation": {

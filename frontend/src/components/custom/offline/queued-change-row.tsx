@@ -19,7 +19,12 @@ function unknownNameKey(action: QueuedChangeAction) {
   return "unknownProduct";
 }
 
-const PLACE_KEYS = { watchlist: "watchlist", cards: "cards" } as const;
+const PLACE_KEYS = {
+  watchlist: "watchlist",
+  cards: "cards",
+  favorites: "favorites",
+  settings: "settings",
+} as const;
 
 interface IQueuedChangeRowProps {
   entry: IQueuedChange;

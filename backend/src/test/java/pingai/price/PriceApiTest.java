@@ -226,6 +226,44 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void storesOfAChainThatAskTheSamePriceComeTogether() throws Exception {
+        runAsWorker("""
+                insert into prices.store (id, chain_id, code, first_seen) overriding system value values
+                    (914, 901, 'K3', '2026-01-01');
+                insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+                values (932, 914, 139, 0, true, '2026-12-07');
+                """);
+
+        JsonNode milk = body(mvc.perform(get("/v1/products/0" + MILK + "/stores")).andExpect(status().isOk()));
+        ApiContract.assertMatches("StoresByPriceDto", milk);
+
+        assertThat(milk.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(milk.path("prices")).hasSize(3);
+
+        // K1 sells it under two codes, so the cheaper one counts.
+        JsonNode cheapest = milk.path("prices").get(0);
+        assertThat(cheapest.path("chain").asString()).isEqualTo("konzum");
+        assertThat(cheapest.path("priceDate").asString()).isEqualTo("2026-12-07");
+        assertThat(cheapest.path("regularPrice").path("amountCents").asLong()).isEqualTo(129);
+        assertThat(cheapest.path("specialPrice").path("amountCents").asLong()).isEqualTo(99);
+        assertThat(cheapest.path("stores")).extracting(JsonNode::asString).containsExactly("K1");
+
+        JsonNode shared = milk.path("prices").get(1);
+        assertThat(shared.path("specialPrice").isNull()).isTrue();
+        assertThat(shared.path("stores")).extracting(JsonNode::asString).containsExactly("K2", "K3");
+
+        assertThat(milk.path("prices").get(2).path("chain").asString()).isEqualTo("spar");
+    }
+
+    @Test
+    void aProductNoStoreOffersNowHasNoStorePrices() throws Exception {
+        JsonNode bag = body(mvc.perform(get("/v1/products/spar:999/stores")).andExpect(status().isOk()));
+
+        assertThat(bag.path("prices")).isEmpty();
+        mvc.perform(get("/v1/products/3850000000999/stores")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void offersLeaveOutUnavailablePricesAndOtherChains() throws Exception {
         JsonNode spar = body(mvc.perform(get("/v1/offers").param("keys", MILK + ",spar:999").param("chains", "SPAR"))
                 .andExpect(status().isOk()));
