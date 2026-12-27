@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isProductNotFound } from "@/features/shopping-lists/detail/utils/item-price-state";
+import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project, as these reads run in the browser.
@@ -123,8 +123,8 @@ describe("getProductByEan", () => {
     const [known, unknown] = await lookUp("1", UNKNOWN);
 
     expect(known.status).toBe("fulfilled");
-    expect(unknown.status === "rejected" && unknown.reason).toSatisfy(
-      isProductNotFound,
+    expect(unknown.status === "rejected" && httpStatus(unknown.reason)).toBe(
+      404,
     );
   });
 
