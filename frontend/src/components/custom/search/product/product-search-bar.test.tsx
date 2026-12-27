@@ -1,16 +1,24 @@
-import { router, searchBarShell } from "@/test/harness/search-bar-harness";
+import {
+  moveUrlTo,
+  router,
+  searchBarShell,
+} from "@/test/harness/search-bar-harness";
 import type { ReactNode } from "react";
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchBar from "@/components/custom/search/search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
 import { renderWithProviders } from "@/test/render";
 
-function renderShell(children: ReactNode) {
-  return renderWithProviders(searchBarShell(children));
+async function renderShell(children: ReactNode) {
+  const view = renderWithProviders(searchBarShell(children));
+  // The suggestions arrive just after the field, and turn it into a combobox.
+  await screen.findAllByRole("combobox");
+
+  return view;
 }
 
 function ProductBoxes() {
@@ -59,7 +67,7 @@ describe("ProductSearchBar", () => {
   it("searches what was typed in the header from the page's button", async () => {
     router.search = "q=sir";
     const user = userEvent.setup();
-    renderShell(<ProductBoxes />);
+    await renderShell(<ProductBoxes />);
 
     await user.clear(field("Header"));
     await user.type(field("Header"), "kruh");
@@ -73,7 +81,7 @@ describe("ProductSearchBar", () => {
 
   it("wakes up a button whose own field was empty", async () => {
     const user = userEvent.setup();
-    renderShell(<ProductBoxes />);
+    await renderShell(<ProductBoxes />);
 
     expect(pageButton()).toBeDisabled();
 
@@ -84,7 +92,7 @@ describe("ProductSearchBar", () => {
 
   it("searches what was typed in the page from Enter in the header", async () => {
     const user = userEvent.setup();
-    renderShell(<ProductBoxes />);
+    await renderShell(<ProductBoxes />);
 
     await user.type(field("Page"), "kruh");
     await user.type(field("Header"), "{Enter}");
@@ -94,7 +102,7 @@ describe("ProductSearchBar", () => {
 
   it("does not search or touch the URL while typing", async () => {
     const user = userEvent.setup();
-    renderShell(<ProductBoxes />);
+    await renderShell(<ProductBoxes />);
 
     await user.type(field("Header"), "kruh");
 
@@ -104,7 +112,7 @@ describe("ProductSearchBar", () => {
 
   it("fills a field that mounts after the typing, like the opened sheet", async () => {
     const user = userEvent.setup();
-    const { rerender } = renderShell(
+    const { rerender } = await renderShell(
       <ProductSearchBar placeholder="Header" submitButtonLocation="none" />,
     );
 
@@ -118,7 +126,9 @@ describe("ProductSearchBar", () => {
       ),
     );
 
-    expect(field("Sheet")).toHaveValue("kruh");
+    expect(await screen.findByRole("combobox", { name: "Sheet" })).toHaveValue(
+      "kruh",
+    );
   });
 
   describe("clearing", () => {
@@ -130,7 +140,7 @@ describe("ProductSearchBar", () => {
 
     it("clears every box from any one of them", async () => {
       const user = userEvent.setup();
-      renderShell(<ProductBoxes />);
+      await renderShell(<ProductBoxes />);
 
       await user.type(field("Page"), "kruh");
       await user.click(clearButton("header"));
@@ -144,7 +154,7 @@ describe("ProductSearchBar", () => {
     it("drops the URL's query once, not once per box", async () => {
       router.search = "q=sir";
       const user = userEvent.setup();
-      renderShell(<ProductBoxes />);
+      await renderShell(<ProductBoxes />);
 
       await user.click(clearButton("page"));
 
@@ -155,11 +165,11 @@ describe("ProductSearchBar", () => {
     it("keeps what was typed everywhere while the URL catches up", async () => {
       router.search = "q=sir";
       const user = userEvent.setup();
-      renderShell(<ProductBoxes />);
+      await renderShell(<ProductBoxes />);
 
       await user.click(clearButton("header"));
       await user.keyboard("k");
-      router.search = "";
+      moveUrlTo("");
       await user.keyboard("r");
 
       expect(field("Header")).toHaveValue("kr");
@@ -169,7 +179,7 @@ describe("ProductSearchBar", () => {
     it("searches what is typed after a clear", async () => {
       router.search = "q=sir";
       const user = userEvent.setup();
-      renderShell(<ProductBoxes />);
+      await renderShell(<ProductBoxes />);
 
       await user.click(clearButton("header"));
       await user.keyboard("kruh");
@@ -182,20 +192,19 @@ describe("ProductSearchBar", () => {
   it("drops a draft when the URL moves to another search", async () => {
     router.search = "q=sir";
     const user = userEvent.setup();
-    renderShell(<ProductBoxes />);
+    await renderShell(<ProductBoxes />);
 
     await user.type(field("Header"), "x");
-    router.search = "q=mlijeko";
-    await user.type(field("Header"), "y");
+    moveUrlTo("q=mlijeko");
 
     expect(field("Header")).toHaveValue("mlijeko");
     expect(field("Page")).toHaveValue("mlijeko");
   });
 
   describe("a local filter", () => {
-    function renderWithFilter() {
+    async function renderWithFilter() {
       router.pathname = "/watchlist";
-      renderShell(
+      await renderShell(
         <>
           <ProductSearchBar placeholder="Header" submitButtonLocation="none" />
           <SearchBar
@@ -210,7 +219,7 @@ describe("ProductSearchBar", () => {
 
     it("does not pick up what is typed in a product search", async () => {
       const user = userEvent.setup();
-      renderWithFilter();
+      await renderWithFilter();
 
       await user.type(field("Header"), "kruh");
 
@@ -220,7 +229,7 @@ describe("ProductSearchBar", () => {
 
     it("does not pass its own text to a product search", async () => {
       const user = userEvent.setup();
-      renderWithFilter();
+      await renderWithFilter();
 
       await user.type(localField(), "cok");
 

@@ -145,6 +145,10 @@ jobs:
       - name: Production build
         run: pnpm build
 
+      # Raise the limit only for something the first screen itself needs.
+      - name: Check the home page shows at once and starts light
+        run: pnpm check:first-screen
+
       # A missing or empty service worker does not fail the build, and the PWA would die silently.
       # The offline page and the wallet are matched as manifest entries, because sw.ts holds their paths as strings too.
       - name: Check the service worker has a precache list

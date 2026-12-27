@@ -185,6 +185,24 @@ describe("getProductTaxonomy", () => {
 });
 
 describe("getAisleFirstPages", () => {
+  it("asks for only as many products as the page shows", async () => {
+    const sizes: (string | null)[] = [];
+    server.use(
+      http.get(
+        `${BACKEND_ORIGIN}/v1/categories/:aisle/products`,
+        ({ request }) => {
+          sizes.push(new URL(request.url).searchParams.get("size"));
+
+          return HttpResponse.json({ items: [hit("1")], total: 1, meta: META });
+        },
+      ),
+    );
+
+    await getAisleFirstPages(["s1", "s2"], 1_000, 2);
+
+    expect(sizes).toEqual(["2", "2"]);
+  });
+
   it("keeps under the backend's 3 first-page listings at once and answers every aisle in order", async () => {
     let running = 0;
     let most = 0;

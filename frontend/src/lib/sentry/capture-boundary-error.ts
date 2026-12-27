@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 function digestOf(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("digest" in error)) {
@@ -14,8 +14,10 @@ export function captureBoundaryError(error: unknown, componentStack?: string) {
   const hint = digest ? { tags: { digest } } : undefined;
 
   if (componentStack) {
-    Sentry.captureReactException(error, { componentStack }, hint);
+    withBrowserSentry((sentry) =>
+      sentry.captureReactException(error, { componentStack }, hint),
+    );
   } else {
-    Sentry.captureException(error, hint);
+    withBrowserSentry((sentry) => sentry.captureException(error, hint));
   }
 }

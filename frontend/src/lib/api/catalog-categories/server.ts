@@ -106,10 +106,11 @@ export const getCategoryProducts = cache(
     typeId: string | null,
     page: number,
     timeoutMs = CATALOG_TIMEOUT_MS,
+    size = CATEGORY_PAGE_SIZE,
   ): Promise<ICategoryListing | null> => {
     const query = new URLSearchParams({
       page: String(page - 1),
-      size: String(CATEGORY_PAGE_SIZE),
+      size: String(size),
       ...(typeId && { type: typeId }),
     });
 
@@ -145,6 +146,7 @@ const LISTINGS_AT_ONCE = 2;
 export async function getAisleFirstPages(
   aisleIds: string[],
   timeoutMs = CATALOG_TIMEOUT_MS,
+  size = CATEGORY_PAGE_SIZE,
 ): Promise<(ICategoryListing | null)[]> {
   const deadline = Date.now() + timeoutMs;
   const listings: (ICategoryListing | null)[] = [];
@@ -161,7 +163,7 @@ export async function getAisleFirstPages(
     listings.push(
       ...(await Promise.all(
         batch.map((id) =>
-          getCategoryProducts(id, null, 1, left).catch(() => null),
+          getCategoryProducts(id, null, 1, left, size).catch(() => null),
         ),
       )),
     );

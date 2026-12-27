@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/ignored-browser-errors";
+import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/browser/ignored-browser-errors";
 
 function isIgnored(message: string) {
   return IGNORED_BROWSER_ERRORS.some((pattern) => pattern.test(message));

@@ -11,7 +11,9 @@ function byChain(prices: INearbyPrice[]): Map<string, INearbyPrice[]> {
   const chains = new Map<string, INearbyPrice[]>();
 
   for (const price of prices) {
-    chains.set(price.chain, [...(chains.get(price.chain) ?? []), price]);
+    const inChain = chains.get(price.chain);
+    if (inChain) inChain.push(price);
+    else chains.set(price.chain, [price]);
   }
 
   return chains;

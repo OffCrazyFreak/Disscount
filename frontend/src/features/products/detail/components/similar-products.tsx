@@ -1,4 +1,4 @@
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import { getCatalogNameLabel } from "@/utils/format/labels";
 import { productPath } from "@/utils/links/product-links";
 
@@ -20,7 +20,7 @@ export default function SimilarProducts({
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {products.map((product) => (
           <li key={product.ean}>
-            <Link
+            <IntentLink
               href={productPath(product.ean)}
               className="flex h-full flex-col gap-0.5 rounded-xl border bg-card px-4 py-3 shadow-sm transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
@@ -34,7 +34,7 @@ export default function SimilarProducts({
                   {getCatalogNameLabel(product.brand)}
                 </span>
               )}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>

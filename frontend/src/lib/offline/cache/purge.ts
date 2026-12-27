@@ -2,7 +2,7 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 
 import { deleteUsedQueueForIdentity } from "@/lib/api/digital-cards/last-used";
 import { ANONYMOUS_IDENTITY } from "@/lib/offline/cache/cache-identity";
-import { forgetSubmittedProductSearch } from "@/components/custom/search/use-record-product-search";
+import { forgetSubmittedProductSearch } from "@/components/custom/search/product/use-record-product-search";
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { deleteForIdentity } from "@/lib/offline/card-photos/card-photo-store";
 import { deleteOutboxForIdentity } from "@/lib/offline/card-photos/card-photo-outbox";

@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 import {
   environmentManager,
   isCancelledError,
@@ -87,14 +87,16 @@ function reportUnexpectedFailure(error: unknown, key: QueryKey | undefined) {
   const queryKeyRoot = typeof root === "string" ? root : "unknown";
   const status = httpStatus(error);
 
-  Sentry.captureException(error, {
-    tags: { queryKeyRoot, httpStatus: status ?? "none" },
-    // Axios names only the status in its message, so every endpoint's 5xx would group into one issue.
-    fingerprint:
-      status === undefined
-        ? undefined
-        : ["{{ default }}", queryKeyRoot, String(status)],
-  });
+  withBrowserSentry((sentry) =>
+    sentry.captureException(error, {
+      tags: { queryKeyRoot, httpStatus: status ?? "none" },
+      // Axios names only the status in its message, so every endpoint's 5xx would group into one issue.
+      fingerprint:
+        status === undefined
+          ? undefined
+          : ["{{ default }}", queryKeyRoot, String(status)],
+    }),
+  );
 
   return true;
 }

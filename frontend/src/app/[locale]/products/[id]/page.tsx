@@ -28,7 +28,6 @@ import {
 } from "@/lib/api/product-images/server";
 import { productCacheState } from "@/app/[locale]/products/[id]/utils/product-cache-state";
 import { getServerProduct } from "@/lib/cijene-api/server/get-product";
-import { getServerProductPrices } from "@/lib/cijene-api/server/get-product-prices";
 import { formatPrice } from "@/utils/price/price";
 import { getMinPrice } from "@/utils/price/product-price-utils";
 import { productPageUrl } from "@/utils/links/product-links";
@@ -130,9 +129,8 @@ export default async function ProductDetailsPage(
   const { product } = result;
   const locale = await getLocale();
   // Awaited rather than streamed, so crawlers without JavaScript find the product, its photo and its prices in <main>.
-  const [photos, prices, photoUrl, placement] = await Promise.all([
+  const [photos, photoUrl, placement] = await Promise.all([
     getVerifiedProductImages(product.ean),
-    getServerProductPrices(ean),
     getVerifiedMainPhotoUrl(product.ean),
     productPlacement(product.ean),
   ]);
@@ -185,7 +183,6 @@ export default async function ProductDetailsPage(
         state={productCacheState(
           rawId,
           { data: product, fetchedAt: result.fetchedAt },
-          prices,
           photos,
         )}
       >

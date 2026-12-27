@@ -1,12 +1,10 @@
-"use client";
+import { Children, type CSSProperties, type ReactNode } from "react";
 
-import { ReactNode } from "react";
-import type {
-  RevealContainerTag,
-  RevealItemTag,
+import {
+  itemTagFor,
+  type RevealContainerTag,
+  type RevealItemTag,
 } from "@/components/custom/animation/reveal-elements";
-import { useRevealItems } from "@/components/custom/animation/use-reveal-items";
-import RevealFallback from "@/components/custom/animation/reveal-fallback";
 
 interface IStaggerChildrenProps {
   children: ReactNode;
@@ -18,51 +16,31 @@ interface IStaggerChildrenProps {
   itemAs?: RevealItemTag;
 }
 
-// The plain-element branch activates only after mount, keeping hydration safe.
+/** CSS only, so server-rendered content shows before any script has run. */
 export function StaggerChildren({
   children,
   className,
   distance = 8,
   stagger = 0.05,
   duration = 0.25,
-  as = "div",
+  as: Container = "div",
   itemAs,
 }: IStaggerChildrenProps) {
-  const { reduceMotion, items, itemTag, Container, Item } = useRevealItems(
-    children,
-    as,
-    itemAs,
-  );
-
-  if (reduceMotion) {
-    return (
-      <RevealFallback
-        as={as}
-        itemAs={itemTag}
-        className={className}
-        items={items}
-      />
-    );
-  }
+  const Item = itemTagFor(Container, itemAs);
 
   return (
-    <Container
-      className={className}
-      initial="hidden"
-      animate="visible"
-      variants={{ visible: { transition: { staggerChildren: stagger } } }}
-    >
-      {items.map((child, index) => (
+    <Container className={className}>
+      {Children.toArray(children).map((child, index) => (
         <Item
           key={index}
-          variants={{
-            hidden: { opacity: 0, y: distance },
-            visible: {
-              opacity: 1,
-              y: 0,
-              transition: { duration, ease: "easeOut" },
-            },
-          }}
+          className="animate-stagger-in motion-reduce:animate-none"
+          style={
+            {
+              "--stagger-distance": `${distance}px`,
+              animationDuration: `${duration}s`,
+              animationDelay: `${index * stagger}s`,
+            } as CSSProperties
+          }
         >
           {child}
         </Item>

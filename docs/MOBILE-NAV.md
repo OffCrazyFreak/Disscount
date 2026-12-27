@@ -72,7 +72,7 @@ flowchart TB
 
 Each non-centre cell stacks, from back to front:
 
-1. the **active disc**, a `motion.span` with a shared `layoutId` so it slides between cells rather than reappearing,
+1. the **active disc**, which slides from where the last cell drew it (`element.animate` in `bottom-nav-indicator.tsx`) rather than reappearing,
 2. the **completion ring** and the **long-press ring**, both circles sharing the disc's geometry so they stay concentric,
 3. the **icon** at 24px, with the price-drop **badge** and the re-tap **chevron** hung off it,
 4. the **label**, bold when the cell is active,

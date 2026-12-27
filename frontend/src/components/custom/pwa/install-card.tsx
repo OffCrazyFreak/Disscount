@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { CircleAlert, Plus } from "lucide-react";
@@ -8,12 +9,17 @@ import { CircleAlert, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Banner } from "@/components/custom/common/feedback/banner";
 import { useInstallPrompt } from "@/components/custom/pwa/use-install-prompt";
-import InstallInstructionsSheet from "@/components/custom/pwa/install-instructions-sheet";
 import {
   installActionLabelKey,
   installPitchKey,
 } from "@/components/custom/pwa/install-copy";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
+
+const InstallInstructionsSheet = dynamic(
+  () => import("@/components/custom/pwa/install-instructions-sheet"),
+  { ssr: false },
+);
 
 interface IInstallCardProps {
   /** Always shown once ready, rather than only when the prompt is available. */
@@ -32,6 +38,7 @@ export default function InstallCard({ permanent = false }: IInstallCardProps) {
     promptInstall,
   } = useInstallPrompt();
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const isGuideNeeded = useEverTrue(instructionsOpen);
 
   // The landing page promises installation, so it owes an explanation where it is not possible.
   if (permanent && showUnsupportedNotice) {
@@ -96,11 +103,13 @@ export default function InstallCard({ permanent = false }: IInstallCardProps) {
         </Button>
       </div>
 
-      <InstallInstructionsSheet
-        open={instructionsOpen}
-        onOpenChange={setInstructionsOpen}
-        platform={platform}
-      />
+      {isGuideNeeded && (
+        <InstallInstructionsSheet
+          open={instructionsOpen}
+          onOpenChange={setInstructionsOpen}
+          platform={platform}
+        />
+      )}
     </>
   );
 }

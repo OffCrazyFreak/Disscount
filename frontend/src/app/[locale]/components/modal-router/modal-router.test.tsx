@@ -17,7 +17,7 @@ vi.mock("@/context/user-context", () => ({
   }),
 }));
 vi.mock("@/lib/modal/use-modal-url", () => ({
-  useModalUrl: () => ({ target: null }),
+  useModalUrl: () => ({ target: { name: "settings" } }),
 }));
 vi.mock("@/app/[locale]/components/modal-router/use-auth-gate", () => ({
   default: () => ({ showAuthModal: false }),
@@ -55,9 +55,9 @@ describe("ModalRouter", () => {
     session.user = { id: "account-a" };
   });
 
-  it("starts the settings form over when another account signs in", () => {
+  it("starts the settings form over when another account signs in", async () => {
     const { rerender } = render(<ModalRouter />);
-    expect(screen.getByText("account-a")).toBeInTheDocument();
+    expect(await screen.findByText("account-a")).toBeInTheDocument();
 
     act(() => {
       session.user = { id: "account-b" };

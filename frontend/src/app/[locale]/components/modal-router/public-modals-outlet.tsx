@@ -1,16 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 
-import ResetPasswordModal from "@/components/custom/auth/reset-password-modal";
-import AuthStatusModal from "@/components/custom/auth/auth-status-modal";
-import ContactModal from "@/components/custom/contact/contact-modal";
-import DonationModal from "@/components/custom/donation/donation-modal";
-import LimitReachedDialog from "@/components/custom/limit-reached/limit-reached-dialog";
-import SignOutUnsentDialog from "@/components/custom/offline/sign-out-unsent-dialog";
-import SyncSheet from "@/components/custom/offline/sync-sheet";
 import type { ModalTarget } from "@/lib/modal/modal-registry";
 import { useUser } from "@/context/user-context";
+import useEverTrue from "@/hooks/state/use-ever-true";
+import {
+  getLimitReached,
+  getServerLimitReached,
+  subscribeLimitReached,
+} from "@/lib/limits/limit-reached-store";
+import {
+  getServerSyncUi,
+  getSyncUi,
+  subscribeSyncUi,
+} from "@/lib/offline/sync/sync-ui-store";
+
+const ResetPasswordModal = dynamic(
+  () => import("@/components/custom/auth/reset-password-modal"),
+  { ssr: false },
+);
+const AuthStatusModal = dynamic(
+  () => import("@/components/custom/auth/auth-status-modal"),
+  { ssr: false },
+);
+const ContactModal = dynamic(
+  () => import("@/components/custom/contact/contact-modal"),
+  { ssr: false },
+);
+const DonationModal = dynamic(
+  () => import("@/components/custom/donation/donation-modal"),
+  { ssr: false },
+);
+const LimitReachedDialog = dynamic(
+  () => import("@/components/custom/limit-reached/limit-reached-dialog"),
+  { ssr: false },
+);
+const SignOutUnsentDialog = dynamic(
+  () => import("@/components/custom/offline/sign-out-unsent-dialog"),
+  { ssr: false },
+);
+const SyncSheet = dynamic(
+  () => import("@/components/custom/offline/sync-sheet"),
+  { ssr: false },
+);
 
 interface IPublicModalsOutletProps {
   target: ModalTarget | null;
@@ -28,30 +62,60 @@ export default function PublicModalsOutlet({
     if (nextLinkError !== linkError) setLinkError(nextLinkError);
   }
 
+  const limit = useSyncExternalStore(
+    subscribeLimitReached,
+    getLimitReached,
+    getServerLimitReached,
+  );
+  const sync = useSyncExternalStore(
+    subscribeSyncUi,
+    getSyncUi,
+    getServerSyncUi,
+  );
+
+  const needs = {
+    resetPassword: useEverTrue(name === "reset-password"),
+    emailVerified: useEverTrue(name === "email-verified"),
+    emailChanged: useEverTrue(name === "email-changed"),
+    contact: useEverTrue(name === "contact"),
+    donation: useEverTrue(name === "donate"),
+    limit: useEverTrue(limit.open),
+    sync: useEverTrue(sync.isSheetOpen),
+    signOut: useEverTrue(sync.pendingSignOut !== null),
+  };
+
   return (
     <>
-      <ResetPasswordModal open={name === "reset-password"} />
-      <AuthStatusModal
-        open={name === "email-verified"}
-        kind="email-verified"
-        linkError={linkError}
-      />
-      <AuthStatusModal
-        open={name === "email-changed"}
-        kind="email-changed"
-        linkError={linkError}
-      />
+      {needs.resetPassword && (
+        <ResetPasswordModal open={name === "reset-password"} />
+      )}
+      {needs.emailVerified && (
+        <AuthStatusModal
+          open={name === "email-verified"}
+          kind="email-verified"
+          linkError={linkError}
+        />
+      )}
+      {needs.emailChanged && (
+        <AuthStatusModal
+          open={name === "email-changed"}
+          kind="email-changed"
+          linkError={linkError}
+        />
+      )}
 
       {/* Keyed by account: it stays mounted across sign-ins, and its form holds what was typed. */}
-      <ContactModal key={user?.id} open={name === "contact"} />
-      <DonationModal open={name === "donate"} />
+      {needs.contact && (
+        <ContactModal key={user?.id} open={name === "contact"} />
+      )}
+      {needs.donation && <DonationModal open={name === "donate"} />}
 
       {/* Opened by the query client, not the URL, since any create anywhere can hit a cap. */}
-      <LimitReachedDialog />
+      {needs.limit && <LimitReachedDialog />}
 
       {/* Opened from a red chip or the user menu, not the URL. */}
-      <SyncSheet />
-      <SignOutUnsentDialog />
+      {needs.sync && <SyncSheet />}
+      {needs.signOut && <SignOutUnsentDialog />}
     </>
   );
 }

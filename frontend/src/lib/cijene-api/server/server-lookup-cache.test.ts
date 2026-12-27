@@ -54,7 +54,6 @@ async function lookups() {
 
   return {
     ...(await import("@/lib/cijene-api/server/get-product")),
-    ...(await import("@/lib/cijene-api/server/get-product-prices")),
   };
 }
 
@@ -117,25 +116,6 @@ const ownProduct = {
   meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
 };
 
-const offer = {
-  productKey: EAN,
-  canonicalKey: EAN,
-  chain: "konzum",
-  store: {
-    code: "K1",
-    type: null,
-    address: "Ilica 1",
-    city: "Zagreb",
-    zipcode: null,
-    lat: null,
-    lon: null,
-    distanceKm: null,
-  },
-  priceDate: "2026-12-07",
-  regularPrice: price,
-  specialPrice: null,
-};
-
 function upstreamProduct(status: number, body: object = ownProduct) {
   let calls = 0;
 
@@ -170,19 +150,14 @@ describe("server product lookups", () => {
     vi.useRealTimers();
   });
 
-  it("keys the product and its prices apart, revalidating hourly", async () => {
-    const { getServerProduct, getServerProductPrices } = await lookups();
+  it("keeps a product for an hour", async () => {
+    const { getServerProduct } = await lookups();
     upstreamProduct(200);
-    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
 
     await getServerProduct(EAN);
-    await getServerProductPrices(EAN);
 
-    expect(nextCache.keyParts).toEqual([
-      ["cijene-server-product"],
-      ["cijene-server-product-prices"],
-    ]);
-    expect(nextCache.revalidate).toEqual([3600, 3600]);
+    expect(nextCache.keyParts).toEqual([["cijene-server-product"]]);
+    expect(nextCache.revalidate).toEqual([3600]);
   });
 
   it("serves a found product from the cache with the time the backend answered", async () => {
@@ -300,62 +275,6 @@ describe("server product lookups", () => {
     upstreamProduct(200, { key: EAN });
 
     expect(await getServerProduct(EAN)).toEqual({ status: "unavailable" });
-    expect(nextCache.stored.size).toBe(0);
-  });
-
-  it("serves cached prices with the time the backend answered", async () => {
-    const { getServerProductPrices } = await lookups();
-    let calls = 0;
-    server.use(
-      http.get("*/v1/offers", () => {
-        calls += 1;
-        return HttpResponse.json({
-          items: [offer],
-          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
-        });
-      }),
-    );
-    const fetchedAt = Date.now();
-
-    await getServerProductPrices(EAN);
-    vi.setSystemTime(fetchedAt + TEN_MINUTES_MS);
-
-    expect(await getServerProductPrices(EAN)).toMatchObject({
-      data: { store_prices: [{ ean: EAN, chain: "konzum" }] },
-      fetchedAt,
-    });
-    expect(calls).toBe(1);
-  });
-
-  it("leaves an empty price list to the browser, as offers may have returned", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(
-      http.get("*/v1/offers", () =>
-        HttpResponse.json({
-          items: [],
-          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
-        }),
-      ),
-    );
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
-  });
-
-  it("never stores failed prices", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
-    expect(nextCache.stored.size).toBe(0);
-  });
-
-  it("never stores prices of the wrong shape", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(
-      http.get("*/v1/offers", () => HttpResponse.json({ prices: [] })),
-    );
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
     expect(nextCache.stored.size).toBe(0);
   });
 });

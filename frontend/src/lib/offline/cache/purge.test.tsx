@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   markProductSearchSubmitted,
   useRecordProductSearch,
-} from "@/components/custom/search/use-record-product-search";
+} from "@/components/custom/search/product/use-record-product-search";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
 import {
   ANONYMOUS_IDENTITY,
