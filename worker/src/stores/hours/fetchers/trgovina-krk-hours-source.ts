@@ -5,7 +5,7 @@ import {
   cleanUpstreamAddress,
   parseAddress,
 } from "../../address-key.js";
-import type { IDatedRanges, IHoursSource } from "../hours-source-types.js";
+import type { IHoursSource, IParsedHours } from "../hours-source-types.js";
 import {
   comingSunday,
   parseDayText,
@@ -43,15 +43,18 @@ function splitAddress(raw: string) {
 function sundayExceptions(
   row: z.infer<typeof rowSchema>,
   date: string,
-): IDatedRanges[] {
-  if (row.neradna_nedjelja !== "1") return [{ date, ranges: [] }];
+): Pick<IParsedHours, "dated" | "withdrawnDates"> {
+  if (row.neradna_nedjelja !== "1") return { dated: [{ date, ranges: [] }] };
 
   const ranges = parseDayText(row.radnox);
-  return ranges?.length ? [{ date, ranges }] : [];
+  return ranges?.length
+    ? { dated: [{ date, ranges }] }
+    : { dated: [], withdrawnDates: [date] };
 }
 
 export const trgovinaKrkHoursSource: IHoursSource = {
   chain: "trgovina-krk",
+  datedInOverlay: true,
 
   async fetchHours(signal, _codes, targets = []) {
     const payload = await fetchJson(URL, signal, {
@@ -108,7 +111,7 @@ export const trgovinaKrkHoursSource: IHoursSource = {
           code,
           hours: {
             weekly: weekFromLabelled(lines),
-            dated: sundayExceptions(row, sunday),
+            ...sundayExceptions(row, sunday),
           },
           pageUrl: row.link.startsWith("https://trgovina-krk.hr/")
             ? row.link

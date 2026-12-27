@@ -20,9 +20,14 @@ function card(
   };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-it("reads Krk hours by matching the official branch code and street even without a location", async () => {
+it("reads Krk hours without a pin and withdraws a closure when a working Sunday has unreadable hours", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-25T10:00:00Z"));
   vi.stubGlobal(
     "fetch",
     vi.fn().mockResolvedValue(
@@ -61,6 +66,8 @@ it("reads Krk hours by matching the official branch code and street even without
   expect(hours?.code).toBe("111019");
   expect(hours?.lat).toBeUndefined();
   expect(hours?.hours.dated).toEqual([]);
+  expect(hours?.hours.withdrawnDates).toEqual(["2026-12-27"]);
+  expect(trgovinaKrkHoursSource.datedInOverlay).toBe(true);
   expect(hours?.hours.weekly).toEqual([
     [{ opens: "07:00", closes: "12:00" }],
     [{ opens: "07:00", closes: "14:00" }],
