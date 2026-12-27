@@ -24,6 +24,7 @@ const DeleteListConfirm = dynamic(
     loadWindow(
       () =>
         import("@/app/[locale]/components/modal-router/delete-list-confirm"),
+      { isInAddress: false },
     ),
   { ssr: false },
 );

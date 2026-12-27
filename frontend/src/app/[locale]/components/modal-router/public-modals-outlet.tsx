@@ -41,6 +41,7 @@ const LimitReachedDialog = dynamic(
   () =>
     loadWindow(
       () => import("@/components/custom/limit-reached/limit-reached-dialog"),
+      { isInAddress: false },
     ),
   { ssr: false },
 );
@@ -48,6 +49,7 @@ const SignOutUnsentDialog = dynamic(
   () =>
     loadWindow(
       () => import("@/components/custom/offline/sign-out-unsent-dialog"),
+      { isInAddress: false },
     ),
   { ssr: false },
 );
