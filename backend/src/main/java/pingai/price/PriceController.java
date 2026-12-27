@@ -8,6 +8,7 @@ import pingai.price.PriceDtos.NearbyOffersRequest;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceHistoryDto;
 import pingai.price.PriceDtos.PriceProductDto;
+import pingai.price.PriceDtos.StoresByPriceDto;
 import pingai.shared.ClientIp;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,13 +44,17 @@ class PriceController {
 
     private final PriceService prices;
 
+    private final StoresByPrice storesByPrice;
+
     private final PriceHistoryService history;
 
     private final PricePageSlots slots;
 
     private final KeptAnswers kept;
 
-    PriceController(PriceService prices, PriceHistoryService history, PricePageSlots slots, KeptAnswers kept) {
+    PriceController(PriceService prices, StoresByPrice storesByPrice, PriceHistoryService history, PricePageSlots slots,
+                    KeptAnswers kept) {
+        this.storesByPrice = storesByPrice;
         this.prices = prices;
         this.history = history;
         this.slots = slots;
@@ -100,6 +105,12 @@ class PriceController {
         List<String> chainCodes = commaList(chains);
 
         return slots.products.run(() -> kept.of(request, prices.product(key, chainCodes)));
+    }
+
+    @Operation(summary = "A product's current price in every store, the stores of a chain that ask the same price together")
+    @GetMapping("/products/{key}/stores")
+    public ResponseEntity<StoresByPriceDto> storesByPrice(@PathVariable String key, HttpServletRequest request) {
+        return slots.products.run(() -> kept.of(request, storesByPrice.of(key)));
     }
 
     @Operation(summary = "Each chain's average, lowest and highest price of the given products from a day on, as change points")

@@ -4,7 +4,9 @@ import type {
   PriceProduct,
   PriceRanges,
   SearchHit,
+  StoresByPrice,
 } from "@/lib/api/schemas";
+import type { storePlaces } from "@/lib/cijene-api/price-api/store-places";
 import type {
   LocationPricesResponse,
   UpstreamProductResponse,
@@ -43,6 +45,36 @@ export function toHostedStorePrices(
         },
       };
     }),
+  };
+}
+
+/** One row per store in the same shape; a store the list does not have is left out, as its place is unknown. */
+export function toStorePrices(
+  { productKey, prices }: StoresByPrice,
+  placeOf: ReturnType<typeof storePlaces>,
+): UpstreamStorePricesResponse {
+  return {
+    store_prices: prices.flatMap((price) =>
+      price.stores.flatMap((code) => {
+        const store = placeOf(price.chain, code);
+        if (!store) return [];
+
+        return [
+          {
+            chain: price.chain,
+            ean: productKey,
+            price_date: price.priceDate,
+            regular_price: priceText(price.regularPrice),
+            special_price: price.specialPrice && priceText(price.specialPrice),
+            unit_price: null,
+            best_price_30: null,
+            anchor_price: null,
+            // No screen reads a phone from a price, and saved copies stay smaller without it.
+            store: { ...store, phone: null },
+          },
+        ];
+      }),
+    ),
   };
 }
 

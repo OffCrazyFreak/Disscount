@@ -5,7 +5,6 @@ import {
   type ListStoresResponse,
   type ProductResponse,
   type ProductSearchResponse,
-  type StorePricesResponse,
   type LocationPricesResponse,
   type ChainStatsResponse,
   type HealthCheckResponse,
@@ -13,12 +12,10 @@ import {
   type ProductSearchFacets,
   type SearchFacetsParams,
   type SearchProductsParams,
-  type GetPricesParams,
   listChainsResponseSchema,
   listStoresResponseSchema,
   productResponseSchema,
   productSearchResponseSchema,
-  storePricesResponseSchema,
   locationPricesResponseSchema,
   chainStatsResponseSchema,
   healthCheckResponseSchema,
@@ -26,13 +23,11 @@ import {
   productSearchFacetsSchema,
   searchFacetsParamsSchema,
   searchProductsParamsSchema,
-  getPricesParamsSchema,
 } from "@/lib/cijene-api/schemas";
 import { loadCategoryNames } from "@/i18n/load-category-names";
 import {
   chainsSchema,
   freshnessSchema,
-  offersSchema,
   type PriceHistory,
   priceHistorySchema,
   priceProductSchema,
@@ -50,7 +45,6 @@ import {
 } from "@/lib/cijene-api/price-api/chain-shapes";
 import {
   toHostedProduct,
-  toHostedStorePrices,
   toLocationPrices,
 } from "@/lib/cijene-api/price-api/price-shapes";
 import type { IKeptAddress } from "@/lib/cijene-api/price-api/kept-address";
@@ -221,23 +215,6 @@ export async function getSearchVersion(): Promise<SearchVersion> {
   return readPrices(searchVersionSchema, {
     priceApi: { path: "/v1/search/version" },
     ourRoute: { path: "/api/cijene/search-version" },
-  });
-}
-
-export async function getPrices(
-  params: GetPricesParams,
-  address: IKeptAddress = {},
-): Promise<StorePricesResponse> {
-  const { eans, chains, city } = getPricesParamsSchema.parse(params);
-
-  return readPrices(storePricesResponseSchema, {
-    priceApi: {
-      path: `/v1/offers?${buildQueryString({ keys: eans, chains, city, ...address })}`,
-      toOurForm: converted(offersSchema, toHostedStorePrices),
-    },
-    ourRoute: {
-      path: `/api/cijene/prices?${buildQueryString({ eans, chains, city })}`,
-    },
   });
 }
 

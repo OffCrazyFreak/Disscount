@@ -10,7 +10,6 @@ import {
   SEARCH_LAST_PAGE,
   SearchFacetsParams,
   SearchProductsParams,
-  GetPricesParams,
   ProductResponse,
 } from "@/lib/cijene-api/schemas";
 import {
@@ -19,7 +18,6 @@ import {
   getProductByEan,
   getProductByName,
   getSearchFacets,
-  getPrices,
   getChainStats,
   healthCheck,
 } from "@/lib/cijene-api/queries";
@@ -33,6 +31,7 @@ import {
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
+import { getStorePrices } from "@/lib/cijene-api/price-api/store-prices";
 import { decodeProductId } from "@/utils/links/product-id";
 
 export function chainsQueryOptions() {
@@ -86,15 +85,16 @@ function productSearchQueryOptions(searchParams: SearchProductsParams) {
   });
 }
 
-function storePricesQueryOptions(params: GetPricesParams) {
-  const canonicalParams = canonicalizeStorePricesParams(params);
+function storePricesQueryOptions(ean: string) {
+  const canonicalParams = canonicalizeStorePricesParams({ eans: ean });
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productStorePrices(canonicalParams),
     queryFn: ({ client }) =>
-      getPrices(
+      getStorePrices(
+        client,
         // The page's id is still percent encoded, and saved answers are kept under that.
-        { ...canonicalParams, eans: decodeProductId(canonicalParams.eans) },
+        decodeProductId(canonicalParams.eans),
         keptAddress(client),
       ),
     enabled: Boolean(canonicalParams.eans),
@@ -209,10 +209,10 @@ export function useGetProductByName(params: SearchProductsParams) {
 }
 
 export function useGetPrices(
-  params: GetPricesParams,
+  ean: string,
   { enabled = true }: { enabled?: boolean } = {},
 ) {
-  return useQuery({ ...storePricesQueryOptions(params), enabled });
+  return useQuery({ ...storePricesQueryOptions(ean), enabled });
 }
 
 export function useGetChainStats() {

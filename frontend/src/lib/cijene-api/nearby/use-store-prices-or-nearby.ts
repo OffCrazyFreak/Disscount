@@ -46,10 +46,7 @@ export function useStorePricesOrNearby(
   // Thousands of rows that stay folded until a chain is opened, so the page draws first.
   const isPageDrawn = useIsIdleReached();
   const isEnabled = isPageDrawn || isNeededNow;
-  const online = cijeneService.useGetPrices(
-    { eans: ean },
-    { enabled: isEnabled },
-  );
+  const online = cijeneService.useGetPrices(ean, { enabled: isEnabled });
   const isWaiting =
     online.isLoading || (!isEnabled && online.data === undefined);
   const onlinePrices = online.data?.store_prices;

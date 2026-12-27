@@ -467,6 +467,7 @@ jobs:
           }
           answers 200 /
           answers 503 /v1/chains
+          answers 503 /v1/products/3850102127252/stores
           answers 404 /actuator/health
           answers 404 /api/products/catalog/eans
           answers 404 /api/v3/api-docs

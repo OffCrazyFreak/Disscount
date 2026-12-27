@@ -49,7 +49,7 @@ vi.mock("@/lib/cijene-api", () => ({
       status: productQuery.status,
       fetchStatus: productQuery.fetchStatus,
     }),
-    useGetPrices: (_params: unknown, { enabled }: { enabled: boolean }) => {
+    useGetPrices: (_ean: string, { enabled }: { enabled: boolean }) => {
       prices.isAsked = enabled;
 
       return {

@@ -34,11 +34,8 @@ let pausedUntil = 0;
 let hasReportedShape = false;
 
 // An unknown product and a busy moment answer the same anywhere, so asking again would only double the load.
-function isFinal(error: unknown): boolean {
-  return (
-    isAxiosError(error) &&
-    (error.response?.status === 404 || error.response?.status === 429)
-  );
+function isFinal(status: number | undefined): boolean {
+  return status === 404 || status === 429;
 }
 
 // Once per page load, as one changed answer fails every read of its kind.
@@ -90,13 +87,17 @@ export async function readPrices<TSchema extends z.ZodType>(
   try {
     return await ask(priceApi, schema, read.priceApi);
   } catch (error) {
-    if (isFinal(error)) throw error;
+    // Turning an answer into our form may ask for more, whose failure says nothing about this address.
+    const isThisRead =
+      isAxiosError(error) && error.config?.url === read.priceApi.path;
+
+    if (isThisRead && isFinal(error.response?.status)) throw error;
 
     reportUnknownShape(error);
     const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
 
     // Our route answered, so the connection works and the address itself does not.
-    if (isAxiosError(error) && !error.response) {
+    if (isThisRead && !error.response) {
       pausedUntil = Date.now() + PAUSE_MS;
     }
 

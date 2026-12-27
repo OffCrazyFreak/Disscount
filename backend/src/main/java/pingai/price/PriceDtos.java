@@ -48,6 +48,13 @@ public final class PriceDtos {
 
     public record OffersDto(List<OfferDto> items, PriceMetaDto meta) {}
 
+    /** A chain's stores that ask the same price for a product, by their codes; `/v1/stores` says where each one is. */
+    public record StoresAtPriceDto(String chain, LocalDate priceDate, MoneyDto regularPrice,
+                                   @Schema(nullable = true) MoneyDto specialPrice, List<String> stores) {}
+
+    /** One product's prices in every store, each price once; `productKey` is the key that was asked for. */
+    public record StoresByPriceDto(String productKey, String canonicalKey, List<StoresAtPriceDto> prices, PriceMetaDto meta) {}
+
     /** A chain's prices over its stores and its codes for the product: the lower of the regular and the special price. */
     public record ChainPriceDto(String chain, String code, @Schema(nullable = true) String name,
                                 @Schema(nullable = true) String brand, @Schema(nullable = true) String category,

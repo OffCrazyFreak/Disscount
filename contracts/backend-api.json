@@ -2318,6 +2318,51 @@
       },
       "type" : "object"
     },
+    "StoresAtPriceDto" : {
+      "properties" : {
+        "chain" : {
+          "type" : "string"
+        },
+        "priceDate" : {
+          "format" : "date",
+          "type" : "string"
+        },
+        "regularPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto"
+        },
+        "specialPrice" : {
+          "$ref" : "#/components/schemas/MoneyDto",
+          "type" : "null"
+        },
+        "stores" : {
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "StoresByPriceDto" : {
+      "properties" : {
+        "canonicalKey" : {
+          "type" : "string"
+        },
+        "meta" : {
+          "$ref" : "#/components/schemas/PriceMetaDto"
+        },
+        "prices" : {
+          "items" : {
+            "$ref" : "#/components/schemas/StoresAtPriceDto"
+          },
+          "type" : "array"
+        },
+        "productKey" : {
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "SubscriptionRequest" : {
       "properties" : {
         "auth" : {
