@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/popover";
 import { useNotifications } from "@/context/notifications/notifications-context";
 import { useUser } from "@/context/user-context";
+import { countEvent } from "@/lib/analytics/count-event";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useExpiringCards } from "@/lib/notifications/use-expiring-cards";
 import { useNewPriceDrops } from "@/lib/notifications/use-new-price-drops";
@@ -45,12 +46,17 @@ export default function NotificationsPopover({
   // Seeded with the current signal so a remount replays nothing; only a bump while mounted counts as a request.
   const lastHandledSignal = useRef(openBellSignal);
 
-  const openOnRequest = useEffectEvent(() => setIsOpen(true));
+  function open() {
+    setIsOpen(true);
+    if (!isOpen) countEvent("bell-opened");
+  }
 
-  useOpenBellFromPush(openViaContext, () => setIsOpen(true));
+  const openOnRequest = useEffectEvent(open);
+
+  useOpenBellFromPush(openViaContext, open);
   useOpenBellAfterLostTap({
     isEnabled: openViaContext && isAuthenticated,
-    open: () => setIsOpen(true),
+    open,
   });
 
   function handleSelect() {
@@ -66,7 +72,10 @@ export default function NotificationsPopover({
   }, [openViaContext, openBellSignal]);
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover
+      open={isOpen}
+      onOpenChange={(next) => (next ? open() : setIsOpen(false))}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="ghost"

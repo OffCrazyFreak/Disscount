@@ -1,7 +1,13 @@
 import { detectPlatform } from "@/lib/pwa/install-platform";
 
 type AppEvent =
-  "push-asked" | "push-turned-on" | "push-turned-off" | "push-opened";
+  | "push-asked"
+  | "push-turned-on"
+  | "push-turned-off"
+  | "push-opened"
+  | "bell-opened"
+  | "bell-shop-tapped"
+  | "bell-list-made";
 
 declare global {
   interface Window {

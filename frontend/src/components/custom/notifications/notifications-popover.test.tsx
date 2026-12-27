@@ -113,6 +113,27 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("NotificationsPopover", () => {
+  it("counts an opened bell and a tapped shop, without the page they happened on", async () => {
+    const track = vi.fn((payload: (page: object) => object) =>
+      payload({ url: "/products/3850000000015", title: "Maslac" }),
+    );
+    vi.stubGlobal("umami", { track });
+    serve([priceDrop("Maslac", [shopPrice("konzum", 225)])]);
+
+    const panel = await openBell("Obavijesti (1)");
+    await userEvent.click(within(panel).getByRole("link", { name: /Konzum/ }));
+
+    expect(track.mock.results.map(({ value }) => value)).toEqual([
+      expect.objectContaining({ name: "bell-opened", url: "/", title: "" }),
+      expect.objectContaining({
+        name: "bell-shop-tapped",
+        url: "/",
+        title: "",
+      }),
+    ]);
+    vi.unstubAllGlobals();
+  });
+
   it("links every shop to its own view, with its best two offers and the rest counted", async () => {
     serve([
       priceDrop("Maslac", [shopPrice("konzum", 225, 219)]),

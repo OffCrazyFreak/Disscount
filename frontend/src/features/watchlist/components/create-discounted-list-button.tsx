@@ -8,6 +8,7 @@ import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ResponsiveLabel from "@/components/custom/common/display/responsive-label";
 import { shoppingListService } from "@/lib/api";
+import { countEvent } from "@/lib/analytics/count-event";
 import { pickShop } from "@/features/watchlist/utils/pick-shop";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { formatDate } from "@/utils/format/strings";
@@ -92,6 +93,7 @@ export default function CreateDiscountedListButton({
         return;
       }
 
+      if (tappedShop) countEvent("bell-list-made");
       toast.success(t("createList.success"));
       router.push(`/shopping-lists/${createdList.id}`);
     } catch {

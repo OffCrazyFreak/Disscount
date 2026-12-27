@@ -6,6 +6,7 @@ import ShopOfferRow from "@/components/custom/notifications/components/shop-offe
 import StoreChainLogo from "@/components/custom/store-chain/store-chain-logo";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "@/i18n/navigation";
+import { countEvent } from "@/lib/analytics/count-event";
 import type { IShopOffers } from "@/lib/notifications/group-by-shop";
 import { getChainLabel } from "@/utils/format/labels";
 import { watchlistShopHref } from "@/utils/links/watchlist-links";
@@ -24,12 +25,18 @@ export default function ShopOffersLink({
 }: IShopOffersLinkProps) {
   const t = useTranslations("common.notifications");
   const id = useId();
+
+  function handleClick() {
+    countEvent("bell-shop-tapped");
+    onSelect();
+  }
+
   const more = shop.offers.length - SHOWN_OFFERS;
 
   return (
     <Link
       href={watchlistShopHref(shop.chain)}
-      onClick={onSelect}
+      onClick={handleClick}
       // One id per part, or a screen reader runs the words together.
       aria-labelledby={`${id}-shop ${id}-new ${id}-count`}
       aria-describedby={`${id}-offers`}
