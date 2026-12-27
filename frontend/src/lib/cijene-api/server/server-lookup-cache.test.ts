@@ -140,6 +140,9 @@ describe("server product lookups", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // Coordinates come from the backend's store list.
     server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "first" }),
+      ),
       http.get("*/v1/stores", () =>
         HttpResponse.json({ stores: [], meta: { version: "2026-12-07|x" } }),
       ),
@@ -148,6 +151,21 @@ describe("server product lookups", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("stops serving the previous name after a search rebuild", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(200);
+    expect(await getServerProduct(EAN)).toMatchObject({ product });
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "second" }),
+      ),
+    );
+    upstreamProduct(200, { ...ownProduct, name: "Original" });
+    expect(await getServerProduct(EAN)).toMatchObject({
+      product: { name: "Original" },
+    });
   });
 
   it("keeps a product for an hour", async () => {

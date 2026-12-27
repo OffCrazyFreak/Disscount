@@ -92,8 +92,9 @@ class ProductLookup {
             if (priced.isEmpty()) return askedChains.isEmpty() ? notOffered(product, shownProduct) : Optional.empty();
 
             String name = shownProduct.name() == null ? ProductTitle.name(priced) : shownProduct.name();
+            String brand = shownProduct.approvedBrand() == null ? ProductTitle.brand(priced) : shownProduct.approvedBrand();
 
-            return Optional.of(new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.brand(priced),
+            return Optional.of(new PriceProductDto(product.key(), product.canonicalKey(), name, brand,
                     shownProduct.aisleId(), shownProduct.typeId(), shownProduct.quantity(), shownProduct.unit(), priced, meta));
         }
 
