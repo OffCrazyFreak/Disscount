@@ -30,9 +30,8 @@ export const PIN_HOLDS = new Set<string>([
   storeKey("gavranovic", "474"),
   // Novska: the geocoded point and the chain's listing disagree.
   storeKey("stridon", "Prod.47"),
-  // Sela and Žažina: the existing pins are far from the listed addresses and the replacement points lack corroboration.
+  // Sela: the pin was far from the listed address and the replacement still needs storefront evidence.
   storeKey("trgovina-krk", "126150"),
-  storeKey("trgovina-krk", "126421"),
   // Dolac: permanently closed on Google; the chain's own store list is stale.
   storeKey("zabac", "PJ-6"),
 ]);

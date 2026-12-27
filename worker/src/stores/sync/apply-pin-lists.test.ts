@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(166);
+    expect(PIN_OVERRIDES.size).toBe(167);
   });
 
   it.each([
@@ -157,6 +157,7 @@ it.each([
     16.83564716,
   ],
   ["tisak", "901550", "Trnsko 29", "Zagreb", 45.77221393, 15.9656453],
+  ["trgovina-krk", "126421", "Zagrebacka 13", "Lekenik", 45.51611, 16.247058],
 ])(
   "pins the verified %s store %s",
   async (chain, code, address, city, lat, lon) => {
@@ -223,21 +224,18 @@ describe("pin holds", () => {
     expect(writer.save).not.toHaveBeenCalled();
   });
 
-  it("hide both disputed Trgovina Krk pins through the shipped list", async () => {
+  it("keeps the disputed Trgovina Krk pin in Sela hidden", async () => {
     const chain = "trgovina-krk";
     const { clearPin } = await apply(
       [row({ chain, code: "126150" }), row({ chain, code: "126421" })],
       { holds: PIN_HOLDS },
     );
 
-    expect(clearPin.mock.calls).toEqual([
-      [chain, "126150"],
-      [chain, "126421"],
-    ]);
+    expect(clearPin.mock.calls).toEqual([[chain, "126150"]]);
   });
 
-  it("ship 27 stores", () => {
-    expect(PIN_HOLDS.size).toBe(27);
+  it("ship 26 stores", () => {
+    expect(PIN_HOLDS.size).toBe(26);
   });
 });
 

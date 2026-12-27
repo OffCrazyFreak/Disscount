@@ -1292,6 +1292,16 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.9656453,
     },
   ],
+  // Žažina: DGU Zagrebačka 13 matches the photographed Mlin i pekare store 421.
+  [
+    storeKey("trgovina-krk", "126421"),
+    {
+      address: "Zagrebacka 13",
+      city: "Lekenik",
+      lat: 45.51611,
+      lon: 16.247058,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
