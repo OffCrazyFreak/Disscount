@@ -95,6 +95,17 @@ describe("proxy saved locale", () => {
     );
   });
 
+  it("never lets Cloudflare store the redirect, even for a forged pair of cookies", () => {
+    const response = run(
+      "/",
+      `${LOCALE_COOKIE}=hr; ${LOCALE_COOKIE}=en`,
+      "navigate",
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("CDN-Cache-Control")).toBe("no-store");
+  });
+
   it.each([
     ["the default language", `${LOCALE_COOKIE}=hr`],
     ["an unknown language", `${LOCALE_COOKIE}=xx`],

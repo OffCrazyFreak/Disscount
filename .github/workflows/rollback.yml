@@ -47,6 +47,8 @@ jobs:
           api-key: ${{ secrets.DOKPLOY_API_KEY }}
           compose-id: ${{ secrets.DOKPLOY_COMPOSE_ID }}
           app-url: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          cloudflare-zone-id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          cloudflare-purge-token: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
 
       - name: Note that the next push replaces this
         env:

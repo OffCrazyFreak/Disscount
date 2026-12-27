@@ -1,12 +1,12 @@
 import type { NodeOptions } from "@sentry/nextjs";
 
+import {
+  DEFAULT_TRACE_RATE,
+  PRODUCT_PAGE_TRACE_RATE,
+} from "@/lib/sentry/trace-rates";
 import { PRODUCT_PAGE_PATH } from "@/utils/links/product-id";
 
 type TracesSampler = NonNullable<NodeOptions["tracesSampler"]>;
-
-const DEFAULT_RATE = 0.1;
-// Crawlers walk over 500,000 product pages; at 10% they used up a month of Sentry's 5M free spans in five days.
-const PRODUCT_PAGE_RATE = 0.01;
 
 // Their bodies hold addresses and card names, and a recorded request keeps its body.
 const PRIVATE_BODY_PATH = /^\/api\/(?:webhooks|internal)\//;
@@ -23,5 +23,7 @@ export const sampleServerTrace: TracesSampler = ({
 
   const isProductPage = !!pathname && PRODUCT_PAGE_PATH.test(pathname);
 
-  return inheritOrSampleWith(isProductPage ? PRODUCT_PAGE_RATE : DEFAULT_RATE);
+  return inheritOrSampleWith(
+    isProductPage ? PRODUCT_PAGE_TRACE_RATE : DEFAULT_TRACE_RATE,
+  );
 };
