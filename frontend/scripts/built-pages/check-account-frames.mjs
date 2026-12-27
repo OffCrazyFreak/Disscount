@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { LOCALES } from "../src/i18n/locales.ts";
+import { LOCALES } from "../../src/i18n/locales.ts";
 
 const PAGES = ["shopping-lists", "watchlist", "digital-cards"];
 // Next marks a page that read a cookie, a header or an address query as dynamic and leaves it out of this list.
