@@ -16,6 +16,9 @@ const lists = vi.hoisted(() => ({
   addItemToShoppingList: vi.fn(async (..._args: unknown[]) => ({})),
 }));
 
+const account = vi.hoisted(() => ({ hasRememberedAccount: false }));
+
+vi.mock("@/context/user-context", () => ({ useUser: () => account }));
 vi.mock("@/lib/api", () => ({ shoppingListService: lists }));
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -32,7 +35,10 @@ async function create(items: IWatchedItem[], tappedShop: string | null) {
   });
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  account.hasRememberedAccount = false;
+});
 
 describe("CreateDiscountedListButton", () => {
   const items = [
@@ -64,6 +70,15 @@ describe("CreateDiscountedListButton", () => {
     expect(
       await create([kava, { ...kava, productApiId: "stari kod" }], null),
     ).toHaveLength(1);
+  });
+
+  it("waits for the first session check, because the list is sent directly", () => {
+    account.hasRememberedAccount = true;
+    renderWithProviders(
+      <CreateDiscountedListButton items={items} tappedShop={null} />,
+    );
+
+    expect(screen.getByRole("button")).toBeDisabled();
   });
 
   it("has nothing to do without an offer", () => {

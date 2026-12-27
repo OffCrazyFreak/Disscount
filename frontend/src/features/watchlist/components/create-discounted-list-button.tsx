@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ResponsiveLabel from "@/components/custom/common/display/responsive-label";
+import { useUser } from "@/context/user-context";
 import { shoppingListService } from "@/lib/api";
 import { countEvent } from "@/lib/analytics/count-event";
 import { pickShop } from "@/features/watchlist/utils/pick-shop";
@@ -29,6 +30,7 @@ export default function CreateDiscountedListButton({
   const t = useTranslations("watchlist");
   const locale = useLocale();
   const router = useRouter();
+  const { hasRememberedAccount } = useUser();
   const [isCreating, setIsCreating] = useState(false);
 
   // By offer, so a product watched under an old and a new barcode is added once.
@@ -42,7 +44,9 @@ export default function CreateDiscountedListButton({
 
   const actionLabel = t("createList.label");
   const buttonText = actionLabel;
-  const isDisabled = isCreating || isLoading || addable.size === 0;
+  // The list is sent directly, not through the queue, which would wait for the first session check.
+  const isDisabled =
+    isCreating || isLoading || hasRememberedAccount || addable.size === 0;
 
   async function handleCreateDiscountedList() {
     if (isDisabled) {

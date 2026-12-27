@@ -22,8 +22,11 @@ export function useWatchlistData(query: string) {
   const hasWatchedProducts = groupedWatchlistItems.length > 0;
 
   // Nothing is asked for until the session is checked, so what is not saved is still on its way.
-  const isOnItsWay = (query: { isLoading: boolean; data: unknown }) =>
-    query.isLoading || (hasRememberedAccount && query.data === undefined);
+  function isOnItsWay(query: { isLoading: boolean; data: unknown }) {
+    return (
+      query.isLoading || (hasRememberedAccount && query.data === undefined)
+    );
+  }
 
   const productsLoading = productQueries.some(isOnItsWay);
 
