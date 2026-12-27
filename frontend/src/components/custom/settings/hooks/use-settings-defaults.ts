@@ -41,15 +41,9 @@ export function useSettingsDefaults() {
     !!(user.pinnedStores ?? storesQuery.data) &&
     !!(user.pinnedPlaces ?? placesQuery.data);
 
-  function retry() {
-    void storesQuery.refetch();
-    void placesQuery.refetch();
-  }
-
   return {
     defaults,
     isReady,
     hasFailed: !isReady && [storesQuery, placesQuery].some(hasLoadFailed),
-    retry,
   };
 }

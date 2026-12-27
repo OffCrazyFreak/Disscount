@@ -46,15 +46,17 @@ export default function OnboardingWizard({
   const { logout } = useUser();
 
   const StepComponent = currentStep.component;
-  const { isReady, hasFailed, retry } = useSettingsUi();
+  const { isReady, hasFailed } = useSettingsUi();
   // Finishing saves the whole pin lists, and ones that did not load would be saved as empty.
   const busy = saving || !isReady;
   const required = mode === "required";
 
   const swipe = useSwipeHorizontal({
-    onSwipeLeft: () => void next(),
+    onSwipeLeft: () => {
+      if (!busy) void next();
+    },
     onSwipeRight: back,
-    enabled: !busy,
+    enabled: !saving,
   });
 
   // Strip first, because the host unmounts with the session and the param would open the auth gate.
@@ -107,7 +109,7 @@ export default function OnboardingWizard({
               type="button"
               variant="outline"
               onClick={back}
-              disabled={busy}
+              disabled={saving}
               icon={ArrowLeft}
               iconPlacement="left"
             >
@@ -152,9 +154,7 @@ export default function OnboardingWizard({
           </div>
         )}
 
-        {hasFailed && (
-          <LoadFailedLine message={t("modal.loadFailed")} onRetry={retry} />
-        )}
+        {hasFailed && <LoadFailedLine message={t("modal.loadFailed")} />}
 
         <WizardStepPanel stepId={currentStep.id} direction={direction}>
           <StepComponent />

@@ -46,15 +46,8 @@ interface ISettingsModalProps {
 export default function SettingsModal({ open, tab }: ISettingsModalProps) {
   const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const {
-    isReady,
-    hasFailed,
-    retry,
-    saving,
-    avatarTouched,
-    save,
-    resetToDefaults,
-  } = useSettingsUi();
+  const { isReady, hasFailed, saving, avatarTouched, save, resetToDefaults } =
+    useSettingsUi();
   const security = useSecurity();
   // Security changes must reach the server at once, so they wait for a checked session.
   const { user } = useUser();
@@ -168,7 +161,7 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
 
         {/* Until the saved values are here, anything typed would be overwritten by them. */}
         {hasFailed && !isSecurityTab && (
-          <LoadFailedLine message={t("modal.loadFailed")} onRetry={retry} />
+          <LoadFailedLine message={t("modal.loadFailed")} />
         )}
 
         <form
