@@ -1,10 +1,18 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { fixtureArchive } from "../../../test/archive.js";
 import { startPricesDatabase } from "../../../test/postgres.js";
@@ -36,6 +44,8 @@ beforeEach(async () => {
   );
 });
 
+afterEach(() => rm(workDir, { recursive: true, force: true }));
+
 /** Rows as "store,product,price,special,available". */
 function alphaPrices(rows: string[]) {
   return fixtureArchive("day1", async (dir) => {
@@ -54,15 +64,14 @@ function alphaPrices(rows: string[]) {
 }
 
 async function importDay(date: string, rows: string[], hour?: string) {
-  await runOnce(
-    runDeps({
-      pool,
-      workDir,
-      today: date,
-      archives: [archiveVersion(date, hour)],
-      zip: await alphaPrices(rows),
-    }),
-  );
+  const zip = await alphaPrices(rows);
+  const archives = [archiveVersion(date, hour)];
+
+  try {
+    await runOnce(runDeps({ pool, workDir, today: date, archives, zip }));
+  } finally {
+    await rm(dirname(zip), { recursive: true });
+  }
 }
 
 function idleRun(date: string) {

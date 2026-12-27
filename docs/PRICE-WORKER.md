@@ -150,7 +150,7 @@ Measured on dev, 2026-12-10: the backfill replayed 574 archive days (2025-05-15 
 
 #### Price groups
 
-`current_price` repeats the same price for every store, which takes 5.3 GB on dev for 52 million rows. `price_group` keeps each price once with the list of stores that charge it, about a tenth of the space ([#997](https://github.com/OffCrazyFreak/Disscount/issues/997)). For now both tables are written and the app still reads `current_price`; the next steps are in that issue.
+`current_price` repeats the same price for every store, which took 5.3 GB on dev for 52 million rows on 2026-12-27. `price_group` keeps each price once with the list of stores that charge it, about a tenth of the space ([#997](https://github.com/OffCrazyFreak/Disscount/issues/997)). For now both tables are written and the app still reads `current_price`; the next steps are in that issue.
 
 - A store on no list does not sell the product: unavailable and suspect prices are left out. A special price of 0 means none, as in `special_cents` 0.
 - An import replaces all groups of the products that changed that day, in the same transaction as `current_price` (`worker/src/import/price-groups/write-groups.ts`). It does so only when `price_group_state` names the version the import builds on.

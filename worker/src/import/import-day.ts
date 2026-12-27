@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import type pg from "pg";
 
+import { withClient } from "../db/with-client.js";
 import { versionId, type ILedgerEntry } from "../ledger.js";
 import { log } from "../log.js";
 import type { IObjectStore } from "../storage/r2.js";
@@ -177,9 +178,7 @@ async function importWithState(
 
 // Imports one archive version: catalog, the day's diff, its R2 history, then Postgres in one transaction and the disk copy.
 export async function importDay(input: IImportDayInput) {
-  const client = await input.pool.connect();
-
-  try {
+  await withClient(input.pool, async (client) => {
     const state = await openState(input.workDir);
 
     try {
@@ -187,7 +186,5 @@ export async function importDay(input: IImportDayInput) {
     } finally {
       state.close();
     }
-  } finally {
-    client.release();
-  }
+  });
 }

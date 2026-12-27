@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type pg from "pg";
 
 import { copyFileIn } from "../../db/copy.js";
+import { withClient } from "../../db/with-client.js";
 import { latestImportedVersion } from "../../ledger.js";
 import { log } from "../../log.js";
 import { createImportDir } from "../../work-dir.js";
@@ -61,21 +62,15 @@ async function fillGroups(
  * them. A failure is only logged: the import stands without them, and the next run tries again.
  */
 export async function fillStaleGroups(pool: pg.Pool, workDir: string) {
-  let client: pg.PoolClient | undefined;
-
   try {
-    client = await pool.connect();
+    if (!(await groupsAreBehind(pool))) return;
 
-    if (!(await groupsAreBehind(client))) return;
-
-    const version = (await latestImportedVersion(client))!;
+    const version = (await latestImportedVersion(pool))!;
 
     log.info("filling the price groups", { version });
-    await fillGroups(client, workDir, version);
+    await withClient(pool, (client) => fillGroups(client, workDir, version));
     log.info("price groups filled", { version });
   } catch (error) {
     log.error("price groups not filled", { error: String(error) });
-  } finally {
-    client?.release();
   }
 }

@@ -1,30 +1,40 @@
 import type pg from "pg";
 
-import { latestImportedVersion } from "../../ledger.js";
-
-async function groupsVersion(
-  client: pg.Pool | pg.PoolClient,
-): Promise<string | null> {
-  const result = await client.query<{ version: string }>(
-    "SELECT version FROM prices.price_group_state",
-  );
-
-  return result.rows[0]?.version ?? null;
-}
+import { versionId } from "../../ledger.js";
 
 /** Whether the groups hold the prices of this version; null is a database that never imported. */
 export async function groupsMatch(
   client: pg.PoolClient,
   version: string | null,
 ) {
-  return (await groupsVersion(client)) === version;
+  const result = await client.query<{ version: string }>(
+    "SELECT version FROM prices.price_group_state",
+  );
+
+  return (result.rows[0]?.version ?? null) === version;
 }
 
-/** Whether the groups still hold an older version than the newest imported one. */
-export async function groupsAreBehind(client: pg.Pool | pg.PoolClient) {
-  const latest = await latestImportedVersion(client);
+/** Whether the groups miss the newest imported version; one statement, since an import may commit meanwhile. */
+export async function groupsAreBehind(pool: pg.Pool) {
+  const result = await pool.query<{
+    data_date: string;
+    updated: Date;
+    version: string | null;
+  }>(
+    `SELECT to_char(a.data_date, 'YYYY-MM-DD') AS data_date, a.updated, s.version
+     FROM prices.archive_version a LEFT JOIN prices.price_group_state s ON true
+     ORDER BY a.data_date DESC, a.updated DESC LIMIT 1`,
+  );
+  const latest = result.rows[0];
 
-  return latest !== null && (await groupsVersion(client)) !== latest;
+  return (
+    latest !== undefined &&
+    latest.version !==
+      versionId({
+        date: latest.data_date,
+        updated: latest.updated.toISOString(),
+      })
+  );
 }
 
 /** Marks the groups as behind, inside the transaction of a day they cannot follow, until they are filled again. */
