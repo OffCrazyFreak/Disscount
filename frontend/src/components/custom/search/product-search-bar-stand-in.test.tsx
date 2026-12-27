@@ -87,7 +87,7 @@ describe("the search field a prebuilt page shows first", () => {
     expect(screen.getByRole("textbox")).not.toHaveFocus();
   });
 
-  it("searches products on its own when Enter comes before scripts", () => {
+  it("is a form the browser can send to the products page by itself", () => {
     const early = earlyField();
 
     expect(early.form).toHaveAttribute("action", "/products");

@@ -17,7 +17,7 @@ const NO_NAVIGATION: IUseSearchNavigationResult = {
   openResult: () => {},
 };
 
-/** The first HTML of a prebuilt page, which cannot read the address; Enter searches even before scripts run. */
+/** The first HTML of a prebuilt page, which cannot read the address; the browser can send it before scripts run. */
 export default function ProductSearchBarStandIn(
   props: Omit<
     ISearchBarFormProps,
