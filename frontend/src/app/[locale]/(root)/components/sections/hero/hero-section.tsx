@@ -28,7 +28,8 @@ export default function HeroSection() {
       <StaggerChildren
         className="text-center space-y-12 sm:space-y-20"
         distance={16}
-        stagger={0.12}
+        stagger={0.04}
+        duration={0.15}
       >
         <div className="space-y-6">
           <HeroCart />

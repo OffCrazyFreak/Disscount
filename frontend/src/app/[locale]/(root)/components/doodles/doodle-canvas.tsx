@@ -1,32 +1,22 @@
 "use client";
 
-import { ReactNode } from "react";
-import { motion } from "motion/react";
-import type { Variants } from "motion/react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
+
+import { useRevealOnView } from "@/hooks/viewport/use-reveal-on-view";
 import { cn } from "@/lib/utils";
 
-export function drawVariants(delay = 0): Variants {
+export function drawIn(delay = 0) {
   return {
-    hidden: { pathLength: 0, opacity: 0 },
-    visible: {
-      pathLength: 1,
-      opacity: 1,
-      transition: {
-        pathLength: { type: "spring", duration: 1.2, bounce: 0, delay },
-        opacity: { duration: 0.15, delay },
-      },
-    },
+    className: "doodle-draw",
+    pathLength: 1,
+    style: { "--reveal-delay": `${delay}s` } as CSSProperties,
   };
 }
 
-export function popVariants(delay = 0): Variants {
+export function popIn(delay = 0) {
   return {
-    hidden: { scale: 0, opacity: 0 },
-    visible: {
-      scale: 1,
-      opacity: 1,
-      transition: { type: "spring", stiffness: 400, damping: 12, delay },
-    },
+    className: "doodle-pop",
+    style: { "--reveal-delay": `${delay}s` } as CSSProperties,
   };
 }
 
@@ -37,15 +27,18 @@ interface IDoodleCanvasProps {
   children: ReactNode;
 }
 
-// This one-time draw ignores reduced motion; globals.css only disables the continuous doodle animations.
 export default function DoodleCanvas({
   viewBox,
   className,
   strokeWidth = 2.5,
   children,
 }: IDoodleCanvasProps) {
+  const ref = useRef<SVGSVGElement>(null);
+  const phase = useRevealOnView(ref, 0.6);
+
   return (
-    <motion.svg
+    <svg
+      ref={ref}
       xmlns="http://www.w3.org/2000/svg"
       viewBox={viewBox}
       fill="none"
@@ -55,11 +48,9 @@ export default function DoodleCanvas({
       strokeLinejoin="round"
       aria-hidden="true"
       className={cn("pointer-events-none", className)}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.6 }}
+      data-reveal={phase}
     >
       {children}
-    </motion.svg>
+    </svg>
   );
 }

@@ -1,6 +1,6 @@
 import { RefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isProtectedRoute } from "@/constants/auth/protected-routes";
@@ -30,7 +30,7 @@ export function useLogout(
     await signOutOrDefer();
     await stoppingPush;
 
-    Sentry.setUser(null);
+    withBrowserSentry((sentry) => sentry.setUser(null));
     forgetAccount();
     await purgeOfflineCache(queryClient, leavingIdentity);
     // A sign-out the person chose: the dialog before it already offered to send these first.

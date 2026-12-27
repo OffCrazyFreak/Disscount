@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   productStaleTime,
   useGetProductByName,
+  useGetPrices,
 } from "@/lib/cijene-api/query-hooks";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
@@ -83,6 +84,26 @@ describe("useGetProductByName", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(queries).toEqual(["mlijeko"]);
+  });
+});
+
+describe("useGetPrices", () => {
+  it("asks for a chain's own product by its readable id", async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get("*/api/cijene/prices", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("eans"));
+
+        return HttpResponse.json({ store_prices: [] });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useGetPrices({ eans: "konzum%3A12" }),
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(asked).toEqual(["konzum:12"]);
   });
 });
 

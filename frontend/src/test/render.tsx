@@ -29,7 +29,7 @@ function createTestQueryClient() {
   });
 }
 
-function providers({
+export function providers({
   locale = "hr",
   queryClient = createTestQueryClient(),
 }: IProviderOptions) {

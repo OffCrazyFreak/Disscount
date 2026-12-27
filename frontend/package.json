@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "node scripts/copy-zxing-wasm.mjs && next dev",
-    "build": "node scripts/copy-zxing-wasm.mjs && next build && serwist build serwist.config.mjs",
+    "build": "node scripts/copy-zxing-wasm.mjs && node scripts/show-finished-pages.mjs && next build && serwist build serwist.config.mjs",
     "start": "next start",
     "lint": "eslint src --max-warnings 0",
     "i18n:check": "node scripts/check-i18n.mjs",
@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "check:first-screen": "node scripts/check-first-screen.mjs 600",
     "test:offline": "playwright test",
     "check": "next typegen && tsc --noEmit && prettier --check src --cache --cache-location node_modules/.cache/prettier-src && prettier --check --ignore-path ../.prettierignore \"../README.md\" \"../AGENTS.md\" \"../CLAUDE.md\" \"../docs/**/*.md\" \"../.github/**/*.md\" \"../.agents/**/*.md\" && pnpm i18n:check && pnpm lint --config scripts/lib/eslint-cache.mjs --cache --cache-location node_modules/.cache/eslint-src --cache-strategy content && node scripts/check-fallow.mjs && pnpm test",
     "email": "email dev --dir src/emails --port 3366",

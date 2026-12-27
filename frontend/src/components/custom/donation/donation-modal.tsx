@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Coffee, HeartHandshake } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,7 +17,7 @@ export default function DonationModal({ open }: IDonationModalProps) {
   const t = useTranslations("common");
   const triggerRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function rememberTrigger(target: EventTarget | null) {
       if (!(target instanceof Element)) return;
 
@@ -34,6 +34,9 @@ export default function DonationModal({ open }: IDonationModalProps) {
         rememberTrigger(document.activeElement);
       }
     }
+
+    // The press that first opens it comes before this code, so the focused link stands for it.
+    rememberTrigger(document.activeElement);
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);

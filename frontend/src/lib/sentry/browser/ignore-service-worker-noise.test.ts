@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/ignore-service-worker-noise";
+import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/browser/ignore-service-worker-noise";
 
 const FETCH_FAILURE =
   "Failed to register a ServiceWorker for scope ('https://pingai.eu/') with script ('https://pingai.eu/sw.js'): An unknown error occurred when fetching the script.";

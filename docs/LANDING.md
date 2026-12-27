@@ -29,8 +29,8 @@ flowchart TD
   Hero -.client island.-> HeroCart["HeroCart (cursor pose + CartChaser)"]
   Feat -.client island.-> FCA["FeatureCardAction (scanner / notifications)"]
   Stores -.client island.-> Marquee["StoreChainLogo (CSS marquee)"]
-  Page -.client island.-> Reveal["ScrollReveal / StaggerChildren (motion)"]
-  Page -.client island.-> Doodles["DoodleCanvas doodles (motion)"]
+  Page -.client island.-> Reveal["ScrollReveal (CSS, started on scroll)"]
+  Page -.client island.-> Doodles["DoodleCanvas doodles (CSS, started on scroll)"]
 ```
 
 ## Sections, in order
@@ -56,16 +56,16 @@ flowchart TD
 
 The rule is: sections are Server Components, and interactivity is pushed into the smallest possible client leaf. Text is never trapped inside a client component; it is always passed as `children` so it stays in the server-rendered HTML.
 
-| Concern                      | Where it runs                              | Why                                             |
-| ---------------------------- | ------------------------------------------ | ----------------------------------------------- |
-| Section layout and copy      | Server                                     | SEO; the whole page must be in the initial HTML |
-| Scroll-in reveals            | Client (`ScrollReveal`, `StaggerChildren`) | Needs `whileInView` from the `motion` library   |
-| Hand-drawn doodle animations | Client (`DoodleCanvas` + doodles)          | Needs `motion` path-draw                        |
-| Search + scan in the hero    | Client (`HeroActions`)                     | Uses router, react-hook-form, camera scanner    |
-| Cursor-aware hero cart       | Client (`HeroCart`, `CartChaser`)          | Pointer tracking, motion springs, body portal   |
-| Feature card actions         | Client (`FeatureCardAction`)               | Opens scanner / notifications; router           |
-| Store logo marquee           | Client leaf (`StoreChainLogo`)             | Image error fallback uses `useState`            |
-| Bottom page fade             | Client (`WindowScrollFade`)                | Reads window scroll                             |
+| Concern                      | Where it runs                                | Why                                                                    |
+| ---------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| Section layout and copy      | Server                                       | SEO; the whole page must be in the initial HTML                        |
+| Scroll-in reveals            | Client (`ScrollReveal`)                      | An `IntersectionObserver` starts the CSS animation (`useRevealOnView`) |
+| Hand-drawn doodle animations | Client (`DoodleCanvas` + doodles)            | Same observer, CSS path-draw                                           |
+| Search + scan in the hero    | Client (`HeroActions`)                       | Uses router, react-hook-form, camera scanner                           |
+| Cursor-aware hero cart       | Client (`InteractiveHeroCart`, `CartChaser`) | Pointer tracking, motion springs, body portal                          |
+| Feature card actions         | Client (`FeatureCardAction`)                 | Opens scanner / notifications; router                                  |
+| Store logo marquee           | Client leaf (`StoreChainLogo`)               | Image error fallback uses `useState`                                   |
+| Bottom page fade             | Client (`WindowScrollFade`)                  | Reads window scroll                                                    |
 
 The key pattern for feature cards: `FeatureCard` stays a Server Component and renders the Lucide icon server-side. When a card needs a client action (scanner or notifications), it wraps its already-rendered content in `FeatureCardAction`, a client component that receives only serializable props (`action` string, `className`) plus the server-rendered `children`. The icon function is never handed across the boundary. See the RSC gotcha below for what happens if you break this.
 
@@ -92,7 +92,7 @@ Store logos in the marquee are `<Link>`s to `/products?chain=<chain>`, matching 
 
 The hero `CartLogo` behaves like a small pet on desktop: it watches the cursor, and once you scroll it jumps out of the hero and chases it. `HeroCart` (`sections/hero/hero-cart.tsx`) is the client island that replaced the bare `CartLogo` in `hero/hero-section.tsx`; because client components still SSR their HTML, the SVG stays in the initial payload and the section itself remains a Server Component.
 
-Everything is gated by `interactive = useFinePointer() && !useReducedMotionSafe()`. `useFinePointer` (shared, `hooks/viewport/use-fine-pointer.ts`) is a `useSyncExternalStore` matchMedia hook on `(hover: hover) and (pointer: fine)` with a `false` server snapshot, so touch devices, reduced-motion users, the server render, and the first client render all get the plain static cart with no hydration mismatch.
+`HeroCart` shows a still cart with a CSS idle spin and loads `InteractiveHeroCart` (with `motion`) once the browser is idle, and only for a mouse without reduced motion, so phones never download it. Everything in it is gated by `interactive = useFinePointer() && !useReducedMotionSafe()`. `useFinePointer` (shared, `hooks/viewport/use-fine-pointer.ts`) is a `useMediaQuery` hook on `(hover: hover) and (pointer: fine)` with a `false` server snapshot, so touch devices, reduced-motion users, the server render, and the first client render all get the plain static cart with no hydration mismatch.
 
 Three behaviours, in escalating order:
 
@@ -112,18 +112,18 @@ The chaser activates once `useScrolledPast(10)` trips. `useCursorFollow` `.jump(
 
 These generic, presentational components live in `components/custom/common/` and `components/custom/animation/`, and are reused across the landing (and elsewhere).
 
-| Component          | File                                        | What it does                                                           | Server/client |
-| ------------------ | ------------------------------------------- | ---------------------------------------------------------------------- | ------------- |
-| `EdgeFade`         | `common/scroll-fade/edge-fade.tsx`          | Gradient overlay that fades content against one edge                   | Server        |
-| `ScrollFade`       | `common/scroll-fade/scroll-fade.tsx`        | Scroll-aware `EdgeFade` for an overflow container (sidebar, dropdowns) | Client        |
-| `WindowScrollFade` | `common/scroll-fade/window-scroll-fade.tsx` | Fixed bottom fade for the whole page; hides at the end of the document | Client        |
-| `TextGlow`         | `common/display/text-glow.tsx`              | Soft white radial glow behind a text block                             | Server        |
-| `ScrollReveal`     | `animation/scroll-reveal.tsx`               | Staggered scroll-in reveal (spring), reduced-motion safe               | Client        |
-| `StaggerChildren`  | `animation/stagger-children.tsx`            | Staggered fade/rise of children on mount (hero)                        | Client        |
-| `DoodleCanvas`     | `doodles/doodle-canvas.tsx`                 | `motion.svg` shell whose child paths draw on when scrolled into view   | Client        |
-| `SparkleField`     | `doodles/sparkle-field.tsx`                 | Seeded scatter of twinkling sparkles                                   | Server        |
+| Component          | File                                        | What it does                                                            | Server/client |
+| ------------------ | ------------------------------------------- | ----------------------------------------------------------------------- | ------------- |
+| `EdgeFade`         | `common/scroll-fade/edge-fade.tsx`          | Gradient overlay that fades content against one edge                    | Server        |
+| `ScrollFade`       | `common/scroll-fade/scroll-fade.tsx`        | Scroll-aware `EdgeFade` for an overflow container (sidebar, dropdowns)  | Client        |
+| `WindowScrollFade` | `common/scroll-fade/window-scroll-fade.tsx` | Fixed bottom fade for the whole page; hides at the end of the document  | Client        |
+| `TextGlow`         | `common/display/text-glow.tsx`              | Soft white radial glow behind a text block                              | Server        |
+| `ScrollReveal`     | `animation/scroll-reveal.tsx`               | Staggered scroll-in reveal (CSS); what is on screen at load never waits | Client        |
+| `StaggerChildren`  | `animation/stagger-children.tsx`            | Staggered fade/rise of children on load (hero), CSS only                | Server        |
+| `DoodleCanvas`     | `doodles/doodle-canvas.tsx`                 | `svg` shell whose child paths draw on when scrolled into view           | Client        |
+| `SparkleField`     | `doodles/sparkle-field.tsx`                 | Seeded scatter of twinkling sparkles                                    | Server        |
 
-Three doodles (`barcode-doodle`, `price-line-doodle`, `scale-doodle`) are hand-drawn SVGs built on `DoodleCanvas` with `drawVariants`, so their strokes draw themselves on scroll. `squiggle-underline` and `sparkle-doodle` are pure CSS-animated Server Components. `WindowScrollFade` is mounted once in `app/[locale]/layout.tsx`, so every page gets a bottom fade that self-hides when there is nothing more to scroll.
+Three doodles (`barcode-doodle`, `price-line-doodle`, `scale-doodle`) are hand-drawn SVGs built on `DoodleCanvas` with `drawIn` and `popIn`, so their strokes draw themselves on scroll. `squiggle-underline` and `sparkle-doodle` are pure CSS-animated Server Components. `WindowScrollFade` is mounted once in `app/[locale]/layout.tsx`, so every page gets a bottom fade that self-hides when there is nothing more to scroll.
 
 `TextGlow` uses `radial-gradient(ellipse closest-side ...)` so the glow reaches full transparency exactly at the wrapper edges (no hard rectangular cut-off), plus a solid `spread` core so it reads strongly while still showing the dot pattern faintly through it. It must sit as the first child of a `relative isolate` wrapper; the `isolate` keeps its `-z-10` contained behind the section text instead of escaping behind the page background.
 
@@ -177,17 +177,20 @@ Huninn draws U+2026 vertically centred and one em wide, so every CSS `text-overf
 
 ## Styling and animation
 
-Landing animation is split between the `motion` library (scroll reveals, doodle path-draws) and pure CSS keyframes in `globals.css`.
+Landing animation is CSS keyframes in `globals.css`; only the cursor-aware cart uses `motion`. Content is hidden only while it waits below the fold, so nothing on the first screen depends on scripts to show.
 
 | Keyframe / utility                | Used by                                                                                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reveal-in`, `doodle-draw`        | `ScrollReveal` and the doodles, started by `data-reveal="shown"`                                                                                           |
+| `stagger-in`                      | `StaggerChildren`; the hero uses 150 ms, 40 ms apart                                                                                                       |
+| `hero-spin`                       | The hero cart's idle spin                                                                                                                                  |
 | `dis-draw`                        | `squiggle-underline` self-drawing stroke                                                                                                                   |
 | `dis-twinkle`                     | `sparkle-doodle`                                                                                                                                           |
 | `dis-marquee`                     | `stores-marquee` infinite scroll (pauses on `group/marquee` hover); each row's trailing `pr-*` must equal its `gap-*` so the loop seam stays evenly spaced |
 | `dis-scanline`                    | `barcode-doodle` red scanline                                                                                                                              |
 | `.faq-item` + `::details-content` | FAQ accordion open/close (`interpolate-size: allow-keywords`)                                                                                              |
 
-Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`, and the `motion`-based components use the hydration-safe `useReducedMotionSafe` hook so they render the static branch identically on the server and first client render.
+Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`, and the cursor-aware cart uses the hydration-safe `useReducedMotionSafe` hook so they render the static branch identically on the server and first client render.
 
 ## Automatic vs manual
 
@@ -202,15 +205,15 @@ Every CSS animation is disabled under `@media (prefers-reduced-motion: reduce)`,
 
 ## Key files
 
-| Path                                                                                                      | Role                                                      |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `app/[locale]/(root)/components/sections/feature-cards/feature-card.tsx`                                  | Server card; chooses `<Link>` / action / div              |
-| `app/[locale]/(root)/components/sections/feature-cards/feature-card-action.tsx`                           | Client action island (scanner / notifications)            |
-| `app/[locale]/(root)/components/sections/hero/hero-cart.tsx`                                              | Client island: cursor-aware hero cart + mounts the chaser |
-| `app/[locale]/(root)/utils/cursor.ts`, `hooks/viewport/use-fine-pointer.ts`                               | Mirror-safe tilt math; desktop-pointer matchMedia hook    |
-| `components/custom/common/{scroll-fade/{edge-fade,scroll-fade,window-scroll-fade},display/text-glow}.tsx` | Shared fade/glow primitives                               |
-| `components/custom/animation/{scroll-reveal,stagger-children}.tsx`                                        | Scroll-in reveal and mount stagger wrappers               |
-| `context/notifications/notifications-context.tsx`                                                         | The request to open the bell                              |
+| Path                                                                                                      | Role                                                                                        |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `app/[locale]/(root)/components/sections/feature-cards/feature-card.tsx`                                  | Server card; chooses `<Link>` / action / div                                                |
+| `app/[locale]/(root)/components/sections/feature-cards/feature-card-action.tsx`                           | Client action island (scanner / notifications)                                              |
+| `app/[locale]/(root)/components/sections/hero/hero-cart.tsx`                                              | Still cart; loads `interactive-hero-cart.tsx` (cursor-aware, mounts the chaser) for a mouse |
+| `app/[locale]/(root)/utils/cursor.ts`, `hooks/viewport/use-fine-pointer.ts`                               | Mirror-safe tilt math; desktop-pointer matchMedia hook                                      |
+| `components/custom/common/{scroll-fade/{edge-fade,scroll-fade,window-scroll-fade},display/text-glow}.tsx` | Shared fade/glow primitives                                                                 |
+| `components/custom/animation/{scroll-reveal,stagger-children}.tsx`                                        | Scroll-in reveal and mount stagger wrappers                                                 |
+| `context/notifications/notifications-context.tsx`                                                         | The request to open the bell                                                                |
 
 ## Config, env, and feature flags
 
@@ -223,7 +226,7 @@ There are no landing-specific secrets. All copy comes from the `landing` message
 
 ## Libraries
 
-`motion` drives the scroll reveals, doodle path-draws and tagline cross-fade. The rest is the app's usual stack; versions are in `frontend/package.json`.
+`motion` drives only the cursor-aware cart and its chaser. The rest is the app's usual stack; versions are in `frontend/package.json`.
 
 ## Gotchas
 
@@ -231,7 +234,7 @@ The RSC boundary is the big one. Passing a non-serializable value (a Lucide icon
 
 The Tailwind spacing scale is rescaled. `globals.css` sets `--spacing: 0.2rem` (Tailwind's default is `0.25rem`), so every spacing/size utility is 0.8x: `w-64` is `205px`, not `256px`; `p-2.5` is `8px`. Any pixel math for positioning (the PWA screenshot overlap, marquee tile sizes) has to account for this. `max-w-*` uses a separate rem scale and is not affected.
 
-`useReducedMotion` from `motion` reads `matchMedia` during render, not in an effect, and can cause a server/client markup mismatch. Verified against framer-motion 14.9.1: it calls `initPrefersReducedMotion()` in the render body, which returns early when there is no `window`, so the hook returns `null` on the server and the visitor's real preference on the very first client render. Use `useReducedMotionSafe` (returns `false` until mounted) for anything that branches markup on reduced motion. Motion does not document this either way, so recheck the source on a `motion` major before assuming the wrapper can go.
+`useReducedMotion` from `motion` reads `matchMedia` during render, not in an effect, and can cause a server/client markup mismatch. Verified against framer-motion 14.9.1: it calls `initPrefersReducedMotion()` in the render body, which returns early when there is no `window`, so the hook returns `null` on the server and the visitor's real preference on the very first client render. Use `useReducedMotionSafe` (our own media query hook, `false` on the server and while hydrating) for anything that branches markup on reduced motion. Motion does not document this either way, so recheck the source on a `motion` major before switching to its hook.
 
 A `drop-shadow` filter on the same element as a `clip-path` gets clipped away, because the browser applies `filter` before `clip-path`. The pricing receipt's torn (zigzag) bottom needs its shadow on the outer wrapper, not on the clipped element, or the tear is invisible on the white card.
 
@@ -245,9 +248,9 @@ Opening notifications from the landing only does something when authenticated, b
 
 CSS transform order mirrors rotation. With `scaleX(-1)` before `rotate(r)`, the element visually rotates by `-r`, so a tilt computed naively flips sign whenever the cart flips. Compute the tilt from `atan2(dy, |dx|)` (see `cursorTiltDeg`) and one value is correct for both facings.
 
-`position: fixed` breaks inside a transformed ancestor: any ancestor with a transform (here, `StaggerChildren` animating the hero) becomes the containing block, so a "fixed" chaser would move with the hero instead of the viewport. That is why `CartChaser` portals to `document.body`. It can do so safely only because it never renders on the server (`HeroCart` mounts it behind the `interactive` flag, which is `false` until after hydration).
+`position: fixed` breaks inside a transformed ancestor: any ancestor with a transform (here, `StaggerChildren` animating the hero) becomes the containing block, so a "fixed" chaser would move with the hero instead of the viewport. That is why `CartChaser` portals to `document.body`. It can do so safely only because it never renders on the server (`InteractiveHeroCart` mounts it behind the `interactive` flag, which is `false` until after hydration).
 
-Mixing an `animate` prop with `style` MotionValues on one element makes them fight over the same transforms. `HeroCart` and `CartChaser` both nest two `motion.div`s instead: the outer one owns `animate` (opacity/scale/rotateY enter-exit states), the inner one owns the continuous `style` springs (`scaleX`, `rotate`).
+Mixing an `animate` prop with `style` MotionValues on one element makes them fight over the same transforms. `InteractiveHeroCart` and `CartChaser` both nest two `motion.div`s instead: the outer one owns `animate` (opacity/scale/rotateY enter-exit states), the inner one owns the continuous `style` springs (`scaleX`, `rotate`).
 
 Decorative overflow becomes a horizontal scrollbar unless it is clipped. `TextGlow` is positioned with negative insets (`-inset-6`/`-inset-8`) so its halo intentionally sits ~25px outside its text box; on a narrow viewport a near-full-width heading pushes that transparent overhang past the right edge (~13px at 390px). The doodle glows do the same to a smaller degree. This surfaces as a scrollbar because of a CSS rule: when one overflow axis is `hidden` (not `visible`/`clip`), the other axis computes to `auto`. `<main>` in `app/[locale]/layout.tsx` therefore uses `overflow-x-clip` (clips, no scroll container) rather than `overflow-y-hidden`, which had silently made the x-axis scrollable. Clip the x axis only. This started as `overflow-clip`, which clips both axes, and the vertical half was not free: `main` carries `px-4 pt-4` and no bottom padding, so the last child sits flush against the content edge and its bottom border and shadow were sliced off. Restoring `pb-4` is the wrong fix, since 809441bb694ec5ecfc4e57c4aa2358ce2aab6637 removed that padding deliberately to let the footer supply the spacing. Prefer `overflow-*-clip` over `overflow-*-hidden` for containing decorative bleed, and clip only the axis that actually bleeds.
 

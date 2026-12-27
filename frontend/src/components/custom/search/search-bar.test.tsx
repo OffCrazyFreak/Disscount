@@ -1,4 +1,8 @@
-import { router, searchBarShell } from "@/test/harness/search-bar-harness";
+import {
+  moveUrlTo,
+  router,
+  searchBarShell,
+} from "@/test/harness/search-bar-harness";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -175,7 +179,7 @@ describe("SearchBar", () => {
 
       await user.click(clearButton());
       await user.keyboard("k");
-      router.search = "";
+      moveUrlTo("");
       await user.keyboard("r");
 
       expect(field).toHaveValue("kr");
@@ -187,10 +191,9 @@ describe("SearchBar", () => {
       const field = renderSearchBar();
 
       await user.click(clearButton());
-      router.search = "q=sir";
+      moveUrlTo("q=sir");
       await user.keyboard("k");
-      router.search = "";
-      await user.keyboard("r");
+      moveUrlTo("");
 
       expect(field).toHaveValue("");
     });

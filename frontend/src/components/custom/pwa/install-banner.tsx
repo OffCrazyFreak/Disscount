@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { X, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { usePathname } from "@/i18n/navigation";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
 import { useInstallPrompt } from "@/components/custom/pwa/use-install-prompt";
 import { useIsInstallBannerHeld } from "@/components/custom/pwa/install-banner-hold";
-import InstallInstructionsSheet from "@/components/custom/pwa/install-instructions-sheet";
 import {
   installActionLabelKey,
   installPitchKey,
@@ -20,12 +21,18 @@ import {
   snoozeInstallBanner,
 } from "@/utils/browser/local-storage";
 
+const InstallInstructionsSheet = dynamic(
+  () => import("@/components/custom/pwa/install-instructions-sheet"),
+  { ssr: false },
+);
+
 export default function InstallBanner() {
   const t = useTranslations("common");
   const { canShowInstallUI, canInstall, platform, promptInstall } =
     useInstallPrompt();
   const [dismissed, setDismissed] = useState(true);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const isGuideNeeded = useEverTrue(instructionsOpen);
   const isMap = usePathname() === "/map";
   const isHeld = useIsInstallBannerHeld();
 
@@ -96,11 +103,13 @@ export default function InstallBanner() {
         </div>
       </div>
 
-      <InstallInstructionsSheet
-        open={instructionsOpen}
-        onOpenChange={setInstructionsOpen}
-        platform={platform}
-      />
+      {isGuideNeeded && (
+        <InstallInstructionsSheet
+          open={instructionsOpen}
+          onOpenChange={setInstructionsOpen}
+          platform={platform}
+        />
+      )}
     </>
   );
 }

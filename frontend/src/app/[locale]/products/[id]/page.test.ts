@@ -31,10 +31,6 @@ vi.mock("@/lib/api/product-images/server", () => ({
   getVerifiedMainPhotoUrl: async () => null,
 }));
 
-vi.mock("@/lib/cijene-api/server/get-product-prices", () => ({
-  getServerProductPrices: async () => null,
-}));
-
 vi.mock("@/lib/api/catalog-categories/server", () => ({
   OPTIONAL_LOOKUP_TIMEOUT_MS: 2_500,
   getCategoryProducts: vi.fn(),

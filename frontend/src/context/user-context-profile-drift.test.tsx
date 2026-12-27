@@ -13,6 +13,8 @@ import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 import { storedUser } from "@/test/fixtures/stored-user";
 
+vi.mock("@/lib/sentry/browser/browser-sentry");
+
 const { accountType: _omitted, ...driftedProfile } = storedUser;
 
 function Probe() {
