@@ -3,16 +3,21 @@
 # script files the new one no longer has. Reads APP_URL, CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN.
 set -uo pipefail
 
-if [ -z "${CLOUDFLARE_PURGE_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ZONE_ID:-}" ]; then
-  echo "This environment has no Cloudflare key, so it keeps no page copies to clear."
+if [ -z "${CLOUDFLARE_PURGE_TOKEN:-}" ] && [ -z "${CLOUDFLARE_ZONE_ID:-}" ]; then
+  echo "This environment has no Cloudflare settings, so it keeps no page copies to clear."
   exit 0
+fi
+
+if [ -z "${CLOUDFLARE_PURGE_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ZONE_ID:-}" ]; then
+  echo "::error::Only one of CLOUDFLARE_PURGE_TOKEN and CLOUDFLARE_ZONE_ID is set, so old page copies stay up. Set both."
+  exit 1
 fi
 
 host="${APP_URL#*://}"
 host="${host%%[/:]*}"
 
-# The same tag as pageCopyTag in frontend/src/lib/edge-copies/copy-headers.ts.
-body="$(jq -nc --arg tag "pages-$host" '{tags: [$tag]}')"
+# By host and not by tag, because a release from before the page copies marks none of its pages.
+body="$(jq -nc --arg host "$host" '{hosts: [$host]}')"
 
 for attempt in 1 2 3; do
   answer="$(curl --silent --max-time 20 \
@@ -32,5 +37,5 @@ for attempt in 1 2 3; do
   fi
 done
 
-echo "::error::The release is live, but Cloudflare may still serve pages of the previous one. Clear them in Cloudflare (Caching, Configuration, Custom Purge, Tag: pages-$host)."
+echo "::error::The release is live, but Cloudflare may still serve pages of the previous one. Clear them in Cloudflare (Caching, Configuration, Custom Purge, Hostname: $host)."
 exit 1

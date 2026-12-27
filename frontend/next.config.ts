@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { LOCALE_PREFIXES } from "./src/i18n/locales";
 import { SENTRY_APPLICATION_KEY } from "./src/lib/sentry/application-key";
-import { pageCopyHeaders } from "./src/lib/edge-copies/copy-headers";
-import { appUrl, clientEnv, validateClientEnv } from "./src/lib/env";
+import { PAGE_COPY_HEADERS } from "./src/lib/edge-copies/copy-headers";
+import { clientEnv, validateClientEnv } from "./src/lib/env";
 import {
   buildContentSecurityPolicy,
   buildDocsContentSecurityPolicy,
@@ -107,7 +107,7 @@ const nextConfig: NextConfig = {
         source: "/((?!api/|_next/|favicon|robots).*)",
         headers: [{ key: "Content-Security-Policy", value: csp }],
       },
-      ...pageCopyHeaders(appUrl()),
+      ...PAGE_COPY_HEADERS,
       {
         // Reaches browsers only through the Cloudflare cache rule in docs/INFRASTRUCTURE.md.
         source: "/sw.js",

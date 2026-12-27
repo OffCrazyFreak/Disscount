@@ -231,7 +231,7 @@ To remove it, delete the rule under Cache Response Rules in the dashboard, or wi
 
 Cloudflare keeps ready-made copies of the pages that look the same for everyone, so a page opens from the nearest Cloudflare city instead of from Helsinki. It is on for `dev.pingai.eu` only; production needs the owner's yes first. Two parts decide together, and a page is copied only when both allow it:
 
-- **The app names the pages.** `COPIED_PAGES` (`frontend/src/lib/edge-copies/copied-pages.ts`) is the whole list: home, `/products`, a product, the category and chain pages, statistics and the legal pages, in every language. `next.config.ts` sends them `CDN-Cache-Control: public, max-age=300, stale-while-revalidate=...` and a `Cache-Tag`; every other page gets `CDN-Cache-Control: no-store`. A copy is fresh for 5 minutes. After that it still opens at once while Cloudflare fetches a new one behind it, for an hour on pages that print prices and for a day on the rest. The browser then refreshes prices as it always did. A page that reads a cookie, a request header or an account must never join the list; `/map` is off it because it opens near the visitor, and suggestions and updates are off it so that a deleted one is gone at once.
+- **The app names the pages.** `COPIED_PAGES` (`frontend/src/lib/edge-copies/copied-pages.ts`) is the whole list: home, `/products`, a product, the category and chain pages, statistics and the legal pages, in every language. `next.config.ts` sends them `CDN-Cache-Control: public, max-age=300, stale-while-revalidate=...`; every other page gets `CDN-Cache-Control: no-store`. A copy is fresh for 5 minutes. After that it still opens at once while Cloudflare fetches a new one behind it, for an hour on pages that print prices and for a day on the rest. The browser then refreshes prices as it always did. A page that reads a cookie, a request header or an account must never join the list; `/map` is off it because it opens near the visitor, and suggestions and updates are off it so that a deleted one is gone at once.
 - **A Cache Rule lets them in** (Caching, Cache Rules, "Page copies (dev)"): eligible for cache, edge lifetime from our headers, browser lifetime from our headers, only for an ordinary page load of an address with nothing after the path:
 
 ```txt
@@ -240,14 +240,17 @@ and http.request.uri.query eq ""
 and any(http.request.headers["sec-fetch-mode"][*] eq "navigate")
 and not http.request.uri.path contains "."
 and not starts_with(http.request.uri.path, "/api/")
+and not any(lower(http.request.headers.names[*])[*] in {"rsc" "x-middleware-prefetch"})
 and not (http.request.uri.path eq "/" and http.cookie contains "NEXT_LOCALE=" and not http.cookie contains "NEXT_LOCALE=hr")
 ```
 
-`navigate` leaves out Next's own in-app page requests, which share the address but carry other content, link preview bots, which get their own HTML, and the service worker, which must store the page of the release it belongs to. The last line keeps the redirect to a saved language, which happens on our server.
+`navigate` leaves out Next's own in-app page requests, which share the address but carry other content, link preview bots, which get their own HTML, and the pages the service worker stores for offline use, which must come from its own release. The two header names are requests Next answers with an empty body or a redirect; without that line anyone could make Cloudflare store such an answer for every visitor, so the app refuses them a copy too (`copy-headers.ts`). The last line keeps the redirect to a saved language, which happens on our server.
 
-**After each deploy** the `dokploy-deploy` action deletes the copies by their tag (`clear-page-copies.sh`), because an old page asks for script files the new release no longer has. It needs `CLOUDFLARE_PURGE_TOKEN` (a secret of the GitHub environment, allowed only Zone, Cache Purge on `pingai.eu`) and `CLOUDFLARE_ZONE_ID` (a variable). Without them the step does nothing, so set both before turning the rule on. If the step fails, the release is live but old pages may be too: Caching, Configuration, Custom Purge, Tag, `pages-dev.pingai.eu`.
+**After each deploy** the `dokploy-deploy` action deletes everything Cloudflare holds for the site's hostname (`clear-page-copies.sh`), because an old page asks for script files the new release no longer has. It needs `CLOUDFLARE_PURGE_TOKEN` (a secret of the GitHub environment, allowed only Zone, Cache Purge on `pingai.eu`) and `CLOUDFLARE_ZONE_ID` (a variable). With neither the step does nothing and with only one it fails, so set both before turning the rule on. Before rolling back to a release older than the page copies, switch the rule off: its fixed pages tell Cloudflare to keep them for a year. If the step fails, the release is live but old pages may be too: Caching, Configuration, Custom Purge, Hostname, `dev.pingai.eu`.
 
 **To undo it at once,** switch the Cache Rule off. **To check it:** `curl -sI -H 'Sec-Fetch-Mode: navigate' https://dev.pingai.eu/products | grep -i cf-cache-status` says `HIT`, or `UPDATING` while a new copy is fetched; the same for `/shopping-lists` must say `BYPASS` or `DYNAMIC`.
+
+A copy can be a little behind: for about an hour after midnight a product page may still count from yesterday's date.
 
 A copied page carries the Sentry trace of the visit it was made for. `dropSharedTrace` removes it in the browser, or Sentry would file every visitor of a copy under one visit, and `sampleBrowserTrace` keeps opened product pages at 1%.
 

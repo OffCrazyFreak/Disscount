@@ -4,7 +4,6 @@ import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
 import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/browser/ignored-browser-errors";
 import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/browser/ignore-service-worker-noise";
 import { sampleBrowserTrace } from "@/lib/sentry/browser/browser-trace-sampler";
-import { dropSharedTrace } from "@/lib/sentry/browser/drop-shared-trace";
 import {
   scrubSensitiveData,
   sentryScrubbingOptions,
@@ -14,8 +13,6 @@ import {
   scrubBreadcrumbOnPage,
 } from "@/lib/sentry/shopping-list-privacy";
 import { clientEnv } from "@/lib/env";
-
-dropSharedTrace(window.location.pathname);
 
 Sentry.init({
   dsn: clientEnv.NEXT_PUBLIC_SENTRY_DSN,

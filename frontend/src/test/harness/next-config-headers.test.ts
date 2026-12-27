@@ -149,7 +149,6 @@ describe("next.config.ts page copies at Cloudflare", () => {
     expect(headers.get("CDN-Cache-Control")).toMatch(
       /^public, max-age=300, stale-while-revalidate=\d+$/,
     );
-    expect(headers.get("Cache-Tag")).toMatch(/^pages-/);
     expect(isCopiedPage(path)).toBe(true);
   });
 
@@ -170,7 +169,6 @@ describe("next.config.ts page copies at Cloudflare", () => {
     const headers = await headersFor(path);
 
     expect(headers.get("CDN-Cache-Control")).toBe("no-store");
-    expect(headers.has("Cache-Tag")).toBe(false);
     expect(isCopiedPage(path)).toBe(false);
   });
 
@@ -180,4 +178,19 @@ describe("next.config.ts page copies at Cloudflare", () => {
       expect((await headersFor(path)).has("CDN-Cache-Control")).toBe(false);
     },
   );
+
+  it("refuses a copy to requests Next answers without the page", async () => {
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const copied = rules.filter(({ headers }) =>
+      headers.some(({ value }) => value.includes("stale-while-revalidate")),
+    );
+
+    expect(copied.length).toBeGreaterThan(0);
+    for (const rule of copied) {
+      expect(rule.missing).toEqual([
+        { type: "header", key: "rsc" },
+        { type: "header", key: "x-middleware-prefetch" },
+      ]);
+    }
+  });
 });
