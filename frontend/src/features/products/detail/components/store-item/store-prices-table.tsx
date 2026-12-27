@@ -41,7 +41,7 @@ const StorePricesTable = memo(
 
     return (
       <ScrollFadeArea className="max-h-96" fadeClassName="from-card h-12">
-        <Table>
+        <Table className="max-sm:[&_td]:px-1 max-sm:[&_th]:px-1">
           <TableHeader>
             <TableRow>
               <TableHead className="font-bold">{t("location")}</TableHead>
