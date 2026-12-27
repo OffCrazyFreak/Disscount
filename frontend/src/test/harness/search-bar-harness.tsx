@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { act } from "@testing-library/react";
 import { vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -12,8 +13,27 @@ export const router = {
   replace: vi.fn(),
 };
 
+const urlListeners = new Set<() => void>();
+
+function subscribeToUrl(listener: () => void) {
+  urlListeners.add(listener);
+
+  return () => urlListeners.delete(listener);
+}
+
+/** Moves the address of a page already on screen, as Back or a link would. */
+export function moveUrlTo(search: string) {
+  act(() => {
+    router.search = search;
+    urlListeners.forEach((listener) => listener());
+  });
+}
+
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(router.search),
+  useSearchParams: () =>
+    new URLSearchParams(
+      useSyncExternalStore(subscribeToUrl, () => router.search),
+    ),
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => router.pathname,

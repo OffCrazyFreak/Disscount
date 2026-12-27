@@ -15,7 +15,7 @@ import ProductsResultsTitle from "@/features/products/components/results/product
 import { Suspense } from "react";
 import ProductSearchBar from "@/components/custom/search/product-search-bar";
 import { useRecordProductSearch } from "@/components/custom/search/use-record-product-search";
-import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
+import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
 import { Banner } from "@/components/custom/common/feedback/banner";
 import ScrollCue from "@/components/custom/fab/scroll-cue";
 
@@ -75,7 +75,14 @@ export default function ProductsClient({ query }: IProductsClientProps) {
 
   return (
     <div className="space-y-4">
-      <Suspense fallback={<SearchBarSkeleton />}>
+      <Suspense
+        fallback={
+          <ProductSearchBarStandIn
+            placeholder={t("list.searchPlaceholder")}
+            allowScanning={true}
+          />
+        }
+      >
         <ProductSearchBar
           placeholder={t("list.searchPlaceholder")}
           allowScanning={true}

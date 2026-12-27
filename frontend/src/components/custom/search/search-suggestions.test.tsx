@@ -16,7 +16,7 @@ import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
 
 vi.mock("@/components/scanner/camera-scanner", () => ({ default: () => null }));
 
-function renderBar(
+async function renderBar(
   submitButtonLocation?: "none" | "auto",
   productNames: string[] = [],
 ) {
@@ -46,7 +46,8 @@ function renderBar(
     { queryClient },
   );
 
-  return screen.getByRole("combobox", { name: "Pretraži" });
+  // The field works at once as a plain one and gains its list when that arrives.
+  return screen.findByRole("combobox", { name: "Pretraži" });
 }
 
 // Text only, so a remove cell, which has none, drops out.
@@ -76,7 +77,7 @@ describe("product search suggestions", () => {
     productRecentSearches.add("kruh");
     productRecentSearches.add("mlijeko");
     const user = userEvent.setup();
-    const field = renderBar();
+    const field = await renderBar();
 
     await user.click(field);
 
@@ -88,7 +89,7 @@ describe("product search suggestions", () => {
     productRecentSearches.add("kruh");
     productRecentSearches.add("mlijeko");
     const user = userEvent.setup();
-    const field = renderBar();
+    const field = await renderBar();
 
     await user.click(field);
     await user.click(
@@ -105,7 +106,7 @@ describe("product search suggestions", () => {
   it("removes a recent search by keyboard", async () => {
     productRecentSearches.add("mlijeko");
     const user = userEvent.setup();
-    const field = renderBar();
+    const field = await renderBar();
 
     await user.click(field);
     await user.keyboard("{ArrowDown}{ArrowRight}{Enter}");
@@ -117,7 +118,7 @@ describe("product search suggestions", () => {
 
   it("offers no way to remove a product name", async () => {
     const user = userEvent.setup();
-    const field = renderBar("auto", ["Čokolada"]);
+    const field = await renderBar("auto", ["Čokolada"]);
 
     await user.type(field, "cok");
 
@@ -126,7 +127,7 @@ describe("product search suggestions", () => {
 
   it("stays closed on an empty field with nothing to offer", async () => {
     const user = userEvent.setup();
-    const field = renderBar();
+    const field = await renderBar();
 
     await user.click(field);
 
@@ -135,7 +136,7 @@ describe("product search suggestions", () => {
 
   it("filters loaded product names while typing, without any request", async () => {
     const user = userEvent.setup();
-    const field = renderBar("auto", ["Mlijeko 2,8%", "Čokolada", "Kruh"]);
+    const field = await renderBar("auto", ["Mlijeko 2,8%", "Čokolada", "Kruh"]);
 
     await user.type(field, "cok");
 
@@ -146,7 +147,7 @@ describe("product search suggestions", () => {
 
   it("runs a search when a suggestion is clicked", async () => {
     const user = userEvent.setup();
-    const field = renderBar("auto", ["Čokolada"]);
+    const field = await renderBar("auto", ["Čokolada"]);
 
     await user.type(field, "cok");
     await user.click(screen.getByRole("gridcell", { name: "Čokolada" }));
@@ -158,7 +159,7 @@ describe("product search suggestions", () => {
 
   it("picks the highlighted row with Arrow and Enter, once", async () => {
     const user = userEvent.setup();
-    const field = renderBar("auto", ["Čokolada"]);
+    const field = await renderBar("auto", ["Čokolada"]);
 
     await user.type(field, "cok{ArrowDown}");
 
@@ -177,7 +178,7 @@ describe("product search suggestions", () => {
     "submits the typed text on Enter with no row highlighted (button: %s)",
     async (location) => {
       const user = userEvent.setup();
-      const field = renderBar(location, ["Čokolada"]);
+      const field = await renderBar(location, ["Čokolada"]);
 
       await user.type(field, "cok{Enter}");
 
@@ -202,8 +203,8 @@ describe("product search suggestions", () => {
       ),
       { queryClient },
     );
-    const header = screen.getByRole("combobox", { name: "Header" });
-    const page = screen.getByRole("combobox", { name: "Page" });
+    const header = await screen.findByRole("combobox", { name: "Header" });
+    const page = await screen.findByRole("combobox", { name: "Page" });
 
     await user.type(page, "xyz");
     await user.clear(header);
@@ -216,7 +217,7 @@ describe("product search suggestions", () => {
 
   it("closes on Escape and keeps the text", async () => {
     const user = userEvent.setup();
-    const field = renderBar("auto", ["Čokolada"]);
+    const field = await renderBar("auto", ["Čokolada"]);
 
     await user.type(field, "cok");
     await user.keyboard("{Escape}");
@@ -249,7 +250,7 @@ describe("recording product searches", () => {
   it("records what a product bar submitted", async () => {
     const user = userEvent.setup();
 
-    await user.type(renderBar(), "kruh{Enter}");
+    await user.type(await renderBar(), "kruh{Enter}");
     renderHook(() => useRecordProductSearch("kruh", true));
 
     expect(stored()).toEqual(["kruh"]);
