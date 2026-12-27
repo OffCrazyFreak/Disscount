@@ -1,34 +1,30 @@
-"use client";
+import type { ReactNode } from "react";
 
-import { ReactNode } from "react";
-import { motion, useAnimation, useReducedMotion } from "motion/react";
-import type { Variants } from "motion/react";
 import { cn } from "@/lib/utils";
 
 interface IAnimatedIconProps {
   size?: number;
   className?: string;
-  svgVariants?: Variants;
+  /** Plays on the whole icon while a pointer is over it */
+  hoverClassName?: string;
   children: ReactNode;
 }
 
-// Owns the motion controls and reduced-motion guard; each icon supplies its paths.
+/** Plays on hover in CSS, because the footer and header are on every page and must not load an animation library. */
 export default function AnimatedIcon({
   size = 28,
   className,
-  svgVariants,
+  hoverClassName,
   children,
 }: IAnimatedIconProps) {
-  const controls = useAnimation();
-  const reduced = useReducedMotion();
-
   return (
-    <motion.div
-      className={cn("inline-flex items-center justify-center", className)}
-      onMouseEnter={() => !reduced && controls.start("animate")}
-      onMouseLeave={() => controls.start("normal")}
+    <div
+      className={cn(
+        "group/icon inline-flex items-center justify-center",
+        className,
+      )}
     >
-      <motion.svg
+      <svg
         xmlns="http://www.w3.org/2000/svg"
         width={size}
         height={size}
@@ -38,13 +34,11 @@ export default function AnimatedIcon({
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        animate={controls}
-        initial="normal"
-        variants={svgVariants}
+        className={hoverClassName}
         aria-hidden="true"
       >
         {children}
-      </motion.svg>
-    </motion.div>
+      </svg>
+    </div>
   );
 }
