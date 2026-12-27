@@ -1232,6 +1232,16 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.81080749,
     },
   ],
+  // Blato: OSM node 687077373 matches the shop that the municipality lists in Dom kulture.
+  [
+    storeKey("mueller", "5033"),
+    {
+      address: "Ulica 31/2",
+      city: "Blato",
+      lat: 42.9381334,
+      lon: 16.7901269,
+    },
+  ],
   // Čađavica: an August 2026 photo shows NTL at OSM node 1342230685; the retailer point is 250 m away.
   [
     storeKey("ntl", "20210"),

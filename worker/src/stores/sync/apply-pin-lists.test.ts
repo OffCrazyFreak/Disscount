@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(164);
+    expect(PIN_OVERRIDES.size).toBe(165);
   });
 
   it.each([
@@ -145,6 +145,7 @@ describe("pin overrides", () => {
 it.each([
   ["bakmaz", "5901", "I. B. Mažuranić 10", "Zadar", 44.13305954, 15.22096788],
   ["boskovic", "3", "Krajiška 8", "Vinkovci", 45.2847581, 18.81080749],
+  ["mueller", "5033", "Ulica 31/2", "Blato", 42.9381334, 16.7901269],
   ["ntl", "20210", "ZAGREBACKA 32", "Čađavica", 45.7433446, 17.8563565],
   ["ntl", "20566", "V.NAZORA 23", "Laslovo", 45.4140911, 18.6994472],
   [
