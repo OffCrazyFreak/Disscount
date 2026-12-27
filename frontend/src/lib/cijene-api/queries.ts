@@ -1,8 +1,10 @@
 import { isAxiosError } from "axios";
 
 import {
+  type GetProductParams,
   type ListChainsResponse,
   type ListStoresResponse,
+  type ProductResponse,
   type ProductSearchResponse,
   type LocationPricesResponse,
   type ChainStatsResponse,
@@ -101,10 +103,12 @@ export async function getPriceHistory(
   });
 }
 
+type ProductLookup = (params: GetProductParams) => Promise<ProductResponse>;
+
 // A busy moment ends the search too; anything else may still be found by its words.
-async function findProduct(ean: string, address: IKeptAddress = {}) {
+async function findProduct(ean: string, lookUp: ProductLookup) {
   try {
-    return await getProductByEan({ ean }, address);
+    return await lookUp({ ean });
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 429) throw error;
 
@@ -116,6 +120,7 @@ async function findProduct(ean: string, address: IKeptAddress = {}) {
 export async function getProductByName(
   params: SearchProductsParams,
   address: IKeptAddress = {},
+  lookUp: ProductLookup = (product) => getProductByEan(product, address),
 ): Promise<ProductSearchResponse> {
   const search = searchProductsParamsSchema.parse(params);
   const ourPath = `/api/cijene/products?${buildQueryString({ ...search, v: address.v })}`;
@@ -129,7 +134,7 @@ export async function getProductByName(
 
   // Our own route does this lookup itself.
   if (HAS_PRICE_API && canBeBarcodeLookup(search)) {
-    const product = await findProduct(search.q, address);
+    const product = await findProduct(search.q, lookUp);
 
     if (product) return { products: [product] };
   }

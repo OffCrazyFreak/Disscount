@@ -33,12 +33,12 @@ const PAUSE_MS = 60_000;
 let pausedUntil = 0;
 let hasReportedShape = false;
 
-export function pausePriceApi() {
+function pausePriceApi() {
   pausedUntil = Date.now() + PAUSE_MS;
 }
 
 // An unknown product and a busy moment answer the same anywhere, so asking again would only double the load.
-function isFinal(status: number | undefined): boolean {
+export function isFinal(status: number | undefined): boolean {
   return status === 404 || status === 429;
 }
 
@@ -102,6 +102,17 @@ export async function askPriceApi<TSchema extends z.ZodType>(
   }
 }
 
+/** Our route answering proves that the connection works and only the price API's address does not. */
+export async function askInsteadOfPriceApi<TSchema extends z.ZodType>(
+  schema: TSchema,
+  ourRoute: IPriceRead,
+): Promise<z.output<TSchema>> {
+  const answer = await ask(cijeneRouteClient, schema, ourRoute);
+  pausePriceApi();
+
+  return answer;
+}
+
 /** Our own /api/cijene routes answer when the price API cannot, or answers in a shape this version does not know. */
 export async function readPrices<TSchema extends z.ZodType>(
   schema: TSchema,
@@ -111,10 +122,7 @@ export async function readPrices<TSchema extends z.ZodType>(
 
   if ("answer" in first) return first.answer;
 
-  const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
-
-  // Our route answered, so the connection works and the address itself does not.
-  if (first.isUnreachable) pausePriceApi();
-
-  return answer;
+  return first.isUnreachable
+    ? askInsteadOfPriceApi(schema, read.ourRoute)
+    : ask(cijeneRouteClient, schema, read.ourRoute);
 }

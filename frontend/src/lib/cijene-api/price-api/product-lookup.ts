@@ -1,13 +1,15 @@
+import { isAxiosError } from "axios";
 import { z } from "zod";
 
 import { priceProductSchema, productsSchema } from "@/lib/api/schemas";
 import type { IKeptAddress } from "@/lib/cijene-api/price-api/kept-address";
 import { toHostedProduct } from "@/lib/cijene-api/price-api/price-shapes";
 import {
+  askInsteadOfPriceApi,
   askPriceApi,
   converted,
   HAS_PRICE_API,
-  pausePriceApi,
+  isFinal,
   readPrices,
 } from "@/lib/cijene-api/price-api/read-prices";
 import {
@@ -34,19 +36,42 @@ const foundProductsSchema = z.array(
   z.tuple([z.string(), productResponseSchema.nullable()]),
 );
 
+function ourRoute({ ean, chains }: GetProductParams, address: IKeptAddress) {
+  return {
+    path: `/api/cijene/products/${ean}?${buildQueryString({ chains, v: address.v })}`,
+  };
+}
+
 async function lookUpAlone(
-  { ean, chains }: GetProductParams,
+  lookup: GetProductParams,
   address: IKeptAddress,
 ): Promise<ProductResponse> {
+  const { ean, chains } = lookup;
+
   return readPrices(productResponseSchema, {
     priceApi: {
       path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${buildQueryString({ chains, ...address })}`,
       toOurForm: converted(priceProductSchema, toHostedProduct),
     },
-    ourRoute: {
-      path: `/api/cijene/products/${ean}?${buildQueryString({ chains, v: address.v })}`,
-    },
+    ourRoute: ourRoute(lookup, address),
   });
+}
+
+/** Skips the address that just hung, unless ours is out of reach too and only a copy saved on the phone is left. */
+async function lookUpElsewhere(
+  lookup: GetProductParams,
+  address: IKeptAddress,
+): Promise<ProductResponse> {
+  try {
+    return await askInsteadOfPriceApi(
+      productResponseSchema,
+      ourRoute(lookup, address),
+    );
+  } catch (error) {
+    if (isAxiosError(error) && isFinal(error.response?.status)) throw error;
+
+    return lookUpAlone(lookup, address);
+  }
 }
 
 async function answerTogether(
@@ -67,14 +92,14 @@ async function answerTogether(
     });
     const products = new Map("answer" in read ? read.answer : []);
 
-    // Each product alone would otherwise wait out a hanging address once more.
-    if ("isUnreachable" in read && read.isUnreachable) pausePriceApi();
+    const lookUp =
+      "isUnreachable" in read && read.isUnreachable
+        ? lookUpElsewhere
+        : lookUpAlone;
 
     for (const { ean, resolve } of lookups) {
       // An unknown product asks alone, so it fails with the 404 the screens know.
-      resolve(
-        products.get(decodeProductId(ean)) ?? lookUpAlone({ ean }, address),
-      );
+      resolve(products.get(decodeProductId(ean)) ?? lookUp({ ean }, address));
     }
   } catch (error) {
     for (const { reject } of lookups) reject(error);

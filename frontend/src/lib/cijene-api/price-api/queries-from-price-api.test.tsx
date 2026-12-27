@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project, as these reads run in the browser.
@@ -104,6 +105,21 @@ describe("the price API from the browser", () => {
     answer(`/v1/products/${HIT.key}`, {}, 404);
     expect((await getProductByName({ q: HIT.key })).products).toEqual([]);
     expect(search).toHaveLength(1);
+  });
+
+  it("finds a typed barcode in what the browser already loaded, without a request", async () => {
+    const alone = answer("/v1/products/:key", {}, 500);
+    const { getProductByName } = await queries();
+    const loaded = { ean: HIT.key, name: "Mlijeko" } as ProductResponse;
+
+    const found = await getProductByName(
+      { q: HIT.key },
+      {},
+      async () => loaded,
+    );
+
+    expect(found.products).toEqual([loaded]);
+    expect(alone).toHaveLength(0);
   });
 
   it("stops at a busy answer to a typed barcode instead of asking twice", async () => {

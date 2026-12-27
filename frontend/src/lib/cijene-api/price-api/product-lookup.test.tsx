@@ -156,6 +156,17 @@ describe("getProductByEan", () => {
     expect(alone).toEqual([]);
   });
 
+  it("reaches the copies saved on the phone when neither address answers", async () => {
+    server.use(
+      http.get(`${API}/v1/products`, () => HttpResponse.error()),
+      http.get("*/api/cijene/products/:ean", () => HttpResponse.error()),
+    );
+    const alone = answerAlone();
+
+    expect(names(await lookUp("1", "2"))).toEqual(["Mlijeko 1", "Mlijeko 2"]);
+    expect(alone.toSorted()).toEqual(["1", "2"]);
+  });
+
   it("does not ask a busy backend again for each product", async () => {
     answerTogether(429);
     const alone = answerAlone();
