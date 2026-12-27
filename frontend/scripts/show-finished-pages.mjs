@@ -1,6 +1,6 @@
 // React hides finished content past 12.8 KB behind its loading fallback until scripts run, and Next has no setting for it yet.
 // Drop this script once https://github.com/vercel/next.js/pull/103075 ships.
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const RENDERER =
@@ -23,8 +23,9 @@ if (source.split(REACT_LIMIT).length !== 2) {
   process.exit(1);
 }
 
-// Removed first, because pnpm hard links the file to a store that every checkout shares.
-rmSync(file);
-writeFileSync(file, source.replace(REACT_LIMIT, OUR_LIMIT));
+// Swapped in whole, because pnpm hard links the file to a store that every checkout shares.
+const replacement = `${file}.new`;
+writeFileSync(replacement, source.replace(REACT_LIMIT, OUR_LIMIT));
+renameSync(replacement, file);
 
 console.log("Finished pages now show at once");
