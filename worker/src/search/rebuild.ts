@@ -113,7 +113,7 @@ const REBUILD = `
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name, coalesce(n.brand, p.brand) AS brand,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
-           n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           n.original_name AS store_name, n.original_brand AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
@@ -126,7 +126,7 @@ const REBUILD = `
       ELSE btrim(regexp_replace(${foldSql("approved_name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
       md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words))::uuid AS text_hash FROM folded),
   built AS (
-    SELECT f.key, f.name, f.brand, f.name_batch, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
+    SELECT f.key, f.name, f.brand, f.name_batch, f.store_name, f.store_brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
          -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
          CASE WHEN f.min_cents / nullif(f.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
            THEN round(f.min_cents / nullif(f.size[2]::numeric, 0))::integer END AS min_unit_cents,
@@ -141,9 +141,9 @@ const REBUILD = `
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
-     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash, name_batch)
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash, name_batch, store_name, store_brand)
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
-         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash, b.name_batch
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash, b.name_batch, b.store_name, b.store_brand
   FROM built b
   LEFT JOIN aisled r ON r.key = b.key
   -- A search mostly finds products of one type, so they lie together and it reads a third of the blocks.

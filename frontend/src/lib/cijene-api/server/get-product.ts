@@ -13,7 +13,10 @@ import {
   SERVER_LOOKUP_REVALIDATE_SECONDS,
   type FetchedLookup,
 } from "@/lib/cijene-api/server/server-lookup-cache";
-import { fetchOwnProduct } from "@/lib/cijene-api/server/backend/own-prices";
+import {
+  fetchOwnProduct,
+  fetchOwnSearchVersion,
+} from "@/lib/cijene-api/server/backend/own-prices";
 
 type ServerLookup<TProduct> =
   | { status: "found"; product: TProduct; fetchedAt: number }
@@ -42,15 +45,19 @@ async function lookUpProduct(
 
 // A 404, an outage or a bad shape throws, and a rejected lookup is never stored for the hour.
 const lookUpCachedProduct = unstable_cache(
-  lookUpProduct,
+  (ean: string, _rebuiltAt: string) => lookUpProduct(ean),
   ["cijene-server-product"],
   { revalidate: SERVER_LOOKUP_REVALIDATE_SECONDS },
 );
 
+const searchVersion = cache(fetchOwnSearchVersion);
+
 async function lookUpCurrentProduct(
   ean: string,
 ): Promise<FetchedLookup<UpstreamProductResponse>> {
-  const cached = await lookUpCachedProduct(ean);
+  const version = await searchVersion().catch(() => null);
+  if (!version) return lookUpProduct(ean);
+  const cached = await lookUpCachedProduct(ean, version.data.rebuiltAt);
   const isTrusted =
     cached.data.chains.length > 0 ||
     Date.now() - cached.fetchedAt < NOT_OFFERED_TRUST_MS;

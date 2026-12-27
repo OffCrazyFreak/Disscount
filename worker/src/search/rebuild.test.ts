@@ -11,6 +11,7 @@ import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
+import { namesFile } from "../offline/names.js";
 import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
 let container: StartedPostgreSqlContainer;
@@ -145,7 +146,18 @@ describe("the search table", { timeout: 120_000 }, () => {
         AS v(product_key, original_name, original_brand, name, brand) USING (product_key);
       INSERT INTO catalogue.approved_name_row
       SELECT repeat('a',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
-      FROM catalogue.product_name_candidate c WHERE batch_id='pilot'`);
+      FROM catalogue.product_name_candidate c WHERE batch_id='pilot';
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('c',64));
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
+      VALUES ('newer', 'test', 100, 98, 1, true, repeat('c',64), ARRAY['N1']);
+      INSERT INTO catalogue.product_name_candidate
+      SELECT 'newer', product_key, 'Other store wording', original_brand, 'Other', brand, model,
+        provisional, reason, input_hash, source_hash, raw_size
+      FROM catalogue.product_name_candidate WHERE batch_id='pilot' AND product_key='N1';
+      INSERT INTO catalogue.approved_name_row
+      SELECT repeat('c',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
+      FROM catalogue.product_name_candidate c WHERE batch_id='newer'`);
     await refreshSearch(pool);
 
     const result = await pool.query(`
@@ -178,6 +190,13 @@ describe("the search table", { timeout: 120_000 }, () => {
       }),
     ]);
 
+    const { rows } = await pool.query(
+      "SELECT id FROM prices.product WHERE key='N1'",
+    );
+    const offline = await namesFile(pool, [rows[0].id]);
+    expect(new TextDecoder().decode(offline)).toContain(
+      "N1\tSir bez laktoze N1",
+    );
     await pool.query(
       "UPDATE prices.chain_product SET quantity = '2 kg' WHERE code = 'N1'",
     );

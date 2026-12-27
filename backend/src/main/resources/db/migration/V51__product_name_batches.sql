@@ -1,4 +1,4 @@
--- Only batches explicitly activated by the name loader can affect search.
+-- Staging must leave search unchanged until the operator approves and enables the batch.
 CREATE TABLE catalogue.product_name_batch (
     batch_id text PRIMARY KEY,
     file_sha256 text NOT NULL,
@@ -92,13 +92,13 @@ GROUP BY p.key;
 
 -- Switching a batch off restores the best remaining candidate without overwriting later corrections.
 CREATE VIEW catalogue.current_product_name AS
-SELECT DISTINCT ON (c.product_key) c.*
+SELECT DISTINCT ON (c.product_key, c.original_name, c.original_brand) c.*
 FROM catalogue.product_name_candidate c JOIN catalogue.product_name_batch b USING (batch_id)
 JOIN catalogue.product_name_approval a ON a.file_sha256=b.file_sha256 AND a.database_name=current_database()
 JOIN catalogue.approved_name_row r ON r.file_sha256=b.file_sha256 AND r.product_key=c.product_key
     AND r.row_hash=sha256(convert_to((to_jsonb(c)-'batch_id')::text, 'UTF8'))
 JOIN LATERAL (SELECT source_hash FROM catalogue.product_name_inputs WHERE product_key=c.product_key OFFSET 0) i ON i.source_hash=c.source_hash
 WHERE b.active
-ORDER BY c.product_key, c.provisional, b.created_at DESC, c.batch_id DESC;
+ORDER BY c.product_key, c.original_name, c.original_brand, c.provisional, b.created_at DESC, c.batch_id DESC;
 
-ALTER TABLE prices.search_product ADD COLUMN name_batch text;
+ALTER TABLE prices.search_product ADD COLUMN name_batch text, ADD COLUMN store_name text, ADD COLUMN store_brand text;
