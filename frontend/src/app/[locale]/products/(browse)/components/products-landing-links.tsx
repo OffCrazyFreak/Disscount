@@ -1,4 +1,3 @@
-import { unstable_cache } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { isHubIndexable } from "@/app/[locale]/categories/utils/category-page";
@@ -24,53 +23,23 @@ interface INamedProduct {
   brand: string | null;
 }
 
-const POPULAR_REVALIDATE_SECONDS = 10 * 60;
-
-async function findPopularProducts(aisleIds: string[]) {
+async function findPopularProducts(
+  aisles: CategoryAisle[],
+): Promise<INamedProduct[]> {
+  // Each aisle is saved apart, so one that did not answer in time comes back on the next visit.
   const listings = await getAisleFirstPages(
-    aisleIds,
+    aisles.map((aisle) => aisle.id),
     OPTIONAL_LOOKUP_TIMEOUT_MS,
     POPULAR_PER_AISLE,
   );
-  const products = listings.flatMap((listing) =>
+
+  return listings.flatMap((listing) =>
     (listing?.products ?? [])
       .flatMap(({ ean, name, brand }) =>
         name ? [{ ean, name, brand: brand ?? null }] : [],
       )
       .slice(0, POPULAR_PER_AISLE),
   );
-
-  return { products, isComplete: !listings.includes(null) };
-}
-
-class IncompleteListingsError extends Error {
-  constructor(readonly products: INamedProduct[]) {
-    super("Some aisles did not answer in time");
-  }
-}
-
-// Two names from each aisle are one request per aisle, too many to repeat on every visit.
-const findCachedPopularProducts = unstable_cache(
-  async (aisleIds: string[]): Promise<INamedProduct[]> => {
-    const { products, isComplete } = await findPopularProducts(aisleIds);
-    // Thrown, because what throws is never kept, so missing links come back on the next visit.
-    if (!isComplete) throw new IncompleteListingsError(products);
-
-    return products;
-  },
-  ["products-landing-popular"],
-  { revalidate: POPULAR_REVALIDATE_SECONDS },
-);
-
-async function popularProducts(
-  aisles: CategoryAisle[],
-): Promise<INamedProduct[]> {
-  try {
-    return await findCachedPopularProducts(aisles.map((aisle) => aisle.id));
-  } catch (error) {
-    if (error instanceof IncompleteListingsError) return error.products;
-    throw error;
-  }
 }
 
 /** Null on a backend outage, because the search above must still render. */
@@ -86,7 +55,7 @@ async function loadLandingLinks() {
       categoryCount: hubs.length,
       productCount: hubs.reduce((sum, aisle) => sum + aisle.products, 0),
       hubs,
-      popular: await popularProducts(hubs),
+      popular: await findPopularProducts(hubs),
     };
   } catch (error) {
     console.warn("[products] landing links unavailable", error);
