@@ -34,4 +34,11 @@ export const PIN_HOLDS = new Set<string>([
   storeKey("trgovina-krk", "126150"),
   // Dolac: permanently closed on Google; the chain's own store list is stale.
   storeKey("zabac", "PJ-6"),
+  // Pin belongs to a neighbouring shop and no replacement point is solid enough yet (audit 2026-12-27).
+  storeKey("ribola", "005"),
+  storeKey("pivac", "T377"),
+  storeKey("pivac", "T424"),
+  storeKey("trgocentar", "P021"),
+  storeKey("trgovina-krk", "121312"),
+  storeKey("trgovina-krk", "125165"),
 ]);
