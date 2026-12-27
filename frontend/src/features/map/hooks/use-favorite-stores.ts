@@ -28,7 +28,7 @@ export function useFavoriteStores() {
     }
 
     // Every save replaces the whole list, so one built before the saved list arrived would erase it.
-    if (!query.isSuccess) {
+    if (query.data === undefined) {
       toast.error(t("saveFailed"));
       return;
     }

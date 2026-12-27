@@ -1,4 +1,5 @@
 import { QueryClient, onlineManager } from "@tanstack/react-query";
+import { AxiosError } from "axios";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,6 +50,8 @@ describe("settings saved without internet", () => {
   beforeEach(() => {
     resetQueueStateForTests();
     setCacheIdentity("user-1");
+    // A retry left over from an earlier case finds no connection.
+    server.use(http.patch("*/api/users/me", () => HttpResponse.error()));
   });
 
   afterEach(() => onlineManager.setOnline(true));
@@ -108,13 +111,56 @@ describe("settings saved without internet", () => {
   it("queues behind a waiting change, so the older value cannot win", async () => {
     const queryClient = setUp();
     const direct = vi.fn();
-    server.use(http.patch("*/api/users/me", () => HttpResponse.error()));
     onlineManager.setOnline(false);
     await saveOrQueue(queryClient, rename, direct);
     onlineManager.setOnline(true);
 
-    await saveOrQueue(queryClient, { kind: "pushHourPut", hour: 9 }, direct);
+    await saveOrQueue(
+      queryClient,
+      { kind: "profilePatch", data: { username: "eva" } },
+      direct,
+    );
 
     expect(direct).not.toHaveBeenCalled();
+  });
+
+  it("keeps the order when an earlier save fails after a newer one was made", async () => {
+    const queryClient = setUp();
+    let fail: (error: unknown) => void = () => {};
+    const newer = vi.fn(async () => {});
+    server.use(http.put("*/api/push/me/hour", () => HttpResponse.error()));
+
+    const older = vi.fn(() => new Promise((_, reject) => (fail = reject)));
+
+    const first = saveOrQueue(
+      queryClient,
+      { kind: "pushHourPut", hour: 9 },
+      older,
+    );
+    const second = saveOrQueue(
+      queryClient,
+      { kind: "pushHourPut", hour: 10 },
+      newer,
+    );
+    await vi.waitFor(() => expect(older).toHaveBeenCalled());
+    fail(new AxiosError("no answer"));
+    await Promise.all([first, second]);
+
+    expect(newer).not.toHaveBeenCalled();
+    expect(getQueuedChanges().map((entry) => entry.change)).toEqual([
+      { kind: "pushHourPut", hour: 9 },
+      { kind: "pushHourPut", hour: 10 },
+    ]);
+  });
+
+  it("drops a save whose account changed while the request hung", async () => {
+    const queryClient = setUp();
+
+    await saveOrQueue(queryClient, rename, async () => {
+      setCacheIdentity("user-2");
+      throw new AxiosError("no answer");
+    });
+
+    expect(getQueuedChanges()).toHaveLength(0);
   });
 });
