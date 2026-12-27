@@ -7,6 +7,7 @@ import type {
   IDatedRanges,
   IHoursRecord,
   IHoursSource,
+  IParsedHours,
 } from "../../hours-source-types.js";
 import {
   emptyWeek,
@@ -14,6 +15,8 @@ import {
   parseDayText,
   plainText,
 } from "../../parse/hours-text.js";
+
+import { matchHours } from "../../sync/match-hours.js";
 
 const FINDER = "https://www.ina.hr/trazilica-benzinskih-postaja/";
 const STATION = /^https:\/\/www\.ina\.hr\/station\/[\w%-]+\/$/;
@@ -46,7 +49,20 @@ function datedHours(cell: string): IDatedRanges[] {
   });
 }
 
-function stationHours(page: string) {
+function stationHolidays(schedule: string[][]): IDatedRanges[] {
+  const holidaysByDate = new Map<string, IDatedRanges | null>();
+  for (const [, , , , holidays = ""] of schedule) {
+    for (const day of datedHours(holidays)) {
+      const existing = holidaysByDate.get(day.date);
+      if (existing === undefined) holidaysByDate.set(day.date, day);
+      else if (JSON.stringify(existing?.ranges) !== JSON.stringify(day.ranges))
+        holidaysByDate.set(day.date, null);
+    }
+  }
+  return [...holidaysByDate.values()].filter((day) => day !== null);
+}
+
+function stationHours(page: string): IParsedHours | null {
   const station =
     /<section\b[^>]*class="station\b[^>]*>([\s\S]*?)<\/section>/i.exec(
       page,
@@ -71,19 +87,20 @@ function stationHours(page: string) {
     return null;
 
   const row = schedule.find(([label = ""]) => fold(label) === "redovno");
-  if (!row) return null;
-  const [, workdays = "", saturday = "", , holidays = ""] = row;
+  const [, workdays = "", saturday = ""] = row ?? [];
   const weekly = emptyWeek();
   weekly.fill(ranges(workdays), 0, 5);
   weekly[5] = ranges(saturday);
-  return weekly.some((day) => day && day.length > 0)
-    ? { weekly, dated: datedHours(holidays) }
+  const dated = stationHolidays(schedule);
+  return weekly.some((day) => day && day.length > 0) || dated.length > 0
+    ? { weekly, dated, sundays: "weekly" }
     : null;
 }
 
 export const inaHoursSource: IHoursSource = {
   chain: "ina",
-  async fetchHours(signal) {
+  async fetchHours(signal, _codes, targets = []) {
+    if (targets.length === 0) return [];
     const finder = await fetchText(FINDER, signal);
     const list = /\bstations="(\[\{&quot;[\s\S]*?\])"/.exec(finder)?.[1];
     if (!list)
@@ -91,21 +108,31 @@ export const inaHoursSource: IHoursSource = {
     const rawStores = z
       .array(z.unknown())
       .parse(JSON.parse(list.replace(/&quot;/g, '"').replace(/&amp;/g, "&")));
-    const records: IHoursRecord[] = [];
-    for (const raw of rawStores) {
+    const stations = rawStores.flatMap((raw) => {
       const store = storeSchema.safeParse(raw);
-      if (!store.success) continue;
+      if (!store.success) return [];
       const { address, city, lat, lng, url: pageUrl } = store.data;
       const point = sanitizeCoordinates(lat, lng);
-      if (!point) continue;
+      return point ? [{ address, city, ...point, pageUrl }] : [];
+    });
+    const matched = matchHours("ina", stations, targets);
+    const hoursByPage = new Map<string, IParsedHours | null>();
+    for (const pageUrl of new Set(
+      matched.map(({ record }) => record.pageUrl),
+    )) {
       await delay(1_000, signal);
       try {
-        const hours = stationHours(await fetchText(pageUrl, signal));
-        if (hours) records.push({ address, city, ...point, hours, pageUrl });
+        hoursByPage.set(
+          pageUrl,
+          stationHours(await fetchText(pageUrl, signal)),
+        );
       } catch (error) {
         log.warn("ina hours page failed", { pageUrl, error: String(error) });
       }
     }
-    return records;
+    return matched.flatMap(({ code, record }): IHoursRecord[] => {
+      const hours = hoursByPage.get(record.pageUrl);
+      return hours ? [{ ...record, code, hours }] : [];
+    });
   },
 };

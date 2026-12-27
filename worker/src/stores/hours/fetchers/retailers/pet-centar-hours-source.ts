@@ -2,7 +2,12 @@ import { z } from "zod";
 
 import { sanitizeCoordinates } from "../../../croatia-bounds.js";
 import { fetchText } from "../../../http.js";
-import type { IHoursRecord, IHoursSource } from "../../hours-source-types.js";
+import { hoursWindow } from "../../compact/merge-store-hours.js";
+import type {
+  IHoursRecord,
+  IHoursSource,
+  IParsedHours,
+} from "../../hours-source-types.js";
 import {
   comingSunday,
   emptyWeek,
@@ -40,19 +45,23 @@ function field(record: string, key: string): string | null {
   }
 }
 
-function sundayRows(record: string, today: string, ordinarilyClosed: boolean) {
+function sundayCalendar(
+  record: string,
+  today: string,
+  ordinarilyClosed: boolean,
+): Pick<IParsedHours, "dated" | "withdrawnDates"> {
   const inline = /^\s*data:\s*(\{[^\r\n]*\})\s*,?$/m.exec(record)?.[1];
-  if (!inline) return [];
+  if (!inline) return { dated: [] };
 
   try {
     const parsed = sundaySchema.safeParse(JSON.parse(inline));
-    if (!parsed.success) return [];
+    if (!parsed.success) return { dated: [] };
     const { working_sundays: sundays, default_sunday_hours: fallback } =
       parsed.data;
-    const entries = sundays ?? [];
-    const listed = new Set(entries.map(({ date }) => date));
-    const years = new Set(entries.map(({ date }) => date.slice(0, 4)));
-    const dated = entries.flatMap(({ date, open, close }) => {
+    if (!sundays) return { dated: [] };
+    const listed = new Set(sundays.map(({ date }) => date));
+    const years = new Set(sundays.map(({ date }) => date.slice(0, 4)));
+    const dated = sundays.flatMap(({ date, open, close }) => {
       const opens = open ?? fallback?.open;
       const closes = close ?? fallback?.close;
       const ranges = opens && closes && parseDayText(`${opens}-${closes}`);
@@ -63,21 +72,23 @@ function sundayRows(record: string, today: string, ordinarilyClosed: boolean) {
         ? [{ date, ranges }]
         : [];
     });
-    // The branch explicitly closes on Sunday except on this published yearly list.
-    if (ordinarilyClosed) {
-      const limit = addDays(today, 14);
-      for (
-        let date = comingSunday(today);
-        date <= limit;
-        date = addDays(date, 7)
-      ) {
-        if (years.has(date.slice(0, 4)) && !listed.has(date))
-          dated.push({ date, ranges: [] });
+    const closureLimit = addDays(today, 14);
+    const { to } = hoursWindow(today);
+    const withdrawnDates: string[] = [];
+    for (let date = comingSunday(today); date <= to; date = addDays(date, 7)) {
+      if (listed.has(date)) continue;
+
+      const covered = sundays.length === 0 || years.has(date.slice(0, 4));
+      if (ordinarilyClosed && covered && date <= closureLimit) {
+        dated.push({ date, ranges: [] });
+      } else {
+        // A replaced calendar can withdraw an opening even beyond its stated year.
+        withdrawnDates.push(date);
       }
     }
-    return dated;
+    return { dated, withdrawnDates };
   } catch {
-    return [];
+    return { dated: [] };
   }
 }
 
@@ -112,7 +123,7 @@ function parseStore(row: string, today: string): IHoursRecord | null {
     city: rawAddress[3],
     hours: {
       weekly,
-      dated: sundayRows(row, today, /nedjeljom\s+zatvoreno/i.test(visible)),
+      ...sundayCalendar(row, today, /nedjeljom\s+zatvoreno/i.test(visible)),
     },
     pageUrl,
   };
@@ -120,6 +131,7 @@ function parseStore(row: string, today: string): IHoursRecord | null {
 
 export const petCentarHoursSource: IHoursSource = {
   chain: "petcentar",
+  datedInOverlay: true,
   async fetchHours(signal) {
     const page = await fetchText(FINDER, signal);
     const locator = /\bwindow\.stores\s*=\s*\[([\s\S]*?)<\/script>/i.exec(

@@ -1,6 +1,10 @@
 import { log } from "../../../../log.js";
 import { delay, fetchText } from "../../../http.js";
-import type { IHoursRecord, IHoursSource } from "../../hours-source-types.js";
+import type {
+  IHoursRecord,
+  IHoursSource,
+  IParsedHours,
+} from "../../hours-source-types.js";
 import {
   dayIndex,
   emptyWeek,
@@ -13,7 +17,7 @@ const SITEMAP = "https://www.petrol.hr/sitemap.xml";
 const STATION =
   /^https:\/\/www\.petrol\.hr\/prodajna-mjesta\/(\d+)-pm-[^/?#]+\/?$/;
 
-function petrolHours(page: string) {
+function petrolHours(page: string): IParsedHours | null {
   const sections = page.split(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i);
   const heading = sections.findIndex(
     (section, index) =>
@@ -41,7 +45,9 @@ function petrolHours(page: string) {
       if (index >= 0 && index < 6) weekly[index] = parseDayText(time);
     }
   }
-  return weekly.some((day) => day !== null) ? { weekly, dated: [] } : null;
+  return weekly.some((day) => day !== null)
+    ? { weekly, dated: [], sundays: "weekly" }
+    : null;
 }
 
 export const petrolHoursSource: IHoursSource = {

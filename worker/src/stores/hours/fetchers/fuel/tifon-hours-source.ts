@@ -56,7 +56,7 @@ export const tifonHoursSource: IHoursSource = {
             address,
             city,
             zipcode: postcode,
-            hours: { weekly, dated: [] },
+            hours: { weekly, dated: [], sundays: "weekly" },
             pageUrl: FINDER,
           },
         ];

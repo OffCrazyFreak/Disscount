@@ -77,6 +77,7 @@ function storeFrom(card: string, today: string): IHoursRecord | null {
 
 export const bipaHoursSource: IHoursSource = {
   chain: "bipa",
+  explicitDatedHours: true,
   async fetchHours(signal) {
     const page = await fetchText(FINDER, signal);
     const today = zagrebClock(new Date()).date;

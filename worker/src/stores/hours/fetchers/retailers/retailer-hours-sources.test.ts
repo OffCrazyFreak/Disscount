@@ -7,6 +7,7 @@ import {
 } from "./djelo-hours-sources.js";
 import { inovineHoursSource } from "./inovine-hours-source.js";
 import { petCentarHoursSource } from "./pet-centar-hours-source.js";
+import { pivacHoursSource } from "./pivac-hours-source.js";
 
 const signal = new AbortController().signal;
 const codes = new Set<string>();
@@ -118,6 +119,69 @@ describe("retailer opening hours sources", () => {
       date: "2027-01-03",
       ranges: [],
     });
+  });
+
+  it.each([
+    [
+      '"working_sundays":[]',
+      [
+        { date: "2026-12-27", ranges: [] },
+        { date: "2027-01-03", ranges: [] },
+      ],
+    ],
+    ['"default_sunday_hours":null', []],
+    ['"working_sundays":[{"date":"unreadable"}]', []],
+  ])(
+    "distinguishes a withdrawn Pet Centar calendar from missing data (%s)",
+    async (calendar, expected) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-25T12:00:00Z"));
+      orderedResponses(`<script>window.stores = [{
+      address: "Obala Ivana Pavla II 15, 20000 Dubrovnik",
+      radnoVreme: "Ponedjeljak-subota 8-21, nedjeljom zatvoreno.",
+      location: { lat: 42.661, lng: 18.084 },
+      data: {${calendar}}
+      }];</script>`);
+      const [branch] = await petCentarHoursSource.fetchHours(signal, codes);
+      expect(branch?.hours.dated).toEqual(expected);
+    },
+  );
+
+  function pivacCard(address: string, schedule: string) {
+    return `<div data-views-row-index="0" data-lat="43.05" data-lng="17.54">
+      <div class="address">${address}</div>
+      <div class="working-hours"><div class="value">${schedule}</div></div></div>`;
+  }
+
+  it("withholds conflicting Pivac schedules despite whitespace before the postcode", async () => {
+    orderedResponses(
+      "<main>" +
+        pivacCard(
+          "Obala Stjepana Radića 103, 20344 Komin",
+          "pon-sub: 06:30-14:00",
+        ) +
+        pivacCard(
+          "Obala Stjepana Radića 103<br>, 20344 Komin",
+          "pon-sub: 07:00-14:00",
+        ),
+    );
+    expect(await pivacHoursSource.fetchHours(signal, codes)).toEqual([]);
+  });
+
+  it("reads Pivac's grouped Friday and Saturday hours", async () => {
+    orderedResponses(
+      "<main>" +
+        pivacCard(
+          "Zrinski trg 11, 51262 Kraljevica",
+          "pon-čet: 07:00-20:00 h<br>pet i sub: 07:00-14:00 h",
+        ),
+    );
+    const [branch] = await pivacHoursSource.fetchHours(signal, codes);
+    expect(branch?.hours.weekly.slice(4)).toEqual([
+      [{ opens: "07:00", closes: "14:00" }],
+      [{ opens: "07:00", closes: "14:00" }],
+      null,
+    ]);
   });
 
   it("keeps the two Djelo retailers' branch numbers in separate sources", async () => {
