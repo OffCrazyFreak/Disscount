@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(158);
+    expect(PIN_OVERRIDES.size).toBe(164);
   });
 
   it.each([
@@ -141,6 +141,44 @@ describe("pin overrides", () => {
     },
   );
 });
+
+it.each([
+  ["bakmaz", "5901", "I. B. Mažuranić 10", "Zadar", 44.13305954, 15.22096788],
+  ["boskovic", "3", "Krajiška 8", "Vinkovci", 45.2847581, 18.81080749],
+  ["ntl", "20210", "ZAGREBACKA 32", "Čađavica", 45.7433446, 17.8563565],
+  ["ntl", "20566", "V.NAZORA 23", "Laslovo", 45.4140911, 18.6994472],
+  [
+    "robin",
+    "37",
+    "Ulica Braće Radić 6",
+    "Koprivnica",
+    46.16177476,
+    16.83564716,
+  ],
+  ["tisak", "901550", "Trnsko 29", "Zagreb", 45.77221393, 15.9656453],
+])(
+  "pins the verified %s store %s",
+  async (chain, code, address, city, lat, lon) => {
+    const writer = { save: vi.fn(), clearPin: vi.fn() };
+    const store = row({
+      chain,
+      code,
+      address,
+      city,
+      lat: null,
+      lon: null,
+      pinAddress: null,
+      pinSource: null,
+    });
+
+    await applyPinLists([store], writer);
+
+    expect(writer.save).toHaveBeenCalledExactlyOnceWith(
+      { chain, code, address },
+      { lat, lon, source: "manual", precision: "building" },
+    );
+  },
+);
 
 describe("pin holds", () => {
   const holds = new Set(["stanic:935"]);
@@ -175,8 +213,8 @@ describe("pin holds", () => {
     ]);
   });
 
-  it("ship 29 stores", () => {
-    expect(PIN_HOLDS.size).toBe(29);
+  it("ship 27 stores", () => {
+    expect(PIN_HOLDS.size).toBe(27);
   });
 });
 

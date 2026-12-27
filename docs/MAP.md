@@ -72,6 +72,8 @@ The 2026-12-27 review added 118 missing pins and corrected 125 existing pins acr
 
 Plodine Vis (162) uses the state address register's point for Dol 1A. The retailer's point is 44 m away. [Plodine Vis](https://www.plodine.hr/supermarketi/149/plodine-vis), [state address register](https://registri.nipp.hr/izvori/447).
 
+Street photos confirmed six more storefronts. Bakmaz 5901 (Zadar), Slavonija Bošković 3 (Vinkovci), NTL 20566 (Laslovo) and Robin 37 (Koprivnica) use address-register points. NTL 20210 (Čađavica) uses the shop building about 250 m from the retailer's marker. Tisak 901550 (Trnsko) uses its own kiosk footprint, 26 m from Tisak's marker. [State address register](https://registri.nipp.hr/izvori/447), [NTL Čađavica shop](https://www.openstreetmap.org/node/1342230685), [Tisak Trnsko kiosk](https://www.openstreetmap.org/way/821403247), [#261 (Confirm store pins)](https://github.com/OffCrazyFreak/Disscount/issues/261).
+
 Trgovina Krk 126150 in Sela and 126421 listed under Lekenik stay in the directory without pins until the retailer confirms their locations. The retailer places 126421 in Žažina. [#261 (Confirm store pins)](https://github.com/OffCrazyFreak/Disscount/issues/261)
 
 A store every source misses is recorded in `prices.store_pin_attempt` and retried after 7 days, so quota is not spent daily on addresses that do not geocode. A Geoapify miss gets its own timestamp (`geoapify_missed_at`): Nominatim only takes 20 stores a day, so the store waits in its queue without spending Geoapify quota again, and the 7-day wait starts once Nominatim has missed too. A rate limit or an outage is not a miss, so those stores are simply tried again the next day.
