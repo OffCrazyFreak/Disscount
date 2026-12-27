@@ -15,14 +15,19 @@ export function withMissingFiles(
   current: Inventory,
   now: Date,
 ): Pick<Seen, "parts" | "missingSince"> {
-  const today = Object.values(current);
-
   function isGoneEverywhere(file: string) {
-    const hadIt = Object.values(seen.parts).filter((parts) =>
-      parts.includes(file),
+    const owners = Object.keys(seen.parts).filter((chain) =>
+      seen.parts[chain]!.includes(file),
     );
 
-    return hadIt.length > 1 && !today.some((parts) => parts.includes(file));
+    // A chain that was not read today says nothing about its files.
+    return (
+      owners.length > 1 &&
+      owners.every(
+        (chain) =>
+          Object.hasOwn(current, chain) && !current[chain]!.includes(file),
+      )
+    );
   }
 
   const parts: Inventory = {};

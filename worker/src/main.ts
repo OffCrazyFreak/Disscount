@@ -171,7 +171,13 @@ async function main() {
   }
 }
 
+/** A pipe takes long lines in pieces, and an exit in between cuts them off. */
+function drain(stream: NodeJS.WriteStream) {
+  return new Promise<void>((resolve) => stream.write("", () => resolve()));
+}
+
 await main();
+await Promise.all([drain(process.stdout), drain(process.stderr)]);
 
 // A report Sentry never answers keeps its connection open, and the next scheduled run waits for this one to end.
 process.exit();

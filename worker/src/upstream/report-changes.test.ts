@@ -101,6 +101,13 @@ describe("notePriceFileChanges", () => {
     expect(await sentTitles()).toEqual(["cijene.dev removed prices.csv"]);
   });
 
+  it("waits when the other chain that had the file could not be read", async () => {
+    await importDay({ konzum: "price", lidl: "price" });
+    await importDay({ konzum: "", lidl: "x".repeat(70_000) });
+
+    expect(await sentTitles()).toEqual([]);
+  });
+
   it("tells once when one chain's file stays away for three days", async () => {
     const lidl = { "lidl/prices.csv": "price", "lidl/stores.csv": "city" };
     const konzum = { "konzum/prices.csv": "price" };
