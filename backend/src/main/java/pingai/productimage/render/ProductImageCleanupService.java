@@ -53,7 +53,7 @@ public class ProductImageCleanupService {
         if (!store.enabled()) return;
 
         try {
-            // Keys follow the content, so a later photo may use the file again.
+            // Another photo may still share the file.
             if (!images.anyRowPointsAt(row.getFileKey())) store.delete(row.getFileKey());
             repository.removeById(row.getId());
         } catch (RuntimeException e) {
