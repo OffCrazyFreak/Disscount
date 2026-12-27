@@ -100,15 +100,17 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
                                                     @Param("maxAttempts") int maxAttempts,
                                                     @Param("now") LocalDateTime now, Pageable page);
 
-    /** Takes one database's photos out of both render queues until then. */
+    /** Takes one database's photos out of both render queues until then; a longer wait stays. */
     @Modifying
     @Transactional
-    @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database")
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database"
+            + " and (i.renderRetryAt is null or i.renderRetryAt < :until)")
     void pauseDatabase(@Param("database") OffDatabase database, @Param("until") LocalDateTime until);
 
     @Modifying
     @Transactional
-    @Query("update ProductImage i set i.renderRetryAt = :until where i.source = :source")
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.source = :source"
+            + " and (i.renderRetryAt is null or i.renderRetryAt < :until)")
     void pauseSource(@Param("source") ImageSource source, @Param("until") LocalDateTime until);
 
     /** One conditional write, so an admin hiding the photo while an import runs is not overwritten. */
