@@ -1,8 +1,8 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
-import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
@@ -64,6 +64,52 @@ const inDakovo = {
   selectedLocations: ["Đakovo"],
   selectedSourceCities: ["Đakovo"],
 };
+
+describe("useInfiniteProducts when the search does not load", () => {
+  it("reports a failure instead of zero results", async () => {
+    server.use(
+      http.get(
+        "*/api/cijene/products",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer"),
+    );
+
+    await waitFor(() => expect(result.current.hasFailed).toBe(true));
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it("reports a failure offline, where the search never starts", async () => {
+    act(() => onlineManager.setOnline(false));
+    onTestFinished(() => act(() => onlineManager.setOnline(true)));
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer"),
+    );
+
+    // The phone looks through its own saved prices first.
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.hasFailed).toBe(true);
+  });
+
+  it("reports no failure for a search with no matches", async () => {
+    server.use(
+      http.get("*/api/cijene/products", () =>
+        HttpResponse.json({ products: [] }),
+      ),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useInfiniteProducts("šećer"),
+    );
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.hasFailed).toBe(false);
+  });
+});
 
 describe("useInfiniteProducts outside the selected locations", () => {
   it("reports matches when the selected places price none of them", async () => {
@@ -280,7 +326,7 @@ describe("useInfiniteProducts place prices across pages", () => {
 
     await waitFor(() => expect(result.current.hasPartialPriceData).toBe(true));
     expect(result.current.total).toBe(100);
-    expect(result.current.error).toBeNull();
+    expect(result.current.hasFailed).toBe(false);
   });
 });
 

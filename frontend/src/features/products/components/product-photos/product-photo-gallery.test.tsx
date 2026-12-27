@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it, vi } from "vitest";
@@ -52,6 +53,35 @@ describe("ProductPhotoGallery", () => {
     expect(mocks.openModalUrl).toHaveBeenCalledWith({ name: "login" });
     expect(
       screen.queryByRole("button", { name: "Uredi slike" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks nobody for the first photo when the photos did not load", async () => {
+    server.use(
+      http.get(
+        "*/api/products/:ean/images",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    renderWithProviders(
+      <ProductPhotoGallery
+        ean="8076800195057"
+        productName="Barilla Spaghetti Nº5"
+      />,
+      { queryClient },
+    );
+
+    await waitFor(() =>
+      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe(
+        "error",
+      ),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Dodaj sliku" }),
     ).not.toBeInTheDocument();
   });
 

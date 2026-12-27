@@ -23,7 +23,7 @@
   "chains": {
     "refreshed": "Preise {time} aktualisiert",
     "publishedOn": "Preise veröffentlicht am {date}",
-    "loadError": "Die Preise konnten nicht geladen werden. Versuche es erneut.",
+    "loadError": "Die Preise wurden nicht geladen.",
     "offline": "Preise nicht offline gespeichert",
     "empty": "Für dieses Produkt gibt es keine Preise.",
     "whereToBuy": "Wo kaufen"

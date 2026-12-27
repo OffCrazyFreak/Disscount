@@ -242,12 +242,27 @@ describe("useDistanceSort", () => {
     await waitFor(() => expect(result.current.state).toBe("ready"));
   });
 
-  it("gives up with noStores when the product's prices failed", async () => {
+  it("gives up with noPrices when the product's prices failed", async () => {
     const geo = fakeGeolocation();
-    const { result } = mount({ pricedStores: [] });
+    const { result } = mount({ pricedStores: null, havePricesFailed: true });
 
     act(() => result.current.choose("distance"));
     geo.fix();
+
+    await waitFor(() => expect(result.current.state).toBe("noPrices"));
+  });
+
+  it("blames the store list, not the location, when a chosen town has none", async () => {
+    server.use(
+      http.get(
+        "*/api/cijene/store-directory",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    fakeGeolocation();
+    const { result } = mount();
+
+    act(() => result.current.chooseKnownTown());
 
     await waitFor(() => expect(result.current.state).toBe("noStores"));
   });

@@ -50,7 +50,16 @@ export default function ScanImageButton({
 
     try {
       bitmap = await createScanBitmap(file);
-      const { BarcodeDetector } = await import("barcode-detector/ponyfill");
+      const reader = await import("barcode-detector/ponyfill").catch(
+        () => null,
+      );
+
+      if (!reader) {
+        toast.error(t("image.readerFailed"));
+        return;
+      }
+
+      const { BarcodeDetector } = reader;
       const detector = new BarcodeDetector({ formats: ALL_SCAN_FORMATS });
       const detected = await detector.detect(bitmap);
 

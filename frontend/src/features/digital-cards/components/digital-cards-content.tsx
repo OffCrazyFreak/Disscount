@@ -74,7 +74,7 @@ export default function DigitalCardsContent() {
       />
 
       {hasFailed ? (
-        <LoadFailed onRetry={retry} />
+        <LoadFailed isOwnData onRetry={retry} />
       ) : (
         <DigitalCardsResults
           isLoading={isLoading}

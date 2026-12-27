@@ -73,7 +73,9 @@
   },
   "loadFailed": {
     "title": "Caricamento non riuscito",
-    "description": "Controlla la connessione e riprova. I tuoi dati sono ancora salvati.",
+    "description": "Controlla la connessione e riprova.",
+    "ownDataDescription": "Controlla la connessione e riprova. I tuoi dati sono ancora salvati.",
+    "short": "Caricamento non riuscito.",
     "retry": "Riprova"
   },
   "lastSynced": {
@@ -240,6 +242,7 @@
     "unavailable": "La tua posizione non è disponibile al momento, quindi resta l'ordine predefinito. Scegli di nuovo la distanza per riprovare.",
     "timeout": "Non riusciamo a determinare la tua posizione, quindi resta l'ordine predefinito. Controlla che la localizzazione sia attiva sul dispositivo e scegli di nuovo la distanza.",
     "noStores": "Le posizioni dei negozi non sono disponibili al momento, quindi resta l'ordine predefinito.",
+    "noPrices": "I prezzi non si sono caricati, quindi resta l'ordine predefinito. Scegli di nuovo la distanza per riprovare.",
     "nearestName": "Negozio più vicino, {distance}: {store}",
     "pickTown": "Scegli una località",
     "changeTown": "Cambia",

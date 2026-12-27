@@ -73,7 +73,9 @@
   },
   "loadFailed": {
     "title": "Učitavanje nije uspjelo",
-    "description": "Provjeri vezu s internetom i pokušaj ponovno. Tvoji podaci su i dalje spremljeni.",
+    "description": "Provjeri vezu s internetom i pokušaj ponovno.",
+    "ownDataDescription": "Provjeri vezu s internetom i pokušaj ponovno. Tvoji podaci su i dalje spremljeni.",
+    "short": "Učitavanje nije uspjelo.",
     "retry": "Pokušaj ponovno"
   },
   "lastSynced": {
@@ -240,6 +242,7 @@
     "unavailable": "Lokacija trenutno nije dostupna, pa ostaje zadani poredak. Ponovno odaberi udaljenost za novi pokušaj.",
     "timeout": "Ne možemo pronaći tvoju lokaciju pa ostaje zadani poredak. Provjeri je li uključena na uređaju i ponovno odaberi udaljenost.",
     "noStores": "Lokacije trgovina trenutno nisu dostupne, pa ostaje zadani poredak.",
+    "noPrices": "Cijene se nisu učitale, pa ostaje zadani poredak. Ponovno odaberi udaljenost za novi pokušaj.",
     "nearestName": "Najbliža trgovina, {distance}: {store}",
     "pickTown": "Odaberi mjesto",
     "changeTown": "Promijeni",

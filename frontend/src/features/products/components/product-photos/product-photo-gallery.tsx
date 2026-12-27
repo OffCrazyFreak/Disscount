@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/context/user-context";
 import { useProductImages } from "@/lib/api/product-images/hooks";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { isAdmin } from "@/lib/api/schemas/user/auth-user";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { cn } from "@/lib/utils";
@@ -40,7 +41,8 @@ export default function ProductPhotoGallery({
 }: IProductPhotoGalleryProps) {
   const t = useTranslations("productPhotos");
   const { user } = useUser();
-  const { data, isLoading } = useProductImages(ean);
+  const photos = useProductImages(ean);
+  const { data, isLoading } = photos;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isManaging, setIsManaging] = useState(false);
@@ -101,6 +103,14 @@ export default function ProductPhotoGallery({
               <PhotoBand action="open" />
             </PhotoTile>
           </button>
+        ) : hasLoadFailed(photos) ? (
+          // The product may well have photos, so nobody is asked to add the first one.
+          <div className="flex size-full items-center justify-center rounded-xl bg-muted">
+            <Package
+              aria-hidden="true"
+              className="size-1/3 text-muted-foreground/60"
+            />
+          </div>
         ) : (
           <button
             type="button"

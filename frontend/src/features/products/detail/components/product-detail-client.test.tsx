@@ -9,7 +9,7 @@ import { renderWithProviders } from "@/test/render";
 const detail = vi.hoisted(() => ({
   product: undefined as ProductResponse | undefined,
   productLoading: false,
-  productError: null as Error | null,
+  hasProductFailed: false,
   productOffline: false,
   sortedChains: [],
 }));
@@ -39,7 +39,7 @@ describe("ProductDetailClient", () => {
     // What useQuery reports while PersistQueryClientProvider restores: no data, idle, no error.
     detail.product = undefined;
     detail.productLoading = false;
-    detail.productError = null;
+    detail.hasProductFailed = false;
     detail.productOffline = false;
   });
 
@@ -61,13 +61,26 @@ describe("ProductDetailClient", () => {
     expect(screen.getByText(NOT_FOUND)).toBeInTheDocument();
   });
 
+  it("offers another try when the product did not load", () => {
+    detail.hasProductFailed = true;
+
+    renderWithProviders(
+      <ProductDetailClient ean="5449000000996" today={TODAY} />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(NOT_FOUND)).not.toBeInTheDocument();
+  });
+
   it("keeps the cached product when a background refetch fails", () => {
     detail.product = {
       ean: "5449000000996",
       name: "Coca-Cola",
       chains: [],
     } as unknown as ProductResponse;
-    detail.productError = new Error("Network Error");
+    detail.hasProductFailed = true;
 
     renderWithProviders(
       <ProductDetailClient ean="5449000000996" today={TODAY} />,

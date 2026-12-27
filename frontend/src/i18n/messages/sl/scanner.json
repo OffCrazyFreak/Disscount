@@ -14,6 +14,7 @@
     "notFound": "Na sliki ne vidimo kode. Poskusi z ostrejšo sliko.",
     "notProductBarcode": "Koda na sliki ni črtna koda izdelka (EAN).",
     "loadFailed": "Slike ni mogoče naložiti. Poskusi z drugo.",
+    "readerFailed": "Bralnik kod se ni naložil. Preveri povezavo in poskusi znova.",
     "unsupportedFormat": "Oblika kode na sliki ni podprta.",
     "unreadable": "Kode na sliki ni mogoče pravilno prebrati. Poskusi z ostrejšo sliko."
   },

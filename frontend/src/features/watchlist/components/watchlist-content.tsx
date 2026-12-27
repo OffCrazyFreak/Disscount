@@ -82,7 +82,7 @@ export default function WatchlistContent() {
             label: t("header.title"),
             shortLabel: t("sectionNav.watchedShort"),
             content: hasFailed ? (
-              <LoadFailed onRetry={retry} />
+              <LoadFailed isOwnData onRetry={retry} />
             ) : (
               <div className="space-y-4">
                 <WatchlistHeader

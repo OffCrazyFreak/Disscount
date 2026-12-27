@@ -31,8 +31,8 @@ export interface IUseProductFiltersResult extends IFilterParamsResult {
   allowedChains: string[] | null;
   /** False only while a location filter is set and stores are still loading */
   locationsReady: boolean;
-  /** Store lookup failure, relevant only while a location filter is selected */
-  locationsError: unknown;
+  /** A location filter is set but the stores did not load */
+  haveLocationsFailed: boolean;
 }
 
 interface IUseProductFiltersOptions {
@@ -48,7 +48,7 @@ export default function useProductFilters({
   const {
     data: locations,
     isLoading: locationsLoading,
-    error: locationsError,
+    hasFailed: isStoreListMissing,
   } = useAllLocations();
   const filterParams = useFilterParams();
 
@@ -100,7 +100,7 @@ export default function useProductFilters({
   // An unresolved location filter stays unfiltered rather than matching nothing.
   const allowedChains = useMemo(
     () =>
-      selectedLocations.length > 0 && (locationsLoading || locationsError)
+      selectedLocations.length > 0 && (locationsLoading || isStoreListMissing)
         ? null
         : resolveAllowedChains(selectedChains, selectedLocations, locations),
     [
@@ -108,7 +108,7 @@ export default function useProductFilters({
       selectedLocations,
       locations,
       locationsLoading,
-      locationsError,
+      isStoreListMissing,
     ],
   );
 
@@ -125,7 +125,7 @@ export default function useProductFilters({
       selectedBrands.length,
     allowedChains,
     locationsReady: selectedLocations.length === 0 || !locationsLoading,
-    locationsError: selectedLocations.length > 0 ? locationsError : null,
+    haveLocationsFailed: selectedLocations.length > 0 && isStoreListMissing,
     ...filterParams,
   };
 }

@@ -73,7 +73,8 @@ export function useStorePricesOrNearby(
     ...online,
     prices: hasNearby ? combined.prices : onlinePrices,
     isLoading: (isWaiting || (isLooking && !online.data)) && !hasNearby,
-    error: hasNearby ? null : online.error,
+    // A failed refresh keeps the prices already shown.
+    error: hasNearby || onlinePrices ? null : online.error,
     nearbyDay: combined?.nearbyDay ?? null,
   };
 }

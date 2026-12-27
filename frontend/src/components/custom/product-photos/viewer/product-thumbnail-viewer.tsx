@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { useUser } from "@/context/user-context";
 import { useProductImages } from "@/lib/api/product-images/hooks";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { isAdmin } from "@/lib/api/schemas/user/auth-user";
 
 const ProductPhotoViewer = dynamic(
@@ -26,8 +29,19 @@ export default function ProductThumbnailViewer({
 }: IProductThumbnailViewerProps) {
   const { user } = useUser();
   const [index, setIndex] = useState(0);
-  const { data } = useProductImages(ean);
-  const images = data?.images ?? [];
+  const t = useTranslations("common.loadFailed");
+  const photos = useProductImages(ean);
+  const images = photos.data?.images ?? [];
+  const hasFailed = hasLoadFailed(photos);
+
+  const reportFailure = useEffectEvent(() => {
+    toast.error(t("title"), { description: t("description") });
+    onClose();
+  });
+
+  useEffect(() => {
+    if (hasFailed) reportFailure();
+  }, [hasFailed]);
 
   if (images.length === 0) return null;
 

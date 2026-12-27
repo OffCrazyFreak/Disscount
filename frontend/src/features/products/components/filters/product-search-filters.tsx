@@ -8,6 +8,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import ClearFiltersButton from "@/features/products/components/filters/clear-filters-button";
 import ProductFacetSelects from "@/features/products/components/filters/product-facet-selects";
 import ProductFiltersTrigger from "@/features/products/components/filters/product-filters-trigger";
@@ -42,7 +43,7 @@ export default function ProductSearchFilters({
 
   // ProductsClient owns the seeding on that route, so this reader stays out of it.
   const filters = useProductFilters({ seedPreferred: false });
-  const facets = useProductFacets(query, filters);
+  const { facets, hasFailed } = useProductFacets(query, filters);
 
   // Off the route the URL holds no filters to amend, so the pick and the typed text travel together in one navigation.
   function pickAndNavigate(key: ProductFilterKey, values: string[]) {
@@ -81,6 +82,8 @@ export default function ProductSearchFilters({
             filters={routedFilters}
             layout="stack"
           />
+
+          {hasFailed && <LoadFailedLine />}
         </div>
       </CollapsibleContent>
     </Collapsible>

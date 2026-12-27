@@ -73,7 +73,9 @@
   },
   "loadFailed": {
     "title": "Laden fehlgeschlagen",
-    "description": "Prüfe deine Verbindung und versuche es erneut. Deine Daten sind weiterhin gespeichert.",
+    "description": "Prüfe deine Verbindung und versuche es erneut.",
+    "ownDataDescription": "Prüfe deine Verbindung und versuche es erneut. Deine Daten sind weiterhin gespeichert.",
+    "short": "Laden fehlgeschlagen.",
     "retry": "Erneut versuchen"
   },
   "lastSynced": {
@@ -240,6 +242,7 @@
     "unavailable": "Dein Standort ist gerade nicht verfügbar, daher bleibt die Standardreihenfolge. Wähle die Entfernung erneut, um es nochmal zu versuchen.",
     "timeout": "Wir finden deinen Standort nicht, daher bleibt die Standardreihenfolge. Prüfe, ob die Ortung auf deinem Gerät an ist, und wähle die Entfernung erneut.",
     "noStores": "Die Standorte der Märkte sind gerade nicht verfügbar, daher bleibt die Standardreihenfolge.",
+    "noPrices": "Die Preise wurden nicht geladen, daher bleibt die Standardreihenfolge. Wähle erneut die Entfernung, um es noch einmal zu versuchen.",
     "nearestName": "Nächster Markt, {distance}: {store}",
     "pickTown": "Ort wählen",
     "changeTown": "Ändern",

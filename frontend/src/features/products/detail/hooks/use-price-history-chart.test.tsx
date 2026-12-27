@@ -22,7 +22,7 @@ describe("usePriceHistoryChart", () => {
       data: [],
       chains: ["konzum", "spar"],
       isLoading: false,
-      isError: false,
+      hasFailed: false,
     });
   });
 

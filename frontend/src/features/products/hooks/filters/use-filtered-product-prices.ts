@@ -10,6 +10,7 @@ import {
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import { summarizeChainPrices } from "@/features/products/utils/prices/product-list-prices";
 import { normalizeChainCode } from "@/features/products/utils/product-filters";
@@ -92,14 +93,15 @@ export default function useFilteredProductPrices({
               // A failed page leaves its rows unpriced, which is what partial says.
               partial:
                 answered.some((answer) => answer.partial) ||
-                results.some((result) => result.isError),
+                results.some(hasLoadFailed),
             };
 
       return {
         data,
         isLoading: !data && results.some((result) => result.isLoading),
         isPricingPage: results.some((result) => result.isLoading),
-        error: results.find((result) => result.error)?.error ?? null,
+        // A failed page or background refresh keeps the prices already shown.
+        hasFailed: !data && results.some(hasLoadFailed),
       };
     },
   });
@@ -144,8 +146,7 @@ export default function useFilteredProductPrices({
     items,
     isLoading: priceState.isLoading,
     isPricingPage: priceState.isPricingPage,
-    // A failed page or background refresh keeps the prices already shown.
-    error: priceData ? null : priceState.error,
+    hasFailed: priceState.hasFailed,
     hasPartialError: priceData?.partial ?? false,
   };
 }

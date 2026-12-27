@@ -33,7 +33,7 @@ interface IUseInfiniteProductsResult {
   isLoading: boolean;
   /** The previous search's results are shown while the new one loads */
   isRefreshing: boolean;
-  error: unknown;
+  hasFailed: boolean;
   hasPartialPriceData: boolean;
   /** A location filter is set and the search has matches once it is dropped */
   hasMatchesOutsideLocations: boolean;
@@ -66,7 +66,6 @@ export default function useInfiniteProducts(
   } = options ?? {};
 
   const {
-    data,
     allProducts,
     pageOf,
     nearbyMatch,
@@ -76,6 +75,7 @@ export default function useInfiniteProducts(
     isPlaceholderData,
     isFetching,
     error,
+    hasFailed: hasSearchFailed,
     hasNextPage,
     isFetchNextPageError,
     fetchNextPage,
@@ -110,7 +110,7 @@ export default function useInfiniteProducts(
     items: filteredItems,
     isLoading: pricesLoading,
     isPricingPage,
-    error: pricesError,
+    hasFailed: havePricesFailed,
     hasPartialError,
   } = useFilteredProductPrices({
     products: chainProducts,
@@ -166,8 +166,7 @@ export default function useInfiniteProducts(
       nearby.isLooking ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
     isRefreshing: isPlaceholderData && !nearbyMatch,
-    // A failed later page keeps the pages already shown.
-    error: (data ? null : error) || pricesError || nearby.error,
+    hasFailed: hasSearchFailed || havePricesFailed || nearby.error !== null,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
   };
@@ -175,7 +174,8 @@ export default function useInfiniteProducts(
     total: items.length,
     isLoading: false,
     isRefreshing: false,
-    error: null,
+    // The phone knows only some stores, so finding nothing there does not mean the product does not exist.
+    hasFailed: items.length === 0,
     hasPartialPriceData: false,
     hasMatchesOutsideLocations: false,
   };

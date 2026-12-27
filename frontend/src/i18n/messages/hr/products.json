@@ -182,8 +182,6 @@
     "resultsStatus": "{count, plural, =0 {Nema rezultata} one {# rezultat} few {# rezultata} other {# rezultata}}{truncated, select, yes { ili više} other {}} za \"{query}\"",
     "partialPricesTitle": "Neke cijene nisu dostupne",
     "partialPricesText": "Za neke odabrane lokacije trenutno nemamo cijene, pa prikazujemo ostale.",
-    "errorTitle": "Pretraga nije uspjela",
-    "errorText": "Nismo uspjeli dohvatiti proizvode. Pokušaj ponovno.",
     "noResultsForFilters": "Nema rezultata za odabrane filtere",
     "noPriceInLocationsTitle": "{count, plural, one {Nema cijena u odabranom mjestu} few {Nema cijena u odabranim mjestima} other {Nema cijena u odabranim mjestima}}",
     "noPriceInLocationsText": "{count, plural, one {Pronašli smo proizvode, ali nijedna trgovina u mjestu {locations} nema objavljenu cijenu za njih.} few {Pronašli smo proizvode, ali nijedna trgovina u mjestima {locations} nema objavljenu cijenu za njih.} other {Pronašli smo proizvode, ali nijedna trgovina u mjestima {locations} nema objavljenu cijenu za njih.}}",

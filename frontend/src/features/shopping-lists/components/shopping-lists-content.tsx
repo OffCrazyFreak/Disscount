@@ -91,7 +91,7 @@ export default function ShoppingListsContent() {
         />
 
         {hasFailed ? (
-          <LoadFailed onRetry={retry} />
+          <LoadFailed isOwnData onRetry={retry} />
         ) : (
           <ShoppingListsResults
             isLoading={isUserLoading}

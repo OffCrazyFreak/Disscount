@@ -8,6 +8,7 @@ import {
   useSearchProductPages,
 } from "@/lib/cijene-api";
 import type { AisleOption } from "@/lib/cijene-api/schemas";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { brandKey } from "@/utils/format/brand-key";
 import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import useSortParam from "@/features/products/hooks/filters/use-sort-param";
@@ -39,6 +40,12 @@ export interface IProductFacetSelects {
   locations: IFacetSelect;
   categories: IFacetSelect;
   brands: IFacetSelect;
+}
+
+interface IUseProductFacetsResult {
+  facets: IProductFacetSelects;
+  /** Some options did not load, while the results under them did */
+  hasFailed: boolean;
 }
 
 // The filters share no chain, which an empty list would tell the backend as "every chain".
@@ -80,9 +87,10 @@ function toFacetSelect(
 export default function useProductFacets(
   query: string,
   filters: IUseProductFiltersResult,
-): IProductFacetSelects {
-  const { data: chainsData } = useListChains();
-  const { data: locations } = useAllLocations();
+): IUseProductFacetsResult {
+  const chainsQuery = useListChains();
+  const { data: chainsData } = chainsQuery;
+  const { data: locations, hasFailed: haveLocationsFailed } = useAllLocations();
 
   const locale = useLocale();
   const [sort] = useSortParam();
@@ -90,7 +98,7 @@ export default function useProductFacets(
     filters.selectedCategories,
     filters.selectedBrands,
   );
-  const { data: searchFacets } = useSearchFacets({
+  const facetsQuery = useSearchFacets({
     q: query.trim(),
     chains: filters.allowedChains
       ? [...filters.allowedChains].sort().join(",") || NO_CHAIN
@@ -98,14 +106,16 @@ export default function useProductFacets(
     ...narrowing,
     locale,
   });
+  const { data: searchFacets } = facetsQuery;
 
   // Same pages as the results list, so both derive from one cache entry.
-  const { data: pagesData } = useSearchProductPages({
+  const pagesQuery = useSearchProductPages({
     q: query,
     limit: PRODUCT_SEARCH_LIMIT,
     sort,
     ...narrowing,
   });
+  const { data: pagesData } = pagesQuery;
   const facetData = useMemo(
     () =>
       pagesData && {
@@ -114,10 +124,10 @@ export default function useProductFacets(
     [pagesData],
   );
 
-  return useMemo(() => {
+  const facets = useMemo<IProductFacetSelects>(() => {
     const chainUniverse = (chainsData?.chains ?? []).map(normalizeChainCode);
 
-    const facets =
+    const counts =
       query && facetData
         ? computeProductFacets(
             facetData.products,
@@ -141,7 +151,7 @@ export default function useProductFacets(
     );
 
     const chains = toFacetSelect(
-      facets?.chains ?? null,
+      counts?.chains ?? null,
       chainUniverse,
       filters.selectedChains,
     );
@@ -152,7 +162,7 @@ export default function useProductFacets(
     return {
       chains,
       locations: toFacetSelect(
-        facets?.locations ?? null,
+        counts?.locations ?? null,
         allLocations.map((location) => location.name),
         filters.selectedLocations,
       ),
@@ -182,4 +192,15 @@ export default function useProductFacets(
     filters.selectedCategories,
     filters.selectedBrands,
   ]);
+
+  const haveOptionsFailed =
+    haveLocationsFailed ||
+    hasLoadFailed(chainsQuery) ||
+    hasLoadFailed(facetsQuery);
+
+  return {
+    facets,
+    // A failed search already has its own message on the page.
+    hasFailed: haveOptionsFailed && !hasLoadFailed(pagesQuery),
+  };
 }
