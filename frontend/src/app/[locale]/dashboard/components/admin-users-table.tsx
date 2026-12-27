@@ -19,6 +19,8 @@ import AdminRecoveryNotice from "@/app/[locale]/dashboard/components/admin-recov
 import AdminUserRow from "@/app/[locale]/dashboard/components/admin-user-row";
 import ReauthDialog from "@/components/custom/settings/security/reauth/reauth-dialog";
 import { usePasswordRecovery } from "@/components/custom/settings/security/hooks/use-password-recovery";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { adminService } from "@/lib/api";
 import { useContributorPhotoCounts } from "@/lib/api/product-images/admin-hooks";
 import { UserDto } from "@/lib/api/schemas/user/auth-user";
@@ -30,7 +32,8 @@ const NO_USERS: UserDto[] = [];
 export default function AdminUsersTable() {
   const t = useTranslations("dashboard");
   const { user: currentUser } = useUser();
-  const { data: users, isLoading, isError } = adminService.useGetAllUsers();
+  const query = adminService.useGetAllUsers();
+  const { data: users, isLoading } = query;
   const shownUsers = useRevealedItems(users ?? NO_USERS, "users");
   const actions = useAdminUserActions();
   const recovery = usePasswordRecovery();
@@ -52,9 +55,8 @@ export default function AdminUsersTable() {
     );
   }
 
-  // Only a list with nothing cached is missing; a failed refetch keeps its last answer.
-  if (isError && users === undefined) {
-    return <p className="text-sm text-destructive">{t("users.loadError")}</p>;
+  if (hasLoadFailed(query)) {
+    return <LoadFailedLine message={t("users.loadError")} />;
   }
 
   return (

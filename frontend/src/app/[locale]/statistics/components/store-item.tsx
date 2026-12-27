@@ -23,6 +23,8 @@ import {
 import { getChainLabel, getLocationLabel } from "@/utils/format/labels";
 import { compareHr } from "@/utils/format/strings";
 import { cn } from "@/lib/utils";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import cijeneService from "@/lib/cijene-api";
 import { ChainStats } from "@/lib/cijene-api/schemas";
 
@@ -39,11 +41,11 @@ const StoreItem = memo(
   ({ stat, isExpanded, onToggle, isLast }: IStoreItemProps) => {
     const t = useTranslations("statistics");
 
-    const { data: storesData, isLoading: storesLoading } =
-      // Only an opened chain loads its stores, so the statistics page does not save all 6,558 stores again.
-      cijeneService.useListStoresByChain(stat.chain_code, {
-        enabled: isExpanded,
-      });
+    // Only an opened chain loads its stores, so the statistics page does not save all 6,558 stores again.
+    const query = cijeneService.useListStoresByChain(stat.chain_code, {
+      enabled: isExpanded,
+    });
+    const { data: storesData, isLoading: storesLoading } = query;
 
     return (
       <div>
@@ -102,6 +104,8 @@ const StoreItem = memo(
                   <BlockLoadingSpinner size={24} className="mr-2" />
                   {t("storeItem.loadingStores")}
                 </div>
+              ) : hasLoadFailed(query) ? (
+                <LoadFailedLine onRetry={() => void query.refetch()} />
               ) : storesData?.stores && storesData.stores.length > 0 ? (
                 <ScrollFadeArea
                   className="max-h-128"

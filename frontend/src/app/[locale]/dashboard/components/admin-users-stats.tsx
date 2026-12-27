@@ -7,11 +7,14 @@ import {
   MONTHLY_WINDOW_DAYS,
   WEEKLY_WINDOW_DAYS,
 } from "@/app/[locale]/dashboard/utils/user-activity";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { adminService } from "@/lib/api";
 
 export default function AdminUsersStats() {
   const t = useTranslations("dashboard");
-  const { data: users, isLoading, isError } = adminService.useGetAllUsers();
+  const query = adminService.useGetAllUsers();
+  const { data: users, isLoading } = query;
+  const hasFailed = hasLoadFailed(query);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -21,7 +24,7 @@ export default function AdminUsersStats() {
         defaultWindowDays={WEEKLY_WINDOW_DAYS}
         users={users}
         isLoading={isLoading}
-        isError={isError}
+        hasFailed={hasFailed}
       />
 
       <AdminActivityCard
@@ -30,7 +33,7 @@ export default function AdminUsersStats() {
         defaultWindowDays={MONTHLY_WINDOW_DAYS}
         users={users}
         isLoading={isLoading}
-        isError={isError}
+        hasFailed={hasFailed}
       />
     </div>
   );

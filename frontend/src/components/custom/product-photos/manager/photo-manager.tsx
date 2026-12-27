@@ -9,6 +9,8 @@ import CandidateTile from "@/components/custom/product-photos/manager/candidate-
 import CropDialog from "@/components/custom/product-photos/crop/crop-dialog";
 import { ConfirmDialog } from "@/components/custom/modal/confirm-dialog";
 import PhotoManagerHeader from "@/components/custom/product-photos/manager/photo-manager-header";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAdminProductPhotos,
@@ -32,7 +34,8 @@ export default function PhotoManager({
   onReviewed,
 }: IPhotoManagerProps) {
   const t = useTranslations("productPhotos");
-  const { data, isLoading } = useAdminProductPhotos(ean);
+  const query = useAdminProductPhotos(ean);
+  const { data, isLoading } = query;
   const setMain = useSetMainPhoto(ean);
   const setStatus = useSetPhotoStatus(ean);
   const deletePhoto = useDeletePhoto(ean);
@@ -45,6 +48,10 @@ export default function PhotoManager({
     setMain.isPending || setStatus.isPending || deletePhoto.isPending;
   const onError = (error: Error) =>
     toast.error(problemMessage(error, t("manager.actionFailed")));
+
+  if (hasLoadFailed(query)) {
+    return <LoadFailed onRetry={() => void query.refetch()} />;
+  }
 
   if (isLoading || !data) {
     return (

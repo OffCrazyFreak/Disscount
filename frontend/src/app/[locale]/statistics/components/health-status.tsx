@@ -3,15 +3,14 @@
 import { useTranslations } from "next-intl";
 
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import cijeneService from "@/lib/cijene-api";
 
 export default function HealthStatus() {
   const t = useTranslations("statistics");
-  const {
-    data: health,
-    isLoading: healthLoading,
-    error,
-  } = cijeneService.useHealthCheck();
+  const query = cijeneService.useHealthCheck();
+  const { data: health, isLoading: healthLoading } = query;
 
   if (healthLoading) {
     return (
@@ -22,8 +21,14 @@ export default function HealthStatus() {
     );
   }
 
-  if (error) {
-    return <div className="text-red-700">{t("health.error")}</div>;
+  if (hasLoadFailed(query)) {
+    return (
+      <LoadFailedLine
+        message={t("health.error")}
+        onRetry={() => void query.refetch()}
+        className="justify-start px-0"
+      />
+    );
   }
 
   return health ? (
