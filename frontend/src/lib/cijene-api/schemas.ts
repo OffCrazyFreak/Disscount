@@ -248,19 +248,18 @@ export const productSearchFacetsSchema = z.object({
   brands: z.array(z.object({ name: z.string(), count: z.number() })),
 });
 
-// Our price backend has no store coordinates, so prices are filtered by chain and city only.
-export const getPricesParamsSchema = z.object({
-  eans: z.string(),
-  chains: z.string().optional(),
-  city: z.string().optional(),
-});
+/** What saved store prices are kept under. */
+export interface GetPricesParams {
+  eans: string;
+  chains?: string;
+  city?: string;
+}
 
 export type GetProductParams = z.infer<typeof getProductParamsSchema>;
 export type SearchFacetsParams = z.infer<typeof searchFacetsParamsSchema>;
 export type ProductSearchFacets = z.infer<typeof productSearchFacetsSchema>;
 export type AisleOption = ProductSearchFacets["aisles"][number];
 export type SearchProductsParams = z.infer<typeof searchProductsParamsSchema>;
-export type GetPricesParams = z.infer<typeof getPricesParamsSchema>;
 
 export const healthCheckResponseSchema = z.object({
   status: z.string().optional(),

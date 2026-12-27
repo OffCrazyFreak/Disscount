@@ -1,4 +1,5 @@
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
+import { storePlaces } from "@/lib/cijene-api/price-api/store-places";
 import type { ProductResponse, StorePrice } from "@/lib/cijene-api/schemas";
 import type { INearbyPrice } from "@/lib/offline/prices/lookup/find-prices";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
@@ -71,16 +72,12 @@ export function toNearbyStorePrices(
   { prices }: INearbyProduct,
   stores: DirectoryStoreDto[],
 ): StorePrice[] {
-  const directory = new Map(
-    stores.map((store) => [`${store.chain} ${store.code}`, store]),
-  );
+  const placeOf = storePlaces(stores);
 
   return prices.flatMap((price) => {
-    const store = directory.get(`${price.chain} ${price.store}`);
+    const store = placeOf(price.chain, price.store);
     // Without its address a price says nothing about where to go.
     if (!store) return [];
-
-    const { chain: _chain, locationSource: _source, ...place } = store;
 
     return [
       {
@@ -92,7 +89,7 @@ export function toNearbyStorePrices(
         unit_price: null,
         best_price_30: null,
         anchor_price: null,
-        store: { chain_id: 0, ...place },
+        store,
       },
     ];
   });

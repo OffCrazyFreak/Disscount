@@ -3,7 +3,6 @@ import {
   listStoresByChain,
   getProductByEan,
   getProductByName,
-  getPrices,
   getChainStats,
   healthCheck,
 } from "@/lib/cijene-api/queries";
@@ -25,7 +24,6 @@ const cijeneService = {
   listStoresByChain,
   getProductByEan,
   getProductByName,
-  getPrices,
   getChainStats,
   healthCheck,
   useListChains,
