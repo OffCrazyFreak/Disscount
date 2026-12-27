@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Deletes this site's page copies at Cloudflare, because a copy from the previous release asks for
-# script files the new one no longer has. Reads APP_URL, CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN.
+# A page copy from the previous release asks for script files the new one no longer has.
 set -uo pipefail
 
 if [ -z "${CLOUDFLARE_PURGE_TOKEN:-}" ] && [ -z "${CLOUDFLARE_ZONE_ID:-}" ]; then
