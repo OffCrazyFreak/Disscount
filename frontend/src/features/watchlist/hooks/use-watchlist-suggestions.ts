@@ -116,5 +116,10 @@ export function useWatchlistSuggestions({
     )
     .map((rated) => rated.item);
 
-  return { shoppingListItemsLoading, filteredSuggestionItems };
+  return {
+    shoppingListItemsLoading,
+    filteredSuggestionItems,
+    // From all of them, because a product without a name never matches a search.
+    haveSuggestionsFailed: suggestionItems.some((item) => item.hasFailed),
+  };
 }

@@ -8,19 +8,19 @@ import type { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
 interface IWatchlistSuggestionsProps {
   items: IWatchlistSearchItem[];
   pinnedStoreChainCodes: string[];
+  haveSomeFailed: boolean;
   onRetry: () => void;
 }
 
 export default function WatchlistSuggestions({
   items,
   pinnedStoreChainCodes,
+  haveSomeFailed,
   onRetry,
 }: IWatchlistSuggestionsProps) {
   return (
     <div className="space-y-3">
-      {items.some((item) => item.hasFailed) && (
-        <LoadFailedLine onRetry={onRetry} />
-      )}
+      {haveSomeFailed && <LoadFailedLine onRetry={onRetry} />}
 
       {items.map((item) => (
         <WatchlistItemCard

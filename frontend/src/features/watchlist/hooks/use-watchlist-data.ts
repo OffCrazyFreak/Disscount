@@ -72,13 +72,16 @@ export function useWatchlistData(query: string) {
     return new Set(groupedWatchlistItems.map((item) => item.productApiId));
   }, [groupedWatchlistItems]);
 
-  const { shoppingListItemsLoading, filteredSuggestionItems } =
-    useWatchlistSuggestions({
-      query,
-      watchedProductApiIds,
-      isAuthenticated,
-      hasUnverifiedAccount,
-    });
+  const {
+    shoppingListItemsLoading,
+    filteredSuggestionItems,
+    haveSuggestionsFailed,
+  } = useWatchlistSuggestions({
+    query,
+    watchedProductApiIds,
+    isAuthenticated,
+    hasUnverifiedAccount,
+  });
 
   return {
     watchlistQuery,
@@ -97,5 +100,6 @@ export function useWatchlistData(query: string) {
     filteredItems,
     watchedItems,
     filteredSuggestionItems,
+    haveSuggestionsFailed,
   };
 }

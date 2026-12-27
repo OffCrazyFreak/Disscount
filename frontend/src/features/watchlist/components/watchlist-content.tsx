@@ -44,6 +44,7 @@ export default function WatchlistContent() {
     filteredItems,
     watchedItems,
     filteredSuggestionItems,
+    haveSuggestionsFailed,
   } = useWatchlistData(query);
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
@@ -65,7 +66,7 @@ export default function WatchlistContent() {
     !listLoading &&
     !hasFailed &&
     !shoppingListItemsLoading &&
-    filteredSuggestionItems.length > 0;
+    (filteredSuggestionItems.length > 0 || haveSuggestionsFailed);
 
   return (
     <div className="space-y-4">
@@ -132,6 +133,7 @@ export default function WatchlistContent() {
                     <WatchlistSuggestions
                       items={filteredSuggestionItems}
                       pinnedStoreChainCodes={pinnedStoreChainCodes}
+                      haveSomeFailed={haveSuggestionsFailed}
                       onRetry={retryMissing}
                     />
                   ),

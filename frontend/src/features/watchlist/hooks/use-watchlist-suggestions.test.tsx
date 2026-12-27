@@ -30,6 +30,29 @@ const PRODUCT = {
 };
 
 describe("useWatchlistSuggestions", () => {
+  it("still reports a failed product while a search leaves it out", async () => {
+    server.use(
+      http.get("*/api/cijene/products/*", () =>
+        HttpResponse.json({ error: "down" }, { status: 502 }),
+      ),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useWatchlistSuggestions({
+        query: "mlijeko",
+        watchedProductApiIds: new Set(),
+        isAuthenticated: true,
+        hasUnverifiedAccount: false,
+      }),
+    );
+
+    await waitFor(
+      () => expect(result.current.haveSuggestionsFailed).toBe(true),
+      { timeout: 4000 },
+    );
+    expect(result.current.filteredSuggestionItems).toEqual([]);
+  });
+
   it("keeps a cached suggestion's prices when its background refetch fails", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
