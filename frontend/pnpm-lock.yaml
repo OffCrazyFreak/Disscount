@@ -9,7 +9,7 @@ overrides:
   esbuild@<0.25.0: ^0.25.0
   sharp@<0.35.0: ^0.35.3
   fast-uri@<3.1.4: ^3.1.4
-  domutils@<4.0.3: ^4.0.3
+  domutils@<4.1.0: ^4.1.0
   semver@>=7.0.0 <7.8.6: ^7.8.6
 
 importers:
