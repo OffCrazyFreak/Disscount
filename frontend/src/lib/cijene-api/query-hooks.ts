@@ -202,8 +202,11 @@ export function useGetProductByName(params: SearchProductsParams) {
   return useQuery(productSearchQueryOptions({ ...params, q: params.q.trim() }));
 }
 
-export function useGetPrices(params: GetPricesParams) {
-  return useQuery(storePricesQueryOptions(params));
+export function useGetPrices(
+  params: GetPricesParams,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  return useQuery({ ...storePricesQueryOptions(params), enabled });
 }
 
 export function useGetChainStats() {

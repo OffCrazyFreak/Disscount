@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
 import { useStorePricesOrNearby } from "@/lib/cijene-api/nearby/use-store-prices-or-nearby";
 import { useUser } from "@/context/user-context";
@@ -16,11 +16,13 @@ const NO_PRICES: StorePrice[] = [];
 
 export function useProductDetail(ean: string) {
   const { accountUser } = useUser();
+  const [areStoresNeeded, setAreStoresNeeded] = useState(false);
   const {
     data: product,
     isLoading: productLoading,
     status: productStatus,
     fetchStatus: productFetchStatus,
+    dataUpdatedAt: productUpdatedAt,
     nearbyDay: productNearbyDay,
   } = useProductOrNearby(ean);
 
@@ -35,7 +37,7 @@ export function useProductDetail(ean: string) {
     dataUpdatedAt: pricesUpdatedAt,
     fetchStatus: pricesFetchStatus,
     nearbyDay: pricesNearbyDay,
-  } = useStorePricesOrNearby(ean);
+  } = useStorePricesOrNearby(ean, { isNeededNow: areStoresNeeded });
 
   // A paused query reports neither loading nor an error, which would read as a chain with no stores.
   const pricesOffline = !prices && pricesFetchStatus === "paused";
@@ -44,7 +46,7 @@ export function useProductDetail(ean: string) {
     const grouped: Record<string, StorePrice[]> = {};
 
     for (const price of prices ?? []) {
-      grouped[price.chain] = [...(grouped[price.chain] ?? []), price];
+      (grouped[price.chain] ??= []).push(price);
     }
 
     return grouped;
@@ -64,6 +66,11 @@ export function useProductDetail(ean: string) {
     compareProductChains(a, b, pinnedStoreIds, sortMode, distanceByChain),
   );
 
+  function chooseSort(mode: ProductChainSortMode) {
+    if (mode === "distance") setAreStoresNeeded(true);
+    distance.choose(mode);
+  }
+
   return {
     product,
     productLoading,
@@ -72,11 +79,13 @@ export function useProductDetail(ean: string) {
     pricesLoading,
     pricesError,
     pricesOffline,
-    pricesUpdatedAt,
+    // The chain summaries come with the product, so its time stands until the stores arrive.
+    pricesUpdatedAt: pricesUpdatedAt || productUpdatedAt,
     nearbyPricesFrom: productNearbyDay ?? pricesNearbyDay,
     sortedChains,
     sortBy: distance.chosen,
-    setSortBy: distance.choose,
+    setSortBy: chooseSort,
+    loadStores: () => setAreStoresNeeded(true),
     distanceState: distance.state,
     distanceOrigin: distance.origin,
     distanceTowns: distance.towns,

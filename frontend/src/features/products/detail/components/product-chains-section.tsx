@@ -36,6 +36,7 @@ export default function ProductChainsSection({
   });
 
   function toggleChain(chainCode: string) {
+    detail.loadStores();
     setExpandedChain((previous) => (previous === chainCode ? null : chainCode));
   }
 

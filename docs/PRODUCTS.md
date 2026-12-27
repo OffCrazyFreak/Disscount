@@ -109,21 +109,20 @@ flowchart TD
     R --> P[Page component]
     M --> GP["getServerProduct(ean)<br/>React cache(), shared with the page"]
     P --> GP
-    P --> GPR["getServerProductPrices(ean)<br/>5 s timeout"]
     P --> PH["getVerifiedMainPhotoUrl(ean)<br/>backend, 3 s timeout"]
     GP -->|found| H[JSON-LD + HydrationBoundary + ProductDetailClient]
     GP -->|missing| NF[notFound: noindex not-found page]
     GP -->|found, no chains| NO[ProductNotOffered: notice and price history, noindex]
     GP -->|unavailable| ER[throws: error.tsx with a 500]
-    GPR -->|null on failure| H
+    H -->|page drawn, or a chain opened| SP["Browser asks for the store prices"]
 ```
 
 Step by step:
 
 1. **Decode the id.** Next hands the page its `[id]` still percent encoded but `generateMetadata` a decoded one, so both call `decodeProductId` (`utils/links/product-id.ts`) and share one cached lookup. The client keeps the raw segment, since that is the key it always queried with.
 2. **Fetch once.** `getServerProduct` (`lib/cijene-api/server/get-product.ts`) is wrapped in React `cache()`, so metadata and the page make one call to our price backend per request. It returns one of three states: `found`, `missing` (a 404) or `unavailable` (any other failure). Keeping an outage apart from a 404 means a short backend blip never turns a real product into a not-found page.
-3. **Then the rest together.** Once the product is found, the page loads its store prices, its verified photos, the main photo and its aisle and type in parallel, then the similar products of that type, and sends no HTML until they are back. `getServerProductPrices` asks `/prices?eans=` with a 5 second timeout and returns `null` on any failure, because the browser can fetch the prices itself.
-4. **Seed the cache.** `productCacheState` (`app/[locale]/products/[id]/utils/product-cache-state.ts`) puts the product under `CIJENE_QUERY_KEYS.productByEan(rawId)`, the prices under `productStorePrices({ eans: rawId })` and the verified photos under `PRODUCT_IMAGE_KEYS.product(ean)`, then dehydrates. `HydrationBoundary` hands them to the client, so the first render already has the product name, the chain list, the prices and the photo, with no second fetch.
+3. **Then the rest together.** Once the product is found, the page loads its verified photos, the main photo and its aisle and type in parallel, then the similar products of that type, and sends no HTML until they are back. The store prices stay out of the HTML: a popular product has over 6,000 of them, 2.9 MB written out, and they stay folded until a chain is opened. The product itself already has each chain's lowest, average and highest price. The browser asks for the stores once the page is drawn, or at once when a chain is opened or distance sorting is picked (`use-store-prices-or-nearby.ts`).
+4. **Seed the cache.** `productCacheState` (`app/[locale]/products/[id]/utils/product-cache-state.ts`) puts the product under `CIJENE_QUERY_KEYS.productByEan(rawId)` and the verified photos under `PRODUCT_IMAGE_KEYS.product(ean)`, then dehydrates. `HydrationBoundary` hands them to the client, so the first render already has the product name, the chain list with its prices and the photo, with no second fetch.
 5. **Client.** `ProductDetailClient` renders the header (`ProductInfoDisplay`: back button, name, category, action buttons, photo gallery) and two tabs in `SectionTabs`: "Cijene po trgovinama" (chains) and "Povijest cijena" (price history). A product no store offers now has no chains, so `ProductNotOffered` replaces the tabs with a notice and the price history, which then opens on the whole history of every chain that sold it. A key linked to another product (a barcode a chain replaced, or an older one some chains still sell, [PRICE-WORKER.md](PRICE-WORKER.md), Product links) carries `canonical_ean`, and its page shows the merged prices and history of both keys with nothing pointing it out. A blue note said so until 2026-12-23, when the owner dropped it ("isnt it overcomplicating?"): the page is already complete, and some shops may still sell the old barcode. While React Query restores the persisted cache it reports idle, and the server render is always restoring, so the client shows the spinner only when there is no product in the cache yet.
 
 **Action buttons** (`product-action-buttons.tsx`): add to (or edit on) a shopping list, the watchlist toggle, share (`use-product-share.ts`), and "search images", which opens a Google image search for the name, brand and quantity (`productImageSearchUrl`). The photo gallery is described in [PRODUCT-IMAGES.md](PRODUCT-IMAGES.md).
