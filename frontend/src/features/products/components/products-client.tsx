@@ -40,7 +40,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     selectedSourceCities,
     allowedChains,
     locationsReady,
-    locationsError,
+    haveLocationsFailed,
     activeFilterCount,
     clearFilters,
     setFilter,
@@ -52,7 +52,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     isTruncated,
     isLoading,
     isRefreshing,
-    error,
+    hasFailed,
     hasPartialPriceData,
     hasMatchesOutsideLocations,
     nearbyDay,
@@ -70,10 +70,10 @@ export default function ProductsClient({ query }: IProductsClientProps) {
   const waitingForLocations = Boolean(query) && !locationsReady;
   const isPending = isLoading || waitingForLocations;
   const isSettled = !isPending && !isRefreshing;
-  const pageError = error || locationsError;
-  useRecordProductSearch(query, isSettled && !pageError && total > 0);
+  const hasError = hasFailed || haveLocationsFailed;
+  useRecordProductSearch(query, isSettled && !hasError && total > 0);
   const showPartialPricesBanner =
-    hasPartialPriceData && !isPending && !pageError;
+    hasPartialPriceData && !isPending && !hasError;
 
   return (
     <div className="space-y-4">
@@ -91,12 +91,16 @@ export default function ProductsClient({ query }: IProductsClientProps) {
         />
       </Suspense>
 
-      <ProductFiltersBar filters={filters} query={query} />
+      <ProductFiltersBar
+        filters={filters}
+        query={query}
+        haveResultsFailed={!isPending && hasError}
+      />
 
       <div className="flex items-center justify-between gap-4">
         <ProductsResultsTitle
           query={query}
-          isSettled={isSettled}
+          isSettled={isSettled && !hasError}
           total={total}
           isTruncated={isTruncated}
         />
@@ -110,7 +114,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
       <ProductsResultsStatus
         query={query}
         isPending={!isSettled}
-        hasError={Boolean(pageError)}
+        hasError={hasError}
         total={total}
         isTruncated={isTruncated}
         noPriceLocations={hasMatchesOutsideLocations ? selectedLocations : []}
@@ -133,7 +137,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
         query={query}
         isPending={isPending}
         isRefreshing={isRefreshing}
-        hasError={Boolean(pageError)}
+        hasError={hasError}
         total={total}
         activeFilterCount={activeFilterCount}
         clearFilters={clearFilters}

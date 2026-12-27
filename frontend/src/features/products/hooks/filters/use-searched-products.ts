@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useSearchProductPages } from "@/lib/cijene-api";
 import { useNearbyMatch } from "@/lib/cijene-api/nearby/use-nearby-match";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { searchNarrowing } from "@/features/products/utils/search-narrowing";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 
@@ -63,6 +64,7 @@ export default function useSearchedProducts(
     pageOf,
     nearbyMatch,
     isLoading: search.isLoading && !nearbyMatch,
+    hasFailed: hasLoadFailed(search) && !nearbyMatch,
     /** No online answer for this very search is at hand */
     isMissing: !onlineData || search.isPlaceholderData,
   };

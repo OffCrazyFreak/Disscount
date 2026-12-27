@@ -10,7 +10,6 @@ import { ModalShell } from "@/components/custom/modal/modal-shell";
 import RemoveIconButton from "@/components/custom/common/controls/remove-icon-button";
 import { WatchType } from "@/lib/api";
 import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
-import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import type { WatchTypeParam } from "@/lib/modal/modal-registry";
 import ProductModalBody from "@/features/products/components/forms/product-modal-body";
@@ -42,11 +41,7 @@ export default function WatchlistItemModal({
   const productQuery = useProductOrNearby(ean);
   const product = productQuery.data;
   // The watch needs only the barcode, so it can be queued for a product this phone cannot show.
-  const isUnreachable =
-    !product &&
-    !productQuery.isLoading &&
-    (productQuery.fetchStatus === "paused" ||
-      isNetworkFailure(productQuery.error));
+  const isUnreachable = productQuery.hasFailed && !productQuery.isLoading;
 
   const avgPrice = product ? (getAveragePrice(product) ?? 0) : 0;
   const minPrice = product ? (getMinPrice(product) ?? 0) : 0;

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import { IHistoryDay } from "@/lib/cijene-api/history-days";
 
@@ -16,7 +17,7 @@ const PriceHistoryChart = dynamic(loadPriceHistoryChart, {
 
 interface IPriceHistoryPanelProps {
   historyLoading: boolean;
-  historyError: boolean;
+  hasHistoryFailed: boolean;
   priceHistoryData: IHistoryDay[];
   priceHistoryChains: string[];
   selectedChains: string[];
@@ -24,7 +25,7 @@ interface IPriceHistoryPanelProps {
 
 export default function PriceHistoryPanel({
   historyLoading,
-  historyError,
+  hasHistoryFailed,
   priceHistoryData,
   priceHistoryChains,
   selectedChains,
@@ -45,7 +46,9 @@ export default function PriceHistoryPanel({
     );
   }
 
-  if (priceHistoryChains.length === 0 || historyError) {
+  if (hasHistoryFailed) return <LoadFailedLine className="py-8" />;
+
+  if (priceHistoryChains.length === 0) {
     return (
       <div className="text-center py-8">
         <p className="text-gray-600">{t("empty")}</p>

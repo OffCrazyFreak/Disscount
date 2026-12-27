@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Cene niso na voljo",
-    "pricesUnavailableText": "Vsa dejanja še vedno delujejo. Za cenovni razpon poskusi znova.",
     "partialPricesTitle": "Nekatere cene niso na voljo",
     "partialPricesText": "Razpon vključuje lokacije, katerih cene smo uspeli pridobiti."
   },
@@ -182,8 +181,6 @@
     "resultsStatus": "{count, plural, =0 {Ni rezultatov} one {# rezultat} two {# rezultata} few {# rezultati} other {# rezultatov}}{truncated, select, yes { ali več} other {}} za \"{query}\"",
     "partialPricesTitle": "Nekatere cene niso na voljo",
     "partialPricesText": "Za nekatere izbrane lokacije trenutno nimamo cen, zato prikazujemo ostale.",
-    "errorTitle": "Iskanje ni uspelo",
-    "errorText": "Izdelkov ni bilo mogoče naložiti. Poskusi znova.",
     "noResultsForFilters": "Ni rezultatov za izbrane filtre",
     "noPriceInLocationsTitle": "{count, plural, one {V izbranem kraju ni cen} two {V izbranih krajih ni cen} few {V izbranih krajih ni cen} other {V izbranih krajih ni cen}}",
     "noPriceInLocationsText": "{count, plural, one {Našli smo izdelke, vendar nobena trgovina v kraju {locations} zanje nima objavljene cene.} two {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.} few {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.} other {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.}}",

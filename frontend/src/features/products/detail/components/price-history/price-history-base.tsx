@@ -17,7 +17,7 @@ export default function PriceHistory({ product }: IPriceHistoryProps) {
     priceHistoryData,
     priceHistoryChains,
     historyLoading,
-    historyError,
+    hasHistoryFailed,
     handlePeriodChange,
     handleChainsChange,
     priceChange,
@@ -37,7 +37,7 @@ export default function PriceHistory({ product }: IPriceHistoryProps) {
           <TabsContent value={chartPrefs.period} className="mt-4">
             <PriceHistoryPanel
               historyLoading={historyLoading}
-              historyError={historyError}
+              hasHistoryFailed={hasHistoryFailed}
               priceHistoryData={priceHistoryData}
               priceHistoryChains={priceHistoryChains}
               selectedChains={chartPrefs.chains}

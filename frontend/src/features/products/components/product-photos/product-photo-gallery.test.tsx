@@ -55,6 +55,31 @@ describe("ProductPhotoGallery", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("asks nobody for the first photo when the photos did not load", async () => {
+    server.use(
+      http.get(
+        "*/api/products/:ean/images",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    renderWithProviders(
+      <ProductPhotoGallery
+        ean="8076800195057"
+        productName="Barilla Spaghetti Nº5"
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", {
+        name: "Slike se nisu učitale. Pokušaj ponovno.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Dodaj sliku" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("puts the small main photo in the open button, badged while unverified", async () => {
     server.use(photos([photo("a", "PENDING"), photo("b")]));
 

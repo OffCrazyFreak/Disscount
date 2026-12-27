@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Preise nicht verfügbar",
-    "pricesUnavailableText": "Alle Optionen funktionieren weiter. Für die Preisspanne versuch es noch mal.",
     "partialPricesTitle": "Einige Preise fehlen",
     "partialPricesText": "Die Spanne enthält nur Standorte, deren Preise wir abrufen konnten."
   },
@@ -182,8 +181,6 @@
     "resultsStatus": "{count, plural, =0 {Keine Ergebnisse} one {# Ergebnis} other {# Ergebnisse}}{truncated, select, yes { oder mehr} other {}} für \"{query}\"",
     "partialPricesTitle": "Einige Preise fehlen",
     "partialPricesText": "Für einige gewählte Standorte haben wir gerade keine Preise, deshalb zeigen wir die übrigen.",
-    "errorTitle": "Suche fehlgeschlagen",
-    "errorText": "Wir konnten die Produkte nicht laden. Versuch es noch mal.",
     "noResultsForFilters": "Keine Ergebnisse für die gewählten Filter",
     "noPriceInLocationsTitle": "{count, plural, one {Keine Preise am gewählten Ort} other {Keine Preise an den gewählten Orten}}",
     "noPriceInLocationsText": "{count, plural, other {Wir haben Produkte gefunden, aber kein Geschäft in {locations} hat einen veröffentlichten Preis dafür.}}",

@@ -28,8 +28,7 @@ describe("WatchlistItemModal", () => {
     product.read.mockReturnValue({
       data: undefined,
       isLoading: false,
-      fetchStatus: "paused",
-      error: null,
+      hasFailed: true,
     });
 
     renderWithProviders(<WatchlistItemModal open ean="3850104051029" />);
@@ -45,8 +44,7 @@ describe("WatchlistItemModal", () => {
     product.read.mockReturnValue({
       data: undefined,
       isLoading: false,
-      fetchStatus: "idle",
-      error: new Error("404"),
+      hasFailed: false,
     });
 
     renderWithProviders(<WatchlistItemModal open ean="3850104051029" />);

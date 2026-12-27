@@ -11,15 +11,13 @@ import {
 } from "@/features/products/utils/prices/product-chain-sort";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
 
-// One array for every render, so the distance memo is not rebuilt each time.
-const NO_PRICES: StorePrice[] = [];
-
 export function useProductDetail(ean: string) {
   const { accountUser } = useUser();
   const [areStoresNeeded, setAreStoresNeeded] = useState(false);
   const {
     data: product,
     isLoading: productLoading,
+    hasFailed: hasProductFailed,
     status: productStatus,
     fetchStatus: productFetchStatus,
     dataUpdatedAt: productUpdatedAt,
@@ -36,6 +34,7 @@ export function useProductDetail(ean: string) {
     error: pricesError,
     dataUpdatedAt: pricesUpdatedAt,
     fetchStatus: pricesFetchStatus,
+    refetch: refetchPrices,
     nearbyDay: pricesNearbyDay,
   } = useStorePricesOrNearby(ean, { isNeededNow: areStoresNeeded });
 
@@ -52,9 +51,10 @@ export function useProductDetail(ean: string) {
     return grouped;
   }, [prices]);
 
-  // Prices still loading count as locating; failed prices locate nothing.
+  // Prices still loading count as locating.
   const distance = useDistanceSort<ProductChainSortMode>("stores", "stores", {
-    pricedStores: prices ?? (pricesError ? NO_PRICES : null),
+    pricedStores: prices ?? null,
+    havePricesFailed: !pricesLoading && (pricesError !== null || pricesOffline),
   });
   const { sortMode, distanceByChain } = distance;
 
@@ -67,7 +67,10 @@ export function useProductDetail(ean: string) {
   );
 
   function chooseSort(mode: ProductChainSortMode) {
-    if (mode === "distance") setAreStoresNeeded(true);
+    if (mode === "distance") {
+      setAreStoresNeeded(true);
+      if (pricesError) void refetchPrices();
+    }
     distance.choose(mode);
   }
 
@@ -75,6 +78,7 @@ export function useProductDetail(ean: string) {
     product,
     productLoading,
     productOffline,
+    hasProductFailed,
     pricesByChain,
     pricesLoading,
     pricesError,

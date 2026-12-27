@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Prezzi non disponibili",
-    "pricesUnavailableText": "Tutte le azioni funzionano comunque. Riprova per vedere l'intervallo di prezzi.",
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "L'intervallo comprende le località di cui siamo riusciti a ottenere i prezzi."
   },
@@ -182,8 +181,6 @@
     "resultsStatus": "{count, plural, =0 {Nessun risultato} one {# risultato} other {# risultati}}{truncated, select, yes { o più} other {}} per \"{query}\"",
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "Per alcune località scelte al momento non abbiamo prezzi, quindi mostriamo gli altri.",
-    "errorTitle": "Ricerca non riuscita",
-    "errorText": "Non siamo riusciti a caricare i prodotti. Riprova.",
     "noResultsForFilters": "Nessun risultato per i filtri scelti",
     "noPriceInLocationsTitle": "{count, plural, one {Nessun prezzo nel luogo che hai scelto} other {Nessun prezzo nei luoghi che hai scelto}}",
     "noPriceInLocationsText": "{count, plural, other {Abbiamo trovato dei prodotti, ma nessun negozio a {locations} ha un prezzo pubblicato.}}",

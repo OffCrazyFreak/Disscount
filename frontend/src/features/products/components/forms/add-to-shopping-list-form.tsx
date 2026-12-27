@@ -78,6 +78,7 @@ export default function AddToShoppingListForm({
     >
       <ProductModalBody
         isLoading={productQuery.isLoading}
+        hasFailed={productQuery.hasFailed}
         product={product}
         notFoundText={t("addToList.productNotFound")}
       >

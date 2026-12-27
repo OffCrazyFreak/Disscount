@@ -4,13 +4,21 @@ import { CloudAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { useRetryFailedLoads } from "@/lib/load-state/use-retry-failed-loads";
 
 interface ILoadFailedProps {
-  onRetry: () => void;
+  /** Left out, every failed load on the screen is repeated. */
+  onRetry?: () => void;
+  /** Adds that lists, cards and the like are still saved */
+  isOwnData?: boolean;
 }
 
-export default function LoadFailed({ onRetry }: ILoadFailedProps) {
+export default function LoadFailed({
+  onRetry,
+  isOwnData = false,
+}: ILoadFailedProps) {
   const t = useTranslations("common.loadFailed");
+  const retryFailedLoads = useRetryFailedLoads();
 
   return (
     <div role="alert" className="py-12 text-center">
@@ -23,9 +31,15 @@ export default function LoadFailed({ onRetry }: ILoadFailedProps) {
         {t("title")}
       </h3>
 
-      <p className="mb-6 text-pretty text-gray-600">{t("description")}</p>
+      <p className="mb-6 text-pretty text-gray-600">
+        {t(isOwnData ? "ownDataDescription" : "description")}
+      </p>
 
-      <Button type="button" variant="outline" onClick={onRetry}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onRetry ?? retryFailedLoads}
+      >
         {t("retry")}
       </Button>
     </div>

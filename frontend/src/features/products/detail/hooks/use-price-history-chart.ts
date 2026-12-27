@@ -55,7 +55,7 @@ export function usePriceHistoryChart(product: ProductResponse) {
     data: priceHistoryData,
     chains: priceHistoryChains,
     isLoading: historyLoading,
-    isError: historyError,
+    hasFailed: hasHistoryFailed,
   } = usePriceHistory(product.ean, period);
 
   const availableChains = isOffered
@@ -101,7 +101,7 @@ export function usePriceHistoryChart(product: ProductResponse) {
     priceHistoryData,
     priceHistoryChains,
     historyLoading,
-    historyError,
+    hasHistoryFailed,
     handlePeriodChange,
     handleChainsChange,
     priceChange,

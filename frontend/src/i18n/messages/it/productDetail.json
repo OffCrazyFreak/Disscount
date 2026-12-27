@@ -23,7 +23,7 @@
   "chains": {
     "refreshed": "Prezzi aggiornati {time}",
     "publishedOn": "Prezzi pubblicati il {date}",
-    "loadError": "Impossibile caricare i prezzi. Riprova.",
+    "loadError": "I prezzi non si sono caricati.",
     "offline": "Prezzi non salvati per l'uso offline",
     "empty": "Nessun prezzo disponibile per questo prodotto.",
     "whereToBuy": "Dove comprare"
