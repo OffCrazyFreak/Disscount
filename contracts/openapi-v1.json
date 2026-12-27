@@ -895,6 +895,51 @@
           }
         },
         "type" : "object"
+      },
+      "StoresAtPriceDto" : {
+        "properties" : {
+          "chain" : {
+            "type" : "string"
+          },
+          "priceDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "regularPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto"
+          },
+          "specialPrice" : {
+            "$ref" : "#/components/schemas/MoneyDto",
+            "type" : "null"
+          },
+          "stores" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "StoresByPriceDto" : {
+        "properties" : {
+          "canonicalKey" : {
+            "type" : "string"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          },
+          "prices" : {
+            "items" : {
+              "$ref" : "#/components/schemas/StoresAtPriceDto"
+            },
+            "type" : "array"
+          },
+          "productKey" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
       }
     }
   },
@@ -1222,6 +1267,33 @@
           }
         },
         "summary" : "The aisle and type whose category page lists a product",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/products/{key}/stores" : {
+      "get" : {
+        "operationId" : "storesByPrice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoresByPriceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A product's current price in every store, the stores of a chain that ask the same price together",
         "tags" : [ "Prices" ]
       }
     },
