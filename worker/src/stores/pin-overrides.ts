@@ -2,7 +2,7 @@ import { cleanUpstreamAddress, normalizeCity } from "./address-key.js";
 import { sanitizeCoordinates } from "./croatia-bounds.js";
 import { storeKey } from "./store-key.js";
 
-/** Only OSM, address register (DGU) or person-confirmed places, never Google Maps coordinates; replace rather than delete an entry. */
+/** Only OSM, address register (DGU), the chain's own finder or person-confirmed places, never Google Maps coordinates; replace rather than delete an entry. */
 interface IPinOverride {
   lat: number;
   lon: number;
@@ -207,14 +207,14 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.5461549,
     },
   ],
-  // Imotski: confirmed against OpenStreetMap node 4178835444.
+  // Imotski: OSM node 4181049135, the kiosk tagged TISAK; audit of shared pins, 2026-12-28.
   [
     storeKey("tisak", "904660"),
     {
       address: "Trg Dr.Franje Tuđmana 12",
       city: "Imotski",
-      lat: 43.4468133,
-      lon: 17.2170642,
+      lat: 43.4465775,
+      lon: 17.21617,
     },
   ],
   // Đurđenovac: confirmed against OpenStreetMap node 7817931401.
@@ -1990,6 +1990,466 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       city: "Pregrada",
       lat: 46.1571962,
       lon: 15.7541818,
+    },
+  ],
+  // Bjelovar: OSM way 1055248856; audit of shared pins, 2026-12-28.
+  [
+    storeKey("tisak", "929460"),
+    {
+      address: "Južna Obilaznica 2A",
+      city: "Bjelovar",
+      lat: 45.8911143,
+      lon: 16.8536061,
+    },
+  ],
+  // Sisak: OSM node 2050264257; audit of shared pins, 2026-12-28.
+  [
+    storeKey("trgovina-krk", "126004"),
+    {
+      address: "Kralja Zvonimira 24",
+      city: "Sisak",
+      lat: 45.4957614,
+      lon: 16.3699462,
+    },
+  ],
+  // Kunovec, per NTL's own shop list: DGU Address.2192027028; audit of shared pins, 2026-12-28.
+  [
+    storeKey("ntl", "34112"),
+    {
+      address: "Matije Gupca 4",
+      city: "Koprivnički Ivanec",
+      lat: 46.2012675,
+      lon: 16.7764904,
+    },
+  ],
+  // Split: DGU Address.2155860890; audit of shared pins, 2026-12-28.
+  [
+    storeKey("inovine", "531"),
+    {
+      address: "Pujanke 24-2",
+      city: "Split",
+      lat: 43.5167997,
+      lon: 16.4729098,
+    },
+  ],
+  // Rovinj: DGU Address.2127013243; audit of shared pins, 2026-12-28.
+  [
+    storeKey("inovine", "979"),
+    {
+      address: "Maršala Tita 12 A",
+      city: "Rovinj",
+      lat: 45.0823988,
+      lon: 13.6342819,
+    },
+  ],
+  // Bjelovar: OSM way 917118609; audit of shared pins, 2026-12-28.
+  [
+    storeKey("lidl", "232"),
+    {
+      address: "Slavonska Cesta 12",
+      city: "Bjelovar",
+      lat: 45.8913359,
+      lon: 16.8527292,
+    },
+  ],
+  // Podvinje: Tisak's own finder; audit of shared pins, 2026-12-28.
+  [
+    storeKey("tisak", "907870"),
+    {
+      address: "Trg Svetog Antuna 4",
+      city: "Podvinje",
+      lat: 45.190383,
+      lon: 18.028461,
+    },
+  ],
+  // Sveta Nedelja: Tisak's own finder; audit of shared pins, 2026-12-28.
+  [
+    storeKey("tisak", "919830"),
+    {
+      address: "Rimski Trg 2",
+      city: "Sveta Nedelja",
+      lat: 45.768661,
+      lon: 15.8036099,
+    },
+  ],
+  // Virovitica: Tisak's own finder; audit of shared pins, 2026-12-28.
+  [
+    storeKey("tisak", "929600"),
+    {
+      address: "Trg Franje Tuđmana 2",
+      city: "Virovitica",
+      lat: 45.832774,
+      lon: 17.387405,
+    },
+  ],
+  // Split: Tisak's own finder, its street checked in OpenStreetMap; 205 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "908460"),
+    {
+      address: "Spinčićeva 1",
+      city: "Split",
+      lat: 43.50450516,
+      lon: 16.45662117,
+    },
+  ],
+  // Novi Marof: Tisak's own finder, its street checked in OpenStreetMap; 210 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "909900"),
+    {
+      address: "Zagorska Ulica 9",
+      city: "Novi Marof",
+      lat: 46.1653595,
+      lon: 16.3345242,
+    },
+  ],
+  // Zadar: Tisak's own finder, its street checked in OpenStreetMap; 15783 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "910820"),
+    {
+      address: "Jurja Barakovića 6",
+      city: "Zadar",
+      lat: 44.1143498,
+      lon: 15.228953,
+    },
+  ],
+  // Pakrac: Tisak's own finder, its street checked in OpenStreetMap; 760 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "914260"),
+    {
+      address: "Bolnička 2",
+      city: "Pakrac",
+      lat: 45.430625,
+      lon: 17.189781,
+    },
+  ],
+  // Koprivnica: Tisak's own finder, its street checked in OpenStreetMap; 190 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "914920"),
+    {
+      address: "Zrinski Trg 1",
+      city: "Koprivnica",
+      lat: 46.163368,
+      lon: 16.83004,
+    },
+  ],
+  // Koprivnica: Tisak's own finder, its street checked in OpenStreetMap; 978 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "915040"),
+    {
+      address: "Križevačka 31",
+      city: "Koprivnica",
+      lat: 46.159678,
+      lon: 16.820376,
+    },
+  ],
+  // Ogulin: Tisak's own finder, its street checked in OpenStreetMap; 162 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "915250"),
+    {
+      address: "Ulica Bernadina Frankopana 2",
+      city: "Ogulin",
+      lat: 45.266491,
+      lon: 15.225218,
+    },
+  ],
+  // Varaždin: Tisak's own finder, its street checked in OpenStreetMap; 157 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "918830"),
+    {
+      address: "Miroslava Krleže 1",
+      city: "Varaždin",
+      lat: 46.2979851,
+      lon: 16.3380737,
+    },
+  ],
+  // Đakovo: Tisak's own finder, its street checked in OpenStreetMap; 3924 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "920830"),
+    {
+      address: "Ulica Ante Starčevića 1",
+      city: "Đakovo",
+      lat: 45.3111084,
+      lon: 18.41047363,
+    },
+  ],
+  // Varaždin: Tisak's own finder, its street checked in OpenStreetMap; 760 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "921190"),
+    {
+      address: "Jalkovečka 1",
+      city: "Varaždin",
+      lat: 46.297096,
+      lon: 16.328033,
+    },
+  ],
+  // Virovitica: Tisak's own finder, its street checked in OpenStreetMap; 313 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "921580"),
+    {
+      address: "Trg Bana Josipa Jelačića 1",
+      city: "Virovitica",
+      lat: 45.8321304,
+      lon: 17.3839092,
+    },
+  ],
+  // Split: Tisak's own finder, its street checked in OpenStreetMap; 288 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "924900"),
+    {
+      address: "Obala Hrv.Nar. Preporoda 12",
+      city: "Split",
+      lat: 43.507883,
+      lon: 16.438508,
+    },
+  ],
+  // Split: Tisak's own finder, its street checked in OpenStreetMap; 4605 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "925270"),
+    {
+      address: "Kralja Zvonimira 87",
+      city: "Split",
+      lat: 43.53630858,
+      lon: 16.49029731,
+    },
+  ],
+  // Zadar: Tisak's own finder, its street checked in OpenStreetMap; 156 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "926350"),
+    {
+      address: "Ante Starčevića 3",
+      city: "Zadar",
+      lat: 44.106843,
+      lon: 15.241034,
+    },
+  ],
+  // Novalja: Tisak's own finder, its street checked in OpenStreetMap; 330 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "926580"),
+    {
+      address: "Braće Radića 15",
+      city: "Novalja",
+      lat: 44.557051,
+      lon: 14.882423,
+    },
+  ],
+  // Kaštel Štafilić: Tisak's own finder, its street checked in OpenStreetMap; 11739 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "926640"),
+    {
+      address: "Cesta Dr Franje Tuđmana 96",
+      city: "Kaštel Štafilić",
+      lat: 43.536675,
+      lon: 16.29945,
+    },
+  ],
+  // Pula: Tisak's own finder, its street checked in OpenStreetMap; 7890 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "927040"),
+    {
+      address: "Valturska 75",
+      city: "Pula",
+      lat: 44.875824,
+      lon: 13.865852,
+    },
+  ],
+  // Zagreb: Tisak's own finder, its street checked in OpenStreetMap; 293 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "927070"),
+    {
+      address: "Slavonska Avenija 11",
+      city: "Zagreb",
+      lat: 45.800322,
+      lon: 16.042428,
+    },
+  ],
+  // Velika Gorica: Tisak's own finder, its street checked in OpenStreetMap; 3409 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "927870"),
+    {
+      address: "Zagrebačka Cesta 19",
+      city: "Velika Gorica",
+      lat: 45.715425,
+      lon: 16.071843,
+    },
+  ],
+  // Zadar: Tisak's own finder, its street checked in OpenStreetMap; 304 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "929870"),
+    {
+      address: "Ulica Bleiburških Žrtava 17",
+      city: "Zadar",
+      lat: 44.1160058,
+      lon: 15.2519426,
+    },
+  ],
+  // Petrinja: Tisak's own finder, its street checked in OpenStreetMap; 174 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930070"),
+    {
+      address: "Ulica Sajmište 1",
+      city: "Petrinja",
+      lat: 45.437358,
+      lon: 16.268045,
+    },
+  ],
+  // Tribunj: Tisak's own finder, its street checked in OpenStreetMap; 226 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930150"),
+    {
+      address: "Ribarska Ulica 14A",
+      city: "Tribunj",
+      lat: 43.75731,
+      lon: 15.74309,
+    },
+  ],
+  // Rijeka: Tisak's own finder, its street checked in OpenStreetMap; 158 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930390"),
+    {
+      address: "Zvonimirova 3",
+      city: "Rijeka",
+      lat: 45.33786946,
+      lon: 14.40821115,
+    },
+  ],
+  // Varaždin: Tisak's own finder, its street checked in OpenStreetMap; 1329 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930620"),
+    {
+      address: "Ulica Grada Lipika 15, Donji Kneginec",
+      city: "Varaždin",
+      lat: 46.26503,
+      lon: 16.37511,
+    },
+  ],
+  // Sisak: Tisak's own finder, its street checked in OpenStreetMap; 580 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930850"),
+    {
+      address: "Zagrebačka Ulica 49",
+      city: "Sisak",
+      lat: 45.49648,
+      lon: 16.359134,
+    },
+  ],
+  // Vrbovec: Tisak's own finder, its street checked in OpenStreetMap; 159 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930860"),
+    {
+      address: "Zagrebačka 115",
+      city: "Vrbovec",
+      lat: 45.88082,
+      lon: 16.39827,
+    },
+  ],
+  // Prelog: Tisak's own finder, its street checked in OpenStreetMap; 234 m off before, 2026-12-28.
+  [
+    storeKey("tisak", "930930"),
+    {
+      address: "Ulica Franje Glada 13",
+      city: "Prelog",
+      lat: 46.34174,
+      lon: 16.61151,
+    },
+  ],
+  // Vrana: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "3801"),
+    {
+      address: "Marina 1",
+      city: "Vrana",
+      lat: 43.9555262,
+      lon: 15.5474406,
+    },
+  ],
+  // Maslenica: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "5271"),
+    {
+      address: "Gojka Šuška 35",
+      city: "Maslenica",
+      lat: 44.2218472,
+      lon: 15.5397024,
+    },
+  ],
+  // Turanj: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "5831"),
+    {
+      address: "Turanj 33",
+      city: "Turanj",
+      lat: 43.9688548,
+      lon: 15.4087455,
+    },
+  ],
+  // Benkovac: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "6191"),
+    {
+      address: "Poljana Zrinskih Frankopana 21",
+      city: "Benkovac",
+      lat: 44.0316635,
+      lon: 15.6157896,
+    },
+  ],
+  // Rokovci: the chain's own finder; 2026-12-28.
+  [
+    storeKey("boskovic", "54"),
+    {
+      address: "Vinkovačka 32",
+      city: "Rokovci",
+      lat: 45.2316508,
+      lon: 18.7450132,
+    },
+  ],
+  // Čista Velika: the chain's own finder; 2026-12-28.
+  [
+    storeKey("djelo", "02022"),
+    {
+      address: "Čista Velika 1/3",
+      city: "Čista Velika",
+      lat: 43.8895213,
+      lon: 15.7714437,
+    },
+  ],
+  // Karlovac: the chain's own finder; 2026-12-28.
+  [
+    storeKey("inovine", "409"),
+    {
+      address: "Trg Dr. Franje Tuđmana bb",
+      city: "Karlovac",
+      lat: 45.1148371,
+      lon: 15.5859892,
+    },
+  ],
+  // Belišće: the chain's own finder; 2026-12-28.
+  [
+    storeKey("ntl", "20507"),
+    {
+      address: "K.TOMISLAVA 193",
+      city: "Belišće",
+      lat: 45.6891793,
+      lon: 18.3999324,
+    },
+  ],
+  // Slavonski Brod: the chain's own finder; 2026-12-28.
+  [
+    storeKey("ntl", "20644"),
+    {
+      address: "J.Hilisica 65",
+      city: "Slavonski Brod",
+      lat: 45.1653249,
+      lon: 18.03213,
+    },
+  ],
+  // Apatovec: the chain's own finder; 2026-12-28.
+  [
+    storeKey("robin", "8"),
+    {
+      address: "Brežanci 4a",
+      city: "Apatovec",
+      lat: 46.1478198,
+      lon: 16.5717978,
     },
   ],
 ]);

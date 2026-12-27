@@ -12,7 +12,6 @@ export const PIN_HOLDS = new Set<string>([
   storeKey("ntl", "20353"),
   storeKey("ntl", "20363"),
   storeKey("ntl", "20502"),
-  storeKey("ntl", "20507"),
   storeKey("ntl", "20590"),
   storeKey("ntl", "20710"),
   storeKey("ntl", "34026"),
