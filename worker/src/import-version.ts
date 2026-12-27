@@ -21,7 +21,7 @@ export interface IImportDependencies {
   fetchArchiveList: () => Promise<ArchiveVersion[]>;
   downloadArchive?: typeof downloadArchive;
   /** Looks for new chains and changed files; left out where nobody is told. */
-  reportPriceFileChanges?: (csvDir: string, chains: string[]) => Promise<void>;
+  notePriceFileChanges?: (csvDir: string, chains: string[]) => Promise<void>;
   historyOnly?: boolean;
 }
 
@@ -62,7 +62,7 @@ export async function importVersion(
 
     // Before the import, which a changed file can fail.
     await deps
-      .reportPriceFileChanges?.(csvDir, chains)
+      .notePriceFileChanges?.(csvDir, chains)
       .catch((error: unknown) =>
         log.warn("price file check failed", { error: String(error) }),
       );

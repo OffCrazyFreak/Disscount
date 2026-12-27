@@ -1,25 +1,60 @@
-import { createReadStream } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { open, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 
+import { log } from "../log.js";
 import type { Inventory } from "./inventory.js";
 
-async function firstLine(path: string): Promise<string> {
-  const input = createReadStream(path, "utf8");
-  const lines = createInterface({ input });
+// Real headers are under 300 bytes; reading a whole file without line breaks could use up the worker's memory.
+const HEADER_LIMIT_BYTES = 64 * 1024;
+
+/** Null when the first line does not end where a header should. */
+async function readHeader(path: string): Promise<string | null> {
+  const file = await open(path);
 
   try {
-    for await (const line of lines) return line;
+    const { buffer, bytesRead } = await file.read({
+      buffer: Buffer.alloc(HEADER_LIMIT_BYTES),
+      position: 0,
+    });
+    const text = buffer.toString("utf8", 0, bytesRead);
+    const end = text.search(/\r?\n/);
 
-    return "";
+    if (end >= 0) return text.slice(0, end);
+
+    return bytesRead < HEADER_LIMIT_BYTES ? text : null;
   } finally {
-    lines.close();
-    input.destroy();
+    await file.close();
   }
 }
 
-/** Per chain, every file and every column of it, as "prices.csv" and "prices.csv: price". */
+function toColumns(header: string): string[] {
+  return header
+    .replace(/^\uFEFF/, "")
+    .split(",")
+    .map((column) => column.replaceAll('"', "").trim())
+    .filter(Boolean);
+}
+
+/** Every file and every column of it, as "prices.csv" and "prices.csv: price"; null when a header is unreadable. */
+async function chainParts(chainDir: string): Promise<string[] | null> {
+  const parts: string[] = [];
+
+  for (const file of (await readdir(chainDir)).sort()) {
+    const header = await readHeader(join(chainDir, file));
+    if (header == null) return null;
+
+    const columns = toColumns(header);
+
+    // An empty file counts as missing.
+    if (columns.length > 0) {
+      parts.push(file, ...columns.map((column) => `${file}: ${column}`));
+    }
+  }
+
+  return parts;
+}
+
+/** Per chain what its files hold, without the chains whose files cannot be read. */
 export async function priceFileColumns(
   csvDir: string,
   chains: string[],
@@ -27,48 +62,11 @@ export async function priceFileColumns(
   const inventory: Inventory = {};
 
   for (const chain of chains) {
-    const files = (await readdir(join(csvDir, chain))).sort();
-    const parts: string[] = [];
+    const parts = await chainParts(join(csvDir, chain));
 
-    for (const file of files) {
-      const header = await firstLine(join(csvDir, chain, file));
-      const columns = header
-        .replace(/^\uFEFF/, "")
-        .split(",")
-        .map((column) => column.replaceAll('"', "").trim())
-        .filter(Boolean);
-
-      // An empty file counts as missing.
-      if (columns.length > 0) {
-        parts.push(file, ...columns.map((column) => `${file}: ${column}`));
-      }
-    }
-
-    inventory[chain] = parts;
+    if (parts) inventory[chain] = parts;
+    else log.warn("a price file has no readable header", { chain });
   }
 
   return inventory;
-}
-
-function fileOf(part: string): string {
-  return part.split(": ", 1)[0]!;
-}
-
-/** A chain without one of its files today keeps the parts seen before, unless the file is gone from every chain. */
-export function withMissingFiles(
-  seen: Inventory,
-  current: Inventory,
-): Inventory {
-  const present = new Set(Object.values(current).flat());
-
-  return Object.fromEntries(
-    Object.entries(current).map(([chain, parts]) => {
-      const before = Object.hasOwn(seen, chain) ? seen[chain]! : [];
-      const missing = before.filter(
-        (part) => present.has(fileOf(part)) && !parts.includes(fileOf(part)),
-      );
-
-      return [chain, [...parts, ...missing]];
-    }),
-  );
 }

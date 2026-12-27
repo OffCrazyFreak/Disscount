@@ -1,8 +1,12 @@
 import * as Sentry from "@sentry/node";
 
-import type { SendChanges } from "./upstream/report-changes.js";
+import type { IUpstreamChange } from "./upstream/find-changes.js";
+import type { SendChanges } from "./upstream/outbox.js";
 
 const FLUSH_TIMEOUT_MS = 5_000;
+
+// The SDK drops events past 64 waiting ones.
+const BATCH_SIZE = 50;
 
 /** A blank SENTRY_DSN sends nothing. */
 export function startSentry(env: NodeJS.ProcessEnv = process.env) {
@@ -16,8 +20,8 @@ export function startSentry(env: NodeJS.ProcessEnv = process.env) {
   });
 }
 
-/** True only once Sentry accepted every change: a flush also ends well when it refused them. */
-export const sendChanges: SendChanges = async (changes) => {
+/** Sentry's own flush also ends well when Sentry refused the events, so each answer is checked. */
+async function sendBatch(changes: IUpstreamChange[]) {
   const accepted = new Set<string | undefined>();
   const stopListening = Sentry.getClient()?.on(
     "afterSendEvent",
@@ -26,20 +30,33 @@ export const sendChanges: SendChanges = async (changes) => {
     },
   );
 
-  const ids = changes.map(({ title, sources }) =>
-    Sentry.captureMessage(title, {
+  const sent = changes.map((change) => {
+    const { title, sources } = change;
+    const id = Sentry.captureMessage(title, {
       // Sentry emails only about high priority issues, and anything below an error starts lower.
       level: "error",
       // With the chains, or the same column reaching another chain later would join an old issue unseen.
       fingerprint: [title, ...sources],
       extra: { sources },
-    }),
-  );
+    });
+
+    return { change, id };
+  });
 
   await flushSentry();
   stopListening?.();
 
-  return ids.every((id) => accepted.has(id));
+  return sent.filter(({ id }) => !accepted.has(id)).map(({ change }) => change);
+}
+
+export const sendChanges: SendChanges = async (changes) => {
+  const unsent: IUpstreamChange[] = [];
+
+  for (let start = 0; start < changes.length; start += BATCH_SIZE) {
+    unsent.push(...(await sendBatch(changes.slice(start, start + BATCH_SIZE))));
+  }
+
+  return unsent;
 };
 
 export function reportFailure(error: unknown) {

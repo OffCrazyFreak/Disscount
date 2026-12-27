@@ -31,11 +31,11 @@ describe("sendChanges", () => {
     const { events, dsn } = await receiveEvents();
     startSentry({ SENTRY_DSN: dsn, SENTRY_ENVIRONMENT: "development" });
 
-    const sent = await sendChanges([
+    const unsent = await sendChanges([
       { title: "New chain without a name and logo: novi", sources: ["novi"] },
     ]);
 
-    expect(sent).toBe(true);
+    expect(unsent).toEqual([]);
     expect(events).toMatchObject([
       {
         message: "New chain without a name and logo: novi",
@@ -52,11 +52,25 @@ describe("sendChanges", () => {
     const { events, dsn } = await receiveEvents(429);
     startSentry({ SENTRY_DSN: dsn });
 
-    expect(await sendChanges([{ title: "x", sources: [] }])).toBe(false);
+    const change = { title: "x", sources: [] };
+
+    expect(await sendChanges([change])).toEqual([change]);
     expect(events).toHaveLength(1);
 
     startSentry({});
 
-    expect(await sendChanges([{ title: "x", sources: [] }])).toBe(false);
+    expect(await sendChanges([change])).toEqual([change]);
+  });
+
+  it("sends more changes than the SDK holds at once", async () => {
+    const { events, dsn } = await receiveEvents();
+    startSentry({ SENTRY_DSN: dsn });
+
+    const unsent = await sendChanges(
+      Array.from({ length: 120 }, (_, n) => ({ title: `x${n}`, sources: [] })),
+    );
+
+    expect(unsent).toEqual([]);
+    expect(events).toHaveLength(120);
   });
 });
