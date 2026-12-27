@@ -27,10 +27,14 @@ const SETTINGS_ITEMS: {
 ];
 
 interface IUserMenuItemsProps {
+  isLogoutDisabled: boolean;
   onLogout: () => void;
 }
 
-export default function UserMenuItems({ onLogout }: IUserMenuItemsProps) {
+export default function UserMenuItems({
+  isLogoutDisabled,
+  onLogout,
+}: IUserMenuItemsProps) {
   const t = useTranslations("shell");
 
   return (
@@ -47,6 +51,7 @@ export default function UserMenuItems({ onLogout }: IUserMenuItemsProps) {
       ))}
 
       <DropdownMenuItem
+        disabled={isLogoutDisabled}
         onSelect={onLogout}
         className="cursor-pointer flex items-center gap-4"
       >

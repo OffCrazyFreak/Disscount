@@ -143,6 +143,9 @@ describe("next.config.ts page copies at Cloudflare", () => {
     "/de/products/3850102101017",
     "/categories/mlijeko/jogurt",
     "/chains/konzum",
+    "/en/shopping-lists",
+    "/watchlist",
+    "/digital-cards",
   ])("lets Cloudflare keep %s", async (path) => {
     const headers = await headersFor(path);
 
@@ -154,9 +157,8 @@ describe("next.config.ts page copies at Cloudflare", () => {
 
   it.each([
     "/shopping-lists/7f3c",
-    "/en/shopping-lists",
-    "/digital-cards",
-    "/watchlist",
+    "/en/shopping-lists/7f3c",
+    "/shopping-lists/saved",
     "/spending",
     "/dashboard",
     "/map",

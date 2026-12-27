@@ -5,7 +5,6 @@ import WatchlistClient from "@/features/watchlist/components/watchlist-client";
 import { renderWithProviders } from "@/test/render";
 
 const data = vi.hoisted(() => ({
-  canShowAccountData: true,
   isWatchlistLoaded: true,
   shoppingListItemsLoading: false,
   filteredSuggestionItems: [] as { productApiId: string }[],
@@ -14,7 +13,6 @@ const data = vi.hoisted(() => ({
 vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
   useWatchlistData: () => ({
     ...data,
-    userLoading: false,
     watchlistLoading: false,
     hasWatchedProducts: true,
     pinnedStoreChainCodes: [],
@@ -26,6 +24,11 @@ vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
     filteredItems: [],
     watchedItems: [],
   }),
+}));
+
+const account = vi.hoisted(() => ({ isSignedOut: false }));
+vi.mock("@/context/user-context", () => ({
+  useUser: () => ({ ...account, isInitializing: false }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/watchlist" }));
@@ -84,18 +87,18 @@ describe("WatchlistClient section tabs", () => {
 
 describe("WatchlistClient offline", () => {
   it("shows the saved watchlist for an account the session check could not confirm", () => {
-    data.canShowAccountData = true;
+    account.isSignedOut = false;
     renderWithProviders(<WatchlistClient />);
 
     expect(screen.queryByText("login required")).not.toBeInTheDocument();
   });
 
   it("asks a signed-out visitor to log in", () => {
-    data.canShowAccountData = false;
+    account.isSignedOut = true;
     renderWithProviders(<WatchlistClient />);
 
     expect(screen.getByText("login required")).toBeInTheDocument();
-    data.canShowAccountData = true;
+    account.isSignedOut = false;
   });
 
   it("says the watchlist is not saved offline when this device never loaded it", () => {

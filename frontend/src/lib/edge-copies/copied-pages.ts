@@ -16,6 +16,10 @@ export const COPIED_PAGES: ICopiedPage[] = [
   { path: "/products", staleSeconds: DAY_SECONDS },
   { path: "/categories", staleSeconds: DAY_SECONDS },
   { path: "/chains", staleSeconds: DAY_SECONDS },
+  // Only the exact address: a list, /shopping-lists/:id, has its own private link.
+  { path: "/shopping-lists", staleSeconds: DAY_SECONDS },
+  { path: "/watchlist", staleSeconds: DAY_SECONDS },
+  { path: "/digital-cards", staleSeconds: DAY_SECONDS },
   { path: "/statistics", staleSeconds: DAY_SECONDS },
   { path: "/privacy-policy", staleSeconds: DAY_SECONDS },
   { path: "/terms-of-service", staleSeconds: DAY_SECONDS },

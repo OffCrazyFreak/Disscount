@@ -27,6 +27,10 @@ import { userProfileQueryOptions } from "@/lib/api/users/profile-query";
 import { useProfileUpdaters } from "@/lib/api/users/use-profile-updaters";
 import { deriveAccountState } from "@/context/user-session/derive-account-state";
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
+import {
+  clearAccountExpectation,
+  isSignInReturnExpected,
+} from "@/lib/auth/account/expected-account";
 import { useLogout } from "@/context/user-session/use-logout";
 import { setUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 
@@ -36,9 +40,13 @@ interface IUserContext {
   /** Stays false through refreshes of the same account. */
   isInitializing: boolean;
   isAuthenticated: boolean;
+  /** True before the first check too, on a device that remembers no account. */
+  isSignedOut: boolean;
   /** Offline, with the cache still belonging to an account, screens may show that saved data until the check passes. */
   hasUnverifiedAccount: boolean;
-  /** Signed in, or an unverified account: the account's saved data may be shown. */
+  /** The first check is running, and the device remembers the account: its saved data may be shown meanwhile. */
+  hasRememberedAccount: boolean;
+  /** Signed in, or a remembered or unverified account: the account's saved data may be shown. */
   canShowAccountData: boolean;
   /** For showing the account, and for changes the queue sends only once the session is checked. */
   accountUser: UserDto | null;
@@ -53,6 +61,10 @@ interface IUserContext {
 }
 
 const UserContext = createContext<IUserContext | undefined>(undefined);
+
+function neverChanges() {
+  return () => {};
+}
 
 interface IUserProviderProps {
   children: ReactNode;
@@ -76,6 +88,11 @@ export function UserProvider({ children }: IUserProviderProps) {
     getCacheIdentity,
     () => ANONYMOUS_IDENTITY,
   );
+  const isReturningFromSignIn = useSyncExternalStore(
+    neverChanges,
+    isSignInReturnExpected,
+    () => false,
+  );
   // Until the pin moves, a profile request would act as the previous account and be refused.
   const accountId =
     sessionAccount && sessionAccount === cacheIdentity ? sessionAccount : null;
@@ -92,6 +109,7 @@ export function UserProvider({ children }: IUserProviderProps) {
   useEffect(() => {
     if (sessionPending) return;
 
+    clearAccountExpectation();
     const identity = sessionIdentity(session, sessionError);
     const previousIdentity = cacheIdentityRef.current;
 
@@ -161,15 +179,19 @@ export function UserProvider({ children }: IUserProviderProps) {
     // Stays failed through a refetch, until one succeeds.
     hasProfileFailed: profileQuery.isError,
     profileFetchStatus: profileQuery.fetchStatus,
+    isSignInReturnExpected: isReturningFromSignIn,
   });
 
   if (!sessionPending && wasUnverified !== account.hasUnverifiedAccount) {
     setWasUnverified(account.hasUnverifiedAccount);
   }
 
+  const isAccountUnchecked =
+    account.hasUnverifiedAccount || account.hasRememberedAccount;
+
   useEffect(() => {
-    setUnverifiedSession(account.hasUnverifiedAccount);
-  }, [account.hasUnverifiedAccount]);
+    setUnverifiedSession(isAccountUnchecked);
+  }, [isAccountUnchecked]);
 
   const value: IUserContext = {
     ...account,

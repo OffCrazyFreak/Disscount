@@ -110,12 +110,26 @@ describe("useGetPrices", () => {
 describe("productStaleTime", () => {
   it("refetches at once a product cached before lookups named its aisle, and trusts newer ones for hours", () => {
     const cached = { ean: "1", chains: [] } as unknown as ProductResponse;
-    const current = { ...cached, aisle_id: null };
+    const current = {
+      ...cached,
+      aisle_id: null,
+      chains: [{}],
+    } as unknown as ProductResponse;
 
     expect(productStaleTime({ state: { data: cached } })).toBe(0);
     expect(productStaleTime({ state: { data: current } })).toBe(
       6 * 60 * 60 * 1000,
     );
     expect(productStaleTime({ state: {} })).toBe(6 * 60 * 60 * 1000);
+  });
+
+  it("asks again after a minute about a product no chain offered", () => {
+    const notOffered = {
+      ean: "1",
+      aisle_id: null,
+      chains: [],
+    } as unknown as ProductResponse;
+
+    expect(productStaleTime({ state: { data: notOffered } })).toBe(60 * 1000);
   });
 });

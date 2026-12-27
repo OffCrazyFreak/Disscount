@@ -53,6 +53,8 @@ function storesByChainQueryOptions(chainCode: string) {
 }
 
 const PRODUCT_STALE_MS = 6 * 60 * 60 * 1000;
+// A copied page can say "not offered" for up to an hour after a product is back on sale.
+const NOT_OFFERED_STALE_MS = 60 * 1000;
 
 // A product cached before lookups named its aisle refetches at once, or lists would file it under "Ostalo" for hours.
 export function productStaleTime(query: {
@@ -60,7 +62,9 @@ export function productStaleTime(query: {
 }): number {
   const product = query.state.data;
 
-  return product && !("aisle_id" in product) ? 0 : PRODUCT_STALE_MS;
+  if (product && !("aisle_id" in product)) return 0;
+
+  return product?.chains.length === 0 ? NOT_OFFERED_STALE_MS : PRODUCT_STALE_MS;
 }
 
 export function productByEanQueryOptions(params: GetProductParams) {

@@ -8,6 +8,7 @@ import PriceDropStatus from "@/features/watchlist/components/price/price-drop-st
 import ProductsSheet from "@/features/products/components/products-sheet/lazy-products-sheet";
 import Header from "@/components/custom/header/header";
 import Footer from "@/components/custom/common/shell/footer";
+import { EXPECTED_ACCOUNT_SCRIPT } from "@/lib/auth/account/expected-account";
 import SkipLink, {
   MAIN_CONTENT_ID,
 } from "@/components/custom/common/shell/skip-link";
@@ -134,10 +135,15 @@ export default async function RootLayout({
       lang={locale}
       data-scroll-behavior="smooth"
       className="scroll-pb-[var(--bottom-nav-total)] md:scroll-pb-0"
+      // The script below adds an attribute before hydration.
+      suppressHydrationWarning
     >
       <body
         className={`${sairaStencil.variable} ${baselineEllipsis.variable} ${huninn.variable} antialiased bg-zinc-50 relative`}
       >
+        {/* A plain script, because next/script runs an inline one only after the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: EXPECTED_ACCOUNT_SCRIPT }} />
+
         <SkipLink />
 
         {/* Chrome fires beforeinstallprompt before hydration and never again, so a React listener can lose it. */}

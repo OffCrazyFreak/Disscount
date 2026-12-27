@@ -14,13 +14,17 @@ describe("dropSharedTrace", () => {
   });
 
   it("forgets the trace in a page other visitors received too", () => {
-    dropSharedTrace("/en/products/3850102101017");
+    dropSharedTrace({
+      pathname: "/en/products/3850102101017",
+      search: "",
+    });
 
     expect(traceTags()).toBe(0);
   });
 
   it("keeps the trace of a page made for this visit", () => {
-    dropSharedTrace("/shopping-lists/7f3c");
+    dropSharedTrace({ pathname: "/shopping-lists/7f3c", search: "" });
+    dropSharedTrace({ pathname: "/products", search: "?q=mlijeko" });
 
     expect(traceTags()).toBe(2);
   });

@@ -38,14 +38,23 @@ function isAuthModalName(name: string): boolean {
   return (AUTH_MODAL_NAMES as readonly string[]).includes(name);
 }
 
-export default function useAuthGate(
-  target: ModalTarget | null,
-  isAuthenticated: boolean,
-  isLoading: boolean,
-) {
+interface IAuthGateInputs {
+  target: ModalTarget | null;
+  canOpenTarget: boolean;
+  isLoading: boolean;
+  /** Also before the first session check ends, so a tapped login button opens at once. */
+  isExpectedSignedOut: boolean;
+}
+
+export default function useAuthGate({
+  target,
+  canOpenTarget,
+  isLoading,
+  isExpectedSignedOut,
+}: IAuthGateInputs) {
   const t = useTranslations("shell");
 
-  const isSignedOut = !isAuthenticated && !isLoading;
+  const isSignedOut = !canOpenTarget && !isLoading;
   const isAuthTarget = !!target && isAuthModalName(target.name);
   const isPublicTarget = !!target && isPublicModal(target.name);
 
@@ -53,7 +62,8 @@ export default function useAuthGate(
   const needsAuthGate =
     !!target && !isAuthTarget && !isPublicTarget && isSignedOut;
 
-  const showAuthModal = (isAuthTarget && isSignedOut) || needsAuthGate;
+  const showAuthModal =
+    (isAuthTarget && (isSignedOut || isExpectedSignedOut)) || needsAuthGate;
 
   // Tracked locally, since the URL still holds the gated target.
   const [gateMode, setGateMode] = useState<AuthMode>("login");

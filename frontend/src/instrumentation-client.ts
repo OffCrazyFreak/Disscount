@@ -10,7 +10,7 @@ const isResetTokenInUrl = moveResetTokenOutOfUrl();
 moveUnsubscribeTokenOutOfUrl();
 
 // Now, because Sentry loads later, when an in-app move may have changed the address.
-dropSharedTrace(window.location.pathname);
+dropSharedTrace(window.location);
 
 // Sentry's own handlers take over once it has loaded, so these cover only the time before.
 function reportEarlyError(event: ErrorEvent) {
