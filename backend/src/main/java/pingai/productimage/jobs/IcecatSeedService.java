@@ -16,7 +16,6 @@ import pingai.productimage.ProductImageRepository;
 import pingai.productimage.ProductImageSetRepository;
 import pingai.productimage.icecat.IcecatClient;
 import pingai.productimage.icecat.IcecatIndexReader;
-import pingai.productimage.icecat.IcecatIndexReader.Photo;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +28,8 @@ class IcecatSeedService {
 
     private static final Logger log = LoggerFactory.getLogger(IcecatSeedService.class);
     private static final int CHUNK = 500;
+    // One row per barcode, so a photo an admin hid stays hidden when Icecat lists another data sheet first.
+    private static final String KEY = "maker";
 
     private final IcecatClient icecat;
     private final ProductImageSetRepository sets;
@@ -41,14 +42,14 @@ class IcecatSeedService {
 
     public int seed() throws IOException, InterruptedException {
         Set<String> wanted = new HashSet<>(sets.findAllEans());
-        Map<String, Photo> photos;
+        Map<String, String> photos;
         try (InputStream index = icecat.openIndex()) {
             photos = IcecatIndexReader.read(index, wanted);
         }
 
-        List<Map.Entry<String, Photo>> entries = new ArrayList<>(photos.entrySet());
+        List<Map.Entry<String, String>> entries = new ArrayList<>(photos.entrySet());
         for (int from = 0; from < entries.size(); from += CHUNK) {
-            List<Map.Entry<String, Photo>> chunk = entries.subList(from, Math.min(entries.size(), from + CHUNK));
+            List<Map.Entry<String, String>> chunk = entries.subList(from, Math.min(entries.size(), from + CHUNK));
             tx.executeWithoutResult(status -> chunk.forEach(e -> apply(e.getKey(), e.getValue())));
         }
 
@@ -56,26 +57,26 @@ class IcecatSeedService {
         return photos.size();
     }
 
-    void apply(String ean, Photo photo) {
-        images.findByEanAndSourceAndExternalKey(ean, ImageSource.OPEN_ICECAT, photo.productId())
-                .ifPresentOrElse(existing -> follow(existing, photo), () -> images.save(ProductImage.builder()
+    void apply(String ean, String url) {
+        images.findByEanAndSourceAndExternalKey(ean, ImageSource.OPEN_ICECAT, KEY)
+                .ifPresentOrElse(existing -> follow(existing, url), () -> images.save(ProductImage.builder()
                         .ean(ean)
                         .source(ImageSource.OPEN_ICECAT)
                         .status(ImageStatus.CANDIDATE)
-                        .externalKey(photo.productId())
-                        .sourceUrl(photo.url())
+                        .externalKey(KEY)
+                        .sourceUrl(url)
                         .build()));
         SeedMains.repick(sets, images, ean);
     }
 
     /** A photo not copied yet follows a new address; a copied or rejected one stays as it is. */
-    private void follow(ProductImage image, Photo photo) {
-        if (image.isRendered() || photo.url().equals(image.getSourceUrl())) return;
+    private void follow(ProductImage image, String url) {
+        if (image.isRendered() || url.equals(image.getSourceUrl())) return;
         boolean skippedByJob = image.getStatus() == ImageStatus.HIDDEN
                 && image.getHiddenReason() == HiddenReason.JOB_SKIPPED;
         if (image.getStatus() != ImageStatus.CANDIDATE && !skippedByJob) return;
 
-        image.setSourceUrl(photo.url());
+        image.setSourceUrl(url);
         image.setStatus(ImageStatus.CANDIDATE);
         image.setHiddenReason(null);
         image.setRenderRetryAt(null);
