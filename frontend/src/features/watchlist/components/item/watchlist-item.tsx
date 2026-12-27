@@ -70,7 +70,7 @@ export default function WatchlistItem({
     }
 
     if (!prices.hasPrices) {
-      return <p className="text-sm text-destructive">{t("loadError")}</p>;
+      return <p className="text-sm text-muted-foreground">{t("loadError")}</p>;
     }
 
     if (!price) {

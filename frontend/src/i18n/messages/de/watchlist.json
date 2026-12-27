@@ -41,7 +41,8 @@
   },
   "item": {
     "loading": "Wird geladen...",
-    "unavailable": "Produkt nicht verfügbar"
+    "unavailable": "Produkt nicht verfügbar",
+    "loadFailed": "Produkt nicht geladen"
   },
   "removal": {
     "success": "Von der Merkliste entfernt.",

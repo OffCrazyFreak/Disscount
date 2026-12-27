@@ -16,6 +16,8 @@ export interface IWatchlistItemWithProduct {
   product: ProductResponse | undefined;
   isLoading: boolean;
   error: Error | null;
+  /** The product did not load, which is not the same as not being sold */
+  hasFailed: boolean;
 }
 
 export interface IWatchlistSearchItem extends IWatchlistItemWithProduct {

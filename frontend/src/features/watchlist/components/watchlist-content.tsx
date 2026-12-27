@@ -8,6 +8,7 @@ import SearchBar from "@/components/custom/search/search-bar";
 import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
 import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
@@ -36,6 +37,7 @@ export default function WatchlistContent() {
     productsLoading,
     pricesLoading,
     hasPrices,
+    haveSomeFailed,
     pricesUpdatedAt,
     filteredItems,
     watchedItems,
@@ -93,6 +95,8 @@ export default function WatchlistContent() {
                   shop={shop}
                   isLoading={productsLoading || pricesLoading}
                 />
+
+                {hasWatchedProducts && haveSomeFailed && <LoadFailedLine />}
 
                 <WatchlistList
                   items={filteredItems}

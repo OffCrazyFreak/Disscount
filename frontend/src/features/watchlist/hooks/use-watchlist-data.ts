@@ -4,6 +4,8 @@ import { useUser } from "@/context/user-context";
 import { useWatchlistSuggestions } from "@/features/watchlist/hooks/use-watchlist-suggestions";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useWatchedProducts } from "@/features/watchlist/hooks/use-watched-products";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
+import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { filterByFields } from "@/utils/format/generic";
 
@@ -51,6 +53,10 @@ export function useWatchlistData(query: string) {
         isLoading: isProductLoading,
         // A failed background refetch keeps the cached product on screen.
         error: !product && queryError instanceof Error ? queryError : null,
+        hasFailed:
+          !!productQuery &&
+          hasLoadFailed(productQuery) &&
+          httpStatus(queryError) !== 404,
       };
     },
   );
@@ -80,6 +86,8 @@ export function useWatchlistData(query: string) {
     productsLoading,
     pricesLoading: isOnItsWay(bell),
     hasPrices: bell.data !== undefined,
+    haveSomeFailed:
+      hasLoadFailed(bell) || watchedItems.some((item) => item.hasFailed),
     pricesUpdatedAt: bell.dataUpdatedAt,
     filteredItems,
     watchedItems,

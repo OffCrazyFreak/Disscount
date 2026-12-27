@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { shoppingListService } from "@/lib/api";
 import { productByEanQueryOptions } from "@/lib/cijene-api";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
+import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { rankByFields, type IRankedItem } from "@/utils/format/generic";
 import { compareHr } from "@/utils/format/strings";
 import { byDesc, chainComparators } from "@/utils/search/rank";
@@ -86,6 +88,10 @@ export function useWatchlistSuggestions({
         isLoading: productQuery?.isLoading ?? false,
         // A failed background refetch keeps the cached prices on screen.
         error: !product && queryError instanceof Error ? queryError : null,
+        hasFailed:
+          !!productQuery &&
+          hasLoadFailed(productQuery) &&
+          httpStatus(queryError) !== 404,
       };
     });
 

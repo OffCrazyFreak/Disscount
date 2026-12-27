@@ -41,7 +41,8 @@
   },
   "item": {
     "loading": "Caricamento...",
-    "unavailable": "Prodotto non disponibile"
+    "unavailable": "Prodotto non disponibile",
+    "loadFailed": "Prodotto non caricato"
   },
   "removal": {
     "success": "Non segui più questo prodotto.",
