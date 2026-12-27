@@ -36,7 +36,10 @@ describe("ProductsSheetSubmit", () => {
 
     expect(submit).toBeDisabled();
 
-    await user.type(screen.getByRole("combobox", { name: "Page" }), "kruh");
+    await user.type(
+      await screen.findByRole("combobox", { name: "Page" }),
+      "kruh",
+    );
 
     expect(submit).toBeEnabled();
   });

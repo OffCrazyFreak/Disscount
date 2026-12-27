@@ -1,24 +1,18 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, VariantProps } from "class-variance-authority";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
 import { useTranslations } from "next-intl";
 
+import useIsIdleReached from "@/hooks/runtime/use-is-idle-reached";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -26,6 +20,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+
+const SidebarDrawer = dynamic(() => import("@/components/ui/sidebar-drawer"), {
+  ssr: false,
+});
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -191,9 +189,8 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const t = useTranslations("ui");
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
-  const drawerOpenerRef = React.useRef<Element | null>(null);
+  const isIdleReached = useIsIdleReached();
 
   if (collapsible === "none") {
     return (
@@ -214,57 +211,19 @@ function Sidebar({
   // shows a grab handle. Width comes from the style prop, which beats the
   // drawer's direction-specific width classes.
   if (isMobile) {
+    if (!isIdleReached && !openMobile) return null;
+
     return (
-      <Drawer
-        swipeDirection={side}
+      <SidebarDrawer
+        side={side}
+        width={SIDEBAR_WIDTH_MOBILE}
         open={openMobile}
         onOpenChange={setOpenMobile}
+        onRestoreFocus={focusSidebarTrigger}
+        {...props}
       >
-        <DrawerContent
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground max-w-8/10 p-0"
-          initialFocus={() => {
-            // Runs before focus moves in, so this is still what opened the drawer.
-            drawerOpenerRef.current = document.activeElement;
-            return true;
-          }}
-          finalFocus={() => {
-            // A link or search can close the drawer on a page where what opened it is
-            // gone or hidden (the map swaps the header's trigger for its own), and Safari
-            // never focuses a tapped button; focus would drop to the page's top.
-            const opener = drawerOpenerRef.current;
-
-            if (
-              opener instanceof HTMLElement &&
-              opener !== document.body &&
-              !opener.closest("[inert], [data-mobile]")
-            ) {
-              opener.focus({ preventScroll: true });
-              if (document.activeElement === opener) return false;
-            }
-
-            focusSidebarTrigger();
-            return false;
-          }}
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              width: SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          {...props}
-        >
-          <DrawerHeader className="sr-only">
-            <DrawerTitle>{t("sidebar.mobileTitle")}</DrawerTitle>
-            <DrawerDescription>
-              {t("sidebar.mobileDescription")}
-            </DrawerDescription>
-          </DrawerHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </DrawerContent>
-      </Drawer>
+        {children}
+      </SidebarDrawer>
     );
   }
 
@@ -351,29 +310,17 @@ function SidebarTrigger({
       {...props}
     >
       <div className="relative inline-flex items-center justify-center">
-        <AnimatePresence mode="wait">
-          {isOpen ? (
-            <motion.div
-              key="close"
-              initial={{ opacity: 0, rotate: -90 }}
-              animate={{ opacity: 1, rotate: 0 }}
-              exit={{ opacity: 0, rotate: 90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <PanelLeftClose className="size-6 sm:size-7" />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="open"
-              initial={{ opacity: 0, rotate: 90 }}
-              animate={{ opacity: 1, rotate: 0 }}
-              exit={{ opacity: 0, rotate: -90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <PanelLeftOpen className="size-6 sm:size-7" />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isOpen ? (
+          <PanelLeftClose
+            key="close"
+            className="size-6 motion-safe:animate-icon-swap [--icon-swap-from:-90deg] sm:size-7"
+          />
+        ) : (
+          <PanelLeftOpen
+            key="open"
+            className="size-6 motion-safe:animate-icon-swap sm:size-7"
+          />
+        )}
       </div>
       <span className="sr-only">{t("sidebar.toggle")}</span>
     </Button>
