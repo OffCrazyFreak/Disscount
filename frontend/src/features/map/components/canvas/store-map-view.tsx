@@ -48,6 +48,8 @@ export interface IStoreMapViewProps {
   cover: IMapCover;
   onViewChange: (area: IViewArea | null) => void;
   mapStyle: StyleSpecification;
+  /** False while the still picture covers the map, so nobody taps a pin they cannot see. */
+  isDrawn: boolean;
   /** The map has drawn its first view, or the user already moves it. */
   onDrawn: () => void;
   onContextLost: () => void;
@@ -67,6 +69,7 @@ export default function StoreMapView({
   cover,
   onViewChange,
   mapStyle,
+  isDrawn,
   onDrawn,
   onContextLost,
   onMapError,
@@ -114,7 +117,7 @@ export default function StoreMapView({
       initialViewState={toInitialViewState(initialView)}
       style={{ width: "100%", height: "100%" }}
       attributionControl={false}
-      interactiveLayerIds={iconsReady ? INTERACTIVE_LAYER_IDS : []}
+      interactiveLayerIds={iconsReady && isDrawn ? INTERACTIVE_LAYER_IDS : []}
       cursor={cursor}
       onMouseEnter={() => setCursor("pointer")}
       onMouseLeave={() => setCursor("")}

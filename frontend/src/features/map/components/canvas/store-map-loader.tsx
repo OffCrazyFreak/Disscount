@@ -18,7 +18,14 @@ const StoreMap = dynamic(
   },
 );
 
-type IStoreMapLoaderProps = Omit<ComponentProps<typeof StoreMap>, "onDrawn">;
+type IStoreMapLoaderProps = Omit<
+  ComponentProps<typeof StoreMap>,
+  "isDrawn" | "onDrawn"
+>;
+
+// Markers and the store card follow the live map, which may already be somewhere else than the picture.
+const HIDDEN_UNTIL_DRAWN =
+  "[&_.maplibregl-canvas]:opacity-0 [&_.maplibregl-marker]:invisible [&_.maplibregl-popup]:invisible";
 
 export default function StoreMapLoader(props: IStoreMapLoaderProps) {
   const t = useTranslations("map.unavailable");
@@ -33,9 +40,13 @@ export default function StoreMapLoader(props: IStoreMapLoaderProps) {
         <MapStill view={props.initialView} />
 
         <div
-          className={`absolute inset-0 [&_.maplibregl-canvas]:transition-opacity [&_.maplibregl-canvas]:duration-150 motion-reduce:[&_.maplibregl-canvas]:transition-none ${isDrawn ? "" : "[&_.maplibregl-canvas]:opacity-0"}`}
+          className={`absolute inset-0 [&_.maplibregl-canvas]:transition-opacity [&_.maplibregl-canvas]:duration-150 motion-reduce:[&_.maplibregl-canvas]:transition-none ${isDrawn ? "" : HIDDEN_UNTIL_DRAWN}`}
         >
-          <StoreMap {...props} onDrawn={() => setIsDrawn(true)} />
+          <StoreMap
+            {...props}
+            isDrawn={isDrawn}
+            onDrawn={() => setIsDrawn(true)}
+          />
         </div>
       </div>
     </MapErrorBoundary>

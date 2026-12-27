@@ -45,6 +45,7 @@ const props = {
   initialView: null,
   cover: { top: 0, bottom: 0, right: 0 },
   onViewChange: vi.fn(),
+  isDrawn: true,
   onDrawn: vi.fn(),
 };
 
