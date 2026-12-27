@@ -90,9 +90,10 @@ export function deriveAccountState(inputs: IAccountInputs) {
   const hasUnverifiedAccount =
     isUnverifiedAccount(!!user, sessionPending, sessionError, cacheIdentity) ||
     (!!inputs.wasUnverified &&
-      sessionPending &&
       !user &&
-      cacheIdentity !== ANONYMOUS_IDENTITY);
+      cacheIdentity !== ANONYMOUS_IDENTITY &&
+      // Still trying, or back as the same account with its profile a render behind.
+      (sessionPending || inputs.session?.user?.id === cacheIdentity));
 
   return {
     user,

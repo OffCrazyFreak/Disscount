@@ -370,7 +370,7 @@ A replay needs only the session cookie: the backend proxy signs the token on the
 
 ### Nuance: creating and renaming offline
 
-`use-shopping-list-modal.ts` closes the modal on submit; the change is already on screen and in the queue. Settings are queued only when a direct save cannot reach the server ([SETTINGS.md](SETTINGS.md#6-saving)); the avatar is never queued.
+`use-shopping-list-modal.ts` closes the modal on submit; the change is already on screen and in the queue. Settings are queued when a direct save cannot reach the server or the session is unchecked ([SETTINGS.md](SETTINGS.md#6-saving)); the avatar is never queued.
 
 ---
 

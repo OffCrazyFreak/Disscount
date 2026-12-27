@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import dynamic from "next/dynamic";
+import { useIsRestoring } from "@tanstack/react-query";
 
 import EntityModalOutlet, {
   isEntityTarget,
@@ -32,13 +33,15 @@ export default function ModalRouter() {
     canShowAccountData: canOpenSavedEntities,
     isLoading,
   } = useUser();
-  // Offline, a saved card or the saved settings open instead of asking for a login.
-  const opensOffline = isEntityTarget(target) || target?.name === "settings";
-  const authGate = useAuthGate(
-    target,
-    opensOffline ? canOpenSavedEntities : isAuthenticated,
-    isLoading,
-  );
+  // Offline, a saved card or saved settings open instead of asking for a login.
+  const canOpenTarget = isEntityTarget(target)
+    ? canOpenSavedEntities
+    : target?.name === "settings"
+      ? !!accountUser
+      : isAuthenticated;
+  // The saved profile is read back from the device after the first render.
+  const isRestoring = useIsRestoring();
+  const authGate = useAuthGate(target, canOpenTarget, isLoading || isRestoring);
 
   const isAuthNeeded = useEverTrue(authGate.showAuthModal);
   // Mounted from the first opening on, so optimistic saves keep running after it closes.

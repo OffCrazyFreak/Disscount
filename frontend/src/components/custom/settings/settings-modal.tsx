@@ -147,7 +147,7 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
               className="relative gap-1.5"
             >
               <Icon className="size-5" />
-              <span className="hidden sm:inline">{t(labelKey)}</span>
+              <span className="sr-only sm:not-sr-only">{t(labelKey)}</span>
               {value !== "sigurnost" && dirty.has(value) && (
                 <span
                   aria-label={t("modal.unsavedChanges")}
@@ -158,6 +158,7 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
           ))}
         </TabsList>
 
+        {/* Until the saved values are here, anything typed would be overwritten by them. */}
         <form
           noValidate
           id="settings-form"
@@ -165,15 +166,17 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
             void save();
           })}
         >
-          <TabsContent value="profil">
-            <ProfileTab />
-          </TabsContent>
-          <TabsContent value="obavijesti">
-            <NotificationsTab showPush />
-          </TabsContent>
-          <TabsContent value="preference">
-            <PreferencesTab showLanguage />
-          </TabsContent>
+          <fieldset disabled={!isReady} className="contents">
+            <TabsContent value="profil">
+              <ProfileTab />
+            </TabsContent>
+            <TabsContent value="obavijesti">
+              <NotificationsTab showPush />
+            </TabsContent>
+            <TabsContent value="preference">
+              <PreferencesTab showLanguage />
+            </TabsContent>
+          </fieldset>
         </form>
 
         {/* Submitted by the shared footer through its formId. */}

@@ -22,7 +22,8 @@ const MAX_AVATAR_BYTES = 15 * 1024 * 1024;
 // Outside react-hook-form and drafts, because an image would blow the localStorage quota.
 export default function AvatarField() {
   const t = useTranslations("settings");
-  const { accountUser: user } = useUser();
+  // A picture cannot wait in the queue, so it changes only on a checked session.
+  const { user: checkedUser, accountUser: user } = useUser();
   const { avatarPreview, updateAvatar } = useSettingsUi();
 
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
@@ -50,6 +51,7 @@ export default function AvatarField() {
         onChange={handleAvatarChange}
         className="hidden"
         id="avatar-upload"
+        disabled={!checkedUser}
       />
 
       <Tooltip>
@@ -79,7 +81,7 @@ export default function AvatarField() {
         </TooltipContent>
       </Tooltip>
 
-      {avatarPreview && (
+      {avatarPreview && checkedUser && (
         <button
           type="button"
           onClick={() => updateAvatar(null)}

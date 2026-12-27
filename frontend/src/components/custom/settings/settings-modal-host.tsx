@@ -15,6 +15,7 @@ import {
 import { useSettingsDefaults } from "@/components/custom/settings/hooks/use-settings-defaults";
 import { useLastSettingsTarget } from "@/components/custom/settings/hooks/use-last-settings-target";
 import { useSettingsSave } from "@/components/custom/settings/hooks/use-settings-save";
+import { followSavedValues } from "@/components/custom/settings/hooks/follow-saved-values";
 import { useUsernameFix } from "@/components/custom/settings/hooks/use-username-fix";
 import { useAvatarDraft } from "@/components/custom/settings/hooks/use-avatar-draft";
 import SettingsUiProvider from "@/components/custom/settings/settings-context";
@@ -36,12 +37,17 @@ export default function SettingsModalHost() {
 
   const avatar = useAvatarDraft(isReady, accountUser?.image ?? null);
 
+  const open = target?.name === "settings";
+
   const initializedRef = useRef(false);
   useEffect(() => {
-    if (!isReady || initializedRef.current) return;
+    if (!isReady) return;
+
+    if (!initializedRef.current) form.reset(defaults);
+    // While closed, untouched fields follow the profile, or a save would undo another device's change.
+    else if (!open) followSavedValues(form, defaults);
     initializedRef.current = true;
-    form.reset(defaults);
-  }, [isReady, defaults, form]);
+  }, [isReady, defaults, form, open]);
 
   const { restored, clearDraft, flushDraft } = useFormDraft({
     draftKey: SETTINGS_DRAFT_KEY,
@@ -65,8 +71,6 @@ export default function SettingsModalHost() {
     form.reset(defaults);
     avatar.reset();
   }
-
-  const open = target?.name === "settings";
 
   const { lastTab, lastOnboardingMode } = useLastSettingsTarget(target);
 
