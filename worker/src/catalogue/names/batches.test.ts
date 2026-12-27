@@ -89,6 +89,16 @@ it("keeps an audit trail, refuses bad loads and restores the previous choice", a
       provisional: true,
       fileSha256: other,
     });
+    expect(await live()).toEqual([]);
+    await client.query(`INSERT INTO catalogue.approved_name_row
+      SELECT b.file_sha256, c.product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
+      FROM catalogue.product_name_candidate c JOIN catalogue.product_name_batch b USING(batch_id)`);
+    await client.query("BEGIN");
+    await client.query(
+      "UPDATE catalogue.product_name_candidate SET name='Other' WHERE batch_id='first'",
+    );
+    expect(await live()).toEqual([]);
+    await client.query("ROLLBACK");
     await switchNames(client, "second", true);
     expect(await live()).toEqual([{ batch_id: "first" }]);
     await client.query("BEGIN");

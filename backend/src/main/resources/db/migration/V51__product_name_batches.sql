@@ -37,6 +37,13 @@ CREATE TABLE catalogue.product_name_approval (
     database_name text NOT NULL DEFAULT current_database()
 );
 
+CREATE TABLE catalogue.approved_name_row (
+    file_sha256 text REFERENCES catalogue.product_name_approval,
+    product_key text,
+    row_hash bytea NOT NULL,
+    PRIMARY KEY (file_sha256, product_key)
+);
+
 -- Default grants cover all new catalogue tables, including this operator-only record.
 DO $$
 DECLARE grantee_name name;
@@ -45,7 +52,11 @@ BEGIN
         SELECT DISTINCT grantee FROM information_schema.role_table_grants
         WHERE table_schema='catalogue' AND table_name='product_name_approval' AND grantee<>current_user
     LOOP
-        EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON catalogue.product_name_approval FROM %I', grantee_name);
+        EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON catalogue.product_name_approval, catalogue.approved_name_row FROM %I', grantee_name);
+        EXECUTE format('REVOKE UPDATE, DELETE ON catalogue.product_name_candidate, catalogue.product_name_batch FROM %I', grantee_name);
+        IF has_table_privilege(grantee_name, 'catalogue.product_name_batch', 'INSERT') THEN
+            EXECUTE format('GRANT UPDATE(active, changed_at) ON catalogue.product_name_batch TO %I', grantee_name);
+        END IF;
     END LOOP;
 END $$;
 
@@ -84,6 +95,8 @@ CREATE VIEW catalogue.current_product_name AS
 SELECT DISTINCT ON (c.product_key) c.*
 FROM catalogue.product_name_candidate c JOIN catalogue.product_name_batch b USING (batch_id)
 JOIN catalogue.product_name_approval a ON a.file_sha256=b.file_sha256 AND a.database_name=current_database()
+JOIN catalogue.approved_name_row r ON r.file_sha256=b.file_sha256 AND r.product_key=c.product_key
+    AND r.row_hash=sha256(convert_to((to_jsonb(c)-'batch_id')::text, 'UTF8'))
 JOIN LATERAL (SELECT source_hash FROM catalogue.product_name_inputs WHERE product_key=c.product_key OFFSET 0) i ON i.source_hash=c.source_hash
 WHERE b.active
 ORDER BY c.product_key, c.provisional, b.created_at DESC, c.batch_id DESC;

@@ -142,7 +142,10 @@ describe("the search table", { timeout: 120_000 }, () => {
       JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
                    ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
                    ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'))
-        AS v(product_key, original_name, original_brand, name, brand) USING (product_key)`);
+        AS v(product_key, original_name, original_brand, name, brand) USING (product_key);
+      INSERT INTO catalogue.approved_name_row
+      SELECT repeat('a',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
+      FROM catalogue.product_name_candidate c WHERE batch_id='pilot'`);
     await refreshSearch(pool);
 
     const result = await pool.query(`

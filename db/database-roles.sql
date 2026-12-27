@@ -249,7 +249,13 @@ WHERE to_regprocedure('prices.keep_price_change_partitions(date)') IS NOT NULL
 -- tables, so they get these grants as Flyway makes them.
 GRANT USAGE ON SCHEMA catalogue TO :"worker", :"backend";
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA catalogue TO :"worker";
-SELECT format('REVOKE INSERT, UPDATE, DELETE ON catalogue.product_name_approval FROM %I', :'worker')
+SELECT format('REVOKE INSERT, UPDATE, DELETE ON catalogue.product_name_approval, catalogue.approved_name_row FROM %I', :'worker')
+WHERE to_regclass('catalogue.product_name_approval') IS NOT NULL
+\gexec
+SELECT format('REVOKE UPDATE, DELETE ON catalogue.product_name_candidate, catalogue.product_name_batch FROM %I', :'worker')
+WHERE to_regclass('catalogue.product_name_approval') IS NOT NULL
+\gexec
+SELECT format('GRANT UPDATE(active, changed_at) ON catalogue.product_name_batch TO %I', :'worker')
 WHERE to_regclass('catalogue.product_name_approval') IS NOT NULL
 \gexec
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA catalogue TO :"worker";
