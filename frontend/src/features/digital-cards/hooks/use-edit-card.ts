@@ -1,18 +1,17 @@
 "use client";
 
 import { digitalCardService } from "@/lib/api";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 
 export interface IEditCardLoadState {
-  offlineWaiting: boolean;
   loading: boolean;
-  loadError: boolean;
+  hasFailed: boolean;
   notFound: boolean;
 }
 
 const READY: IEditCardLoadState = {
-  offlineWaiting: false,
   loading: false,
-  loadError: false,
+  hasFailed: false,
   notFound: false,
 };
 
@@ -27,16 +26,11 @@ export function useEditCard(isEdit: boolean, id: string | undefined) {
 
   if (!isEdit || card) return { card, loadState: READY };
 
-  // isPending, not isLoading: a paused offline fetch is pending but not loading, and would otherwise read as not found.
-  const offlineWaiting =
-    cardsQuery.isPending && cardsQuery.fetchStatus === "paused";
-  const loadError = cardsQuery.isError || offlineWaiting;
-
+  const hasFailed = hasLoadFailed(cardsQuery);
   const loadState: IEditCardLoadState = {
-    offlineWaiting,
-    loading: cardsQuery.isPending && !offlineWaiting,
-    loadError,
-    notFound: !cardsQuery.isPending && !loadError,
+    loading: cardsQuery.isPending && !hasFailed,
+    hasFailed,
+    notFound: !cardsQuery.isPending && !hasFailed,
   };
 
   return { card, loadState };

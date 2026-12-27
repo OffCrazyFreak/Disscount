@@ -6,8 +6,6 @@
     "save": "Shrani kartico",
     "cancel": "Prekliči",
     "reset": "Ponastavi",
-    "loadErrorOffline": "Brez povezave si, te kartice pa še ni v napravi. Poveži se in poskusi znova.",
-    "loadError": "Kartice ni bilo mogoče naložiti. Poskusi znova.",
     "notFound": "Kartice ni mogoče najti. Morda je bila izbrisana.",
     "saveFailed": "Kartice ni bilo mogoče shraniti. Preveri vnesene podatke.",
     "saved": "Kartica je shranjena.",
@@ -43,7 +41,8 @@
     "validUntilHint": "V obvestilih te opomnimo 7 dni prej.",
     "balanceLabel": "Stanje",
     "unitLabel": "Enota",
-    "unitPoints": "Točke"
+    "unitPoints": "Točke",
+    "storesLoadFailed": "Seznam trgovin se ni naložil."
   },
   "validation": {
     "dateFormat": "Vnesi datum v obliki LLLL-MM-DD",
@@ -83,25 +82,82 @@
     "unknown": "Samo številka ali besedilo"
   },
   "colors": {
-    "graphite": { "name": "Grafit", "hue": "siva" },
-    "cherryBlossom": { "name": "Češnjev cvet", "hue": "roza" },
-    "flamingo": { "name": "Flamingo", "hue": "svetlordeča" },
-    "mango": { "name": "Mango", "hue": "oranžna" },
-    "avocado": { "name": "Avokado", "hue": "rumenozelena" },
-    "peacock": { "name": "Pav", "hue": "svetlomodra" },
-    "lavender": { "name": "Sivka", "hue": "modrovijolična" },
-    "radicchio": { "name": "Radič", "hue": "temnoroza" },
-    "tomato": { "name": "Paradižnik", "hue": "rdeča" },
-    "tangerine": { "name": "Mandarina", "hue": "rdečeoranžna" },
-    "banana": { "name": "Banana", "hue": "rumena" },
-    "pistachio": { "name": "Pistacija", "hue": "svetlozelena" },
-    "basil": { "name": "Bazilika", "hue": "temnozelena" },
-    "sage": { "name": "Žajbelj", "hue": "zelena" },
-    "eucalyptus": { "name": "Evkaliptus", "hue": "turkizna" },
-    "blueberry": { "name": "Borovnica", "hue": "temnomodra" },
-    "wisteria": { "name": "Glicinija", "hue": "svetlovijolična" },
-    "amethyst": { "name": "Ametist", "hue": "vijolična" },
-    "grape": { "name": "Grozdje", "hue": "temnovijolična" }
+    "graphite": {
+      "name": "Grafit",
+      "hue": "siva"
+    },
+    "cherryBlossom": {
+      "name": "Češnjev cvet",
+      "hue": "roza"
+    },
+    "flamingo": {
+      "name": "Flamingo",
+      "hue": "svetlordeča"
+    },
+    "mango": {
+      "name": "Mango",
+      "hue": "oranžna"
+    },
+    "avocado": {
+      "name": "Avokado",
+      "hue": "rumenozelena"
+    },
+    "peacock": {
+      "name": "Pav",
+      "hue": "svetlomodra"
+    },
+    "lavender": {
+      "name": "Sivka",
+      "hue": "modrovijolična"
+    },
+    "radicchio": {
+      "name": "Radič",
+      "hue": "temnoroza"
+    },
+    "tomato": {
+      "name": "Paradižnik",
+      "hue": "rdeča"
+    },
+    "tangerine": {
+      "name": "Mandarina",
+      "hue": "rdečeoranžna"
+    },
+    "banana": {
+      "name": "Banana",
+      "hue": "rumena"
+    },
+    "pistachio": {
+      "name": "Pistacija",
+      "hue": "svetlozelena"
+    },
+    "basil": {
+      "name": "Bazilika",
+      "hue": "temnozelena"
+    },
+    "sage": {
+      "name": "Žajbelj",
+      "hue": "zelena"
+    },
+    "eucalyptus": {
+      "name": "Evkaliptus",
+      "hue": "turkizna"
+    },
+    "blueberry": {
+      "name": "Borovnica",
+      "hue": "temnomodra"
+    },
+    "wisteria": {
+      "name": "Glicinija",
+      "hue": "svetlovijolična"
+    },
+    "amethyst": {
+      "name": "Ametist",
+      "hue": "vijolična"
+    },
+    "grape": {
+      "name": "Grozdje",
+      "hue": "temnovijolična"
+    }
   },
   "photos": {
     "legend": "Slike",
@@ -205,7 +261,6 @@
     "newTab": "(odpre se v novem zavihku)",
     "modal": {
       "loading": "Nalaganje kartice...",
-      "loadError": "Kartic ni bilo mogoče naložiti. Preveri povezavo.",
       "notFound": "Te kartice ni več ali je nimaš v svojem računu.",
       "fallbackTitle": "Kartica",
       "fallbackDescription": "Kartica zvestobe"

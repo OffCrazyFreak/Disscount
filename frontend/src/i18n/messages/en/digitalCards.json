@@ -6,8 +6,6 @@
     "save": "Save card",
     "cancel": "Cancel",
     "reset": "Reset",
-    "loadErrorOffline": "You're offline and this card isn't on your device yet. Connect and try again.",
-    "loadError": "Couldn't load the card. Try again.",
     "notFound": "Card not found. It may have been deleted.",
     "saveFailed": "Couldn't save the card. Check the details you entered.",
     "saved": "Card saved.",
@@ -43,7 +41,8 @@
     "validUntilHint": "We'll let you know in your notifications 7 days before.",
     "balanceLabel": "Balance",
     "unitLabel": "Unit",
-    "unitPoints": "Points"
+    "unitPoints": "Points",
+    "storesLoadFailed": "The list of stores did not load."
   },
   "validation": {
     "dateFormat": "Enter the date as YYYY-MM-DD",
@@ -83,25 +82,82 @@
     "unknown": "Number or text only"
   },
   "colors": {
-    "graphite": { "name": "Graphite", "hue": "gray" },
-    "cherryBlossom": { "name": "Cherry blossom", "hue": "pink" },
-    "flamingo": { "name": "Flamingo", "hue": "light red" },
-    "mango": { "name": "Mango", "hue": "orange" },
-    "avocado": { "name": "Avocado", "hue": "yellow-green" },
-    "peacock": { "name": "Peacock", "hue": "light blue" },
-    "lavender": { "name": "Lavender", "hue": "blue-violet" },
-    "radicchio": { "name": "Radicchio", "hue": "dark pink" },
-    "tomato": { "name": "Tomato", "hue": "red" },
-    "tangerine": { "name": "Tangerine", "hue": "red-orange" },
-    "banana": { "name": "Banana", "hue": "yellow" },
-    "pistachio": { "name": "Pistachio", "hue": "light green" },
-    "basil": { "name": "Basil", "hue": "dark green" },
-    "sage": { "name": "Sage", "hue": "green" },
-    "eucalyptus": { "name": "Eucalyptus", "hue": "turquoise" },
-    "blueberry": { "name": "Blueberry", "hue": "dark blue" },
-    "wisteria": { "name": "Wisteria", "hue": "light purple" },
-    "amethyst": { "name": "Amethyst", "hue": "purple" },
-    "grape": { "name": "Grape", "hue": "dark purple" }
+    "graphite": {
+      "name": "Graphite",
+      "hue": "gray"
+    },
+    "cherryBlossom": {
+      "name": "Cherry blossom",
+      "hue": "pink"
+    },
+    "flamingo": {
+      "name": "Flamingo",
+      "hue": "light red"
+    },
+    "mango": {
+      "name": "Mango",
+      "hue": "orange"
+    },
+    "avocado": {
+      "name": "Avocado",
+      "hue": "yellow-green"
+    },
+    "peacock": {
+      "name": "Peacock",
+      "hue": "light blue"
+    },
+    "lavender": {
+      "name": "Lavender",
+      "hue": "blue-violet"
+    },
+    "radicchio": {
+      "name": "Radicchio",
+      "hue": "dark pink"
+    },
+    "tomato": {
+      "name": "Tomato",
+      "hue": "red"
+    },
+    "tangerine": {
+      "name": "Tangerine",
+      "hue": "red-orange"
+    },
+    "banana": {
+      "name": "Banana",
+      "hue": "yellow"
+    },
+    "pistachio": {
+      "name": "Pistachio",
+      "hue": "light green"
+    },
+    "basil": {
+      "name": "Basil",
+      "hue": "dark green"
+    },
+    "sage": {
+      "name": "Sage",
+      "hue": "green"
+    },
+    "eucalyptus": {
+      "name": "Eucalyptus",
+      "hue": "turquoise"
+    },
+    "blueberry": {
+      "name": "Blueberry",
+      "hue": "dark blue"
+    },
+    "wisteria": {
+      "name": "Wisteria",
+      "hue": "light purple"
+    },
+    "amethyst": {
+      "name": "Amethyst",
+      "hue": "purple"
+    },
+    "grape": {
+      "name": "Grape",
+      "hue": "dark purple"
+    }
   },
   "photos": {
     "legend": "Photos",
@@ -205,7 +261,6 @@
     "newTab": "(opens in a new tab)",
     "modal": {
       "loading": "Loading card...",
-      "loadError": "Couldn't load the cards. Check your connection.",
       "notFound": "This card no longer exists or isn't on your account.",
       "fallbackTitle": "Card",
       "fallbackDescription": "Loyalty card"

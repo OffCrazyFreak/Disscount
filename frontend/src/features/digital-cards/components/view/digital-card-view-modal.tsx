@@ -9,10 +9,12 @@ import CardDetailRows from "@/features/digital-cards/components/view/card-detail
 import CardPhotos from "@/features/digital-cards/components/view/card-photos";
 import CardViewActions from "@/features/digital-cards/components/view/card-view-actions";
 import ChainNote from "@/features/digital-cards/components/view/chain-note";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { useWakeLock } from "@/features/digital-cards/hooks/use-wake-lock";
 import digitalCardService from "@/lib/api/digital-cards";
 import { recordCardUsed } from "@/lib/api/digital-cards/last-used";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { closeModalUrl, swapModalUrl } from "@/lib/modal/modal-navigation";
 
 interface IDigitalCardViewModalProps {
@@ -25,12 +27,8 @@ export default function DigitalCardViewModal({
   id,
 }: IDigitalCardViewModalProps) {
   const t = useTranslations("digitalCards");
-  const {
-    data: cards,
-    isPending,
-    isError,
-    fetchStatus,
-  } = digitalCardService.useGetMyDigitalCards();
+  const cardsQuery = digitalCardService.useGetMyDigitalCards();
+  const { data: cards } = cardsQuery;
   const card = cards?.find((candidate) => candidate.id === id);
   const wakeLock = useWakeLock(open && !!card);
   const recorded = useRef(false);
@@ -47,19 +45,12 @@ export default function DigitalCardViewModal({
   }
 
   function renderBody() {
-    // Offline with nothing cached, the query sits paused as pending and never resolves.
-    if (isPending && fetchStatus !== "paused") {
+    if (hasLoadFailed(cardsQuery)) return <LoadFailed isOwnData />;
+
+    if (cardsQuery.isPending) {
       return (
         <p className="text-sm text-muted-foreground">
           {t("view.modal.loading")}
-        </p>
-      );
-    }
-
-    if (!cards && (isPending || isError)) {
-      return (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("view.modal.loadError")}
         </p>
       );
     }

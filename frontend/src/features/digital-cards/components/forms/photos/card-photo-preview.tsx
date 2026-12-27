@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ImageIcon } from "lucide-react";
+import { CloudAlert, ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { CardPhotoSlot } from "@/constants/card-codes";
@@ -27,8 +27,9 @@ export default function CardPhotoPreview({
   change,
 }: ICardPhotoPreviewProps) {
   const t = useTranslations("digitalCards.photos");
+  const failedLabel = useTranslations("common.loadFailed")("title");
   const pickedUrl = useObjectUrl(change);
-  const savedUrl = useCardPhoto(
+  const { url: savedUrl, hasFailed } = useCardPhoto(
     cardId,
     saved,
     slot === "icon" ? "full" : "thumb",
@@ -51,6 +52,8 @@ export default function CardPhotoPreview({
           sizes="96px"
           className="object-cover"
         />
+      ) : hasFailed && change === undefined ? (
+        <CloudAlert className="size-6" aria-label={failedLabel} />
       ) : (
         <ImageIcon className="size-6" aria-hidden="true" />
       )}

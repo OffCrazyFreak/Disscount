@@ -26,10 +26,10 @@ interface IDigitalCardModalProps {
 
 // An untouched edit has nothing to save, and isValid is stale after the prefill; invalid stays tappable.
 function isSubmitBlocked(
-  loadState: { notFound: boolean; loadError: boolean },
+  loadState: { notFound: boolean; hasFailed: boolean },
   isUntouchedEdit: boolean,
 ): boolean {
-  return loadState.notFound || loadState.loadError || isUntouchedEdit;
+  return loadState.notFound || loadState.hasFailed || isUntouchedEdit;
 }
 
 export default function DigitalCardModal({
