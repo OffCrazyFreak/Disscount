@@ -9,7 +9,8 @@ import EyePen from "@/components/custom/icons/eye-pen";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import RemoveIconButton from "@/components/custom/common/controls/remove-icon-button";
 import { WatchType } from "@/lib/api";
-import cijeneService from "@/lib/cijene-api";
+import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
+import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import type { WatchTypeParam } from "@/lib/modal/modal-registry";
 import ProductModalBody from "@/features/products/components/forms/product-modal-body";
@@ -38,8 +39,14 @@ export default function WatchlistItemModal({
   watchType,
 }: IWatchlistItemModalProps) {
   const t = useTranslations("products");
-  const productQuery = cijeneService.useGetProductByEan({ ean });
+  const productQuery = useProductOrNearby(ean);
   const product = productQuery.data;
+  // The watch needs only the barcode, so it can be queued for a product this phone cannot show.
+  const isUnreachable =
+    !product &&
+    !productQuery.isLoading &&
+    (productQuery.fetchStatus === "paused" ||
+      isNetworkFailure(productQuery.error));
 
   const avgPrice = product ? (getAveragePrice(product) ?? 0) : 0;
   const minPrice = product ? (getMinPrice(product) ?? 0) : 0;
@@ -73,6 +80,27 @@ export default function WatchlistItemModal({
     form.setValue("watchType", toWatchType(watchType));
   }, [open, watchType, form]);
 
+  const removeButton =
+    existingItems.length > 0 ? (
+      <RemoveIconButton
+        label={t("watchlistModal.removeFromWatchlist")}
+        onClick={onRemove}
+        disabled={isCheckingWatchlist}
+      />
+    ) : undefined;
+
+  const thresholdForm = (
+    <WatchlistForm
+      form={form}
+      onSubmit={onSubmit}
+      existingItems={existingItems}
+      existingItemForType={existingItemForType}
+      isCheckingWatchlist={isCheckingWatchlist}
+      minPrice={minPrice}
+      avgPrice={avgPrice}
+    />
+  );
+
   return (
     <ModalShell
       open={open}
@@ -90,7 +118,9 @@ export default function WatchlistItemModal({
       // EyePen so editing an existing alert is marked the same way here as on the product row that opened this.
       submitIcon={existingItemForType ? EyePen : Eye}
       submitDisabled={
-        isCheckingWatchlist || !product || (isFormValid && !hasSavableChange)
+        isCheckingWatchlist ||
+        (!product && !isUnreachable) ||
+        (isFormValid && !hasSavableChange)
       }
       submitIncomplete={!isFormValid}
       cancelLabel={t("watchlistModal.cancel")}
@@ -102,39 +132,32 @@ export default function WatchlistItemModal({
         resetForm();
       }}
     >
-      <ProductModalBody
-        isLoading={productQuery.isLoading}
-        product={product}
-        notFoundText={t("watchlistModal.productNotFound")}
-      >
-        {(product) => (
-          <div className="space-y-6">
-            <ProductInfoDisplay
-              product={product}
-              enableActionButtons={false}
-              action={
-                existingItems.length > 0 ? (
-                  <RemoveIconButton
-                    label={t("watchlistModal.removeFromWatchlist")}
-                    onClick={onRemove}
-                    disabled={isCheckingWatchlist}
-                  />
-                ) : undefined
-              }
-            />
+      {isUnreachable ? (
+        <div className="space-y-6">
+          {removeButton && (
+            <div className="flex justify-end">{removeButton}</div>
+          )}
+          {thresholdForm}
+        </div>
+      ) : (
+        <ProductModalBody
+          isLoading={productQuery.isLoading}
+          product={product}
+          notFoundText={t("watchlistModal.productNotFound")}
+        >
+          {(product) => (
+            <div className="space-y-6">
+              <ProductInfoDisplay
+                product={product}
+                enableActionButtons={false}
+                action={removeButton}
+              />
 
-            <WatchlistForm
-              form={form}
-              onSubmit={onSubmit}
-              existingItems={existingItems}
-              existingItemForType={existingItemForType}
-              isCheckingWatchlist={isCheckingWatchlist}
-              minPrice={minPrice}
-              avgPrice={avgPrice}
-            />
-          </div>
-        )}
-      </ProductModalBody>
+              {thresholdForm}
+            </div>
+          )}
+        </ProductModalBody>
+      )}
     </ModalShell>
   );
 }
