@@ -13,6 +13,7 @@ import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offli
 import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
+import { useRetryFailedLoads } from "@/lib/load-state/use-retry-failed-loads";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
 import WatchlistHeader from "@/features/watchlist/components/watchlist-header";
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
@@ -46,6 +47,13 @@ export default function WatchlistContent() {
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
   const { hasFailed, retry } = useFailedAccountData(watchlistQuery);
+  const retryFailedLoads = useRetryFailedLoads();
+
+  // The first covers a failed session check, the second every product and price.
+  function retryMissing() {
+    retry();
+    retryFailedLoads();
+  }
 
   if (isNotSavedOffline)
     return <NotSavedOffline title={t("client.loginTitle")} />;
@@ -96,7 +104,9 @@ export default function WatchlistContent() {
                   isLoading={productsLoading || pricesLoading}
                 />
 
-                {hasWatchedProducts && haveSomeFailed && <LoadFailedLine />}
+                {hasWatchedProducts && haveSomeFailed && (
+                  <LoadFailedLine onRetry={retryMissing} />
+                )}
 
                 <WatchlistList
                   items={filteredItems}
@@ -120,6 +130,7 @@ export default function WatchlistContent() {
                     <WatchlistSuggestions
                       items={filteredSuggestionItems}
                       pinnedStoreChainCodes={pinnedStoreChainCodes}
+                      onRetry={retryMissing}
                     />
                   ),
                 },

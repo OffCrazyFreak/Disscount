@@ -5,12 +5,17 @@ import { useWatchlistSuggestions } from "@/features/watchlist/hooks/use-watchlis
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useWatchedProducts } from "@/features/watchlist/hooks/use-watched-products";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
-import { httpStatus } from "@/lib/offline/writes/failure-policy";
+import { hasProductFailed } from "@/features/watchlist/utils/has-product-failed";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { filterByFields } from "@/utils/format/generic";
 
 export function useWatchlistData(query: string) {
-  const { accountUser, isAuthenticated, hasRememberedAccount } = useUser();
+  const {
+    accountUser,
+    isAuthenticated,
+    hasRememberedAccount,
+    hasUnverifiedAccount,
+  } = useUser();
   const {
     watchlistQuery,
     groupedWatchlistItems,
@@ -53,10 +58,7 @@ export function useWatchlistData(query: string) {
         isLoading: isProductLoading,
         // A failed background refetch keeps the cached product on screen.
         error: !product && queryError instanceof Error ? queryError : null,
-        hasFailed:
-          !!productQuery &&
-          hasLoadFailed(productQuery) &&
-          httpStatus(queryError) !== 404,
+        hasFailed: hasProductFailed(productQuery, hasUnverifiedAccount),
       };
     },
   );
@@ -75,6 +77,7 @@ export function useWatchlistData(query: string) {
       query,
       watchedProductApiIds,
       isAuthenticated,
+      hasUnverifiedAccount,
     });
 
   return {
@@ -87,7 +90,9 @@ export function useWatchlistData(query: string) {
     pricesLoading: isOnItsWay(bell),
     hasPrices: bell.data !== undefined,
     haveSomeFailed:
-      hasLoadFailed(bell) || watchedItems.some((item) => item.hasFailed),
+      hasLoadFailed(bell) ||
+      (hasUnverifiedAccount && bell.data === undefined) ||
+      watchedItems.some((item) => item.hasFailed),
     pricesUpdatedAt: bell.dataUpdatedAt,
     filteredItems,
     watchedItems,

@@ -1,3 +1,4 @@
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import SuggestionPrice from "@/features/watchlist/components/price/suggestion-price";
 import WatchlistActionButton from "@/features/watchlist/components/item/watchlist-action-button";
 import WatchlistItemCard from "@/features/watchlist/components/item/watchlist-item-card";
@@ -7,14 +8,20 @@ import type { IWatchlistSearchItem } from "@/lib/watchlist/watchlist-types";
 interface IWatchlistSuggestionsProps {
   items: IWatchlistSearchItem[];
   pinnedStoreChainCodes: string[];
+  onRetry: () => void;
 }
 
 export default function WatchlistSuggestions({
   items,
   pinnedStoreChainCodes,
+  onRetry,
 }: IWatchlistSuggestionsProps) {
   return (
     <div className="space-y-3">
+      {items.some((item) => item.hasFailed) && (
+        <LoadFailedLine onRetry={onRetry} />
+      )}
+
       {items.map((item) => (
         <WatchlistItemCard
           key={item.productApiId}

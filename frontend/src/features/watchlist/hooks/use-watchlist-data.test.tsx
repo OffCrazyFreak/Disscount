@@ -16,6 +16,8 @@ const PRODUCT: ProductResponse = {
   chains: [],
 };
 
+const account = vi.hoisted(() => ({ hasUnverifiedAccount: false }));
+
 const products = vi.hoisted(() => ({
   queries: [] as {
     isLoading: boolean;
@@ -27,7 +29,12 @@ const products = vi.hoisted(() => ({
 }));
 
 vi.mock("@/context/user-context", () => ({
-  useUser: () => ({ user: null, isAuthenticated: true, isLoading: false }),
+  useUser: () => ({
+    user: null,
+    isAuthenticated: !account.hasUnverifiedAccount,
+    isLoading: false,
+    ...account,
+  }),
 }));
 
 vi.mock("@/features/watchlist/hooks/use-watched-products", () => ({
@@ -98,6 +105,19 @@ describe("useWatchlistData", () => {
       expect(result.current.haveSomeFailed).toBe(hasFailed);
     },
   );
+
+  it("does not call an unsaved product unavailable after a failed session check", () => {
+    account.hasUnverifiedAccount = true;
+    products.queries = [
+      { isLoading: false, data: undefined, error: null, isEnabled: false },
+    ];
+
+    const { result } = renderHook(() => useWatchlistData(""));
+    account.hasUnverifiedAccount = false;
+
+    expect(result.current.filteredItems[0].hasFailed).toBe(true);
+    expect(result.current.haveSomeFailed).toBe(true);
+  });
 
   it("finds the price and the offer under the barcode the person watches", () => {
     products.queries = [{ isLoading: false, data: PRODUCT, error: null }];

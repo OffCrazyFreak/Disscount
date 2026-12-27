@@ -49,6 +49,7 @@ describe("useWatchlistSuggestions", () => {
           query: "",
           watchedProductApiIds: new Set(),
           isAuthenticated: true,
+          hasUnverifiedAccount: false,
         }),
       { queryClient },
     );
