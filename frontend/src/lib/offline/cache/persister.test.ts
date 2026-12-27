@@ -36,9 +36,9 @@ function startPurge() {
   return release;
 }
 
-function persistSnapshot() {
+function persistSnapshot(timestamp = 0) {
   void persistOptions.persister.persistClient({
-    timestamp: 0,
+    timestamp,
     buster: "",
     clientState: { queries: [], mutations: [] },
   });
@@ -90,6 +90,21 @@ describe("persisted cache writes", () => {
     await vi.runAllTimersAsync();
 
     expect([...db.keys()]).toEqual([]);
+  });
+
+  it("writes the newest data when a save waited for the page to be idle", async () => {
+    let becomeIdle = () => undefined as void;
+    idleWait = new Promise<void>((resolve) => (becomeIdle = resolve));
+    onTestFinished(() => void (idleWait = Promise.resolve()));
+
+    persistSnapshot(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    persistSnapshot(2);
+    becomeIdle();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(String(db.get(`${CACHE_KEY}:alice`))).toContain('"timestamp":2');
+    await vi.runAllTimersAsync();
   });
 
   it("writes a snapshot taken after the purge started once it settles", async () => {
