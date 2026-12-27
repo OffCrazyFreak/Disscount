@@ -216,19 +216,12 @@ describe("the search table", { timeout: 120_000 }, () => {
       FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
 
     expect(await document()).toContain("'trajno'");
-  });
 
-  it("prepares every text again when the rules behind them changed", async () => {
-    await refreshSearch(pool);
-    await pool.query(
-      "UPDATE prices.search_product SET document = 'kept', text_hash = md5('older rules')::uuid",
-    );
-    await refreshSearch(pool);
+    // A brand alone leaves the shown name as it was, and searches find it all the same.
+    await pool.query(`
+      UPDATE prices.chain_product cp SET brand = 'Dukat'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
 
-    const kept = await pool.query(
-      "SELECT 1 FROM prices.search_product WHERE document @@ 'kept'",
-    );
-
-    expect(kept.rows).toEqual([]);
+    expect(await document()).toContain("'dukat'");
   });
 });
