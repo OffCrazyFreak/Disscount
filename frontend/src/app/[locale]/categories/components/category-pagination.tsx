@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -53,7 +53,7 @@ export default async function CategoryPagination({
             </li>
           ) : (
             <li key={item}>
-              <Link
+              <IntentLink
                 href={pathAt(item)}
                 aria-current={item === page ? "page" : undefined}
                 aria-label={t("pagination.pageLabel", { page: item })}
@@ -63,7 +63,7 @@ export default async function CategoryPagination({
                 })}
               >
                 {item}
-              </Link>
+              </IntentLink>
             </li>
           ),
         )}
@@ -77,10 +77,14 @@ export default async function CategoryPagination({
       className="flex items-center justify-between gap-2"
     >
       {page > 1 ? (
-        <Link href={pathAt(page - 1)} rel="prev" className={arrowClassName}>
+        <IntentLink
+          href={pathAt(page - 1)}
+          rel="prev"
+          className={arrowClassName}
+        >
           <ChevronLeft aria-hidden="true" />
           <span className="max-sm:sr-only">{t("pagination.previous")}</span>
-        </Link>
+        </IntentLink>
       ) : (
         <span />
       )}
@@ -89,10 +93,14 @@ export default async function CategoryPagination({
       {pageNumbers(false)}
 
       {page < totalPages ? (
-        <Link href={pathAt(page + 1)} rel="next" className={arrowClassName}>
+        <IntentLink
+          href={pathAt(page + 1)}
+          rel="next"
+          className={arrowClassName}
+        >
           <span className="max-sm:sr-only">{t("pagination.next")}</span>
           <ChevronRight aria-hidden="true" />
-        </Link>
+        </IntentLink>
       ) : (
         <span />
       )}

@@ -5,6 +5,10 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import RouteError from "@/app/[locale]/error";
+import {
+  forgetLoadedAhead,
+  rememberLoadedAhead,
+} from "@/lib/pages-loaded-ahead";
 import { renderWithProviders } from "@/test/render";
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
@@ -23,6 +27,7 @@ vi.mock("@/lib/pwa/chunk-load-recovery", async (importOriginal) => {
 });
 
 vi.mock("@/i18n/navigation", () => ({
+  usePathname: () => "/products/1",
   Link: ({ href, children }: { href: string; children: ReactNode }) => (
     <a href={href}>{children}</a>
   ),
@@ -57,6 +62,34 @@ describe("RouteError", () => {
     await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
 
     expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("asks again once for a page that failed before the tap", () => {
+    const retry = vi.fn();
+    rememberLoadedAhead("/products/1?from=list");
+
+    const { rerender } = renderWithProviders(
+      <RouteError error={serverError()} retry={retry} />,
+    );
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+
+    rerender(<RouteError error={serverError()} retry={retry} />);
+    expect(screen.getByRole("heading")).toBeInTheDocument();
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("shows a crash in the browser at once, even on a page loaded before the tap", () => {
+    const retry = vi.fn();
+    rememberLoadedAhead("/products/1");
+
+    renderWithProviders(
+      <RouteError error={new Error("crash")} retry={retry} />,
+    );
+
+    expect(screen.getByRole("heading")).toBeInTheDocument();
+    expect(retry).not.toHaveBeenCalled();
+    forgetLoadedAhead("/products/1");
   });
 
   it("reports the error to Sentry with the digest as a tag", () => {
