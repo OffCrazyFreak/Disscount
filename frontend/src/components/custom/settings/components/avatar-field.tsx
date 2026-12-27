@@ -22,7 +22,7 @@ const MAX_AVATAR_BYTES = 15 * 1024 * 1024;
 // Outside react-hook-form and drafts, because an image would blow the localStorage quota.
 export default function AvatarField() {
   const t = useTranslations("settings");
-  const { user } = useUser();
+  const { accountUser: user } = useUser();
   const { avatarPreview, updateAvatar } = useSettingsUi();
 
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {

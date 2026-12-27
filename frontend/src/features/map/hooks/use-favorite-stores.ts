@@ -13,16 +13,17 @@ import { openModalUrl } from "@/lib/modal/modal-navigation";
 
 export function useFavoriteStores() {
   const t = useTranslations("map.favorites");
-  const { isAuthenticated } = useUser();
+  // Offline at launch the saved account still stars; the queue checks the session before sending.
+  const { isAuthenticated, canShowAccountData } = useUser();
   const query = useFavoriteStoresQuery({ enabled: isAuthenticated });
   const changes = useFavoriteStoreChanges();
 
-  const keys = isAuthenticated
+  const keys = canShowAccountData
     ? (query.data ?? []).map((favorite) => favorite.storeKey)
     : [];
 
   function toggle(storeKey: string) {
-    if (!isAuthenticated) {
+    if (!canShowAccountData) {
       openModalUrl({ name: "login" });
       return;
     }

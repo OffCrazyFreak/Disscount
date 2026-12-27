@@ -28,6 +28,7 @@ import { useProfileUpdaters } from "@/lib/api/users/use-profile-updaters";
 import { deriveAccountState } from "@/context/user-session/derive-account-state";
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
 import { useLogout } from "@/context/user-session/use-logout";
+import { setUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 
 interface IUserContext {
   user: UserDto | null;
@@ -39,7 +40,7 @@ interface IUserContext {
   hasUnverifiedAccount: boolean;
   /** Signed in, or an unverified account: the account's saved data may be shown. */
   canShowAccountData: boolean;
-  /** For showing the account and its preferences only, never for acting on it. */
+  /** For showing the account, and for changes the queue sends only once the session is checked. */
   accountUser: UserDto | null;
   refreshUser: () => Promise<UserDto | undefined>;
   /** Folds because convertToUserDto omits pinnedStores and pinnedPlaces, which a plain replace would drop. */
@@ -157,6 +158,10 @@ export function UserProvider({ children }: IUserProviderProps) {
     hasProfileFailed: profileQuery.isError,
     profileFetchStatus: profileQuery.fetchStatus,
   });
+
+  useEffect(() => {
+    setUnverifiedSession(account.hasUnverifiedAccount);
+  }, [account.hasUnverifiedAccount]);
 
   const value: IUserContext = {
     ...account,

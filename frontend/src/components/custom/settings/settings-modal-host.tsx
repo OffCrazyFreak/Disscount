@@ -26,7 +26,7 @@ import SecurityProvider from "@/components/custom/settings/security/security-con
 /** Always mounted so optimistic saves keep running and a failed section reopens with its state. */
 export default function SettingsModalHost() {
   const { target } = useModalUrl();
-  const { user } = useUser();
+  const { user, accountUser } = useUser();
   const { defaults, isReady } = useSettingsDefaults();
 
   const form = useForm<SettingsFormValues>({
@@ -34,7 +34,7 @@ export default function SettingsModalHost() {
     defaultValues: defaults,
   });
 
-  const avatar = useAvatarDraft(isReady, user?.image ?? null);
+  const avatar = useAvatarDraft(isReady, accountUser?.image ?? null);
 
   const initializedRef = useRef(false);
   useEffect(() => {
@@ -71,7 +71,9 @@ export default function SettingsModalHost() {
   const { lastTab, lastOnboardingMode } = useLastSettingsTarget(target);
 
   // The security tab's form/data lives here so the shared footer can drive it.
-  const security = useSecuritySettings(open && lastTab === "sigurnost");
+  const security = useSecuritySettings(
+    open && !!user && lastTab === "sigurnost",
+  );
 
   return (
     <FormProvider {...form}>
@@ -94,7 +96,7 @@ export default function SettingsModalHost() {
         </SecurityProvider>
 
         <OnboardingWizard
-          open={target?.name === "onboarding"}
+          open={!!user && target?.name === "onboarding"}
           mode={lastOnboardingMode}
           save={saveOnboarding}
           saving={saving}

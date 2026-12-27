@@ -27,14 +27,16 @@ export default function ModalRouter() {
   const { target } = useModalUrl();
   const {
     user,
+    accountUser,
     isAuthenticated,
     canShowAccountData: canOpenSavedEntities,
     isLoading,
   } = useUser();
-  // Offline, a saved card still has to open at the till instead of asking for a login.
+  // Offline, a saved card or the saved settings open instead of asking for a login.
+  const opensOffline = isEntityTarget(target) || target?.name === "settings";
   const authGate = useAuthGate(
     target,
-    isEntityTarget(target) ? canOpenSavedEntities : isAuthenticated,
+    opensOffline ? canOpenSavedEntities : isAuthenticated,
     isLoading,
   );
 
@@ -65,12 +67,12 @@ export default function ModalRouter() {
         <EntityModalOutlet target={isEntityTarget(target) ? target : null} />
       )}
 
-      {user && (
+      {accountUser && (
         // Keyed by account, because a switch without a sign-out must not keep the last account's form values.
-        <Fragment key={user.id}>
-          <OnboardingGate />
+        <Fragment key={accountUser.id}>
+          {user && <OnboardingGate />}
           {isSettingsNeeded && <SettingsModalHost />}
-          <ShoppingListActionsOutlet target={target} />
+          {user && <ShoppingListActionsOutlet target={target} />}
         </Fragment>
       )}
     </>
