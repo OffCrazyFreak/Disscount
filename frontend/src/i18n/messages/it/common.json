@@ -71,6 +71,11 @@
       }
     }
   },
+  "loadFailed": {
+    "title": "Caricamento non riuscito",
+    "description": "Controlla la connessione e riprova. I tuoi dati sono ancora salvati.",
+    "retry": "Riprova"
+  },
   "lastSynced": {
     "refreshed": "Aggiornato {time}"
   },

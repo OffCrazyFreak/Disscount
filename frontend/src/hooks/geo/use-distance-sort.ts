@@ -17,6 +17,7 @@ import {
   useDistanceOrigin,
   type IDistanceOrigin,
 } from "@/hooks/geo/use-distance-origin";
+import { listStoreTowns, type IStoreTown } from "@/utils/geo/store-towns";
 
 export type DistanceSortState =
   | "idle"
@@ -152,6 +153,8 @@ function useStopLocating(isDone: boolean, clear: () => void) {
   }, [isDone]);
 }
 
+const NO_TOWNS: IStoreTown[] = [];
+
 interface IDistanceSortOptions {
   /** Null while the prices load; left out, every store in the directory counts. */
   pricedStores?: StorePrice[] | null;
@@ -175,8 +178,9 @@ export function useDistanceSort<TMode extends string>(
   const gps = isFromTown
     ? { status: "unavailable" as const, position: null }
     : location;
-  const { origin, towns, pickTown, hasKnownTown } = useDistanceOrigin(
-    stores,
+  // Grouping every store by town takes a phone a tenth of a second, so it waits until distance orders the list.
+  const { origin, pickTown, hasKnownTown } = useDistanceOrigin(
+    selected ? stores : undefined,
     gps.position,
   );
 
@@ -190,6 +194,7 @@ export function useDistanceSort<TMode extends string>(
   const state = selected
     ? readState(gps.status, origin != null, directory, measured)
     : (failure ?? "idle");
+  const towns = state === "idle" ? NO_TOWNS : listStoreTowns(stores ?? []);
 
   // Adjusted while rendering, as React documents, so the select never shows "distance" for an order it is not using.
   if (selected && isFailure(state)) {

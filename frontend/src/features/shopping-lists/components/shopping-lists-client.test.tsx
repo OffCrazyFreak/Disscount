@@ -1,5 +1,6 @@
 import { IsRestoringProvider, onlineManager } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import ShoppingListsClient from "@/features/shopping-lists/components/shopping-lists-client";
@@ -18,13 +19,17 @@ const LIST: ShoppingListDto = {
   items: [],
 };
 
-const { saved } = vi.hoisted(() => ({ saved: { lists: true } }));
+const { saved, refetch } = vi.hoisted(() => ({
+  saved: { lists: true },
+  refetch: vi.fn(),
+}));
 
 // Offline: the session check failed, and the lists saved on this device are this account's.
 vi.mock("@/context/user-context", () => ({
   useUser: () => ({
     isAuthenticated: false,
     hasUnverifiedAccount: true,
+    recheckSession: async () => undefined,
     canShowAccountData: true,
     isLoading: false,
   }),
@@ -34,8 +39,8 @@ vi.mock("@/lib/api", () => ({
   shoppingListService: {
     useGetCurrentUserShoppingLists: () =>
       saved.lists
-        ? { data: [LIST], isLoading: false, isSuccess: true }
-        : { data: undefined, isLoading: false, isSuccess: false },
+        ? { data: [LIST], isLoading: false, isSuccess: true, refetch }
+        : { data: undefined, isLoading: false, isSuccess: false, refetch },
   },
 }));
 
@@ -90,15 +95,21 @@ describe("ShoppingListsClient offline", () => {
     expect(screen.getByText("loading")).toBeInTheDocument();
   });
 
-  it("keeps the empty state online, where a failed session check saved nothing less", () => {
+  it("offers to try again online, where a failed session check left the lists unasked for", async () => {
     saved.lists = false;
 
     renderWithProviders(<ShoppingListsClient />);
 
     saved.lists = true;
-    expect(
-      screen.queryByText(/nije spremljena za korištenje bez interneta/),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Učitavanje nije uspjelo",
+    );
+    expect(screen.queryByText(/0/)).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    );
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("says the lists are not saved offline when this device never loaded them", () => {

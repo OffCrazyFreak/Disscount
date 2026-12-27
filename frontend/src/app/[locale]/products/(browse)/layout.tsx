@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import ProductsLandingLinks from "@/app/[locale]/products/(browse)/components/products-landing-links";
+import WarmProductPage from "@/features/products/detail/components/warm-product-page";
 
 interface IProductsBrowseLayoutProps {
   children: ReactNode;
@@ -15,6 +16,7 @@ export default function ProductsBrowseLayout({
       {children}
 
       <ProductsLandingLinks />
+      <WarmProductPage />
     </>
   );
 }

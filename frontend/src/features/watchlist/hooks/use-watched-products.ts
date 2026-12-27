@@ -14,14 +14,13 @@ export function useWatchedProducts(
   pinnedStores: PinnedStoreDto[] | null | undefined,
 ) {
   // Gated so a logged-out visit never hits /api/watchlist/me.
-  const {
-    data: watchlistItems = [],
-    isLoading: watchlistLoading,
-    isSuccess: isWatchlistLoaded,
-  } = watchlistService.useGetCurrentUserWatchlist({ enabled: isAuthenticated });
+  const watchlistQuery = watchlistService.useGetCurrentUserWatchlist({
+    enabled: isAuthenticated,
+  });
+  const watchlistItems = watchlistQuery.data;
 
   const groupedWatchlistItems = useMemo(
-    () => groupWatchlistItemsByProduct(watchlistItems),
+    () => groupWatchlistItemsByProduct(watchlistItems ?? []),
     [watchlistItems],
   );
 
@@ -41,9 +40,7 @@ export function useWatchedProducts(
   });
 
   return {
-    watchlistItems,
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     groupedWatchlistItems,
     pinnedStoreChainCodes,
     hasPinnedStores,

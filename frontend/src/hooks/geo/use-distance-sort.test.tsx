@@ -14,6 +14,7 @@ import {
 import { useDistanceOrigin } from "@/hooks/geo/use-distance-origin";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
 import type { StorePrice } from "@/lib/cijene-api/schemas";
+import * as storeTowns from "@/utils/geo/store-towns";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -341,6 +342,19 @@ describe("useDistanceSort", () => {
       source: "saved",
       town: "Split",
     });
+  });
+
+  it("groups no stores into towns until distance is asked for", async () => {
+    const geo = fakeGeolocation();
+    const listTowns = vi.spyOn(storeTowns, "listStoreTowns");
+    const { result } = mount();
+
+    expect(result.current.towns).toEqual([]);
+    expect(listTowns).not.toHaveBeenCalled();
+
+    act(() => result.current.choose("distance"));
+    geo.deny();
+    await waitFor(() => expect(result.current.towns).toHaveLength(2));
   });
 
   it("sorts from a town picked after the location was denied", async () => {
