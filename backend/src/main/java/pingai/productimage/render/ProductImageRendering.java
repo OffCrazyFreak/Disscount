@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -29,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Renders a photo from its untouched source, so a new crop never compounds an earlier one. */
 @Component
@@ -45,6 +47,7 @@ public class ProductImageRendering {
     private final OpenFoodFactsClient off;
     private final ProductImageRepository images;
     private final PhotoDecodeLimiter decodes;
+    private final TransactionTemplate tx;
 
     public void render(ProductImage image) {
         apply(image, upload(image));
@@ -89,33 +92,25 @@ public class ProductImageRendering {
     /** Downloads take seconds, so it writes onto the current row and drops its copy if the photo changed meanwhile. */
     public void renderCandidate(ProductImage loaded) {
         RenderedFiles copy = upload(loaded);
-        ProductImage current = images.findById(loaded.getId())
-                .filter(i -> stillWaiting(i, loaded) && sameFraming(i, loaded))
-                .orElse(null);
-        if (current == null) {
-            deleteIfUnused(copy.fullKey(), null);
-            deleteIfUnused(copy.smallKey(), null);
-            return;
-        }
-        current.setRenderAttempts(null);
-        current.setRenderRetryAt(null);
-        apply(current, copy);
+        writeIf(loaded, copy, i -> stillWaiting(i, loaded) && sameFraming(i, loaded));
     }
 
     /** Renders a shown photo again from its source, dropping the result if an admin reframed or replaced it. */
     public void rerender(ProductImage loaded) {
         RenderedFiles copy = upload(loaded);
-        ProductImage current = images.findById(loaded.getId())
-                .filter(i -> Objects.equals(i.getFullKey(), loaded.getFullKey()) && sameFraming(i, loaded))
-                .orElse(null);
-        if (current == null) {
+        writeIf(loaded, copy, i -> Objects.equals(i.getFullKey(), loaded.getFullKey()) && sameFraming(i, loaded));
+    }
+
+    /** Checks and writes under one row lock, taken only after the slow download. */
+    private void writeIf(ProductImage loaded, RenderedFiles copy, Predicate<ProductImage> unchanged) {
+        tx.executeWithoutResult(status -> images.lockById(loaded.getId()).filter(unchanged).ifPresentOrElse(current -> {
+            current.setRenderAttempts(null);
+            current.setRenderRetryAt(null);
+            apply(current, copy);
+        }, () -> {
             deleteIfUnused(copy.fullKey(), null);
             deleteIfUnused(copy.smallKey(), null);
-            return;
-        }
-        current.setRenderAttempts(null);
-        current.setRenderRetryAt(null);
-        apply(current, copy);
+        }));
     }
 
     /** True while the row is still the uncopied candidate the job loaded, so the job may write to it. */

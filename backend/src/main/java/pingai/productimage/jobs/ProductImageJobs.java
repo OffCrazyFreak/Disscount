@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import pingai.productimage.HiddenReason;
@@ -37,6 +38,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 @EnableConfigurationProperties(ProductImageJobProperties.class)
@@ -65,6 +67,7 @@ class ProductImageJobs {
     private final ProductImageRepository images;
     private final ProductImageSetRepository sets;
     private final ProductImageImportRunRepository runs;
+    private final TransactionTemplate tx;
     private final AtomicBoolean importing = new AtomicBoolean();
     private final AtomicBoolean renderingNow = new AtomicBoolean();
 
@@ -72,7 +75,8 @@ class ProductImageJobs {
                             @Qualifier(PhotoStoreConfig.PRODUCT_PHOTOS) PhotoStore store, CatalogImportService catalog, OffSeedService seed,
                             IcecatSeedService icecat,
                             ProductImageRendering rendering, ProductImageRepository images,
-                            ProductImageSetRepository sets, ProductImageImportRunRepository runs) {
+                            ProductImageSetRepository sets, ProductImageImportRunRepository runs,
+                            TransactionTemplate tx) {
         this.enabled = properties.enabled();
         this.store = store;
         this.catalog = catalog;
@@ -82,6 +86,7 @@ class ProductImageJobs {
         this.images = images;
         this.sets = sets;
         this.runs = runs;
+        this.tx = tx;
     }
 
     /**
@@ -263,8 +268,7 @@ class ProductImageJobs {
             return;
         }
 
-        ProductImage image = current(held.image());
-        if (image != null) waitBriefly(image);
+        tx.executeWithoutResult(status -> current(held.image()).ifPresent(this::waitBriefly));
     }
 
     private void pauseOlder(Held held) {
@@ -273,7 +277,7 @@ class ProductImageJobs {
             return;
         }
 
-        images.findById(held.image().getId()).ifPresent(this::waitBriefly);
+        tx.executeWithoutResult(status -> images.lockById(held.image().getId()).ifPresent(this::waitBriefly));
     }
 
     /** A sister database's or Open Icecat's host that is down must not hold back the photos on the other hosts. */
@@ -294,10 +298,10 @@ class ProductImageJobs {
         } else {
             images.pauseDatabase(failed.getOffDatabase(), until);
         }
-        images.findById(failed.getId()).ifPresent(image -> {
+        tx.executeWithoutResult(status -> images.lockById(failed.getId()).ifPresent(image -> {
             image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
             images.save(image);
-        });
+        }));
     }
 
     /** Lets the photos behind it in the queue have a turn without counting an attempt against this one. */
@@ -308,27 +312,27 @@ class ProductImageJobs {
 
     /** The photo keeps showing its earlier files; after the last attempt it simply keeps them. */
     private void retryOlderLater(ProductImage loaded, RuntimeException cause) {
-        images.findById(loaded.getId()).ifPresent(image -> {
+        tx.executeWithoutResult(status -> images.lockById(loaded.getId()).ifPresent(image -> {
             int attempts = countFailedAttempt(image);
             image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
             images.save(image);
             log.warn("Could not re-render product photo {} for {} (attempt {}): {}", image.getId(), image.getEan(),
                     attempts, cause.getMessage());
-        });
+        }));
     }
 
     private void postpone(ProductImage loaded, RuntimeException cause) {
-        ProductImage image = current(loaded);
-        if (image == null) return;
-        int attempts = countFailedAttempt(image);
-        if (attempts >= MAX_RENDER_ATTEMPTS) {
-            // A photo that keeps failing would hold the main slot forever, so the next photo or a user upload takes it.
-            hide(image, cause);
-            return;
-        }
-        log.warn("Retrying product photo {} for {} later: {}", image.getId(), image.getEan(), cause.getMessage());
-        image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
-        images.save(image);
+        tx.executeWithoutResult(status -> current(loaded).ifPresent(image -> {
+            int attempts = countFailedAttempt(image);
+            if (attempts >= MAX_RENDER_ATTEMPTS) {
+                // A photo that keeps failing would hold the main slot forever, so the next photo or a user upload takes it.
+                hide(image, cause);
+                return;
+            }
+            log.warn("Retrying product photo {} for {} later: {}", image.getId(), image.getEan(), cause.getMessage());
+            image.setRenderRetryAt(Timestamps.nowUtc().plus(RENDER_RETRY_AFTER));
+            images.save(image);
+        }));
     }
 
     private static int countFailedAttempt(ProductImage image) {
@@ -339,15 +343,13 @@ class ProductImageJobs {
 
     /** A photo that cannot be read (a CMYK JPEG, a dead link) would otherwise block the head of the queue forever. */
     private void skip(ProductImage loaded, RuntimeException cause) {
-        ProductImage image = current(loaded);
-        if (image != null) hide(image, cause);
+        tx.executeWithoutResult(status -> current(loaded).ifPresent(image -> hide(image, cause)));
     }
 
-    /** The row as it is after the download, or null once an admin or the import changed it, so their change stands. */
-    private ProductImage current(ProductImage loaded) {
-        return images.findById(loaded.getId())
-                .filter(i -> ProductImageRendering.stillWaiting(i, loaded))
-                .orElse(null);
+    /** The locked row after the download, or empty once an admin or the import changed it, so their change stands. */
+    private Optional<ProductImage> current(ProductImage loaded) {
+        return images.lockById(loaded.getId())
+                .filter(i -> ProductImageRendering.stillWaiting(i, loaded));
     }
 
     private void hide(ProductImage image, RuntimeException cause) {
@@ -355,12 +357,8 @@ class ProductImageJobs {
         image.setStatus(ImageStatus.HIDDEN);
         image.setHiddenReason(HiddenReason.JOB_SKIPPED);
         images.save(image);
-        sets.findById(image.getEan()).ifPresent(set -> {
-            if (image.getId().equals(set.getMainImageId())) {
-                set.setMainImageId(MainPicker.pick(images.findByEanOrderByCreatedAtAsc(image.getEan()))
-                        .map(ProductImage::getId).orElse(null));
-                sets.save(set);
-            }
-        });
+        UUID next = MainPicker.pick(images.findByEanOrderByCreatedAtAsc(image.getEan()))
+                .map(ProductImage::getId).orElse(null);
+        sets.replaceMain(image.getEan(), image.getId(), next);
     }
 }

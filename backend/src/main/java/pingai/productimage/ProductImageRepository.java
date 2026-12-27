@@ -1,5 +1,7 @@
 package pingai.productimage;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import pingai.productimage.openfoodfacts.OffDatabase;
 import java.time.LocalDateTime;
@@ -99,6 +101,11 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     List<ProductImage> findRenderedBeforeCurrentFiles(@Param("visible") Collection<ImageStatus> visible,
                                                     @Param("maxAttempts") int maxAttempts,
                                                     @Param("now") LocalDateTime now, Pageable page);
+
+    /** Held to the end of the transaction, so an admin's change cannot slip between a job's check and its write. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from ProductImage i where i.id = :id")
+    Optional<ProductImage> lockById(@Param("id") UUID id);
 
     /** Takes one database's photos out of both render queues until then; a longer wait stays. */
     @Modifying

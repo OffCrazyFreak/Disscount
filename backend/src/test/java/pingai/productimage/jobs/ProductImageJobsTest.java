@@ -14,6 +14,7 @@ import pingai.productimage.render.ProductImageRendering;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.Timestamps;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
@@ -40,7 +41,8 @@ class ProductImageJobsTest {
     ProductImageJobs jobs() {
         return new ProductImageJobs(new ProductImageJobProperties(true), store, catalog, seed, icecat,
                 mock(ProductImageRendering.class),
-                mock(ProductImageRepository.class), mock(ProductImageSetRepository.class), runs);
+                mock(ProductImageRepository.class), mock(ProductImageSetRepository.class), runs,
+                mock(TransactionTemplate.class));
     }
 
     static final LocalDate ARCHIVE = LocalDate.of(2026, 11, 22);

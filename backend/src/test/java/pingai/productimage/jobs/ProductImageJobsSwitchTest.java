@@ -11,6 +11,7 @@ import pingai.shared.photo.PhotoStore;
 import pingai.shared.photo.PhotoStoreConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -38,6 +39,7 @@ class ProductImageJobsSwitchTest {
             .withBean(ProductImageRendering.class, () -> rendering)
             .withBean(ProductImageRepository.class, () -> images)
             .withBean(ProductImageSetRepository.class, () -> sets)
+            .withBean(TransactionTemplate.class, () -> mock(TransactionTemplate.class))
             .withBean(ProductImageImportRunRepository.class, () -> runs)
             .withUserConfiguration(ProductImageJobs.class);
 

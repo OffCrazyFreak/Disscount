@@ -77,6 +77,7 @@ Their API allows 15 product reads a minute per IP and may ban an IP that goes ov
 
 - A user's photo confirms any other user's pending photo of the same EAN: two different people uploaded from the same barcode page. The pixels are not compared. Only an uploader whose `app_user` profile is at least 7 days old confirms (`MIN_CONFIRMER_ACCOUNT_AGE`, owner decision on the 2026-11-29 audit), so one person with a fresh second account cannot verify their own photo; a younger account's upload stays pending like any other.
 - An admin's choice confirms a pending photo. Setting a main photo pins it, and automatic picks never replace a pinned one.
+- A job and an admin can write at the same moment. The render job locks the photo row only after the download, checks it again and writes; an import moves a main photo with one update that skips a pinned product; and pinning writes the photo together with the pin, so the admin's choice stands (`PhotoConcurrentWriteTest`).
 - Without a pin, the main photo is the best of (`MainPicker`): an admin photo, a Croatian front, an English front, any front, a verified user photo, a copied Open Icecat photo, an uncopied front (which the background job copies next), an uncopied Open Icecat photo, then a pending user photo. A new upload never takes the main spot from an uncopied front, so an Open Food Facts photo is not pushed out by an unconfirmed one.
 - Hiding the main photo unpins and hands the choice back to the automatic pick.
 
