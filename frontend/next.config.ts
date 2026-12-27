@@ -109,6 +109,16 @@ const nextConfig: NextConfig = {
       },
       ...PAGE_COPY_HEADERS,
       {
+        // A redrawn map goes into a new folder, so a saved picture never goes stale.
+        source: "/map-still/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         // Reaches browsers only through the Cloudflare cache rule in docs/INFRASTRUCTURE.md.
         source: "/sw.js",
         headers: [{ key: "Cache-Control", value: "no-cache" }],

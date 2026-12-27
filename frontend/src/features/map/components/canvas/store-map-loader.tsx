@@ -1,37 +1,43 @@
 "use client";
 
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import MapErrorBoundary from "@/features/map/components/canvas/map-error-boundary";
+import MapStill from "@/features/map/components/canvas/map-still";
 import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
 import { useCreditsBannerHold } from "@/features/map/hooks/layout/use-credits-banner-hold";
 
-// MapLibre touches window on import and weighs about 430 KB gzip, so it loads only on this page.
+// MapLibre weighs about 430 KB gzip, so it loads only on this page, named in its HTML to start at once.
 const StoreMap = dynamic(
   () => import("@/features/map/components/canvas/store-map"),
   {
-    ssr: false,
-    loading: () => (
-      <div
-        className="h-full animate-pulse bg-muted motion-reduce:animate-none"
-        aria-hidden="true"
-      />
-    ),
+    // The still picture below shows until the map has drawn itself.
+    loading: () => null,
   },
 );
 
-type IStoreMapLoaderProps = ComponentProps<typeof StoreMap>;
+type IStoreMapLoaderProps = Omit<ComponentProps<typeof StoreMap>, "onDrawn">;
 
 export default function StoreMapLoader(props: IStoreMapLoaderProps) {
   const t = useTranslations("map.unavailable");
+
+  const [isDrawn, setIsDrawn] = useState(false);
 
   useCreditsBannerHold();
 
   return (
     <MapErrorBoundary fallback={<MapUnavailable message={t("browser")} />}>
-      <StoreMap {...props} />
+      <div className="relative h-full">
+        <MapStill view={props.initialView} />
+
+        <div
+          className={`absolute inset-0 [&_.maplibregl-canvas]:transition-opacity [&_.maplibregl-canvas]:duration-150 motion-reduce:[&_.maplibregl-canvas]:transition-none ${isDrawn ? "" : "[&_.maplibregl-canvas]:opacity-0"}`}
+        >
+          <StoreMap {...props} onDrawn={() => setIsDrawn(true)} />
+        </div>
+      </div>
     </MapErrorBoundary>
   );
 }
