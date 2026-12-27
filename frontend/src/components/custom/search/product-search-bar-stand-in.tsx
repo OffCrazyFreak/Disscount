@@ -27,7 +27,7 @@ export default function ProductSearchBarStandIn(
   const locale = useLocale();
 
   return (
-    <div className="contents" {...{ [STAND_IN_ATTRIBUTE]: "" }}>
+    <div {...{ [STAND_IN_ATTRIBUTE]: "" }}>
       <SearchBarForm
         {...props}
         action={localePath(locale, "/products")}
