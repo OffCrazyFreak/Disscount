@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getDisplayPrices } from "@/features/products/utils/product-display-prices";
+import { getDisplayPrices } from "@/features/products/utils/prices/product-display-prices";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { chain } from "@/test/fixtures/price-fixtures";
 

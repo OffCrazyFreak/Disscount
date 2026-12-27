@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { brandKey } from "@/features/products/utils/brand-key";
+import { brandKey } from "@/utils/format/brand-key";
 import { canonicalizeSelection } from "@/features/products/utils/product-filters";
 
 describe("canonicalizeSelection", () => {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
-import { useSearchProductPages } from "@/lib/cijene-api";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
 import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
@@ -9,9 +8,8 @@ import {
   hasMatchOutsideLocations,
   isSoldInChains,
 } from "@/features/products/utils/product-filters";
-import { searchNarrowing } from "@/features/products/utils/search-narrowing";
-import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
-import { useNearbyMatch } from "@/lib/cijene-api/nearby/use-nearby-match";
+import useNearbySearch from "@/features/products/hooks/filters/use-nearby-search";
+import useSearchedProducts from "@/features/products/hooks/filters/use-searched-products";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
 
@@ -39,6 +37,8 @@ interface IUseInfiniteProductsResult {
   hasPartialPriceData: boolean;
   /** A location filter is set and the search has matches once it is dropped */
   hasMatchesOutsideLocations: boolean;
+  /** The day of the prices while the results come from this phone, else null */
+  nearbyDay: string | null;
 }
 
 const EMPTY_SELECTION: string[] = [];
@@ -65,58 +65,38 @@ export default function useInfiniteProducts(
     sort = "best",
   } = options ?? {};
 
-  // Chains and places are filtered here, so their facet counts match the results; the backend caps a page at 100.
-  const narrowing = searchNarrowing(selectedCategories, selectedBrands);
   const {
-    data: onlineData,
-    isLoading: isOnlineLoading,
+    data,
+    allProducts,
+    pageOf,
+    nearbyMatch,
+    isLoading,
+    isMissing,
     fetchStatus,
-    dataUpdatedAt,
     isPlaceholderData,
     isFetching,
     error,
     hasNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useSearchProductPages({
+  } = useSearchedProducts(q, { sort, selectedCategories, selectedBrands });
+  const nearby = useNearbySearch(
     q,
-    limit: PRODUCT_SEARCH_LIMIT,
-    sort,
-    ...narrowing,
-  });
-  const nearbyMatch = useNearbyMatch(
-    { q, ...narrowing },
     {
-      products: onlineData?.pages[0]?.products,
-      fetchStatus,
-      error,
-      dataUpdatedAt,
+      allowedChains,
+      selectedBrands,
+      selectedCategories,
+      selectedLocations,
+      selectedSourceCities,
+      sort,
     },
-  );
-  const data = useMemo(
-    () => (nearbyMatch ? { pages: [{ products: [nearbyMatch] }] } : onlineData),
-    [nearbyMatch, onlineData],
-  );
-  const isLoading = isOnlineLoading && !nearbyMatch;
-
-  const allProducts = useMemo(
-    () => data?.pages.flatMap((page) => page.products) ?? [],
-    [data?.pages],
-  );
-
-  // Prices go per search page, so filtering out some products never moves the rest between requests.
-  const pageOf = useMemo(
-    () =>
-      new Map(
-        (data?.pages ?? []).flatMap((page, index) =>
-          page.products.map((product) => [product.ean, index] as const),
-        ),
-      ),
-    [data?.pages],
+    { fetchStatus, error, isMissing },
   );
 
   // A match from this phone is whole, whatever the search before it still shows.
-  const isTruncated = hasNextPage && !nearbyMatch;
+  const isTruncated = nearby.items
+    ? nearby.isCapped
+    : hasNextPage && !nearbyMatch;
 
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
@@ -149,7 +129,8 @@ export default function useInfiniteProducts(
     selectedLocations.join(","),
     selectedSourceCities.join(","),
   ].join("\0");
-  const visibleItems = useRevealedItems(filteredItems, batchKey);
+  const items = nearby.items ?? filteredItems;
+  const visibleItems = useRevealedItems(items, batchKey);
 
   // Not cancelling a refetch after a new rebuild, which would leave old pages under one new page.
   const loadNextPage = useCallback(
@@ -160,6 +141,7 @@ export default function useInfiniteProducts(
   useOnNearPageEnd(
     loadNextPage,
     hasNextPage &&
+      !nearby.items &&
       // Any fetch, so the check runs again once a refetch after a new rebuild settles.
       !isFetching &&
       !isPlaceholderData &&
@@ -176,18 +158,32 @@ export default function useInfiniteProducts(
     isPriceDataPartial: hasPartialError,
   });
 
-  return {
-    visibleItems,
+  const online = {
     total: filteredItems.length,
-    isTruncated,
     isLoading:
       isLoading ||
       pricesLoading ||
+      nearby.isLooking ||
       isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
     isRefreshing: isPlaceholderData && !nearbyMatch,
     // A failed later page keeps the pages already shown.
-    error: (data ? null : error) || pricesError,
+    error: (data ? null : error) || pricesError || nearby.error,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
+  };
+  const fromPhone = {
+    total: items.length,
+    isLoading: false,
+    isRefreshing: false,
+    error: null,
+    hasPartialPriceData: false,
+    hasMatchesOutsideLocations: false,
+  };
+
+  return {
+    visibleItems,
+    isTruncated,
+    ...(nearby.items ? fromPhone : online),
+    nearbyDay: nearby.day,
   };
 }

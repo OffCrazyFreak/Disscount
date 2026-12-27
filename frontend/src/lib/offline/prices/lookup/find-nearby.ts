@@ -7,6 +7,7 @@ import {
   findPrices,
   type INearbyPrice,
 } from "@/lib/offline/prices/lookup/find-prices";
+import { isTooOld } from "@/lib/offline/prices/lookup/is-too-old";
 import {
   type INamedProduct,
   NameIndex,
@@ -54,54 +55,70 @@ function findName(files: NameIndex[], key: string): INamedProduct | null {
   return null;
 }
 
-const SHOWN_FOR_MS = 14 * 24 * 60 * 60 * 1000;
+export async function pricesOf(
+  files: string[],
+  wanted: Set<number>,
+): Promise<Map<number, INearbyPrice[]> | null> {
+  const prices = new Map<number, INearbyPrice[]>();
 
-// Prices of a phone that could not update for weeks would mislead more than none.
-function isTooOld({ day }: IHeldPrices): boolean {
-  return Date.now() - Date.parse(day) > SHOWN_FOR_MS;
-}
-
-async function findIn(
-  held: IHeldPrices,
-  keys: string[],
-): Promise<INearbyProduct[] | null> {
-  const names = await openNameFiles(held.names);
-  if (!names) return null;
-
-  const products = keys.flatMap((askedKey) => {
-    const product = findName(names, askedKey);
-
-    return product ? [{ askedKey, product }] : [];
-  });
-  if (products.length === 0) return [];
-
-  const wanted = new Set(products.map(({ product }) => product.id));
-  const prices: INearbyPrice[] = [];
-
-  for (const name of held.prices) {
+  for (const name of files) {
     const content = await readPriceFile(name);
     if (!content) return null;
 
-    prices.push(...findPrices(content, wanted));
+    for (const price of findPrices(content, wanted)) {
+      const known = prices.get(price.productId);
+
+      if (known) known.push(price);
+      else prices.set(price.productId, [price]);
+    }
   }
 
-  return products.map(({ askedKey, product }) => ({
-    askedKey,
-    product,
-    prices: prices.filter(({ productId }) => productId === product.id),
-  }));
+  return prices;
 }
 
-/** Each product the kept files know, with its price in every kept store that sells it. */
-export async function findNearby(keys: string[]): Promise<INearbyProduct[]> {
+type Lookup = (
+  held: IHeldPrices,
+  names: NameIndex[],
+) => Promise<INearbyProduct[] | null>;
+
+/** Runs a lookup over the kept files, unless they are missing or too old. */
+export async function findHeld(lookup: Lookup): Promise<INearbyProduct[]> {
   // A download can replace the files while they are read; the second time it finds the new ones complete.
   for (let attempt = 0; attempt < 2; attempt++) {
     const held = await readHeld();
     if (!held || isTooOld(held)) return [];
 
-    const found = await findIn(held, keys);
+    const names = await openNameFiles(held.names);
+    if (!names) continue;
+
+    const found = await lookup(held, names);
     if (found) return found;
   }
 
-  return [];
+  throw new Error("the kept files could not be read");
+}
+
+/** Each product the kept files know, with its price in every kept store that sells it. */
+export function findNearby(keys: string[]): Promise<INearbyProduct[]> {
+  return findHeld(async (held, names) => {
+    const products = keys.flatMap((askedKey) => {
+      const product = findName(names, askedKey);
+
+      return product ? [{ askedKey, product }] : [];
+    });
+    if (products.length === 0) return [];
+
+    const prices = await pricesOf(
+      held.prices,
+      new Set(products.map(({ product }) => product.id)),
+    );
+
+    return (
+      prices &&
+      products.map((found) => ({
+        ...found,
+        prices: prices.get(found.product.id) ?? [],
+      }))
+    );
+  });
 }

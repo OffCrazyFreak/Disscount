@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import LabeledSelect from "@/components/custom/common/controls/labeled-select";
 import type { ILabeledSelectOption } from "@/typings/labeled-select-option";
-import type { ProductChainSortMode } from "@/features/products/utils/product-chain-sort";
+import type { ProductChainSortMode } from "@/features/products/utils/prices/product-chain-sort";
 
 const SORT_OPTIONS = [
   { value: "stores", labelKey: "stores" },

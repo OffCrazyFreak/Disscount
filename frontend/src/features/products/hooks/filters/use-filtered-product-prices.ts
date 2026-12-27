@@ -11,7 +11,7 @@ import {
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
-import { summarizeChainPrices } from "@/features/products/utils/product-list-prices";
+import { summarizeChainPrices } from "@/features/products/utils/prices/product-list-prices";
 import { normalizeChainCode } from "@/features/products/utils/product-filters";
 
 interface IUseFilteredProductPricesOptions {
