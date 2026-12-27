@@ -20,6 +20,9 @@ const PUSH_LOCK = 7746;
 // The weekly email waits on the web app, which may not hold push back.
 const WEEKLY_EMAIL_LOCK = 7747;
 
+// A manual backup may not clean up after, or between the uploads of, the scheduled one.
+const HISTORY_BACKUP_LOCK = 7748;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -125,6 +128,15 @@ export function tryWeeklyEmailLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     WEEKLY_EMAIL_LOCK,
+  );
+}
+
+// Null while another run still backs the history up.
+export function tryHistoryBackupLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    HISTORY_BACKUP_LOCK,
   );
 }
 

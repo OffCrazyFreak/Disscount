@@ -10,6 +10,8 @@
     "backfill:history": "node dist/backfill-history.js",
     "backfill:scan": "node dist/backfill-scan.js",
     "load:history": "node dist/load-history.js",
+    "backup:history": "node dist/history-backup/main.js",
+    "restore:history": "node dist/history-restore.js",
     "load:labels": "node dist/load-labels.js",
     "link:candidates": "node dist/link-candidates.js",
     "write:offline": "node --max-old-space-size=384 dist/offline/main.js",
