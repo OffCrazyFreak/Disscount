@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  markBrowserSaved,
   subscribeBrowser,
   unsubscribeBrowser,
 } from "@/lib/push/browser-subscription";
@@ -15,6 +16,7 @@ function bytesOf(key: string) {
 function subscriptionWith(key: string, endpoint: string) {
   return {
     options: { applicationServerKey: bytesOf(key) },
+    endpoint,
     unsubscribe: vi.fn(async () => true),
     toJSON: () => ({ endpoint, keys: { p256dh: "p", auth: "a" } }),
   };
@@ -42,6 +44,7 @@ function useRegistration(registration: object | undefined) {
 }
 
 beforeEach(() => {
+  markBrowserSaved();
   existing = null;
   subscribe.mockClear();
   useRegistration(registrationWith({ knowsPush: true }));
@@ -51,7 +54,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("subscribeBrowser", () => {
   it("signs a new browser up and hands over its address", async () => {
-    expect(await subscribeBrowser(KEY)).toEqual({
+    expect(await subscribeBrowser(KEY, { isKnown: true })).toEqual({
       endpoint: "https://new",
       p256dh: "p",
       auth: "a",
@@ -64,18 +67,69 @@ describe("subscribeBrowser", () => {
 
   it("keeps the sign-up a browser has, and replaces one made with another key", async () => {
     existing = subscriptionWith(KEY, "https://old");
-    expect((await subscribeBrowser(KEY)).endpoint).toBe("https://old");
+    expect((await subscribeBrowser(KEY, { isKnown: true })).endpoint).toBe(
+      "https://old",
+    );
 
     const outdated = subscriptionWith("AAAA", "https://old");
     existing = outdated;
-    expect((await subscribeBrowser(KEY)).endpoint).toBe("https://new");
+    expect((await subscribeBrowser(KEY, { isKnown: true })).endpoint).toBe(
+      "https://new",
+    );
     expect(outdated.unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("starts over when the server does not know the browser, because its address may be given up", async () => {
+    const givenUp = subscriptionWith(KEY, "https://old");
+    existing = givenUp;
+
+    const address = await subscribeBrowser(KEY, { isKnown: false });
+
+    expect(address.endpoint).toBe("https://new");
+    expect(givenUp.unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("keeps an address while only our own save of it failed, and lets it go once that was saved", async () => {
+    const working = subscriptionWith(KEY, "https://old");
+    existing = working;
+    await subscribeBrowser(KEY, { isKnown: true });
+
+    await subscribeBrowser(KEY, { isKnown: false });
+    expect(working.unsubscribe).not.toHaveBeenCalled();
+
+    markBrowserSaved();
+    await subscribeBrowser(KEY, { isKnown: false });
+    expect(working.unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a known address also when the service worker was too slow to answer", async () => {
+    const working = subscriptionWith(KEY, "https://old");
+    existing = working;
+    useRegistration(registrationWith({ knowsPush: false }));
+    await expect(subscribeBrowser(KEY, { isKnown: true })).rejects.toThrow();
+
+    useRegistration(registrationWith({ knowsPush: true }));
+    await subscribeBrowser(KEY, { isKnown: false });
+
+    expect(working.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("does not keep a given up address after the sign-up itself failed", async () => {
+    const givenUp = subscriptionWith(KEY, "https://old");
+    existing = givenUp;
+    useRegistration(registrationWith({ knowsPush: false }));
+    await expect(subscribeBrowser(KEY, { isKnown: false })).rejects.toThrow();
+
+    useRegistration(registrationWith({ knowsPush: true }));
+    const address = await subscribeBrowser(KEY, { isKnown: false });
+
+    expect(address.endpoint).toBe("https://new");
   });
 
   it("refuses while an old service worker still runs, which could not show a push", async () => {
     useRegistration(registrationWith({ knowsPush: false }));
 
-    await expect(subscribeBrowser(KEY)).rejects.toThrow();
+    await expect(subscribeBrowser(KEY, { isKnown: true })).rejects.toThrow();
     expect(subscribe).not.toHaveBeenCalled();
   });
 });
@@ -125,7 +179,9 @@ describe("unsubscribeBrowser", () => {
     useRegistration(registrationWith({ knowsPush: true }));
 
     void unsubscribeBrowser();
-    const signingUp = subscribeBrowser(KEY).then(() => steps.push("signed up"));
+    const signingUp = subscribeBrowser(KEY, { isKnown: true }).then(() =>
+      steps.push("signed up"),
+    );
     finish();
     await signingUp;
 

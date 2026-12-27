@@ -24,7 +24,9 @@ public final class CallSlots {
     }
 
     public <T> T run(Supplier<T> call) {
-        if (!acquire()) throw new TooManyRequestsException("error.prices.busy", RETRY_AFTER_SECONDS);
+        if (!acquire()) {
+            throw new TooManyRequestsException("error.prices.busy", RETRY_AFTER_SECONDS, "prices.no-free-slot");
+        }
 
         try {
             return call.get();

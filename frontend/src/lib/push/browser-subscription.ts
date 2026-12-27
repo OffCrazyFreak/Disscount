@@ -46,21 +46,32 @@ function keyOf(subscription: PushSubscription): string {
 // A sign-up waits for this, or it would find the subscription that is just being ended.
 let ending: Promise<void> = Promise.resolve();
 
+// Good when last seen, but not saved since: a failure of ours says nothing against the address.
+let unsavedEndpoint: string | null = null;
+
+/** To be called once the server has the address `subscribeBrowser` gave. */
+export function markBrowserSaved() {
+  unsavedEndpoint = null;
+}
+
 /** Signs this browser up, or finds the sign-up it has; needs the person's permission first. */
 export async function subscribeBrowser(
   publicKey: string,
+  { isKnown }: { isKnown: boolean },
 ): Promise<IBrowserAddress> {
   await ending.catch(() => undefined);
   const current = await registration();
+  let subscription = (await current?.pushManager?.getSubscription()) ?? null;
+  if (subscription && isKnown) unsavedEndpoint = subscription.endpoint;
 
   if (!current?.active || !(await canShowPush(current.active))) {
     throw new Error("No service worker here can show a push");
   }
 
-  let subscription = await current.pushManager.getSubscription();
+  const isTrusted = isKnown || subscription?.endpoint === unsavedEndpoint;
 
-  // Signed up with a key we no longer send with, so nothing would arrive.
-  if (subscription && keyOf(subscription) !== publicKey) {
+  // Nothing may arrive at an address the server forgot, as push services give some up, or at one made with another key.
+  if (subscription && (!isTrusted || keyOf(subscription) !== publicKey)) {
     await subscription.unsubscribe();
     subscription = null;
   }
@@ -70,6 +81,7 @@ export async function subscribeBrowser(
     applicationServerKey: publicKey,
   });
   const { endpoint, keys } = subscription.toJSON();
+  unsavedEndpoint = endpoint!;
 
   return { endpoint: endpoint!, p256dh: keys!.p256dh!, auth: keys!.auth! };
 }

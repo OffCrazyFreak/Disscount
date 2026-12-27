@@ -1,6 +1,13 @@
 import { detectPlatform } from "@/lib/pwa/install-platform";
 
-type PushEvent = "asked" | "turned-on" | "turned-off" | "opened";
+type AppEvent =
+  | "push-asked"
+  | "push-turned-on"
+  | "push-turned-off"
+  | "push-opened"
+  | "bell-opened"
+  | "bell-shop-tapped"
+  | "bell-list-made";
 
 declare global {
   interface Window {
@@ -9,10 +16,10 @@ declare global {
 }
 
 /** Counted by kind of device only; Umami adds the page by itself, which would name the product. */
-export function countPushEvent(event: PushEvent) {
+export function countEvent(event: AppEvent) {
   window.umami?.track((page) => ({
     ...page,
-    name: `push-${event}`,
+    name: event,
     data: { platform: detectPlatform() },
     url: "/",
     title: "",

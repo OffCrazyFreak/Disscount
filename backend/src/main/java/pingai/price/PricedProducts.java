@@ -29,6 +29,9 @@ public class PricedProducts {
 
     /** Reads every current price, about 20 seconds on dev, so call it from the import job and never from a request. */
     public Set<String> keys() {
+        // Longer than the app's 30 s query limit, which this one comes close to; only for this transaction.
+        jdbc.execute("set local statement_timeout = '5min'");
+
         Set<String> keys = new HashSet<>();
         jdbc.query("""
                 select distinct p.key
@@ -37,6 +40,9 @@ public class PricedProducts {
                 join prices.product p on p.id = cp.product_id
                 where a.available is distinct from false
                 """, (RowCallbackHandler) row -> keys.add(row.getString(1)));
+        // The caller's transaction goes on to write, which keeps the usual limit.
+        jdbc.execute("set local statement_timeout to default");
+
         return keys;
     }
 }
