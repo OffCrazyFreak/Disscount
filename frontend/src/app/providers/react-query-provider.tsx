@@ -31,7 +31,10 @@ import {
 import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { layerQueueOnCache } from "@/lib/offline/queue/cache/queue-cache";
-import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
+import {
+  hasOldCardWrites,
+  migrateCardMutations,
+} from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
@@ -49,9 +52,14 @@ const ReactQueryDevtools = dynamic(
 );
 
 async function moveOldCardWrites(queryClient: QueryClient) {
-  const hasMoved = await migrateCardMutations(queryClient);
-  // Saved before they are sent, or a reload would find them on disk again and send an old edit twice.
-  if (hasMoved) await saveCacheNow(queryClient);
+  if (!hasOldCardWrites(queryClient)) return;
+
+  try {
+    await migrateCardMutations(queryClient);
+  } finally {
+    // At once, or a reload would find a moved change on disk again and send an old edit twice.
+    await saveCacheNow(queryClient);
+  }
 }
 
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.

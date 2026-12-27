@@ -62,10 +62,12 @@ function changeOf(mutation: Mutation): OfflineChange | undefined {
   return undefined;
 }
 
-/** Card writes saved by an older version move into the queue once, in the order made; true when any was waiting. */
-export async function migrateCardMutations(
-  queryClient: QueryClient,
-): Promise<boolean> {
+export function hasOldCardWrites(queryClient: QueryClient) {
+  return queryClient.getMutationCache().getAll().some(shouldPersistMutation);
+}
+
+/** Card writes saved by an older version move into the queue once, in the order they were made, so none is lost. */
+export async function migrateCardMutations(queryClient: QueryClient) {
   // The restored writes belong to the account whose snapshot this is; a switch meanwhile leaves the rest to its purge.
   const identity = getCacheIdentity();
   const mutationCache = queryClient.getMutationCache();
@@ -76,7 +78,7 @@ export async function migrateCardMutations(
 
   // Ordered by when each was made, so they go before any change made since the update.
   for (const [index, mutation] of waiting.entries()) {
-    if (getCacheIdentity() !== identity) return false;
+    if (getCacheIdentity() !== identity) return;
 
     const change = changeOf(mutation);
     if (change) {
@@ -88,6 +90,4 @@ export async function migrateCardMutations(
     // One that cannot be read would otherwise stay saved forever.
     mutationCache.remove(mutation);
   }
-
-  return waiting.length > 0;
 }

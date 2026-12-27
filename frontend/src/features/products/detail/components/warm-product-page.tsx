@@ -1,9 +1,12 @@
 "use client";
 
 import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
+import { wantsToSaveData } from "@/lib/offline/save-data";
 
-function loadProductPageCode() {
-  return import("@/features/products/detail/components/product-detail-client");
+async function loadProductPageCode() {
+  if (wantsToSaveData()) return;
+
+  await import("@/features/products/detail/components/product-detail-client");
 }
 
 /** Gets the product page's code running while a list of products is idle, so a tap only has to draw it. */
