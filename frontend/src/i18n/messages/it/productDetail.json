@@ -49,6 +49,12 @@
     "notAvailable": "N/D",
     "showOnMap": ", mostra sulla mappa"
   },
+  "priceReport": {
+    "tooltip": "Segnala un prezzo sbagliato",
+    "label": "Segnala un prezzo sbagliato, {store}",
+    "subject": "Prezzo sbagliato: {product}",
+    "message": "Prodotto: {product} (codice a barre {ean})\nNegozio: {store} ({id})\nPrezzo mostrato: {price} ({date})\n\nPrezzo in negozio: "
+  },
   "sectionNav": {
     "label": "Sezioni del prodotto"
   },

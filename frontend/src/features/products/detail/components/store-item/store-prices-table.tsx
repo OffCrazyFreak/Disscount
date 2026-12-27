@@ -72,6 +72,7 @@ const StorePricesTable = memo(
                 <StorePriceRow
                   key={`${price.store.code}-${index}`}
                   price={price}
+                  product={product}
                   isLocationPreferred={preferredPlaceIds.includes(
                     getLocationLabel(price.store.city),
                   )}
