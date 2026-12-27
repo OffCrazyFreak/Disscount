@@ -102,4 +102,9 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     @Transactional
     @Query("update ProductImage i set i.renderRetryAt = :until where i.offDatabase = :database")
     void pauseDatabase(@Param("database") OffDatabase database, @Param("until") LocalDateTime until);
+
+    @Modifying
+    @Transactional
+    @Query("update ProductImage i set i.renderRetryAt = :until where i.source = :source")
+    void pauseSource(@Param("source") ImageSource source, @Param("until") LocalDateTime until);
 }

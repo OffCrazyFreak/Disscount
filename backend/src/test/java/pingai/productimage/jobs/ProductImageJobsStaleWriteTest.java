@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,6 +50,7 @@ class ProductImageJobsStaleWriteTest {
     @MockitoBean OpenFoodFactsClient off;
     @MockitoBean CatalogImportService catalog;
     @MockitoBean OffSeedService seed;
+    @MockitoBean IcecatSeedService icecat;
 
     UUID photoId;
 
@@ -154,6 +156,21 @@ class ProductImageJobsStaleWriteTest {
             assertThat(i.getRenderRetryAt()).isNotNull();
             assertThat(i.getRenderAttempts()).isEqualTo(2);
         });
+    }
+
+    @Test
+    void anOpenIcecatHostThatIsDownDoesNotHoldBackOpenFoodFacts() {
+        String url = "https://images.icecat.biz/img/gallery/abc.jpg";
+        UUID icecatId = images.save(ProductImage.builder().ean("4008429000000").source(ImageSource.OPEN_ICECAT)
+                .status(ImageStatus.CANDIDATE).externalKey("1").sourceUrl(url).build()).getId();
+        sets.save(ProductImageSet.builder().ean("4008429000000").storeListings(1_000_000).mainImageId(icecatId).build());
+        when(off.download(anyString())).thenThrow(new OffImageUnavailableException("url", 503));
+
+        jobs.renderMainPhotos();
+
+        verify(off).download(url);
+        verify(off, times(2)).download(anyString());
+        assertThat(images.findById(icecatId).orElseThrow().getRenderRetryAt()).isNotNull();
     }
 
     private void adminHides() {

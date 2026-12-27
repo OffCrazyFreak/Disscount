@@ -106,6 +106,9 @@ services:
       # Blank switches the IndexNow pings after catalogue imports off.
       INDEXNOW_KEY: ${INDEXNOW_KEY:-}
       INDEXNOW_HOST: ${INDEXNOW_HOST:-}
+      # Open Icecat account for the weekly photo import; blank switches it off.
+      ICECAT_USERNAME: ${ICECAT_USERNAME:-}
+      ICECAT_PASSWORD: ${ICECAT_PASSWORD:-}
       # Blank and the app offers no push notifications (docs/PUSH.md).
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
     healthcheck:

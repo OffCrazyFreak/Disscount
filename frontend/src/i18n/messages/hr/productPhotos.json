@@ -78,6 +78,7 @@
     "photoLabel": "Slika {index}: {source}, {status}",
     "source": {
       "OPEN_FOOD_FACTS": "Open Food Facts",
+      "OPEN_ICECAT": "Open Icecat",
       "USER": "Korisnik",
       "ADMIN": "Admin"
     },

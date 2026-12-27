@@ -7,7 +7,7 @@
     "ChoiceChannel" : [ "EMAIL", "PUSH" ],
     "ChoiceSource" : [ "BOUNCE", "CARD", "EMAIL_LINK", "SETTINGS", "WATCH_WINDOW" ],
     "HiddenReason" : [ "ADMIN", "JOB_SKIPPED" ],
-    "ImageSource" : [ "ADMIN", "OPEN_FOOD_FACTS", "USER" ],
+    "ImageSource" : [ "ADMIN", "OPEN_FOOD_FACTS", "OPEN_ICECAT", "USER" ],
     "ImageStatus" : [ "CANDIDATE", "HIDDEN", "PENDING", "VERIFIED" ],
     "LinkAccess" : [ "EDIT", "NONE", "SHOP", "VIEW" ],
     "LinkReason" : [ "BOUNCE", "EMAIL_LINK" ],

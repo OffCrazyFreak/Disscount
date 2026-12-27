@@ -59,6 +59,10 @@ public class ProductImage {
     @Column(name = "off_database", length = 16)
     private OffDatabase offDatabase = OffDatabase.FOOD;
 
+    /** Where an Open Icecat photo is downloaded from; Open Food Facts addresses are built from the key instead. */
+    @Column(name = "source_url", length = 512)
+    private String sourceUrl;
+
     /** Open Food Facts image name: "front_hr" for a selected front, "raw:100" for an uploaded photo. */
     @Column(name = "external_key", length = 32)
     private String externalKey;

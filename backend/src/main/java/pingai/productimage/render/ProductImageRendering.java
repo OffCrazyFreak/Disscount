@@ -122,7 +122,8 @@ public class ProductImageRendering {
     public static boolean stillWaiting(ProductImage current, ProductImage loaded) {
         return current.getStatus() == ImageStatus.CANDIDATE && !current.isRendered()
                 && current.getOffDatabase() == loaded.getOffDatabase()
-                && Objects.equals(current.getExternalRev(), loaded.getExternalRev());
+                && Objects.equals(current.getExternalRev(), loaded.getExternalRev())
+                && Objects.equals(current.getSourceUrl(), loaded.getSourceUrl());
     }
 
     private static boolean sameFraming(ProductImage current, ProductImage loaded) {
@@ -206,11 +207,11 @@ public class ProductImageRendering {
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
             return OffImageUrls.full(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
-        return null;
+        return image.getSourceUrl();
     }
 
     private byte[] source(ProductImage image) {
-        if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
+        if (image.getSource() == ImageSource.OPEN_FOOD_FACTS || image.getSource() == ImageSource.OPEN_ICECAT) {
             return off.download(originalUrl(image));
         }
         // A kept photo of an erased user has no original left to crop from.

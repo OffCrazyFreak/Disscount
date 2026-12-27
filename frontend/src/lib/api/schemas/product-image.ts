@@ -4,6 +4,7 @@ import { pageSchema } from "@/lib/api/schemas/page";
 
 export const productImageSourceSchema = z.enum([
   "OPEN_FOOD_FACTS",
+  "OPEN_ICECAT",
   "USER",
   "ADMIN",
 ]);

@@ -118,7 +118,7 @@ public class OpenFoodFactsClient {
     }
 
     /** Closing from another thread is what releases a read that waits for bytes which never come. */
-    static InputStream closingAfter(InputStream body, Duration deadline) {
+    public static InputStream closingAfter(InputStream body, Duration deadline) {
         CompletableFuture<Void> timer = CompletableFuture.runAsync(() -> close(body),
                 CompletableFuture.delayedExecutor(deadline.toMillis(), TimeUnit.MILLISECONDS));
         return new FilterInputStream(body) {

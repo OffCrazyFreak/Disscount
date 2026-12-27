@@ -33,11 +33,13 @@ class ProductImageJobsTest {
 
     final CatalogImportService catalog = mock(CatalogImportService.class);
     final OffSeedService seed = mock(OffSeedService.class);
+    final IcecatSeedService icecat = mock(IcecatSeedService.class);
     final ProductImageImportRunRepository runs = mock(ProductImageImportRunRepository.class);
     final FakePhotoStore store = new FakePhotoStore();
 
     ProductImageJobs jobs() {
-        return new ProductImageJobs(new ProductImageJobProperties(true), store, catalog, seed, mock(ProductImageRendering.class),
+        return new ProductImageJobs(new ProductImageJobProperties(true), store, catalog, seed, icecat,
+                mock(ProductImageRendering.class),
                 mock(ProductImageRepository.class), mock(ProductImageSetRepository.class), runs);
     }
 
@@ -68,6 +70,24 @@ class ProductImageJobsTest {
 
         verify(catalog).importNewerThan(null);
         verify(seed).seed();
+    }
+
+    @Test
+    void anOpenIcecatSeedRunsOnItsOwnEvenWhenTheOpenFoodFactsOneFails() throws Exception {
+        when(icecat.enabled()).thenReturn(true);
+        doThrow(new IllegalStateException("down")).when(seed).seed();
+
+        jobs().importCatalogue();
+
+        verify(icecat).seed();
+        verify(runs).save(argThat(run -> ProductImageJobs.ICECAT_SEED.equals(run.getKind())));
+    }
+
+    @Test
+    void openIcecatIsNotSeededWithoutAnAccount() throws Exception {
+        jobs().importCatalogue();
+
+        verify(icecat, never()).seed();
     }
 
     @Test

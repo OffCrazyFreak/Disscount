@@ -34,6 +34,7 @@ class ProductImageJobsSwitchTest {
             .withBean(PhotoStoreConfig.PRODUCT_PHOTOS, PhotoStore.class, FakePhotoStore::new)
             .withBean(CatalogImportService.class, () -> catalog)
             .withBean(OffSeedService.class, () -> seed)
+            .withBean(IcecatSeedService.class, () -> mock(IcecatSeedService.class))
             .withBean(ProductImageRendering.class, () -> rendering)
             .withBean(ProductImageRepository.class, () -> images)
             .withBean(ProductImageSetRepository.class, () -> sets)
