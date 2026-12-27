@@ -53,7 +53,7 @@ export default function CardPhotoPreview({
           className="object-cover"
         />
       ) : hasFailed && change === undefined ? (
-        <CloudAlert className="size-6" aria-label={failedLabel} />
+        <CloudAlert className="size-6" role="img" aria-label={failedLabel} />
       ) : (
         <ImageIcon className="size-6" aria-hidden="true" />
       )}
