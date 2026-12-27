@@ -182,6 +182,8 @@ Measured on 2026-11-03 against a copy of the local database: 1,289 of 1,670 upst
 | NTL                                      | Undated weekly text. Closure slots on public-holiday weekdays in the current week or previous seven days are unknown.                                       | None                                                                                                                                                                                                                                                                                                                                                     | Store finder                                        |
 | Tommy, Ribola, KTC, Stanić, Boso, Branka | Locator weekly text or JSON                                                                                                                                 | None: Sundays stay unconfirmed                                                                                                                                                                                                                                                                                                                           | Stanić `url`; the rest none                         |
 
+Pivac's Blato schedule matches by its confirmed phone while the price directory uses the new address. [Pivac's store finder](https://pivac.hr/hr/prodajna-mjesta), [Blato shop move](https://pivac.hr/hr/novosti/pivac-trgovina-u-blatu-na-korculi-preselila-u-novi-veci-prostor).
+
 dm is not covered: upstream lists dm as a single chain-wide store, so there is no store to attach hours to.
 
 ## 7. Automatic vs manual

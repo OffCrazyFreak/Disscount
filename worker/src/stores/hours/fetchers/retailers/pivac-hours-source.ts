@@ -1,3 +1,4 @@
+import { cleanUpstreamAddress } from "../../../address-key.js";
 import { sanitizeCoordinates } from "../../../croatia-bounds.js";
 import { fetchText } from "../../../http.js";
 import type { IHoursRecord, IHoursSource } from "../../hours-source-types.js";
@@ -5,6 +6,7 @@ import { fold, plainText, weekFromLabelled } from "../../parse/hours-text.js";
 import { labelledLines } from "../../parse/labelled-lines.js";
 
 const FINDER = "https://pivac.hr/hr/prodajna-mjesta";
+const BLATO_CODE = "T129";
 
 function recordFrom(card: string): IHoursRecord | null {
   const point = sanitizeCoordinates(
@@ -42,14 +44,38 @@ function recordFrom(card: string): IHoursRecord | null {
 export const pivacHoursSource: IHoursSource = {
   chain: "pivac",
   templateOnly: true,
-  async fetchHours(signal) {
+  async fetchHours(signal, _codes, targets = []) {
     const page = await fetchText(FINDER, signal);
+    const cards = page.split(/(?=<div\s+data-views-row-index=)/i).slice(1);
+    const blatoListed = targets.some(
+      ({ chain, code, address, city }) =>
+        chain === "pivac" &&
+        code === BLATO_CODE &&
+        fold(city ?? "") === "blato" &&
+        fold(cleanUpstreamAddress(address) ?? "") ===
+          "trg dr. franje tudmana 2",
+    );
+    // Pivac kept the old address online after the move, but the same branch phone identifies the new shop.
+    const blatoCards = blatoListed
+      ? cards.filter((card) => /\bhref="tel:0914644776"/i.test(card))
+      : [];
+    const blatoCard = blatoCards.length === 1 ? blatoCards[0] : undefined;
     const byAddress = new Map<string, IHoursRecord[]>();
-    for (const card of page
-      .split(/(?=<div\s+data-views-row-index=)/i)
-      .slice(1)) {
+    for (const card of cards) {
       const record = recordFrom(card);
       if (!record) continue;
+
+      if (
+        card === blatoCard &&
+        record.zipcode === "20271" &&
+        fold(record.city ?? "") === "blato" &&
+        fold(record.address).replace(/\s+/g, "") === "ulicabr.1/11"
+      ) {
+        record.code = BLATO_CODE;
+        record.lat = undefined;
+        record.lon = undefined;
+      }
+
       const key = `${fold(record.address)},${record.zipcode}`;
       const choices = byAddress.get(key) ?? [];
       choices.push(record);

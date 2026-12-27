@@ -147,10 +147,11 @@ describe("retailer opening hours sources", () => {
     },
   );
 
-  function pivacCard(address: string, schedule: string) {
+  function pivacCard(address: string, schedule: string, contact = "") {
     return `<div data-views-row-index="0" data-lat="43.05" data-lng="17.54">
       <div class="address">${address}</div>
-      <div class="working-hours"><div class="value">${schedule}</div></div></div>`;
+      <div class="working-hours"><div class="value">${schedule}</div></div>
+      ${contact}</div>`;
   }
 
   it("withholds conflicting Pivac schedules despite whitespace before the postcode", async () => {
@@ -181,6 +182,53 @@ describe("retailer opening hours sources", () => {
       [{ opens: "07:00", closes: "14:00" }],
       [{ opens: "07:00", closes: "14:00" }],
       null,
+    ]);
+  });
+
+  it("uses the verified Blato contact to identify the schedule without the old pin", async () => {
+    const contact = '<a href="tel:0914644776">0914644776</a>';
+    const card = pivacCard(
+      "Ulica br.1/11, 20271, Blato",
+      "pon-sub: 07:00-20:00",
+      contact,
+    );
+    const branch = {
+      chain: "pivac",
+      code: "T129",
+      address: "Trg dr. Franje Tuđmana 2",
+      city: "Blato",
+      zipcode: "20271",
+    };
+    orderedResponses(
+      "<main>" + card,
+      "<main>" + card,
+      "<main>" +
+        card +
+        pivacCard("Druga 3, 20271 Blato", "pon-sub: 09:00-20:00", contact),
+    );
+
+    const [matched] = await pivacHoursSource.fetchHours(signal, codes, [
+      branch,
+    ]);
+    expect(matched).toMatchObject({
+      code: "T129",
+      hours: {
+        weekly: [...Array(6).fill([{ opens: "07:00", closes: "20:00" }]), null],
+      },
+    });
+    expect(matched?.lat).toBeUndefined();
+    expect(matched?.lon).toBeUndefined();
+
+    const [moved] = await pivacHoursSource.fetchHours(signal, codes, [
+      { ...branch, address: "Nova ulica 8" },
+    ]);
+    expect(moved?.code).toBeUndefined();
+    const ambiguous = await pivacHoursSource.fetchHours(signal, codes, [
+      branch,
+    ]);
+    expect(ambiguous.map((record) => record.code)).toEqual([
+      undefined,
+      undefined,
     ]);
   });
 
