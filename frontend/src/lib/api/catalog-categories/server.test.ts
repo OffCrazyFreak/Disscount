@@ -211,7 +211,7 @@ describe("getFirstProducts", () => {
     expect(byAisle.get("kitchen")).toEqual([]);
   });
 
-  it("fails on a busy backend, so the page is not saved without its products", async () => {
+  it("fails on a busy backend, so an answer without products is never cached", async () => {
     server.use(
       http.get(
         `${BACKEND_ORIGIN}/v1/categories/first-products`,

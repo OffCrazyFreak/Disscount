@@ -136,6 +136,26 @@ describe("getProductByEan", () => {
     expect(alone.toSorted()).toEqual(["1", "2"]);
   });
 
+  it("goes straight to our own route when the price address cannot be reached", async () => {
+    server.use(http.get(`${API}/v1/products`, () => HttpResponse.error()));
+    const alone = answerAlone();
+    server.use(
+      http.get("*/api/cijene/products/:ean", ({ params }) =>
+        HttpResponse.json({
+          ean: params.ean,
+          name: `Naše ${String(params.ean)}`,
+          brand: "",
+          quantity: null,
+          unit: null,
+          chains: [],
+        }),
+      ),
+    );
+
+    expect(names(await lookUp("1", "2"))).toEqual(["Naše 1", "Naše 2"]);
+    expect(alone).toEqual([]);
+  });
+
   it("does not ask a busy backend again for each product", async () => {
     answerTogether(429);
     const alone = answerAlone();

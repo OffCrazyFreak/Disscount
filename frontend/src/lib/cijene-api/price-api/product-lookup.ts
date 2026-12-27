@@ -7,6 +7,7 @@ import {
   askPriceApi,
   converted,
   HAS_PRICE_API,
+  pausePriceApi,
   readPrices,
 } from "@/lib/cijene-api/price-api/read-prices";
 import {
@@ -65,6 +66,9 @@ async function answerTogether(
       ),
     });
     const products = new Map("answer" in read ? read.answer : []);
+
+    // Each product alone would otherwise wait out a hanging address once more.
+    if ("isUnreachable" in read && read.isUnreachable) pausePriceApi();
 
     for (const { ean, resolve } of lookups) {
       // An unknown product asks alone, so it fails with the 404 the screens know.
