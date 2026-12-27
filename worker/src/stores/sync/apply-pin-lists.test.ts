@@ -162,8 +162,21 @@ describe("pin holds", () => {
     expect(writer.save).not.toHaveBeenCalled();
   });
 
-  it("ship 27 stores", () => {
-    expect(PIN_HOLDS.size).toBe(27);
+  it("hide both disputed Trgovina Krk pins through the shipped list", async () => {
+    const chain = "trgovina-krk";
+    const { clearPin } = await apply(
+      [row({ chain, code: "126150" }), row({ chain, code: "126421" })],
+      { holds: PIN_HOLDS },
+    );
+
+    expect(clearPin.mock.calls).toEqual([
+      [chain, "126150"],
+      [chain, "126421"],
+    ]);
+  });
+
+  it("ship 29 stores", () => {
+    expect(PIN_HOLDS.size).toBe(29);
   });
 });
 

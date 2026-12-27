@@ -902,7 +902,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
     storeKey("plodine", "150"),
     { address: "Pomer 350C", city: "Pomer", lat: 44.8267807, lon: 13.8893714 },
   ],
-  // Vis: checked against independent sources for issue #261.
+  // Vis: the DGU address point is 44 m from the Plodine locator pin (see docs/MAP.md).
   [
     storeKey("plodine", "162"),
     { address: "Dol 1A", city: "Vis", lat: 43.0622412, lon: 16.1685844 },

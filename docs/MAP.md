@@ -70,6 +70,10 @@ Boso confirmed five shop locations. The overrides use the state address register
 
 The 2026-12-27 review added 118 missing pins and corrected 125 existing pins across multiple chains. It checked locations against their retailer pages and the state address register or OpenStreetMap. Checked pins still follow the price-list address. Existing pins that two sources placed elsewhere use a correction or an override. The new overrides also check the reviewed address and town. [Tisak locator](https://lokator.tisak.hr/) · [State address register](https://registri.nipp.hr/izvori/447) · [#261 (Confirm store pins)](https://github.com/OffCrazyFreak/Disscount/issues/261)
 
+Plodine Vis (162) uses the state address register's point for Dol 1A. The retailer's point is 44 m away. [Plodine Vis](https://www.plodine.hr/supermarketi/149/plodine-vis), [state address register](https://registri.nipp.hr/izvori/447).
+
+Trgovina Krk 126150 in Sela and 126421 listed under Lekenik stay in the directory without pins until the retailer confirms their locations. The retailer places 126421 in Žažina. [#261 (Confirm store pins)](https://github.com/OffCrazyFreak/Disscount/issues/261)
+
 A store every source misses is recorded in `prices.store_pin_attempt` and retried after 7 days, so quota is not spent daily on addresses that do not geocode. A Geoapify miss gets its own timestamp (`geoapify_missed_at`): Nominatim only takes 20 stores a day, so the store waits in its queue without spending Geoapify quota again, and the 7-day wait starts once Nominatim has missed too. A rate limit or an outage is not a miss, so those stores are simply tried again the next day.
 
 **Address matching** (`address-key.ts`) folds diacritics, drops words every spelling adds or omits ("ulica", "cesta", "sv."), treats "120/A" as "120a" and "0" as no number, accepts a shared five-letter stem for declined names, a possessive street name for the genitive one ("Zajčeva" for "Zajca", which the stem misses for short names) and a short word that starts the other for abbreviations, and strips the postcode or store code some chains append upstream ("Savska 58 87079 Spar").
