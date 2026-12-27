@@ -74,7 +74,7 @@ These pages call `notFound()` and have no loading file anywhere above them:
 
 **Finished pages show at once.** Since React 19.2, content inside a Suspense boundary (a `loading.tsx` is one) goes into a hidden block once the page passes 12,800 bytes, even when it was finished on the server. The visitor saw the spinner for at least 300 ms, until a script swapped it, and a crawler without scripts saw it for good. React has a number for that limit (`progressiveChunkSize`), but Next has no setting for it yet: [vercel/next.js #103075](https://github.com/vercel/next.js/pull/103075) adds one. Until it ships, `frontend/scripts/show-finished-pages.mjs` raises the number to 1 MB in the installed Next before every build, and stops the build when a Next update moves the text it looks for. Drop the script once the setting is out.
 
-**Search fields are real from the first HTML.** `useSearchParams` makes a prebuilt page ship its Suspense fallback, so the fallback of the product search bar is `product-search-bar-stand-in.tsx`: the same field without the address bar, sharing its typed text with the real one.
+**Search fields are real from the first HTML.** `useSearchParams` makes a prebuilt page ship its Suspense fallback, so the fallback of the product search bar is `product-search-bar-stand-in.tsx`: the same field without the address bar. React replaces a fallback instead of taking it over, so `use-early-search-typing.ts` carries the text and focus into the real field, and until scripts run Enter sends the form to `/products?q=` by itself.
 
 Malformed product ids never reach the page: `proxy.ts` answers an id that is neither 8 or more digits nor a cijene `chain:code` key with a 404 before rendering.
 

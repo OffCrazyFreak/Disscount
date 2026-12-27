@@ -24,6 +24,8 @@ export interface ISearchBarFormProps extends ISearchBarFieldOptions {
   submitLabel?: string;
   /** Names the form, so an owner can put the submit button outside it */
   formId?: string;
+  /** Where the browser sends the form itself when no script handles it */
+  action?: string;
   /** The draft this field mirrors with others; left out, it keeps its own */
   draftStore?: ISearchDraftStore;
   /** Offers searches to run under the field, from what is on this device */
@@ -39,6 +41,7 @@ export default function SearchBarForm({
   disabled = false,
   submitLabel: submitLabelProp,
   formId,
+  action,
   draftStore,
   suggestions = false,
   onSubmitted,
@@ -115,6 +118,7 @@ export default function SearchBarForm({
     <div>
       <form
         id={formId}
+        action={action}
         onSubmit={handleSubmit(submit)}
         onKeyDown={handleKeyDown}
         className="relative flex items-center gap-4 flex-wrap"

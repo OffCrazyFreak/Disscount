@@ -1,10 +1,13 @@
 "use client";
 
+import { useLocale } from "next-intl";
+
 import SearchBarForm, {
   type ISearchBarFormProps,
 } from "@/components/custom/search/search-bar-form";
-import { productSearchDraft } from "@/components/custom/search/search-draft-store";
+import { STAND_IN_ATTRIBUTE } from "@/components/custom/search/use-early-search-typing";
 import type { IUseSearchNavigationResult } from "@/hooks/state/use-search-navigation";
+import { localePath } from "@/i18n/locale-path";
 
 const NO_NAVIGATION: IUseSearchNavigationResult = {
   routeQuery: "",
@@ -14,15 +17,23 @@ const NO_NAVIGATION: IUseSearchNavigationResult = {
   openResult: () => {},
 };
 
-/** The same field without the address bar, which prebuilt pages cannot read, so it shows in their first HTML. */
+/** The first HTML of a prebuilt page, which cannot read the address; Enter searches even before scripts run. */
 export default function ProductSearchBarStandIn(
-  props: Omit<ISearchBarFormProps, "navigation" | "draftStore">,
+  props: Omit<
+    ISearchBarFormProps,
+    "navigation" | "draftStore" | "action" | "name"
+  >,
 ) {
+  const locale = useLocale();
+
   return (
-    <SearchBarForm
-      {...props}
-      navigation={NO_NAVIGATION}
-      draftStore={productSearchDraft}
-    />
+    <div className="contents" {...{ [STAND_IN_ATTRIBUTE]: "" }}>
+      <SearchBarForm
+        {...props}
+        action={localePath(locale, "/products")}
+        name="q"
+        navigation={NO_NAVIGATION}
+      />
+    </div>
   );
 }

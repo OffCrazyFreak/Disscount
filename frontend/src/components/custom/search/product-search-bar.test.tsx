@@ -9,7 +9,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
 import SearchBar from "@/components/custom/search/search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
 import { renderWithProviders } from "@/test/render";
@@ -128,20 +127,6 @@ describe("ProductSearchBar", () => {
     );
 
     expect(await screen.findByRole("combobox", { name: "Sheet" })).toHaveValue(
-      "kruh",
-    );
-  });
-
-  it("keeps what was typed in the field a prebuilt page shows first", async () => {
-    const user = userEvent.setup();
-    const { rerender } = renderWithProviders(
-      searchBarShell(<ProductSearchBarStandIn placeholder="Page" />),
-    );
-
-    await user.type(screen.getByRole("searchbox", { name: "Page" }), "kruh");
-    rerender(searchBarShell(<ProductSearchBar placeholder="Page" />));
-
-    expect(await screen.findByRole("combobox", { name: "Page" })).toHaveValue(
       "kruh",
     );
   });

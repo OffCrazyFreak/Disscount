@@ -18,6 +18,8 @@ export interface ISearchBarFieldOptions {
   /** Names the field when a shortened placeholder would say too little */
   ariaLabel?: string;
   allowScanning?: boolean;
+  /** Its name in a form the browser sends itself */
+  name?: string;
   /** Exposes the field so an owner can focus it inside a gesture's own task */
   inputRef?: RefObject<HTMLInputElement | null>;
 }
@@ -37,6 +39,7 @@ export default function SearchBarField({
   shortPlaceholder,
   ariaLabel,
   allowScanning = false,
+  name,
   inputRef: exposedInputRef,
   registration,
   queryValue,
@@ -62,6 +65,7 @@ export default function SearchBarField({
   const input = (
     <Input
       {...inputProps}
+      name={name ?? inputProps.name}
       // A combobox role is not allowed on type="search", and its list is why it has one.
       type={onPickSuggestion ? "text" : "search"}
       inputMode="search"
