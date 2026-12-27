@@ -66,9 +66,11 @@
     "distance": "{distance} von dir"
   },
   "details": {
+    "hoursFailed": "Die Öffnungszeiten wurden nicht geladen.",
     "notPlaced": "Für diesen Markt haben wir noch keinen genauen Standort, deshalb ist er nicht auf der Karte."
   },
   "favorites": {
+    "loadFailed": "Deine Lieblingsgeschäfte wurden nicht geladen.",
     "add": "Zu Favoriten hinzufügen",
     "remove": "Aus Favoriten entfernen",
     "limit": "Du kannst höchstens {max, number} Lieblingsgeschäfte haben.",

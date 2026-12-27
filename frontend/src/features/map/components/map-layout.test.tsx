@@ -95,9 +95,14 @@ const unplaced = toListedStore(
 interface IHarnessProps {
   mapState?: "live" | "loading" | "unavailable";
   initialKey?: string | null;
+  retryStores?: () => void;
 }
 
-function Harness({ mapState = "live", initialKey = null }: IHarnessProps) {
+function Harness({
+  mapState = "live",
+  initialKey = null,
+  retryStores,
+}: IHarnessProps) {
   const [selectedKey, setSelectedKey] = useState(initialKey);
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const listed: IListedStore[] = [placed, unplaced];
@@ -106,7 +111,9 @@ function Harness({ mapState = "live", initialKey = null }: IHarnessProps) {
     listed,
     selected: listed.find((row) => row.key === selectedKey) ?? null,
     selectStore: setSelectedKey,
-    status: "success",
+    status: retryStores ? "error" : "success",
+    haveStoresFailed: !!retryStores,
+    retry: retryStores,
     geolocation: { status: "idle", locate: vi.fn() },
   } as unknown as IMapViewModel;
 
@@ -159,6 +166,19 @@ async function openSearch(user: ReturnType<typeof userEvent.setup>) {
 describe("MapLayout on desktop", () => {
   beforeEach(() => {
     vi.stubGlobal("innerWidth", 1440);
+  });
+
+  it("says on the closed map that the stores did not load, and leaves it to the open list", async () => {
+    const user = userEvent.setup();
+    const retryStores = vi.fn();
+    renderWithProviders(<Harness retryStores={retryStores} />);
+
+    expect(screen.getByText("Trgovine se nisu učitale.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
+    expect(retryStores).toHaveBeenCalledOnce();
+
+    await openSearch(user);
+    expect(screen.queryByText("Trgovine se nisu učitale.")).toBeNull();
   });
 
   it("closes the panel and shows a picked store at its pin, with focus on it", async () => {

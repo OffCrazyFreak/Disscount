@@ -3,6 +3,7 @@
 import { MapPinOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import StoreHoursFailed from "@/features/map/components/store/store-hours-failed";
 import StoreHoursSource from "@/features/map/components/store/store-hours-source";
 import StoreWeekHours from "@/components/custom/store-hours/store-week-hours";
 import StoreActions from "@/features/map/components/store/store-actions";
@@ -35,6 +36,8 @@ export default function StoreDetails({ row }: IStoreDetailsProps) {
       />
 
       <StoreWeekHours storeKey={row.key} />
+
+      <StoreHoursFailed />
 
       <StoreActions store={store} />
     </div>

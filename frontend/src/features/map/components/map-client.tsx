@@ -48,7 +48,10 @@ export default function MapClient({ ipLocation }: IMapClientProps) {
   }
 
   return (
-    <StoreHoursProvider hours={model.hours}>
+    <StoreHoursProvider
+      hours={model.hours}
+      onRetry={model.hasHoursFailed ? () => void model.retryHours() : undefined}
+    >
       <MapLayout
         model={model}
         viewArea={viewArea}

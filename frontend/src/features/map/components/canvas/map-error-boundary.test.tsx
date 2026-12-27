@@ -24,7 +24,7 @@ function renderThrowing(error: Error) {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
   render(
-    <MapErrorBoundary fallback={<p>Karta nije dostupna</p>}>
+    <MapErrorBoundary renderFallback={() => <p>Karta nije dostupna</p>}>
       <Throws error={error} />
     </MapErrorBoundary>,
   );

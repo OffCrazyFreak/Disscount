@@ -2,15 +2,20 @@
 
 import { Component, ReactNode } from "react";
 
-import { reloadAfterChunkLoadError } from "@/lib/pwa/chunk-load-recovery";
+import {
+  isChunkLoadError,
+  reloadAfterChunkLoadError,
+} from "@/lib/pwa/chunk-load-recovery";
 
 interface IMapErrorBoundaryProps {
-  fallback: ReactNode;
+  /** `isCodeMissing` when the map did not download, rather than fail in this browser. */
+  renderFallback: (isCodeMissing: boolean) => ReactNode;
   children: ReactNode;
 }
 
 interface IMapErrorBoundaryState {
   failed: boolean;
+  isCodeMissing: boolean;
 }
 
 /** MapLibre 6 throws from its constructor without WebGL2; a class because only a class can catch. */
@@ -18,10 +23,10 @@ export default class MapErrorBoundary extends Component<
   IMapErrorBoundaryProps,
   IMapErrorBoundaryState
 > {
-  state: IMapErrorBoundaryState = { failed: false };
+  state: IMapErrorBoundaryState = { failed: false, isCodeMissing: false };
 
-  static getDerivedStateFromError(): IMapErrorBoundaryState {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): IMapErrorBoundaryState {
+    return { failed: true, isCodeMissing: isChunkLoadError(error) };
   }
 
   componentDidCatch(error: unknown) {
@@ -32,6 +37,10 @@ export default class MapErrorBoundary extends Component<
   }
 
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    const { failed, isCodeMissing } = this.state;
+
+    return failed
+      ? this.props.renderFallback(isCodeMissing)
+      : this.props.children;
   }
 }

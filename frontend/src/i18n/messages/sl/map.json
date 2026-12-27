@@ -66,9 +66,11 @@
     "distance": "{distance} od tebe"
   },
   "details": {
+    "hoursFailed": "Delovni čas se ni naložil.",
     "notPlaced": "Za to trgovino še nimamo natančne lokacije, zato je ni na zemljevidu."
   },
   "favorites": {
+    "loadFailed": "Priljubljene trgovine se niso naložile.",
     "add": "Dodaj med priljubljene",
     "remove": "Odstrani iz priljubljenih",
     "limit": "Imaš lahko največ {max, number} priljubljenih trgovin.",

@@ -66,9 +66,11 @@
     "distance": "{distance} from you"
   },
   "details": {
+    "hoursFailed": "The opening hours didn't load.",
     "notPlaced": "We don't have an exact location for this store yet, so it isn't on the map."
   },
   "favorites": {
+    "loadFailed": "Your favourite stores didn't load.",
     "add": "Add to favourites",
     "remove": "Remove from favourites",
     "limit": "You can have up to {max, number} favorite stores.",

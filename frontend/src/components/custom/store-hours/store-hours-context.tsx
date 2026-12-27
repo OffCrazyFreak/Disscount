@@ -10,19 +10,34 @@ import {
 } from "@/lib/store-hours/status/store-opening";
 
 const StoreHoursContext = createContext<IStoreHoursNow | null>(null);
+const StoreHoursRetryContext = createContext<(() => void) | undefined>(
+  undefined,
+);
 
 interface IStoreHoursProviderProps {
   /** From `useStoreHoursNow`, read once per page. */
   hours: IStoreHoursNow | null;
+  /** Set only when the hours did not load. */
+  onRetry?: () => void;
   children: ReactNode;
 }
 
 /** One fetch and one clock for every row on a page, so no two badges disagree. */
 export default function StoreHoursProvider({
   hours,
+  onRetry,
   children,
 }: IStoreHoursProviderProps) {
-  return <StoreHoursContext value={hours}>{children}</StoreHoursContext>;
+  return (
+    <StoreHoursRetryContext value={onRetry}>
+      <StoreHoursContext value={hours}>{children}</StoreHoursContext>
+    </StoreHoursRetryContext>
+  );
+}
+
+/** Undefined unless the hours did not load. */
+export function useStoreHoursRetry() {
+  return useContext(StoreHoursRetryContext);
 }
 
 export interface IStoreOpening {

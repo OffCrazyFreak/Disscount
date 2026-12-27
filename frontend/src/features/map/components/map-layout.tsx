@@ -3,6 +3,7 @@
 import { ReactNode, useRef, useState } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
+import MapStoresNotice from "@/features/map/components/canvas/map-stores-notice";
 import MapLocateButton from "@/features/map/components/map-locate-button";
 import MapPanel from "@/features/map/components/map-panel";
 import MapPresence from "@/features/map/components/map-presence";
@@ -119,6 +120,8 @@ export default function MapLayout({
         <MapStatusContext value={setMapStatus}>
           {renderMap(overlay, selectStore)}
         </MapStatusContext>
+
+        {model.haveStoresFailed && !isOpen && <MapStoresNotice model={model} />}
 
         <MapLocateButton
           ref={locateRef}

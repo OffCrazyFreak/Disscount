@@ -10,6 +10,7 @@ import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
 import StoreMapView, {
   IStoreMapViewProps,
 } from "@/features/map/components/canvas/store-map-view";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { loadMapStyle } from "@/features/map/utils/canvas/map-style";
 import { useOnceInBrowser } from "@/features/map/hooks/canvas/use-once-in-browser";
 import {
@@ -35,6 +36,7 @@ type IStoreMapProps = Omit<
 
 export default function StoreMap(props: IStoreMapProps) {
   const t = useTranslations("map.unavailable");
+  const retryLabel = useTranslations("map.load")("retry");
   // Checked before mounting, because react-map-gl swallows the constructor error from any boundary.
   const isSupported = useOnceInBrowser(canUseWebGL2, true);
   const [reported, setReported] = useState<"noGpu" | "contextLost" | null>(
@@ -62,8 +64,13 @@ export default function StoreMap(props: IStoreMapProps) {
     );
   }
 
-  if (style.isError) {
-    return <MapUnavailable message={t("style")} />;
+  if (hasLoadFailed(style)) {
+    return (
+      <MapUnavailable
+        message={t("style")}
+        action={{ label: retryLabel, onClick: () => void style.refetch() }}
+      />
+    );
   }
 
   if (!style.data) return null;

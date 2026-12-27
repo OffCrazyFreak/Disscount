@@ -4,7 +4,7 @@ import { useIsRestoring } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
 
 interface IMapLoadStateProps {
@@ -22,7 +22,7 @@ export default function MapLoadState({ status, onRetry }: IMapLoadStateProps) {
     return (
       <p
         role="status"
-        className="p-6 text-center text-sm text-muted-foreground"
+        className="p-3 text-center text-sm text-pretty text-muted-foreground"
       >
         {t("notSavedOffline")}
       </p>
@@ -30,18 +30,7 @@ export default function MapLoadState({ status, onRetry }: IMapLoadStateProps) {
   }
 
   if (status === "error") {
-    return (
-      <div
-        role="alert"
-        className="flex flex-col items-center gap-3 p-6 text-center text-sm"
-      >
-        <p>{t("error")}</p>
-
-        <Button type="button" variant="outline" onClick={onRetry}>
-          {t("retry")}
-        </Button>
-      </div>
-    );
+    return <LoadFailedLine message={t("error")} onRetry={onRetry} />;
   }
 
   return (

@@ -34,8 +34,22 @@ export default function StoreMapLoader(props: IStoreMapLoaderProps) {
 
   useCreditsBannerHold();
 
+  function renderFallback(isCodeMissing: boolean) {
+    if (!isCodeMissing) return <MapUnavailable message={t("browser")} />;
+
+    return (
+      <MapUnavailable
+        message={t("style")}
+        action={{
+          label: t("reload"),
+          onClick: () => window.location.reload(),
+        }}
+      />
+    );
+  }
+
   return (
-    <MapErrorBoundary fallback={<MapUnavailable message={t("browser")} />}>
+    <MapErrorBoundary renderFallback={renderFallback}>
       <div className="relative h-full">
         <MapStill view={props.initialView} />
 

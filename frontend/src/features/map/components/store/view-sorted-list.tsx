@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import StoreList from "@/features/map/components/store/store-list";
 import { useHeldView } from "@/features/map/hooks/canvas/use-held-view";
 import { useFavoriteStores } from "@/features/map/hooks/use-favorite-stores";
@@ -27,6 +28,7 @@ export default function ViewSortedList({
   onSelect,
 }: IViewSortedListProps) {
   const t = useTranslations("map.list");
+  const favoritesFailed = useTranslations("map.favorites")("loadFailed");
   const view = useHeldView(viewArea);
   const [focusRequest, setFocusRequest] = useState(0);
   const favorites = useFavoriteStores();
@@ -65,6 +67,14 @@ export default function ViewSortedList({
         >
           {t("update")}
         </button>
+      )}
+
+      {favorites.hasFailed && (
+        <LoadFailedLine
+          message={favoritesFailed}
+          onRetry={favorites.retry}
+          className="justify-start px-0"
+        />
       )}
 
       <p role="status" className="sr-only">
