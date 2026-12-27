@@ -55,7 +55,15 @@ async function changesToDrop(entry: IQueuedChange): Promise<IQueuedChange[]> {
         : subjectOf(other.change) === subject),
   );
 
-  return [entry, ...later];
+  // A later save of the same card or list can still create it, so it and what follows stay.
+  const isRevived = later.some(
+    ({ status, change }) =>
+      status === "pending" &&
+      (change.kind === "cardPut" || change.kind === "listPut") &&
+      subjectOf(change) === subject,
+  );
+
+  return isRevived ? [entry] : [entry, ...later];
 }
 
 function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
@@ -133,7 +141,15 @@ export async function discardQueuedChange(
     removeFromQueueState(change.id);
   }
 
-  if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
+  const isRevivable = getQueuedChanges().some(
+    ({ change, identity }) =>
+      identity === entry.identity &&
+      (change.kind === "cardPut" || change.kind === "listPut") &&
+      subjectOf(change) === subjectOf(entry.change),
+  );
+  if (isSureCreate(entry) && !isRevivable) {
+    removeCreatedRow(queryClient, entry);
+  }
   // Photos picked with a discarded card save would otherwise land on the card without the save.
   for (const { change } of dropped) {
     if (change.kind !== "cardPut") continue;

@@ -34,7 +34,7 @@
     },
     "refusedChange": {
       "title": "Non salvato",
-      "more": "{count, plural, one {e un'altra # modifica} other {e altre # modifiche}}",
+      "more": "{count, plural, one {e un'altra modifica} other {e altre # modifiche}}",
       "fix": "Correggi",
       "unknownItem": "articolo",
       "unknownList": "lista",

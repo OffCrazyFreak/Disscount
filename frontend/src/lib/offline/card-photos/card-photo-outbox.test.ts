@@ -71,7 +71,7 @@ const {
   whenCardPhotoReplayIdle,
 } = await import("@/lib/offline/card-photos/card-photo-outbox");
 
-const client = {} as Parameters<typeof sendQueuedCardPhoto>[0];
+const client = new QueryClient();
 function photo(name: string) {
   return new Blob([name], { type: "image/webp" });
 }

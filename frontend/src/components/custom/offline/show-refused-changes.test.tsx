@@ -59,6 +59,6 @@ describe("the message about a refused change", () => {
 
     (options!.action as unknown as { onClick: () => void }).onClick();
 
-    expect(getUsernameFix()).toMatchObject({ username: "iva" });
+    expect(getUsernameFix()).toMatchObject({ patch: { username: "iva" } });
   });
 });

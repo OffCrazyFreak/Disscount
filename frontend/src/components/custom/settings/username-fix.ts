@@ -1,6 +1,8 @@
 // Module state, because the message that asks for the fix lives far from the settings form.
+import type { UserRequest } from "@/lib/api/schemas/user/auth-user";
+
 export interface IUsernameFix {
-  username: string;
+  patch: UserRequest;
   message?: string;
 }
 
@@ -12,8 +14,8 @@ function set(next: IUsernameFix | null) {
   for (const listener of listeners) listener();
 }
 
-export function requestUsernameFix(username: string, message?: string) {
-  set({ username, message });
+export function requestUsernameFix(patch: UserRequest, message?: string) {
+  set({ patch, message });
 }
 
 export function clearUsernameFix() {

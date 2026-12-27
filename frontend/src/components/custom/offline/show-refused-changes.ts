@@ -28,7 +28,6 @@ function usernameFix({ entry, error }: IRefusedChange, label: string) {
   const { change } = entry;
   if (change.kind !== "profilePatch" || !change.data.username) return;
 
-  const username = change.data.username;
   const problem = parseProblem(error);
   if (problem?.status !== 409) return;
 
@@ -37,7 +36,7 @@ function usernameFix({ entry, error }: IRefusedChange, label: string) {
     action: {
       label,
       onClick: () => {
-        requestUsernameFix(username, problem.detail);
+        requestUsernameFix(change.data, problem.detail);
         openModalUrl({ name: "settings", tab: "profil" });
       },
     },

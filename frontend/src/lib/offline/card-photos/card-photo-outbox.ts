@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
+import { toastLostPhoto } from "@/lib/offline/card-photos/toast-lost-photo";
 import { createStore, del, delMany, get, keys } from "idb-keyval";
-import { toast } from "sonner";
 
 import type { CardPhotoSlot } from "@/constants/card-codes";
 import { setCardPhotoInCache } from "@/lib/api/digital-cards/photo-cache";
@@ -266,13 +267,12 @@ function announceDropped(
 ) {
   if (httpStatus(error) === 404) return;
 
-  toast.error(
+  toastLostPhoto(
     t(
       entry.op === "delete"
         ? "offline.photoDeleteFailed"
         : "offline.photoSendFailed",
     ),
-    { duration: Infinity, closeButton: true },
   );
 }
 
@@ -325,6 +325,12 @@ export function sendQueuedCardPhoto(
     try {
       const result = await sendEntry(queryClient, key, keepOn404);
 
+      // An earlier photo of this slot may have landed uncached, so ask the server what it holds.
+      if (result?.outcome === "dropped") {
+        void queryClient.invalidateQueries({
+          queryKey: DIGITAL_CARD_QUERY_KEYS.me,
+        });
+      }
       if (result) lastHandled.set(key, result);
       return result ?? lastHandled.get(key) ?? { outcome: "sent" as const };
     } finally {

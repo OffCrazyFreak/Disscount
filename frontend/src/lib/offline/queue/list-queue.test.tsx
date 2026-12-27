@@ -18,8 +18,10 @@ import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
+  holdForForm,
 } from "@/lib/offline/queue/sending/queue-sender";
 import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -766,6 +768,39 @@ describe("the list queue", () => {
     expect(told).toHaveBeenCalledOnce();
     expect(getQueuedChanges()).toEqual([]);
     expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a later save that can still create a refused new card or list", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const changes = listChanges(queryClient);
+    const created = await changes.createList({ title: "Prvi" });
+    await changes.updateList(created.listId, { title: "Drugi" });
+
+    await discardQueuedChange(queryClient, created.entry);
+
+    expect(await readQueuedChanges()).toMatchObject([
+      { change: { kind: "listPut", data: { title: "Drugi" } } },
+    ]);
+  });
+
+  it("leaves a refused new list in place while a form waits on a later edit of it", async () => {
+    record(() => problem(422));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    const created = await changes.createList({ title: "Prvi" });
+    const edit = await changes.updateList(created.listId, { title: "Drugi" });
+    const release = holdForForm([edit.id]);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    release();
+
+    expect(told).not.toHaveBeenCalled();
+    expect(await readQueuedChanges()).toHaveLength(2);
   });
 
   it("links a plain row to the product added onto it, as the server's old merge did", async () => {

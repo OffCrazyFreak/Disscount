@@ -43,13 +43,14 @@ export default function SettingsModalHost() {
     form.reset(defaults);
   }, [isReady, defaults, form]);
 
-  useUsernameFix(form, isReady, defaults.username);
-
   const { restored, clearDraft, flushDraft } = useFormDraft({
     draftKey: SETTINGS_DRAFT_KEY,
     form,
     enabled: isReady,
   });
+
+  // After the draft, or restoring one would overwrite the name being fixed.
+  useUsernameFix(form, isReady, defaults);
 
   const { saveSettings, saveOnboarding, saving } = useSettingsSave({
     form,
