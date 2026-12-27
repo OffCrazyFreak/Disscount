@@ -2352,6 +2352,126 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.61151,
     },
   ],
+  // Vrana: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "3801"),
+    {
+      address: "Marina 1",
+      city: "Vrana",
+      lat: 43.9555262,
+      lon: 15.5474406,
+    },
+  ],
+  // Maslenica: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "5271"),
+    {
+      address: "Gojka Šuška 35",
+      city: "Maslenica",
+      lat: 44.2218472,
+      lon: 15.5397024,
+    },
+  ],
+  // Turanj: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "5831"),
+    {
+      address: "Turanj 33",
+      city: "Turanj",
+      lat: 43.9688548,
+      lon: 15.4087455,
+    },
+  ],
+  // Benkovac: the chain's own finder; 2026-12-28.
+  [
+    storeKey("bakmaz", "6191"),
+    {
+      address: "Poljana Zrinskih Frankopana 21",
+      city: "Benkovac",
+      lat: 44.0316635,
+      lon: 15.6157896,
+    },
+  ],
+  // Rokovci: the chain's own finder; 2026-12-28.
+  [
+    storeKey("boskovic", "54"),
+    {
+      address: "Vinkovačka 32",
+      city: "Rokovci",
+      lat: 45.2316508,
+      lon: 18.7450132,
+    },
+  ],
+  // Podgorač: the chain's own finder; 2026-12-28.
+  [
+    storeKey("boskovic", "81"),
+    {
+      address: "J. J. Strossmayera 48",
+      city: "Podgorač",
+      lat: 45.4734949,
+      lon: 18.1830485,
+    },
+  ],
+  // Čista Velika: the chain's own finder; 2026-12-28.
+  [
+    storeKey("djelo", "02022"),
+    {
+      address: "Čista Velika 1/3",
+      city: "Čista Velika",
+      lat: 43.8895213,
+      lon: 15.7714437,
+    },
+  ],
+  // Karlovac: the chain's own finder; 2026-12-28.
+  [
+    storeKey("inovine", "409"),
+    {
+      address: "Trg Dr. Franje Tuđmana bb",
+      city: "Karlovac",
+      lat: 45.1148371,
+      lon: 15.5859892,
+    },
+  ],
+  // Varaždin: the chain's own finder; 2026-12-28.
+  [
+    storeKey("ntl", "10104"),
+    {
+      address: "Augusta Senoe 12",
+      city: "Varaždin",
+      lat: 46.3101826,
+      lon: 16.3390753,
+    },
+  ],
+  // Belišće: the chain's own finder; 2026-12-28.
+  [
+    storeKey("ntl", "20507"),
+    {
+      address: "K.TOMISLAVA 193",
+      city: "Belišće",
+      lat: 45.6891793,
+      lon: 18.3999324,
+    },
+  ],
+  // Slavonski Brod: the chain's own finder; 2026-12-28.
+  [
+    storeKey("ntl", "20644"),
+    {
+      address: "J.Hilisica 65",
+      city: "Slavonski Brod",
+      lat: 45.1653249,
+      lon: 18.03213,
+    },
+  ],
+  // Apatovec: the chain's own finder; 2026-12-28.
+  [
+    storeKey("robin", "8"),
+    {
+      address: "Brežanci 4a",
+      city: "Apatovec",
+      lat: 46.1478198,
+      lon: 16.5717978,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */

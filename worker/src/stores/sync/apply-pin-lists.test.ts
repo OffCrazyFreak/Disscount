@@ -108,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(272);
+    expect(PIN_OVERRIDES.size).toBe(284);
   });
 
   it.each([
@@ -234,8 +234,8 @@ describe("pin holds", () => {
     expect(clearPin.mock.calls).toEqual([[chain, "126150"]]);
   });
 
-  it("ship 32 stores", () => {
-    expect(PIN_HOLDS.size).toBe(32);
+  it("ship 30 stores", () => {
+    expect(PIN_HOLDS.size).toBe(30);
   });
 });
 
