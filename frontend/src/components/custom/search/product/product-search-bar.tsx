@@ -6,8 +6,8 @@ import SearchBar, {
   type ISearchBarProps,
 } from "@/components/custom/search/search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
-import { useEarlySearchTyping } from "@/components/custom/search/use-early-search-typing";
-import { markProductSearchSubmitted } from "@/components/custom/search/use-record-product-search";
+import { useEarlySearchTyping } from "@/components/custom/search/product/use-early-search-typing";
+import { markProductSearchSubmitted } from "@/components/custom/search/product/use-record-product-search";
 
 type IProductSearchBarProps = Omit<
   ISearchBarProps,

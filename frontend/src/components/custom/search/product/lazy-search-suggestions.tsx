@@ -31,7 +31,7 @@ function subscribe(listener: () => void) {
 function loadSuggestions() {
   if (loaded) return;
 
-  void import("@/components/custom/search/search-suggestions")
+  void import("@/components/custom/search/product/search-suggestions")
     .then((module) => {
       loaded = module.default;
       listeners.forEach((listener) => listener());

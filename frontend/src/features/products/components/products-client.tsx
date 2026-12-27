@@ -13,9 +13,9 @@ import ProductsResults from "@/features/products/components/results/products-res
 import ProductsResultsStatus from "@/features/products/components/results/products-results-status";
 import ProductsResultsTitle from "@/features/products/components/results/products-results-title";
 import { Suspense } from "react";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import { useRecordProductSearch } from "@/components/custom/search/use-record-product-search";
-import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import { useRecordProductSearch } from "@/components/custom/search/product/use-record-product-search";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 import { Banner } from "@/components/custom/common/feedback/banner";
 import ScrollCue from "@/components/custom/fab/scroll-cue";
 

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { useTranslations } from "next-intl";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 
 export default function HeaderSearch() {
   const t = useTranslations("shell");

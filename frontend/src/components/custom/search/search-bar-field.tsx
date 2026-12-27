@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import SearchBarActions from "@/components/custom/search/search-bar-actions";
-import LazySearchSuggestions from "@/components/custom/search/lazy-search-suggestions";
+import LazySearchSuggestions from "@/components/custom/search/product/lazy-search-suggestions";
 import { useCameraScanner } from "@/context/scanner-context";
 import { useSearchInputProps } from "@/components/custom/search/use-search-input-props";
 import { IScannedCode } from "@/typings/scanned-code";

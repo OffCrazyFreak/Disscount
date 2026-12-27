@@ -5,7 +5,7 @@ import { useLocale } from "next-intl";
 import SearchBarForm, {
   type ISearchBarFormProps,
 } from "@/components/custom/search/search-bar-form";
-import { STAND_IN_ATTRIBUTE } from "@/components/custom/search/use-early-search-typing";
+import { STAND_IN_ATTRIBUTE } from "@/components/custom/search/product/use-early-search-typing";
 import type { IUseSearchNavigationResult } from "@/hooks/state/use-search-navigation";
 import { localePath } from "@/i18n/locale-path";
 

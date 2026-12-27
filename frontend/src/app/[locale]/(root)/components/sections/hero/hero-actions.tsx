@@ -9,8 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useCameraScanner } from "@/context/scanner-context";
 import { IScannedCode } from "@/typings/scanned-code";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 import { productPath } from "@/utils/links/product-links";
 
 export default function HeroActions() {

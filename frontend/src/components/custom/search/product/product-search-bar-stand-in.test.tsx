@@ -5,8 +5,8 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import ProductSearchBarStandIn from "@/components/custom/search/product-search-bar-stand-in";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
 import { providers } from "@/test/render";
 

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchNavButton from "@/components/custom/search/search-nav-button";
 import ProductsSheetSubmit from "@/features/products/components/products-sheet/products-sheet-submit";
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";

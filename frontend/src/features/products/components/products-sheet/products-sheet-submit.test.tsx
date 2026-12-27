@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ProductsSheetSubmit from "@/features/products/components/products-sheet/products-sheet-submit";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CameraScannerProvider } from "@/context/scanner-context";

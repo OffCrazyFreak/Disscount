@@ -3,7 +3,7 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchBar, {
   type ISearchBarProps,
 } from "@/components/custom/search/search-bar";

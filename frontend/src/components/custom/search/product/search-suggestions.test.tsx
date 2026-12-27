@@ -4,12 +4,12 @@ import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
 import {
   markProductSearchSubmitted,
   useRecordProductSearch,
-} from "@/components/custom/search/use-record-product-search";
+} from "@/components/custom/search/product/use-record-product-search";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { renderWithProviders } from "@/test/render";
 import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
