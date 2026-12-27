@@ -49,6 +49,12 @@
     "notAvailable": "Ni",
     "showOnMap": ", prikaži na zemljevidu"
   },
+  "priceReport": {
+    "tooltip": "Prijavi napačno ceno",
+    "label": "Prijavi napačno ceno, {store}",
+    "subject": "Napačna cena: {product}",
+    "message": "Izdelek: {product} (črtna koda {ean})\nTrgovina: {store} ({id})\nPrikazana cena: {price} ({date})\n\nCena v trgovini: "
+  },
   "sectionNav": {
     "label": "Razdelki izdelka"
   },

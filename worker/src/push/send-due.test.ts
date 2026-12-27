@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startPricesDatabase } from "../../test/postgres.js";
 
 import type { IDevice, Outcome } from "./deliver.js";
-import { forgetOldDays } from "./record-outcomes.js";
+import { forgetOldDays, isNobodyReached } from "./record-outcomes.js";
 import { sendDue } from "./send-due.js";
 
 const ANA = "00000000-0000-0000-0000-000000000001";
@@ -27,6 +27,7 @@ beforeAll(async () => {
     "V38__price_alerts.sql",
     "V39__one_table_for_all_messages.sql",
     "V44__push_notifications.sql",
+    "V49__push_tried_again.sql",
   ]) {
     const migration = new URL(
       `../../../backend/src/main/resources/db/migration/${file}`,
@@ -254,6 +255,114 @@ describe("sendDue", () => {
     expect(await run("09:14")).toEqual(["phone: Maslac", "tablet: Maslac"]);
   });
 
+  it.each(["unavailable", "busy"] as const)(
+    "tries again an hour later when the push service is %s, until one message arrives",
+    async (outcome) => {
+      await hour(ANA, 8);
+
+      await run("09:04", outcome);
+      expect(await run("09:54")).toEqual([]);
+      expect(await run("10:04", outcome)).toEqual(["phone: Maslac"]);
+      expect(await run("11:04")).toEqual(["phone: Maslac"]);
+      expect(await run("12:14")).toEqual([]);
+    },
+  );
+
+  it("does not try again when one of the person's devices got it", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "laptop");
+
+    await run("09:04", ({ endpoint }) =>
+      endpoint === "laptop" ? "unavailable" : "delivered",
+    );
+
+    expect(await run("10:14")).toEqual([]);
+  });
+
+  it("reaches a person once when two runs try again together", async () => {
+    await hour(ANA, 8);
+    await run("09:04", "unavailable");
+    sent = [];
+
+    await Promise.all([run("10:14"), run("10:14")]);
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each(["unavailable", "busy"] as const)(
+    "reports the day also when the last device was forgotten or only %s",
+    async (outcome) => {
+      await hour(ANA, 8);
+      await pool.query(
+        "UPDATE app.push_subscription SET failures = 4, failing_since = (now() AT TIME ZONE 'UTC') - interval '4 days'",
+      );
+
+      await run("09:04", outcome);
+
+      expect(await isNobodyReached(pool, "2026-12-24")).toBe(true);
+    },
+  );
+
+  it("stays quiet about one unreachable phone when others got theirs, on its later tries too", async () => {
+    await hour(ANA, 8);
+    await hour(IVO, 8);
+    await device(IVO, "tablet");
+    await offer(IVO, "Ulje");
+    const isMissed = () => isNobodyReached(pool, "2026-12-24");
+
+    await run("08:04", ({ endpoint }) =>
+      endpoint === "tablet" ? "delivered" : "unavailable",
+    );
+    expect(await isMissed()).toBe(false);
+
+    await run("09:04", "unavailable");
+    expect(await isMissed()).toBe(false);
+  });
+
+  it("reports a day on which nobody was reached until somebody is, and never for a phone that is gone", async () => {
+    const isMissed = () => isNobodyReached(pool, "2026-12-24");
+    await hour(ANA, 8);
+    expect(await isMissed()).toBe(false);
+
+    await run("09:04", "unavailable");
+    await run("09:14");
+    expect(await isMissed()).toBe(true);
+
+    await run("10:14");
+    expect(await isMissed()).toBe(false);
+
+    await pool.query("TRUNCATE app.push_message");
+    await offer(ANA, "Kava");
+    await run("11:14", "gone");
+    expect(await isMissed()).toBe(false);
+  });
+
+  it("counts a day of failed tries as one failure for each device", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "tablet");
+
+    await run("09:04", ({ endpoint }) =>
+      endpoint === "tablet" ? "busy" : "unavailable",
+    );
+    await run("10:04", "unavailable");
+    await run("11:04", "unavailable");
+
+    expect(await failures()).toEqual([1, 1]);
+  });
+
+  it("blames no device while our key is refused, however often that is tried", async () => {
+    await hour(ANA, 8);
+    await device(ANA, "tablet");
+
+    for (const time of ["09:04", "09:14", "09:24"]) {
+      await run(time, ({ endpoint }) =>
+        endpoint === "tablet" ? "refused" : "unavailable",
+      );
+    }
+
+    expect(await failures()).toEqual([0, 0]);
+  });
+
   it("counts a refusal against a device when the others got theirs", async () => {
     await hour(ANA, 8);
     await device(ANA, "laptop");
@@ -305,6 +414,14 @@ describe("sendDue", () => {
     expect(sent).toHaveLength(50 + 61);
   });
 });
+
+async function failures() {
+  const { rows } = await pool.query<{ failures: number }>(
+    "SELECT failures FROM app.push_subscription ORDER BY endpoint",
+  );
+
+  return rows.map((row) => row.failures);
+}
 
 async function endpoints() {
   const { rows } = await pool.query<{ endpoint: string }>(

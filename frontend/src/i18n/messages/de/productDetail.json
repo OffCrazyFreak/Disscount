@@ -49,6 +49,12 @@
     "notAvailable": "k. A.",
     "showOnMap": ", auf der Karte zeigen"
   },
+  "priceReport": {
+    "tooltip": "Falschen Preis melden",
+    "label": "Falschen Preis melden, {store}",
+    "subject": "Falscher Preis: {product}",
+    "message": "Produkt: {product} (Barcode {ean})\nGeschäft: {store} ({id})\nAngezeigter Preis: {price} ({date})\n\nPreis im Geschäft: "
+  },
   "sectionNav": {
     "label": "Produktabschnitte"
   },

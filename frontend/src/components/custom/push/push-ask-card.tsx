@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { usePathname } from "@/i18n/navigation";
 import { watchlistService } from "@/lib/api";
 import { setAskCardState, useIsAskAfterWatch } from "@/lib/push/ask-card-state";
-import { countPushEvent } from "@/lib/push/count-push-event";
+import { countEvent } from "@/lib/analytics/count-event";
 import { snoozeInstallBanner } from "@/utils/browser/local-storage";
 
 const HOLD_KEY = "push-card";
@@ -54,7 +54,7 @@ export default function PushAskCard() {
   }, [canShow]);
 
   useEffect(() => {
-    if (isShown && offer !== "weeklyEmail") countPushEvent("asked");
+    if (isShown && offer !== "weeklyEmail") countEvent("push-asked");
   }, [isShown, offer]);
 
   function dismiss() {

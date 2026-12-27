@@ -15,6 +15,11 @@ function isSendable(day: string) {
     AND ${isStillTrue(day)}`;
 }
 
+/** About hourly, so a long outage is not asked on every run; five minutes less, as runs start a little unevenly. */
+function mayTryAgain(now: string) {
+  return `m.is_held AND m.claimed_at <= ${now}::timestamptz AT TIME ZONE 'UTC' - interval '55 minutes'`;
+}
+
 // A person's hour has come and something is new to them that they have not seen (docs/PUSH.md). The noon push waits for
 // the prices of about 11:00, until 14:00. In random order, so people whose devices refuse never hold up the same others.
 const DUE = `
@@ -33,15 +38,17 @@ const DUE = `
     AND (coalesce(s.push_hour, 12) <> 12 OR prices.are_noon_in OR extract(hour FROM clock.local) >= 14)
     AND EXISTS (SELECT 1 FROM app.push_subscription d WHERE d.user_id = n.user_id)
     AND NOT EXISTS (
-      SELECT 1 FROM app.push_message m WHERE m.user_id = n.user_id AND m.local_date = clock.local::date)
+      SELECT 1 FROM app.push_message m WHERE m.user_id = n.user_id AND m.local_date = clock.local::date
+        AND NOT (${mayTryAgain("$1")}))
   GROUP BY n.user_id
   ORDER BY random()
   LIMIT $2`;
 
 const CLAIM_DAY = `
-  INSERT INTO app.push_message (user_id, local_date, claimed_at)
-  SELECT id, $2::date, now() AT TIME ZONE 'UTC' FROM unnest($1::uuid[]) AS id
-  ON CONFLICT DO NOTHING
+  INSERT INTO app.push_message AS m (user_id, local_date, claimed_at)
+  SELECT id, $2::date, $3::timestamptz AT TIME ZONE 'UTC' FROM unnest($1::uuid[]) AS id
+  ON CONFLICT (local_date, user_id) DO UPDATE SET claimed_at = excluded.claimed_at, is_held = false
+    WHERE ${mayTryAgain("$3")}
   RETURNING user_id`;
 
 const CLAIM_NEWS = `
@@ -73,6 +80,7 @@ export async function claimDue(
     const claimed = await client.query<{ user_id: string }>(CLAIM_DAY, [
       due.rows.map((row) => row.user_id),
       today,
+      now,
     ]);
     const claimedIds = claimed.rows.map((row) => row.user_id);
     const { rows } = await client.query<INewsRow>(CLAIM_NEWS, [

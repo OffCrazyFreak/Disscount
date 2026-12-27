@@ -5,11 +5,8 @@ import {
   getPriceExtreme,
   type PriceExtreme,
 } from "@/features/products/utils/product-utils";
+import { getStorePrice } from "@/features/products/detail/components/store-item/get-store-price";
 import { formatPrice } from "@/utils/price/price";
-
-function getDisplayPrice(price: StorePrice): number | null {
-  return price.special_price ?? price.regular_price;
-}
 
 function priceClass(extreme: PriceExtreme, isLocationPreferred: boolean) {
   if (extreme === "min") return "text-green-600";
@@ -33,7 +30,7 @@ export default function StorePriceCell({
 }: IStorePriceCellProps) {
   const t = useTranslations("productDetail.pricesTable");
   const locale = useLocale();
-  const displayPrice = getDisplayPrice(price);
+  const displayPrice = getStorePrice(price);
 
   if (displayPrice == null) return t("notAvailable");
 

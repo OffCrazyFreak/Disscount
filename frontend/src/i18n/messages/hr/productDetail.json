@@ -49,6 +49,12 @@
     "notAvailable": "Nema",
     "showOnMap": ", prikaži na karti"
   },
+  "priceReport": {
+    "tooltip": "Prijavi krivu cijenu",
+    "label": "Prijavi krivu cijenu, {store}",
+    "subject": "Kriva cijena: {product}",
+    "message": "Proizvod: {product} (barkod {ean})\nTrgovina: {store} ({id})\nPrikazana cijena: {price} ({date})\n\nCijena u trgovini: "
+  },
   "sectionNav": {
     "label": "Odjeljci proizvoda"
   },

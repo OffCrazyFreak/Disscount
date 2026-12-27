@@ -12,10 +12,11 @@ import {
 import type { PushChoiceSource, PushDto } from "@/lib/api/schemas/push/push";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
+  markBrowserSaved,
   showOnThisDevice,
   subscribeBrowser,
 } from "@/lib/push/browser-subscription";
-import { countPushEvent } from "@/lib/push/count-push-event";
+import { countEvent } from "@/lib/analytics/count-event";
 import { PUSH_LOOK } from "@/lib/push/push-look";
 import { pushSupport } from "@/lib/push/push-support";
 import {
@@ -58,7 +59,9 @@ export function usePush() {
       if (answer === "default") return "undecided";
       if (!publicKey) return "failed";
 
-      const address = await subscribeBrowser(publicKey);
+      const address = await subscribeBrowser(publicKey, {
+        isKnown: data?.isDeviceSaved === true,
+      });
       // The browser's question can stay open for long, and the yes belongs to whoever tapped.
       if (getCacheIdentity() !== account) return "failed";
 
@@ -67,6 +70,7 @@ export function usePush() {
         locale,
         choice: source && { source, textVersion: PUSH_TEXT_VERSION },
       });
+      markBrowserSaved();
     } catch {
       return "failed";
     }
@@ -78,7 +82,7 @@ export function usePush() {
     }
 
     keep({ isOn: true, isDeviceSaved: true });
-    countPushEvent("turned-on");
+    countEvent("push-turned-on");
     // It is on by now, so a message that cannot show is no failure.
     await showOnThisDevice(t("title"), {
       ...PUSH_LOOK,
@@ -93,7 +97,7 @@ export function usePush() {
   async function turnOff(source: PushChoiceSource) {
     await turnPushOff(locale, { source, textVersion: PUSH_TEXT_VERSION });
     keep({ isOn: false, isDeviceSaved: false });
-    countPushEvent("turned-off");
+    countEvent("push-turned-off");
   }
 
   async function setHour(hour: number) {

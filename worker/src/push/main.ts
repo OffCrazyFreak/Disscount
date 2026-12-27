@@ -5,15 +5,10 @@ import { log } from "../log.js";
 import { toZagrebDate } from "../zagreb-date.js";
 import { deliverWith } from "./deliver.js";
 import { loadVapidKeys } from "./push-config.js";
-import { forgetOldDays } from "./record-outcomes.js";
-import { sendDue, type SendCounts } from "./send-due.js";
+import { forgetOldDays, isNobodyReached } from "./record-outcomes.js";
+import { sendDue } from "./send-due.js";
 
 const CHECK = "pingai-push";
-
-/** One phone out of reach is no alarm; a key of ours that nobody accepts is. */
-function isHealthy({ people, delivered, gone, isKeyRefused }: SendCounts) {
-  return !isKeyRefused && (people < 5 || delivered + gone > 0);
-}
 
 /** Whether the run was healthy; null when this site sends no push. */
 async function run(): Promise<boolean | null> {
@@ -39,7 +34,10 @@ async function run(): Promise<boolean | null> {
 
       if (counts.people > 0) log.info("push messages sent", { ...counts });
 
-      return isHealthy(counts);
+      return (
+        !counts.isKeyRefused &&
+        !(await isNobodyReached(pool, toZagrebDate(new Date())))
+      );
     } finally {
       await lock.release();
     }
