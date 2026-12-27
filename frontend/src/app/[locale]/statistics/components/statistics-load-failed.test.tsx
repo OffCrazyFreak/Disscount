@@ -51,4 +51,24 @@ describe("statistics that did not load", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(hr.statistics.health.unavailable)).toBeNull();
   });
+
+  it("does not keep calling the price service available once a check fails", async () => {
+    const queryClient = withoutRetries();
+    server.use(
+      http.get("*/api/cijene/*", () => HttpResponse.json({ status: "ok" })),
+    );
+    renderWithProviders(<HealthStatus />, { queryClient });
+    expect(
+      await screen.findByText(hr.statistics.health.available),
+    ).toBeInTheDocument();
+
+    server.use(http.get("*/api/cijene/*", failing));
+    void queryClient.refetchQueries();
+
+    expect(
+      await screen.findByText(hr.statistics.health.error, undefined, {
+        timeout: 4000,
+      }),
+    ).toBeInTheDocument();
+  });
 });

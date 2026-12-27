@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
 import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
-import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import cijeneService from "@/lib/cijene-api";
 
 export default function HealthStatus() {
@@ -21,7 +20,8 @@ export default function HealthStatus() {
     );
   }
 
-  if (hasLoadFailed(query)) {
+  // An earlier answer says nothing about now, so it never stands in for a failed check.
+  if (query.isError || query.isPaused) {
     return (
       <LoadFailedLine
         message={t("health.error")}
