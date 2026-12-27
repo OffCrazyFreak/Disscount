@@ -99,7 +99,7 @@ describe("useGetPrices", () => {
     );
 
     const { result } = renderHookWithProviders(() =>
-      useGetPrices({ eans: "konzum%3A12" }),
+      useGetPrices("konzum%3A12"),
     );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
