@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type pg from "pg";
 
 import { TAXONOMY } from "../catalogue/taxonomy.js";
@@ -8,6 +10,18 @@ import { variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
+const FOLDED_WORDS = `regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')`;
+
+// Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
+// written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
+// Stripped of word positions, which no search reads and which made the table a quarter larger.
+const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
+const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.folded_name, '${variantPattern()}', 'g') AS m)`;
+
+// Part of every text's hash, so a change of these rules prepares all texts again.
+const TEXT_RULES = createHash("md5")
+  .update(DOCUMENT + NAMED_VARIANTS)
+  .digest("hex");
 
 // A local model's guess this sure lists a product on its type's category page; checked labels always do (owner,
 // 2026-12-12: "Checked + sure guesses"). Compared as real, the column's type, so a stored 0.7 counts.
@@ -96,35 +110,43 @@ const REBUILD = `
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
-  built AS (
-    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, l.type_id, t.aisle_id, p.size[2]::numeric AS size_amount,
-         p.size[1] AS size_unit,
-         -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
-         CASE WHEN p.min_cents / nullif(p.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
-           THEN round(p.min_cents / nullif(p.size[2]::numeric, 0))::integer END AS min_unit_cents,
-         t.id IS NOT NULL AND (l.source <> 'local' OR coalesce(l.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
-         ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(${FOLDED_NAME}, '${variantPattern()}', 'g') AS m) AS variants,
-         p.chain_ids, s.stores, p.min_cents, ${FOLDED_NAME} AS folded_name,
-         -- Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
-         -- written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
-         -- Stripped of word positions, which no search reads and which made the table a quarter larger.
-         strip(to_tsvector('prices.hr', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))
-           || to_tsvector('simple', regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g'))) AS document
+  folded AS (
+    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS folded_name, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
+  hashed AS (
+    SELECT *, md5(concat_ws('|', '${TEXT_RULES}', folded_name, folded_words))::uuid AS text_hash FROM folded),
+  built AS (
+    SELECT f.key, f.name, f.brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
+         -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
+         CASE WHEN f.min_cents / nullif(f.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
+           THEN round(f.min_cents / nullif(f.size[2]::numeric, 0))::integer END AS min_unit_cents,
+         f.known_type IS NOT NULL
+           AND (f.source <> 'local' OR coalesce(f.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
+         f.chain_ids, f.stores, f.min_cents, f.folded_name, f.text_hash,
+         coalesce(k.variants, ${NAMED_VARIANTS}) AS variants,
+         coalesce(k.document, ${DOCUMENT}) AS document
+    FROM hashed f
+    LEFT JOIN kept_text k ON k.key = f.key AND k.text_hash = f.text_hash),
   ${HITS},
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
-     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents)
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash)
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
-         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash
   FROM built b
   LEFT JOIN aisled r ON r.key = b.key
   -- A search mostly finds products of one type, so they lie together and it reads a third of the blocks.
   ORDER BY b.type_id, cardinality(b.chain_ids) DESC, b.stores DESC, b.key`;
+
+// Preparing the texts was over half of a rebuild (dev, 2026-12-27), and most names stay the same from day to day.
+const KEEP_TEXTS = `
+  CREATE TEMP TABLE kept_text ON COMMIT DROP AS
+  SELECT key, text_hash, variants, document FROM prices.search_product WHERE text_hash IS NOT NULL`;
 
 const VARIANTS = `
   INSERT INTO prices.search_variant (variant)
@@ -151,6 +173,9 @@ async function rebuildSearch(
     // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
     await client.query("SET LOCAL work_mem = '16MB'");
     await client.query("SET LOCAL hash_mem_multiplier = 1");
+    await client.query(KEEP_TEXTS);
+    // Without the key the planner, which expects few products, would read the whole table once for each.
+    await client.query("ALTER TABLE kept_text ADD PRIMARY KEY (key)");
     await client.query("DELETE FROM prices.search_product");
     await client.query("DELETE FROM prices.search_word");
     await client.query("DELETE FROM prices.search_variant");

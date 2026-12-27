@@ -76,22 +76,25 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     List<ProductImage> findShownMainImages(@Param("eans") Collection<String> eans,
                                            @Param("visible") Collection<ImageStatus> visible);
 
+    // Sorted by a subquery, as a join made Postgres read all 587,000 image sets to find a few photos (dev, 2026-12-27).
     @Query("""
-            select i from ProductImage i, ProductImageSet s
-            where i.id = s.mainImageId and i.fullKey is null and i.status = :candidate
+            select i from ProductImage i
+            where i.fullKey is null and i.status = :candidate
               and (i.renderRetryAt is null or i.renderRetryAt <= :now)
-            order by s.storeListings desc
+              and exists (select 1 from ProductImageSet s where s.ean = i.ean and s.mainImageId = i.id)
+            order by (select s.storeListings from ProductImageSet s where s.ean = i.ean) desc
             """)
     List<ProductImage> findUnrenderedMains(@Param("candidate") ImageStatus candidate, @Param("now") LocalDateTime now,
                                            Pageable page);
 
     /** Shown photos rendered before the 1600 pixel full file existed, most widely sold first. */
     @Query("""
-            select i from ProductImage i, ProductImageSet s
-            where s.ean = i.ean and i.fullKey is not null and i.fullWidth is null and i.status in :visible
+            select i from ProductImage i
+            where i.fullKey is not null and i.fullWidth is null and i.status in :visible
               and (i.renderAttempts is null or i.renderAttempts < :maxAttempts)
               and (i.renderRetryAt is null or i.renderRetryAt <= :now)
-            order by s.storeListings desc
+              and exists (select 1 from ProductImageSet s where s.ean = i.ean)
+            order by (select s.storeListings from ProductImageSet s where s.ean = i.ean) desc
             """)
     List<ProductImage> findRenderedBeforeCurrentFiles(@Param("visible") Collection<ImageStatus> visible,
                                                     @Param("maxAttempts") int maxAttempts,
