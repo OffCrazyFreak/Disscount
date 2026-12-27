@@ -16,6 +16,7 @@ import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { sayWatchedOnAskCard } from "@/lib/push/ask-card-state";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraftField } from "@/utils/browser/local-storage";
+import { isSameProduct } from "@/utils/links/product-id";
 import {
   isSameThreshold,
   parseThreshold,
@@ -48,7 +49,7 @@ export function useWatchlistItemForm(
   const haveWatchesFailed = hasLoadFailed(watchesQuery) && !watchlist;
   const existingItems =
     watchesQuery.data ??
-    watchlist?.filter((item) => item.productApiId === ean) ??
+    watchlist?.filter((item) => isSameProduct(item.productApiId, ean)) ??
     [];
 
   const form = useForm<WatchlistFormData>({
