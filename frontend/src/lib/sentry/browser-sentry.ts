@@ -1,26 +1,38 @@
 import { whenIdle } from "@/utils/browser/when-idle";
 
 type BrowserSdk = typeof import("@/lib/sentry/browser-sdk");
+type SentryTask = (sentry: BrowserSdk) => void;
 
-let sdk: Promise<BrowserSdk> | null = null;
+let sdk: BrowserSdk | null = null;
+let isLoading = false;
+let waiting: SentryTask[] = [];
 
-function loadOnceIdle(): Promise<BrowserSdk> {
-  return new Promise<void>((resolve) => {
-    whenIdle(resolve);
-  })
-    .then(() => import("@/lib/sentry/browser-sdk"))
-    .catch((error: unknown) => {
-      // Forgotten, so a report after the connection returns tries the download again.
-      sdk = null;
-      throw error;
-    });
+async function load() {
+  try {
+    const loaded = await import("@/lib/sentry/browser-sdk");
+    const tasks = waiting;
+    waiting = [];
+    sdk = loaded;
+    tasks.forEach((run) => run(loaded));
+  } catch {
+    // Blocked or offline: the tasks keep waiting, and the next report tries again.
+  } finally {
+    isLoading = false;
+  }
 }
 
 /** Reports wait until the page is drawn, because Sentry's 100 KB would otherwise hold up every page. */
-export function withBrowserSentry(run: (sentry: BrowserSdk) => void) {
+export function withBrowserSentry(run: SentryTask) {
   if (typeof window === "undefined") return;
 
-  sdk ??= loadOnceIdle();
-  // A blocked or offline SDK must never break the page that reports to it.
-  void sdk.then(run).catch(() => undefined);
+  if (sdk) {
+    run(sdk);
+    return;
+  }
+
+  waiting.push(run);
+  if (isLoading) return;
+
+  isLoading = true;
+  whenIdle(() => void load());
 }
