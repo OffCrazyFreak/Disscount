@@ -1,52 +1,60 @@
 import { readFile } from "node:fs/promises";
+import type pg from "pg";
+import { z } from "zod";
 import { stageNames, switchNames } from "./catalogue/names/batches.js";
 import { createPool } from "./db/pool.js";
 import { waitForRunLock } from "./db/run-lock.js";
 import { log } from "./log.js";
 import { rebuildSearch } from "./search/rebuild.js";
 
-async function main() {
-  const [action, id, path, audit, ...rest] = process.argv.slice(2);
-  if (
-    !action ||
-    !id ||
-    !/^[a-zA-Z0-9._-]{1,100}$/.test(id) ||
-    rest.length ||
-    (action === "stage"
-      ? !path || !audit
-      : !["activate", "rollback"].includes(action) || path !== undefined)
-  ) {
-    throw new Error(
-      "usage: load-names stage ID names.jsonl audit.json | activate ID | rollback ID",
-    );
+const idSchema = z.string().regex(/^[a-zA-Z0-9._-]{1,100}$/);
+const args = z.union([
+  z.tuple([z.literal("stage"), idSchema, z.string().min(1), z.string().min(1)]),
+  z.tuple([z.enum(["activate", "rollback"]), idSchema]),
+]);
+
+async function run(
+  client: pg.PoolClient,
+  command: z.infer<typeof args>,
+  audit: unknown,
+) {
+  const [action, id, path] = command;
+  if (action === "stage") {
+    const count = await stageNames(client, id, path, audit);
+    log.info("names staged", { id, count });
+    return;
   }
+  const counts = await rebuildSearch(client, () =>
+    switchNames(client, id, action === "activate"),
+  );
+  log.info("name batch changed", { id, action, ...counts });
+}
+
+async function main() {
+  const command = args.parse(process.argv.slice(2));
   if (!/[-_]dev$/.test(process.env.PRICES_R2_BUCKET ?? ""))
     throw new Error("Name batches are limited to the dev worker");
+  const audit =
+    command[0] === "stage"
+      ? JSON.parse(await readFile(command[3], "utf8"))
+      : null;
   const pool = createPool("20min");
   try {
-    const target = await pool.query(
-      "SELECT FROM catalogue.product_name_approval WHERE database_name=current_database() LIMIT 1",
-    );
-    if (!target.rowCount && action !== "rollback")
-      throw new Error("No dev approval in target database");
+    if (command[0] !== "rollback") {
+      const target = await pool.query(
+        `SELECT FROM catalogue.product_name_approval a
+        WHERE database_name=current_database() AND file_sha256=coalesce($1,
+          (SELECT file_sha256 FROM catalogue.product_name_batch WHERE batch_id=$2)) LIMIT 1`,
+        [audit?.fileSha256, command[1]],
+      );
+      if (!target.rowCount)
+        throw new Error("No matching dev approval in target database");
+    }
     const lock = await waitForRunLock(pool);
     try {
       const client = await pool.connect();
       try {
-        if (action === "stage" && path && audit) {
-          const count = await stageNames(
-            client,
-            id,
-            path,
-            JSON.parse(await readFile(audit, "utf8")),
-          );
-          log.info("names staged", { id, count });
-        } else {
-          const counts = await rebuildSearch(client, () =>
-            switchNames(client, id, action === "activate"),
-          );
-          log.info("name batch changed", { id, action, ...counts });
-        }
+        await run(client, command, audit);
       } finally {
         client.release();
       }
