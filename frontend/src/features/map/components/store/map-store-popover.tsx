@@ -7,8 +7,8 @@ import MapStoreCard from "@/features/map/components/store/map-store-card";
 import { CARD_ROOM, POPUP_OFFSET } from "@/features/map/utils/view/fit-in-view";
 import { IListedStore } from "@/features/map/hooks/use-visible-stores";
 
-// Long enough for the popup to join the map after the camera starts moving.
-const FOCUS_WAIT_MS = 2000;
+// Longer than the still picture can hide the map (useFirstDrawing's 5 s), because the card stays hidden with it.
+const FOCUS_WAIT_MS = 6000;
 
 export interface IFocusRequest {
   key: string;

@@ -19,6 +19,7 @@ import MapStoreSource, {
 } from "@/features/map/components/canvas/map-store-source";
 import SameSpotPopup from "@/features/map/components/canvas/same-spot-popup";
 import { ICenterRequest } from "@/hooks/geo/use-geolocation";
+import { useFirstDrawing } from "@/features/map/hooks/canvas/use-first-drawing";
 import { useMapCamera } from "@/features/map/hooks/canvas/use-map-camera";
 import { useMapClicks } from "@/features/map/hooks/canvas/use-map-clicks";
 import { useMapLoad } from "@/features/map/hooks/canvas/use-map-load";
@@ -47,6 +48,10 @@ export interface IStoreMapViewProps {
   cover: IMapCover;
   onViewChange: (area: IViewArea | null) => void;
   mapStyle: StyleSpecification;
+  /** False while the still picture covers the map, so nobody taps a pin they cannot see. */
+  isDrawn: boolean;
+  /** The map has drawn its first view, or the user already moves it. */
+  onDrawn: () => void;
   onContextLost: () => void;
   /** Map errors, including WebGL2 refused after the probe passed. */
   onMapError: (event: MapErrorEvent) => void;
@@ -64,6 +69,8 @@ export default function StoreMapView({
   cover,
   onViewChange,
   mapStyle,
+  isDrawn,
+  onDrawn,
   onContextLost,
   onMapError,
   ...mapContent
@@ -89,6 +96,8 @@ export default function StoreMapView({
     initialView,
   });
 
+  useFirstDrawing({ mapRef, mapReady, onDrawn });
+
   const { visibleCover, reportView } = useViewReport({
     mapRef,
     mapReady,
@@ -108,12 +117,15 @@ export default function StoreMapView({
       initialViewState={toInitialViewState(initialView)}
       style={{ width: "100%", height: "100%" }}
       attributionControl={false}
-      interactiveLayerIds={iconsReady ? INTERACTIVE_LAYER_IDS : []}
+      interactiveLayerIds={iconsReady && isDrawn ? INTERACTIVE_LAYER_IDS : []}
       cursor={cursor}
       onMouseEnter={() => setCursor("pointer")}
       onMouseLeave={() => setCursor("")}
       onLoad={handleLoad}
-      onMoveStart={handleMoveStart}
+      onMoveStart={(event) => {
+        if (event.originalEvent) onDrawn();
+        handleMoveStart(event);
+      }}
       onMoveEnd={reportView}
       onClick={clicks.handleClick}
       onError={onMapError}

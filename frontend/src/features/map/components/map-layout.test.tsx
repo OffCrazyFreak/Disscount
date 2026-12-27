@@ -220,6 +220,30 @@ describe("MapLayout on desktop", () => {
     mapDom.startHidden = false;
   });
 
+  it("focuses a card that stays hidden until a slow map is drawn", async () => {
+    mapDom.startHidden = true;
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+
+    await openSearch(user);
+    await user.click(screen.getByRole("button", { name: "Ilica 1" }));
+    const popover = await findPopover();
+
+    const slowMap = performance.now() + 5000;
+    const clock = vi.spyOn(performance, "now").mockReturnValue(slowMap);
+    await act(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    popover.closest<HTMLElement>(".maplibregl-popup")!.style.visibility = "";
+
+    await waitFor(() => expect(popover).toHaveFocus());
+    clock.mockRestore();
+    mapDom.startHidden = false;
+  });
+
   it("hands focus to the near-me button when Escape closes the popover", async () => {
     const user = userEvent.setup();
     renderWithProviders(<Harness />);

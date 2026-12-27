@@ -1,5 +1,8 @@
 import { GEOAPIFY_ATTRIBUTION } from "@/lib/store-locations/geocoders/attribution";
 
+// Asked for by both licences on every picture of their data, in these words.
+export const MAP_DATA_CREDIT = "© OpenMapTiles © OpenStreetMap contributors";
+
 // DGU's Open Licence asks for the date of the data's last change beside the source, written as Croatian dates are.
 function dguCredit(dguDate: string | null | undefined): string {
   const [year, month, day] = dguDate?.split("-") ?? [];
