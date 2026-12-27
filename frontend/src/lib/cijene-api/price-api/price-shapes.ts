@@ -69,7 +69,8 @@ export function toStorePrices(
             unit_price: null,
             best_price_30: null,
             anchor_price: null,
-            store,
+            // No screen reads a phone from a price, and saved copies stay smaller without it.
+            store: { ...store, phone: null },
           },
         ];
       }),

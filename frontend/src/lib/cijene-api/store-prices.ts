@@ -29,12 +29,13 @@ async function withPlaces(client: QueryClient, answer: StoresByPrice) {
 
   if (isEveryStoreKnown) return toStorePrices(answer, placeOf);
 
-  const newer = await client.fetchQuery({
-    ...storeList,
-    staleTime: RECENT_LIST_MS,
-  });
+  const newerPlaceOf = await client
+    .fetchQuery({ ...storeList, staleTime: RECENT_LIST_MS })
+    .then((newer) => storePlaces(newer.stores))
+    // The known list still places every other store.
+    .catch(() => placeOf);
 
-  return toStorePrices(answer, storePlaces(newer.stores));
+  return toStorePrices(answer, newerPlaceOf);
 }
 
 /** One product's price in every store; the places come from the store list the app keeps on the phone. */

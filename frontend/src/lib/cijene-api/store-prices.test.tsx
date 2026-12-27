@@ -74,6 +74,14 @@ function answerStores(stores: unknown[]) {
   return () => count;
 }
 
+function storesAreBusy() {
+  server.use(
+    http.get(`${API}/v1/stores`, () =>
+      HttpResponse.json({}, { status: 429, headers }),
+    ),
+  );
+}
+
 function clientWith(stores?: unknown[], updatedAt = Date.now()) {
   const client = new QueryClient();
 
@@ -150,6 +158,26 @@ describe("getStorePrices", () => {
     const old = clientWith([ILICA, VUKOVARSKA], Date.now() - 2 * DAY_MS);
 
     expect((await read(old)).store_prices).toHaveLength(2);
+  });
+
+  it("shows the stores it knows when a newer store list cannot be read", async () => {
+    answerPrices();
+    storesAreBusy();
+    const hourOld = clientWith([ILICA], Date.now() - 60 * 60 * 1000);
+
+    expect((await read(hourOld)).store_prices).toHaveLength(1);
+  });
+
+  it("asks our own route, which needs no list, when a first store list cannot be read", async () => {
+    answerPrices();
+    storesAreBusy();
+    server.use(
+      http.get("*/api/cijene/prices", () =>
+        HttpResponse.json({ store_prices: [] }),
+      ),
+    );
+
+    expect(await read(clientWith())).toEqual({ store_prices: [] });
   });
 
   it("asks our own route when the price API fails", async () => {

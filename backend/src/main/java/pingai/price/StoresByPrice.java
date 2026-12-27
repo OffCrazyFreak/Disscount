@@ -20,10 +20,9 @@ import pingai.shared.errors.NotFoundException;
 @Service
 // One snapshot, so an import committing between the version read and the price query cannot mix two days.
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-public class StoresByPrice {
+class StoresByPrice {
 
-    // Materialized with the codes first, because the planner expects 2 rows here and otherwise pairs every store with
-    // every chain. A store that sells the product under two codes answers with the cheaper one, as in PriceService.
+    // Materialized because the planner expects 2 rows of codes and otherwise pairs every store with every chain.
     private static final String PRICES = """
             with codes as materialized (
                 select cp.id, cp.chain_id from prices.product p
@@ -36,12 +35,13 @@ public class StoresByPrice {
             ), cheapest as (
                 select distinct on (store_id) * from sold order by store_id, least(price_cents, special_cents), id
             )
-            select c.code as chain, (select max(d.data_date) from prices.chain_day d where d.chain_id = c.id) as price_date,
-                   o.price_cents, o.special_cents, array_agg(st.code order by st.code) as stores
+            select c.code as chain, d.price_date, o.price_cents, o.special_cents, array_agg(st.code order by st.code) as stores
             from cheapest o
             join prices.store st on st.id = o.store_id
             join prices.chain c on c.id = o.chain_id
-            group by c.id, c.code, o.price_cents, o.special_cents
+            join (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id) d
+                on d.chain_id = c.id
+            group by c.code, d.price_date, o.price_cents, o.special_cents
             order by c.code, least(o.price_cents, o.special_cents), o.price_cents
             """;
 
