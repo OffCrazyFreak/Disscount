@@ -54,7 +54,8 @@
     "existingLists": "Your lists",
     "newList": "New shopping list",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Lists did not load."
   },
   "listTrigger": {
     "loading": "Loading...",
@@ -84,7 +85,8 @@
       "removedPercentage": "Percentage price alert removed",
       "removedAbsolute": "Euro price alert removed",
       "removeFailed": "Couldn't remove the price alert. Try again."
-    }
+    },
+    "watchLoadFailed": "Your watch on this product did not load."
   },
   "threshold": {
     "labelAbsolute": "Minimum discount (€):",

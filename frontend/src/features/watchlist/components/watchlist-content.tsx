@@ -8,10 +8,13 @@ import SearchBar from "@/components/custom/search/search-bar";
 import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
 import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
+import { useRetryFailedLoads } from "@/lib/load-state/use-retry-failed-loads";
+import { useUser } from "@/context/user-context";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
 import WatchlistHeader from "@/features/watchlist/components/watchlist-header";
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
@@ -36,14 +39,24 @@ export default function WatchlistContent() {
     productsLoading,
     pricesLoading,
     hasPrices,
+    haveSomeFailed,
     pricesUpdatedAt,
     filteredItems,
     watchedItems,
     filteredSuggestionItems,
+    haveSuggestionsFailed,
   } = useWatchlistData(query);
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
   const { hasFailed, retry } = useFailedAccountData(watchlistQuery);
+  const { hasUnverifiedAccount, recheckSession } = useUser();
+  const retryFailedLoads = useRetryFailedLoads();
+
+  function retryMissing() {
+    // Until the session is checked again, nothing of the account is asked for.
+    if (hasUnverifiedAccount) void recheckSession();
+    retryFailedLoads();
+  }
 
   if (isNotSavedOffline)
     return <NotSavedOffline title={t("client.loginTitle")} />;
@@ -53,7 +66,7 @@ export default function WatchlistContent() {
     !listLoading &&
     !hasFailed &&
     !shoppingListItemsLoading &&
-    filteredSuggestionItems.length > 0;
+    (filteredSuggestionItems.length > 0 || haveSuggestionsFailed);
 
   return (
     <div className="space-y-4">
@@ -94,6 +107,10 @@ export default function WatchlistContent() {
                   isLoading={productsLoading || pricesLoading}
                 />
 
+                {hasWatchedProducts && haveSomeFailed && (
+                  <LoadFailedLine onRetry={retryMissing} />
+                )}
+
                 <WatchlistList
                   items={filteredItems}
                   isLoading={listLoading}
@@ -116,6 +133,8 @@ export default function WatchlistContent() {
                     <WatchlistSuggestions
                       items={filteredSuggestionItems}
                       pinnedStoreChainCodes={pinnedStoreChainCodes}
+                      haveSomeFailed={haveSuggestionsFailed}
+                      onRetry={retryMissing}
                     />
                   ),
                 },

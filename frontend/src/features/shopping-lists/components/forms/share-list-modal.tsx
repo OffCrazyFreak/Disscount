@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
@@ -20,6 +21,7 @@ export default function ShareListModal({ open, id }: IShareListModalProps) {
   const {
     shoppingList,
     isLoading,
+    hasFailed,
     linkAccess,
     setLinkAccess,
     isSaving,
@@ -45,6 +47,8 @@ export default function ShareListModal({ open, id }: IShareListModalProps) {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
+      ) : hasFailed ? (
+        <LoadFailed isOwnData />
       ) : !shoppingList || !canManageShare ? (
         <p className="text-sm text-muted-foreground">{t("modal.notFound")}</p>
       ) : (

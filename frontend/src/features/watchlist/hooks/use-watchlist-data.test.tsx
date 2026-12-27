@@ -2,6 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { useWatchlistData } from "@/features/watchlist/hooks/use-watchlist-data";
+import { httpError } from "@/test/backend/http-error";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { priceDrop, shopPrice } from "@/test/fixtures/bell-fixtures";
 
@@ -15,12 +16,25 @@ const PRODUCT: ProductResponse = {
   chains: [],
 };
 
+const account = vi.hoisted(() => ({ hasUnverifiedAccount: false }));
+
 const products = vi.hoisted(() => ({
-  queries: [] as { isLoading: boolean; data?: unknown; error: Error | null }[],
+  queries: [] as {
+    isLoading: boolean;
+    data?: unknown;
+    error: Error | null;
+    isError?: boolean;
+    isEnabled?: boolean;
+  }[],
 }));
 
 vi.mock("@/context/user-context", () => ({
-  useUser: () => ({ user: null, isAuthenticated: true, isLoading: false }),
+  useUser: () => ({
+    user: null,
+    isAuthenticated: !account.hasUnverifiedAccount,
+    isLoading: false,
+    ...account,
+  }),
 }));
 
 vi.mock("@/features/watchlist/hooks/use-watched-products", () => ({
@@ -67,6 +81,42 @@ describe("useWatchlistData", () => {
     const { result } = renderHook(() => useWatchlistData(""));
 
     expect(result.current.filteredItems[0].error).toBe(failure);
+  });
+
+  it.each([
+    [503, true],
+    [404, false],
+  ])(
+    "tells a product that did not load from one not sold (%i)",
+    (status, hasFailed) => {
+      products.queries = [
+        {
+          isLoading: false,
+          data: undefined,
+          error: httpError(status),
+          isError: true,
+          isEnabled: true,
+        },
+      ];
+
+      const { result } = renderHook(() => useWatchlistData(""));
+
+      expect(result.current.filteredItems[0].hasFailed).toBe(hasFailed);
+      expect(result.current.haveSomeFailed).toBe(hasFailed);
+    },
+  );
+
+  it("does not call an unsaved product unavailable after a failed session check", () => {
+    account.hasUnverifiedAccount = true;
+    products.queries = [
+      { isLoading: false, data: undefined, error: null, isEnabled: false },
+    ];
+
+    const { result } = renderHook(() => useWatchlistData(""));
+    account.hasUnverifiedAccount = false;
+
+    expect(result.current.filteredItems[0].hasFailed).toBe(true);
+    expect(result.current.haveSomeFailed).toBe(true);
   });
 
   it("finds the price and the offer under the barcode the person watches", () => {

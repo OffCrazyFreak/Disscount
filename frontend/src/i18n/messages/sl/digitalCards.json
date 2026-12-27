@@ -1,13 +1,12 @@
 {
   "form": {
+    "storesLoadFailed": "Seznam trgovin se ni naložil.",
     "newTitle": "Nova kartica",
     "editTitle": "Uredi kartico",
     "description": "Shrani kartico zvestobe in jo imej vedno pri roki.",
     "save": "Shrani kartico",
     "cancel": "Prekliči",
     "reset": "Ponastavi",
-    "loadErrorOffline": "Brez povezave si, te kartice pa še ni v napravi. Poveži se in poskusi znova.",
-    "loadError": "Kartice ni bilo mogoče naložiti. Poskusi znova.",
     "notFound": "Kartice ni mogoče najti. Morda je bila izbrisana.",
     "saveFailed": "Kartice ni bilo mogoče shraniti. Preveri vnesene podatke.",
     "saved": "Kartica je shranjena.",
@@ -205,7 +204,6 @@
     "newTab": "(odpre se v novem zavihku)",
     "modal": {
       "loading": "Nalaganje kartice...",
-      "loadError": "Kartic ni bilo mogoče naložiti. Preveri povezavo.",
       "notFound": "Te kartice ni več ali je nimaš v svojem računu.",
       "fallbackTitle": "Kartica",
       "fallbackDescription": "Kartica zvestobe"

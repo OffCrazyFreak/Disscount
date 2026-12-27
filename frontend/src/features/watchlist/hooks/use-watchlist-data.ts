@@ -4,11 +4,18 @@ import { useUser } from "@/context/user-context";
 import { useWatchlistSuggestions } from "@/features/watchlist/hooks/use-watchlist-suggestions";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
 import { useWatchedProducts } from "@/features/watchlist/hooks/use-watched-products";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
+import { hasProductFailed } from "@/features/watchlist/utils/has-product-failed";
 import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { filterByFields } from "@/utils/format/generic";
 
 export function useWatchlistData(query: string) {
-  const { accountUser, isAuthenticated, hasRememberedAccount } = useUser();
+  const {
+    accountUser,
+    isAuthenticated,
+    hasRememberedAccount,
+    hasUnverifiedAccount,
+  } = useUser();
   const {
     watchlistQuery,
     groupedWatchlistItems,
@@ -51,6 +58,7 @@ export function useWatchlistData(query: string) {
         isLoading: isProductLoading,
         // A failed background refetch keeps the cached product on screen.
         error: !product && queryError instanceof Error ? queryError : null,
+        hasFailed: hasProductFailed(productQuery, hasUnverifiedAccount),
       };
     },
   );
@@ -64,12 +72,16 @@ export function useWatchlistData(query: string) {
     return new Set(groupedWatchlistItems.map((item) => item.productApiId));
   }, [groupedWatchlistItems]);
 
-  const { shoppingListItemsLoading, filteredSuggestionItems } =
-    useWatchlistSuggestions({
-      query,
-      watchedProductApiIds,
-      isAuthenticated,
-    });
+  const {
+    shoppingListItemsLoading,
+    filteredSuggestionItems,
+    haveSuggestionsFailed,
+  } = useWatchlistSuggestions({
+    query,
+    watchedProductApiIds,
+    isAuthenticated,
+    hasUnverifiedAccount,
+  });
 
   return {
     watchlistQuery,
@@ -80,9 +92,14 @@ export function useWatchlistData(query: string) {
     productsLoading,
     pricesLoading: isOnItsWay(bell),
     hasPrices: bell.data !== undefined,
+    haveSomeFailed:
+      hasLoadFailed(bell) ||
+      (hasUnverifiedAccount && bell.data === undefined) ||
+      watchedItems.some((item) => item.hasFailed),
     pricesUpdatedAt: bell.dataUpdatedAt,
     filteredItems,
     watchedItems,
     filteredSuggestionItems,
+    haveSuggestionsFailed,
   };
 }

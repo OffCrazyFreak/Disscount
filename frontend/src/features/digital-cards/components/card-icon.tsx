@@ -15,7 +15,7 @@ interface ICardIconProps {
 // Initials sit on an ink-coloured disc; artwork gets a light disc because logos are drawn for white.
 export default function CardIcon({ card }: ICardIconProps) {
   const iconPhoto = card.photos.find((photo) => photo.slot === "icon");
-  const photoUrl = useCardPhoto(card.id, iconPhoto, "full");
+  const { url: photoUrl } = useCardPhoto(card.id, iconPhoto, "full");
   const initials = initialsOf(card.storeName);
   const artwork = Boolean(photoUrl || card.chainCode);
 

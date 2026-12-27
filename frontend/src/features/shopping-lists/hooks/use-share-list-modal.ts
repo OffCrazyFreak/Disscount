@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { shoppingListService } from "@/lib/api";
-import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
 import type { LinkAccess } from "@/lib/api/types";
 import { shareOrCopy } from "@/utils/browser/share";
+import { useKnownShoppingList } from "@/features/shopping-lists/hooks/use-known-shopping-list";
 import { useListShareText } from "@/features/shopping-lists/hooks/use-list-share-text";
 import { shareListUrl } from "@/features/shopping-lists/utils/shopping-list-links";
 import { useOnlineStatus } from "@/hooks/runtime/use-online-status";
@@ -19,13 +19,8 @@ export function useShareListModal(id: string) {
   const isOnline = useOnlineStatus();
   const listShareText = useListShareText();
 
-  const listQuery = shoppingListService.useGetShoppingListById(id);
+  const { shoppingList, isLoading, hasFailed } = useKnownShoppingList(id);
   const changes = shoppingListService.useListChanges();
-
-  // A failed refetch keeps the cached list; only a 404 means it is gone, as on the list page.
-  const shoppingList = isDeadListLink(listQuery.error)
-    ? null
-    : (listQuery.data ?? null);
 
   // No local mirror: the queued change is written to the cache at once, so it is already correct here.
   const linkAccess: LinkAccess = shoppingList?.linkAccess ?? "NONE";
@@ -83,7 +78,8 @@ export function useShareListModal(id: string) {
 
   return {
     shoppingList,
-    isLoading: listQuery.isLoading,
+    isLoading,
+    hasFailed,
     linkAccess,
     setLinkAccess,
     isSaving,

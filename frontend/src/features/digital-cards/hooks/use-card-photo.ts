@@ -44,6 +44,12 @@ async function loadPhoto(
   return pending;
 }
 
+interface ICardPhoto {
+  url: string | undefined;
+  hasFailed: boolean;
+  retry: () => void;
+}
+
 interface IPhotoUrl {
   key: string;
   url: string;
@@ -53,8 +59,10 @@ export function useCardPhoto(
   cardId: string,
   photo: CardPhotoDto | undefined,
   size: CardPhotoSize,
-): string | undefined {
+): ICardPhoto {
   const [loaded, setLoaded] = useState<IPhotoUrl>();
+  const [failedKey, setFailedKey] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
   const slot = photo?.slot;
   const sha256 = photo?.sha256;
   const key =
@@ -72,14 +80,27 @@ export function useCardPhoto(
         objectUrl = URL.createObjectURL(blob);
         setLoaded({ key, url: objectUrl });
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setFailedKey(key);
+      });
 
     return () => {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [cardId, slot, sha256, size, key]);
+  }, [cardId, slot, sha256, size, key, attempt]);
 
   // After the key changes the stored URL has been revoked; it must not be handed out.
-  return loaded && loaded.key === key ? loaded.url : undefined;
+  const url = loaded && loaded.key === key ? loaded.url : undefined;
+
+  function retry() {
+    setFailedKey(undefined);
+    setAttempt((count) => count + 1);
+  }
+
+  return {
+    url,
+    hasFailed: !url && key !== undefined && failedKey === key,
+    retry,
+  };
 }

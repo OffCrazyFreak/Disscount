@@ -54,7 +54,8 @@
     "existingLists": "Obstoječi seznami",
     "newList": "Nov nakupovalni seznam",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Seznami se niso naložili."
   },
   "listTrigger": {
     "loading": "Nalaganje...",
@@ -84,7 +85,8 @@
       "removedPercentage": "Popusta v odstotkih ne spremljaš več",
       "removedAbsolute": "Padca cene v evrih ne spremljaš več",
       "removeFailed": "Odstranitev ni uspela. Poskusi znova."
-    }
+    },
+    "watchLoadFailed": "Tvoje spremljanje tega izdelka se ni naložilo."
   },
   "threshold": {
     "labelAbsolute": "Najmanjši popust (€):",

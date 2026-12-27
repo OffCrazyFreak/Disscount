@@ -95,4 +95,47 @@ describe("list modals over cached data", () => {
       screen.getByRole("button", { name: hr.shoppingLists.copyModal.submit }),
     ).toBeEnabled();
   });
+
+  it.each([
+    ["share", ShareListModal],
+    ["copy", CopyListModal],
+  ])(
+    "says the list did not load in the %s window, not that it is gone",
+    async (_name, Modal) => {
+      const queryClient = cachedListWithFailingRefetch();
+      queryClient.removeQueries();
+      renderWithProviders(<Modal open id={LIST_ID} />, { queryClient });
+
+      await refetchFailed(queryClient);
+
+      expect(screen.getByText(hr.common.loadFailed.title)).toBeInTheDocument();
+      expect(screen.queryByText(hr.shoppingLists.modal.notFound)).toBeNull();
+    },
+  );
+
+  it("shares from the overview's copy when the list's own answer fails", async () => {
+    const queryClient = cachedListWithFailingRefetch();
+    queryClient.removeQueries();
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [LIST]);
+    renderWithProviders(<ShareListModal open id={LIST_ID} />, { queryClient });
+
+    await refetchFailed(queryClient);
+
+    expect(
+      screen.getByRole("button", {
+        name: hr.shoppingLists.shareModal.shareText,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not bring a deleted list back from the overview's copy", async () => {
+    const queryClient = cachedListWithFailingRefetch(404);
+    queryClient.removeQueries();
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [LIST]);
+    renderWithProviders(<ShareListModal open id={LIST_ID} />, { queryClient });
+
+    expect(
+      await screen.findByText(hr.shoppingLists.modal.notFound),
+    ).toBeInTheDocument();
+  });
 });

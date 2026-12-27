@@ -3,11 +3,12 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import type { IEditCardLoadState } from "@/features/digital-cards/hooks/use-edit-card";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import type { ICardLoadState } from "@/features/digital-cards/hooks/use-card-by-id";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface ICardLoadGateProps {
-  loadState: IEditCardLoadState;
+  loadState: ICardLoadState;
   children: ReactNode;
 }
 
@@ -19,13 +20,7 @@ export default function CardLoadGate({
 
   if (loadState.loading) return <Skeleton className="h-64 w-full" />;
 
-  if (loadState.loadError) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        {loadState.offlineWaiting ? t("loadErrorOffline") : t("loadError")}
-      </p>
-    );
-  }
+  if (loadState.hasFailed) return <LoadFailed isOwnData />;
 
   if (loadState.notFound) {
     return <p className="text-sm text-muted-foreground">{t("notFound")}</p>;

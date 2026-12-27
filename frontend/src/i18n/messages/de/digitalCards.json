@@ -6,8 +6,6 @@
     "save": "Karte speichern",
     "cancel": "Abbrechen",
     "reset": "Zurücksetzen",
-    "loadErrorOffline": "Du bist offline und diese Karte ist noch nicht auf dem Gerät. Geh online und versuch es noch mal.",
-    "loadError": "Die Karte konnte nicht geladen werden. Versuche es erneut.",
     "notFound": "Karte nicht gefunden. Vielleicht wurde sie gelöscht.",
     "saveFailed": "Die Karte wurde nicht gespeichert. Prüfe deine Eingaben.",
     "saved": "Karte gespeichert.",
@@ -43,7 +41,8 @@
     "validUntilHint": "Wir erinnern dich 7 Tage vorher in den Benachrichtigungen.",
     "balanceLabel": "Guthaben",
     "unitLabel": "Einheit",
-    "unitPoints": "Punkte"
+    "unitPoints": "Punkte",
+    "storesLoadFailed": "Die Liste der Geschäfte wurde nicht geladen."
   },
   "validation": {
     "dateFormat": "Gib das Datum im Format JJJJ-MM-TT ein",
@@ -262,7 +261,6 @@
     "newTab": "(öffnet in neuem Tab)",
     "modal": {
       "loading": "Karte wird geladen...",
-      "loadError": "Die Karten konnten nicht geladen werden. Prüfe deine Verbindung.",
       "notFound": "Diese Karte gibt es nicht mehr oder sie gehört nicht zu deinem Konto.",
       "fallbackTitle": "Karte",
       "fallbackDescription": "Kundenkarte"

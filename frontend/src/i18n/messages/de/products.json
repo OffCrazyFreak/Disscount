@@ -54,7 +54,8 @@
     "existingLists": "Vorhandene Listen",
     "newList": "Neue Einkaufsliste",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Die Listen wurden nicht geladen."
   },
   "listTrigger": {
     "loading": "Wird geladen...",
@@ -84,7 +85,8 @@
       "removedPercentage": "Preisalarm nach Prozent entfernt",
       "removedAbsolute": "Preisalarm in Euro entfernt",
       "removeFailed": "Entfernen hat nicht geklappt. Versuch es noch mal."
-    }
+    },
+    "watchLoadFailed": "Deine Beobachtung dieses Produkts wurde nicht geladen."
   },
   "threshold": {
     "labelAbsolute": "Mindestrabatt (€):",

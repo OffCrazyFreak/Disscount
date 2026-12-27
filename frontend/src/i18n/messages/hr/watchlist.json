@@ -41,7 +41,8 @@
   },
   "item": {
     "loading": "Učitavanje...",
-    "unavailable": "Proizvod nije dostupan"
+    "unavailable": "Proizvod nije dostupan",
+    "loadFailed": "Proizvod se nije učitao"
   },
   "removal": {
     "success": "Više ne pratiš ovaj proizvod.",

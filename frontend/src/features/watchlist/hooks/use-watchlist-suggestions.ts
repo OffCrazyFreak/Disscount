@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { shoppingListService } from "@/lib/api";
 import { productByEanQueryOptions } from "@/lib/cijene-api";
+import { hasProductFailed } from "@/features/watchlist/utils/has-product-failed";
 import { rankByFields, type IRankedItem } from "@/utils/format/generic";
 import { compareHr } from "@/utils/format/strings";
 import { byDesc, chainComparators } from "@/utils/search/rank";
@@ -14,12 +15,14 @@ interface IUseWatchlistSuggestionsParams {
   query: string;
   watchedProductApiIds: Set<string>;
   isAuthenticated: boolean;
+  hasUnverifiedAccount: boolean;
 }
 
 export function useWatchlistSuggestions({
   query,
   watchedProductApiIds,
   isAuthenticated,
+  hasUnverifiedAccount,
 }: IUseWatchlistSuggestionsParams) {
   const { data: shoppingListItems = [], isLoading: shoppingListItemsLoading } =
     shoppingListService.useGetAllUserShoppingListItems({
@@ -86,6 +89,7 @@ export function useWatchlistSuggestions({
         isLoading: productQuery?.isLoading ?? false,
         // A failed background refetch keeps the cached prices on screen.
         error: !product && queryError instanceof Error ? queryError : null,
+        hasFailed: hasProductFailed(productQuery, hasUnverifiedAccount),
       };
     });
 
@@ -112,5 +116,10 @@ export function useWatchlistSuggestions({
     )
     .map((rated) => rated.item);
 
-  return { shoppingListItemsLoading, filteredSuggestionItems };
+  return {
+    shoppingListItemsLoading,
+    filteredSuggestionItems,
+    // From all of them, because a product without a name never matches a search.
+    haveSuggestionsFailed: suggestionItems.some((item) => item.hasFailed),
+  };
 }

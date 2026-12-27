@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { shoppingListService } from "@/lib/api";
 import { sortShoppingListsByRecency } from "@/lib/api/shopping-lists/sort-lists";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import type { AddToListFormData } from "@/features/products/typings/add-to-list";
 import { isSameProduct } from "@/utils/links/product-id";
 
@@ -22,8 +23,10 @@ export function useSelectedShoppingList(
   "use no memo";
 
   const t = useTranslations("products");
-  const { data: shoppingLists = [], isLoading: isLoadingLists } =
-    shoppingListService.useGetCurrentUserShoppingLists({ enabled });
+  const listsQuery = shoppingListService.useGetCurrentUserShoppingLists({
+    enabled,
+  });
+  const { data: shoppingLists = [], isLoading: isLoadingLists } = listsQuery;
   const changes = shoppingListService.useListChanges();
 
   // Shared with product rows, or their icon would contradict the list the modal preselects.
@@ -94,6 +97,7 @@ export function useSelectedShoppingList(
   return {
     sortedShoppingLists,
     isLoadingLists,
+    haveListsFailed: hasLoadFailed(listsQuery),
     selectedListId,
     selectedList: sortedShoppingLists.find(
       (list) => list.id === selectedListId,
