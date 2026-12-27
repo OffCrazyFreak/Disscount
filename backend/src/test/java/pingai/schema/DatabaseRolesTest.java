@@ -102,6 +102,16 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.WORKER, "update prices.current_price set price_cents = price_cents where false");
         allowed(DatabaseRoles.WORKER, "delete from prices.current_price where false");
         allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions(current_date)");
+        for (String table : List.of("price_group", "price_group_state", "price_group_check")) {
+            allowed(DatabaseRoles.WORKER, "insert into prices.%1$s select * from prices.%1$s where false".formatted(table));
+            allowed(DatabaseRoles.WORKER, "update prices.%s set %s where false".formatted(table,
+                    table.equals("price_group") ? "price_cents = 0" : "version = ''"));
+            allowed(DatabaseRoles.WORKER, "delete from prices.%s where false".formatted(table));
+            allowed(DatabaseRoles.BACKEND, "select count(*) from prices.%s".formatted(table));
+            refused(DatabaseRoles.WORKER, "truncate prices.%s".formatted(table));
+            refused(DatabaseRoles.BACKEND, "delete from prices.%s where false".formatted(table));
+        }
+
         allowed(DatabaseRoles.WORKER, "insert into prices.price_change (data_date, chain_product_id, store_id) values (current_date, 1, 1)");
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.current_price");
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.price_change");
