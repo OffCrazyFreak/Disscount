@@ -3,11 +3,11 @@ import { MAP_DATA_CREDIT } from "@/features/map/utils/canvas/map-attribution";
 import {
   CROATIA_ASPECT,
   CROATIA_STILL_SCALE,
-} from "@/features/map/utils/view/croatia-still";
+} from "@/features/map/utils/view/still/croatia-still";
 import {
   STILL_FOLDER,
   stillTilesAround,
-} from "@/features/map/utils/view/still-tiles";
+} from "@/features/map/utils/view/still/still-tiles";
 import type { ILatLon } from "@/utils/geo/distance";
 
 const HIDDEN_BELOW = {

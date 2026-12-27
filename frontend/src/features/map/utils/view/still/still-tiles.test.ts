@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { stillTilesAround } from "@/features/map/utils/view/still-tiles";
+import { stillTilesAround } from "@/features/map/utils/view/still/still-tiles";
 
 const ZAGREB = { lat: 45.81, lon: 15.98 };
 

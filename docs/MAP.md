@@ -99,7 +99,7 @@ A store every source misses is recorded in `prices.store_pin_attempt` and retrie
 
 `map-still.tsx` shows one of two pictures from `frontend/public/map-still/v1/`:
 
-- **A town** (pinned place or IP guess): 512 pixel squares drawn at zoom 11, placed around the starting point by `utils/view/still-tiles.ts`. A pinned place opens at zoom 12, so its squares are shown twice as large and look a little soft until the map takes over. Each screen size loads only the squares it can show: the middle ones are images, found while the page still loads, and the rest are backgrounds that CSS hides on smaller screens, which a browser then never downloads.
+- **A town** (pinned place or IP guess): 512 pixel squares drawn at zoom 11, placed around the starting point by `utils/view/still/still-tiles.ts`. A pinned place opens at zoom 12, so its squares are shown twice as large and look a little soft until the map takes over. Each screen size loads only the squares it can show: the middle ones are images, found while the page still loads, and the rest are backgrounds that CSS hides on smaller screens, which a browser then never downloads.
 - **All of Croatia:** one picture, sized in container units so it matches the way the map fits `CROATIA_BOUNDS`. A change to those bounds means drawing it again.
 
 An address with `#map=` opens somewhere the server cannot know, so a script of one line hides the picture before the first paint. The credits OpenStreetMap and OpenMapTiles ask for are written on it. The service worker does not download the pictures ahead.
