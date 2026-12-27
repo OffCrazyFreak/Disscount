@@ -15,7 +15,7 @@ vi.mock("@/context/user-context", () => ({
   useUser: () => ({
     user: session.user,
     accountUser: session.user ?? session.saved,
-    isAuthenticated: true,
+    isAuthenticated: !!session.user,
     canShowAccountData: true,
     isLoading: false,
   }),
