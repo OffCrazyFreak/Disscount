@@ -1,5 +1,6 @@
 import { bakmazHoursSource } from "./fetchers/retailers/bakmaz-hours-source.js";
 import { bipaHoursSource } from "./fetchers/retailers/bipa-hours-source.js";
+import { boskovicHoursSource } from "./fetchers/retailers/boskovic-hours-source.js";
 import {
   djeloHoursSource,
   djeloVodiceHoursSource,
@@ -24,6 +25,7 @@ import type { IStoreLocator } from "../store-location-types.js";
 const OWN_SOURCES = [
   bakmazHoursSource,
   bipaHoursSource,
+  boskovicHoursSource,
   djeloHoursSource,
   djeloVodiceHoursSource,
   eurospinHoursSource,
