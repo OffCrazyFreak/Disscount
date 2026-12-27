@@ -20,7 +20,7 @@ public final class MainPicker {
 
     /**
      * Croatian front first, then English, then any front; user photos only when no front exists, and Open Icecat's
-     * maker photos after those. A copied photo of any source beats one not copied yet.
+     * maker photos after those. A verified copied photo beats one not copied yet.
      */
     public static Optional<ProductImage> pick(List<ProductImage> images) {
         return images.stream()

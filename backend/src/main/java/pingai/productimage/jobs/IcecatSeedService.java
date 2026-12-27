@@ -71,16 +71,8 @@ class IcecatSeedService {
 
     /** A photo not copied yet follows a new address; a copied or rejected one stays as it is. */
     private void follow(ProductImage image, String url) {
-        if (image.isRendered() || url.equals(image.getSourceUrl())) return;
-        boolean skippedByJob = image.getStatus() == ImageStatus.HIDDEN
-                && image.getHiddenReason() == HiddenReason.JOB_SKIPPED;
-        if (image.getStatus() != ImageStatus.CANDIDATE && !skippedByJob) return;
+        if (url.equals(image.getSourceUrl())) return;
 
-        image.setSourceUrl(url);
-        image.setStatus(ImageStatus.CANDIDATE);
-        image.setHiddenReason(null);
-        image.setRenderRetryAt(null);
-        image.setRenderAttempts(null);
-        images.save(image);
+        images.followSourceUrl(image.getId(), url, ImageStatus.CANDIDATE, ImageStatus.HIDDEN, HiddenReason.JOB_SKIPPED);
     }
 }

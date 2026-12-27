@@ -1,0 +1,53 @@
+package pingai.productimage;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDateTime;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.annotation.Transactional;
+
+import pingai.support.FullStackTest;
+import pingai.support.MigratedPostgres;
+
+/** The write that moves an imported photo to a new address carries its own conditions, so it needs a real database. */
+@MigratedPostgres
+@Transactional
+class PhotoSourceFollowTest extends FullStackTest {
+
+    private static final String NEW = "https://images.icecat.biz/new.jpg";
+
+    @Autowired ProductImageRepository images;
+
+    @Test
+    void onlyAPhotoStillWaitingFollowsItsNewAddress() {
+        ProductImage waiting = save("3850000000201", photo().status(ImageStatus.CANDIDATE));
+        ProductImage skipped = save("3850000000202",
+                photo().status(ImageStatus.HIDDEN).hiddenReason(HiddenReason.JOB_SKIPPED));
+        ProductImage rejected = save("3850000000203",
+                photo().status(ImageStatus.HIDDEN).hiddenReason(HiddenReason.ADMIN));
+        ProductImage copied = save("3850000000204", photo().status(ImageStatus.CANDIDATE).fullKey("full/204"));
+
+        assertThat(follow(waiting)).isOne();
+        assertThat(follow(skipped)).isOne();
+        assertThat(follow(rejected)).isZero();
+        assertThat(follow(copied)).isZero();
+        assertThat(images.findById(skipped.getId()).orElseThrow().getStatus()).isEqualTo(ImageStatus.CANDIDATE);
+        assertThat(images.findById(rejected.getId()).orElseThrow().getStatus()).isEqualTo(ImageStatus.HIDDEN);
+    }
+
+    private int follow(ProductImage image) {
+        return images.followSourceUrl(image.getId(), NEW, ImageStatus.CANDIDATE, ImageStatus.HIDDEN,
+                HiddenReason.JOB_SKIPPED);
+    }
+
+    private static ProductImage.ProductImageBuilder photo() {
+        return ProductImage.builder().source(ImageSource.OPEN_ICECAT).externalKey("maker")
+                .sourceUrl("https://images.icecat.biz/old.jpg").createdAt(LocalDateTime.of(2026, 12, 27, 12, 0));
+    }
+
+    private ProductImage save(String ean, ProductImage.ProductImageBuilder photo) {
+        return images.saveAndFlush(photo.ean(ean).build());
+    }
+}

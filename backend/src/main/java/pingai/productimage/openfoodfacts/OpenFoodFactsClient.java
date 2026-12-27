@@ -38,6 +38,7 @@ public class OpenFoodFactsClient {
     static final int PRODUCT_READS_PER_MINUTE = 10;
 
     private final HttpClient http;
+    private final HttpClient direct = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper json;
     private final String apiBase;
     private final String exportUrl;
@@ -82,11 +83,17 @@ public class OpenFoodFactsClient {
     }
 
     public byte[] download(String url) {
+        return download(url, IMAGE_DEADLINE);
+    }
+
+    byte[] download(String url, Duration deadline) {
+        // Icecat's host never redirects, so following one would only leave the host the import allows.
+        HttpClient client = url.startsWith("https://images.icecat.biz/") ? direct : http;
         HttpRequest request = request(url).timeout(Duration.ofSeconds(30)).build();
         try {
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             // The request timeout ends with the headers, so a stalled body needs its own deadline.
-            try (InputStream body = closingAfter(response.body(), IMAGE_DEADLINE)) {
+            try (InputStream body = closingAfter(response.body(), deadline)) {
                 if (response.statusCode() == 404 || response.statusCode() == 410) {
                     throw new OffImageGoneException(url, response.statusCode());
                 }

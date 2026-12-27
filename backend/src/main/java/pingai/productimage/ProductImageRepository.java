@@ -110,4 +110,16 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
     @Transactional
     @Query("update ProductImage i set i.renderRetryAt = :until where i.source = :source")
     void pauseSource(@Param("source") ImageSource source, @Param("until") LocalDateTime until);
+
+    /** One conditional write, so an admin hiding the photo while an import runs is not overwritten. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            update ProductImage i set i.sourceUrl = :url, i.status = :candidate, i.hiddenReason = null,
+                   i.renderRetryAt = null, i.renderAttempts = null
+            where i.id = :id and i.fullKey is null
+              and (i.status = :candidate or (i.status = :hidden and i.hiddenReason = :skipped))
+            """)
+    int followSourceUrl(@Param("id") UUID id, @Param("url") String url, @Param("candidate") ImageStatus candidate,
+                        @Param("hidden") ImageStatus hidden, @Param("skipped") HiddenReason skipped);
 }
