@@ -8,6 +8,11 @@ export const DEFAULT_LOCALE: AppLocale = "hr";
 export const LOCALE_COOKIE = "NEXT_LOCALE";
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
+// Croatian is unprefixed; every other locale lives under its own path segment.
+export const LOCALE_PREFIXES = LOCALES.filter(
+  (locale) => locale !== DEFAULT_LOCALE,
+);
+
 // Endonyms: each language is listed in its own name, never translated.
 export const LOCALE_NAMES: Record<AppLocale, string> = {
   hr: "Hrvatski",
