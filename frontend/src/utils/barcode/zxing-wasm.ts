@@ -1,4 +1,6 @@
 import {
+  prepareZXingModule,
+  purgeZXingModule,
   setZXingModuleOverrides,
   ZXING_WASM_VERSION,
 } from "barcode-detector/ponyfill";
@@ -17,4 +19,17 @@ const SELF_HOSTED_OVERRIDES = { locateFile: locateZXingFile };
 
 export function loadZXingFromOwnOrigin(): void {
   setZXingModuleOverrides(SELF_HOSTED_OVERRIDES);
+}
+
+/** False when the reader could not be downloaded; the next call tries again. */
+export async function loadZXingReader(): Promise<boolean> {
+  try {
+    await prepareZXingModule({ fireImmediately: true });
+    return true;
+  } catch {
+    // The library keeps a failed download for good, so without this every later try would fail too.
+    purgeZXingModule();
+    loadZXingFromOwnOrigin();
+    return false;
+  }
 }

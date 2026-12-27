@@ -95,6 +95,28 @@ describe("useInfiniteProducts when the search does not load", () => {
     expect(result.current.hasFailed).toBe(true);
   });
 
+  it("reports a failure for a search typed offline after one with no matches", async () => {
+    server.use(
+      http.get("*/api/cijene/products", () =>
+        HttpResponse.json({ products: [] }),
+      ),
+    );
+    let query = "nema toga";
+    const { result, rerender } = renderHookWithProviders(() =>
+      useInfiniteProducts(query),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    act(() => onlineManager.setOnline(false));
+    onTestFinished(() => act(() => onlineManager.setOnline(true)));
+    query = "šećer";
+    rerender();
+
+    await waitFor(() => expect(result.current.hasFailed).toBe(true));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isRefreshing).toBe(false);
+  });
+
   it("reports no failure for a search with no matches", async () => {
     server.use(
       http.get("*/api/cijene/products", () =>

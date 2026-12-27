@@ -1,5 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it, vi } from "vitest";
@@ -63,23 +62,19 @@ describe("ProductPhotoGallery", () => {
         () => new HttpResponse(null, { status: 500 }),
       ),
     );
-    const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
 
     renderWithProviders(
       <ProductPhotoGallery
         ean="8076800195057"
         productName="Barilla Spaghetti Nº5"
       />,
-      { queryClient },
     );
 
-    await waitFor(() =>
-      expect(queryClient.getQueryCache().getAll()[0]?.state.status).toBe(
-        "error",
-      ),
-    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Slike se nisu učitale. Pokušaj ponovno.",
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Dodaj sliku" }),
     ).not.toBeInTheDocument();

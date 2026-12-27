@@ -6,6 +6,7 @@
     "thumbnail": "Foto {index} von {total} zeigen",
     "unverified": "Unbestätigtes Foto",
     "add": "Foto hinzufügen",
+    "retry": "Die Bilder wurden nicht geladen. Erneut versuchen.",
     "manage": "Fotos bearbeiten"
   },
   "viewer": {

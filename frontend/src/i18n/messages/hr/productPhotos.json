@@ -6,6 +6,7 @@
     "thumbnail": "Prikaži sliku {index} od {total}",
     "unverified": "Nepotvrđena slika",
     "add": "Dodaj sliku",
+    "retry": "Slike se nisu učitale. Pokušaj ponovno.",
     "manage": "Uredi slike"
   },
   "viewer": {

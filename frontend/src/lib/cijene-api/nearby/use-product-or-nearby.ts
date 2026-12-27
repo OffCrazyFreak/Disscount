@@ -16,7 +16,10 @@ export function useProductOrNearby(ean: string) {
       (online.isLoading || (nearby.isLooking && !online.data)) && !product,
     // A 404 is an answer: there is no such product.
     hasFailed:
-      hasLoadFailed(online) && !product && httpStatus(online.error) !== 404,
+      hasLoadFailed(online) &&
+      !product &&
+      !nearby.isLooking &&
+      httpStatus(online.error) !== 404,
     nearbyDay: nearby.day,
   };
 }

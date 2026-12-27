@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import EmptyPhotoTile from "@/features/products/components/product-photos/empty-photo-tile";
 import PhotoBand from "@/components/custom/product-photos/photo-band";
 import PhotoTile from "@/components/custom/product-photos/photo-tile";
 import ProductPhotoDialogs from "@/features/products/components/product-photos/product-photo-dialogs";
@@ -105,12 +105,14 @@ export default function ProductPhotoGallery({
           </button>
         ) : hasLoadFailed(photos) ? (
           // The product may well have photos, so nobody is asked to add the first one.
-          <div className="flex size-full items-center justify-center rounded-xl bg-muted">
-            <Package
-              aria-hidden="true"
-              className="size-1/3 text-muted-foreground/60"
-            />
-          </div>
+          <button
+            type="button"
+            aria-label={t("photo.retry")}
+            onClick={() => void photos.refetch()}
+            className={cn(TILE_FOCUS, "cursor-pointer")}
+          >
+            <EmptyPhotoTile action="retry" />
+          </button>
         ) : (
           <button
             type="button"
@@ -118,13 +120,7 @@ export default function ProductPhotoGallery({
             onClick={requestAdd}
             className={cn(TILE_FOCUS, "cursor-pointer")}
           >
-            <div className="relative flex size-full items-center justify-center overflow-hidden rounded-xl bg-muted">
-              <Package
-                aria-hidden="true"
-                className="size-1/3 text-muted-foreground/60"
-              />
-              <PhotoBand action="add" />
-            </div>
+            <EmptyPhotoTile action="add" />
           </button>
         )}
       </div>

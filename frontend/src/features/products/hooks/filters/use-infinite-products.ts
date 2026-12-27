@@ -164,8 +164,9 @@ export default function useInfiniteProducts(
       isLoading ||
       pricesLoading ||
       nearby.isLooking ||
-      isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
-    isRefreshing: isPlaceholderData && !nearbyMatch,
+      (!hasSearchFailed &&
+        isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length)),
+    isRefreshing: isPlaceholderData && !hasSearchFailed && !nearbyMatch,
     hasFailed: hasSearchFailed || havePricesFailed || nearby.error !== null,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,

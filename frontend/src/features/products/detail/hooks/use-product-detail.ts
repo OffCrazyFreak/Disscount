@@ -54,7 +54,7 @@ export function useProductDetail(ean: string) {
   // Prices still loading count as locating.
   const distance = useDistanceSort<ProductChainSortMode>("stores", "stores", {
     pricedStores: prices ?? null,
-    havePricesFailed: pricesError !== null || pricesOffline,
+    havePricesFailed: !pricesLoading && (pricesError !== null || pricesOffline),
   });
   const { sortMode, distanceByChain } = distance;
 

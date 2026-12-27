@@ -201,6 +201,9 @@ export default function useProductFacets(
   return {
     facets,
     // A failed search already has its own message on the page.
-    hasFailed: haveOptionsFailed && !hasLoadFailed(pagesQuery),
+    hasFailed:
+      haveOptionsFailed &&
+      !hasLoadFailed(pagesQuery) &&
+      !filters.haveLocationsFailed,
   };
 }
