@@ -157,7 +157,10 @@ export default function OnboardingWizard({
         {hasFailed && <LoadFailedLine message={t("modal.loadFailed")} />}
 
         <WizardStepPanel stepId={currentStep.id} direction={direction}>
-          <StepComponent />
+          {/* The saved values replace anything typed before they arrive. */}
+          <fieldset disabled={!isReady} className="contents">
+            <StepComponent />
+          </fieldset>
         </WizardStepPanel>
       </div>
     </ModalShell>

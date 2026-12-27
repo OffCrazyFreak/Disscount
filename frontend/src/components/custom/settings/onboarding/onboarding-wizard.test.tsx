@@ -18,7 +18,9 @@ vi.mock("@/context/user-context", () => ({
 }));
 vi.mock(
   "@/components/custom/settings/onboarding/components/wizard-step-panel",
-  () => ({ default: () => null }),
+  () => ({
+    default: ({ children }: { children: ReactNode }) => children,
+  }),
 );
 
 const PINS_FAILED = {
@@ -55,6 +57,8 @@ describe("OnboardingWizard when the pinned stores did not load", () => {
     expect(
       screen.getByRole("button", { name: hr.settings.onboarding.next }),
     ).toBeDisabled();
+    // The saved values would replace anything typed now.
+    expect(screen.getAllByRole("textbox")[0]).toBeDisabled();
     expect(
       screen.getByRole("button", { name: hr.common.loadFailed.retry }),
     ).toBeEnabled();
