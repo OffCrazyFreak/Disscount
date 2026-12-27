@@ -6,7 +6,7 @@ import { renderWithProviders } from "@/test/render";
 
 const probe = vi.hoisted(() => ({ webgl2: true, mapError: null as unknown }));
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: vi.fn() }));
+vi.mock("maplibre-gl", () => ({ setWorkerUrl: vi.fn(), prewarm: vi.fn() }));
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
 vi.mock("@/features/map/utils/canvas/map-style", () => ({
   loadMapStyle: async () => ({ version: 8, sources: {}, layers: [] }),
@@ -45,6 +45,8 @@ const props = {
   initialView: null,
   cover: { top: 0, bottom: 0, right: 0 },
   onViewChange: vi.fn(),
+  isDrawn: true,
+  onDrawn: vi.fn(),
 };
 
 beforeEach(() => {
