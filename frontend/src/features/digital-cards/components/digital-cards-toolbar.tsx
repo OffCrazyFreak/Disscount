@@ -30,12 +30,10 @@ export default function DigitalCardsToolbar({
   const t = useTranslations("digitalCards");
 
   function heading() {
-    if (query.length > 0) {
-      return t("list.searchResults", { query, count: matchCount });
-    }
+    if (hasNoCount) return t("list.myCards");
 
-    return hasNoCount
-      ? t("list.myCards")
+    return query.length > 0
+      ? t("list.searchResults", { query, count: matchCount })
       : t("list.myCardsWithCount", { count: totalCount });
   }
 

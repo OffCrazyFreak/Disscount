@@ -73,7 +73,7 @@
   },
   "loadFailed": {
     "title": "Nalaganje ni uspelo",
-    "description": "Napaka je na naši strani, tvoji podatki so še vedno shranjeni.",
+    "description": "Preveri povezavo in poskusi znova. Tvoji podatki so še vedno shranjeni.",
     "retry": "Poskusi znova"
   },
   "lastSynced": {

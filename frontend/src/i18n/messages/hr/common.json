@@ -73,7 +73,7 @@
   },
   "loadFailed": {
     "title": "Učitavanje nije uspjelo",
-    "description": "Ovo je greška s naše strane, tvoji podaci su i dalje spremljeni.",
+    "description": "Provjeri vezu s internetom i pokušaj ponovno. Tvoji podaci su i dalje spremljeni.",
     "retry": "Pokušaj ponovno"
   },
   "lastSynced": {

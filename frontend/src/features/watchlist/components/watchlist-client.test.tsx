@@ -12,6 +12,7 @@ const data = vi.hoisted(() => ({
     isFetching: false,
     isSuccess: true,
     isError: false,
+    isPaused: false,
     refetch: vi.fn(),
   },
   shoppingListItemsLoading: false,

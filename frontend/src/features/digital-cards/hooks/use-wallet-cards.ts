@@ -17,7 +17,11 @@ export function useWalletCards() {
   return {
     cards: query.data ?? [],
     // It opens a card once per visit, so it waits for the checked account and its cards.
-    canAutoOpen: canShowAccountData && !isInitializing && !isLoading,
+    canAutoOpen:
+      canShowAccountData &&
+      !isInitializing &&
+      !isLoading &&
+      query.data !== undefined,
     hasFailed,
     retry: () => void query.refetch(),
     isNotSavedOffline,

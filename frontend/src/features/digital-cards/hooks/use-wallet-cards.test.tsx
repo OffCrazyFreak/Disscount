@@ -26,6 +26,7 @@ vi.mock("@/lib/api", () => ({
       isFetching: false,
       isSuccess: true,
       isError: false,
+      isPaused: false,
     }),
   },
 }));

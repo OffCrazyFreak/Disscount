@@ -51,6 +51,7 @@ export default function WatchlistContent() {
   // A tab only once there are suggestions, so a loading section never flashes one.
   const hasSuggestions =
     !listLoading &&
+    !hasFailed &&
     !shoppingListItemsLoading &&
     filteredSuggestionItems.length > 0;
 

@@ -65,13 +65,13 @@ export default function ShoppingListsContent() {
 
         <div className="flex items-center justify-between gap-4">
           <h3>
-            {query.length > 0
-              ? t("client.searchResults", {
-                  query,
-                  count: matchingShoppingLists.length,
-                })
-              : hasNoCount
-                ? t("client.myLists")
+            {hasNoCount
+              ? t("client.myLists")
+              : query.length > 0
+                ? t("client.searchResults", {
+                    query,
+                    count: matchingShoppingLists.length,
+                  })
                 : t("client.myListsWithCount", {
                     count: matchingShoppingLists.length,
                   })}

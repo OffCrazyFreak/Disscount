@@ -13,8 +13,13 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/context/user-context", () => ({ useUser: () => state }));
 
-const FAILED = { data: undefined, isError: true, isFetching: false };
-const NEVER_ASKED = { data: undefined, isError: false, isFetching: false };
+const NEVER_ASKED = {
+  data: undefined,
+  isError: false,
+  isFetching: false,
+  isPaused: false,
+};
+const FAILED = { ...NEVER_ASKED, isError: true };
 
 function hasFailed(query: Parameters<typeof useHasAccountDataFailed>[0]) {
   return renderHook(() => useHasAccountDataFailed(query)).result.current;
@@ -33,6 +38,10 @@ describe("useHasAccountDataFailed", () => {
     state.hasUnverifiedAccount = true;
 
     expect(hasFailed(NEVER_ASKED)).toBe(true);
+  });
+
+  it("is true when the connection dropped and the request waits for it", () => {
+    expect(hasFailed({ ...NEVER_ASKED, isPaused: true })).toBe(true);
   });
 
   it("keeps saved data on screen when only its refresh failed", () => {
