@@ -289,4 +289,36 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     expect(result.rows.map(({ row }) => row)).toEqual(["1 l 99 99"]);
   });
+
+  it("keeps a product's prepared text until its names change", async () => {
+    async function document() {
+      await refreshSearch(pool);
+
+      const result = await pool.query<{ document: string }>(
+        "SELECT document::text FROM prices.search_product WHERE key = '3850000000001'",
+      );
+
+      return result.rows[0]?.document;
+    }
+
+    await refreshSearch(pool);
+    await pool.query(
+      "UPDATE prices.search_product SET document = 'kept' WHERE key = '3850000000001'",
+    );
+
+    expect(await document()).toBe("'kept'");
+
+    await pool.query(`
+      UPDATE prices.chain_product cp SET name = 'Mlijeko trajno'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+
+    expect(await document()).toContain("'trajno'");
+
+    // A brand alone leaves the shown name as it was, and searches find it all the same.
+    await pool.query(`
+      UPDATE prices.chain_product cp SET brand = 'Dukat'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+
+    expect(await document()).toContain("'dukat'");
+  });
 });
