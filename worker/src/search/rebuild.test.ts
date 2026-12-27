@@ -281,6 +281,31 @@ describe("the search table", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("weighs a chain's average by how many stores charge each price", async () => {
+    await pool.query(`
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT c.id, 'W' || n, '2026-12-01' FROM prices.chain c, generate_series(1, 3) n WHERE c.code = 'alpha';
+      INSERT INTO prices.product (key) VALUES ('W1');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'W1', p.id, 'Voda', '2026-12-01'
+      FROM prices.chain c, prices.product p WHERE c.code = 'alpha' AND p.key = 'W1';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, CASE s.code WHEN 'W3' THEN 400 ELSE 100 END, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s USING (chain_id) WHERE cp.code = 'W1' AND s.code LIKE 'W_'`);
+    await refreshSearch(pool);
+
+    const hit = await pool.query<{ stores: number; chains: unknown }>(
+      "SELECT p.stores, h.chains FROM prices.search_hit h JOIN prices.search_product p USING (key) WHERE key = 'W1'",
+    );
+
+    expect(hit.rows).toEqual([
+      {
+        stores: 3,
+        chains: [expect.objectContaining({ avg_cents: 200, min_cents: 100 })],
+      },
+    ]);
+  });
+
   it("lists a local model's guess on its category page only when at least 70% sure", async () => {
     async function sureAt(probability: number) {
       await pool.query(

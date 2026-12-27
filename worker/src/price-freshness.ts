@@ -1,5 +1,7 @@
 import type pg from "pg";
 
+import { groupsAreBehind } from "./import/price-groups/group-state.js";
+
 // The archive for a day is up by its evening at the latest, so prices from two days ago mean a day was never published.
 const STALE_AFTER_DAYS = 2;
 
@@ -26,7 +28,7 @@ const FRESHNESS = `
                    AND imported_at > coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared), '-infinity'))
            AS search_behind`;
 
-/** What shoppers see that is too old: prices when upstream stopped publishing, search when its rebuild keeps failing. */
+/** What shoppers see that is too old: prices when upstream stopped publishing, search when its rebuild keeps failing, and price groups that miss the newest import. */
 export async function stalePrices(
   pool: pg.Pool,
   today: string,
@@ -40,6 +42,7 @@ export async function stalePrices(
   return [
     ...(prices_fresh ? [] : ["prices"]),
     ...(search_behind ? ["search"] : []),
+    ...((await groupsAreBehind(pool)) ? ["price groups"] : []),
   ];
 }
 

@@ -26,7 +26,7 @@ afterAll(async () => {
 // Chains 1 and 2 moved their code 10 from the old barcode to the new one, and chain 3 still sells the old one.
 beforeEach(async () => {
   await pool.query(`
-    TRUNCATE catalogue.product_link, prices.current_price, prices.chain_product, prices.product, prices.store, prices.chain CASCADE;
+    TRUNCATE catalogue.product_link, prices.price_group, prices.price_group_state, prices.price_group_check, prices.current_price, prices.chain_product, prices.product, prices.store, prices.chain CASCADE;
     INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES
       (1, 'konzum', '2026-01-01'), (2, 'spar', '2026-01-01'), (3, 'plodine', '2026-01-01');
     INSERT INTO prices.product (id, key) OVERRIDING SYSTEM VALUE VALUES (1, '${OLD}'), (2, '${NEW}'), (3, '${OTHER}');
