@@ -26,7 +26,8 @@ const QUERY_PARAMS_LINE = /^(params: )[\s\S]*/m;
 // RFC 6750 token68 characters; the length floor spares prose like "the bearer of".
 const BEARER_TOKEN = /(\bBearer\s+)[\w.~+/-]{8,}=*/gi;
 
-const URL_SECRET_PARAMS = ["code", "state", "access_token", "id_token"];
+// The products of a shopping list travel in "keys".
+const URL_SECRET_PARAMS = ["code", "state", "access_token", "id_token", "keys"];
 
 // Also matches form-encoded bodies, which share the query string syntax.
 const SENSITIVE_QUERY_PARAM = new RegExp(

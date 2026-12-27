@@ -18,7 +18,10 @@ import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
+  holdForForm,
 } from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -30,7 +33,6 @@ import {
 } from "@/lib/offline/queue/queue-store";
 import { SEND_TIMEOUT_MS } from "@/lib/api/send-signal";
 import {
-  layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
   withQueuedCardsInBell,
@@ -190,11 +192,7 @@ function seedList(queryClient: QueryClient) {
 
 function newClient() {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   return queryClient;
 }
 
@@ -215,6 +213,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  setOnRefused(undefined);
   vi.useRealTimers();
   onlineManager.setOnline(true);
 });
@@ -481,8 +480,10 @@ describe("the list queue", () => {
     expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
   });
 
-  it("keeps a refused change as not saved and still sends the ones after it", async () => {
+  it("tells a refused change once, drops it and sends the ones after it", async () => {
     record(({ method }) => (method === "PUT" ? problem(422) : undefined));
+    const told = vi.fn();
+    setOnRefused(told);
     onlineManager.setOnline(false);
     const changes = listChanges(newClient());
     await changes.updateList(LIST_ID, { title: "Popis" });
@@ -492,19 +493,31 @@ describe("the list queue", () => {
     await sendQueuedChanges();
 
     expect(sent.map(({ method }) => method)).toEqual(["PUT", "DELETE"]);
-    expect(await readQueuedChanges()).toMatchObject([
-      { status: "failed", change: { kind: "listPut" } },
+    expect(told).toHaveBeenCalledOnce();
+    expect(told.mock.calls[0][0]).toMatchObject([
+      { entry: { change: { kind: "listPut" } } },
     ]);
-    expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
-    expect(toast.error).toHaveBeenCalledWith("offline.writeFailed");
-
-    // Sent again on the next trigger? No: a refused change waits for the user.
-    sent = [];
-    await sendQueuedChanges();
-    expect(sent).toEqual([]);
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(getQueuedChanges()).toEqual([]);
   });
 
-  it("keeps a change waiting over a week as not saved, so the user decides", async () => {
+  it("tells a change refused before this start on the next send", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
+
+    const told = vi.fn();
+    setOnRefused(told);
+    await sendQueuedChanges();
+
+    expect(told).toHaveBeenCalledOnce();
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("refuses a change waiting over a week without sending it", async () => {
     vi.useFakeTimers({
       toFake: ["Date"],
       now: new Date("2026-12-01T10:00:00Z"),
@@ -523,49 +536,11 @@ describe("the list queue", () => {
     ]);
   });
 
-  it("refetches a list whose edit was refused, so the screen drops the refused value", async () => {
-    record(() => problem(422));
-    onlineManager.setOnline(false);
-    const queryClient = newClient();
-    seedList(queryClient);
-    await listChanges(queryClient).updateList(LIST_ID, { title: "Odbijeno" });
-
-    onlineManager.setOnline(true);
-    await sendQueuedChanges();
-
-    expect(
-      queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
-        ?.isInvalidated,
-    ).toBe(true);
-  });
-
-  it("refetches at start when a refused edit may still be in the saved snapshot", async () => {
-    record(() => problem(422));
-    onlineManager.setOnline(false);
-    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
-    onlineManager.setOnline(true);
-    await sendQueuedChanges();
-
-    // The next start restores a snapshot saved while the edit was still waiting.
-    const restarted = newClient();
-    seedList(restarted);
-    await layerQueueOnCache(restarted);
-
-    expect(
-      restarted.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
-        ?.isInvalidated,
-    ).toBe(true);
-  });
-
   it("holds the queue while the session has ended, and sends nothing as a guest", async () => {
     record();
     onlineManager.setOnline(false);
     const queryClient = new QueryClient();
-    bindListQueue(
-      queryClient,
-      (key) => key,
-      async () => "other",
-    );
+    bindListQueue(queryClient, async () => "other");
     await listChanges(queryClient).deleteList(LIST_ID);
 
     onlineManager.setOnline(true);
@@ -778,6 +753,54 @@ describe("the list queue", () => {
     };
     expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
     expect(withQueuedLists([serverList])).toEqual([serverList]);
+  });
+
+  it("drops a refused delete once told, so nothing keeps hiding the row", async () => {
+    record(() => problem(403));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(told).toHaveBeenCalledOnce();
+    expect(getQueuedChanges()).toEqual([]);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a later save that can still create a refused new card or list", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const changes = listChanges(queryClient);
+    const created = await changes.createList({ title: "Prvi" });
+    await changes.updateList(created.listId, { title: "Drugi" });
+
+    await discardQueuedChange(queryClient, created.entry);
+
+    expect(await readQueuedChanges()).toMatchObject([
+      { change: { kind: "listPut", data: { title: "Drugi" } } },
+    ]);
+  });
+
+  it("leaves a refused new list in place while a form waits on a later edit of it", async () => {
+    record(() => problem(422));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    const created = await changes.createList({ title: "Prvi" });
+    const edit = await changes.updateList(created.listId, { title: "Drugi" });
+    const release = holdForForm([edit.id]);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    release();
+
+    expect(told).not.toHaveBeenCalled();
+    expect(await readQueuedChanges()).toHaveLength(2);
   });
 
   it("links a plain row to the product added onto it, as the server's old merge did", async () => {

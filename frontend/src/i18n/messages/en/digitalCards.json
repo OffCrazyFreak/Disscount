@@ -10,7 +10,6 @@
     "loadError": "Couldn't load the card. Try again.",
     "notFound": "Card not found. It may have been deleted.",
     "saveFailed": "Couldn't save the card. Check the details you entered.",
-    "savedOffline": "You're offline. We'll save the change as soon as you're back online.",
     "saved": "Card saved.",
     "storeLabel": "Store",
     "storePlaceholder": "Choose or type a store",
@@ -117,7 +116,6 @@
       "removed": "We'll remove the photo when you save",
       "added": "We'll save the photo with the card",
       "uploading": "Uploading...",
-      "queued": "Waiting to upload",
       "error": "Upload failed",
       "saved": "Saved",
       "empty": "No photo"

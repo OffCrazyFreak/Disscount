@@ -2,6 +2,7 @@ package pingai.price.search;
 
 import pingai.price.PriceDtos.CategoriesDto;
 import pingai.price.PriceDtos.CategoryProductsDto;
+import pingai.price.PriceDtos.FirstProductsDto;
 import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.price.PricePageSlots;
 import pingai.price.search.ProductSearchService.SearchSort;
@@ -25,6 +26,8 @@ class CategoryController {
 
     // Deep enough for the largest aisle at the default page size, shallow enough to keep an offset cheap.
     static final int MAX_PAGE = 2_500;
+
+    static final int MAX_FIRST_PRODUCTS = 10;
 
     private final CategoryService categories;
 
@@ -57,6 +60,16 @@ class CategoryController {
         CategoryProductsDto products = slots.categoryPage(page)
                 .run(() -> categories.products(aisle, type, order, page, size))
                 .orElseThrow(() -> new NotFoundException("error.category.notFound"));
+
+        return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(products);
+    }
+
+    @Operation(summary = "Every aisle's first products in one answer, sold in most chains first")
+    @GetMapping("/categories/first-products")
+    public ResponseEntity<FirstProductsDto> firstProducts(@RequestParam(defaultValue = "2") int size) {
+        if (size < 1 || size > MAX_FIRST_PRODUCTS) throw new BadRequestException("error.category.page");
+
+        FirstProductsDto products = slots.categoryPage(0).run(() -> categories.firstProducts(size));
 
         return ResponseEntity.ok().cacheControl(ProductSearchController.FIVE_MINUTES).body(products);
     }

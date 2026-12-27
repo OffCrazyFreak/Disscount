@@ -33,8 +33,12 @@ const PAUSE_MS = 60_000;
 let pausedUntil = 0;
 let hasReportedShape = false;
 
+function pausePriceApi() {
+  pausedUntil = Date.now() + PAUSE_MS;
+}
+
 // An unknown product and a busy moment answer the same anywhere, so asking again would only double the load.
-function isFinal(status: number | undefined): boolean {
+export function isFinal(status: number | undefined): boolean {
   return status === 404 || status === 429;
 }
 
@@ -75,32 +79,50 @@ async function ask<TSchema extends z.ZodType>(
   return schema.parse(toOurForm ? await toOurForm(data) : data);
 }
 
+type PriceApiRead<T> = { answer: T } | { isUnreachable: boolean };
+
+/** Without an answer when our own routes should give it. */
+export async function askPriceApi<TSchema extends z.ZodType>(
+  schema: TSchema,
+  read: IPriceRead,
+): Promise<PriceApiRead<z.output<TSchema>>> {
+  if (!priceApi || Date.now() < pausedUntil) return { isUnreachable: false };
+
+  try {
+    return { answer: await ask(priceApi, schema, read) };
+  } catch (error) {
+    // Turning an answer into our form may ask for more, whose failure says nothing about this address.
+    const isThisRead = isAxiosError(error) && error.config?.url === read.path;
+
+    if (isThisRead && isFinal(error.response?.status)) throw error;
+
+    reportUnknownShape(error);
+
+    return { isUnreachable: isThisRead && !error.response };
+  }
+}
+
+/** Our route answering proves that the connection works and only the price API's address does not. */
+export async function askInsteadOfPriceApi<TSchema extends z.ZodType>(
+  schema: TSchema,
+  ourRoute: IPriceRead,
+): Promise<z.output<TSchema>> {
+  const answer = await ask(cijeneRouteClient, schema, ourRoute);
+  pausePriceApi();
+
+  return answer;
+}
+
 /** Our own /api/cijene routes answer when the price API cannot, or answers in a shape this version does not know. */
 export async function readPrices<TSchema extends z.ZodType>(
   schema: TSchema,
   read: { priceApi: IPriceRead; ourRoute: IPriceRead },
 ): Promise<z.output<TSchema>> {
-  if (!priceApi || Date.now() < pausedUntil) {
-    return ask(cijeneRouteClient, schema, read.ourRoute);
-  }
+  const first = await askPriceApi(schema, read.priceApi);
 
-  try {
-    return await ask(priceApi, schema, read.priceApi);
-  } catch (error) {
-    // Turning an answer into our form may ask for more, whose failure says nothing about this address.
-    const isThisRead =
-      isAxiosError(error) && error.config?.url === read.priceApi.path;
+  if ("answer" in first) return first.answer;
 
-    if (isThisRead && isFinal(error.response?.status)) throw error;
-
-    reportUnknownShape(error);
-    const answer = await ask(cijeneRouteClient, schema, read.ourRoute);
-
-    // Our route answered, so the connection works and the address itself does not.
-    if (isThisRead && !error.response) {
-      pausedUntil = Date.now() + PAUSE_MS;
-    }
-
-    return answer;
-  }
+  return first.isUnreachable
+    ? askInsteadOfPriceApi(schema, read.ourRoute)
+    : ask(cijeneRouteClient, schema, read.ourRoute);
 }

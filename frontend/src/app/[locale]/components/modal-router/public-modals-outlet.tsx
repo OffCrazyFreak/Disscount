@@ -41,10 +41,6 @@ const SignOutUnsentDialog = dynamic(
   () => import("@/components/custom/offline/sign-out-unsent-dialog"),
   { ssr: false },
 );
-const SyncSheet = dynamic(
-  () => import("@/components/custom/offline/sync-sheet"),
-  { ssr: false },
-);
 
 interface IPublicModalsOutletProps {
   target: ModalTarget | null;
@@ -80,7 +76,6 @@ export default function PublicModalsOutlet({
     contact: useEverTrue(name === "contact"),
     donation: useEverTrue(name === "donate"),
     limit: useEverTrue(limit.open),
-    sync: useEverTrue(sync.isSheetOpen),
     signOut: useEverTrue(sync.pendingSignOut !== null),
   };
 
@@ -113,8 +108,7 @@ export default function PublicModalsOutlet({
       {/* Opened by the query client, not the URL, since any create anywhere can hit a cap. */}
       {needs.limit && <LimitReachedDialog />}
 
-      {/* Opened from a red chip or the user menu, not the URL. */}
-      {needs.sync && <SyncSheet />}
+      {/* Opened from the user menu, not the URL. */}
       {needs.signOut && <SignOutUnsentDialog />}
     </>
   );

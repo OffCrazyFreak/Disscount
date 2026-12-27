@@ -23,16 +23,23 @@
     },
     "retry": "Pokušaj ponovno",
     "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega.",
-    "changeRefused": "Nije spremljeno",
-    "syncSheet": {
-      "title": "Promjene na ovom uređaju",
-      "description": "Promjene koje još nismo spremili.",
-      "refused": "nije spremljeno",
-      "discard": "Odbaci promjenu",
-      "watchlist": "Praćeni proizvodi",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
+      "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",
+      "syncFirst": "Prvo spremi, pa se odjavi",
+      "discard": "Odjavi se i odbaci promjene",
+      "cancel": "Odustani",
+      "offlineHint": "Spoji se na internet da ih spremiš.",
+      "stillUnsent": "Neke promjene još nisu spremljene. Pokušaj ponovno ili ih odbaci."
+    },
+    "refusedChange": {
+      "title": "Nije spremljeno",
+      "more": "{count, plural, one {i još # promjena} few {i još # promjene} other {i još # promjena}}",
+      "fix": "Popravi",
       "unknownItem": "stavka",
       "unknownList": "popis",
       "unknownProduct": "proizvod",
+      "unknownCard": "kartica",
       "action": {
         "listCreated": "Novi popis: {name}",
         "listRenamed": "Preimenovan popis: {name}",
@@ -61,20 +68,7 @@
         "placesChanged": "Promijenjene lokacije",
         "pushHourChanged": "Promijenjen sat obavijesti",
         "emailDayChanged": "Promijenjen dan tjednog e-maila"
-      },
-      "cards": "Kartice",
-      "unknownCard": "kartica",
-      "favorites": "Omiljene trgovine",
-      "settings": "Postavke"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
-      "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",
-      "syncFirst": "Prvo spremi, pa se odjavi",
-      "discard": "Odjavi se i odbaci promjene",
-      "cancel": "Odustani",
-      "offlineHint": "Spoji se na internet da ih spremiš.",
-      "stillUnsent": "Neke promjene još nisu spremljene. Pokušaj ponovno ili ih odbaci."
+      }
     }
   },
   "lastSynced": {

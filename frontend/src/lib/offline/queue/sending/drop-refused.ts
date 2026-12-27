@@ -1,0 +1,49 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import { noteRefusalsTold } from "@/lib/offline/queue/sending/refusal-count";
+import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
+import { getQueuedChanges } from "@/lib/offline/queue/queue-state";
+
+export interface IRefusedChange {
+  entry: IQueuedChange;
+  /** Missing after a reload, or when another tab got the refusal. */
+  error: unknown;
+}
+
+type OnRefused = (refused: IRefusedChange[]) => void;
+
+let onRefused: OnRefused | undefined;
+
+export function setOnRefused(handler: OnRefused | undefined) {
+  onRefused = handler;
+}
+
+/** A refused change is told once and dropped, except one a form is waiting on, which the form handles. */
+export async function dropRefused(
+  queryClient: QueryClient,
+  errors: ReadonlyMap<string, unknown>,
+  awaited: ReadonlySet<string>,
+) {
+  // Before the handler is bound nothing could be said, so the change waits for the next send.
+  if (!onRefused) return;
+
+  const changes = getQueuedChanges();
+  const held = changes.filter((entry) => awaited.has(entry.id));
+  const refused = changes
+    .filter((entry) => entry.status === "failed" && !awaited.has(entry.id))
+    // Dropping it could take along a later change a form still waits to hear about.
+    .filter(
+      (entry) =>
+        !held.some((o) => o.lane === entry.lane && o.order > entry.order),
+    )
+    .map((entry) => ({ entry, error: errors.get(entry.id) }));
+  if (refused.length === 0) return;
+
+  // Told before discarding, while the cache still knows what the change was about.
+  noteRefusalsTold(refused.length);
+  onRefused(refused);
+  for (const { entry } of refused) {
+    await discardQueuedChange(queryClient, entry);
+  }
+}

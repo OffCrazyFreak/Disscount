@@ -72,7 +72,6 @@
     "create": "Stvori",
     "reset": "Resetiraj",
     "loadError": "Popis se nije učitao. Pokušaj ponovno.",
-    "offlineToast": "Izvan si mreže. Promjena će se sinkronizirati kad se vratiš na mrežu.",
     "updatedToast": "Popis je spremljen!",
     "createdToast": "Popis je spreman!"
   },
@@ -103,7 +102,6 @@
     "title": "Podijeli popis",
     "description": "Pošalji poveznicu i neka ti netko pomogne u kupnji.",
     "saving": "Spremanje postavki dijeljenja...",
-    "offline": "Nisi na mreži. Promjena će se spremiti kad se veza vrati.",
     "shareLink": "Podijeli poveznicu",
     "shareText": "Podijeli tekst",
     "accessLabel": "Tko ima pristup popisu",

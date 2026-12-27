@@ -15,6 +15,7 @@ import {
   sendNow,
   sendQueuedChanges,
 } from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,
@@ -86,11 +87,7 @@ function serverCard(cardName = DATA.cardName): DigitalCardDto {
 
 function newClient(cards: DigitalCardDto[] = []) {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   queryClient.setQueryData(DIGITAL_CARD_QUERY_KEYS.me, cards);
   return queryClient;
 }
@@ -288,6 +285,32 @@ describe("card changes in the offline queue", () => {
     });
     expect(await readQueuedChanges()).toEqual([]);
     expect(cardsOf(queryClient)).toEqual([]);
+  });
+
+  it("throws for a later change of a form that is refused after an earlier one went through", async () => {
+    let calls = 0;
+    answer = () =>
+      HttpResponse.json(serverCard(), { status: ++calls === 1 ? 200 : 400 });
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(true);
+    const changes = cardChanges(newClient());
+    const first = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    const second = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: false,
+    });
+
+    await expect(
+      confirmSaved(newClient(), [first, second]),
+    ).rejects.toMatchObject({ response: { status: 400 } });
+    expect(told).not.toHaveBeenCalled();
+    setOnRefused(undefined);
   });
 
   it("moves an older version's card save before a change made since, as a new card", async () => {
