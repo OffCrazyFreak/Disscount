@@ -67,7 +67,7 @@ export default function StorePriceRow({
       </TableCell>
 
       <TableCell>
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-2 max-sm:gap-1">
           <StorePriceCell
             price={price}
             isLocationPreferred={isLocationPreferred}
