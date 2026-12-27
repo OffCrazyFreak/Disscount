@@ -49,8 +49,7 @@
     "overpaid": "Overpaid:",
     "priceRange": "<low>{min}</low><mid> | {avg} | </mid><high>{max}</high>",
     "savings": "{amount} ({percent}%)",
-    "unpricedItems": "{count, plural, one {# item without a price} other {# items without a price}}",
-    "unloadedItems": "{count, plural, one {# item whose price did not load} other {# items whose prices did not load}}"
+    "unpricedItems": "{count, plural, one {# item without a price} other {# items without a price}}"
   },
   "items": {
     "titleWithChecked": "{label} ({checked}/{total} bought)",

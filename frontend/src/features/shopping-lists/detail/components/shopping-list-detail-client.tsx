@@ -120,7 +120,6 @@ export default function ShoppingListDetailClient({
           shoppingList={shoppingList}
           averagePrices={averagePrices}
           unloadedItemIds={unloadedItemIds}
-          isPhoneLooking={isPhoneLooking}
           isPricesLoading={isPricesLoading}
         />
       </section>

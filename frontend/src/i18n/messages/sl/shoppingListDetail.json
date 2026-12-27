@@ -49,8 +49,7 @@
     "overpaid": "Preplačano:",
     "priceRange": "<low>{min}</low><mid> | {avg} | </mid><high>{max}</high>",
     "savings": "{amount} ({percent} %)",
-    "unpricedItems": "{count, plural, one {# postavka brez cene} two {# postavki brez cene} few {# postavke brez cene} other {# postavk brez cene}}",
-    "unloadedItems": "{count, plural, one {# postavka, katere cena se ni naložila} two {# postavki, katerih ceni se nista naložili} few {# postavke, katerih cene se niso naložile} other {# postavk, katerih cene se niso naložile}}"
+    "unpricedItems": "{count, plural, one {# postavka brez cene} two {# postavki brez cene} few {# postavke brez cene} other {# postavk brez cene}}"
   },
   "items": {
     "titleWithChecked": "{label} ({checked}/{total} kupljeno)",
