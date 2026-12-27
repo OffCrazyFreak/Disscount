@@ -16,7 +16,7 @@ export default function LoadFailed({ onRetry }: ILoadFailedProps) {
     <div role="alert" className="py-12 text-center">
       <CloudAlert
         aria-hidden="true"
-        className="mx-auto mb-4 size-12 text-red-700"
+        className="mx-auto mb-4 size-12 text-gray-400"
       />
 
       <h3 className="mb-2 text-lg font-semibold text-pretty text-foreground">
