@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isFromPhone } from "@/lib/cijene-api/nearby/nearby-shapes";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
-import { nearbySearchItems } from "@/features/products/utils/nearby-search-items";
+import { nearbySearchItems } from "@/features/products/utils/prices/nearby-search-items";
 
 function product(key: string, cents: number): INearbyProduct {
   const price = {

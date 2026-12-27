@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   getMinPricePerUnit,
   getPricePerUnit,
-} from "@/features/products/utils/product-unit-price-utils";
+} from "@/features/products/utils/prices/product-unit-price-utils";
 import { chain, product } from "@/test/fixtures/price-fixtures";
 
 describe("getPricePerUnit", () => {

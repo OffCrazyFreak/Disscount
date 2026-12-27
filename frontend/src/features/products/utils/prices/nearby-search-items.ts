@@ -1,6 +1,6 @@
 import { toNearbyProduct } from "@/lib/cijene-api/nearby/nearby-shapes";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
-import { summarizeChainPrices } from "@/features/products/utils/product-list-prices";
+import { summarizeChainPrices } from "@/features/products/utils/prices/product-list-prices";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 
 export interface INearbyShape {

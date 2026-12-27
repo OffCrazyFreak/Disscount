@@ -8,7 +8,7 @@ import type { StorePrice } from "@/lib/cijene-api/schemas";
 import {
   compareProductChains,
   type ProductChainSortMode,
-} from "@/features/products/utils/product-chain-sort";
+} from "@/features/products/utils/prices/product-chain-sort";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
 
 // One array for every render, so the distance memo is not rebuilt each time.

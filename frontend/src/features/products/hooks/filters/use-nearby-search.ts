@@ -22,7 +22,7 @@ import { searchWords } from "@/lib/offline/prices/lookup/search-words";
 import { useHeldPrices } from "@/lib/offline/prices/use-held-prices";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
 import usePlaceStores from "@/features/products/hooks/filters/use-place-stores";
-import { nearbySearchItems } from "@/features/products/utils/nearby-search-items";
+import { nearbySearchItems } from "@/features/products/utils/prices/nearby-search-items";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import { getNewestPriceDate } from "@/utils/price/product-price-utils";
 

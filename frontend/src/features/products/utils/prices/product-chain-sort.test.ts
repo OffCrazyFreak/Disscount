@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   compareProductChains,
   type ProductChainSortMode,
-} from "@/features/products/utils/product-chain-sort";
+} from "@/features/products/utils/prices/product-chain-sort";
 import { chain as priceChain } from "@/test/fixtures/price-fixtures";
 
 function chain(name: string, minPrice: number, avgPrice: number) {
