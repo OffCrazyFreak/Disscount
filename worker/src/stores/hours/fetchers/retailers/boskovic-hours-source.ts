@@ -102,6 +102,7 @@ function readBranch(
 
 export const boskovicHoursSource: IHoursSource = {
   chain: "boskovic",
+  datedInOverlay: true,
   async fetchHours(signal, codes) {
     const page = await fetchText(FINDER, signal);
     const sections = page.split(/<h2\b[^>]*>\s*PJ\s*(\d+)\s*<\/h2>/i);

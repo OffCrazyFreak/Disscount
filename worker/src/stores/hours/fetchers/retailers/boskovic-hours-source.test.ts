@@ -46,6 +46,7 @@ it("matches a priced Bošković branch and dates only its published Sundays", as
     new Set(["151"]),
   );
 
+  expect(boskovicHoursSource.datedInOverlay).toBe(true);
   expect(records).toHaveLength(1);
   expect(records[0]).toMatchObject({
     code: "151",
