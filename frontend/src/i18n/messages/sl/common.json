@@ -23,16 +23,23 @@
     },
     "retry": "Poskusi znova",
     "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
-    "changeRefused": "Ni shranjeno",
-    "syncSheet": {
-      "title": "Spremembe na tej napravi",
-      "description": "Spremembe, ki jih še nismo shranili.",
-      "refused": "ni shranjeno",
-      "discard": "Zavrzi spremembo",
-      "watchlist": "Spremljani izdelki",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Imaš # neshranjeno spremembo} two {Imaš # neshranjeni spremembi} few {Imaš # neshranjene spremembe} other {Imaš # neshranjenih sprememb}}",
+      "description": "Če se zdaj odjaviš, se te spremembe izbrišejo s te naprave.",
+      "syncFirst": "Najprej shrani, nato se odjavi",
+      "discard": "Odjavi se in zavrzi spremembe",
+      "cancel": "Prekliči",
+      "offlineHint": "Poveži se z internetom, da jih shraniš.",
+      "stillUnsent": "Nekatere spremembe še niso shranjene. Poskusi znova ali jih zavrzi."
+    },
+    "refusedChange": {
+      "title": "Ni shranjeno",
+      "more": "{count, plural, one {in še # sprememba} two {in še # spremembi} few {in še # spremembe} other {in še # sprememb}}",
+      "fix": "Popravi",
       "unknownItem": "izdelek",
       "unknownList": "seznam",
       "unknownProduct": "izdelek",
+      "unknownCard": "kartica",
       "action": {
         "listCreated": "Nov seznam: {name}",
         "listRenamed": "Preimenovan seznam: {name}",
@@ -61,20 +68,7 @@
         "placesChanged": "Spremenjene lokacije",
         "pushHourChanged": "Spremenjena ura obvestil",
         "emailDayChanged": "Spremenjen dan tedenske e-pošte"
-      },
-      "cards": "Kartice",
-      "unknownCard": "kartica",
-      "favorites": "Priljubljene trgovine",
-      "settings": "Nastavitve"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Imaš # neshranjeno spremembo} two {Imaš # neshranjeni spremembi} few {Imaš # neshranjene spremembe} other {Imaš # neshranjenih sprememb}}",
-      "description": "Če se zdaj odjaviš, se te spremembe izbrišejo s te naprave.",
-      "syncFirst": "Najprej shrani, nato se odjavi",
-      "discard": "Odjavi se in zavrzi spremembe",
-      "cancel": "Prekliči",
-      "offlineHint": "Poveži se z internetom, da jih shraniš.",
-      "stillUnsent": "Nekatere spremembe še niso shranjene. Poskusi znova ali jih zavrzi."
+      }
     }
   },
   "lastSynced": {

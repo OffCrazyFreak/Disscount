@@ -10,7 +10,6 @@
     "loadError": "Die Karte konnte nicht geladen werden. Versuche es erneut.",
     "notFound": "Karte nicht gefunden. Vielleicht wurde sie gelöscht.",
     "saveFailed": "Die Karte wurde nicht gespeichert. Prüfe deine Eingaben.",
-    "savedOffline": "Du bist offline. Wir speichern die Änderung, sobald du wieder online bist.",
     "saved": "Karte gespeichert.",
     "storeLabel": "Händler",
     "storePlaceholder": "Händler wählen oder eingeben",
@@ -174,7 +173,6 @@
       "removed": "Wir entfernen das Bild beim Speichern",
       "added": "Wir speichern das Bild mit der Karte",
       "uploading": "Wird hochgeladen...",
-      "queued": "Wartet auf Upload",
       "error": "Upload fehlgeschlagen",
       "saved": "Gespeichert",
       "empty": "Kein Bild"

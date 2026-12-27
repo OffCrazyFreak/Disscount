@@ -3,7 +3,6 @@
 import type { MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 
-import QueuedChangeChip from "@/components/custom/offline/queued-change-chip";
 import PriceStack from "@/components/custom/price/price-stack";
 import { Skeleton } from "@/components/ui/skeleton";
 import WatchedPrice from "@/features/watchlist/components/price/watched-price";
@@ -14,10 +13,6 @@ import useWatchlistRemoval from "@/features/watchlist/hooks/use-watchlist-remova
 import { WatchType } from "@/lib/api";
 import type { WatchlistItemDto } from "@/lib/api/types";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
-import {
-  useHasRefusedChange,
-  useHasRefusedDelete,
-} from "@/lib/offline/queue/use-queued-changes";
 import { isRuleMet } from "@/features/watchlist/utils/is-rule-met";
 import type {
   IPriceContext,
@@ -39,10 +34,6 @@ export default function WatchlistItem({
   const t = useTranslations("watchlist.price");
   const { watchlistItems, productApiId, product, price, offer } = item;
   const { isRemoving, handleRemove } = useWatchlistRemoval(watchlistItems);
-
-  const watchIds = watchlistItems.map((watch) => watch.id);
-  const hasRefusedChange = useHasRefusedChange(watchIds);
-  const isRefusedDelete = useHasRefusedDelete(watchIds);
 
   function isAchieved(rule: WatchlistItemDto): boolean {
     // The price on the card, so a badge never claims more than the shop on screen gives.
@@ -103,7 +94,6 @@ export default function WatchlistItem({
   return (
     <WatchlistItemCard
       item={item}
-      isDimmed={isRefusedDelete}
       trailing={priceColumn()}
       actions={
         <>
@@ -120,8 +110,6 @@ export default function WatchlistItem({
             isAchieved={isAchieved}
             onEdit={editRule}
           />
-
-          <QueuedChangeChip isRefused={hasRefusedChange} />
         </>
       }
     />

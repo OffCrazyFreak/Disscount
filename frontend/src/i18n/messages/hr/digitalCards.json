@@ -10,7 +10,6 @@
     "loadError": "Kartica se nije učitala. Pokušaj ponovno.",
     "notFound": "Kartica nije pronađena. Možda je obrisana.",
     "saveFailed": "Kartica nije spremljena. Provjeri unesene podatke.",
-    "savedOffline": "Izvan si mreže. Spremit ćemo promjenu čim se spojiš.",
     "saved": "Kartica je spremljena.",
     "storeLabel": "Trgovina",
     "storePlaceholder": "Odaberi ili upiši trgovinu",
@@ -174,7 +173,6 @@
       "removed": "Uklanjamo sliku kad spremiš",
       "added": "Spremit ćemo sliku s karticom",
       "uploading": "Šaljemo...",
-      "queued": "Čeka slanje",
       "error": "Slanje nije uspjelo",
       "saved": "Spremljeno",
       "empty": "Nema slike"

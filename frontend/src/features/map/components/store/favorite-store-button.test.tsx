@@ -29,11 +29,7 @@ function renderButtons(...storeKeys: string[]) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
 
   const view = renderWithProviders(
     <>

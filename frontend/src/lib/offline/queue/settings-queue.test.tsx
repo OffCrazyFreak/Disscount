@@ -32,11 +32,7 @@ const PROFILE = {
 function setUp() {
   const queryClient = new QueryClient();
   queryClient.setQueryData(USER_QUERY_KEYS.me, PROFILE);
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
 
   return queryClient;
 }
