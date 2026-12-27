@@ -70,5 +70,6 @@ describe("statistics that did not load", () => {
         timeout: 4000,
       }),
     ).toBeInTheDocument();
+    expect(screen.queryByText(hr.statistics.health.available)).toBeNull();
   });
 });
