@@ -1,4 +1,4 @@
-import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
 import { isOffline } from "@/lib/api/query-client-defaults";

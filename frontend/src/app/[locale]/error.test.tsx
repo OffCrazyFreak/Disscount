@@ -10,7 +10,7 @@ import { renderWithProviders } from "@/test/render";
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
 
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
-vi.mock("@/lib/sentry/browser-sentry");
+vi.mock("@/lib/sentry/browser/browser-sentry");
 // jsdom cannot reload, so the real recovery runs with a recorded reload instead.
 vi.mock("@/lib/pwa/chunk-load-recovery", async (importOriginal) => {
   const actual =

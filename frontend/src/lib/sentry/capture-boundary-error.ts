@@ -1,4 +1,4 @@
-import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 function digestOf(error: unknown): string | undefined {
   if (typeof error !== "object" || error === null || !("digest" in error)) {

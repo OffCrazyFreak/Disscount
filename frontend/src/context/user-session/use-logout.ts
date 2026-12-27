@@ -1,6 +1,6 @@
 import { RefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isProtectedRoute } from "@/constants/auth/protected-routes";

@@ -1,6 +1,6 @@
 import { whenIdle } from "@/utils/browser/when-idle";
 
-type BrowserSdk = typeof import("@/lib/sentry/browser-sdk");
+type BrowserSdk = typeof import("@/lib/sentry/browser/browser-sdk");
 type SentryTask = (sentry: BrowserSdk) => void;
 
 // An ad blocker keeps the SDK away for good, so the reports waiting for it need an end.
@@ -12,7 +12,7 @@ let waiting: SentryTask[] = [];
 
 async function load() {
   try {
-    const loaded = await import("@/lib/sentry/browser-sdk");
+    const loaded = await import("@/lib/sentry/browser/browser-sdk");
     const tasks = waiting;
     waiting = [];
     sdk = loaded;

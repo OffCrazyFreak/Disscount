@@ -38,7 +38,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("@/lib/offline/cache/purge", () => ({ purgeOfflineCache: vi.fn() }));
 
-vi.mock("@/lib/sentry/browser-sentry");
+vi.mock("@/lib/sentry/browser/browser-sentry");
 
 vi.mock("@sentry/nextjs", () => ({
   setUser: vi.fn(),

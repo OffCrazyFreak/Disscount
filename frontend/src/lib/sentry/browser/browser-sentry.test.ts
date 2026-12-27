@@ -6,13 +6,14 @@ vi.mock("@/utils/browser/when-idle", () => ({
 async function freshLoader() {
   vi.resetModules();
 
-  return (await import("@/lib/sentry/browser-sentry")).withBrowserSentry;
+  return (await import("@/lib/sentry/browser/browser-sentry"))
+    .withBrowserSentry;
 }
 
 describe("withBrowserSentry", () => {
   beforeEach(() => {
     vi.stubGlobal("window", {});
-    vi.doMock("@/lib/sentry/browser-sdk", () => ({ setUser: vi.fn() }));
+    vi.doMock("@/lib/sentry/browser/browser-sdk", () => ({ setUser: vi.fn() }));
   });
 
   it("runs what was asked before the download, in order", async () => {
@@ -26,7 +27,7 @@ describe("withBrowserSentry", () => {
   });
 
   it("keeps the start-up work for the next try after a blocked download", async () => {
-    vi.doMock("@/lib/sentry/browser-sdk", () => {
+    vi.doMock("@/lib/sentry/browser/browser-sdk", () => {
       throw new Error("blocked");
     });
     const withBrowserSentry = await freshLoader();
@@ -36,7 +37,7 @@ describe("withBrowserSentry", () => {
 
     expect(starts).toBe(0);
 
-    vi.doMock("@/lib/sentry/browser-sdk", () => ({ setUser: vi.fn() }));
+    vi.doMock("@/lib/sentry/browser/browser-sdk", () => ({ setUser: vi.fn() }));
     withBrowserSentry(() => undefined);
 
     await vi.waitFor(() => expect(starts).toBe(1));

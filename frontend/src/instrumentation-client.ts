@@ -2,7 +2,7 @@
 import "@/lib/zod-jitless";
 
 import { moveResetTokenOutOfUrl } from "@/lib/auth/account/reset-token-storage";
-import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 import { moveUnsubscribeTokenOutOfUrl } from "@/lib/weekly-email/link-token-storage";
 
 const isResetTokenInUrl = moveResetTokenOutOfUrl();

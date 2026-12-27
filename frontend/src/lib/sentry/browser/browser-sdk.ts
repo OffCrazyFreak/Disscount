@@ -1,8 +1,8 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
-import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/ignored-browser-errors";
-import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/ignore-service-worker-noise";
+import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/browser/ignored-browser-errors";
+import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/browser/ignore-service-worker-noise";
 import {
   scrubSensitiveData,
   sentryScrubbingOptions,
@@ -49,7 +49,7 @@ Sentry.init({
 
 // Replay records the URL with no scrub hook, so a token left in it keeps Replay off for this load.
 export function startReplay() {
-  void import("@/lib/sentry/replay")
+  void import("@/lib/sentry/browser/replay")
     .then(({ replayIntegration }) =>
       Sentry.addIntegration(
         replayIntegration({
