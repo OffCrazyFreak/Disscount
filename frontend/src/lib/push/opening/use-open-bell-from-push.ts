@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
-import { countPushEvent } from "@/lib/push/count-push-event";
+import { countEvent } from "@/lib/analytics/count-event";
 import { onPushTap } from "@/lib/push/opening/push-taps";
 import { useShowBell } from "@/lib/push/opening/use-show-bell";
 
@@ -26,7 +26,7 @@ export function useOpenBellFromPush(isEnabled: boolean, open: () => void) {
   const showBell = useShowBell(open);
 
   const handleOpened = useEffectEvent(() => {
-    countPushEvent("opened");
+    countEvent("push-opened");
     showBell();
     // The saved bell may be from before the news in the push.
     void queryClient.invalidateQueries({

@@ -15,7 +15,7 @@ import {
   showOnThisDevice,
   subscribeBrowser,
 } from "@/lib/push/browser-subscription";
-import { countPushEvent } from "@/lib/push/count-push-event";
+import { countEvent } from "@/lib/analytics/count-event";
 import { PUSH_LOOK } from "@/lib/push/push-look";
 import { pushSupport } from "@/lib/push/push-support";
 import {
@@ -78,7 +78,7 @@ export function usePush() {
     }
 
     keep({ isOn: true, isDeviceSaved: true });
-    countPushEvent("turned-on");
+    countEvent("push-turned-on");
     // It is on by now, so a message that cannot show is no failure.
     await showOnThisDevice(t("title"), {
       ...PUSH_LOOK,
@@ -93,7 +93,7 @@ export function usePush() {
   async function turnOff(source: PushChoiceSource) {
     await turnPushOff(locale, { source, textVersion: PUSH_TEXT_VERSION });
     keep({ isOn: false, isDeviceSaved: false });
-    countPushEvent("turned-off");
+    countEvent("push-turned-off");
   }
 
   async function setHour(hour: number) {
