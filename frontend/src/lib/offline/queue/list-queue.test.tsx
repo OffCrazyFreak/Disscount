@@ -28,7 +28,7 @@ import {
   deleteQueueForIdentity,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/sending/send-change";
+import { SEND_TIMEOUT_MS } from "@/lib/api/send-signal";
 import {
   layerQueueOnCache,
   withQueuedList,

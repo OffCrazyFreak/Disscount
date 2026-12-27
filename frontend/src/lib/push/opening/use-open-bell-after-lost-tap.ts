@@ -2,8 +2,7 @@ import { useEffect, useEffectEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
-import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
-import { getPush } from "@/lib/api/push/queries";
+import { pushQueryOptions } from "@/lib/api/push/hooks";
 import type { BellDto } from "@/lib/api/types";
 import {
   detectIOSInstallCapable,
@@ -40,8 +39,7 @@ export function useOpenBellAfterLostTap({ isEnabled, open }: ILostTapOptions) {
   const openIfTapped = useEffectEvent(async (left: AbortSignal) => {
     await new Promise((resolve) => setTimeout(resolve, LIST_SETTLES_MS));
     const { isOn, lastSentOn: day } = await queryClient.fetchQuery({
-      queryKey: PUSH_QUERY_KEYS.me,
-      queryFn: getPush,
+      ...pushQueryOptions(),
       staleTime: 0,
     });
     if (!isOn || !day || day === getLastPushOpenedOn()) return;

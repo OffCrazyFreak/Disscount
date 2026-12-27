@@ -91,13 +91,13 @@
     }
   },
   "save": {
-    "offline": "Brez povezave si, zato sprememb nismo shranili. Poveži se in shrani znova.",
     "onboardingDone": "Vse je pripravljeno!",
     "settingsSaved": "Nastavitve so shranjene!",
     "errors": {
       "user": "Profila ni bilo mogoče shraniti. Poskusi znova.",
       "stores": "Trgovin ni bilo mogoče shraniti. Poskusi znova.",
-      "places": "Lokacij ni bilo mogoče shraniti. Poskusi znova."
+      "places": "Lokacij ni bilo mogoče shraniti. Poskusi znova.",
+      "avatar": "Profilna slika ni shranjena. Preveri povezavo in poskusi znova."
     }
   },
   "validation": {

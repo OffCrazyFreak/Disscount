@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { PREFERENCE_QUERY_KEYS } from "@/lib/api/preferences/keys";
+import { sendSignal } from "@/lib/api/send-signal";
 import {
   getPinnedPlaces,
   getPinnedStores,
@@ -33,7 +34,7 @@ export function useGetPinnedStores({ enabled = true } = {}) {
 export function useUpdatePinnedStores() {
   const queryClient = useQueryClient();
   return useMutation<PinnedStoreDto[], Error, BulkPinnedStoreRequest>({
-    mutationFn: updatePinnedStores,
+    mutationFn: (data) => updatePinnedStores(data, sendSignal()),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: PREFERENCE_QUERY_KEYS.pinnedStores,
@@ -58,7 +59,7 @@ export function useGetPinnedPlaces({ enabled = true } = {}) {
 export function useUpdatePinnedPlaces() {
   const queryClient = useQueryClient();
   return useMutation<PinnedPlaceDto[], Error, BulkPinnedPlaceRequest>({
-    mutationFn: updatePinnedPlaces,
+    mutationFn: (data) => updatePinnedPlaces(data, sendSignal()),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: PREFERENCE_QUERY_KEYS.pinnedPlaces,
