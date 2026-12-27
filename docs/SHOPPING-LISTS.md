@@ -248,13 +248,13 @@ The lookups of a list travel together: `getProductByEan` (`lib/cijene-api/price-
 
 From each lookup it derives, per item: the cheapest chain (pinned stores preferred), the average price, the price at every chain, and a price state (`detail/utils/item-price-state.ts`):
 
-| State      | Meaning                                             | The row shows                                                                      |
-| ---------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `loading`  | the lookup has not answered                         | a skeleton in place of the store select                                            |
-| `ready`    | prices known, or the item is ticked                 | the store select                                                                   |
-| `failed`   | the lookup failed                                   | "Cijene nisu dostupne", plus one list banner with a retry for only the failed EANs |
-| `offline`  | React Query paused the lookup and nothing was saved | "Cijene nisu spremljene za rad bez interneta"                                      |
-| `noPrices` | upstream 404, or no chain prices the product        | "Nema cijena u trgovinama"                                                         |
+| State      | Meaning                                             | The row shows                                                                        |
+| ---------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `loading`  | the lookup has not answered                         | a skeleton in place of the store select                                              |
+| `ready`    | prices known, or the item is ticked                 | the store select                                                                     |
+| `failed`   | the lookup failed                                   | "Cijene se nisu učitale", plus one list banner with a retry for only the failed EANs |
+| `offline`  | React Query paused the lookup and nothing was saved | "Cijene nisu spremljene za rad bez interneta"                                        |
+| `noPrices` | upstream 404, or no chain prices the product        | "Nema cijena u trgovinama"                                                           |
 
 A ticked item is always `ready`, because it shows the prices saved with it. A plain item has no lookup and no price state at all. The full offline behaviour of these states is described in [PWA.md](PWA.md) under the shopping list item price states.
 
@@ -264,6 +264,7 @@ A ticked item is always `ready`, because it shows the prices saved with it. A pl
 - "Spent" is the sum of the captured `storePrice` of ticked items; "saved" is their captured `avgPrice` minus their `storePrice`, shown as "Preplaćeno" (overpaid) when it is negative.
 - A plain item with a typed price adds exactly that price, with no 10 percent spread, to the total and to "left to spend", and once ticked to "spent". It never counts towards "saved": it has no market average to beat, so "saved" and its colour compare only the catalogue items' spend (`catalogSpent`) with their averages. This was the owner's decision on #720.
 - Plain items with no price and unpriced products add nothing, and the table counts them (`countUnpricedItems`) so the total does not look complete when it is not.
+- Products whose price did not load (`failed` or `offline`, `unloadedItemIds`, ticked ones included) are not counted among those without a price. When nothing else makes up a sum, it shows a dash instead of 0,00 €, because zero would be a claim (#1023, the app says nothing exists when data only failed to load). Only the banner on the products tab says how many are missing (owner, 2026-12-27: "Only the banner").
 
 ---
 
@@ -290,7 +291,7 @@ The chain always travels with the store, because on the map a `?store=` link alo
 
 ## 10. The stores tab
 
-"Cijene po trgovinama" (short label "Trgovine", `detail/components/stores/shopping-list-stores-list.tsx`) has two views. With a position it lists real stores nearby (below); without one it compares chains for the items still to buy (`itemsToCompare`: unticked catalogue items). For each chain it shows how many of those items it carries, its price range, which items are cheapest or dearest there, and a per chain table of the items with unavailable ones badged.
+"Cijene po trgovinama" (short label "Trgovine", `detail/components/stores/shopping-list-stores-list.tsx`) has two views. With a position it lists real stores nearby (below); without one it compares chains for the items still to buy (`itemsToCompare`: unticked catalogue items). For each chain it shows how many of those items it carries, its price range, which items are cheapest or dearest there, and a per chain table of the items with unavailable ones badged. Items whose price did not load are left out of the comparison and counted in one line above it, because a card would otherwise call them unavailable at that chain.
 
 The sort (`use-store-optimize-mode.ts`, comparator `compareStoreChains` in `utils/store-sorting-utils.ts`) has four modes, saved across all lists in local storage (`storeOptimizeMode`):
 
@@ -328,6 +329,7 @@ The "Cijene po trgovinama" and "Povijest cijena" tabs only appear when the list 
 
 ## 12. Copying, deleting and sharing
 
+- **All windows about one list** read it with `useKnownShoppingList` (`hooks/use-known-shopping-list.ts`): the list's own answer, or the copy from the overview while that is missing. Only a 404 says the list is gone; any other failure says it did not load, and only when there is no saved copy to work with.
 - **Copy** (`?modal=shopping-list/copy&id=`, `use-copy-list-modal.ts`): one request, `POST /api/shopping-lists/{id}/copy`, handled by `ShoppingListCopyService` in a single transaction, so a failure cannot leave a half filled copy behind. The copy button is shown on the list page only to a signed-in caller (`showCopyButton={isSignedIn}`). The modal asks what to carry: the products (on by default), the shopping progress (ticks, chosen chains and captured prices, which move together or not at all; off by default; an item typed by name always keeps the store and price typed for it, since those are part of the item, the owner's call on #720), and the sharing setting (off by default, owner only, enforced on the server). The name is prefilled with a "(Kopija)" suffix that always fits inside the 100 character limit. The details are in [SHARING.md §9](SHARING.md#9-gotchas).
 - **Delete** (owner only): soft deletes the list. `useShoppingListMutations.confirmDelete` queues the delete, which hides the list from the index at once, and goes to `/shopping-lists`. A refused delete is told once and the list comes back. Items of a deleted list are left as they are; the list is simply never loaded again.
 - **Share**: the owner gets the share modal (`?modal=shopping-list/share&id=`); anyone else passes on the list's URL and a plain text version through the OS share sheet or the clipboard (`shareOrCopy`, `formatShoppingListForSharing`). The text names each item's store the way its store select shows it: the saved chain, else for an unticked item the suggested cheapest one (`suggestedChain`, `hooks/use-list-share-text.ts`), with no marker telling the two apart. The suggestion is read from the product cache, never fetched, because sharing runs inside a tap and a network wait can outlast the browser's permission to open the share sheet; shared from a screen that loaded no prices (a card's long press menu after the cache expired), an unpicked item goes out with no store, as it shows there. Everything about access levels is in [SHARING.md](SHARING.md).
@@ -341,7 +343,7 @@ The "Cijene po trgovinama" and "Povijest cijena" tabs only appear when the list 
 | Lists index `/shopping-lists`    | `shopping-lists/components/shopping-lists-client.tsx`                                                                                       | Login required. Search by title (`?q=`), newest `updatedAt` first (`sortShoppingListsByRecency`), "Stvori popis za kupnju". A failed load says so and offers to try again |
 | List card actions                | `shopping-lists/components/shopping-list-actions-sheet.tsx`, outlet `app/[locale]/components/modal-router/shopping-list-actions-outlet.tsx` | `?modal=shopping-list-actions&id=`, the long press sheet on mobile                                                                                                        |
 | List page `/shopping-lists/<id>` | `shopping-lists/detail/components/shopping-list-detail-client.tsx`                                                                          | Access banner, header with actions, info table, then the Proizvodi, Cijene po trgovinama and Povijest cijena tabs                                                         |
-| Unavailable list                 | `detail/components/shopping-list-unavailable.tsx`                                                                                           | Shown only for a 404 (deleted or no longer shared) or when nothing is cached; other errors keep the list on screen                                                        |
+| Unavailable list                 | `detail/components/shopping-list-unavailable.tsx`                                                                                           | A 404 (deleted or no longer shared) says so; any other error with nothing cached says the list did not load. Otherwise the list stays on screen                           |
 | Create and edit                  | `shopping-lists/components/forms/shopping-list-modal.tsx`                                                                                   | Title only; a localStorage draft (see [STATE-PERSISTENCE.md](STATE-PERSISTENCE.md))                                                                                       |
 | Copy                             | `shopping-lists/components/forms/copy-list-modal.tsx`                                                                                       | [§12](#12-copying-deleting-and-sharing)                                                                                                                                   |
 | Share                            | `shopping-lists/components/forms/share-list-modal.tsx`                                                                                      | [SHARING.md](SHARING.md)                                                                                                                                                  |

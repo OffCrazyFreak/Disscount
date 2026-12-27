@@ -5,6 +5,7 @@ import { ShoppingListDto } from "@/lib/api/types";
 import { PeriodOption } from "@/typings/history-period-options";
 import { priceHistoryQuery } from "@/lib/cijene-api/price-history-queries";
 import { historyDays, IHistoryDay } from "@/lib/cijene-api/history-days";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { useUser } from "@/context/user-context";
 import { usePriceHistoryChains } from "@/features/shopping-lists/detail/hooks/use-price-history-chains";
 import {
@@ -36,7 +37,7 @@ export function useShoppingListPriceHistory(
 
   const isLoading = queries.some((q) => q.isLoading);
   // Only a page with nothing cached is missing; a failed refetch keeps its last answer.
-  const hasError = queries.some((q) => q.isError && q.data === undefined);
+  const hasFailed = queries.some(hasLoadFailed);
   const areChainsReady = queries.every((q) => q.isSuccess || q.isError);
 
   const daysByEan = useMemo(() => {
@@ -83,8 +84,12 @@ export function useShoppingListPriceHistory(
   const yAxisTicks = useMemo(() => calculateYAxisTicks(chartData), [chartData]);
 
   const priceChange = useMemo(
-    () => calculateTotalPriceChange(chartData, eans),
-    [chartData, eans],
+    // A sum missing some products would show a change that never happened.
+    () =>
+      isLoading || hasFailed
+        ? null
+        : calculateTotalPriceChange(chartData, eans),
+    [isLoading, hasFailed, chartData, eans],
   );
 
   return {
@@ -96,7 +101,7 @@ export function useShoppingListPriceHistory(
     chartConfig,
     yAxisTicks,
     isLoading,
-    hasError,
+    hasFailed,
     priceChange,
   };
 }

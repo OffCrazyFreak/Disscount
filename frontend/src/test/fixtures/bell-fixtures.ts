@@ -101,6 +101,7 @@ export function watchedItem(
     offer: undefined,
     isLoading: false,
     error: null,
+    hasFailed: false,
     ...overrides,
   };
 }

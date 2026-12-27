@@ -36,9 +36,6 @@
     "deadLinkTitle": "This link no longer works",
     "deadLinkDescription": "The owner has stopped sharing this list, or the link is wrong.",
     "exploreProducts": "Browse products",
-    "loadFailedTitle": "Couldn't load the list",
-    "loadFailedDescription": "Check your internet connection and try again.",
-    "retry": "Try again",
     "notSavedOffline": "This list isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too.",
     "openSavedLists": "Open saved lists"
   },
@@ -77,10 +74,10 @@
     "renameRequired": "Type a name for the item."
   },
   "prices": {
-    "failed": "Prices unavailable",
+    "failed": "Prices did not load",
     "offline": "Prices not saved for offline use",
     "noPrices": "No store prices",
-    "failedCount": "{count, plural, one {Prices for # item are unavailable.} other {Prices for # items are unavailable.}}",
+    "failedCount": "{count, plural, one {Prices for # item did not load.} other {Prices for # items did not load.}}",
     "retry": "Try again",
     "retrySucceeded": "Prices loaded.",
     "withStore": "{store}: {reason}"
@@ -91,7 +88,7 @@
   "stores": {
     "noItems": "This list is still empty. Search for products and add them here.",
     "allChecked": "Everything's bought!",
-    "loadError": "Couldn't load the prices. Try again.",
+    "loadError": "Prices did not load.",
     "noPrices": "No prices available for the items on this list.",
     "optimizeBy": "Sort by:",
     "optimize": {
@@ -129,7 +126,6 @@
       "radiusOption": "within {km, number} km",
       "loading": "Looking for the cheapest stores nearby…",
       "error": "Nearby stores didn't load.",
-      "retry": "Try again",
       "empty": "No store within {radius} has products from your list. Pick a longer distance.",
       "cheapest": "Cheapest basket",
       "total": "Total: {price}",
@@ -166,7 +162,8 @@
     "label": "Add a product or item",
     "add": "Add",
     "searching": "Searching products…",
-    "suggestions": "{count, plural, =0 {No products by that name. Press Enter to add it as an item.} one {# product} other {# products}}"
+    "suggestions": "{count, plural, =0 {No products by that name. Press Enter to add it as an item.} one {# product} other {# products}}",
+    "loadFailed": "Products did not load. Press Enter to add this as an item."
   },
   "sectionNav": {
     "label": "List sections",

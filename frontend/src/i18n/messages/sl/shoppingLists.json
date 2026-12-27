@@ -71,7 +71,6 @@
     "save": "Shrani",
     "create": "Ustvari",
     "reset": "Ponastavi",
-    "loadError": "Seznama ni bilo mogoče naložiti. Poskusi znova.",
     "updatedToast": "Seznam je shranjen!",
     "createdToast": "Seznam je pripravljen!"
   },

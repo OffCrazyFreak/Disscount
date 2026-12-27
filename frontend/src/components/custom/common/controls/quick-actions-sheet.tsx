@@ -19,6 +19,7 @@ interface IQuickActionsSheetProps {
   isLoading?: boolean;
   /** The entity did not load, which is not the same as not existing. */
   hasFailed?: boolean;
+  isOwnData?: boolean;
   emptyMessage: string;
   children?: ReactNode;
 }
@@ -33,6 +34,7 @@ export default function QuickActionsSheet({
   hasEntity,
   isLoading = false,
   hasFailed = false,
+  isOwnData = false,
   emptyMessage,
   children,
 }: IQuickActionsSheetProps) {
@@ -58,7 +60,7 @@ export default function QuickActionsSheet({
           {children}
         </>
       ) : hasFailed ? (
-        <LoadFailed />
+        <LoadFailed isOwnData={isOwnData} />
       ) : (
         !isLoading && (
           <p className="text-sm text-muted-foreground">{emptyMessage}</p>

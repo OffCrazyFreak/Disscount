@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { watchlistService, WatchType } from "@/lib/api";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useModalError } from "@/hooks/state/use-modal-error";
@@ -15,6 +16,7 @@ import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { sayWatchedOnAskCard } from "@/lib/push/ask-card-state";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraftField } from "@/utils/browser/local-storage";
+import { isSameProduct } from "@/utils/links/product-id";
 import {
   isSameThreshold,
   parseThreshold,
@@ -39,8 +41,16 @@ export function useWatchlistItemForm(
   const schema = watchlistFormSchema(avgPrice);
   const queryClient = useQueryClient();
   const changes = watchlistService.useWatchlistChanges();
-  const { data: existingItems = [], isLoading: isCheckingWatchlist } =
-    watchlistService.useGetWatchlistItemsByProductApiId(ean);
+  const watchesQuery = watchlistService.useGetWatchlistItemsByProductApiId(ean);
+  const { data: watchlist } = watchlistService.useGetCurrentUserWatchlist({
+    enabled: false,
+  });
+  const { isLoading: isCheckingWatchlist } = watchesQuery;
+  const haveWatchesFailed = hasLoadFailed(watchesQuery) && !watchlist;
+  const existingItems =
+    watchesQuery.data ??
+    watchlist?.filter((item) => isSameProduct(item.productApiId, ean)) ??
+    [];
 
   const form = useForm<WatchlistFormData>({
     resolver: zodResolver(schema),
@@ -176,6 +186,7 @@ export function useWatchlistItemForm(
     existingItems,
     existingItemForType,
     isCheckingWatchlist,
+    haveWatchesFailed,
     isFormValid,
     // A dirty flag can outlive its edit; only the on-screen mode, as a hidden draft would stick the marker for 24h.
     isEdited: !isSameThreshold(

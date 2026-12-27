@@ -6,6 +6,7 @@ import { Eye } from "lucide-react";
 
 import EyePen from "@/components/custom/icons/eye-pen";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import RemoveIconButton from "@/components/custom/common/controls/remove-icon-button";
 import { WatchType } from "@/lib/api";
@@ -52,6 +53,7 @@ export default function WatchlistItemModal({
     existingItems,
     existingItemForType,
     isCheckingWatchlist,
+    haveWatchesFailed,
     isFormValid,
     isEdited,
     isEditedInAnyMode,
@@ -85,15 +87,20 @@ export default function WatchlistItemModal({
     ) : undefined;
 
   const thresholdForm = (
-    <WatchlistForm
-      form={form}
-      onSubmit={onSubmit}
-      existingItems={existingItems}
-      existingItemForType={existingItemForType}
-      isCheckingWatchlist={isCheckingWatchlist}
-      minPrice={minPrice}
-      avgPrice={avgPrice}
-    />
+    <>
+      {haveWatchesFailed && (
+        <LoadFailedLine message={t("watchlistModal.watchLoadFailed")} />
+      )}
+      <WatchlistForm
+        form={form}
+        onSubmit={onSubmit}
+        existingItems={existingItems}
+        existingItemForType={existingItemForType}
+        isCheckingWatchlist={isCheckingWatchlist}
+        minPrice={minPrice}
+        avgPrice={avgPrice}
+      />
+    </>
   );
 
   return (

@@ -71,7 +71,6 @@
     "save": "Spremi",
     "create": "Stvori",
     "reset": "Resetiraj",
-    "loadError": "Popis se nije učitao. Pokušaj ponovno.",
     "updatedToast": "Popis je spremljen!",
     "createdToast": "Popis je spreman!"
   },

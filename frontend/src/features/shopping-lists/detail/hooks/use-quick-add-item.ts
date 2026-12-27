@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { shoppingListService } from "@/lib/api";
 import { useGetProductByName } from "@/lib/cijene-api";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { listWriteFailed } from "@/lib/offline/writes/list-write-failed";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { useDebouncedValue } from "@/hooks/state/use-debounced-value";
@@ -35,7 +36,10 @@ export function useQuickAddItem(listId: string) {
     q: hasQuery ? query : "",
     limit: SUGGESTION_LIMIT,
   });
-  const suggestions = hasQuery ? (suggestionsQuery.data?.products ?? []) : [];
+  const hasFailed = hasQuery && hasLoadFailed(suggestionsQuery);
+  // Offline the previous search's products would stay under the new text.
+  const suggestions =
+    hasQuery && !hasFailed ? (suggestionsQuery.data?.products ?? []) : [];
   const changes = shoppingListService.useListChanges();
 
   function addTypedText() {
@@ -70,7 +74,8 @@ export function useQuickAddItem(listId: string) {
     suggestions,
     lastAdded,
     isSearching: hasQuery && suggestionsQuery.isFetching,
-    hasSearched: hasQuery && suggestionsQuery.isFetched,
+    hasSearched: hasQuery && !hasFailed && suggestionsQuery.isFetched,
+    hasFailed,
     addTypedText,
     pickSuggestion,
   };

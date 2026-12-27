@@ -1,32 +1,17 @@
-import { useQueryClient } from "@tanstack/react-query";
-
-import type { ShoppingListDto } from "@/lib/api/types";
-import { shoppingListService } from "@/lib/api";
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { resolveShoppingListAccess } from "@/features/shopping-lists/utils/shopping-list-access";
+import { useKnownShoppingList } from "@/features/shopping-lists/hooks/use-known-shopping-list";
 
-export function useShoppingListEditTarget(isEdit: boolean, id?: string) {
-  const queryClient = useQueryClient();
-
-  // Only seeds an instant value; by-id wins once loaded, since edits invalidate ["shoppingLists"] and refetch it.
-  const cachedList = queryClient
-    .getQueryData<ShoppingListDto[]>(SHOPPING_LIST_QUERY_KEYS.me)
-    ?.find((list) => list.id === id);
-  const byIdQuery = shoppingListService.useGetShoppingListById(
-    isEdit ? (id as string) : "",
-  );
-  const seededList = byIdQuery.isLoading ? cachedList : undefined;
-  const shoppingList = isEdit ? (byIdQuery.data ?? seededList ?? null) : null;
-
-  const isMissing = isEdit && !shoppingList;
-  const loading = isMissing && byIdQuery.isLoading;
-  const loadError = isMissing && byIdQuery.isError;
+export function useShoppingListEditTarget(isEdit: boolean, id = "") {
+  const {
+    shoppingList,
+    isLoading: loading,
+    hasFailed,
+  } = useKnownShoppingList(id, { enabled: isEdit });
 
   // Stricter than the API: renaming is withheld from non-owners, a product decision in docs/SHARING.md.
   const notOwner =
     !!shoppingList && !resolveShoppingListAccess(shoppingList.myAccess).isOwner;
-  const notFound =
-    notOwner || (isMissing && !byIdQuery.isLoading && !byIdQuery.isError);
+  const isMissing = isEdit && !shoppingList && !loading && !hasFailed;
 
-  return { shoppingList, loading, loadError, notFound };
+  return { shoppingList, loading, hasFailed, notFound: notOwner || isMissing };
 }

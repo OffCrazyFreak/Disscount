@@ -71,7 +71,6 @@
     "save": "Salva",
     "create": "Crea",
     "reset": "Reimposta",
-    "loadError": "Impossibile caricare la lista. Riprova.",
     "updatedToast": "Lista salvata!",
     "createdToast": "La lista è pronta!"
   },

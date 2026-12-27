@@ -19,6 +19,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import ScrollFade from "@/components/custom/common/scroll-fade/scroll-fade";
 import { ShoppingListDto } from "@/lib/api/types";
 import { commandFilter } from "@/utils/search/command-filter";
@@ -31,6 +32,7 @@ import CreateListOption from "@/features/products/components/forms/shopping-list
 interface IShoppingListSelectorProps {
   formField: UseFormReturn<AddToListFormData>;
   isLoadingLists: boolean;
+  haveListsFailed?: boolean;
   sortedShoppingLists: ShoppingListDto[];
   selectedList: ShoppingListDto | undefined;
   onSelectList: (listId: string) => void;
@@ -39,6 +41,7 @@ interface IShoppingListSelectorProps {
 export default function ShoppingListSelector({
   formField,
   isLoadingLists,
+  haveListsFailed = false,
   sortedShoppingLists,
   selectedList,
   onSelectList,
@@ -75,7 +78,10 @@ export default function ShoppingListSelector({
                 <ShoppingListTrigger
                   open={open}
                   isLoadingLists={isLoadingLists}
-                  hasShoppingLists={sortedShoppingLists.length > 0}
+                  // "Create your first list" is only for someone known to have none.
+                  hasShoppingLists={
+                    sortedShoppingLists.length > 0 || haveListsFailed
+                  }
                   isNewList={field.value === "new"}
                   customListTitle={customListTitle}
                   selectedList={selectedList}
@@ -94,7 +100,11 @@ export default function ShoppingListSelector({
                 <div className="relative flex min-h-0 flex-col">
                   <CommandList ref={listRef} className="scroll-py-10">
                     <CommandEmpty>
-                      <p>{t("listSelector.empty")}</p>
+                      <p>
+                        {haveListsFailed
+                          ? t("listSelector.loadFailed")
+                          : t("listSelector.empty")}
+                      </p>
                     </CommandEmpty>
 
                     {sortedShoppingLists.length > 0 && (
@@ -151,6 +161,13 @@ export default function ShoppingListSelector({
             </PopoverContent>
           </Popover>
           <FormMessage />
+
+          {haveListsFailed && (
+            <LoadFailedLine
+              message={t("listSelector.loadFailed")}
+              className="justify-start p-0"
+            />
+          )}
 
           {/* The title has no input of its own, so its error shows here; `contents` adds no gap while empty. */}
           <FormField

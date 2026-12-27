@@ -5,7 +5,7 @@ import ShoppingListPriceRangeSkeleton from "@/features/shopping-lists/detail/com
 
 interface IShoppingListInfoPriceRangeProps {
   isLoading: boolean;
-  hasItems: boolean;
+  hasAmount: boolean;
   min: number;
   avg: number;
   max: number;
@@ -13,7 +13,7 @@ interface IShoppingListInfoPriceRangeProps {
 
 export default function ShoppingListInfoPriceRange({
   isLoading,
-  hasItems,
+  hasAmount,
   min,
   avg,
   max,
@@ -23,7 +23,7 @@ export default function ShoppingListInfoPriceRange({
 
   if (isLoading) return <ShoppingListPriceRangeSkeleton />;
 
-  if (!hasItems) return t("emptyValue");
+  if (!hasAmount) return t("emptyValue");
 
   const range = t.rich("info.priceRange", {
     min: formatPrice(min, locale),

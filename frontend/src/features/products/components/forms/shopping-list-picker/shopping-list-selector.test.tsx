@@ -30,7 +30,13 @@ const { formRef } = vi.hoisted(() => ({
   },
 }));
 
-function Harness({ initial }: { initial?: Partial<AddToListFormData> }) {
+interface IHarnessProps {
+  initial?: Partial<AddToListFormData>;
+  lists?: ShoppingListDto[];
+  haveListsFailed?: boolean;
+}
+
+function Harness({ initial, lists = [LIST], haveListsFailed }: IHarnessProps) {
   const form = useForm<AddToListFormData>({
     defaultValues: {
       shoppingListId: "",
@@ -50,7 +56,8 @@ function Harness({ initial }: { initial?: Partial<AddToListFormData> }) {
       <ShoppingListSelector
         formField={form}
         isLoadingLists={false}
-        sortedShoppingLists={[LIST]}
+        sortedShoppingLists={lists}
+        haveListsFailed={haveListsFailed}
         selectedList={undefined}
         onSelectList={(listId) => form.setValue("shoppingListId", listId)}
       />
@@ -116,6 +123,21 @@ describe("ShoppingListSelector search", () => {
 
     expect(getForm().getValues("shoppingListId")).toBe(LIST.id);
     expect(getForm().getValues("customListTitle")).toBe("");
+  });
+});
+
+describe("ShoppingListSelector without lists", () => {
+  it("offers the first list to someone who has none", () => {
+    renderWithProviders(<Harness lists={[]} />);
+
+    expect(screen.getByRole("combobox")).toHaveTextContent(/prvi popis/);
+  });
+
+  it("does not call it the first list when the lists did not load", () => {
+    renderWithProviders(<Harness lists={[]} haveListsFailed />);
+
+    expect(screen.getByRole("combobox")).not.toHaveTextContent(/prvi popis/);
+    expect(screen.getByText("Popisi se nisu učitali.")).toBeInTheDocument();
   });
 });
 

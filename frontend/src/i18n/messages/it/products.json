@@ -54,7 +54,8 @@
     "existingLists": "Liste esistenti",
     "newList": "Nuova lista della spesa",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Le liste non si sono caricate."
   },
   "listTrigger": {
     "loading": "Caricamento...",
@@ -84,7 +85,8 @@
       "removedPercentage": "Non segui più lo sconto in percentuale",
       "removedAbsolute": "Non segui più il calo di prezzo in euro",
       "removeFailed": "Non siamo riusciti a rimuoverlo. Riprova."
-    }
+    },
+    "watchLoadFailed": "Il tuo avviso su questo prodotto non si è caricato."
   },
   "threshold": {
     "labelAbsolute": "Sconto minimo (€):",

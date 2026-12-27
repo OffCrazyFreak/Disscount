@@ -41,7 +41,8 @@
   },
   "item": {
     "loading": "Loading...",
-    "unavailable": "Product unavailable"
+    "unavailable": "Product unavailable",
+    "loadFailed": "Product did not load"
   },
   "removal": {
     "success": "Removed from your watchlist.",
