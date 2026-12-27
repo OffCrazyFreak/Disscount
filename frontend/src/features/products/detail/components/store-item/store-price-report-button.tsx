@@ -14,8 +14,9 @@ import { getChainLabel, getLocationLabel } from "@/utils/format/labels";
 import { formatDate } from "@/utils/format/strings";
 import { formatPrice } from "@/utils/price/price";
 
-// The contact form refuses a longer subject.
+// The contact form refuses anything longer.
 const SUBJECT_MAX = 255;
+const MESSAGE_MAX = 5000;
 
 interface IStorePriceReportButtonProps {
   price: StorePrice;
@@ -48,7 +49,7 @@ export default function StorePriceReportButton({
         id: `${price.chain}:${price.store.code}`,
         price: formatPrice(shownPrice, locale),
         date: formatDate(price.price_date, locale),
-      }),
+      }).slice(0, MESSAGE_MAX),
     });
   }
 

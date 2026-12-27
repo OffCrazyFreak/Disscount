@@ -10,14 +10,15 @@ export function openContactDraft(values: { subject: string; message: string }) {
   const prefill = getFormDraft(LAST_PREFILL_KEY)?.values ?? {};
 
   // Closing the form saves an untouched report as a draft, which the next report may replace.
-  const hasOwnWords = (["subject", "message"] as const).some(
-    (field) => draft[field] && draft[field] !== prefill[field],
-  );
+  const hasOwnWords =
+    Boolean(draft.subject || draft.message) &&
+    (draft.subject !== prefill.subject || draft.message !== prefill.message);
 
   // A half-written message of the user's own is never overwritten.
   if (!hasOwnWords) {
     setFormDraft(CONTACT_DRAFT_KEY, { ...draft, ...values });
-    setFormDraft(LAST_PREFILL_KEY, values);
+    // Never expires, as reopening the form restarts the draft's 24h clock but not this one.
+    setFormDraft(LAST_PREFILL_KEY, values, Number.MAX_SAFE_INTEGER);
   }
 
   openModalUrl({ name: "contact" });

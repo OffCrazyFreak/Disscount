@@ -64,6 +64,15 @@ describe("StorePriceReportButton", () => {
     });
   });
 
+  it("keeps a report whose message the shopper cleared", async () => {
+    setFormDraft("contact-prefill", { subject: "A", message: "B" });
+    setFormDraft("contact", { subject: "A" });
+
+    await report();
+
+    expect(getFormDraft("contact")?.values).toEqual({ subject: "A" });
+  });
+
   it("never overwrites a message the shopper has started", async () => {
     setFormDraft("contact", { message: "Moja poruka" });
 
