@@ -11,9 +11,20 @@ import { OFFLINE_DIR, WORK_DIR } from "./volumes.js";
 import { offlineIsOld } from "./offline/offline-age.js";
 import { stalePrices, stalledChains } from "./price-freshness.js";
 import { runOnce } from "./run.js";
+import {
+  flushSentry,
+  reportFailure,
+  sendChanges,
+  startSentry,
+} from "./sentry.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
+import { sendOutbox } from "./upstream/outbox.js";
+import {
+  noteApiChanges,
+  notePriceFileChanges,
+} from "./upstream/report-changes.js";
 import { toZagrebDate } from "./zagreb-date.js";
 
 const HISTORY_CHECK = "pingai-prices-history";
@@ -79,9 +90,34 @@ async function reportStalePrices(pool: pg.Pool, pingKey: string | undefined) {
   await ping(pingKey, stale.length > 0 ? "fail" : "success", FRESHNESS_CHECK);
 }
 
+async function reportUpstreamChanges() {
+  await noteApiChanges(WORK_DIR).catch((error: unknown) =>
+    log.warn("API description check failed", { error: String(error) }),
+  );
+  await sendOutbox(WORK_DIR, sendChanges).catch((error: unknown) =>
+    log.warn("reporting upstream changes failed", { error: String(error) }),
+  );
+}
+
+/** A check that fails is only logged, so it neither fails the run nor stops the others. */
+async function runChecks(pool: pg.Pool, pingKey: string | undefined) {
+  await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
+    log.warn("history gap check failed", { error: String(error) }),
+  );
+  await reportChainProblems(pool, pingKey).catch((error: unknown) =>
+    log.warn("availability check failed", { error: String(error) }),
+  );
+  await reportStalePrices(pool, pingKey).catch((error: unknown) =>
+    log.warn("freshness check failed", { error: String(error) }),
+  );
+  await reportUpstreamChanges();
+}
+
 async function main() {
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
+
+  startSentry();
 
   try {
     const config = loadConfig();
@@ -109,21 +145,15 @@ async function main() {
             workDir: WORK_DIR,
           }),
         syncHours,
+        notePriceFileChanges: (csvDir, chains) =>
+          notePriceFileChanges(WORK_DIR, csvDir, chains),
       });
 
       log.info("run finished", { outcome });
     } finally {
-      // Also after a failed run, which is when a day may just have been skipped; its own failure is only logged.
+      // Also after a failed run, which is when a day may just have been skipped.
       if (outcome !== "busy") {
-        await reportHistoryGaps(pool, pingKey).catch((error: unknown) =>
-          log.warn("history gap check failed", { error: String(error) }),
-        );
-        await reportChainProblems(pool, pingKey).catch((error: unknown) =>
-          log.warn("availability check failed", { error: String(error) }),
-        );
-        await reportStalePrices(pool, pingKey).catch((error: unknown) =>
-          log.warn("freshness check failed", { error: String(error) }),
-        );
+        await runChecks(pool, pingKey);
       }
       await pool.end();
     }
@@ -134,9 +164,20 @@ async function main() {
     }
   } catch (error) {
     log.error("run failed", { error: String(error) });
+    reportFailure(error);
+    await flushSentry();
     await ping(pingKey, "fail");
     process.exitCode = 1;
   }
 }
 
+/** A pipe takes long lines in pieces, and an exit in between cuts them off. */
+function drain(stream: NodeJS.WriteStream) {
+  return new Promise<void>((resolve) => stream.write("", () => resolve()));
+}
+
 await main();
+await Promise.all([drain(process.stdout), drain(process.stderr)]);
+
+// A report Sentry never answers keeps its connection open, and the next scheduled run waits for this one to end.
+process.exit();

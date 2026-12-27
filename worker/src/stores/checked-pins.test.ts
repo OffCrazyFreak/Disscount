@@ -119,7 +119,7 @@ describe("the shipped checked stores", () => {
     const rows = await readCheckedStores();
     const keys = rows.map((row) => storeKey(row.chain, row.code));
 
-    expect(rows.length).toBe(169);
+    expect(rows.length).toBe(287);
     expect(new Set(keys).size).toBe(rows.length);
     expect(
       keys.filter((key) => PIN_HOLDS.has(key) || PIN_OVERRIDES.has(key)),

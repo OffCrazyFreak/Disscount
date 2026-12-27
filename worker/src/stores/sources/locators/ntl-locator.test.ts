@@ -25,6 +25,7 @@ async function storesFrom(locations: unknown[]) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("ntlLocator", () => {
@@ -42,6 +43,34 @@ describe("ntlLocator", () => {
       undefined,
       undefined,
     ]);
+  });
+
+  it("discards undated closures around a holiday week and preserves an ordinary closure", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-30T12:00:00Z"));
+    const location = {
+      ...store("NTL TRGOVINA BR. 350", 45.15, 18.02),
+      working_hours: [
+        { name: "Utorak", time: "Zatvoreno" },
+        { name: "Četvrtak", time: "07:00-20:00" },
+        { name: "Petak", time: "Zatvoreno" },
+        { name: "Subota", time: "Zatvoreno" },
+      ],
+    };
+
+    const [branch] = await storesFrom([location]);
+    expect(branch?.hours?.weekly.slice(1, 6)).toEqual([
+      [],
+      null,
+      [{ opens: "07:00", closes: "20:00" }],
+      null,
+      null,
+    ]);
+    expect(branch?.hours?.dated).toEqual([]);
+
+    vi.setSystemTime(new Date("2027-01-13T12:00:00Z"));
+    const [regular] = await storesFrom([location]);
+    expect(regular?.hours?.weekly[5]).toEqual([]);
   });
 
   it("skips a store ntl.hr pins in the wrong town, until the point changes", async () => {

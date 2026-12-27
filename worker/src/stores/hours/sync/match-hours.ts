@@ -1,30 +1,31 @@
-import type { IStoreRow } from "../../pin-repository.js";
 import { cleanUpstreamAddress } from "../../address-key.js";
 import { matchLocatorStore } from "../../sync/matching/match-locator-store.js";
-import type { IHoursRecord } from "../hours-source-types.js";
+import type { HoursStoreTarget, IHoursRecord } from "../hours-source-types.js";
 
-type PlacedRecord = IHoursRecord & { lat: number; lon: number };
+type MatchableRecord = Omit<IHoursRecord, "hours">;
 
-function hasPoint(record: IHoursRecord): record is PlacedRecord {
+function hasPoint<T extends MatchableRecord>(
+  record: T,
+): record is T & { lat: number; lon: number } {
   return record.lat !== undefined && record.lon !== undefined;
 }
 
-export interface IMatchedHours {
+export interface IMatchedHours<T extends MatchableRecord = IHoursRecord> {
   chain: string;
   code: string;
-  record: IHoursRecord;
+  record: T;
 }
 
 /** By the location sync's rules, so hours land on the same store a locator pin would. */
-export function matchHours(
+export function matchHours<T extends MatchableRecord>(
   chain: string,
-  records: IHoursRecord[],
-  stores: IStoreRow[],
-): IMatchedHours[] {
+  records: T[],
+  stores: readonly HoursStoreTarget[],
+): IMatchedHours<T>[] {
   const chainStores = stores.filter((store) => store.chain === chain);
   const codes = chainStores.map((store) => store.code);
   const placed = records.filter(hasPoint);
-  const matched: IMatchedHours[] = [];
+  const matched: IMatchedHours<T>[] = [];
 
   for (const store of chainStores) {
     const record =

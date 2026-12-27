@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 import { sanitizeCoordinates } from "../../croatia-bounds.js";
+import { croatianHolidaysBetween } from "../../hours/croatian-holidays.js";
 import { weekFromLabelled } from "../../hours/parse/hours-text.js";
+import {
+  addDays,
+  isoWeekday,
+  SUNDAY,
+  zagrebClock,
+} from "../../hours/zagreb-clock.js";
 import { fetchText } from "../../http.js";
 import { readPlacedAddress } from "../../sync/matching/address-place.js";
 import type {
@@ -84,6 +91,14 @@ export const ntlLocator: IStoreLocator = {
   async fetchStores(signal) {
     const html = await fetchText(PAGE_URL, signal);
     const stores: ILocatorStore[] = [];
+    const { date: today } = zagrebClock(new Date());
+    // The undated schedule can be cached for a week and may contain holiday closures.
+    const holidayWeekdays = new Set(
+      croatianHolidaysBetween(
+        addDays(today, -7),
+        addDays(today, SUNDAY - isoWeekday(today)),
+      ).map(isoWeekday),
+    );
 
     for (const raw of parseLocations(html)) {
       const parsed = storeSchema.safeParse(raw);
@@ -112,6 +127,10 @@ export const ntlLocator: IStoreLocator = {
           ? {
               weekly: weekFromLabelled(
                 parsed.data.working_hours.map(({ name, time }) => [name, time]),
+              ).map((ranges, day) =>
+                ranges?.length === 0 && holidayWeekdays.has(day)
+                  ? null
+                  : ranges,
               ),
               dated: [],
             }

@@ -1,9 +1,13 @@
+import { croatianHolidaysBetween } from "../croatian-holidays.js";
 import type { IParsedHours } from "../hours-source-types.js";
 import { dayIndex, parseDayText, plainText } from "../parse/hours-text.js";
 import { addDays } from "../zagreb-clock.js";
 
-/** This table is the week's real schedule, so each row is a dated entry as well as the template. */
-export function parseStudenacPage(html: string): IParsedHours | undefined {
+/** This week supplies exact dates; only its ordinary days inform the template. */
+export function parseStudenacPage(
+  html: string,
+  today: string,
+): IParsedHours | undefined {
   const start = html.indexOf('class="marketsingle__workhours"');
   const block = start === -1 ? null : html.slice(start, start + 4_000);
   const window =
@@ -16,6 +20,11 @@ export function parseStudenacPage(html: string): IParsedHours | undefined {
   const endYear = Number(window[4]);
   const year = Number(window[2]) > Number(window[3]) ? endYear - 1 : endYear;
   const monday = `${year}-${window[2]}-${window[1]}`;
+  // An old cached page can pair last week's heading with this week's holiday hours.
+  if (new Date(`${monday}T12:00:00Z`).getUTCDay() !== 1) return undefined;
+  const sunday = addDays(monday, 6);
+  if (today < monday || today > sunday) return undefined;
+
   const weekly: IParsedHours["weekly"] = Array.from({ length: 7 }, () => null);
 
   for (const row of block.matchAll(
@@ -29,14 +38,15 @@ export function parseStudenacPage(html: string): IParsedHours | undefined {
     if (day !== -1) weekly[day] = ranges;
   }
 
-  // A Monday that is not one would shift every date.
-  if (new Date(`${monday}T12:00:00Z`).getUTCDay() !== 1) return undefined;
-
+  const dated = weekly.flatMap((ranges, day) =>
+    ranges ? [{ date: addDays(monday, day), ranges }] : [],
+  );
+  const holidays = new Set(croatianHolidaysBetween(monday, sunday));
   return {
-    weekly,
-    dated: weekly.flatMap((ranges, day) =>
-      ranges ? [{ date: addDays(monday, day), ranges }] : [],
+    weekly: weekly.map((ranges, day) =>
+      holidays.has(addDays(monday, day)) ? null : ranges,
     ),
+    dated,
   };
 }
 

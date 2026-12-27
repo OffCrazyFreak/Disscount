@@ -507,6 +507,9 @@ services:
       # Plain variables with blank defaults: a Compose secret whose variable is missing would stop the whole deploy.
       PRICES_R2_SECRET_ACCESS_KEY: ${PRICES_R2_SECRET_ACCESS_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # New chains, changed price files and failed imports (docs/PRICE-WORKER.md); blank sends none.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
       # Signs the push notifications (docs/PUSH.md); without all three the worker sends none.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
