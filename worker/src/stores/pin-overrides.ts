@@ -1,8 +1,16 @@
+import { cleanUpstreamAddress, normalizeCity } from "./address-key.js";
 import { sanitizeCoordinates } from "./croatia-bounds.js";
 import { storeKey } from "./store-key.js";
 
 /** Only OSM, address register (DGU) or person-confirmed places, never Google Maps coordinates; replace rather than delete an entry. */
-export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
+interface IPinOverride {
+  lat: number;
+  lon: number;
+  address?: string;
+  city?: string | null;
+}
+
+export const PIN_OVERRIDES = new Map<string, IPinOverride>([
   // Stanić Biograd: diskont.hr is 194 m off; OSM node 2432262893 "Stanić", 12 m off, checked 2026-10-24.
   [storeKey("stanic", "935"), { lat: 43.942276, lon: 15.4545024 }],
   // Gavranović Duga Resa: Geoapify 132 m off; OSM node 2175649707 "market Gavranović".
@@ -84,14 +92,1147 @@ export const PIN_OVERRIDES = new Map<string, { lat: number; lon: number }>([
   [storeKey("boso", "VINOGORJE"), { lat: 45.1825171, lon: 17.9954503 }],
   // Vrbanja 3: DGU 2188266344, Kneza Ljudevita Posavskog 1, 12 m from Boso's point.
   [storeKey("boso", "VRBANJA 3"), { lat: 44.9818644, lon: 18.9281554 }],
+  // Strošinci: confirmed against OpenStreetMap node 12883939728.
+  [
+    storeKey("boso", "STROŠINCI 2"),
+    {
+      address: "VLADIMIRA NAZORA 28",
+      city: "Strošinci",
+      lat: 44.915516,
+      lon: 19.064247,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap way 746257262.
+  [
+    storeKey("tisak", "900350"),
+    {
+      address: "Mažuranićev Trg 11",
+      city: "Zagreb",
+      lat: 45.8075029,
+      lon: 15.9694314,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap way 725298048.
+  [
+    storeKey("tisak", "900720"),
+    {
+      address: "Trg K. Krešimira 4",
+      city: "Zagreb",
+      lat: 45.8067703,
+      lon: 15.9908779,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap node 13264045880.
+  [
+    storeKey("tisak", "900790"),
+    {
+      address: "Av. Dubrava 1",
+      city: "Zagreb",
+      lat: 45.8247257,
+      lon: 16.0372831,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap way 1312414075.
+  [
+    storeKey("tisak", "900840"),
+    {
+      address: "Aleja Javora 2",
+      city: "Zagreb",
+      lat: 45.8282041,
+      lon: 16.0685725,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap node 3757065002.
+  [
+    storeKey("tisak", "900860"),
+    {
+      address: "Trg D. Domjanića 1",
+      city: "Zagreb",
+      lat: 45.8268325,
+      lon: 16.110522,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap node 810176063.
+  [
+    storeKey("tisak", "901890"),
+    {
+      address: "Laurenčićeva 8",
+      city: "Zagreb",
+      lat: 45.7935255,
+      lon: 16.005212,
+    },
+  ],
+  // Slano: confirmed against OpenStreetMap way 420469838.
+  [
+    storeKey("tisak", "902200"),
+    {
+      address: "Ruđera Boškovića 1",
+      city: "Slano",
+      lat: 42.7861998,
+      lon: 17.8889609,
+    },
+  ],
+  // Blato: confirmed against OpenStreetMap node 1720948255.
+  [
+    storeKey("tisak", "902240"),
+    { address: "Ulica 1", city: "Blato", lat: 42.9390905, lon: 16.790296 },
+  ],
+  // Karlovac: confirmed against OpenStreetMap node 9896793036.
+  [
+    storeKey("tisak", "903320"),
+    {
+      address: "Ulica Banija 2",
+      city: "Karlovac",
+      lat: 45.5001661,
+      lon: 15.5498654,
+    },
+  ],
+  // Karlovac: confirmed against OpenStreetMap node 2284265431.
+  [
+    storeKey("tisak", "903400"),
+    {
+      address: "Marmontova Aleja 10",
+      city: "Karlovac",
+      lat: 45.4966894,
+      lon: 15.5311912,
+    },
+  ],
+  // Karlovac: confirmed against OpenStreetMap node 1994436338.
+  [
+    storeKey("tisak", "903420"),
+    {
+      address: "Kvart Luščić, Niz 3",
+      city: "Karlovac",
+      lat: 45.4849328,
+      lon: 15.5461549,
+    },
+  ],
+  // Imotski: confirmed against OpenStreetMap node 4178835444.
+  [
+    storeKey("tisak", "904660"),
+    {
+      address: "Trg Dr.Franje Tuđmana 12",
+      city: "Imotski",
+      lat: 43.4468133,
+      lon: 17.2170642,
+    },
+  ],
+  // Đurđenovac: confirmed against OpenStreetMap node 7817931401.
+  [
+    storeKey("tisak", "904970"),
+    {
+      address: "Trg Bana Jelačića 16",
+      city: "Đurđenovac",
+      lat: 45.542095,
+      lon: 18.0507522,
+    },
+  ],
+  // Osijek: confirmed against OpenStreetMap node 4925245370.
+  [
+    storeKey("tisak", "905440"),
+    {
+      address: "Trg Slobode 1",
+      city: "Osijek",
+      lat: 45.5597783,
+      lon: 18.6785406,
+    },
+  ],
+  // Osijek: confirmed against OpenStreetMap way 728818930.
+  [
+    storeKey("tisak", "905630"),
+    {
+      address: "Huttlerova 4",
+      city: "Osijek",
+      lat: 45.5579531,
+      lon: 18.7111971,
+    },
+  ],
+  // Zaton: confirmed against OpenStreetMap node 3637917976.
+  [
+    storeKey("tisak", "909080"),
+    {
+      address: "Hrvatskih Branitelja 1",
+      city: "Zaton",
+      lat: 43.7870422,
+      lon: 15.8232753,
+    },
+  ],
+  // Baška: confirmed against OpenStreetMap node 4460499773.
+  [
+    storeKey("tisak", "916220"),
+    {
+      address: "Zvonimirova 114",
+      city: "Baška",
+      lat: 44.9696641,
+      lon: 14.7549141,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap way 940387444.
+  [
+    storeKey("tisak", "919910"),
+    {
+      address: "Bolnička Cesta 32",
+      city: "Zagreb",
+      lat: 45.8160514,
+      lon: 15.8990732,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap way 872002225.
+  [
+    storeKey("tisak", "919930"),
+    {
+      address: "Fallerovo Šetalište 2",
+      city: "Zagreb",
+      lat: 45.7972689,
+      lon: 15.9365914,
+    },
+  ],
+  // Slavonski Brod: confirmed against OpenStreetMap node 1917469352.
+  [
+    storeKey("tisak", "920430"),
+    {
+      address: "Vinogradska 2",
+      city: "Slavonski Brod",
+      lat: 45.1679562,
+      lon: 18.0039267,
+    },
+  ],
+  // Beli Manastir: confirmed against OpenStreetMap node 1717074622.
+  [
+    storeKey("tisak", "920890"),
+    {
+      address: "Trg Slobode 29",
+      city: "Beli Manastir",
+      lat: 45.7681167,
+      lon: 18.5982553,
+    },
+  ],
+  // Osijek: confirmed against OpenStreetMap node 1876747357.
+  [
+    storeKey("tisak", "921000"),
+    {
+      address: "Josipa Reihl-Kira 23",
+      city: "Osijek",
+      lat: 45.5460834,
+      lon: 18.7104356,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap node 2428283788.
+  [
+    storeKey("tisak", "921570"),
+    { address: "Ilica 288", city: "Zagreb", lat: 45.8165795, lon: 15.934338 },
+  ],
+  // Samobor: confirmed against OpenStreetMap node 9248217631.
+  [
+    storeKey("tisak", "922850"),
+    {
+      address: "Grada Wirgesa 2",
+      city: "Samobor",
+      lat: 45.8005559,
+      lon: 15.7260051,
+    },
+  ],
+  // Podstrana: confirmed against OpenStreetMap node 3009180395.
+  [
+    storeKey("tisak", "923690"),
+    {
+      address: "Strožanačka Cesta 7",
+      city: "Podstrana",
+      lat: 43.5017655,
+      lon: 16.5345787,
+    },
+  ],
+  // Slavonski Brod: confirmed against OpenStreetMap node 3999708734.
+  [
+    storeKey("tisak", "924340"),
+    {
+      address: "Osječka 284",
+      city: "Slavonski Brod",
+      lat: 45.1743299,
+      lon: 18.0547281,
+    },
+  ],
+  // Split: confirmed against OpenStreetMap node 1346572114.
+  [
+    storeKey("tisak", "924990"),
+    {
+      address: "Gundulićeva 29",
+      city: "Split",
+      lat: 43.5144317,
+      lon: 16.4407232,
+    },
+  ],
+  // Trogir: confirmed against OpenStreetMap node 1359384961.
+  [
+    storeKey("tisak", "925340"),
+    {
+      address: "Gradska Ulica 2",
+      city: "Trogir",
+      lat: 43.5158791,
+      lon: 16.250805,
+    },
+  ],
+  // Zadar: confirmed against OpenStreetMap node 2054399376.
+  [
+    storeKey("tisak", "926420"),
+    {
+      address: "Stjepana Radića 7",
+      city: "Zadar",
+      lat: 44.116919,
+      lon: 15.2322932,
+    },
+  ],
+  // Zagreb: confirmed against OpenStreetMap node 2330838319.
+  [
+    storeKey("tisak", "926790"),
+    {
+      address: "Radnička 37",
+      city: "Zagreb",
+      lat: 45.8024642,
+      lon: 16.0041217,
+    },
+  ],
+  // Rijeka: confirmed against OpenStreetMap node 10801629715.
+  [
+    storeKey("tisak", "927950"),
+    {
+      address: "Tome Strižića 8",
+      city: "Rijeka",
+      lat: 45.3251065,
+      lon: 14.4706297,
+    },
+  ],
+  // Pula: confirmed against OpenStreetMap node 8789347999.
+  [
+    storeKey("tisak", "929250"),
+    { address: "Santoriova 49", city: "Pula", lat: 44.868535, lon: 13.8681588 },
+  ],
+  // Varaždin: confirmed against OpenStreetMap way 1158753416.
+  [
+    storeKey("tisak", "929670"),
+    {
+      address: "Ratimira Hercega 1",
+      city: "Varaždin",
+      lat: 46.3091959,
+      lon: 16.3269467,
+    },
+  ],
+  // Varaždin: confirmed against OpenStreetMap node 11026553582.
+  [
+    storeKey("tisak", "929690"),
+    {
+      address: "Ruđera Boškovića 1",
+      city: "Varaždin",
+      lat: 46.3149872,
+      lon: 16.3436907,
+    },
+  ],
+  // Poreč: confirmed against OpenStreetMap node 9678049365.
+  [
+    storeKey("tisak", "929810"),
+    {
+      address: "Mate Vlašića 46",
+      city: "Poreč",
+      lat: 45.2303675,
+      lon: 13.6207689,
+    },
+  ],
+  // Donji Kneginec: confirmed against OpenStreetMap node 7206881711.
+  [
+    storeKey("zoocity", "28"),
+    {
+      address: "Ul. Grada Lipika 15",
+      city: "Donji Kneginec",
+      lat: 46.2635978,
+      lon: 16.3752096,
+    },
+  ],
+  // Pazin: confirmed against OpenStreetMap way 1198622576.
+  [
+    storeKey("zoocity", "52"),
+    {
+      address: "Ul. Istarskih narodnjaka 17",
+      city: "Pazin",
+      lat: 45.233609,
+      lon: 13.9229763,
+    },
+  ],
+  // Varaždin: evidence includes OpenStreetMap node 482711193.
+  [
+    storeKey("branka", "hipermarket"),
+    {
+      address: "Optujska ulica 70",
+      city: "Varaždin",
+      lat: 46.3186513,
+      lon: 16.3152018,
+    },
+  ],
+  // Varaždin: evidence includes OpenStreetMap node 2701208483.
+  [
+    storeKey("branka", "supermarket"),
+    {
+      address: "Zrinskih i Frankopana 2",
+      city: "Varaždin",
+      lat: 46.3029139,
+      lon: 16.3350422,
+    },
+  ],
+  // Šibenik: evidence includes OpenStreetMap way 756664949.
+  [
+    storeKey("eurospin", "310046"),
+    {
+      address: "Južna magistrala 3",
+      city: "Šibenik",
+      lat: 43.7100068,
+      lon: 15.9127272,
+    },
+  ],
+  // Zagreb: evidence includes OpenStreetMap way 41730441.
+  [
+    storeKey("konzum", "0025"),
+    {
+      address: "Vile Velebita 21",
+      city: "Zagreb",
+      lat: 45.8388159,
+      lon: 16.0616696,
+    },
+  ],
+  // Knin: evidence includes OpenStreetMap node 2661572317.
+  [
+    storeKey("konzum", "0060"),
+    {
+      address: "Hrvatskih Generala 5",
+      city: "Knin",
+      lat: 44.0653444,
+      lon: 16.2145945,
+    },
+  ],
+  // Ivanić-Grad: evidence includes OpenStreetMap way 234534426.
+  [
+    storeKey("konzum", "0204"),
+    {
+      address: "Žitna 1A",
+      city: "Ivanić-Grad",
+      lat: 45.707359,
+      lon: 16.4070388,
+    },
+  ],
+  // Mali Lošinj: evidence includes OpenStreetMap node 11308695128.
+  [
+    storeKey("konzum", "0897"),
+    {
+      address: "Dražica 18B",
+      city: "Mali Lošinj",
+      lat: 44.5263069,
+      lon: 14.4708793,
+    },
+  ],
+  // Vukovar: evidence includes OpenStreetMap way 751262141.
+  [
+    storeKey("konzum", "0909"),
+    {
+      address: "Dvanaest Redarstvenika 2A",
+      city: "Vukovar",
+      lat: 45.3754383,
+      lon: 18.9528539,
+    },
+  ],
+  // Slavonski Brod: evidence includes OpenStreetMap node 556992177.
+  [
+    storeKey("konzum", "0949"),
+    {
+      address: "Matije Mesića 1",
+      city: "Slavonski Brod",
+      lat: 45.1542623,
+      lon: 18.0127764,
+    },
+  ],
+  // Zagreb: evidence includes OpenStreetMap way 812747053.
+  [
+    storeKey("konzum", "1263"),
+    {
+      address: "Žarka Dolinara 2",
+      city: "Zagreb",
+      lat: 45.7808637,
+      lon: 15.9658852,
+    },
+  ],
+  // Krapina: evidence includes OpenStreetMap way 359652041.
+  [
+    storeKey("konzum", "1412"),
+    {
+      address: "Hrvatskih Branitelja 7",
+      city: "Krapina",
+      lat: 46.1720136,
+      lon: 15.8639085,
+    },
+  ],
+  // Barban: evidence includes OpenStreetMap node 12072422866.
+  [
+    storeKey("konzum", "1535"),
+    {
+      address: "Manjadvorci 38",
+      city: "Barban",
+      lat: 45.0097716,
+      lon: 13.9765022,
+    },
+  ],
+  // Zabok: evidence includes OpenStreetMap way 471497275.
+  [
+    storeKey("ktc", "PJPJ60"),
+    {
+      address: "Prilaz Janka Tomica 1",
+      city: "Zabok",
+      lat: 46.0220107,
+      lon: 15.9023916,
+    },
+  ],
+  // Vinkovci: evidence includes OpenStreetMap way 255606273.
+  [
+    storeKey("lidl", "112"),
+    {
+      address: "Duga Ulica 111",
+      city: "Vinkovci",
+      lat: 45.2901423,
+      lon: 18.793625,
+    },
+  ],
+  // Zadar: evidence includes OpenStreetMap way 186650131.
+  [
+    storeKey("lidl", "156"),
+    {
+      address: "Benkovačka Cesta 2",
+      city: "Zadar",
+      lat: 44.1033738,
+      lon: 15.2649555,
+    },
+  ],
+  // Ogulin: evidence includes OpenStreetMap way 274093686.
+  [
+    storeKey("lidl", "157"),
+    {
+      address: "Lomošćanska Cesta 24",
+      city: "Ogulin",
+      lat: 45.2589791,
+      lon: 15.23429,
+    },
+  ],
+  // Rijeka: evidence includes OpenStreetMap way 48452158.
+  [
+    storeKey("lidl", "180"),
+    {
+      address: "Osječka 67 A",
+      city: "Rijeka",
+      lat: 45.348922,
+      lon: 14.4183335,
+    },
+  ],
+  // Ivanić-Grad: evidence includes OpenStreetMap way 256145008.
+  [
+    storeKey("lidl", "194"),
+    {
+      address: "Majdekova Ulica 47",
+      city: "Ivanić-Grad",
+      lat: 45.6991831,
+      lon: 16.3995522,
+    },
+  ],
+  // Rijeka: evidence includes OpenStreetMap way 534211945.
+  [
+    storeKey("lidl", "216"),
+    {
+      address: "Radnička 35",
+      city: "Rijeka",
+      lat: 45.3165564,
+      lon: 14.4728738,
+    },
+  ],
+  // Medulin: evidence includes OpenStreetMap way 503274382.
+  [
+    storeKey("lidl", "227"),
+    {
+      address: "Munida 3 C",
+      city: "Medulin",
+      lat: 44.8275249,
+      lon: 13.9306838,
+    },
+  ],
+  // Osijek: evidence includes OpenStreetMap way 35941235.
+  [
+    storeKey("lidl", "231"),
+    {
+      address: "Svetog Leopolda Bogdana Mandića 33 A",
+      city: "Osijek",
+      lat: 45.5490099,
+      lon: 18.6675883,
+    },
+  ],
+  // Split: evidence includes OpenStreetMap way 122550834.
+  [
+    storeKey("lidl", "249"),
+    {
+      address: "Kralja Držislava 24",
+      city: "Split",
+      lat: 43.5057012,
+      lon: 16.5077812,
+    },
+  ],
+  // Poreč: evidence includes OpenStreetMap way 816890383.
+  [
+    storeKey("lidl", "251"),
+    {
+      address: "Mate Vlašića 48",
+      city: "Poreč",
+      lat: 45.2301762,
+      lon: 13.6222684,
+    },
+  ],
+  // Zadar: evidence includes OpenStreetMap way 1288806591.
+  [
+    storeKey("lidl", "257"),
+    {
+      address: "Put Murvice 18",
+      city: "Zadar",
+      lat: 44.1096043,
+      lon: 15.2434663,
+    },
+  ],
+  // Vratišinec: evidence includes OpenStreetMap node 5038936043.
+  [
+    storeKey("ntl", "33071"),
+    {
+      address: "Dr.Vinka Zganca 53",
+      city: "Vratišinec",
+      lat: 46.4818515,
+      lon: 16.4559358,
+    },
+  ],
+  // Hvar: evidence includes OpenStreetMap node 3023977965.
+  [
+    storeKey("pivac", "T053"),
+    {
+      address: "Trg Marka Miličića 4",
+      city: "Hvar",
+      lat: 43.1723922,
+      lon: 16.4444605,
+    },
+  ],
+  // Vrlika: evidence includes OpenStreetMap node 9843385134.
+  [
+    storeKey("pivac", "T098"),
+    {
+      address: "Hrvoja Vukčića Hrvatinića 25",
+      city: "Vrlika",
+      lat: 43.9069976,
+      lon: 16.4040711,
+    },
+  ],
+  // Pučišća: evidence includes OpenStreetMap node 5052016464.
+  [
+    storeKey("pivac", "T103"),
+    {
+      address: "Trg Branislava Deškovića 3",
+      city: "Pučišća",
+      lat: 43.3476958,
+      lon: 16.73375,
+    },
+  ],
+  // Grohote: evidence includes OpenStreetMap node 11760691143.
+  [
+    storeKey("pivac", "T115"),
+    { address: "Podkuća 5", city: "Grohote", lat: 43.3911067, lon: 16.2848394 },
+  ],
+  // Komin: evidence includes OpenStreetMap node 2124949627.
+  [
+    storeKey("pivac", "T239"),
+    {
+      address: "Obala Stjepana Radića 103",
+      city: "Komin",
+      lat: 43.0418613,
+      lon: 17.5329986,
+    },
+  ],
+  // Vrbovsko: evidence includes OpenStreetMap way 1545096813.
+  [
+    storeKey("pivac", "T251"),
+    {
+      address: "Ulica hrvatskih branitelja 6B",
+      city: "Vrbovsko",
+      lat: 45.3697974,
+      lon: 15.0776119,
+    },
+  ],
+  // Virje: evidence includes OpenStreetMap way 1495308841.
+  [
+    storeKey("pivac", "T288"),
+    {
+      address: "Novigradska 3",
+      city: "Virje",
+      lat: 46.0658494,
+      lon: 16.9866436,
+    },
+  ],
+  // Kloštar Podravski: evidence includes OpenStreetMap node 13017670668.
+  [
+    storeKey("pivac", "T379"),
+    {
+      address: "Kralja Tomislava 13",
+      city: "Kloštar Podravski",
+      lat: 45.9830117,
+      lon: 17.1589319,
+    },
+  ],
+  // Tugare: evidence includes OpenStreetMap node 11124380553.
+  [
+    storeKey("pivac", "T391"),
+    {
+      address: "Kneza Trpimira 20",
+      city: "Tugare",
+      lat: 43.4722091,
+      lon: 16.6503666,
+    },
+  ],
+  // Lastovo: evidence includes OpenStreetMap node 9963460153.
+  [
+    storeKey("pivac", "T394"),
+    {
+      address: "Dovnja luka 4",
+      city: "Lastovo",
+      lat: 42.7671506,
+      lon: 16.8956459,
+    },
+  ],
+  // Zadar: evidence includes OpenStreetMap way 185009418.
+  [
+    storeKey("plodine", "014"),
+    {
+      address: "Put Cerodola 1",
+      city: "Zadar",
+      lat: 44.1401349,
+      lon: 15.2294379,
+    },
+  ],
+  // Slavonski Brod: evidence includes OpenStreetMap way 315908369.
+  [
+    storeKey("plodine", "022"),
+    {
+      address: "Sjeverna Vezna Cesta 31",
+      city: "Slavonski Brod",
+      lat: 45.1801976,
+      lon: 18.0099782,
+    },
+  ],
+  // Pitomača: evidence includes OpenStreetMap way 185880928.
+  [
+    storeKey("plodine", "029"),
+    {
+      address: "Trg Kralja Tomislava 10",
+      city: "Pitomača",
+      lat: 45.9513915,
+      lon: 17.2363083,
+    },
+  ],
+  // Ludbreg: evidence includes OpenStreetMap way 598639505.
+  [
+    storeKey("plodine", "062"),
+    {
+      address: "Gospodarska Ulica 12",
+      city: "Ludbreg",
+      lat: 46.2428394,
+      lon: 16.6294684,
+    },
+  ],
+  // Kastav: evidence includes OpenStreetMap way 949219031.
+  [
+    storeKey("plodine", "097"),
+    {
+      address: "Cikovici 9B",
+      city: "Kastav",
+      lat: 45.3661463,
+      lon: 14.3528807,
+    },
+  ],
+  // Rogoznica: evidence includes OpenStreetMap way 1085989228.
+  [
+    storeKey("plodine", "107"),
+    {
+      address: "Podvornica 1",
+      city: "Rogoznica",
+      lat: 43.5438708,
+      lon: 15.9658723,
+    },
+  ],
+  // Strmec: evidence includes OpenStreetMap way 1135929796.
+  [
+    storeKey("plodine", "114"),
+    {
+      address: "Ulica Kralja Tomislava 57",
+      city: "Strmec",
+      lat: 45.8028099,
+      lon: 15.7861155,
+    },
+  ],
+  // Rijeka: evidence includes OpenStreetMap node 10728443694.
+  [
+    storeKey("plodine", "137"),
+    { address: "Labinska 51A", city: "Rijeka", lat: 45.3427, lon: 14.3785685 },
+  ],
+  // Krapinske Toplice: evidence includes OpenStreetMap node 11455576345.
+  [
+    storeKey("plodine", "143"),
+    {
+      address: "Klokovec 260A",
+      city: "Krapinske Toplice",
+      lat: 46.0837213,
+      lon: 15.8394381,
+    },
+  ],
+  // Novska: evidence includes OpenStreetMap way 1332482408.
+  [
+    storeKey("plodine", "149"),
+    {
+      address: "Kralja Tomislava 65",
+      city: "Novska",
+      lat: 45.334553,
+      lon: 16.9758163,
+    },
+  ],
+  // Pomer: evidence includes OpenStreetMap way 1207756104.
+  [
+    storeKey("plodine", "150"),
+    { address: "Pomer 350C", city: "Pomer", lat: 44.8267807, lon: 13.8893714 },
+  ],
+  // Vis: the DGU address point is 44 m from the Plodine locator pin (see docs/MAP.md).
+  [
+    storeKey("plodine", "162"),
+    { address: "Dol 1A", city: "Vis", lat: 43.0622412, lon: 16.1685844 },
+  ],
+  // Pašman: evidence includes OpenStreetMap way 1435105041.
+  [
+    storeKey("plodine", "169"),
+    {
+      address: "Otocka Cesta 14",
+      city: "Pašman",
+      lat: 43.9575407,
+      lon: 15.3683361,
+    },
+  ],
+  // Podstrana: evidence includes OpenStreetMap node 3740346924.
+  [
+    storeKey("ribola", "012"),
+    {
+      address: "Sv.Martin 11 -13",
+      city: "Podstrana",
+      lat: 43.4822319,
+      lon: 16.5567217,
+    },
+  ],
+  // Stobreč: evidence includes OpenStreetMap node 531459142.
+  [
+    storeKey("ribola", "017"),
+    {
+      address: "Sv.Lovre 45",
+      city: "Stobreč",
+      lat: 43.5025387,
+      lon: 16.5251702,
+    },
+  ],
+  // Split: evidence includes OpenStreetMap node 1765141966.
+  [
+    storeKey("ribola", "051"),
+    { address: "Jobova 1", city: "Split", lat: 43.5143254, lon: 16.4307516 },
+  ],
+  // Split: evidence includes OpenStreetMap node 939975362.
+  [
+    storeKey("ribola", "055"),
+    { address: "Put Meja 6", city: "Split", lat: 43.5051506, lon: 16.4275477 },
+  ],
+  // Čakovec: evidence includes OpenStreetMap node 4879880910.
+  [
+    storeKey("spar", "87009"),
+    {
+      address: "Svetojelenska Cesta 25",
+      city: "Čakovec",
+      lat: 46.3961573,
+      lon: 16.4288011,
+    },
+  ],
+  // Ludbreg: evidence includes OpenStreetMap node 9532214894.
+  [
+    storeKey("spar", "87028"),
+    {
+      address: "Ul. Rudolfa Fizira 3",
+      city: "Ludbreg",
+      lat: 46.2480607,
+      lon: 16.6268357,
+    },
+  ],
+  // Velika Gorica: evidence includes OpenStreetMap node 545760356.
+  [
+    storeKey("spar", "87076"),
+    {
+      address: "Matice Hrvatske 22",
+      city: "Velika Gorica",
+      lat: 45.7128388,
+      lon: 16.0650785,
+    },
+  ],
+  // Pregrada: evidence includes OpenStreetMap way 1301777505.
+  [
+    storeKey("spar", "87135"),
+    {
+      address: "Ulica Janka Leskovara 46",
+      city: "Pregrada",
+      lat: 46.1482788,
+      lon: 15.7617056,
+    },
+  ],
+  // Bjelovar: evidence includes OpenStreetMap node 12813651826.
+  [
+    storeKey("studenac", "1220"),
+    {
+      address: "Radničko Naselje-Prilaz Ii 22",
+      city: "Bjelovar",
+      lat: 45.8910608,
+      lon: 16.8592593,
+    },
+  ],
+  // Nin: evidence includes OpenStreetMap node 13757914001.
+  [
+    storeKey("studenac", "1656"),
+    { address: "Gaj I 2", city: "Nin", lat: 44.2179565, lon: 15.1776569 },
+  ],
+  // Biograd na Moru: evidence includes OpenStreetMap way 815758053.
+  [
+    storeKey("tommy", "10322"),
+    {
+      address: "Dr Franje Tuđmana 80",
+      city: "Biograd na Moru",
+      lat: 43.9414577,
+      lon: 15.451294,
+    },
+  ],
+  // Baška: evidence includes OpenStreetMap way 968766889.
+  [
+    storeKey("tommy", "10325"),
+    {
+      address: "Kralja Tomislava 100",
+      city: "Baška",
+      lat: 44.9745921,
+      lon: 14.7423325,
+    },
+  ],
+  // Starigrad: evidence includes OpenStreetMap way 699046011.
+  [
+    storeKey("tommy", "10327"),
+    {
+      address: "Ulica Dr Franje Tuđmana 18",
+      city: "Starigrad",
+      lat: 44.2858169,
+      lon: 15.450463,
+    },
+  ],
+  // Makarska: evidence includes OpenStreetMap node 9911299396.
+  [
+    storeKey("tommy", "10329"),
+    {
+      address: "Ulica Europske Zajednice 1",
+      city: "Makarska",
+      lat: 43.2886651,
+      lon: 17.0253915,
+    },
+  ],
+  // Orebić: evidence includes OpenStreetMap way 233112074.
+  [
+    storeKey("tommy", "10335"),
+    {
+      address: "Dubravica 15",
+      city: "Orebić",
+      lat: 42.9838378,
+      lon: 17.1984565,
+    },
+  ],
+  // Šestanovac: evidence includes OpenStreetMap way 1322072290.
+  [
+    storeKey("tommy", "10365"),
+    {
+      address: "Radobiljska Cesta 1",
+      city: "Šestanovac",
+      lat: 43.4535742,
+      lon: 16.910943,
+    },
+  ],
+  // Dobrinj: evidence includes OpenStreetMap way 102610949.
+  [
+    storeKey("trgovina-krk", "111222"),
+    {
+      address: "Gostinjac 2A",
+      city: "Dobrinj",
+      lat: 45.1270546,
+      lon: 14.6223064,
+    },
+  ],
+  // Daruvar: evidence includes OpenStreetMap way 94255885.
+  [
+    storeKey("ina", "S023"),
+    {
+      address: "Stjepana Radića 78",
+      city: "Daruvar",
+      lat: 45.5841724,
+      lon: 17.2217968,
+    },
+  ],
+  // Valpovo: evidence includes OpenStreetMap way 342345232.
+  [
+    storeKey("ina", "S112"),
+    {
+      address: "Bana Jelačića 30",
+      city: "Valpovo",
+      lat: 45.6523902,
+      lon: 18.431746,
+    },
+  ],
+  // Krk: evidence includes OpenStreetMap node 11696506540.
+  [
+    storeKey("ina", "S150"),
+    {
+      address: "Narodnog preporoda 73",
+      city: "Krk",
+      lat: 45.0301224,
+      lon: 14.5874731,
+    },
+  ],
+  // Sinj: evidence includes OpenStreetMap way 340514336.
+  [
+    storeKey("ina", "S238"),
+    { address: "Vukovarska 2", city: "Sinj", lat: 43.7042158, lon: 16.6421655 },
+  ],
+  // Vodice: evidence includes OpenStreetMap node 1596628122.
+  [
+    storeKey("ina", "S266"),
+    { address: "Artina 13A", city: "Vodice", lat: 43.757243, lon: 15.7805671 },
+  ],
+  // Jezera: evidence includes OpenStreetMap node 273180164.
+  [
+    storeKey("ina", "S267"),
+    {
+      address: "Obala sv. Ivana 47e",
+      city: "Jezera",
+      lat: 43.7843647,
+      lon: 15.6432965,
+    },
+  ],
+  // Vodice: evidence includes OpenStreetMap way 342480514.
+  [
+    storeKey("ina", "S272"),
+    {
+      address: "Magistrala 21",
+      city: "Vodice",
+      lat: 43.7610796,
+      lon: 15.7842539,
+    },
+  ],
+  // Primošten: evidence includes OpenStreetMap way 340494298.
+  [
+    storeKey("ina", "S275"),
+    {
+      address: "Splitska 1",
+      city: "Primošten",
+      lat: 43.588161,
+      lon: 15.9275125,
+    },
+  ],
+  // Ivankovo: evidence includes OpenStreetMap way 339196620.
+  [
+    storeKey("ina", "S318"),
+    {
+      address: "Gorjani 7",
+      city: "Ivankovo",
+      lat: 45.2896546,
+      lon: 18.6857829,
+    },
+  ],
+  // Rašćane Gornje: evidence includes OpenStreetMap way 182950853.
+  [
+    storeKey("ina", "S438"),
+    {
+      address: "Ulica Prgometi - Đermo 10",
+      city: "Rašćane Gornje",
+      lat: 43.321148,
+      lon: 17.167088,
+    },
+  ],
+  // Sveta Nedelja: evidence includes OpenStreetMap way 757578035.
+  [
+    storeKey("petrol", "3633"),
+    {
+      address: "Dr. Franje Tuđmana 8",
+      city: "Sveta Nedelja",
+      lat: 45.8016598,
+      lon: 15.7877218,
+    },
+  ],
+  // Koprivnica: evidence includes OpenStreetMap way 857802853.
+  [
+    storeKey("petrol", "3811"),
+    {
+      address: "Varaždinska cesta 24",
+      city: "Koprivnica",
+      lat: 46.172422,
+      lon: 16.8121301,
+    },
+  ],
+  // Primošten: evidence includes OpenStreetMap node 917991487.
+  [
+    storeKey("petrol", "3823"),
+    {
+      address: "Splitska 22",
+      city: "Primošten",
+      lat: 43.5698172,
+      lon: 15.942583,
+    },
+  ],
+  // Zagreb: evidence includes OpenStreetMap node 651979176.
+  [
+    storeKey("petrol", "5127"),
+    {
+      address: "Slavonska avenija 61",
+      city: "Zagreb",
+      lat: 45.805763,
+      lon: 16.1094897,
+    },
+  ],
+  // Buzet: evidence includes OpenStreetMap way 316401414.
+  [
+    storeKey("petrol", "5209"),
+    {
+      address: "Sveti Ivan 3",
+      city: "Buzet",
+      lat: 45.4091976,
+      lon: 13.9740841,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
 export function usableOverride(
-  overrides: Map<string, { lat: number; lon: number }>,
+  overrides: Map<string, IPinOverride>,
   key: string,
+  location: { address: string | null; city: string | null },
 ): { lat: number; lon: number } | null {
   const override = overrides.get(key);
 
-  return override ? sanitizeCoordinates(override.lat, override.lon) : null;
+  if (!override) return null;
+  if (
+    override.address !== undefined &&
+    cleanUpstreamAddress(override.address) !==
+      cleanUpstreamAddress(location.address)
+  )
+    return null;
+  if (
+    override.city !== undefined &&
+    normalizeCity(override.city) !== normalizeCity(location.city)
+  )
+    return null;
+  return sanitizeCoordinates(override.lat, override.lon);
 }

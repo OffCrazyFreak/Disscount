@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { TimeRangeDto } from "../hours-source-types.js";
 import type { IDatedRanges, IParsedHours } from "../hours-source-types.js";
+import { croatianHolidaysBetween } from "../croatian-holidays.js";
 import { dayIndex, emptyWeek } from "../parse/hours-text.js";
 import { addDays, isoWeekday } from "../zagreb-clock.js";
 
@@ -29,7 +30,7 @@ function firstDate(days: z.infer<typeof daySchema>[], today: string) {
   return dayIndex(days[0]?.name ?? "") === isoWeekday(today) ? today : null;
 }
 
-/** Konzum publishes only ten dated days; the template takes each weekday's open one, as holidays close. */
+/** Konzum publishes ten dated days. Only regular days can inform the template. */
 export function parseKonzumHours(
   workHours: string,
   today: string,
@@ -53,7 +54,11 @@ export function parseKonzumHours(
     ranges: rangesOf(day),
   }));
 
+  const holidays = new Set(
+    croatianHolidaysBetween(start, addDays(start, dated.length - 1)),
+  );
   for (const day of dated) {
+    if (holidays.has(day.date)) continue;
     const weekday = isoWeekday(day.date);
 
     if (!weekly[weekday]?.length) weekly[weekday] = day.ranges;

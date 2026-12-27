@@ -344,6 +344,50 @@ class MigrationPathsTest {
     }
 
     // The inserts name no sort_order, the way a save before V11 and an older image during a deploy write.
+    @Test
+    void christmasRepairClearsOnlyAffectedWeeklySlotsAndInvalidatesTheSnapshot() throws Exception {
+        String database = createDatabase();
+        flyway(database).target("54").load().migrate();
+
+        try (Connection connection = connect(database); Statement statement = connection.createStatement()) {
+            statement.execute("""
+                    INSERT INTO prices.store_hours
+                        (chain_code, store_code, weekly, exceptions, source, verified_at)
+                    VALUES
+                        ('studenac', 'both', '[[{"opens":"07:00","closes":"20:00"}],null,null,null,[],[],null]',
+                         '[{"date":"2026-12-25","ranges":[]}]', 'chain', '2026-12-21 22:30+00'),
+                        ('konzum', 'either', '[null,null,null,null,null,[],null]',
+                         '[]', 'chain', '2026-12-21 22:45+00'),
+                        ('ntl', 'one', '[null,null,null,null,[],[{"opens":"07:00","closes":"20:00"}],null]',
+                         '[]', 'chain', '2026-12-21 22:31+00'),
+                        ('ntl', 'later', '[null,null,null,null,[],[],null]',
+                         '[]', 'chain', '2026-12-21 23:00+00'),
+                        ('ntl', 'osm', '[null,null,null,null,[],[],null]',
+                         '[]', 'osm', '2026-12-21 22:31+00'),
+                        ('lidl', 'other', '[null,null,null,null,[],[],null]',
+                         '[]', 'chain', '2026-12-21 22:31+00')
+                    """);
+            statement.execute("INSERT INTO prices.store_hours_compact (body, complete, built_at) VALUES ('{}', true, now())");
+
+            flyway(database).load().migrate();
+
+            assertThat(strings(statement, """
+                    SELECT store_code || ':' || (weekly -> 4)::text || ':' || (weekly -> 5)::text
+                    FROM prices.store_hours ORDER BY store_code
+                    """)).containsExactly(
+                    "both:null:null", "either:null:null", "later:[]:[]",
+                    "one:null:[{\"opens\": \"07:00\", \"closes\": \"20:00\"}]", "osm:[]:[]", "other:[]:[]");
+            assertThat(strings(statement, """
+                    SELECT (weekly = '[[{"opens":"07:00","closes":"20:00"}],null,null,null,null,null,null]'::jsonb)::text
+                    FROM prices.store_hours WHERE store_code = 'both'
+                    """)).containsExactly("true");
+            assertThat(strings(statement, """
+                    SELECT exceptions -> 0 ->> 'date' FROM prices.store_hours WHERE store_code = 'both'
+                    """)).containsExactly("2026-12-25");
+            assertThat(strings(statement, "SELECT body FROM prices.store_hours_compact")).isEmpty();
+        }
+    }
+
     private static final List<SavedList> SAVED_LISTS = List.of(
             new SavedList("pinned_place", "place_api_id",
                     "insert into pinned_place (id, user_id, place_api_id, place_name) values ('%s', '%s', '%s', 'Mjesto')"),

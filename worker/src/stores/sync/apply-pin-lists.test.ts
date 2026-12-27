@@ -74,6 +74,29 @@ describe("pin overrides", () => {
     ).not.toHaveBeenCalled();
   });
 
+  it.each([{ address: "Ilica 20" }, { city: "Samobor" }])(
+    "clears a reviewed override after its store changes location",
+    async (location) => {
+      const checked = new Map([
+        [
+          "stanic:935",
+          { address: "Ilica 10", city: "Zagreb", lat: 43.9423, lon: 15.4545 },
+        ],
+      ]);
+      const relocated = row({
+        ...location,
+        lat: 43.9423,
+        lon: 15.4545,
+        pinSource: "manual",
+      });
+      const { clearPin, save } = await apply([relocated], {
+        overrides: checked,
+      });
+      expect(save).not.toHaveBeenCalled();
+      expect(clearPin).toHaveBeenCalledWith("stanic", "935");
+    },
+  );
+
   it("hand the store back to the sync once the entry is removed", async () => {
     const { clearPin } = await apply([row({ pinSource: "manual" })]);
 
@@ -85,7 +108,7 @@ describe("pin overrides", () => {
     expect(
       [...PIN_OVERRIDES.keys()].filter((key) => PIN_HOLDS.has(key)),
     ).toEqual([]);
-    expect(PIN_OVERRIDES.size).toBe(40);
+    expect(PIN_OVERRIDES.size).toBe(158);
   });
 
   it.each([
@@ -139,8 +162,21 @@ describe("pin holds", () => {
     expect(writer.save).not.toHaveBeenCalled();
   });
 
-  it("ship 27 stores", () => {
-    expect(PIN_HOLDS.size).toBe(27);
+  it("hide both disputed Trgovina Krk pins through the shipped list", async () => {
+    const chain = "trgovina-krk";
+    const { clearPin } = await apply(
+      [row({ chain, code: "126150" }), row({ chain, code: "126421" })],
+      { holds: PIN_HOLDS },
+    );
+
+    expect(clearPin.mock.calls).toEqual([
+      [chain, "126150"],
+      [chain, "126421"],
+    ]);
+  });
+
+  it("ship 29 stores", () => {
+    expect(PIN_HOLDS.size).toBe(29);
   });
 });
 
@@ -179,7 +215,7 @@ describe("pin corrections", () => {
       expect(lat).toBeGreaterThan(42);
       expect(lon).toBeGreaterThan(13);
     }
-    expect(PIN_CORRECTIONS.size).toBe(21);
+    expect(PIN_CORRECTIONS.size).toBe(28);
   });
 });
 

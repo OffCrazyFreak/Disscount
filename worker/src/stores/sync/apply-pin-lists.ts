@@ -7,7 +7,7 @@ import { storeKey } from "../store-key.js";
 import { isStalePin } from "./sync-target.js";
 
 interface IPinLists {
-  overrides: Map<string, { lat: number; lon: number }>;
+  overrides: typeof PIN_OVERRIDES;
   holds: Set<string>;
   corrections: Map<string, { address: string; lat: number; lon: number }>;
 }
@@ -36,7 +36,7 @@ export async function applyPinLists(
   for (const store of stores) {
     const key = storeKey(store.chain, store.code);
     const address = cleanUpstreamAddress(store.address);
-    const override = usableOverride(lists.overrides, key);
+    const override = usableOverride(lists.overrides, key, store);
     const correction = lists.corrections.get(key);
 
     if (override) {
