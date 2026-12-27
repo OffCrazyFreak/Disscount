@@ -2042,6 +2042,16 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.6342819,
     },
   ],
+  // Bjelovar: OSM way 917118609; audit of shared pins, 2026-12-28.
+  [
+    storeKey("lidl", "232"),
+    {
+      address: "Slavonska Cesta 12",
+      city: "Bjelovar",
+      lat: 45.8913359,
+      lon: 16.8527292,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
