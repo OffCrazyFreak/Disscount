@@ -172,6 +172,23 @@ describe("FavoriteStoreButton", () => {
     );
   });
 
+  it("does not build on a stale list it cannot refetch", async () => {
+    session.isAuthenticated = false;
+    const user = userEvent.setup();
+    const { queryClient } = renderButtons("spar:0");
+    queryClient.setQueryData(["favoriteStores"], favorites([]));
+    await queryClient.invalidateQueries({ queryKey: ["favoriteStores"] });
+
+    await user.click(
+      await screen.findByRole("button", { name: "Dodaj u omiljene" }),
+    );
+
+    expect(toast.error).toHaveBeenCalledWith(
+      "Spremanje nije uspjelo. Pokušaj ponovno.",
+    );
+    expect(getQueuedChanges()).toHaveLength(0);
+  });
+
   it("still saves after a refresh of the list has failed", async () => {
     const put = vi.fn();
     server.use(
