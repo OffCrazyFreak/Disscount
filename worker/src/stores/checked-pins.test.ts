@@ -13,6 +13,7 @@ import { createPinRepository, readStores } from "./pin-repository.js";
 import { PIN_HOLDS } from "./pin-holds.js";
 import { PIN_OVERRIDES } from "./pin-overrides.js";
 import { storeKey } from "./store-key.js";
+import { applyPinLists } from "./sync/apply-pin-lists.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -115,14 +116,17 @@ describe("applyCheckedPins", () => {
 });
 
 describe("the shipped checked stores", () => {
-  it("are each listed once, in Croatia, addressed and on no other list", async () => {
+  it("give each store an address and at most one pin rule", async () => {
     const rows = await readCheckedStores();
     const keys = rows.map((row) => storeKey(row.chain, row.code));
 
     expect(rows.length).toBe(287);
     expect(new Set(keys).size).toBe(rows.length);
     expect(
-      keys.filter((key) => PIN_HOLDS.has(key) || PIN_OVERRIDES.has(key)),
+      rows.filter(({ chain, code, pin }) => {
+        const key = storeKey(chain, code);
+        return PIN_HOLDS.has(key) || (pin !== null && PIN_OVERRIDES.has(key));
+      }),
     ).toEqual([]);
     expect(rows.filter((row) => !row.address)).toEqual([]);
     expect(
@@ -133,5 +137,23 @@ describe("the shipped checked stores", () => {
             !["chain_locator", "dgu", "nominatim"].includes(pin.source)),
       ),
     ).toEqual([]);
+  });
+
+  it("fills the Blato address before applying the verified Müller pin", async () => {
+    await pool.query(
+      "INSERT INTO prices.store (chain_id, code, first_seen) VALUES (1, '5033', '2026-01-01')",
+    );
+
+    await applyCheckedPins(pool, await readCheckedStores());
+    await applyPinLists(await readStores(pool), createPinRepository(pool));
+
+    expect(await store("5033")).toMatchObject({
+      address: "Ulica 31/2",
+      city: "Blato",
+      zipcode: "20271",
+      lat: 42.9381334,
+      lon: 16.7901269,
+      pinSource: "manual",
+    });
   });
 });
