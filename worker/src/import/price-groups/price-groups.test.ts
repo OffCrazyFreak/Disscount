@@ -214,6 +214,19 @@ describe("the price groups", { timeout: 60_000 }, () => {
     expect(await groups()).toEqual(["P1 120 0 S1"]);
   });
 
+  it("are filled when the version they name is taken out of the ledger and imported again", async () => {
+    await importDay("2026-12-01", ["S1,P1,1.20"]);
+    await importDay("2026-12-02", ["S1,P1,1.30"]);
+    await pool.query(
+      "DELETE FROM prices.archive_version WHERE data_date = '2026-12-02'",
+    );
+
+    await importDay("2026-12-02", ["S1,P1,1.40"]);
+
+    expect(await groups()).toEqual(["P1 140 0 S1"]);
+    expect(await groupsAreBehind(pool)).toBe(false);
+  });
+
   it("leave an import standing when they cannot be filled", async () => {
     await importDay("2026-12-01", ["S1,P1,1.20"]);
     await pool.query(`

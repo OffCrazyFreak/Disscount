@@ -27,6 +27,11 @@ export async function groupsAreBehind(client: pg.Pool | pg.PoolClient) {
   return latest !== null && (await groupsVersion(client)) !== latest;
 }
 
+/** Marks the groups as behind, inside the transaction of a day they cannot follow, until they are filled again. */
+export async function dropGroupsVersion(client: pg.PoolClient) {
+  await client.query("DELETE FROM prices.price_group_state");
+}
+
 /** Runs inside the transaction that wrote the groups; a first import counts as a fill. */
 export async function saveGroupsVersion(
   client: pg.PoolClient,

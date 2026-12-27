@@ -29,14 +29,14 @@ const COMPARE = `
       USING (chain_product_id, price_cents, special_cents))
   SELECT count(DISTINCT chain_product_id)::int AS products,
          (count(*) FILTER (WHERE differs))::int AS differences,
-         (array_agg(concat_ws(' ', chain_product_id, price_cents, special_cents))
-            FILTER (WHERE differs))[1:${MAX_EXAMPLES}] AS examples
+         ARRAY(SELECT concat_ws(' ', chain_product_id, price_cents, special_cents)
+               FROM compared WHERE differs LIMIT ${MAX_EXAMPLES}) AS examples
   FROM compared`;
 
 interface IComparison {
   products: number;
   differences: number;
-  examples: string[] | null;
+  examples: string[];
 }
 
 async function nextSlice(client: pg.PoolClient) {

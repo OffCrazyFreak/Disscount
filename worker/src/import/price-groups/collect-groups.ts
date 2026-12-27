@@ -45,7 +45,7 @@ async function exportGroups(
 
   await duck.run(`COPY (
       SELECT cp AS chain_product_id, price AS price_cents, special AS special_cents, stores AS store_ids
-      FROM price_group ORDER BY ALL
+      FROM price_group ORDER BY cp, price, special
     ) TO ${quote(path)} (FORMAT csv, HEADER true)`);
   await duck.run("DROP TABLE price_group");
 }

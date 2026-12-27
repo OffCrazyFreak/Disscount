@@ -13,6 +13,7 @@ import {
 } from "./chain-prices.js";
 import { WRITTEN_CHANGES } from "./diff.js";
 import { exportChangedGroups } from "./price-groups/collect-groups.js";
+import { dropGroupsVersion } from "./price-groups/group-state.js";
 import { writeChangedGroups } from "./price-groups/write-groups.js";
 import { quote } from "./sql.js";
 import { exportUnitSizes, writeUnitSizes } from "./unit-sizes.js";
@@ -186,6 +187,8 @@ export async function applyDay(
 
     if (updatesGroups) {
       await writeChangedGroups(client, groupsPath, versionId(entry));
+    } else if (!historyOnly) {
+      await dropGroupsVersion(client);
     }
 
     await writeHistory(client, historyPath, entry.date);
