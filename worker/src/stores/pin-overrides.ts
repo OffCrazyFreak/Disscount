@@ -207,14 +207,14 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.5461549,
     },
   ],
-  // Imotski: confirmed against OpenStreetMap node 4178835444.
+  // Imotski: OSM node 4181049135, the kiosk tagged TISAK; audit of shared pins, 2026-12-28.
   [
     storeKey("tisak", "904660"),
     {
       address: "Trg Dr.Franje Tuđmana 12",
       city: "Imotski",
-      lat: 43.4468133,
-      lon: 17.2170642,
+      lat: 43.4465775,
+      lon: 17.21617,
     },
   ],
   // Đurđenovac: confirmed against OpenStreetMap node 7817931401.
@@ -1990,6 +1990,56 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       city: "Pregrada",
       lat: 46.1571962,
       lon: 15.7541818,
+    },
+  ],
+  // Bjelovar: OSM way 1055248856; audit of shared pins, 2026-12-28.
+  [
+    storeKey("tisak", "929460"),
+    {
+      address: "Južna Obilaznica 2A",
+      city: "Bjelovar",
+      lat: 45.8911143,
+      lon: 16.8536061,
+    },
+  ],
+  // Sisak: OSM node 2050264257; audit of shared pins, 2026-12-28.
+  [
+    storeKey("trgovina-krk", "126004"),
+    {
+      address: "Kralja Zvonimira 24",
+      city: "Sisak",
+      lat: 45.4957614,
+      lon: 16.3699462,
+    },
+  ],
+  // Kunovec, per NTL's own shop list: DGU Address.2192027028; audit of shared pins, 2026-12-28.
+  [
+    storeKey("ntl", "34112"),
+    {
+      address: "Matije Gupca 4",
+      city: "Koprivnički Ivanec",
+      lat: 46.2012675,
+      lon: 16.7764904,
+    },
+  ],
+  // Split: DGU Address.2155860890; audit of shared pins, 2026-12-28.
+  [
+    storeKey("inovine", "531"),
+    {
+      address: "Pujanke 24-2",
+      city: "Split",
+      lat: 43.5167997,
+      lon: 16.4729098,
+    },
+  ],
+  // Rovinj: DGU Address.2127013243; audit of shared pins, 2026-12-28.
+  [
+    storeKey("inovine", "979"),
+    {
+      address: "Maršala Tita 12 A",
+      city: "Rovinj",
+      lat: 45.0823988,
+      lon: 13.6342819,
     },
   ],
 ]);
