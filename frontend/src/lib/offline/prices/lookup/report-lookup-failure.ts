@@ -1,13 +1,13 @@
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser-sentry";
 
 let isReported = false;
 
 function send(failure: string) {
-  Sentry.captureException(
-    new Error(`Offline price lookup failed: ${failure}`),
-    {
-      tags: { source: "offline-prices" },
-    },
+  withBrowserSentry((sentry) =>
+    sentry.captureException(
+      new Error(`Offline price lookup failed: ${failure}`),
+      { tags: { source: "offline-prices" } },
+    ),
   );
 }
 
