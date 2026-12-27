@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,15 +48,24 @@ vi.mock(
 );
 vi.mock(
   "@/components/custom/settings/onboarding/components/onboarding-gate",
-  () => ({ default: () => null }),
+  () => ({ default: () => <p>guide required</p> }),
 );
 // Stands in for the settings form: state seeded once on mount, like useForm's defaults.
 vi.mock("@/components/custom/settings/settings-modal-host", () => ({
-  default: function SeededOnMount() {
+  default: function SeededOnMount({
+    onOpenChange,
+  }: {
+    onOpenChange: (open: boolean) => void;
+  }) {
     const [seededFor] = useState(
       session.user?.id ?? session.saved?.id ?? "seeded with no profile",
     );
-    return <p>{seededFor}</p>;
+    return (
+      <>
+        <p>{seededFor}</p>
+        <button onClick={() => onOpenChange(false)}>close</button>
+      </>
+    );
   },
 }));
 
@@ -98,6 +107,15 @@ describe("ModalRouter", () => {
     session.hasRememberedAccount = false;
     rerender(<ModalRouter />);
     expect(await screen.findByText("account-a")).toBeInTheDocument();
+  });
+
+  it("stops asking for the guide once its missing window was closed", async () => {
+    renderWithProviders(<ModalRouter />);
+    expect(screen.getByText("guide required")).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole("button", { name: "close" }));
+
+    expect(screen.queryByText("guide required")).toBeNull();
   });
 
   it("does not seed the settings form while the new account's profile loads", () => {

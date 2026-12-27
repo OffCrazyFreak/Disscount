@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useModalFocusRestore } from "@/components/custom/modal/use-modal-focus-restore";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 
 export interface IWindowLoadFailedProps {
@@ -23,6 +24,7 @@ export default function WindowLoadFailed({
   isOwnData,
 }: IWindowLoadFailedProps) {
   const t = useTranslations("common.loadFailed");
+  const focusRestore = useModalFocusRestore();
 
   function changeOpen(isOpen: boolean) {
     if (onOpenChange) onOpenChange(isOpen);
@@ -31,7 +33,7 @@ export default function WindowLoadFailed({
 
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent aria-describedby={undefined} {...focusRestore}>
         <DialogTitle className="sr-only">{t("title")}</DialogTitle>
 
         <LoadFailed

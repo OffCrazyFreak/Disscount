@@ -29,7 +29,10 @@ interface ICameraScannerContext {
 
 // Lazy so the scanner library only downloads once someone opens the scanner.
 const CameraScanner = dynamic(
-  () => loadWindow(() => import("@/components/scanner/camera-scanner")),
+  () =>
+    loadWindow(() => import("@/components/scanner/camera-scanner"), {
+      isInAddress: false,
+    }),
   { ssr: false },
 );
 

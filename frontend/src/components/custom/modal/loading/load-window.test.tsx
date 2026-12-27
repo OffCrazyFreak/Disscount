@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { loadWindow } from "@/components/custom/modal/loading/load-window";
+import WindowLoadFailed from "@/components/custom/modal/loading/window-load-failed";
 import { renderWithProviders } from "@/test/render";
 
 const CHUNK_ERROR = Object.assign(new Error("Failed to load chunk a.js"), {
@@ -47,6 +48,15 @@ describe("loadWindow", () => {
 
     await userEvent.keyboard("{Escape}");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("does not reload the page for a window that would not open again", async () => {
+    const { default: Failed } = await loadWindow<object>(
+      () => Promise.reject(CHUNK_ERROR),
+      { isInAddress: false },
+    );
+
+    expect(Failed).toBe(WindowLoadFailed);
   });
 
   it("still reports a window whose code is broken", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import dynamic from "next/dynamic";
 import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import WindowLoadFailed from "@/components/custom/modal/loading/window-load-failed";
@@ -14,6 +14,7 @@ import ProductActionsOutlet from "@/app/[locale]/components/modal-router/product
 import PublicModalsOutlet from "@/app/[locale]/components/modal-router/public-modals-outlet";
 import ShoppingListActionsOutlet from "@/app/[locale]/components/modal-router/shopping-list-actions-outlet";
 import useAuthGate from "@/app/[locale]/components/modal-router/use-auth-gate";
+import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import { useModalUrl } from "@/lib/modal/use-modal-url";
 import { useUser } from "@/context/user-context";
 import useEverTrue from "@/hooks/state/use-ever-true";
@@ -69,6 +70,13 @@ export default function ModalRouter() {
   const isSettingsTarget =
     target?.name === "settings" || target?.name === "onboarding";
   const isSettingsNeeded = useEverTrue(isSettingsTarget);
+  // The required guide would otherwise open its missing window again on every close.
+  const [isGuideMissing, setIsGuideMissing] = useState(false);
+
+  function closeMissingSettings() {
+    setIsGuideMissing(true);
+    closeModalUrl();
+  }
 
   return (
     <>
@@ -100,9 +108,12 @@ export default function ModalRouter() {
       {accountUser && (
         // Keyed by account, because a switch without a sign-out must not keep the last account's form values.
         <Fragment key={accountUser.id}>
-          {user && <OnboardingGate />}
+          {user && !isGuideMissing && <OnboardingGate />}
           {isSettingsNeeded && canOpenSettings && (
-            <SettingsModalHost open={isSettingsTarget} />
+            <SettingsModalHost
+              open={isSettingsTarget}
+              onOpenChange={closeMissingSettings}
+            />
           )}
           {user && <ShoppingListActionsOutlet target={target} />}
         </Fragment>
