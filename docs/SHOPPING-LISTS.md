@@ -264,7 +264,7 @@ A ticked item is always `ready`, because it shows the prices saved with it. A pl
 - "Spent" is the sum of the captured `storePrice` of ticked items; "saved" is their captured `avgPrice` minus their `storePrice`, shown as "Preplaćeno" (overpaid) when it is negative.
 - A plain item with a typed price adds exactly that price, with no 10 percent spread, to the total and to "left to spend", and once ticked to "spent". It never counts towards "saved": it has no market average to beat, so "saved" and its colour compare only the catalogue items' spend (`catalogSpent`) with their averages. This was the owner's decision on #720.
 - Plain items with no price and unpriced products add nothing, and the table counts them (`countUnpricedItems`) so the total does not look complete when it is not.
-- Products whose price did not load (`failed` or `offline`) are counted apart, "Cijene za 2 stavke nisu se učitale." (`unloadedItemIds`, ticked ones included). When nothing else makes up a sum, it shows a dash instead of 0,00 €, because zero would be a claim (#1023, the app says nothing exists when data only failed to load).
+- Products whose price did not load (`failed` or `offline`) are counted apart, "2 stavke čije se cijene nisu učitale" (`unloadedItemIds`, ticked ones included). When nothing else makes up a sum, it shows a dash instead of 0,00 €, because zero would be a claim (#1023, the app says nothing exists when data only failed to load).
 
 ---
 

@@ -36,7 +36,10 @@ export function useQuickAddItem(listId: string) {
     q: hasQuery ? query : "",
     limit: SUGGESTION_LIMIT,
   });
-  const suggestions = hasQuery ? (suggestionsQuery.data?.products ?? []) : [];
+  const hasFailed = hasQuery && hasLoadFailed(suggestionsQuery);
+  // Offline the previous search's products would stay under the new text.
+  const suggestions =
+    hasQuery && !hasFailed ? (suggestionsQuery.data?.products ?? []) : [];
   const changes = shoppingListService.useListChanges();
 
   function addTypedText() {
@@ -71,8 +74,8 @@ export function useQuickAddItem(listId: string) {
     suggestions,
     lastAdded,
     isSearching: hasQuery && suggestionsQuery.isFetching,
-    hasSearched: hasQuery && suggestionsQuery.isSuccess,
-    hasFailed: hasQuery && hasLoadFailed(suggestionsQuery),
+    hasSearched: hasQuery && !hasFailed && suggestionsQuery.isFetched,
+    hasFailed,
     addTypedText,
     pickSuggestion,
   };

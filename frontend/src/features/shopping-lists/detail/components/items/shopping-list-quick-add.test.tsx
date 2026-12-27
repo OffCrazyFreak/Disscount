@@ -1,6 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { QueryClient } from "@tanstack/react-query";
+import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw/http";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -151,6 +151,27 @@ describe("ShoppingListQuickAdd", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Nema proizvoda/)).not.toBeInTheDocument();
+  });
+
+  it("drops the previous products when the next search cannot be sent", async () => {
+    const user = userEvent.setup();
+    server.use(serveSearch([milk]));
+    renderWithProviders(<ShoppingListQuickAdd listId="list-1" />);
+
+    const input = screen.getByRole("combobox");
+    await user.type(input, "mlijeko");
+    await screen.findByRole("option", { name: /Mlijeko 2,8% 1L/ });
+    onlineManager.setOnline(false);
+    await user.clear(input);
+    await user.type(input, "kruh");
+
+    expect(
+      await screen.findByText(/Proizvodi se nisu učitali/),
+    ).toHaveTextContent(
+      /^Proizvodi se nisu učitali. Pritisni Enter da ovo dodaš kao stavku.$/,
+    );
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    onlineManager.setOnline(true);
   });
 
   it("announces a second add of the same name as a new message", async () => {

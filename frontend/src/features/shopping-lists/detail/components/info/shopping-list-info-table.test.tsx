@@ -45,7 +45,7 @@ describe("ShoppingListInfoTable", () => {
 
     expect(cellOf("Ukupno:")).not.toHaveTextContent("0,00");
     expect(cellOf("Preostalo:")).not.toHaveTextContent("0,00");
-    expect(screen.getByText(/nisu se učitale/)).toBeInTheDocument();
+    expect(screen.getByText(/čija se cijena nije učitala/)).toBeInTheDocument();
     expect(screen.queryByText(/bez cijene/i)).not.toBeInTheDocument();
   });
 
@@ -59,6 +59,8 @@ describe("ShoppingListInfoTable", () => {
     );
 
     expect(cellOf("Ukupno:")).toHaveTextContent("0,00");
-    expect(screen.queryByText(/nisu se učitale/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/čija se cijena nije učitala/),
+    ).not.toBeInTheDocument();
   });
 });

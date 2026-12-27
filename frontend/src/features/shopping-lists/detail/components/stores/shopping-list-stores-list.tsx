@@ -66,9 +66,9 @@ export default function ShoppingListStoreSummary({
   // Any item still to buy, plain ones too: only unpriced ones left means "no prices".
   const hasActiveItems =
     shoppingList.items?.some((item) => !item.isChecked) ?? false;
-  const isAnyLeftUnloaded = shoppingList.items.some(
+  const leftUnloadedCount = shoppingList.items.filter(
     (item) => !item.isChecked && unloadedItemIds.has(item.id),
-  );
+  ).length;
 
   // With a position, real stores nearby replace the chain ranking (owner, #277).
   if (distance.state === "ready" && distance.origin) {
@@ -98,14 +98,14 @@ export default function ShoppingListStoreSummary({
           isLoading={productsLoading}
           hasItems={hasItems}
           hasActiveItems={hasActiveItems}
-          hasError={isAnyLeftUnloaded}
+          hasError={leftUnloadedCount > 0}
           hasChains={allChains.length > 0}
         >
           <div className="space-y-4">
-            {unloadedItemIds.size > 0 && (
+            {leftUnloadedCount > 0 && (
               <LoadFailedLine
                 message={t("failedCount", {
-                  count: unloadedItemIds.size,
+                  count: leftUnloadedCount,
                 })}
               />
             )}

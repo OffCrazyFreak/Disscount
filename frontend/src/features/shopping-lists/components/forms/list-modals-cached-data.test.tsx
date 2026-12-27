@@ -127,4 +127,15 @@ describe("list modals over cached data", () => {
       }),
     ).toBeInTheDocument();
   });
+
+  it("does not bring a deleted list back from the overview's copy", async () => {
+    const queryClient = cachedListWithFailingRefetch(404);
+    queryClient.removeQueries();
+    queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, [LIST]);
+    renderWithProviders(<ShareListModal open id={LIST_ID} />, { queryClient });
+
+    expect(
+      await screen.findByText(hr.shoppingLists.modal.notFound),
+    ).toBeInTheDocument();
+  });
 });

@@ -84,8 +84,9 @@ export function useShoppingListPriceHistory(
   const yAxisTicks = useMemo(() => calculateYAxisTicks(chartData), [chartData]);
 
   const priceChange = useMemo(
-    () => calculateTotalPriceChange(chartData, eans),
-    [chartData, eans],
+    // A sum missing some products would show a change that never happened.
+    () => (hasFailed ? null : calculateTotalPriceChange(chartData, eans)),
+    [hasFailed, chartData, eans],
   );
 
   return {

@@ -49,7 +49,8 @@
     "overpaid": "Pagato in più:",
     "priceRange": "<low>{min}</low><mid> | {avg} | </mid><high>{max}</high>",
     "savings": "{amount} ({percent}%)",
-    "unpricedItems": "{count, plural, one {# articolo senza prezzo} other {# articoli senza prezzo}}"
+    "unpricedItems": "{count, plural, one {# articolo senza prezzo} other {# articoli senza prezzo}}",
+    "unloadedItems": "{count, plural, one {# articolo con prezzo non caricato} other {# articoli con prezzi non caricati}}"
   },
   "items": {
     "titleWithChecked": "{label} ({checked}/{total} acquistati)",
@@ -77,7 +78,7 @@
     "failed": "Prezzi non caricati",
     "offline": "Prezzi non salvati per l'uso offline",
     "noPrices": "Nessun prezzo nei negozi",
-    "failedCount": "{count, plural, one {I prezzi di # voce non si sono caricati.} other {I prezzi di # voci non si sono caricati.}}",
+    "failedCount": "{count, plural, one {I prezzi di # articolo non si sono caricati.} other {I prezzi di # articoli non si sono caricati.}}",
     "retry": "Riprova",
     "retrySucceeded": "Prezzi caricati.",
     "withStore": "{store}: {reason}"

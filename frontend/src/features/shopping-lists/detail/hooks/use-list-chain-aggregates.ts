@@ -6,7 +6,10 @@ import {
   catalogEans,
   itemsToCompare,
 } from "@/features/shopping-lists/utils/catalog-items";
-import { productLookupQuery } from "@/features/shopping-lists/detail/utils/product-lookup-query";
+import {
+  isAnyLookupMissing,
+  productLookupQuery,
+} from "@/features/shopping-lists/detail/utils/product-lookup-query";
 import { useNearbyProducts } from "@/lib/cijene-api/nearby/use-nearby-products";
 import { buildChainAggregates } from "@/features/shopping-lists/detail/utils/stores/store-chain-aggregate";
 import { ShoppingListDto } from "@/lib/api/types";
@@ -43,7 +46,11 @@ export function useListChainAggregates(shoppingList: ShoppingListDto) {
     }),
   });
 
-  const { products: nearby, day: nearbyDay } = useNearbyProducts(eans, reads);
+  const {
+    products: nearby,
+    day: nearbyDay,
+    isLooking,
+  } = useNearbyProducts(eans, reads);
   const productsData = useMemo(
     () =>
       eans
@@ -51,7 +58,8 @@ export function useListChainAggregates(shoppingList: ShoppingListDto) {
         .filter((data): data is ProductResponse => data !== undefined),
     [eans, reads, nearby],
   );
-  const productsLoading = isFirstLoad && nearby.size === 0;
+  const isPhoneLooking = isLooking && isAnyLookupMissing(reads);
+  const productsLoading = (isFirstLoad || isPhoneLooking) && nearby.size === 0;
 
   const allChains = useMemo(
     () => buildChainAggregates(productsData, activeItems),

@@ -5,6 +5,15 @@ import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import { keptAddress } from "@/lib/cijene-api/price-rebuild";
 import { isProductNotFound } from "@/features/shopping-lists/detail/utils/item-price-state";
 
+/** Some product has no answer yet, not even that no store sells it. */
+export function isAnyLookupMissing(
+  reads: { data: unknown; error: unknown }[],
+): boolean {
+  return reads.some(
+    ({ data, error }) => data === undefined && !isProductNotFound(error),
+  );
+}
+
 function isNotKnownMissing(query: { state: { error: unknown } }) {
   return !isProductNotFound(query.state.error);
 }

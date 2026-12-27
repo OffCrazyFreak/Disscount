@@ -101,7 +101,7 @@ export default function ShoppingListInfoTable({
           {!isPricesLoading && unloadedCount > 0 && (
             <tr className="flex sm:table-row border-b">
               <td colSpan={2} className="p-2 text-muted-foreground">
-                {t("prices.failedCount", { count: unloadedCount })}
+                {t("info.unloadedItems", { count: unloadedCount })}
               </td>
             </tr>
           )}

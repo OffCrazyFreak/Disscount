@@ -17,7 +17,10 @@ import {
   type ItemPriceState,
 } from "@/features/shopping-lists/detail/utils/item-price-state";
 import { useNearbyProducts } from "@/lib/cijene-api/nearby/use-nearby-products";
-import { productLookupQuery } from "@/features/shopping-lists/detail/utils/product-lookup-query";
+import {
+  isAnyLookupMissing,
+  productLookupQuery,
+} from "@/features/shopping-lists/detail/utils/product-lookup-query";
 
 /** The endpoint resolves the caller's access from the id, so owners and link visitors share this one read. */
 export function useShoppingListData(listId: string) {
@@ -114,7 +117,9 @@ export function useShoppingListData(listId: string) {
     [eans, reads, nearby],
   );
 
-  const isPricesLoading = isFirstLoad && nearby.products.size === 0;
+  const isPhoneLooking = nearby.isLooking && isAnyLookupMissing(reads);
+  const isPricesLoading =
+    (isFirstLoad || isPhoneLooking) && nearby.products.size === 0;
 
   // Stored during render, React's pattern for keeping information from earlier renders.
   const newErrors = lookupStates.filter(

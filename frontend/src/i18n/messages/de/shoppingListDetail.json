@@ -49,7 +49,8 @@
     "overpaid": "Zu viel bezahlt:",
     "priceRange": "<low>{min}</low><mid> | {avg} | </mid><high>{max}</high>",
     "savings": "{amount} ({percent} %)",
-    "unpricedItems": "{count, plural, one {# Artikel ohne Preis} other {# Artikel ohne Preis}}"
+    "unpricedItems": "{count, plural, one {# Artikel ohne Preis} other {# Artikel ohne Preis}}",
+    "unloadedItems": "{count, plural, one {# Artikel, dessen Preis nicht geladen wurde} other {# Artikel, deren Preise nicht geladen wurden}}"
   },
   "items": {
     "titleWithChecked": "{label} ({checked}/{total} gekauft)",
@@ -77,7 +78,7 @@
     "failed": "Preise nicht geladen",
     "offline": "Preise nicht offline gespeichert",
     "noPrices": "Keine Preise in Geschäften",
-    "failedCount": "{count, plural, one {Die Preise für # Eintrag wurden nicht geladen.} other {Die Preise für # Einträge wurden nicht geladen.}}",
+    "failedCount": "{count, plural, one {Die Preise für # Artikel wurden nicht geladen.} other {Die Preise für # Artikel wurden nicht geladen.}}",
     "retry": "Erneut versuchen",
     "retrySucceeded": "Preise geladen.",
     "withStore": "{store}: {reason}"
