@@ -753,6 +753,21 @@ describe("the list queue", () => {
     expect(withQueuedLists([serverList])).toEqual([serverList]);
   });
 
+  it("drops a refused delete once told, so nothing keeps hiding the row", async () => {
+    record(() => problem(403));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(told).toHaveBeenCalledOnce();
+    expect(getQueuedChanges()).toEqual([]);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
   it("links a plain row to the product added onto it, as the server's old merge did", async () => {
     onlineManager.setOnline(false);
     const queryClient = newClient();
