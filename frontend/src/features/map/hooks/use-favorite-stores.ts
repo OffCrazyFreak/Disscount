@@ -31,11 +31,10 @@ export function useFavoriteStores() {
       return;
     }
 
-    // Every save replaces the whole list, so one built before the saved list arrived would erase it.
-    // Unchecked, a list marked stale may still hold a change the server refused, and cannot refetch.
     const isStale =
       !isAuthenticated &&
       !!queryClient.getQueryState(FAVORITE_STORE_QUERY_KEYS.all)?.isInvalidated;
+    // Every save replaces the whole list, so a missing or stale one would erase or revive stores.
     if (query.data === undefined || isStale) {
       toast.error(t("saveFailed"));
       return;
