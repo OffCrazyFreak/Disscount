@@ -55,6 +55,17 @@ describe("reportPriceFileChanges", () => {
     expect(sentTitles()).toEqual(["New chain without a name and logo: novi"]);
   });
 
+  it("says nothing about one chain's empty file, but tells when a file is gone from all", async () => {
+    await importDay({ konzum: "price", lidl: "price" });
+    await importDay({ konzum: "price", lidl: "" });
+    await importDay({ konzum: "price", lidl: "price" });
+    expect(send).not.toHaveBeenCalled();
+
+    await importDay({ konzum: "", lidl: "" });
+
+    expect(sentTitles()).toEqual(["cijene.dev removed prices.csv"]);
+  });
+
   it("tries again at the next import when the report did not get through", async () => {
     send.mockResolvedValueOnce(false);
 

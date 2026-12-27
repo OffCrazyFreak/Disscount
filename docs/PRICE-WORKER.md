@@ -254,7 +254,7 @@ The worker tells the owner through Sentry when cijene.dev sends something the ap
 
 - **What it compares.** Before each archive version is imported: the chain folders, their files and the columns in each file's first line. After a run that imported something: the version, addresses, parameters and fields in `https://api.cijene.dev/openapi.json`. That is only the description, never a `/v1` address.
 - **What it reports.** A chain with no name in `contracts/chain-names.json` (a web test makes sure a named chain has a logo), and any file, column, address or field that came or went. The same change in several chains is one message that lists them.
-- **Once.** What was seen is kept in `/work/state/upstream-seen.json` and saved only after Sentry took the report. The first run, or one after a lost volume, learns what is there and reports only chains without a name. A chain missing for a day is no news; [chains that stop](#4-automatic-vs-manual) have their own check.
+- **Once.** What was seen is kept in `/work/state/upstream-seen.json` and saved only after Sentry accepted the report, so with a blank or refused `SENTRY_DSN` the changes wait. The first run, or one after a lost volume, learns what is there and reports only chains without a name. A chain, or one of its files, missing for a day is no news; [chains that stop](#4-automatic-vs-manual) have their own check.
 - **As errors.** Sentry emails only about high priority issues, and a lower level starts below that.
 - A failed check is only logged, so it never stops an import. A failed run is sent to Sentry as well.
 

@@ -8,20 +8,18 @@ import {
   type IUpstreamChange,
 } from "./find-changes.js";
 import { readSeen, writeSeen, type Inventory } from "./inventory.js";
-import { priceFileColumns } from "./price-file-columns.js";
+import { priceFileColumns, withMissingFiles } from "./price-file-columns.js";
 
 /** Tells the owner; false when it did not get through, so the next import tries again. */
 export type SendChanges = (changes: IUpstreamChange[]) => Promise<boolean>;
 
 async function report(
   workDir: string,
+  seen: Inventory,
   current: Inventory,
-  find: (seen: Inventory) => IUpstreamChange[],
+  changes: IUpstreamChange[],
   send: SendChanges,
 ) {
-  const seen = await readSeen(workDir);
-  const changes = find(seen);
-
   for (const { title, sources } of changes) {
     log.warn("upstream changed", { title, sources });
   }
@@ -41,26 +39,22 @@ export async function reportPriceFileChanges(
   chains: string[],
   send: SendChanges,
 ) {
-  const current = await priceFileColumns(csvDir, chains);
-
-  await report(
-    workDir,
-    current,
-    (seen) => [
-      ...findUnknownChains(seen, current, CHAIN_NAMES),
-      ...findChangedParts(seen, current),
-    ],
-    send,
+  const seen = await readSeen(workDir);
+  const current = withMissingFiles(
+    seen,
+    await priceFileColumns(csvDir, chains),
   );
+  const changes = [
+    ...findUnknownChains(seen, current, CHAIN_NAMES),
+    ...findChangedParts(seen, current),
+  ];
+
+  await report(workDir, seen, current, changes, send);
 }
 
 export async function reportApiChanges(workDir: string, send: SendChanges) {
+  const seen = await readSeen(workDir);
   const current = await apiDescription();
 
-  await report(
-    workDir,
-    current,
-    (seen) => findChangedParts(seen, current),
-    send,
-  );
+  await report(workDir, seen, current, findChangedParts(seen, current), send);
 }

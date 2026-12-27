@@ -8,24 +8,38 @@ const FLUSH_TIMEOUT_MS = 5_000;
 export function startSentry(env: NodeJS.ProcessEnv = process.env) {
   Sentry.init({
     dsn: env.SENTRY_DSN || undefined,
-    environment: env.SENTRY_ENVIRONMENT || undefined,
+    // Unset, the SDK would file it under production.
+    environment: env.SENTRY_ENVIRONMENT || "local",
     // Only what is reported by hand: the defaults also watch every request and change how a crash ends the process.
     defaultIntegrations: false,
     initialScope: { tags: { service: "worker" } },
   });
 }
 
+/** True only once Sentry accepted every change: a flush also ends well when it refused them. */
 export const sendChanges: SendChanges = async (changes) => {
-  for (const { title, sources } of changes) {
+  const accepted = new Set<string | undefined>();
+  const stopListening = Sentry.getClient()?.on(
+    "afterSendEvent",
+    (event, { statusCode = 0 }) => {
+      if (statusCode >= 200 && statusCode < 300) accepted.add(event.event_id);
+    },
+  );
+
+  const ids = changes.map(({ title, sources }) =>
     Sentry.captureMessage(title, {
       // Sentry emails only about high priority issues, and anything below an error starts lower.
       level: "error",
-      fingerprint: [title],
+      // With the chains, or the same column reaching another chain later would join an old issue unseen.
+      fingerprint: [title, ...sources],
       extra: { sources },
-    });
-  }
+    }),
+  );
 
-  return flushSentry();
+  await flushSentry();
+  stopListening?.();
+
+  return ids.every((id) => accepted.has(id));
 };
 
 export function reportFailure(error: unknown) {
@@ -33,6 +47,6 @@ export function reportFailure(error: unknown) {
 }
 
 /** The process ends right after a run, and with it whatever was not sent yet. */
-export async function flushSentry(): Promise<boolean> {
-  return !Sentry.isEnabled() || Sentry.flush(FLUSH_TIMEOUT_MS);
+export async function flushSentry() {
+  await Sentry.flush(FLUSH_TIMEOUT_MS);
 }

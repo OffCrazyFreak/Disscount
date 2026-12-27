@@ -32,19 +32,43 @@ export async function priceFileColumns(
 
     for (const file of files) {
       const header = await firstLine(join(csvDir, chain, file));
-      const columns = header.replace(/^\uFEFF/, "").split(",");
+      const columns = header
+        .replace(/^\uFEFF/, "")
+        .split(",")
+        .map((column) => column.replaceAll('"', "").trim())
+        .filter(Boolean);
 
-      parts.push(
-        file,
-        ...columns
-          .map((column) => column.replaceAll('"', "").trim())
-          .filter(Boolean)
-          .map((column) => `${file}: ${column}`),
-      );
+      // An empty file counts as missing.
+      if (columns.length > 0) {
+        parts.push(file, ...columns.map((column) => `${file}: ${column}`));
+      }
     }
 
     inventory[chain] = parts;
   }
 
   return inventory;
+}
+
+function fileOf(part: string): string {
+  return part.split(": ", 1)[0]!;
+}
+
+/** A chain without one of its files today keeps the parts seen before, unless the file is gone from every chain. */
+export function withMissingFiles(
+  seen: Inventory,
+  current: Inventory,
+): Inventory {
+  const present = new Set(Object.values(current).flat());
+
+  return Object.fromEntries(
+    Object.entries(current).map(([chain, parts]) => {
+      const before = Object.hasOwn(seen, chain) ? seen[chain]! : [];
+      const missing = before.filter(
+        (part) => present.has(fileOf(part)) && !parts.includes(fileOf(part)),
+      );
+
+      return [chain, [...parts, ...missing]];
+    }),
+  );
 }

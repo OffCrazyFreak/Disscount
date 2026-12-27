@@ -10,14 +10,14 @@ let server: Server | undefined;
 
 afterEach(() => server?.close());
 
-async function receiveEvents() {
+async function receiveEvents(status = 200) {
   const events: Record<string, unknown>[] = [];
 
   server = createServer(async (request, response) => {
     const lines = (await text(request)).split("\n");
     const header = lines.findIndex((line) => line.includes('"type":"event"'));
     if (header >= 0) events.push(JSON.parse(lines[header + 1]!));
-    response.end("{}");
+    response.writeHead(status).end("{}");
   });
   await new Promise<void>((listening) => server!.listen(0, listening));
 
@@ -40,7 +40,7 @@ describe("sendChanges", () => {
       {
         message: "New chain without a name and logo: novi",
         level: "error",
-        fingerprint: ["New chain without a name and logo: novi"],
+        fingerprint: ["New chain without a name and logo: novi", "novi"],
         environment: "development",
         tags: { service: "worker" },
         extra: { sources: ["novi"] },
@@ -48,9 +48,15 @@ describe("sendChanges", () => {
     ]);
   });
 
-  it("counts as sent without a DSN, so nothing waits for it", async () => {
+  it("counts as not sent when Sentry refuses it or is not set up", async () => {
+    const { events, dsn } = await receiveEvents(429);
+    startSentry({ SENTRY_DSN: dsn });
+
+    expect(await sendChanges([{ title: "x", sources: [] }])).toBe(false);
+    expect(events).toHaveLength(1);
+
     startSentry({});
 
-    expect(await sendChanges([{ title: "x", sources: [] }])).toBe(true);
+    expect(await sendChanges([{ title: "x", sources: [] }])).toBe(false);
   });
 });
