@@ -13,6 +13,7 @@
     "backup:history": "node dist/history-backup/main.js",
     "restore:history": "node dist/history-restore.js",
     "load:labels": "node dist/load-labels.js",
+    "load:names": "node dist/load-names.js",
     "link:candidates": "node dist/link-candidates.js",
     "write:offline": "node --max-old-space-size=384 dist/offline/main.js",
     "find:alerts": "node dist/alerts/main.js",

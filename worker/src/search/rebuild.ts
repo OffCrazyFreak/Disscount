@@ -10,13 +10,13 @@ import { variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
-const FOLDED_WORDS = `regexp_replace(${foldSql("p.words || ' ' || coalesce(t.name_hr, '')")}, '[^a-z0-9]+', ' ', 'g')`;
+const FOLDED_WORDS = `regexp_replace(${foldSql("concat_ws(' ', p.words, t.name_hr, n.name, n.brand)")}, '[^a-z0-9]+', ' ', 'g')`;
 
 // Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
 // Stripped of word positions, which no search reads and which made the table a quarter larger.
 const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
-const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.folded_name, '${variantPattern()}', 'g') AS m)`;
+const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m)`;
 
 // Part of every text's hash, so a change of these rules prepares all texts again.
 const TEXT_RULES = createHash("md5")
@@ -111,16 +111,22 @@ const REBUILD = `
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
   folded AS (
-    SELECT p.key, coalesce(p.name, p.key) AS name, p.brand, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
-           l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS folded_name, ${FOLDED_WORDS} AS folded_words
+    SELECT p.key, coalesce(n.name, p.name, p.key) AS name, coalesce(n.brand, p.brand) AS brand,
+           CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
+           n.original_name AS store_name, n.original_brand AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
+    LEFT JOIN catalogue.current_product_name n ON n.product_key = p.key
+      AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
   hashed AS (
-    SELECT *, md5(concat_ws('|', '${TEXT_RULES}', folded_name, folded_words))::uuid AS text_hash FROM folded),
+    SELECT *, CASE WHEN approved_name IS NULL THEN original_folded
+      ELSE btrim(regexp_replace(${foldSql("approved_name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
+      md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words))::uuid AS text_hash FROM folded),
   built AS (
-    SELECT f.key, f.name, f.brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
+    SELECT f.key, f.name, f.brand, f.name_batch, f.store_name, f.store_brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
          -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
          CASE WHEN f.min_cents / nullif(f.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
            THEN round(f.min_cents / nullif(f.size[2]::numeric, 0))::integer END AS min_unit_cents,
@@ -135,9 +141,9 @@ const REBUILD = `
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
-     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash)
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash, name_batch, store_name, store_brand)
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
-         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash, b.name_batch, b.store_name, b.store_brand
   FROM built b
   LEFT JOIN aisled r ON r.key = b.key
   -- A search mostly finds products of one type, so they lie together and it reads a third of the blocks.
@@ -163,8 +169,9 @@ const WORDS = `
  * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
  * transaction, so searches read the old rows until it commits.
  */
-async function rebuildSearch(
+export async function rebuildSearch(
   client: pg.PoolClient,
+  beforeRebuild?: () => Promise<void>,
 ): Promise<{ products: number; words: number }> {
   await client.query("BEGIN");
 
@@ -173,6 +180,7 @@ async function rebuildSearch(
     // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
     await client.query("SET LOCAL work_mem = '16MB'");
     await client.query("SET LOCAL hash_mem_multiplier = 1");
+    await beforeRebuild?.();
     await client.query(KEEP_TEXTS);
     // Without the key the planner, which expects few products, would read the whole table once for each.
     await client.query("ALTER TABLE kept_text ADD PRIMARY KEY (key)");
