@@ -3,6 +3,9 @@ import { whenIdle } from "@/utils/browser/when-idle";
 type BrowserSdk = typeof import("@/lib/sentry/browser-sdk");
 type SentryTask = (sentry: BrowserSdk) => void;
 
+// An ad blocker keeps the SDK away for good, so the reports waiting for it need an end.
+const MAX_WAITING = 50;
+
 let sdk: BrowserSdk | null = null;
 let isLoading = false;
 let waiting: SentryTask[] = [];
@@ -30,7 +33,7 @@ export function withBrowserSentry(run: SentryTask) {
     return;
   }
 
-  waiting.push(run);
+  if (waiting.length < MAX_WAITING) waiting.push(run);
   if (isLoading) return;
 
   isLoading = true;
