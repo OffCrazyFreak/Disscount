@@ -29,6 +29,14 @@ export function moveUrlTo(search: string) {
   });
 }
 
+/** Opens another page, as a link in a layout that stays on screen would. */
+export function moveUrlToPage(pathname: string) {
+  act(() => {
+    router.pathname = pathname;
+    urlListeners.forEach((listener) => listener());
+  });
+}
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () =>
     new URLSearchParams(
@@ -36,7 +44,8 @@ vi.mock("next/navigation", () => ({
     ),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  usePathname: () => router.pathname,
+  usePathname: () =>
+    useSyncExternalStore(subscribeToUrl, () => router.pathname),
   useRouter: () => ({ push: router.push, replace: router.replace }),
 }));
 

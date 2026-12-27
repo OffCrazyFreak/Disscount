@@ -1,4 +1,8 @@
-import { router, searchBarShell } from "@/test/harness/search-bar-harness";
+import {
+  moveUrlToPage,
+  router,
+  searchBarShell,
+} from "@/test/harness/search-bar-harness";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -50,5 +54,25 @@ describe("LazyProductsSheet", () => {
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(button).toHaveAttribute("data-open", "true");
+  });
+
+  it("stays closed when the person moves on before its code arrives", async () => {
+    router.pathname = "/";
+    const user = userEvent.setup();
+    renderWithProviders(
+      searchBarShell(
+        <ProductsSheetProvider>
+          <OpenButton />
+          <LazyProductsSheet />
+        </ProductsSheetProvider>,
+      ),
+    );
+    const button = screen.getByText("Open");
+
+    await user.click(button);
+    moveUrlToPage("/products");
+
+    expect(button).toHaveAttribute("data-open", "false");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
