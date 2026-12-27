@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import type { MouseEvent, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -27,7 +27,7 @@ export default function StretchedLink({
   }
 
   return (
-    <Link
+    <IntentLink
       href={href}
       onClick={handleNavigate}
       className={cn(
@@ -36,6 +36,6 @@ export default function StretchedLink({
       )}
     >
       {children}
-    </Link>
+    </IntentLink>
   );
 }
