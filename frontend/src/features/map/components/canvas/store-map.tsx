@@ -6,7 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
+import MapUnavailable from "@/features/map/components/canvas/loading/map-unavailable";
 import StoreMapView, {
   IStoreMapViewProps,
 } from "@/features/map/components/canvas/store-map-view";

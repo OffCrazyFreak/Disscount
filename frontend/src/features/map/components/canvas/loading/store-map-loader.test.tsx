@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import StoreMapLoader from "@/features/map/components/canvas/store-map-loader";
+import StoreMapLoader from "@/features/map/components/canvas/loading/store-map-loader";
 import { renderWithProviders } from "@/test/render";
 
 const thrown = vi.hoisted(() => ({ error: new Error() }));

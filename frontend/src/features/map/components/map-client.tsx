@@ -4,7 +4,7 @@ import { ReactNode, useState } from "react";
 
 import StoreHoursProvider from "@/components/custom/store-hours/store-hours-context";
 import MapLayout from "@/features/map/components/map-layout";
-import StoreMapLoader from "@/features/map/components/canvas/store-map-loader";
+import StoreMapLoader from "@/features/map/components/canvas/loading/store-map-loader";
 import { useMapViewModel } from "@/features/map/hooks/use-map-view-model";
 
 import type { IIpLocation } from "@/features/map/utils/view/ip-location";

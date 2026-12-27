@@ -1,6 +1,6 @@
 "use client";
 
-import MapLoadState from "@/features/map/components/canvas/map-load-state";
+import MapLoadState from "@/features/map/components/canvas/loading/map-load-state";
 import type { IMapViewModel } from "@/features/map/hooks/use-map-view-model";
 
 interface IMapStoresNoticeProps {

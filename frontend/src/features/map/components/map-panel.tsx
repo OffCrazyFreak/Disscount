@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import MapLoadState from "@/features/map/components/canvas/map-load-state";
+import MapLoadState from "@/features/map/components/canvas/loading/map-load-state";
 import MapChainSelect from "@/features/map/components/search/map-chain-select";
 import MapOpenFilter from "@/features/map/components/search/map-open-filter";
 import ResultCountStatus from "@/features/map/components/search/result-count-status";

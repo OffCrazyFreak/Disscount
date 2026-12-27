@@ -3,7 +3,7 @@
 import { ReactNode, useRef, useState } from "react";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import MapStoresNotice from "@/features/map/components/canvas/map-stores-notice";
+import MapStoresNotice from "@/features/map/components/canvas/loading/map-stores-notice";
 import MapLocateButton from "@/features/map/components/map-locate-button";
 import MapPanel from "@/features/map/components/map-panel";
 import MapPresence from "@/features/map/components/map-presence";

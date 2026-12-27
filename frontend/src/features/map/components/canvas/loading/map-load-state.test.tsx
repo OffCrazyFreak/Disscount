@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import MapLoadState from "@/features/map/components/canvas/map-load-state";
+import MapLoadState from "@/features/map/components/canvas/loading/map-load-state";
 import { renderWithProviders } from "@/test/render";
 
 afterEach(() => act(() => onlineManager.setOnline(true)));
