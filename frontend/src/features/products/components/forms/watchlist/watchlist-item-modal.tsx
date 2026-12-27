@@ -2,13 +2,11 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, TriangleAlert } from "lucide-react";
-import { useFormState } from "react-hook-form";
+import { Eye } from "lucide-react";
 
 import EyePen from "@/components/custom/icons/eye-pen";
 
 import { ModalShell } from "@/components/custom/modal/modal-shell";
-import { Form } from "@/components/ui/form";
 import RemoveIconButton from "@/components/custom/common/controls/remove-icon-button";
 import { WatchType } from "@/lib/api";
 import cijeneService from "@/lib/cijene-api";
@@ -16,18 +14,13 @@ import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import type { WatchTypeParam } from "@/lib/modal/modal-registry";
 import ProductModalBody from "@/features/products/components/forms/product-modal-body";
 import ProductInfoDisplay from "@/features/products/components/info/product-info-display";
-import { Banner } from "@/components/custom/common/feedback/banner";
 import {
   getAveragePrice,
   getMinPrice,
 } from "@/features/products/utils/product-utils";
-import WatchlistTypePicker from "@/features/products/components/forms/watchlist/watchlist-type-picker";
-import FormRootError from "@/components/custom/common/feedback/form-root-error";
-import WatchlistPushSwitch from "@/features/products/components/forms/watchlist/watchlist-push-switch";
-import WatchlistThresholdInput from "@/features/products/components/forms/watchlist/watchlist-threshold-input";
+import WatchlistForm from "@/features/products/components/forms/watchlist/watchlist-form";
 import { useWatchlistItemForm } from "@/features/products/hooks/use-watchlist-item-form";
 import { useFormDraft } from "@/hooks/state/use-form-draft";
-import type { WatchlistItemDto } from "@/lib/api/schemas/lists/watchlist";
 
 interface IWatchlistItemModalProps {
   open: boolean;
@@ -37,39 +30,6 @@ interface IWatchlistItemModalProps {
 
 function toWatchType(param: WatchTypeParam | undefined): WatchType {
   return param === "absolute" ? WatchType.absolute : WatchType.percentage;
-}
-
-function buildAlertMessage(
-  items: WatchlistItemDto[],
-  t: ReturnType<typeof useTranslations<"products">>,
-): string | null {
-  if (items.length === 0) return null;
-
-  const percentageItem = items.find(
-    (item) => item.watchType === WatchType.percentage,
-  );
-  const absoluteItem = items.find(
-    (item) => item.watchType === WatchType.absolute,
-  );
-
-  if (percentageItem && absoluteItem) {
-    return t("watchlistModal.existingBoth", {
-      percentage: Math.round(percentageItem.thresholdValue),
-      amount: absoluteItem.thresholdValue,
-    });
-  }
-  if (percentageItem) {
-    return t("watchlistModal.existingPercentage", {
-      percentage: Math.round(percentageItem.thresholdValue),
-    });
-  }
-  if (absoluteItem) {
-    return t("watchlistModal.existingAbsolute", {
-      amount: absoluteItem.thresholdValue,
-    });
-  }
-
-  return null;
 }
 
 export default function WatchlistItemModal({
@@ -98,7 +58,6 @@ export default function WatchlistItemModal({
     onSubmit,
     onRemove,
   } = useWatchlistItemForm(open, ean, avgPrice, toWatchType(watchType));
-  const { errors } = useFormState({ control: form.control });
 
   const { clearDraft } = useFormDraft({
     draftKey,
@@ -113,8 +72,6 @@ export default function WatchlistItemModal({
     if (!open || !watchType) return;
     form.setValue("watchType", toWatchType(watchType));
   }, [open, watchType, form]);
-
-  const alertMessage = buildAlertMessage(existingItems, t);
 
   return (
     <ModalShell
@@ -166,37 +123,15 @@ export default function WatchlistItemModal({
               }
             />
 
-            <Form {...form}>
-              <form
-                id="watchlist-form"
-                noValidate
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="space-y-6"
-              >
-                <FormRootError message={errors.root?.message} />
-
-                <WatchlistTypePicker />
-
-                {alertMessage && !isCheckingWatchlist && (
-                  <Banner
-                    variant="warningSoft"
-                    size="lg"
-                    icon={TriangleAlert}
-                    title={t("watchlistModal.existingTitle")}
-                    text={alertMessage}
-                  />
-                )}
-
-                <WatchlistThresholdInput
-                  minPrice={minPrice}
-                  avgPrice={avgPrice}
-                  existingItemForType={existingItemForType}
-                  loading={isCheckingWatchlist}
-                />
-
-                <WatchlistPushSwitch />
-              </form>
-            </Form>
+            <WatchlistForm
+              form={form}
+              onSubmit={onSubmit}
+              existingItems={existingItems}
+              existingItemForType={existingItemForType}
+              isCheckingWatchlist={isCheckingWatchlist}
+              minPrice={minPrice}
+              avgPrice={avgPrice}
+            />
           </div>
         )}
       </ProductModalBody>
