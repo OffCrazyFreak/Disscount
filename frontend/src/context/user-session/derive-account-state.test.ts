@@ -4,11 +4,16 @@ import { deriveAccountState } from "@/context/user-session/derive-account-state"
 import type { UserDto } from "@/lib/api/types";
 import { storedUser } from "@/test/fixtures/stored-user";
 
-function offlineWith(profileId: string, cacheIdentity: string) {
+function offlineWith(
+  profileId: string,
+  cacheIdentity: string,
+  recheck?: { wasUnverified: boolean },
+) {
   return deriveAccountState({
     session: null,
-    sessionPending: false,
-    sessionError: new Error("offline"),
+    sessionPending: !!recheck,
+    sessionError: recheck ? null : new Error("offline"),
+    wasUnverified: recheck?.wasUnverified,
     sessionAccount: null,
     cacheIdentity,
     accountId: null,
@@ -28,5 +33,18 @@ describe("deriveAccountState offline", () => {
 
     expect(state.hasUnverifiedAccount).toBe(true);
     expect(state.accountUser).toBeNull();
+  });
+
+  it("stays unverified while a failed lookup is tried again", () => {
+    const state = offlineWith("user-b", "user-b", { wasUnverified: true });
+
+    expect(state.hasUnverifiedAccount).toBe(true);
+    expect(state.accountUser?.id).toBe("user-b");
+  });
+
+  it("is not unverified on the first lookup", () => {
+    const state = offlineWith("user-b", "user-b", { wasUnverified: false });
+
+    expect(state.hasUnverifiedAccount).toBe(false);
   });
 });

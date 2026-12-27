@@ -1,3 +1,4 @@
+import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
@@ -161,7 +162,11 @@ function isSearchData(queryKey: readonly unknown[]): boolean {
 }
 
 function hasLastGoodCopy(queryKey: readonly unknown[]): boolean {
-  return isOfflineStoreData(queryKey) || isSearchData(queryKey);
+  return (
+    isOfflineStoreData(queryKey) ||
+    isSearchData(queryKey) ||
+    queryKey[0] === FAVORITE_STORE_QUERY_KEYS.all[0]
+  );
 }
 
 // A refresh that failed on a weak signal keeps the last good copy instead of dropping it from the snapshot.

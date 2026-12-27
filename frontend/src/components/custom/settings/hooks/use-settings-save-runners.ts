@@ -19,7 +19,7 @@ function withoutImage(user: UserDto): Partial<UserDto> {
 }
 
 export function useSettingsSaveRunners() {
-  const { mergeUser, updatePinnedStores, updatePinnedPlaces } = useUser();
+  const { user, mergeUser, updatePinnedStores, updatePinnedPlaces } = useUser();
 
   const queryClient = useQueryClient();
 
@@ -40,10 +40,12 @@ export function useSettingsSaveRunners() {
       ),
     // The id lets mergeUser drop an answer that lands after another account took over.
     uploadAvatar: async (avatar) => {
+      if (!user) throw new Error("Session not checked"); // A photo cannot wait in the queue.
       const { id, image } = await uploadAvatarMutation.mutateAsync(avatar);
       mergeUser({ id, image });
     },
     removeAvatar: async () => {
+      if (!user) throw new Error("Session not checked");
       const { id, image } = await removeAvatarMutation.mutateAsync();
       mergeUser({ id, image });
     },

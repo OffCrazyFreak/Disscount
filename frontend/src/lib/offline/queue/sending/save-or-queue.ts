@@ -9,6 +9,7 @@ import {
 } from "@/lib/offline/queue/queue-state";
 import type { SettingsChange } from "@/lib/offline/queue/queued-change";
 import { classifyFailure } from "@/lib/offline/queue/sending/send-change";
+import { isUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 
 const latest = new Map<SettingsChange["kind"], Promise<unknown>>();
 
@@ -39,8 +40,10 @@ async function save(
   const isWaiting = getQueuedChanges().some(
     (entry) => entry.status === "pending" && entry.change.kind === change.kind,
   );
-  if (onlineManager.isOnline() && !isWaiting && (await wasStored(change, send)))
-    return;
+  // Unchecked, the cookie may be another account's; the queue checks before it sends.
+  const canSendNow =
+    onlineManager.isOnline() && !isWaiting && !isUnverifiedSession();
+  if (canSendNow && (await wasStored(change, send))) return;
 
   // A sign-out or another account while the request hung dropped this change with the rest.
   if (!isSameSession()) return;

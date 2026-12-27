@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -9,26 +10,32 @@ import {
   useFavoriteStoreChanges,
   useFavoriteStoresQuery,
 } from "@/lib/api/favorite-stores/hooks";
+import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 
 export function useFavoriteStores() {
   const t = useTranslations("map.favorites");
-  const { isAuthenticated } = useUser();
+  // Offline at launch the saved account still stars; the queue checks the session before sending.
+  const { isAuthenticated, canShowAccountData } = useUser();
   const query = useFavoriteStoresQuery({ enabled: isAuthenticated });
   const changes = useFavoriteStoreChanges();
+  const queryClient = useQueryClient();
 
-  const keys = isAuthenticated
+  const keys = canShowAccountData
     ? (query.data ?? []).map((favorite) => favorite.storeKey)
     : [];
 
   function toggle(storeKey: string) {
-    if (!isAuthenticated) {
+    if (!canShowAccountData) {
       openModalUrl({ name: "login" });
       return;
     }
 
-    // Every save replaces the whole list, so one built before the saved list arrived would erase it.
-    if (query.data === undefined) {
+    const isStale =
+      !isAuthenticated &&
+      !!queryClient.getQueryState(FAVORITE_STORE_QUERY_KEYS.all)?.isInvalidated;
+    // Every save replaces the whole list, so a missing or stale one would erase or revive stores.
+    if (query.data === undefined || isStale) {
       toast.error(t("saveFailed"));
       return;
     }

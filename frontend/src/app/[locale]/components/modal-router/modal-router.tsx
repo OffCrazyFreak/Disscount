@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import dynamic from "next/dynamic";
+import { useIsRestoring } from "@tanstack/react-query";
 
 import EntityModalOutlet, {
   isEntityTarget,
@@ -27,16 +28,20 @@ export default function ModalRouter() {
   const { target } = useModalUrl();
   const {
     user,
+    accountUser,
     isAuthenticated,
     canShowAccountData: canOpenSavedEntities,
     isLoading,
   } = useUser();
-  // Offline, a saved card still has to open at the till instead of asking for a login.
-  const authGate = useAuthGate(
-    target,
-    isEntityTarget(target) ? canOpenSavedEntities : isAuthenticated,
-    isLoading,
-  );
+  // Offline, a saved card or saved settings open instead of asking for a login.
+  const canOpenTarget = isEntityTarget(target)
+    ? canOpenSavedEntities
+    : target?.name === "settings"
+      ? !!accountUser
+      : isAuthenticated;
+  // The saved profile is read back from the device after the first render.
+  const isRestoring = useIsRestoring();
+  const authGate = useAuthGate(target, canOpenTarget, isLoading || isRestoring);
 
   const isAuthNeeded = useEverTrue(authGate.showAuthModal);
   // Mounted from the first opening on, so optimistic saves keep running after it closes.
@@ -65,12 +70,12 @@ export default function ModalRouter() {
         <EntityModalOutlet target={isEntityTarget(target) ? target : null} />
       )}
 
-      {user && (
+      {accountUser && (
         // Keyed by account, because a switch without a sign-out must not keep the last account's form values.
-        <Fragment key={user.id}>
-          <OnboardingGate />
+        <Fragment key={accountUser.id}>
+          {user && <OnboardingGate />}
           {isSettingsNeeded && <SettingsModalHost />}
-          <ShoppingListActionsOutlet target={target} />
+          {user && <ShoppingListActionsOutlet target={target} />}
         </Fragment>
       )}
     </>
