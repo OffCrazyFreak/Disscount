@@ -91,13 +91,13 @@
     }
   },
   "save": {
-    "offline": "Izvan si mreže, pa promjene nisu spremljene. Spoji se i spremi ponovno.",
     "onboardingDone": "Sve je spremno!",
     "settingsSaved": "Postavke su spremljene!",
     "errors": {
       "user": "Profil nije spremljen. Pokušaj ponovno.",
       "stores": "Trgovine nisu spremljene. Pokušaj ponovno.",
-      "places": "Lokacije nisu spremljene. Pokušaj ponovno."
+      "places": "Lokacije nisu spremljene. Pokušaj ponovno.",
+      "avatar": "Slika profila nije spremljena. Provjeri internet i pokušaj ponovno."
     }
   },
   "validation": {

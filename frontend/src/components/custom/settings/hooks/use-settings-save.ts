@@ -1,6 +1,5 @@
 "use client";
 
-import { onlineManager } from "@tanstack/react-query";
 import { useFormState, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -48,10 +47,6 @@ export function useSettingsSave({
 
     if (mode === "settings") closeModalUrl();
     if (mode === "settings" && dirty.size === 0) return true;
-
-    if (!onlineManager.isOnline()) {
-      toast.info(t("save.offline"));
-    }
 
     const jobs = buildSaveJobs(
       values,

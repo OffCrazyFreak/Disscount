@@ -12,10 +12,12 @@ export async function getFavoriteStores(): Promise<FavoriteStoreDto[]> {
 
 export async function updateFavoriteStores(
   data: BulkFavoriteStoreRequest,
+  signal?: AbortSignal,
 ): Promise<FavoriteStoreDto[]> {
   const response = await apiClient.put<unknown[]>(
     "/api/favorite-stores/bulk",
     data,
+    { signal },
   );
   return response.data.map((item) => favoriteStoreDtoSchema.parse(item));
 }

@@ -15,10 +15,12 @@ export async function getPinnedStores(): Promise<PinnedStoreDto[]> {
 
 export async function updatePinnedStores(
   data: BulkPinnedStoreRequest,
+  signal?: AbortSignal,
 ): Promise<PinnedStoreDto[]> {
   const response = await apiClient.put<PinnedStoreDto[]>(
     "/api/pinned-stores/bulk",
     data,
+    { signal },
   );
   return response.data;
 }
@@ -32,10 +34,12 @@ export async function getPinnedPlaces(): Promise<PinnedPlaceDto[]> {
 
 export async function updatePinnedPlaces(
   data: BulkPinnedPlaceRequest,
+  signal?: AbortSignal,
 ): Promise<PinnedPlaceDto[]> {
   const response = await apiClient.put<PinnedPlaceDto[]>(
     "/api/pinned-places/bulk",
     data,
+    { signal },
   );
   return response.data;
 }

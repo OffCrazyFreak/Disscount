@@ -1,0 +1,68 @@
+import { onlineManager, type QueryClient } from "@tanstack/react-query";
+
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
+import { queueChange } from "@/lib/offline/queue/queue-change";
+import {
+  getQueuedChanges,
+  refreshQueuedChanges,
+} from "@/lib/offline/queue/queue-state";
+import type { SettingsChange } from "@/lib/offline/queue/queued-change";
+import { classifyFailure } from "@/lib/offline/queue/sending/send-change";
+
+const latest = new Map<SettingsChange["kind"], Promise<unknown>>();
+
+/** False when it can be sent again later; a refusal is thrown. */
+async function wasStored(change: SettingsChange, send: () => Promise<unknown>) {
+  try {
+    await send();
+    return true;
+  } catch (error) {
+    const { kind } = classifyFailure(change, error);
+    if (kind === "sent") return true;
+    if (kind === "offline" || kind === "retry") return false;
+    throw error;
+  }
+}
+
+async function save(
+  queryClient: QueryClient,
+  change: SettingsChange,
+  isSameSession: () => boolean,
+  send: () => Promise<unknown>,
+) {
+  // Read from disk, so a change another tab queued counts too.
+  await refreshQueuedChanges();
+  if (!isSameSession()) return;
+
+  // A direct save ahead of a waiting one would be overwritten by the older value.
+  const isWaiting = getQueuedChanges().some(
+    (entry) => entry.status === "pending" && entry.change.kind === change.kind,
+  );
+  if (onlineManager.isOnline() && !isWaiting && (await wasStored(change, send)))
+    return;
+
+  // A sign-out or another account while the request hung dropped this change with the rest.
+  if (!isSameSession()) return;
+
+  await queueChange(queryClient, change);
+}
+
+/** Sent directly when it can be, so the form still shows what the server refuses; else queued. */
+export function saveOrQueue(
+  queryClient: QueryClient,
+  change: SettingsChange,
+  send: () => Promise<unknown>,
+): Promise<void> {
+  const identity = getCacheIdentity();
+  const generation = currentPurgeGeneration();
+  const isSameSession = () =>
+    getCacheIdentity() === identity && currentPurgeGeneration() === generation;
+  // One at a time per setting, so an earlier save that fails late cannot land after a newer one.
+  const next = (latest.get(change.kind) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => save(queryClient, change, isSameSession, send));
+  latest.set(change.kind, next);
+
+  return next;
+}

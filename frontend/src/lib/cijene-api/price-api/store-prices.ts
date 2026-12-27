@@ -16,22 +16,29 @@ import {
 } from "@/lib/cijene-api/schemas";
 import { buildQueryString } from "@/utils/format/generic";
 
-// A list this new already answered for the stores it does not name, so asking again changes nothing.
-const RECENT_LIST_MS = 5 * 60 * 1000;
+// Once per import, since a store missing from the newest list stays missing until the next one.
+let refreshedFor: string | undefined;
 
 async function withPlaces(client: QueryClient, answer: StoresByPrice) {
-  const storeList = storeDirectoryQueryOptions();
-  const { stores } = await client.ensureQueryData(storeList);
+  if (answer.prices.length === 0) return { store_prices: [] };
+
+  const { version } = answer.meta;
+  const { stores } = await client.ensureQueryData(storeDirectoryQueryOptions());
   const placeOf = storePlaces(stores);
   const isEveryStoreKnown = answer.prices.every(({ chain, stores: codes }) =>
     codes.every((code) => placeOf(chain, code)),
   );
 
-  if (isEveryStoreKnown) return toStorePrices(answer, placeOf);
+  if (isEveryStoreKnown || refreshedFor === version) {
+    return toStorePrices(answer, placeOf);
+  }
 
   const newerPlaceOf = await client
-    .fetchQuery({ ...storeList, staleTime: RECENT_LIST_MS })
-    .then((newer) => storePlaces(newer.stores))
+    .fetchQuery({ ...storeDirectoryQueryOptions(version), staleTime: 0 })
+    .then((newer) => {
+      refreshedFor = version;
+      return storePlaces(newer.stores);
+    })
     // The known list still places every other store.
     .catch(() => placeOf);
 

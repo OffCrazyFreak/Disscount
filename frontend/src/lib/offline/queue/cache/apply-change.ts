@@ -4,6 +4,7 @@ import {
 } from "@/lib/api/digital-cards/optimistic-cards";
 import type {
   DigitalCardDto,
+  FavoriteStoreDto,
   ShoppingListDto,
   ShoppingListPatchRequest,
   ShoppingListItemDto,
@@ -153,6 +154,15 @@ export function applyToLists(
 
   const created = applyToList(undefined, entry);
   return created ? [created, ...lists] : lists;
+}
+
+export function applyToFavorites(
+  favorites: FavoriteStoreDto[],
+  { change }: IQueuedChange,
+): FavoriteStoreDto[] {
+  if (change.kind !== "favoritesPut") return favorites;
+
+  return change.storeKeys.map((storeKey) => ({ id: storeKey, storeKey }));
 }
 
 /** Every watch, or one product's when `productApiId` is given. */

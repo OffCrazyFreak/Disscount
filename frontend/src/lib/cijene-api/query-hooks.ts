@@ -31,7 +31,7 @@ import {
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
 import { getProductByEan } from "@/lib/cijene-api/price-api/product-lookup";
-import { getStorePrices } from "@/lib/cijene-api/store-prices";
+import { getStorePrices } from "@/lib/cijene-api/price-api/store-prices";
 import { decodeProductId } from "@/utils/links/product-id";
 
 export function chainsQueryOptions() {

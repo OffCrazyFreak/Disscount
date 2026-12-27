@@ -63,15 +63,15 @@ function answerPrices(body: unknown = ANSWER, status = 200) {
 }
 
 function answerStores(stores: unknown[]) {
-  let count = 0;
+  const asked: string[] = [];
   server.use(
-    http.get(`${API}/v1/stores`, () => {
-      count += 1;
+    http.get(`${API}/v1/stores`, ({ request }) => {
+      asked.push(new URL(request.url).search);
       return HttpResponse.json({ stores, meta, dguDate: null }, { headers });
     }),
   );
 
-  return () => count;
+  return asked;
 }
 
 function storesAreBusy() {
@@ -97,7 +97,8 @@ function clientWith(stores?: unknown[], updatedAt = Date.now()) {
 }
 
 async function read(client: QueryClient, ean = EAN) {
-  const { getStorePrices } = await import("@/lib/cijene-api/store-prices");
+  const { getStorePrices } =
+    await import("@/lib/cijene-api/price-api/store-prices");
 
   return getStorePrices(client, ean, { v: "v1", f: "1" });
 }
@@ -124,7 +125,7 @@ describe("getStorePrices", () => {
       store: { code: "K2", address: "Vukovarska 2", lat: 45.81 },
     });
     expect(asked[0].search).toBe("?v=v1&f=1");
-    expect(storesAsked()).toBe(0);
+    expect(storesAsked).toEqual([]);
   });
 
   it("downloads the store list once on a phone that has none", async () => {
@@ -132,24 +133,34 @@ describe("getStorePrices", () => {
     const storesAsked = answerStores([ILICA, VUKOVARSKA]);
 
     expect((await read(clientWith())).store_prices).toHaveLength(2);
-    expect(storesAsked()).toBe(1);
+    expect(storesAsked).toEqual([""]);
   });
 
-  it("asks for a newer store list when a price names a store it does not have", async () => {
+  it("asks past the saved copies for a newer store list when a price names a store it does not have", async () => {
     answerPrices();
     const storesAsked = answerStores([ILICA, VUKOVARSKA]);
-    const hourOld = clientWith([ILICA], Date.now() - 60 * 60 * 1000);
 
-    expect((await read(hourOld)).store_prices).toHaveLength(2);
-    expect(storesAsked()).toBe(1);
+    expect((await read(clientWith([ILICA]))).store_prices).toHaveLength(2);
+    expect(storesAsked).toEqual([
+      `?${new URLSearchParams({ v: meta.version })}`,
+    ]);
   });
 
-  it("leaves out a store that a recent list does not name either", async () => {
+  it("leaves out a store the newest list does not name either, and asks once per import", async () => {
     answerPrices();
     const storesAsked = answerStores([ILICA]);
+    const client = clientWith([ILICA]);
 
-    expect((await read(clientWith([ILICA]))).store_prices).toHaveLength(1);
-    expect(storesAsked()).toBe(0);
+    expect((await read(client)).store_prices).toHaveLength(1);
+    expect((await read(client)).store_prices).toHaveLength(1);
+    expect(storesAsked).toHaveLength(1);
+  });
+
+  it("needs no store list for a product no store offers now", async () => {
+    answerPrices({ ...ANSWER, prices: [] });
+    server.use(http.get(`${API}/v1/stores`, () => new Promise(() => {})));
+
+    expect(await read(clientWith())).toEqual({ store_prices: [] });
   });
 
   it("shows prices from yesterday's store list without waiting for the new one", async () => {
@@ -163,9 +174,8 @@ describe("getStorePrices", () => {
   it("shows the stores it knows when a newer store list cannot be read", async () => {
     answerPrices();
     storesAreBusy();
-    const hourOld = clientWith([ILICA], Date.now() - 60 * 60 * 1000);
 
-    expect((await read(hourOld)).store_prices).toHaveLength(1);
+    expect((await read(clientWith([ILICA]))).store_prices).toHaveLength(1);
   });
 
   it("asks our own route, which needs no list, when a first store list cannot be read", async () => {
