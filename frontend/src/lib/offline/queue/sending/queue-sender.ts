@@ -3,6 +3,7 @@ import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
 import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
 import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
@@ -115,6 +116,11 @@ async function markSent(entry: IQueuedChange, run: IRun) {
   await deleteQueuedChange(entry.id);
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
+  // The next star tap sends the whole list, so an older read must not land while other lanes still run.
+  if (entry.change.kind === "favoritesPut")
+    void run.queryClient.invalidateQueries({
+      queryKey: FAVORITE_STORE_QUERY_KEYS.all,
+    });
   afterSent(entry, run.identity);
   if (entry.change.kind === "cardPut") run.savedCard = true;
 }

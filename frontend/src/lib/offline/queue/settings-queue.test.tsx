@@ -1,5 +1,5 @@
 import { QueryClient, onlineManager } from "@tanstack/react-query";
-import { AxiosError } from "axios";
+import { AxiosError, type AxiosResponse } from "axios";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,15 +91,20 @@ describe("settings saved without internet", () => {
     await sendQueuedChanges();
 
     await vi.waitFor(() => expect(getQueuedChanges()).toHaveLength(0));
-    expect(sent).toEqual([
-      rename.data,
-      { stores: [{ storeApiId: "lidl", storeName: "lidl" }] },
-    ]);
+    expect(sent).toHaveLength(2);
+    expect(sent).toEqual(
+      expect.arrayContaining([
+        rename.data,
+        { stores: [{ storeApiId: "lidl", storeName: "lidl" }] },
+      ]),
+    );
   });
 
   it("leaves a refusal to the form instead of queueing it", async () => {
     const queryClient = setUp();
-    const refusal = new Error("username taken");
+    const refusal = new AxiosError("username taken", "409", undefined, null, {
+      status: 409,
+    } as AxiosResponse);
 
     await expect(
       saveOrQueue(queryClient, rename, () => Promise.reject(refusal)),
@@ -162,5 +167,16 @@ describe("settings saved without internet", () => {
     });
 
     expect(getQueuedChanges()).toHaveLength(0);
+  });
+
+  it("queues a save the server could not be reached for", async () => {
+    const queryClient = setUp();
+    const unreachable = new AxiosError("bad gateway", "502", undefined, null, {
+      status: 502,
+    } as AxiosResponse);
+
+    await saveOrQueue(queryClient, rename, () => Promise.reject(unreachable));
+
+    expect(getQueuedChanges()).toHaveLength(1);
   });
 });

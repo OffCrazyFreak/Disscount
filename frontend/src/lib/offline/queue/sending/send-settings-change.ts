@@ -35,5 +35,8 @@ export async function sendSettingsChange(
     case "emailDayPut":
       await setWeeklyEmailDay(change.day, signal);
       return;
+    default:
+      // Kept and tried again: a newer tab queued a kind this code cannot send.
+      throw new Error("unknown queued change");
   }
 }

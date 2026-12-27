@@ -35,7 +35,7 @@ function renderButtons(...storeKeys: string[]) {
     async () => "same",
   );
 
-  return renderWithProviders(
+  const view = renderWithProviders(
     <>
       {storeKeys.map((storeKey) => (
         <FavoriteStoreButton key={storeKey} storeKey={storeKey} />
@@ -43,6 +43,8 @@ function renderButtons(...storeKeys: string[]) {
     </>,
     { queryClient },
   );
+
+  return { ...view, queryClient };
 }
 
 describe("FavoriteStoreButton", () => {
@@ -151,5 +153,32 @@ describe("FavoriteStoreButton", () => {
     expect(
       await screen.findByRole("button", { name: "Dodaj u omiljene" }),
     ).toBeInTheDocument();
+  });
+
+  it("still saves after a refresh of the list has failed", async () => {
+    const put = vi.fn();
+    server.use(
+      http.get("*/api/favorite-stores/me", () =>
+        HttpResponse.json(favorites(["spar:0"])),
+      ),
+      http.put("*/api/favorite-stores/bulk", () => {
+        put();
+        return HttpResponse.json(favorites([]));
+      }),
+    );
+    const user = userEvent.setup();
+    const { queryClient } = renderButtons("spar:0");
+    await screen.findByRole("button", { name: "Ukloni iz omiljenih" });
+
+    server.use(
+      http.get("*/api/favorite-stores/me", () => HttpResponse.error()),
+    );
+    await queryClient.refetchQueries({ queryKey: ["favoriteStores"] });
+    await user.click(
+      screen.getByRole("button", { name: "Ukloni iz omiljenih" }),
+    );
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

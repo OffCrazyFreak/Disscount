@@ -10,6 +10,7 @@ import {
   turnPushOff,
 } from "@/lib/api/push/queries";
 import type { PushChoiceSource, PushDto } from "@/lib/api/schemas/push/push";
+import { sendSignal } from "@/lib/api/send-signal";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { saveOrQueue } from "@/lib/offline/queue/sending/save-or-queue";
 import {
@@ -103,7 +104,7 @@ export function usePush() {
 
   async function setHour(hour: number) {
     await saveOrQueue(queryClient, { kind: "pushHourPut", hour }, async () => {
-      await setPushHour(hour);
+      await setPushHour(hour, sendSignal());
       keep({ hour });
     });
   }

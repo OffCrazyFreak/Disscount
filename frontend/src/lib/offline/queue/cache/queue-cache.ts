@@ -178,7 +178,10 @@ function applyToCardCaches(queryClient: QueryClient, entry: IQueuedChange) {
   );
 }
 
+// Writing a query marks it successful again, so only the queries a change is about are written.
 function applyToFavoriteCache(queryClient: QueryClient, entry: IQueuedChange) {
+  if (entry.change.kind !== "favoritesPut") return;
+
   editCachedData<FavoriteStoreDto[]>(
     queryClient,
     FAVORITE_STORE_QUERY_KEYS.all,
@@ -187,21 +190,31 @@ function applyToFavoriteCache(queryClient: QueryClient, entry: IQueuedChange) {
 }
 
 function applyToSettingsCaches(queryClient: QueryClient, entry: IQueuedChange) {
-  editCachedData<UserDto>(
-    queryClient,
-    USER_QUERY_KEYS.me,
-    (user) => user && applyToProfile(user, entry),
-  );
-  editCachedData<PushDto>(
-    queryClient,
-    PUSH_QUERY_KEYS.me,
-    (push) => push && applyToPush(push, entry),
-  );
-  editCachedData<EmailDto>(
-    queryClient,
-    WEEKLY_EMAIL_KEY,
-    (email) => email && applyToWeeklyEmail(email, entry),
-  );
+  switch (entry.change.kind) {
+    case "profilePatch":
+    case "pinnedStoresPut":
+    case "pinnedPlacesPut":
+      editCachedData<UserDto>(
+        queryClient,
+        USER_QUERY_KEYS.me,
+        (user) => user && applyToProfile(user, entry),
+      );
+      return;
+    case "pushHourPut":
+      editCachedData<PushDto>(
+        queryClient,
+        PUSH_QUERY_KEYS.me,
+        (push) => push && applyToPush(push, entry),
+      );
+      return;
+    case "emailDayPut":
+      editCachedData<EmailDto>(
+        queryClient,
+        WEEKLY_EMAIL_KEY,
+        (email) => email && applyToWeeklyEmail(email, entry),
+      );
+      return;
+  }
 }
 
 function applyToCaches(queryClient: QueryClient, entry: IQueuedChange) {

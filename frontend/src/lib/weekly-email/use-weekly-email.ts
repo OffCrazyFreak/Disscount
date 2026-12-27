@@ -12,6 +12,7 @@ import {
   turnWeeklyEmail,
   WEEKLY_EMAIL_KEY,
 } from "@/lib/api/weekly-email/queries";
+import { sendSignal } from "@/lib/api/send-signal";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { withQueuedWeeklyEmail } from "@/lib/offline/queue/cache/queue-cache";
 import { queueReady } from "@/lib/offline/queue/queue-state";
@@ -56,7 +57,7 @@ export function useWeeklyEmail() {
 
   async function setDay(day: number) {
     await saveOrQueue(queryClient, { kind: "emailDayPut", day }, () =>
-      save(() => setWeeklyEmailDay(day), { day }),
+      save(() => setWeeklyEmailDay(day, sendSignal()), { day }),
     );
   }
 

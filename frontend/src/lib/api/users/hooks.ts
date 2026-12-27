@@ -4,11 +4,12 @@ import {
   updateCurrentUser,
   uploadAvatar,
 } from "@/lib/api/users/queries";
+import { sendSignal } from "@/lib/api/send-signal";
 import { UserDto, UserRequest } from "@/lib/api/types";
 
 export function useUpdateCurrentUser() {
   return useMutation<UserDto, Error, UserRequest>({
-    mutationFn: (data) => updateCurrentUser(data),
+    mutationFn: (data) => updateCurrentUser(data, sendSignal()),
   });
 }
 

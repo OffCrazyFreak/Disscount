@@ -76,7 +76,6 @@ const WATCHLIST_LANE = "watchlist";
 const CARDS_LANE = "cards";
 
 const FAVORITES_LANE = "favorites";
-const SETTINGS_LANE = "settings";
 
 export type ChangeArea =
   "lists" | "watchlist" | "cards" | "favorites" | "settings";
@@ -107,7 +106,8 @@ export function areaOf(change: OfflineChange): ChangeArea {
 export function laneOf(change: OfflineChange): string {
   if ("listId" in change) return `list:${change.listId}`;
   if (change.kind === "favoritesPut") return FAVORITES_LANE;
-  if (isSettingsChange(change)) return SETTINGS_LANE;
+  // One lane each, so a setting that keeps failing does not hold back the others.
+  if (isSettingsChange(change)) return `settings:${change.kind}`;
   return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
@@ -137,7 +137,7 @@ export function subjectOf(change: OfflineChange): string {
     case "pinnedPlacesPut":
     case "pushHourPut":
     case "emailDayPut":
-      return SETTINGS_LANE;
+      return change.kind;
   }
 }
 

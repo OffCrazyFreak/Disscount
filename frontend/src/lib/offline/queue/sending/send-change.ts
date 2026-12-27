@@ -18,6 +18,7 @@ import {
   setDigitalCardPinned,
 } from "@/lib/api/digital-cards/queries";
 import { sendSettingsChange } from "@/lib/offline/queue/sending/send-settings-change";
+import { sendSignal } from "@/lib/api/send-signal";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { ZodError } from "zod";
 
@@ -32,9 +33,6 @@ import {
 /** Resending cannot help: a refused body, lost access, a deleted list, a full quota. */
 const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);
 
-// A request that never answers would hold its list's lane; aborted, it counts as offline and is sent again later.
-export const SEND_TIMEOUT_MS = 20_000;
-
 export type SendOutcome =
   /** `watchId` is the row the server kept when the product was already watched under another id. */
   | { kind: "sent"; watchId?: string }
@@ -46,11 +44,8 @@ export type SendOutcome =
   | { kind: "refused"; error: unknown };
 
 async function send(change: OfflineChange): Promise<string | undefined> {
-  // Safari before 16 has no AbortSignal.timeout; there a hung request waits as before.
-  const signal =
-    typeof AbortSignal.timeout === "function"
-      ? AbortSignal.timeout(SEND_TIMEOUT_MS)
-      : undefined;
+  // A request that never answers would hold its list's lane.
+  const signal = sendSignal();
 
   switch (change.kind) {
     case "listPut":

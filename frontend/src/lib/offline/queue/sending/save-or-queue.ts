@@ -1,49 +1,49 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
 import { queueChange } from "@/lib/offline/queue/queue-change";
-import { getQueuedChanges, queueReady } from "@/lib/offline/queue/queue-state";
+import {
+  getQueuedChanges,
+  refreshQueuedChanges,
+} from "@/lib/offline/queue/queue-state";
 import type { SettingsChange } from "@/lib/offline/queue/queued-change";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/sending/send-change";
-import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
+import { classifyFailure } from "@/lib/offline/queue/sending/send-change";
 
 const latest = new Map<SettingsChange["kind"], Promise<unknown>>();
 
-/** False when no answer came in time or at all; a refusal is thrown. */
-async function wasAnswered(send: () => Promise<unknown>) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const noAnswer = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), SEND_TIMEOUT_MS);
-  });
-
+/** False when it can be sent again later; a refusal is thrown. */
+async function wasStored(change: SettingsChange, send: () => Promise<unknown>) {
   try {
-    return await Promise.race([send().then(() => true), noAnswer]);
+    await send();
+    return true;
   } catch (error) {
-    if (!isNetworkFailure(error)) throw error;
-    return false;
-  } finally {
-    clearTimeout(timer);
+    const { kind } = classifyFailure(change, error);
+    if (kind === "sent") return true;
+    if (kind === "offline" || kind === "retry") return false;
+    throw error;
   }
 }
 
 async function save(
   queryClient: QueryClient,
   change: SettingsChange,
-  identity: string,
+  isSameSession: () => boolean,
   send: () => Promise<unknown>,
 ) {
-  await queueReady();
-  if (getCacheIdentity() !== identity) return;
+  // Read from disk, so a change another tab queued counts too.
+  await refreshQueuedChanges();
+  if (!isSameSession()) return;
 
   // A direct save ahead of a waiting one would be overwritten by the older value.
   const isWaiting = getQueuedChanges().some(
     (entry) => entry.status === "pending" && entry.change.kind === change.kind,
   );
-  if (onlineManager.isOnline() && !isWaiting && (await wasAnswered(send)))
+  if (onlineManager.isOnline() && !isWaiting && (await wasStored(change, send)))
     return;
 
-  // Another account may have signed in while the request hung, and the change is not theirs.
-  if (getCacheIdentity() !== identity) return;
+  // A sign-out or another account while the request hung dropped this change with the rest.
+  if (!isSameSession()) return;
 
   await queueChange(queryClient, change);
 }
@@ -55,10 +55,13 @@ export function saveOrQueue(
   send: () => Promise<unknown>,
 ): Promise<void> {
   const identity = getCacheIdentity();
+  const generation = currentPurgeGeneration();
+  const isSameSession = () =>
+    getCacheIdentity() === identity && currentPurgeGeneration() === generation;
   // One at a time per setting, so an earlier save that fails late cannot land after a newer one.
   const next = (latest.get(change.kind) ?? Promise.resolve())
     .catch(() => undefined)
-    .then(() => save(queryClient, change, identity, send));
+    .then(() => save(queryClient, change, isSameSession, send));
   latest.set(change.kind, next);
 
   return next;
