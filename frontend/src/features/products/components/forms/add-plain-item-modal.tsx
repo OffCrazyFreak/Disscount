@@ -119,6 +119,7 @@ export default function AddPlainItemModal({
           <ShoppingListSelector
             formField={form}
             isLoadingLists={selection.isLoadingLists}
+            haveListsFailed={selection.haveListsFailed}
             sortedShoppingLists={selection.sortedShoppingLists}
             selectedList={selection.selectedList}
             onSelectList={selection.selectList}

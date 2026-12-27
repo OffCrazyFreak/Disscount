@@ -105,6 +105,7 @@ export function useAddToListForm(
     productQuery,
     product,
     isLoadingLists: selection.isLoadingLists,
+    haveListsFailed: selection.haveListsFailed,
     sortedShoppingLists: selection.sortedShoppingLists,
     customListTitle,
     selectedList: selection.selectedList,

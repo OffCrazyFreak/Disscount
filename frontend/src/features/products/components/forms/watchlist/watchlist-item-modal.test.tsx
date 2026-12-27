@@ -40,6 +40,24 @@ describe("WatchlistItemModal", () => {
     );
   });
 
+  it("says when the watch someone may already have did not load", async () => {
+    product.read.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      hasFailed: true,
+    });
+
+    renderWithProviders(<WatchlistItemModal open ean="3850104051029" />);
+
+    expect(
+      await screen.findByText(
+        "Tvoje praćenje ovog proizvoda nije se učitalo.",
+        undefined,
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says a product the server does not know was not found", () => {
     product.read.mockReturnValue({
       data: undefined,
