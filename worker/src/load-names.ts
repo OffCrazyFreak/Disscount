@@ -30,25 +30,33 @@ async function run(
   log.info("name batch changed", { id, action, ...counts });
 }
 
+async function readAudit(command: z.infer<typeof args>) {
+  if (command[0] !== "stage") return null;
+  return z
+    .looseObject({ fileSha256: z.string() })
+    .parse(JSON.parse(await readFile(command[3], "utf8")));
+}
+
+async function requireApproval(pool: pg.Pool, id: string, digest?: string) {
+  const target = await pool.query(
+    `SELECT FROM catalogue.product_name_approval a
+        WHERE database_name=current_database() AND file_sha256=coalesce($1,
+          (SELECT file_sha256 FROM catalogue.product_name_batch WHERE batch_id=$2)) LIMIT 1`,
+    [digest, id],
+  );
+  if (!target.rowCount)
+    throw new Error("No matching dev approval in target database");
+}
+
 async function main() {
   const command = args.parse(process.argv.slice(2));
   if (!/[-_]dev$/.test(process.env.PRICES_R2_BUCKET ?? ""))
     throw new Error("Name batches are limited to the dev worker");
-  const audit =
-    command[0] === "stage"
-      ? JSON.parse(await readFile(command[3], "utf8"))
-      : null;
+  const audit = await readAudit(command);
   const pool = createPool("20min");
   try {
     if (command[0] !== "rollback") {
-      const target = await pool.query(
-        `SELECT FROM catalogue.product_name_approval a
-        WHERE database_name=current_database() AND file_sha256=coalesce($1,
-          (SELECT file_sha256 FROM catalogue.product_name_batch WHERE batch_id=$2)) LIMIT 1`,
-        [audit?.fileSha256, command[1]],
-      );
-      if (!target.rowCount)
-        throw new Error("No matching dev approval in target database");
+      await requireApproval(pool, command[1], audit?.fileSha256);
     }
     const lock = await waitForRunLock(pool);
     try {
