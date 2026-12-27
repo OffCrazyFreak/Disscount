@@ -8,12 +8,7 @@ import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 import { filterByFields } from "@/utils/format/generic";
 
 export function useWatchlistData(query: string) {
-  const {
-    accountUser,
-    isAuthenticated,
-    canShowAccountData,
-    isLoading: userLoading,
-  } = useUser();
+  const { accountUser, isAuthenticated, hasRememberedAccount } = useUser();
   const {
     watchlistLoading,
     isWatchlistLoaded,
@@ -26,12 +21,16 @@ export function useWatchlistData(query: string) {
 
   const hasWatchedProducts = groupedWatchlistItems.length > 0;
 
-  const productsLoading = productQueries.some((query) => query.isLoading);
+  // Nothing is asked for until the session is checked, so what is not saved is still on its way.
+  const isOnItsWay = (query: { isLoading: boolean; data: unknown }) =>
+    query.isLoading || (hasRememberedAccount && query.data === undefined);
+
+  const productsLoading = productQueries.some(isOnItsWay);
 
   const watchedItems: IWatchedItem[] = groupedWatchlistItems.map(
     ({ productApiId, watchlistItems }, index) => {
       const productQuery = productQueries[index];
-      const isProductLoading = Boolean(productQuery?.isLoading);
+      const isProductLoading = !!productQuery && isOnItsWay(productQuery);
       const product = isProductLoading ? undefined : productQuery?.data;
       const queryError = productQuery?.error;
 
@@ -71,8 +70,6 @@ export function useWatchlistData(query: string) {
     });
 
   return {
-    canShowAccountData,
-    userLoading,
     watchlistLoading,
     isWatchlistLoaded,
     hasWatchedProducts,
@@ -80,7 +77,7 @@ export function useWatchlistData(query: string) {
     pinnedStoreChainCodes,
     hasPinnedStores,
     productsLoading,
-    pricesLoading: bell.isLoading,
+    pricesLoading: isOnItsWay(bell),
     hasPrices: bell.data !== undefined,
     pricesUpdatedAt: bell.dataUpdatedAt,
     filteredItems,

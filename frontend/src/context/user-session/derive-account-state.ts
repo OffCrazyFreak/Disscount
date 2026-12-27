@@ -25,16 +25,18 @@ interface IAccountInputs {
   profile: UserDto | undefined;
   hasProfileFailed: boolean;
   profileFetchStatus: FetchStatus;
+  /** The tab is back from Google or Facebook, with its session not read yet. */
+  isSignInReturnExpected?: boolean;
 }
 
-/** Offline the profile request fails, so the saved copy keeps pinned stores, name and avatar; logout clears it. */
+/** Before the session is read, or offline, the saved copy gives pinned stores, name and avatar; logout clears it. */
 function savedProfileOf(
-  hasUnverifiedAccount: boolean,
+  isSavedAccountShown: boolean,
   profile: UserDto | undefined,
   cacheIdentity: string,
 ): UserDto | null {
   // The previous account's entry can outlive a switch until the purge's reset lands.
-  return hasUnverifiedAccount && profile?.id === cacheIdentity ? profile : null;
+  return isSavedAccountShown && profile?.id === cacheIdentity ? profile : null;
 }
 
 /** Which profile the tab may show, and whether one is still on its way. */
@@ -70,22 +72,39 @@ function profileVisibility({
   return { isSwitchingAccount, user, isAwaitingProfile };
 }
 
+/** What the device expects before the first session check ends; the check then corrects it. */
+function expectedAccount({
+  session,
+  sessionPending,
+  sessionAccount,
+  cacheIdentity,
+  isSignInReturnExpected,
+}: IAccountInputs) {
+  const isUnresolved = sessionPending || sessionAccount === undefined;
+  const isDeviceAnonymous = cacheIdentity === ANONYMOUS_IDENTITY;
+  const isOtherAccount = !!session?.user && session.user.id !== cacheIdentity;
+
+  return {
+    isUnresolved,
+    hasRememberedAccount: isUnresolved && !isDeviceAnonymous && !isOtherAccount,
+    isExpectedSignedOut:
+      isUnresolved &&
+      isDeviceAnonymous &&
+      !session?.user &&
+      !isSignInReturnExpected,
+  };
+}
+
 export function deriveAccountState(inputs: IAccountInputs) {
-  const {
-    sessionPending,
-    sessionError,
-    sessionAccount,
-    cacheIdentity,
-    profile,
-  } = inputs;
+  const { sessionPending, sessionError, cacheIdentity, profile } = inputs;
   const { isSwitchingAccount, user, isAwaitingProfile } =
     profileVisibility(inputs);
 
+  const { isUnresolved, hasRememberedAccount, isExpectedSignedOut } =
+    expectedAccount(inputs);
+
   const isInitializing =
-    sessionPending ||
-    sessionAccount === undefined ||
-    isSwitchingAccount ||
-    isAwaitingProfile;
+    isUnresolved || isSwitchingAccount || isAwaitingProfile;
 
   const hasUnverifiedAccount =
     isUnverifiedAccount(!!user, sessionPending, sessionError, cacheIdentity) ||
@@ -95,13 +114,27 @@ export function deriveAccountState(inputs: IAccountInputs) {
       // Still trying, or back as the same account with its profile a render behind.
       (sessionPending || inputs.session?.user?.id === cacheIdentity));
 
+  const canShowAccountData =
+    !!user ||
+    hasUnverifiedAccount ||
+    hasRememberedAccount ||
+    isSwitchingAccount;
+
   return {
     user,
     isInitializing,
+    isSignedOut:
+      isExpectedSignedOut || (!isInitializing && !canShowAccountData),
     isAuthenticated: !!user || isSwitchingAccount,
     hasUnverifiedAccount,
-    canShowAccountData: !!user || hasUnverifiedAccount || isSwitchingAccount,
+    hasRememberedAccount,
+    canShowAccountData,
     accountUser:
-      user ?? savedProfileOf(hasUnverifiedAccount, profile, cacheIdentity),
+      user ??
+      savedProfileOf(
+        hasUnverifiedAccount || hasRememberedAccount,
+        profile,
+        cacheIdentity,
+      ),
   };
 }

@@ -7,6 +7,10 @@ import { signIn } from "@/lib/auth/client";
 import GoogleIcon from "@/components/icons/google-icon";
 import FacebookIcon from "@/components/icons/facebook-icon";
 import { FACEBOOK_COMING_SOON } from "@/constants/auth/auth";
+import {
+  clearAccountExpectation,
+  expectSignInReturn,
+} from "@/lib/auth/account/expected-account";
 import { setLastLoginMethod } from "@/utils/browser/local-storage";
 import { AUTH_MODAL_NAMES } from "@/lib/modal/modal-registry";
 import { parseModalParam } from "@/lib/modal/modal-param-parser";
@@ -56,6 +60,7 @@ export default function AuthSocialButtons({
     try {
       setLastLoginMethod(provider);
       const returnUrl = oauthReturnUrl();
+      expectSignInReturn();
       const { error } = await signIn.social({
         provider,
         callbackURL: returnUrl,
@@ -63,6 +68,7 @@ export default function AuthSocialButtons({
       });
       if (error) throw error;
     } catch {
+      clearAccountExpectation();
       const label = PROVIDER_NAMES[provider];
       toast.error(t("social.error", { provider: label }));
       onPendingChange(null);
