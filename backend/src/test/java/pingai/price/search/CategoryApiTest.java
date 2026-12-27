@@ -119,6 +119,19 @@ class CategoryApiTest extends FullStackTest {
     }
 
     @Test
+    void givesEveryAislesFirstProductsInOneAnswer() throws Exception {
+        JsonNode first = body(mvc.perform(get("/v1/categories/first-products").param("size", "2")).andExpect(status().isOk()));
+        ApiContract.assertMatches("FirstProductsDto", first);
+
+        JsonNode dairy = first.path("aisles").get(0);
+        assertThat(dairy.path("aisleId").asString()).isEqualTo("dairy");
+        assertThat(keys(dairy)).containsExactly("3850000000004", "3850000000003");
+        assertThat(first.path("aisles").get(1).path("items")).isEmpty();
+
+        mvc.perform(get("/v1/categories/first-products").param("size", "11")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void turnsAwayAFourthFirstPageAfterAWaitButKeepsASlotForDeepPages() throws Exception {
         // Loads the category tree first, so each held listing waits on the search table and not on the tree's lock.
         mvc.perform(get("/v1/categories/dairy/products")).andExpect(status().isOk());

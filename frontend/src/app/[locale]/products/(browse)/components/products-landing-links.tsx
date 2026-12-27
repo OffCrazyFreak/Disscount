@@ -8,10 +8,10 @@ import { Link } from "@/i18n/navigation";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   OPTIONAL_LOOKUP_TIMEOUT_MS,
-  getAisleFirstPages,
   getCategories,
+  getFirstProducts,
 } from "@/lib/api/catalog-categories/server";
-import type { CategoryAisle } from "@/lib/api/types";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { CATEGORIES_PATH, aislePath } from "@/utils/links/category-links";
 
 // Enough to give each aisle a few links in without the list outgrowing the search above it.
@@ -23,29 +23,32 @@ interface INamedProduct {
   brand: string | null;
 }
 
-async function findPopularProducts(
-  aisles: CategoryAisle[],
-): Promise<INamedProduct[]> {
-  // Each aisle is saved apart, so one that did not answer in time comes back on the next visit.
-  const listings = await getAisleFirstPages(
-    aisles.map((aisle) => aisle.id),
-    OPTIONAL_LOOKUP_TIMEOUT_MS,
-    POPULAR_PER_AISLE,
-  );
+async function loadFirstProducts() {
+  try {
+    return await getFirstProducts(
+      POPULAR_PER_AISLE,
+      OPTIONAL_LOOKUP_TIMEOUT_MS,
+    );
+  } catch (error) {
+    console.warn("[products] popular products unavailable", error);
 
-  return listings.flatMap((listing) =>
-    (listing?.products ?? [])
-      .flatMap(({ ean, name, brand }) =>
-        name ? [{ ean, name, brand: brand ?? null }] : [],
-      )
-      .slice(0, POPULAR_PER_AISLE),
+    return new Map<string, ProductResponse[]>();
+  }
+}
+
+function namedProducts(products: ProductResponse[] = []): INamedProduct[] {
+  return products.flatMap(({ ean, name, brand }) =>
+    name ? [{ ean, name, brand: brand ?? null }] : [],
   );
 }
 
 /** Null on a backend outage, because the search above must still render. */
 async function loadLandingLinks() {
   try {
-    const aisles = await getCategories(OPTIONAL_LOOKUP_TIMEOUT_MS);
+    const [aisles, firstProducts] = await Promise.all([
+      getCategories(OPTIONAL_LOOKUP_TIMEOUT_MS),
+      loadFirstProducts(),
+    ]);
     // The same aisles the sitemap lists, so links and sitemap agree on what to crawl.
     const hubs = aisles.filter((aisle) =>
       isHubIndexable(DEFAULT_LOCALE, aisle),
@@ -55,7 +58,7 @@ async function loadLandingLinks() {
       categoryCount: hubs.length,
       productCount: hubs.reduce((sum, aisle) => sum + aisle.products, 0),
       hubs,
-      popular: await findPopularProducts(hubs),
+      popular: hubs.flatMap((hub) => namedProducts(firstProducts.get(hub.id))),
     };
   } catch (error) {
     console.warn("[products] landing links unavailable", error);

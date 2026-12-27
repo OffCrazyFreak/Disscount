@@ -2,6 +2,7 @@ package pingai.price;
 
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -503,6 +504,42 @@ class PriceApiTest extends FullStackTest {
 
         runAsWorker("update prices.chain_product set name = null where id = 935");
         mvc.perform(get("/v1/products/spar:999")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void manyProductsAnswerInOneRequestAsEachWouldAlone() throws Exception {
+        String older = "3850000000002";
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000002', '3850000000001', 'owner', '2026-12-12');
+                """);
+        List<String> keys = List.of(MILK, older, "spar:999", "3850000000999", "0" + MILK);
+
+        JsonNode products = body(mvc.perform(get("/v1/products").param("keys", String.join(",", keys)))
+                .andExpect(status().isOk()).andExpect(header().string("CDN-Cache-Control", "no-store")));
+        ApiContract.assertMatches("ProductsDto", products);
+
+        assertThat(products.path("items")).hasSize(keys.size());
+
+        for (int i = 0; i < keys.size(); i++) {
+            JsonNode item = products.path("items").get(i);
+            assertThat(item.path("askedKey").asString()).isEqualTo(keys.get(i));
+
+            if (keys.get(i).equals("3850000000999")) {
+                assertThat(item.path("product").isNull()).isTrue();
+                continue;
+            }
+
+            JsonNode alone = body(mvc.perform(get("/v1/products/" + keys.get(i))).andExpect(status().isOk()));
+            assertThat(item.path("product")).isEqualTo(alone);
+        }
+    }
+
+    @Test
+    void refusesNoProductsAndMoreThanAHundredInOneRequest() throws Exception {
+        mvc.perform(get("/v1/products").param("keys", " , ")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/products").param("keys", String.join(",", Collections.nCopies(101, MILK))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

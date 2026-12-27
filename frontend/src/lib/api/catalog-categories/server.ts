@@ -6,6 +6,7 @@ import { createExpiringKeySet } from "@/lib/expiring-key-set";
 import {
   categoriesSchema,
   categoryProductsSchema,
+  firstProductsSchema,
   productTaxonomySchema,
   type CategoryAisle,
   type ProductTaxonomy,
@@ -106,11 +107,10 @@ export const getCategoryProducts = cache(
     typeId: string | null,
     page: number,
     timeoutMs = CATALOG_TIMEOUT_MS,
-    size = CATEGORY_PAGE_SIZE,
   ): Promise<ICategoryListing | null> => {
     const query = new URLSearchParams({
       page: String(page - 1),
-      size: String(size),
+      size: String(CATEGORY_PAGE_SIZE),
       ...(typeId && { type: typeId }),
     });
 
@@ -139,37 +139,30 @@ export const getCategoryProducts = cache(
   },
 );
 
-// The backend runs 3 first-page listings at once, so a page asking for many takes 2 and leaves 1 for a visitor.
-const LISTINGS_AT_ONCE = 2;
-
-/** Each aisle's first page in order, null where it failed or ran past the one deadline all the batches share. */
-export async function getAisleFirstPages(
-  aisleIds: string[],
+/** Every aisle's first products by aisle id, in one request. */
+export async function getFirstProducts(
+  perAisle: number,
   timeoutMs = CATALOG_TIMEOUT_MS,
-  size = CATEGORY_PAGE_SIZE,
-): Promise<(ICategoryListing | null)[]> {
-  const deadline = Date.now() + timeoutMs;
-  const listings: (ICategoryListing | null)[] = [];
+): Promise<Map<string, ProductResponse[]>> {
+  return catalogFetchUnlessEmpty(
+    `/v1/categories/first-products?size=${perAisle}`,
+    { timeoutMs },
+    async (response) => {
+      if (!response.ok) {
+        throw new Error(`First products answered ${response.status}`);
+      }
 
-  for (let start = 0; start < aisleIds.length; start += LISTINGS_AT_ONCE) {
-    const batch = aisleIds.slice(start, start + LISTINGS_AT_ONCE);
-    const left = deadline - Date.now();
+      const { aisles } = firstProductsSchema.parse(await response.json());
 
-    if (left <= 0) {
-      listings.push(...batch.map(() => null));
-      continue;
-    }
-
-    listings.push(
-      ...(await Promise.all(
-        batch.map((id) =>
-          getCategoryProducts(id, null, 1, left, size).catch(() => null),
-        ),
-      )),
-    );
-  }
-
-  return listings;
+      return new Map(
+        aisles.map(({ aisleId, items }) => [
+          aisleId,
+          items.map((hit) => productResponseSchema.parse(toHostedProduct(hit))),
+        ]),
+      );
+    },
+    (byAisle) => [...byAisle.values()].every((items) => items.length === 0),
+  );
 }
 
 // Crawlers ask for many products we never classified, so a 404 is remembered instead of asked again.

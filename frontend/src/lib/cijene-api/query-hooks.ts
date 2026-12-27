@@ -1,6 +1,7 @@
 import {
   infiniteQueryOptions,
   keepPreviousData,
+  type QueryClient,
   queryOptions,
   useInfiniteQuery,
   useQuery,
@@ -15,7 +16,6 @@ import {
 import {
   listChains,
   listStoresByChain,
-  getProductByEan,
   getProductByName,
   getSearchFacets,
   getChainStats,
@@ -31,6 +31,7 @@ import {
   staleUnlessRebuilt,
   useSearchRebuild,
 } from "@/lib/cijene-api/price-rebuild";
+import { getProductByEan } from "@/lib/cijene-api/price-api/product-lookup";
 import { getStorePrices } from "@/lib/cijene-api/price-api/store-prices";
 import { decodeProductId } from "@/utils/links/product-id";
 
@@ -71,13 +72,23 @@ export function productByEanQueryOptions(params: GetProductParams) {
   });
 }
 
+// A list loads its products together, so only the browser's own copy knows each one when the shop has no signal.
+function lookUpThrough(client: QueryClient) {
+  return (params: GetProductParams) =>
+    client.fetchQuery(productByEanQueryOptions(params));
+}
+
 function productSearchQueryOptions(searchParams: SearchProductsParams) {
   const hasQuery = searchParams.q.length > 0;
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.productSearch(searchParams),
     queryFn: ({ client }) =>
-      getProductByName(searchParams, keptAddress(client)),
+      getProductByName(
+        searchParams,
+        keptAddress(client),
+        lookUpThrough(client),
+      ),
     enabled: hasQuery,
     // Old results stay on screen while the next search loads; none show while the search is cleared.
     placeholderData: hasQuery ? keepPreviousData : undefined,
@@ -151,6 +162,7 @@ function productSearchPagesOptions(
       const page = await getProductByName(
         { ...searchParams, page: pageParam },
         { v: rebuiltAt, ...keptAddress(client) },
+        lookUpThrough(client),
       );
 
       return { ...page, rebuiltAt };

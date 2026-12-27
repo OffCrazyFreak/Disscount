@@ -86,6 +86,12 @@ describe("scrubString", () => {
     );
   });
 
+  it("hides which products a list asked for", () => {
+    expect(scrubString("https://api.example/v1/products?keys=1%2C2&v=3")).toBe(
+      "https://api.example/v1/products?keys=[Filtered]&v=3",
+    );
+  });
+
   it("leaves lookalike keys and plain text alone", () => {
     expect(scrubString("/products?barcode=123&tokens=2")).toBe(
       "/products?barcode=123&tokens=2",

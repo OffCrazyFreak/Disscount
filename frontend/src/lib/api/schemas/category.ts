@@ -25,6 +25,16 @@ export const categoryProductsSchema = z.object({
   meta: priceMetaSchema,
 });
 
+export const aisleFirstProductsSchema = z.object({
+  aisleId: z.string(),
+  items: z.array(searchHitSchema),
+});
+
+export const firstProductsSchema = z.object({
+  aisles: z.array(aisleFirstProductsSchema),
+  meta: priceMetaSchema,
+});
+
 export const productTaxonomySchema = z.object({
   key: z.string(),
   aisleId: z.string(),

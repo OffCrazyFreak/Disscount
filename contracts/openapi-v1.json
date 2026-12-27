@@ -1,6 +1,18 @@
 {
   "components" : {
     "schemas" : {
+      "AskedProductDto" : {
+        "properties" : {
+          "askedKey" : {
+            "type" : "string"
+          },
+          "product" : {
+            "$ref" : "#/components/schemas/PriceProductDto",
+            "type" : "null"
+          }
+        },
+        "type" : "object"
+      },
       "BasketItemRequest" : {
         "properties" : {
           "amount" : {
@@ -756,6 +768,20 @@
         },
         "type" : "object"
       },
+      "ProductsDto" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AskedProductDto"
+            },
+            "type" : "array"
+          },
+          "meta" : {
+            "$ref" : "#/components/schemas/PriceMetaDto"
+          }
+        },
+        "type" : "object"
+      },
       "SearchAisleFacetDto" : {
         "properties" : {
           "count" : {
@@ -1205,6 +1231,34 @@
           }
         },
         "summary" : "The lowest and highest price of each given product in the stores of whole towns",
+        "tags" : [ "Prices" ]
+      }
+    },
+    "/v1/products" : {
+      "get" : {
+        "operationId" : "productsByKeys",
+        "parameters" : [ {
+          "description" : "Comma-separated product keys: barcodes or chain:code",
+          "in" : "query",
+          "name" : "keys",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProductsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Up to 100 products as /v1/products/{key} gives one, for a shopping list or a watchlist in one request",
         "tags" : [ "Prices" ]
       }
     },

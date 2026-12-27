@@ -94,6 +94,11 @@ public final class PriceDtos {
                                   @Schema(nullable = true, allowableValues = {"kg", "l", "kom", "m"}) String unit,
                                   List<ChainPriceDto> chains, PriceMetaDto meta) {}
 
+    /** The product of one asked key, null where a lookup of that key alone would answer 404. */
+    public record AskedProductDto(String askedKey, @Schema(nullable = true) PriceProductDto product) {}
+
+    public record ProductsDto(List<AskedProductDto> items, PriceMetaDto meta) {}
+
     /**
      * A product found by a search, under its main key, with each chain's prices as on its product page, and the aisle
      * and type only where its category pages list it.
@@ -134,6 +139,12 @@ public final class PriceDtos {
 
     /** One page of an aisle's or type's products, sold in most chains first, with the count over all of them. */
     public record CategoryProductsDto(List<SearchHitDto> items, long total, PriceMetaDto meta) {}
+
+    /** An aisle's first products, sold in most chains first. */
+    public record AisleFirstProductsDto(String aisleId, List<SearchHitDto> items) {}
+
+    /** Every aisle's first products, the aisles in the order of the category tree. */
+    public record FirstProductsDto(List<AisleFirstProductsDto> aisles, PriceMetaDto meta) {}
 
     /** The aisle and type whose category page lists a product, under its main key. */
     public record ProductTaxonomyDto(String key, String aisleId, String typeId) {}

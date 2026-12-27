@@ -63,6 +63,7 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/v1/stores"),
             new Route(HttpMethod.GET, "/v1/store-hours"),
             new Route(HttpMethod.GET, "/v1/store-hours/compact"),
+            new Route(HttpMethod.GET, "/v1/products"),
             new Route(HttpMethod.GET, "/v1/products/*"),
             new Route(HttpMethod.GET, "/v1/products/*/stores"),
             new Route(HttpMethod.GET, "/v1/price-history"),
@@ -70,6 +71,7 @@ public final class PublicRoutes {
             new Route(HttpMethod.GET, "/v1/search/facets"),
             new Route(HttpMethod.GET, "/v1/search/version"),
             new Route(HttpMethod.GET, "/v1/categories"),
+            new Route(HttpMethod.GET, "/v1/categories/first-products"),
             new Route(HttpMethod.GET, "/v1/categories/*/products"),
             new Route(HttpMethod.GET, "/v1/products/*/category"));
 

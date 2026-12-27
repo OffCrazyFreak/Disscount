@@ -13,7 +13,7 @@ final class PublicPriceApi {
     static final Path FILE = Path.of("..", "contracts", "openapi-v1.json");
 
     // api/nginx.conf says why it leaves these out too.
-    static final Set<String> CLOSED = Set.of("/v1/offers/nearby", "/v1/store-hours");
+    static final Set<String> CLOSED = Set.of("/v1/offers/nearby", "/v1/store-hours", "/v1/categories/first-products");
 
     private static final String SCHEMAS = "#/components/schemas/";
 
