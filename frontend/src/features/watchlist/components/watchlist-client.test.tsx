@@ -1,11 +1,20 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import WatchlistClient from "@/features/watchlist/components/watchlist-client";
 import { renderWithProviders } from "@/test/render";
 
 const data = vi.hoisted(() => ({
-  isWatchlistLoaded: true,
+  watchlistQuery: {
+    data: [] as unknown[] | undefined,
+    isLoading: false,
+    isFetching: false,
+    isSuccess: true,
+    isError: false,
+    isPaused: false,
+    refetch: vi.fn(),
+  },
   shoppingListItemsLoading: false,
   filteredSuggestionItems: [] as { productApiId: string }[],
 }));
@@ -13,7 +22,6 @@ const data = vi.hoisted(() => ({
 vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
   useWatchlistData: () => ({
     ...data,
-    watchlistLoading: false,
     hasWatchedProducts: true,
     pinnedStoreChainCodes: [],
     hasPinnedStores: false,
@@ -85,6 +93,20 @@ describe("WatchlistClient section tabs", () => {
   });
 });
 
+describe("WatchlistClient after a failed load", () => {
+  it("says so and tries again, instead of calling the watchlist empty", async () => {
+    Object.assign(data.watchlistQuery, { data: undefined, isError: true });
+    renderWithProviders(<WatchlistClient />);
+    Object.assign(data.watchlistQuery, { data: [], isError: false });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    );
+
+    expect(data.watchlistQuery.refetch).toHaveBeenCalledOnce();
+  });
+});
+
 describe("WatchlistClient offline", () => {
   it("shows the saved watchlist for an account the session check could not confirm", () => {
     account.isSignedOut = false;
@@ -102,9 +124,9 @@ describe("WatchlistClient offline", () => {
   });
 
   it("says the watchlist is not saved offline when this device never loaded it", () => {
-    data.isWatchlistLoaded = false;
+    data.watchlistQuery.isSuccess = false;
     renderWithProviders(<WatchlistClient />);
-    data.isWatchlistLoaded = true;
+    data.watchlistQuery.isSuccess = true;
 
     expect(
       screen.getByText(/nije spremljena za korištenje bez interneta/),

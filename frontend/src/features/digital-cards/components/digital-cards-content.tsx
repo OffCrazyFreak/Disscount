@@ -14,6 +14,7 @@ import {
   filterCards,
   sortCards,
 } from "@/features/digital-cards/utils/display/card-sorting";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
 import SearchBar from "@/components/custom/search/search-bar";
@@ -27,7 +28,9 @@ export default function DigitalCardsContent() {
   const pathname = usePathname();
   const [sortMode, setSortMode] = useDigitalCardsSort();
 
-  const { cards, canAutoOpen, isNotSavedOffline, isLoading } = useWalletCards();
+  const { cards, canAutoOpen, isNotSavedOffline, isLoading, hasFailed, retry } =
+    useWalletCards();
+  const hasNoCount = isLoading || hasFailed;
 
   const matching = sortCards(filterCards(cards, query), sortMode);
 
@@ -57,7 +60,7 @@ export default function DigitalCardsContent() {
         query={query}
         matchCount={matching.length}
         totalCount={cards.length}
-        isLoading={isLoading}
+        hasNoCount={hasNoCount}
         sortMode={sortMode}
         onSortChange={setSortMode}
       />
@@ -67,14 +70,18 @@ export default function DigitalCardsContent() {
       <SearchResultsStatus
         query={query}
         count={matching.length}
-        isLoading={isLoading}
+        isLoading={hasNoCount}
       />
 
-      <DigitalCardsResults
-        isLoading={isLoading}
-        totalCount={cards.length}
-        matching={matching}
-      />
+      {hasFailed ? (
+        <LoadFailed onRetry={retry} />
+      ) : (
+        <DigitalCardsResults
+          isLoading={isLoading}
+          totalCount={cards.length}
+          matching={matching}
+        />
+      )}
     </div>
   );
 }

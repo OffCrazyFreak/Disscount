@@ -10,8 +10,7 @@ import { filterByFields } from "@/utils/format/generic";
 export function useWatchlistData(query: string) {
   const { accountUser, isAuthenticated, hasRememberedAccount } = useUser();
   const {
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     groupedWatchlistItems,
     pinnedStoreChainCodes,
     hasPinnedStores,
@@ -73,8 +72,7 @@ export function useWatchlistData(query: string) {
     });
 
   return {
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     hasWatchedProducts,
     shoppingListItemsLoading,
     pinnedStoreChainCodes,

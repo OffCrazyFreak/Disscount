@@ -71,6 +71,11 @@
       }
     }
   },
+  "loadFailed": {
+    "title": "Učitavanje nije uspjelo",
+    "description": "Provjeri vezu s internetom i pokušaj ponovno. Tvoji podaci su i dalje spremljeni.",
+    "retry": "Pokušaj ponovno"
+  },
   "lastSynced": {
     "refreshed": "Osvježeno {time}"
   },

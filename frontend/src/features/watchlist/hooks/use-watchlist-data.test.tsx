@@ -25,7 +25,7 @@ vi.mock("@/context/user-context", () => ({
 
 vi.mock("@/features/watchlist/hooks/use-watched-products", () => ({
   useWatchedProducts: () => ({
-    watchlistLoading: false,
+    watchlistQuery: { data: [] },
     groupedWatchlistItems: [
       { productApiId: "3850104012345", watchlistItems: [] },
     ],

@@ -50,6 +50,7 @@ interface IUserContext {
   canShowAccountData: boolean;
   /** For showing the account, and for changes the queue sends only once the session is checked. */
   accountUser: UserDto | null;
+  recheckSession: () => Promise<void>;
   refreshUser: () => Promise<UserDto | undefined>;
   /** Folds because convertToUserDto omits pinnedStores and pinnedPlaces, which a plain replace would drop. */
   mergeUser: (patch: Partial<UserDto>) => void;
@@ -81,6 +82,7 @@ export function UserProvider({ children }: IUserProviderProps) {
     data: session,
     isPending: sessionPending,
     error: sessionError,
+    refetch: recheckSession,
   } = useSession();
 
   const cacheIdentity = useSyncExternalStore(
@@ -197,6 +199,7 @@ export function UserProvider({ children }: IUserProviderProps) {
     ...account,
     // Background refetches of the same account leave it false, so screens do not flash a loading state on focus.
     isLoading: account.isInitializing,
+    recheckSession,
     refreshUser,
     mergeUser,
     logout: handleLogout,

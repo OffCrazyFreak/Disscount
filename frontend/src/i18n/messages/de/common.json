@@ -71,6 +71,11 @@
       }
     }
   },
+  "loadFailed": {
+    "title": "Laden fehlgeschlagen",
+    "description": "Prüfe deine Verbindung und versuche es erneut. Deine Daten sind weiterhin gespeichert.",
+    "retry": "Erneut versuchen"
+  },
   "lastSynced": {
     "refreshed": "{time} aktualisiert"
   },

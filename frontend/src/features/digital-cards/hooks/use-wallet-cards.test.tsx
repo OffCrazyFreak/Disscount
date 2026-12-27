@@ -23,7 +23,10 @@ vi.mock("@/lib/api", () => ({
     useGetMyDigitalCards: () => ({
       data: [{ id: "card" }],
       isLoading: false,
+      isFetching: false,
       isSuccess: true,
+      isError: false,
+      isPaused: false,
     }),
   },
 }));
