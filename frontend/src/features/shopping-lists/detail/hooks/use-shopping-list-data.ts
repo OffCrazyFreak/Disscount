@@ -10,6 +10,7 @@ import {
 import { getAveragePrice } from "@/utils/price/product-price-utils";
 import { catalogEans } from "@/features/shopping-lists/utils/catalog-items";
 import {
+  isNotLoaded,
   isSettledLookupError,
   itemPriceState,
   lookupPriceState,
@@ -178,6 +179,20 @@ export function useShoppingListData(listId: string) {
   const { cheapestStores, averagePrices, storePrices, priceStates } =
     itemPrices;
 
+  const unloadedItemIds = useMemo(() => {
+    const loadedEans = new Set(productsData.map(([ean]) => ean));
+    const unloadedEans = new Set(
+      lookupStates
+        .filter(([ean, state]) => isNotLoaded(state) && !loadedEans.has(ean))
+        .map(([ean]) => ean),
+    );
+    const unloadedItems = (shoppingList?.items ?? []).filter(
+      (item) => item.ean && unloadedEans.has(item.ean),
+    );
+
+    return new Set(unloadedItems.map((item) => item.id));
+  }, [productsData, lookupStates, shoppingList?.items]);
+
   // Item id to aisle id, only where a checked label or sure guess places the product.
   const itemAisles = useMemo(() => {
     const aislesByEan = new Map(
@@ -204,6 +219,7 @@ export function useShoppingListData(listId: string) {
     averagePrices,
     storePrices,
     priceStates,
+    unloadedItemIds,
     itemAisles,
     nearbyPricesFrom: nearby.day,
     retryFailedPrices,

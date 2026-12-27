@@ -1,6 +1,7 @@
 import type { FieldErrors, UseFormReturn } from "react-hook-form";
 import { useTranslations } from "next-intl";
 
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form } from "@/components/ui/form";
 import ShoppingListTitleField from "@/features/shopping-lists/components/forms/shopping-list-title-field";
@@ -8,7 +9,7 @@ import type { ShoppingListRequest } from "@/lib/api/types";
 
 interface IShoppingListModalBodyProps {
   loading: boolean;
-  loadError: boolean;
+  hasFailed: boolean;
   notFound: boolean;
   form: UseFormReturn<ShoppingListRequest>;
   rootError?: FieldErrors<ShoppingListRequest>["root"];
@@ -17,7 +18,7 @@ interface IShoppingListModalBodyProps {
 
 export default function ShoppingListModalBody({
   loading,
-  loadError,
+  hasFailed,
   notFound,
   form,
   rootError,
@@ -27,12 +28,7 @@ export default function ShoppingListModalBody({
 
   if (loading) return <Skeleton className="h-10 w-full" />;
 
-  if (loadError)
-    return (
-      <p className="text-sm text-muted-foreground">
-        {t("listModal.loadError")}
-      </p>
-    );
+  if (hasFailed) return <LoadFailed isOwnData />;
 
   if (notFound)
     return (

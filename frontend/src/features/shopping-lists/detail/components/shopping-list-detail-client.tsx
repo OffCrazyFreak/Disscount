@@ -41,6 +41,7 @@ export default function ShoppingListDetailClient({
     averagePrices,
     storePrices,
     priceStates,
+    unloadedItemIds,
     itemAisles,
     nearbyPricesFrom,
     retryFailedPrices,
@@ -117,6 +118,7 @@ export default function ShoppingListDetailClient({
         <ShoppingListInfoTable
           shoppingList={shoppingList}
           averagePrices={averagePrices}
+          unloadedItemIds={unloadedItemIds}
           isPricesLoading={isPricesLoading}
         />
       </section>
@@ -128,6 +130,7 @@ export default function ShoppingListDetailClient({
         averagePrices={averagePrices}
         storePrices={storePrices}
         priceStates={priceStates}
+        unloadedItemIds={unloadedItemIds}
         itemAisles={itemAisles}
         isRetryingPrices={isRetryingPrices}
         onRetryPrices={retryFailedPrices}

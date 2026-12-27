@@ -19,6 +19,7 @@ const data = vi.hoisted(() => ({
   error: null as Error | null,
   shoppingList: undefined as ShoppingListDto | undefined,
   priceStates: {} as Record<string, string>,
+  unloadedItemIds: new Set<string>(),
 }));
 
 vi.mock(
@@ -86,8 +87,8 @@ vi.mock(
 vi.mock(
   "@/features/shopping-lists/detail/components/stores/shopping-list-stores-list",
   () => ({
-    default: ({ hasFailedPrices }: { hasFailedPrices: boolean }) =>
-      hasFailedPrices && <p>summary error</p>,
+    default: ({ unloadedItemIds }: { unloadedItemIds: Set<string> }) =>
+      unloadedItemIds.size > 0 && <p>summary error</p>,
   }),
 );
 vi.mock(
@@ -180,14 +181,14 @@ describe("ShoppingListDetailClient", () => {
   });
 
   it.each([
-    [{ bought: "ready", unknown: "noPrices" }, false],
-    [{ priced: "ready", broken: "failed" }, true],
+    [[], false],
+    [["broken"], true],
   ])(
-    "shows the store summary error only for a failed row (%o)",
-    (priceStates, hasError) => {
+    "shows the store summary error only for rows that did not load (%o)",
+    (unloaded, hasError) => {
       data.shoppingList = LIST_WITH_ITEM;
       data.error = null;
-      data.priceStates = priceStates;
+      data.unloadedItemIds = new Set(unloaded);
       // Only the open tab renders, and the summary lives on the stores tab.
       window.history.replaceState(null, "", "/#stores");
       renderWithProviders(<ShoppingListDetailClient listId={LIST.id} />);

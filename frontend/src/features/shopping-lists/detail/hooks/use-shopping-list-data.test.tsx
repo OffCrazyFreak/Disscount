@@ -112,6 +112,9 @@ describe("useShoppingListData price states", () => {
       }),
     );
 
+    // Bought rows count too: today's price of theirs is as unknown, unlike a product no store has.
+    expect([...result.current.unloadedItemIds]).toEqual(["broken", "bought"]);
+
     // A 404 means upstream does not carry the EAN, so it is asked once; a 502 gets its retry.
     expect(requests.filter((ean) => ean === "333")).toHaveLength(1);
     expect(requests.filter((ean) => ean === "222")).toHaveLength(2);

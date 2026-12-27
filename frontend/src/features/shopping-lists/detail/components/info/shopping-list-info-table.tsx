@@ -13,12 +13,15 @@ import ShoppingListInfoSpendingRow from "@/features/shopping-lists/detail/compon
 interface IShoppingListInfoTableProps {
   shoppingList: ShoppingListDto;
   averagePrices: Record<string, number>;
+  /** Items whose prices did not load, which is not the same as having none */
+  unloadedItemIds: ReadonlySet<string>;
   isPricesLoading?: boolean;
 }
 
 export default function ShoppingListInfoTable({
   shoppingList,
   averagePrices,
+  unloadedItemIds,
   isPricesLoading = false,
 }: IShoppingListInfoTableProps) {
   const t = useTranslations("shoppingListDetail");
@@ -40,7 +43,16 @@ export default function ShoppingListInfoTable({
     potentialCostForChecked,
   } = calculateShoppingListStats(shoppingList.items, averagePrices);
 
-  const unpricedCount = countUnpricedItems(shoppingList.items, averagePrices);
+  const unloadedCount = unloadedItemIds.size;
+  const unpricedCount =
+    countUnpricedItems(shoppingList.items, averagePrices) - unloadedCount;
+
+  const isAnyLeftUnloaded = shoppingList.items.some(
+    (item) => !item.isChecked && unloadedItemIds.has(item.id),
+  );
+  // Zero euros is a claim, so a sum with nothing in it but missing prices stays empty.
+  const isTotalKnown = avgTotal > 0 || unloadedCount === 0;
+  const isRemainingKnown = avgToSpend > 0 || !isAnyLeftUnloaded;
 
   return (
     // One live region for the whole table, so the totals are announced once instead of each skeleton competing.
@@ -67,7 +79,7 @@ export default function ShoppingListInfoTable({
               <span className="font-bold">{t("info.total")} </span>
               <ShoppingListInfoPriceRange
                 isLoading={isPricesLoading}
-                hasItems={totalCount > 0}
+                hasAmount={totalCount > 0 && isTotalKnown}
                 min={minTotal}
                 avg={avgTotal}
                 max={maxTotal}
@@ -78,7 +90,7 @@ export default function ShoppingListInfoTable({
               <span className="font-bold">{t("info.remaining")} </span>
               <ShoppingListInfoPriceRange
                 isLoading={isPricesLoading}
-                hasItems={totalCount > 0}
+                hasAmount={totalCount > 0 && isRemainingKnown}
                 min={minToSpend}
                 avg={avgToSpend}
                 max={maxToSpend}
@@ -86,6 +98,13 @@ export default function ShoppingListInfoTable({
             </td>
           </tr>
 
+          {!isPricesLoading && unloadedCount > 0 && (
+            <tr className="flex sm:table-row border-b">
+              <td colSpan={2} className="p-2 text-muted-foreground">
+                {t("prices.failedCount", { count: unloadedCount })}
+              </td>
+            </tr>
+          )}
           {!isPricesLoading && unpricedCount > 0 && (
             <tr className="flex sm:table-row border-b">
               <td colSpan={2} className="p-2 text-muted-foreground">

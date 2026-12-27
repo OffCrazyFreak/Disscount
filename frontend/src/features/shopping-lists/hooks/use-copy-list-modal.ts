@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 
 import { shoppingListService } from "@/lib/api";
-import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
+import { useKnownShoppingList } from "@/features/shopping-lists/hooks/use-known-shopping-list";
 import type { ShoppingListRequest } from "@/lib/api/types";
 import { shoppingListRequestSchema } from "@/lib/api/types";
 import { shoppingListPath } from "@/features/shopping-lists/utils/shopping-list-links";
@@ -49,12 +49,8 @@ export function useCopyListModal(id: string) {
   const router = useRouter();
   const [options, setOptions] = useState<ICopyListOptions>(DEFAULT_OPTIONS);
 
-  const listQuery = shoppingListService.useGetShoppingListById(id);
+  const { shoppingList, isLoading, hasFailed } = useKnownShoppingList(id);
   const copyMutation = shoppingListService.useCopyShoppingList();
-  // A failed refetch keeps the cached list; only a 404 means it is gone, as on the list page.
-  const shoppingList = isDeadListLink(listQuery.error)
-    ? null
-    : (listQuery.data ?? null);
 
   // Server-enforced too; this keeps the control honest about it.
   const canCopySharing = resolveShoppingListAccess(
@@ -115,7 +111,8 @@ export function useCopyListModal(id: string) {
 
   return {
     shoppingList,
-    isLoading: listQuery.isLoading,
+    isLoading,
+    hasFailed,
     form,
     isValid,
     options,

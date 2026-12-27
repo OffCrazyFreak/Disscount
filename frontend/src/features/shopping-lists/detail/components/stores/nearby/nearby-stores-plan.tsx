@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import LabeledSelect from "@/components/custom/common/controls/labeled-select";
 import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 import TownPicker from "@/components/custom/distance-sort/town-picker";
@@ -66,11 +66,13 @@ export default function NearbyStoresPlan({
   const first = stores[0];
   const isUpdating = plan.isPlaceholderData;
 
+  const hasFailed = plan.isError && plan.data === undefined;
+
   function stateMessage() {
     if (request === null) return tStores("noPrices");
     if (plan.isPending && plan.isPaused && !plan.isLooking) return t("offline");
     if (plan.isPending) return t("loading");
-    if (plan.isError && plan.data === undefined) return t("error");
+    if (hasFailed) return null;
     if (isUpdating) return null;
     if (plan.data === null) return t("unknownProducts");
     if (stores.length === 0) return t("empty", { radius });
@@ -128,12 +130,11 @@ export default function NearbyStoresPlan({
         {message && <p className="p-2 text-pretty">{message}</p>}
       </div>
 
-      {plan.isError && plan.data === undefined && (
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={() => void plan.refetch()}>
-            {t("retry")}
-          </Button>
-        </div>
+      {hasFailed && (
+        <LoadFailedLine
+          message={t("error")}
+          onRetry={() => void plan.refetch()}
+        />
       )}
 
       {/* A new distance or list keeps the last answer dimmed until its own lands. */}

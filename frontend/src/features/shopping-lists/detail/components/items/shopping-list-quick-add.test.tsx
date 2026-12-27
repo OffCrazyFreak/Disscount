@@ -134,6 +134,25 @@ describe("ShoppingListQuickAdd", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not call a failed search a product nobody has", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("*/api/cijene/products", () =>
+        HttpResponse.json({ error: "down" }, { status: 502 }),
+      ),
+    );
+    renderWithProviders(<ShoppingListQuickAdd listId="list-1" />);
+
+    await user.type(screen.getByRole("combobox"), "mlijeko");
+
+    expect(
+      await screen.findByText(
+        "Proizvodi se nisu učitali. Pritisni Enter da ovo dodaš kao stavku.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nema proizvoda/)).not.toBeInTheDocument();
+  });
+
   it("announces a second add of the same name as a new message", async () => {
     const user = userEvent.setup();
     const adds = captureAdds();

@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { shoppingListService } from "@/lib/api";
 import { useGetProductByName } from "@/lib/cijene-api";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { listWriteFailed } from "@/lib/offline/writes/list-write-failed";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { useDebouncedValue } from "@/hooks/state/use-debounced-value";
@@ -70,7 +71,8 @@ export function useQuickAddItem(listId: string) {
     suggestions,
     lastAdded,
     isSearching: hasQuery && suggestionsQuery.isFetching,
-    hasSearched: hasQuery && suggestionsQuery.isFetched,
+    hasSearched: hasQuery && suggestionsQuery.isSuccess,
+    hasFailed: hasQuery && hasLoadFailed(suggestionsQuery),
     addTypedText,
     pickSuggestion,
   };

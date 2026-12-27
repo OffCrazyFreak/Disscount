@@ -1,16 +1,14 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import QuickActionsSheet from "@/components/custom/common/controls/quick-actions-sheet";
-import { shoppingListService } from "@/lib/api";
 import type { ShoppingListDto } from "@/lib/api/types";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import { useShoppingListActions } from "@/features/shopping-lists/detail/hooks/use-shopping-list-actions";
 import ShoppingListQuickActionsList from "@/features/shopping-lists/components/shopping-list-quick-actions-list";
 import ShoppingListSummary from "@/features/shopping-lists/components/shopping-list-summary";
-import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
+import { useKnownShoppingList } from "@/features/shopping-lists/hooks/use-known-shopping-list";
 
 interface IShoppingListActionsSheetProps {
   open: boolean;
@@ -26,14 +24,7 @@ export default function ShoppingListActionsSheet({
   onRequestDelete,
 }: IShoppingListActionsSheetProps) {
   const t = useTranslations("shoppingLists");
-  const queryClient = useQueryClient();
-
-  const cachedList = queryClient
-    .getQueryData<ShoppingListDto[]>(SHOPPING_LIST_QUERY_KEYS.me)
-    ?.find((list) => list.id === id);
-  const byIdQuery = shoppingListService.useGetShoppingListById(id);
-  const shoppingList =
-    byIdQuery.data ?? (byIdQuery.isLoading ? cachedList : undefined);
+  const { shoppingList, isLoading, hasFailed } = useKnownShoppingList(id);
 
   return (
     <QuickActionsSheet
@@ -45,7 +36,9 @@ export default function ShoppingListActionsSheet({
         shoppingList && <ShoppingListSummary shoppingList={shoppingList} />
       }
       hasEntity={!!shoppingList}
-      isLoading={byIdQuery.isLoading}
+      isLoading={isLoading}
+      hasFailed={hasFailed}
+      isOwnData
       emptyMessage={t("actionsSheet.notFound")}
     >
       {shoppingList && (

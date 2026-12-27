@@ -25,6 +25,11 @@ export const UNAVAILABLE_PRICE_KEYS = {
   noPrices: "prices.noPrices",
 } as const satisfies Record<ItemPriceState, string | undefined>;
 
+/** A price that could still arrive, unlike one no store has. */
+export function isNotLoaded(state: ItemPriceState | undefined): boolean {
+  return state === "failed" || state === "offline";
+}
+
 export function isSettledLookupError(state: ItemPriceState): boolean {
   return state === "failed" || state === "noPrices";
 }

@@ -36,9 +36,6 @@
     "deadLinkTitle": "Poveznica više ne vrijedi",
     "deadLinkDescription": "Vlasnik je prestao dijeliti ovaj popis ili je poveznica netočna.",
     "exploreProducts": "Istraži proizvode",
-    "loadFailedTitle": "Popis se ne može učitati",
-    "loadFailedDescription": "Provjeri internetsku vezu i pokušaj ponovno.",
-    "retry": "Pokušaj ponovno",
     "notSavedOffline": "Ovaj popis još nije spremljen za korištenje bez interneta. Otvori ga jednom dok si na internetu i bit će dostupan i bez njega.",
     "openSavedLists": "Otvori spremljene popise"
   },
@@ -77,10 +74,10 @@
     "renameRequired": "Upiši naziv stavke."
   },
   "prices": {
-    "failed": "Cijene nisu dostupne",
+    "failed": "Cijene se nisu učitale",
     "offline": "Cijene nisu spremljene za rad bez interneta",
     "noPrices": "Nema cijena u trgovinama",
-    "failedCount": "{count, plural, one {Cijene za # stavku nisu dostupne.} few {Cijene za # stavke nisu dostupne.} other {Cijene za # stavki nisu dostupne.}}",
+    "failedCount": "{count, plural, one {Cijene za # stavku nisu se učitale.} few {Cijene za # stavke nisu se učitale.} other {Cijene za # stavki nisu se učitale.}}",
     "retry": "Pokušaj ponovno",
     "retrySucceeded": "Cijene su učitane.",
     "withStore": "{store}: {reason}"
@@ -91,7 +88,7 @@
   "stores": {
     "noItems": "Popis je još prazan. Pretraži proizvode i dodaj ih ovdje.",
     "allChecked": "Sve je kupljeno!",
-    "loadError": "Cijene se nisu učitale. Pokušaj ponovno.",
+    "loadError": "Cijene se nisu učitale.",
     "noPrices": "Nema dostupnih cijena za stavke na popisu.",
     "optimizeBy": "Poredaj po:",
     "optimize": {
@@ -129,7 +126,6 @@
       "radiusOption": "do {km, number} km",
       "loading": "Tražimo najjeftinije trgovine u blizini…",
       "error": "Trgovine u blizini se nisu učitale.",
-      "retry": "Pokušaj ponovno",
       "empty": "Do {radius} nema trgovine s proizvodima s tvog popisa. Odaberi veću udaljenost.",
       "cheapest": "Najjeftinija košarica",
       "total": "Ukupno: {price}",
@@ -166,7 +162,8 @@
     "label": "Dodaj proizvod ili stavku",
     "add": "Dodaj",
     "searching": "Tražimo proizvode…",
-    "suggestions": "{count, plural, =0 {Nema proizvoda s tim nazivom. Pritisni Enter da ga dodaš kao stavku.} one {# proizvod} few {# proizvoda} other {# proizvoda}}"
+    "suggestions": "{count, plural, =0 {Nema proizvoda s tim nazivom. Pritisni Enter da ga dodaš kao stavku.} one {# proizvod} few {# proizvoda} other {# proizvoda}}",
+    "loadFailed": "Proizvodi se nisu učitali. Pritisni Enter da ovo dodaš kao stavku."
   },
   "sectionNav": {
     "label": "Odjeljci popisa",
