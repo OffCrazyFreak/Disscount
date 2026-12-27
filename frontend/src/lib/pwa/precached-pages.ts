@@ -37,6 +37,14 @@ export const SAVED_PRODUCT_PAGE: IStoredPage = {
   serves: /^\/products\/[^/]+\/?$/,
 };
 
+export const SAVED_SEARCH_ID = "search-saved";
+
+/** Search results are server-rendered for their query, so offline this page takes the query from the address. */
+export const SAVED_SEARCH_PAGE: IStoredPage = {
+  path: `/products/${SAVED_SEARCH_ID}`,
+  serves: /^\/products\/?$/,
+};
+
 export function storedPageFor(pathname: string): IStoredPage | undefined {
   return STORED_PAGES.find((page) => page.serves.test(pathname));
 }
@@ -46,7 +54,7 @@ export function storedPageUrls(localePrefix: string): string[] {
   return [
     localePrefix || "/",
     `${localePrefix}${OFFLINE_PAGE_PATH}`,
-    ...[...STORED_PAGES, SAVED_PRODUCT_PAGE].map(
+    ...[...STORED_PAGES, SAVED_PRODUCT_PAGE, SAVED_SEARCH_PAGE].map(
       (page) => `${localePrefix}${page.path}`,
     ),
   ];
