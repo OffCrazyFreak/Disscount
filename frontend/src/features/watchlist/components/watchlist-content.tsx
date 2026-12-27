@@ -49,12 +49,12 @@ export default function WatchlistContent() {
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
   const { hasFailed, retry } = useFailedAccountData(watchlistQuery);
-  const { hasUnverifiedAccount, recheckSession } = useUser();
+  const { hasUnverifiedAccount, recheckAccount } = useUser();
   const retryFailedLoads = useRetryFailedLoads();
 
   function retryMissing() {
     // Until the session is checked again, nothing of the account is asked for.
-    if (hasUnverifiedAccount) void recheckSession();
+    if (hasUnverifiedAccount) void recheckAccount();
     retryFailedLoads();
   }
 

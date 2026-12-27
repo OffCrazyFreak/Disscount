@@ -11,11 +11,41 @@ function duringFirstCheck(target: ModalTarget, isExpectedSignedOut: boolean) {
       canOpenTarget: false,
       isLoading: true,
       isExpectedSignedOut,
+      hasUnverifiedAccount: false,
     }),
   );
 
   return result.current.showAuthModal;
 }
+
+describe("useAuthGate for an account whose profile did not load", () => {
+  it("says so for its windows, and still opens a login someone asks for", () => {
+    function gateFor(target: ModalTarget) {
+      return renderHookWithProviders(() =>
+        useAuthGate({
+          target,
+          canOpenTarget: false,
+          isLoading: false,
+          isExpectedSignedOut: false,
+          hasUnverifiedAccount: true,
+        }),
+      ).result.current;
+    }
+
+    expect(gateFor({ name: "settings", tab: "profil" })).toMatchObject({
+      showAuthModal: false,
+      hasAccountFailed: true,
+    });
+    expect(gateFor({ name: "login" })).toMatchObject({
+      showAuthModal: true,
+      hasAccountFailed: false,
+    });
+    expect(gateFor({ name: "contact" })).toMatchObject({
+      showAuthModal: false,
+      hasAccountFailed: false,
+    });
+  });
+});
 
 describe("useAuthGate during the first session check", () => {
   it("opens the login a visitor asked for, on a device that remembers nobody", () => {

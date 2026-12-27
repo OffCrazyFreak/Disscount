@@ -23,7 +23,10 @@ import {
 import { sessionIdentity } from "@/lib/auth/account/pending-sign-out";
 import { UserDto, PinnedStoreDto, PinnedPlaceDto } from "@/lib/api/types";
 import { USER_QUERY_KEYS } from "@/lib/api/users/keys";
-import { userProfileQueryOptions } from "@/lib/api/users/profile-query";
+import {
+  isPassingFailure,
+  userProfileQueryOptions,
+} from "@/lib/api/users/profile-query";
 import { useProfileUpdaters } from "@/lib/api/users/use-profile-updaters";
 import { deriveAccountState } from "@/context/user-session/derive-account-state";
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
@@ -42,7 +45,7 @@ interface IUserContext {
   isAuthenticated: boolean;
   /** True before the first check too, on a device that remembers no account. */
   isSignedOut: boolean;
-  /** Offline, with the cache still belonging to an account, screens may show that saved data until the check passes. */
+  /** The session check or the profile did not load; screens may show the account's saved data until one does. */
   hasUnverifiedAccount: boolean;
   /** The first check is running, and the device remembers the account: its saved data may be shown meanwhile. */
   hasRememberedAccount: boolean;
@@ -50,7 +53,8 @@ interface IUserContext {
   canShowAccountData: boolean;
   /** For showing the account, and for changes the queue sends only once the session is checked. */
   accountUser: UserDto | null;
-  recheckSession: () => Promise<void>;
+  /** Asks again for what left the account unverified: its session, or only its profile. */
+  recheckAccount: () => Promise<void>;
   refreshUser: () => Promise<UserDto | undefined>;
   /** Folds because convertToUserDto omits pinnedStores and pinnedPlaces, which a plain replace would drop. */
   mergeUser: (patch: Partial<UserDto>) => void;
@@ -149,6 +153,11 @@ export function UserProvider({ children }: IUserProviderProps) {
     return result.isSuccess ? result.data : undefined;
   }, [refetchProfile]);
 
+  const recheckAccount = useCallback(async () => {
+    if (sessionError || accountId === null) await recheckSession();
+    else await refetchProfile();
+  }, [sessionError, accountId, recheckSession, refetchProfile]);
+
   const handleUserLogin = useCallback(async () => {
     // The proxy refuses a pin differing from the cookie, and useSession may lag, so the pin moves first.
     const { data, error } = await authClient.getSession();
@@ -180,6 +189,8 @@ export function UserProvider({ children }: IUserProviderProps) {
     profile: profileQuery.data,
     // Stays failed through a refetch, until one succeeds.
     hasProfileFailed: profileQuery.isError,
+    isProfileRefused:
+      profileQuery.isError && !isPassingFailure(profileQuery.error),
     profileFetchStatus: profileQuery.fetchStatus,
     isSignInReturnExpected: isReturningFromSignIn,
   });
@@ -199,7 +210,7 @@ export function UserProvider({ children }: IUserProviderProps) {
     ...account,
     // Background refetches of the same account leave it false, so screens do not flash a loading state on focus.
     isLoading: account.isInitializing,
-    recheckSession,
+    recheckAccount,
     refreshUser,
     mergeUser,
     logout: handleLogout,

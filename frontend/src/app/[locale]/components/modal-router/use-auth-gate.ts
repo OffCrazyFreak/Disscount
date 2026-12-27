@@ -44,6 +44,8 @@ interface IAuthGateInputs {
   isLoading: boolean;
   /** Also before the first session check ends, so a tapped login button opens at once. */
   isExpectedSignedOut: boolean;
+  /** The account is known, but its session or profile did not load. */
+  hasUnverifiedAccount: boolean;
 }
 
 export default function useAuthGate({
@@ -51,6 +53,7 @@ export default function useAuthGate({
   canOpenTarget,
   isLoading,
   isExpectedSignedOut,
+  hasUnverifiedAccount,
 }: IAuthGateInputs) {
   const t = useTranslations("shell");
 
@@ -58,9 +61,14 @@ export default function useAuthGate({
   const isAuthTarget = !!target && isAuthModalName(target.name);
   const isPublicTarget = !!target && isPublicModal(target.name);
 
+  const isAccountTarget = !!target && !isAuthTarget && !isPublicTarget;
+
+  // A login would not help here, and it would tell someone who is signed in that they are not.
+  const hasAccountFailed =
+    isAccountTarget && !canOpenTarget && hasUnverifiedAccount;
+
   // The modal param stays in the URL, so the intended modal opens after login.
-  const needsAuthGate =
-    !!target && !isAuthTarget && !isPublicTarget && isSignedOut;
+  const needsAuthGate = isAccountTarget && isSignedOut && !hasUnverifiedAccount;
 
   const showAuthModal =
     (isAuthTarget && (isSignedOut || isExpectedSignedOut)) || needsAuthGate;
@@ -93,6 +101,7 @@ export default function useAuthGate({
 
   return {
     showAuthModal,
+    hasAccountFailed,
     authMode,
     gateMessage,
     handleModeChange,

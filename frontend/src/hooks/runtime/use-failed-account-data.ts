@@ -13,7 +13,7 @@ interface IAccountQuery {
 /** Nothing loaded and nothing saved, so an empty state would falsely claim the account has no data. */
 export function useFailedAccountData(query: IAccountQuery) {
   // A session check that failed leaves the account unverified, and its data is then never asked for.
-  const { hasUnverifiedAccount, recheckSession } = useUser();
+  const { hasUnverifiedAccount, recheckAccount } = useUser();
   const isRestoring = useIsRestoring();
 
   const hasFailed =
@@ -23,7 +23,7 @@ export function useFailedAccountData(query: IAccountQuery) {
     (query.isError || query.isPaused || hasUnverifiedAccount);
 
   function retry() {
-    if (hasUnverifiedAccount) void recheckSession();
+    if (hasUnverifiedAccount) void recheckAccount();
     void query.refetch();
   }
 

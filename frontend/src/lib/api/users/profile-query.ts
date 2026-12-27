@@ -55,7 +55,7 @@ async function loadUserProfile(
 const PASSING_CLIENT_STATUSES = new Set([408, 429]);
 
 /** The server may answer next time; a refusal or a parse failure would just repeat. */
-function isPassingFailure(error: unknown) {
+export function isPassingFailure(error: unknown) {
   // Another tab moved the cookie; the session refetch this triggers decides the account, not this refetch.
   if (isNetworkFailure(error) || isSessionChanged(error)) return true;
 
