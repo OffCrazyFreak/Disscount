@@ -11,6 +11,7 @@ import {
 } from "@/lib/api/push/queries";
 import type { PushChoiceSource, PushDto } from "@/lib/api/schemas/push/push";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { saveOrQueue } from "@/lib/offline/queue/sending/save-or-queue";
 import {
   markBrowserSaved,
   showOnThisDevice,
@@ -101,8 +102,10 @@ export function usePush() {
   }
 
   async function setHour(hour: number) {
-    await setPushHour(hour);
-    keep({ hour });
+    await saveOrQueue(queryClient, { kind: "pushHourPut", hour }, async () => {
+      await setPushHour(hour);
+      keep({ hour });
+    });
   }
 
   return {

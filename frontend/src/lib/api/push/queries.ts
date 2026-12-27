@@ -35,6 +35,9 @@ export async function turnPushOff(
   await apiClient.post("/api/push/me/off", { locale, choice });
 }
 
-export async function setPushHour(hour: number): Promise<void> {
-  await apiClient.put("/api/push/me/hour", { hour });
+export async function setPushHour(
+  hour: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.put("/api/push/me/hour", { hour }, { signal });
 }

@@ -8,7 +8,7 @@ import { UserDto, UserRequest } from "@/lib/api/types";
 
 export function useUpdateCurrentUser() {
   return useMutation<UserDto, Error, UserRequest>({
-    mutationFn: updateCurrentUser,
+    mutationFn: (data) => updateCurrentUser(data),
   });
 }
 

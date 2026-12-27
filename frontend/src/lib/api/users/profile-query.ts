@@ -13,6 +13,8 @@ import {
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { httpStatus } from "@/lib/offline/writes/failure-policy";
 import { isNetworkFailure } from "@/lib/offline/writes/is-network-failure";
+import { withQueuedProfile } from "@/lib/offline/queue/cache/queue-cache";
+import { queueReady } from "@/lib/offline/queue/queue-state";
 
 function savedProfileOfThisAccount(client: QueryClient): UserDto | undefined {
   const saved = client.getQueryData<UserDto>(USER_QUERY_KEYS.me);
@@ -70,7 +72,9 @@ export function userProfileQueryOptions(accountId: string | null) {
     queryKey: USER_QUERY_KEYS.me,
     queryFn: async ({ client, signal }): Promise<UserDto> => {
       try {
-        return await loadUserProfile(signal, client);
+        const profile = await loadUserProfile(signal, client);
+        await queueReady();
+        return withQueuedProfile(profile);
       } catch (error) {
         if (isCancel(error)) throw error;
 

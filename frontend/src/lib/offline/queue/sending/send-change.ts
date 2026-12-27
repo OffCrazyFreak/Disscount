@@ -17,6 +17,7 @@ import {
   setDigitalCardArchived,
   setDigitalCardPinned,
 } from "@/lib/api/digital-cards/queries";
+import { sendSettingsChange } from "@/lib/offline/queue/sending/send-settings-change";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { ZodError } from "zod";
 
@@ -103,6 +104,8 @@ async function send(change: OfflineChange): Promise<string | undefined> {
         signal,
       );
       return;
+    default:
+      await sendSettingsChange(change, signal);
   }
 }
 

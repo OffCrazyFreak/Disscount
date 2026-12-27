@@ -4,6 +4,7 @@ import type {
   ShoppingListItemRequest,
   ShoppingListPatchRequest,
   ShoppingListRequest,
+  UserRequest,
   WatchlistItemRequest,
 } from "@/lib/api/types";
 
@@ -45,7 +46,15 @@ export type OfflineChange =
   | { kind: "cardPin"; cardId: string; pinned: boolean }
   | { kind: "cardArchive"; cardId: string; archived: boolean }
   /** The whole list, as the server replaces it. */
-  | { kind: "favoritesPut"; storeKeys: string[] };
+  | { kind: "favoritesPut"; storeKeys: string[] }
+  | SettingsChange;
+
+export type SettingsChange =
+  | { kind: "profilePatch"; data: UserRequest }
+  | { kind: "pinnedStoresPut"; chainCodes: string[] }
+  | { kind: "pinnedPlacesPut"; placeKeys: string[] }
+  | { kind: "pushHourPut"; hour: number }
+  | { kind: "emailDayPut"; day: number };
 
 export type QueuedChangeStatus = "pending" | "failed";
 
@@ -67,19 +76,38 @@ const WATCHLIST_LANE = "watchlist";
 const CARDS_LANE = "cards";
 
 const FAVORITES_LANE = "favorites";
+const SETTINGS_LANE = "settings";
 
-export type ChangeArea = "lists" | "watchlist" | "cards" | "favorites";
+export type ChangeArea =
+  "lists" | "watchlist" | "cards" | "favorites" | "settings";
+
+export function isSettingsChange(
+  change: OfflineChange,
+): change is SettingsChange {
+  switch (change.kind) {
+    case "profilePatch":
+    case "pinnedStoresPut":
+    case "pinnedPlacesPut":
+    case "pushHourPut":
+    case "emailDayPut":
+      return true;
+    default:
+      return false;
+  }
+}
 
 /** Which screens and caches a change belongs to. */
 export function areaOf(change: OfflineChange): ChangeArea {
   if ("listId" in change) return "lists";
   if (change.kind === "favoritesPut") return "favorites";
+  if (isSettingsChange(change)) return "settings";
   return "cardId" in change ? "cards" : "watchlist";
 }
 
 export function laneOf(change: OfflineChange): string {
   if ("listId" in change) return `list:${change.listId}`;
   if (change.kind === "favoritesPut") return FAVORITES_LANE;
+  if (isSettingsChange(change)) return SETTINGS_LANE;
   return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
@@ -104,6 +132,12 @@ export function subjectOf(change: OfflineChange): string {
       return change.cardId;
     case "favoritesPut":
       return FAVORITES_LANE;
+    case "profilePatch":
+    case "pinnedStoresPut":
+    case "pinnedPlacesPut":
+    case "pushHourPut":
+    case "emailDayPut":
+      return SETTINGS_LANE;
   }
 }
 

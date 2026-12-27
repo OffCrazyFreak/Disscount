@@ -33,7 +33,7 @@ export function useGetPinnedStores({ enabled = true } = {}) {
 export function useUpdatePinnedStores() {
   const queryClient = useQueryClient();
   return useMutation<PinnedStoreDto[], Error, BulkPinnedStoreRequest>({
-    mutationFn: updatePinnedStores,
+    mutationFn: (data) => updatePinnedStores(data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: PREFERENCE_QUERY_KEYS.pinnedStores,
@@ -58,7 +58,7 @@ export function useGetPinnedPlaces({ enabled = true } = {}) {
 export function useUpdatePinnedPlaces() {
   const queryClient = useQueryClient();
   return useMutation<PinnedPlaceDto[], Error, BulkPinnedPlaceRequest>({
-    mutationFn: updatePinnedPlaces,
+    mutationFn: (data) => updatePinnedPlaces(data),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: PREFERENCE_QUERY_KEYS.pinnedPlaces,

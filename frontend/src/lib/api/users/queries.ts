@@ -15,12 +15,16 @@ export async function getCurrentUser(signal?: AbortSignal): Promise<UserDto> {
   return userDtoSchema.parse(response.data);
 }
 
-export async function updateCurrentUser(data: UserRequest): Promise<UserDto> {
+export async function updateCurrentUser(
+  data: UserRequest,
+  signal?: AbortSignal,
+): Promise<UserDto> {
   const validatedData = userRequestSchema.parse(data);
 
   const response = await apiClient.patch<UserDto>(
     `${USERS_BASE_PATH}/me`,
     validatedData,
+    { signal },
   );
   return response.data;
 }

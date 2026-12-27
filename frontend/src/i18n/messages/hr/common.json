@@ -55,11 +55,17 @@
         "cardUnarchived": "Vraćena iz arhive: {name}",
         "cardPhotoAdded": "Slika kartice: {name}",
         "cardPhotoRemoved": "Uklonjena slika kartice: {name}",
-        "favoritesChanged": "Promijenjene omiljene trgovine"
+        "favoritesChanged": "Promijenjene omiljene trgovine",
+        "profileChanged": "Promijenjen profil",
+        "storesChanged": "Promijenjene trgovine",
+        "placesChanged": "Promijenjene lokacije",
+        "pushHourChanged": "Promijenjen sat obavijesti",
+        "emailDayChanged": "Promijenjen dan tjednog e-maila"
       },
       "cards": "Kartice",
       "unknownCard": "kartica",
-      "favorites": "Omiljene trgovine"
+      "favorites": "Omiljene trgovine",
+      "settings": "Postavke"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",

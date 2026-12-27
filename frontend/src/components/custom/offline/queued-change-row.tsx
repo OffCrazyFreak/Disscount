@@ -23,6 +23,7 @@ const PLACE_KEYS = {
   watchlist: "watchlist",
   cards: "cards",
   favorites: "favorites",
+  settings: "settings",
 } as const;
 
 interface IQueuedChangeRowProps {

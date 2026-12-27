@@ -55,11 +55,17 @@
         "cardUnarchived": "Card restored from archive: {name}",
         "cardPhotoAdded": "Card photo: {name}",
         "cardPhotoRemoved": "Card photo removed: {name}",
-        "favoritesChanged": "Changed favourite stores"
+        "favoritesChanged": "Changed favourite stores",
+        "profileChanged": "Changed profile",
+        "storesChanged": "Changed stores",
+        "placesChanged": "Changed locations",
+        "pushHourChanged": "Changed notification time",
+        "emailDayChanged": "Changed weekly email day"
       },
       "cards": "Cards",
       "unknownCard": "card",
-      "favorites": "Favourite stores"
+      "favorites": "Favourite stores",
+      "settings": "Settings"
     },
     "signOutUnsent": {
       "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",

@@ -21,6 +21,9 @@ export async function turnWeeklyEmail(change: {
   await apiClient.put("/api/email/me/switch", change);
 }
 
-export async function setWeeklyEmailDay(day: number): Promise<void> {
-  await apiClient.put("/api/email/me/day", { day });
+export async function setWeeklyEmailDay(
+  day: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiClient.put("/api/email/me/day", { day }, { signal });
 }

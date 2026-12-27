@@ -13,8 +13,19 @@ import type {
   FavoriteStoreDto,
   ShoppingListDto,
   ShoppingListItemDto,
+  UserDto,
   WatchlistItemDto,
 } from "@/lib/api/types";
+import { PUSH_QUERY_KEYS } from "@/lib/api/push/keys";
+import type { EmailDto } from "@/lib/api/schemas/push/weekly-email";
+import type { PushDto } from "@/lib/api/schemas/push/push";
+import { USER_QUERY_KEYS } from "@/lib/api/users/keys";
+import { WEEKLY_EMAIL_KEY } from "@/lib/api/weekly-email/queries";
+import {
+  applyToProfile,
+  applyToPush,
+  applyToWeeklyEmail,
+} from "@/lib/offline/queue/cache/apply-settings";
 import {
   applyToCards,
   applyToFavorites,
@@ -84,6 +95,18 @@ export function withQueuedCardsInBell(bell: BellDto): BellDto {
     ...bell,
     expiringCards: layered().reduce(applyToExpiringCards, bell.expiringCards),
   };
+}
+
+export function withQueuedProfile(user: UserDto) {
+  return layered().reduce(applyToProfile, user);
+}
+
+export function withQueuedPush(push: PushDto) {
+  return layered().reduce(applyToPush, push);
+}
+
+export function withQueuedWeeklyEmail(email: EmailDto) {
+  return layered().reduce(applyToWeeklyEmail, email);
 }
 
 function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
@@ -163,11 +186,30 @@ function applyToFavoriteCache(queryClient: QueryClient, entry: IQueuedChange) {
   );
 }
 
+function applyToSettingsCaches(queryClient: QueryClient, entry: IQueuedChange) {
+  editCachedData<UserDto>(
+    queryClient,
+    USER_QUERY_KEYS.me,
+    (user) => user && applyToProfile(user, entry),
+  );
+  editCachedData<PushDto>(
+    queryClient,
+    PUSH_QUERY_KEYS.me,
+    (push) => push && applyToPush(push, entry),
+  );
+  editCachedData<EmailDto>(
+    queryClient,
+    WEEKLY_EMAIL_KEY,
+    (email) => email && applyToWeeklyEmail(email, entry),
+  );
+}
+
 function applyToCaches(queryClient: QueryClient, entry: IQueuedChange) {
   applyToListCaches(queryClient, entry);
   applyToWatchlistCaches(queryClient, entry);
   applyToCardCaches(queryClient, entry);
   applyToFavoriteCache(queryClient, entry);
+  applyToSettingsCaches(queryClient, entry);
 }
 
 /** The optimistic edit; a later fetch layers the same change again, which changes nothing. */
