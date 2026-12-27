@@ -100,6 +100,7 @@ export async function runChainSources(
   const covered = new Set<string>();
 
   for (const source of hoursSources) {
+    if (job === "overlay" && source.templateOnly) continue;
     if (!isHoursSourceEnabled(source.chain, "chain")) {
       await repository.recordRun(job, source.chain, "disabled", null);
       continue;

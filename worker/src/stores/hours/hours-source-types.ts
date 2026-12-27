@@ -35,6 +35,8 @@ export interface IHoursRecord extends Omit<ILocatorStore, "lat" | "lon"> {
 
 export interface IHoursSource {
   chain: string;
+  /** Only returns regular hours, so a dated refresh can skip the source. */
+  templateOnly?: boolean;
   /** `codes` are the price data's store codes for the chain, so a crawl can skip the rest. */
   fetchHours(
     signal: AbortSignal,
