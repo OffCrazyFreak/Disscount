@@ -59,7 +59,7 @@ export default function CopyListModal({ open, id }: ICopyListModalProps) {
           <Skeleton className="h-10 w-full" />
         </div>
       ) : hasFailed ? (
-        <LoadFailed isOwnData />
+        <LoadFailed />
       ) : !shoppingList ? (
         <p className="text-sm text-muted-foreground">{t("modal.notFound")}</p>
       ) : (

@@ -51,5 +51,6 @@ export default function ShoppingListUnavailable({
     );
   }
 
-  return <LoadFailed isOwnData={isSignedIn} onRetry={onRetry} />;
+  // It may be someone else's shared list, so nothing is promised about saved data.
+  return <LoadFailed onRetry={onRetry} />;
 }
