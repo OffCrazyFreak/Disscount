@@ -30,6 +30,13 @@ const { deleteOrphanedSnapshots, persistOptions, saveCacheNow } =
 
 const CACHE_KEY = "pingai-react-query-cache";
 
+function keepBusy() {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  idleWait = promise;
+  onTestFinished(() => void (idleWait = Promise.resolve()));
+  return resolve;
+}
+
 function startPurge() {
   let release = () => undefined as void;
   trackPurge(new Promise<void>((resolve) => (release = resolve)));
@@ -78,9 +85,7 @@ describe("persisted cache writes", () => {
   });
 
   it("drops a snapshot purged while it waited for the page to be idle", async () => {
-    let becomeIdle = () => undefined as void;
-    idleWait = new Promise<void>((resolve) => (becomeIdle = resolve));
-    onTestFinished(() => void (idleWait = Promise.resolve()));
+    const becomeIdle = keepBusy();
 
     persistSnapshot();
     await vi.runAllTimersAsync();
@@ -93,9 +98,7 @@ describe("persisted cache writes", () => {
   });
 
   it("writes the newest data when a save waited for the page to be idle", async () => {
-    let becomeIdle = () => undefined as void;
-    idleWait = new Promise<void>((resolve) => (becomeIdle = resolve));
-    onTestFinished(() => void (idleWait = Promise.resolve()));
+    const becomeIdle = keepBusy();
 
     persistSnapshot(1);
     await vi.advanceTimersByTimeAsync(5000);

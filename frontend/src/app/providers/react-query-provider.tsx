@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import {
   deleteOrphanedSnapshots,
   persistOptions,
+  saveCacheNow,
 } from "@/lib/offline/cache/persister";
 import {
   dismissRefusedChanges,
@@ -47,13 +48,19 @@ const ReactQueryDevtools = dynamic(
   { ssr: false },
 );
 
+async function moveOldCardWrites(queryClient: QueryClient) {
+  const hasMoved = await migrateCardMutations(queryClient);
+  // Saved before they are sent, or a reload would find them on disk again and send an old edit twice.
+  if (hasMoved) await saveCacheNow(queryClient);
+}
+
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
   tCards: PhotoToastTranslator,
 ) {
   // A move of older card writes that failed at start is tried again before each send.
-  void migrateCardMutations(queryClient)
+  void moveOldCardWrites(queryClient)
     .catch(() => undefined)
     .then(sendQueuedChanges)
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
@@ -146,7 +153,7 @@ export default function ReactQueryProviderWrapper({
         // Layered after the guest copies too, which carry no queued change of their own.
         void Promise.all([
           seeded,
-          migrateCardMutations(queryClient).catch(() => undefined),
+          moveOldCardWrites(queryClient).catch(() => undefined),
         ])
           .then(() => layerQueueOnCache(queryClient))
           .then(() => replayQueuedWrites(queryClient, tCards));
