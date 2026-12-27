@@ -102,6 +102,19 @@ public interface ProductImageRepository extends JpaRepository<ProductImage, UUID
                                                     @Param("maxAttempts") int maxAttempts,
                                                     @Param("now") LocalDateTime now, Pageable page);
 
+    /** The same for a new Open Food Facts revision. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Transactional
+    @Query("""
+            update ProductImage i set i.offDatabase = :database, i.externalRev = :rev, i.status = :candidate,
+                   i.hiddenReason = null, i.renderRetryAt = null, i.renderAttempts = null
+            where i.id = :id and i.fullKey is null
+              and (i.status = :candidate or (i.status = :hidden and i.hiddenReason = :skipped))
+            """)
+    int followRevision(@Param("id") UUID id, @Param("database") OffDatabase database, @Param("rev") String rev,
+                       @Param("candidate") ImageStatus candidate, @Param("hidden") ImageStatus hidden,
+                       @Param("skipped") HiddenReason skipped);
+
     /** Held to the end of the transaction, so an admin's change cannot slip between a job's check and its write. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select i from ProductImage i where i.id = :id")

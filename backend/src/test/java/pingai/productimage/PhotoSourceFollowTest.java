@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 
@@ -37,6 +38,24 @@ class PhotoSourceFollowTest extends FullStackTest {
         assertThat(follow(copied)).isZero();
         assertThat(images.findById(skipped.getId()).orElseThrow().getStatus()).isEqualTo(ImageStatus.CANDIDATE);
         assertThat(images.findById(rejected.getId()).orElseThrow().getStatus()).isEqualTo(ImageStatus.HIDDEN);
+    }
+
+    @Test
+    void aNewRevisionNeverBringsBackAPhotoAnAdminRejected() {
+        ProductImage skipped = save("3850000000221",
+                photo().status(ImageStatus.HIDDEN).hiddenReason(HiddenReason.JOB_SKIPPED).externalRev("3"));
+        ProductImage rejected = save("3850000000222",
+                photo().status(ImageStatus.HIDDEN).hiddenReason(HiddenReason.ADMIN).externalRev("3"));
+
+        assertThat(followRevision(skipped)).isOne();
+        assertThat(followRevision(rejected)).isZero();
+        assertThat(images.findById(skipped.getId()).orElseThrow().getExternalRev()).isEqualTo("4");
+        assertThat(images.findById(rejected.getId()).orElseThrow().getStatus()).isEqualTo(ImageStatus.HIDDEN);
+    }
+
+    private int followRevision(ProductImage image) {
+        return images.followRevision(image.getId(), OffDatabase.FOOD, "4", ImageStatus.CANDIDATE, ImageStatus.HIDDEN,
+                HiddenReason.JOB_SKIPPED);
     }
 
     @Test
