@@ -12,7 +12,7 @@ import { canonicalProductId, decodeProductId } from "@/utils/links/product-id";
 export const NEARBY_PRICES_KEY = ["nearbyPrices"] as const;
 
 // The files change once a day.
-const STALE_MS = 5 * 60 * 1000;
+export const STALE_MS = 5 * 60 * 1000;
 
 function fileKey(ean: string): string {
   return canonicalProductId(decodeProductId(ean));

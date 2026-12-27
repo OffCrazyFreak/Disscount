@@ -42,10 +42,12 @@ function readChain(
   file: ByteReader,
   { code, date, stores }: IChainHeader,
   wanted: Set<number>,
+  onIds?: (chain: string, ids: Int32Array) => void,
 ): INearbyPrice[] {
   const products = file.whole();
   const rowBytes = (stores.length + 7) >> 3;
   const ids = file.steps(products);
+  onIds?.(code, ids);
   const usualPrices = file.wholes(products);
   const usualSpecials = file.wholes(products);
   const sold = file.raw(products * rowBytes);
@@ -98,11 +100,14 @@ function readChain(
 export function findPrices(
   content: Uint8Array,
   wanted: Set<number>,
+  onIds?: (chain: string, ids: Int32Array) => void,
 ): INearbyPrice[] {
   const file = new ByteReader(content);
   const header = JSON.parse(
     new TextDecoder().decode(file.raw(file.whole())),
   ) as { chains: IChainHeader[] };
 
-  return header.chains.flatMap((chain) => readChain(file, chain, wanted));
+  return header.chains.flatMap((chain) =>
+    readChain(file, chain, wanted, onIds),
+  );
 }

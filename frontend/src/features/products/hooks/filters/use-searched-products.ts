@@ -63,5 +63,7 @@ export default function useSearchedProducts(
     pageOf,
     nearbyMatch,
     isLoading: search.isLoading && !nearbyMatch,
+    /** No online answer for this very search is at hand */
+    isMissing: !onlineData || search.isPlaceholderData,
   };
 }
