@@ -1,6 +1,11 @@
 "use client";
 
-import * as React from "react";
+import {
+  useRef,
+  type ComponentProps,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -12,7 +17,7 @@ import {
 } from "@/components/ui/drawer";
 
 interface ISidebarDrawerProps extends Omit<
-  React.ComponentProps<typeof DrawerContent>,
+  ComponentProps<typeof DrawerContent>,
   "children"
 > {
   side: "left" | "right";
@@ -20,7 +25,7 @@ interface ISidebarDrawerProps extends Omit<
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRestoreFocus: () => void;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
 /** Its own file, so a page downloads the drawer library only once a phone needs it. */
@@ -34,7 +39,7 @@ export default function SidebarDrawer({
   ...props
 }: ISidebarDrawerProps) {
   const t = useTranslations("ui");
-  const drawerOpenerRef = React.useRef<Element | null>(null);
+  const drawerOpenerRef = useRef<Element | null>(null);
 
   return (
     <Drawer swipeDirection={side} open={open} onOpenChange={onOpenChange}>
@@ -66,7 +71,7 @@ export default function SidebarDrawer({
           onRestoreFocus();
           return false;
         }}
-        style={{ "--sidebar-width": width, width } as React.CSSProperties}
+        style={{ "--sidebar-width": width, width } as CSSProperties}
         {...props}
       >
         <DrawerHeader className="sr-only">

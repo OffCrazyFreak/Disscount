@@ -2,18 +2,10 @@
 
 import dynamic from "next/dynamic";
 
-import CartLogo from "@/components/icons/cart-logo";
+import StillCart from "@/app/[locale]/(root)/components/sections/hero/still-cart";
 import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
 import { useFinePointer } from "@/hooks/viewport/use-fine-pointer";
 import { useReducedMotionSafe } from "@/hooks/viewport/use-reduced-motion-safe";
-
-function StillCart() {
-  return (
-    <div className="hero-idle-spin mx-auto w-40 sm:w-52">
-      <CartLogo className="w-full h-auto text-primary" />
-    </div>
-  );
-}
 
 function loadInteractiveCart() {
   return import("@/app/[locale]/(root)/components/sections/hero/interactive-hero-cart");
