@@ -3,6 +3,8 @@ package pingai.productimage.jobs;
 import java.util.UUID;
 
 import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.HiddenReason;
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -38,7 +40,7 @@ import static org.mockito.Mockito.when;
 /** An admin may act on a photo while the job is still downloading it; the job must not write its stale copy back. */
 @DataJpaTest(showSql = false, properties = "product-images.jobs.enabled=true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageJobs.class, ProductImageRendering.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
+@Import({ProductImageJobs.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
 class ProductImageJobsStaleWriteTest {
 
     static final String EAN = "8076800195057";

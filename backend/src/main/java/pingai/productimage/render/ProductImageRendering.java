@@ -15,7 +15,6 @@ import pingai.productimage.openfoodfacts.OffImageUrls;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRenderer.Crop;
 import pingai.productimage.render.ProductImageRenderer.Rendered;
-import pingai.shared.AfterCommit;
 import pingai.shared.AfterRollback;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
@@ -48,6 +47,7 @@ public class ProductImageRendering {
     private final ProductImageRepository images;
     private final PhotoDecodeLimiter decodes;
     private final TransactionTemplate tx;
+    private final ProductImageCleanupService cleanup;
 
     public void render(ProductImage image) {
         apply(image, upload(image));
@@ -233,7 +233,7 @@ public class ProductImageRendering {
         if (oldKey == null || oldKey.equals(newKey)) return;
         if (images.existsByFullKey(oldKey) || images.existsByThumbKey(oldKey) || images.existsBySmallKey(oldKey)) return;
         // A rolled back transaction still points at the old file, so it may only go once the new keys are committed.
-        AfterCommit.run(() -> delete(oldKey));
+        cleanup.enqueue(oldKey);
     }
 
     /** Fails the erasure on failure, so an erased account's file cannot stay public; call after deleting the row. */

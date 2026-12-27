@@ -3,6 +3,8 @@ package pingai.productimage.jobs;
 import java.util.List;
 
 import pingai.productimage.HiddenReason;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
 import pingai.productimage.ProductImage;
@@ -48,7 +50,7 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false, properties = "product-images.jobs.enabled=true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageJobs.class, ProductImageRendering.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
+@Import({ProductImageJobs.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
 class ProductImageJobsRenderTest {
 
     static final String WIDELY_SOLD = "8076800195057";

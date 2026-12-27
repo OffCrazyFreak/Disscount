@@ -3,6 +3,8 @@ package pingai.productimage;
 import java.util.UUID;
 
 import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.ContributorPhotoCountDto;
 import pingai.productimage.jobs.OffCandidateWriter;
@@ -38,7 +40,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, OffCandidateWriter.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageDeletionTest {
 
@@ -50,6 +52,7 @@ class ProductImageDeletionTest {
     @Autowired ProductImageSetRepository sets;
     @Autowired ProductImageReportRepository reports;
     @Autowired OffCandidateWriter candidates;
+    @Autowired ProductImageCleanupService cleanup;
     @Autowired PlatformTransactionManager transactions;
     @Autowired @Qualifier(PhotoStoreConfig.PRODUCT_ORIGINALS) FakePhotoStore originals;
     @Autowired @Qualifier(PhotoStoreConfig.PRODUCT_PHOTOS) FakePhotoStore publicStore;
@@ -110,6 +113,20 @@ class ProductImageDeletionTest {
         assertThat(images.findById(photo.getId())).get().extracting(ProductImage::isDeleted).isEqualTo(false);
         assertThat(originals.objects).containsKey(photo.getOriginalKey());
         assertThat(publicStore.objects).containsKeys(photo.getFullKey(), photo.getSmallKey());
+    }
+
+    @Test
+    void aPublicFileThatWouldNotDeleteIsRetriedUntilItIsGone() {
+        writes.upload(ana, EAN, jpeg(400, 300));
+        ProductImage photo = images.findByEanOrderByCreatedAtAsc(EAN).get(0);
+        publicStore.failDeletes = true;
+
+        admin.delete(adminId, photo.getId());
+        assertThat(publicStore.objects).containsKeys(photo.getFullKey(), photo.getSmallKey());
+
+        publicStore.failDeletes = false;
+        cleanup.retryPending();
+        assertThat(publicStore.objects).isEmpty();
     }
 
     @Test
