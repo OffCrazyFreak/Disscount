@@ -72,6 +72,10 @@ These pages call `notFound()` and have no loading file anywhere above them:
 
 `app/[locale]/loading-boundaries.test.ts` walks from `[locale]` down to each of these pages and fails if it finds a `loading.tsx` on the way. Add a page that can 404 to its `NOT_FOUND_PAGES` list.
 
+**Finished pages show at once.** Since React 19.2, content inside a Suspense boundary (a `loading.tsx` is one) goes into a hidden block once the page passes 12,800 bytes, even when it was finished on the server. The visitor saw the spinner for at least 300 ms, until a script swapped it, and a crawler without scripts saw it for good. React has a number for that limit (`progressiveChunkSize`), but Next has no setting for it yet: [vercel/next.js #103075](https://github.com/vercel/next.js/pull/103075) adds one. Until it ships, `frontend/scripts/show-finished-pages.mjs` raises the number to 1 MB in the installed Next before every build, and stops the build when a Next update moves the text it looks for. Drop the script once the setting is out.
+
+**Search fields are real from the first HTML.** `useSearchParams` makes a prebuilt page ship its Suspense fallback, so the fallback of the product search bar is `product-search-bar-stand-in.tsx`: the same field without the address bar, sharing its typed text with the real one.
+
 Malformed product ids never reach the page: `proxy.ts` answers an id that is neither 8 or more digits nor a cijene `chain:code` key with a 404 before rendering.
 
 ---
@@ -80,15 +84,14 @@ Malformed product ids never reach the page: `proxy.ts` answers an id that is nei
 
 Crawlers fetch many pages, and the price API (cijene) is one shared token with a quota the hosted service enforces and does not publish. So every server lookup a crawlable page makes is cached.
 
-| Lookup                             | File                                          | Cache                                                      | On failure                                                        |
-| ---------------------------------- | --------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
-| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`        | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else                |
-| Product prices (`/v1/prices`)      | `lib/cijene-api/server/get-product-prices.ts` | `unstable_cache`, 1 hour, 5 second timeout                 | `null`, also for an empty list; the browser fetches prices itself |
-| Chain stats (backend `/v1/chains`) | `lib/cijene-api/server/get-chain-stats.ts`    | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                                            |
-| Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`        | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                                   |
-| Category products (backend)        | same file                                     | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type                    |
-| A product's aisle and type         | same file                                     | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out                    |
-| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`            | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                                |
+| Lookup                             | File                                       | Cache                                                      | On failure                                         |
+| ---------------------------------- | ------------------------------------------ | ---------------------------------------------------------- | -------------------------------------------------- |
+| Product (`/v1/products/<ean>`)     | `lib/cijene-api/server/get-product.ts`     | `unstable_cache`, 1 hour, 1 minute when no store offers it | `missing` on a 404, `unavailable` on anything else |
+| Chain stats (backend `/v1/chains`) | `lib/cijene-api/server/get-chain-stats.ts` | `unstable_cache`, 1 hour, one call serves every chain hub  | `null`                                             |
+| Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`     | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                    |
+| Category products (backend)        | same file                                  | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type     |
+| A product's aisle and type         | same file                                  | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out     |
+| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`         | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                 |
 
 The rules behind the table:
 
@@ -166,7 +169,7 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 ## 8. The `/products` landing
 
-`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. The lookups use the 2.5 second optional timeout, one slow aisle costs only its own links, and a backend outage leaves the section out so the search still renders.
+`/products` is a client search page. Below it, `products/(browse)/layout.tsx` renders `ProductsLandingLinks` on the server, outside the segment's `loading.tsx`, so its text and links sit in `<main>` of the first HTML: one intro sentence with the product and aisle counts, a link to each aisle with products, and the 2 most popular named products of each aisle. It asks the backend for only those 2 products per aisle (`POPULAR_PER_AISLE`), so the section is complete soon after a deploy empties the cache (#953). The lookups use the 2.5 second optional timeout, one slow aisle costs only its own links, and a backend outage leaves the section out so the search still renders.
 
 ---
 
