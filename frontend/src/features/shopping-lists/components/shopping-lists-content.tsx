@@ -12,7 +12,7 @@ import ShoppingListsResults from "@/features/shopping-lists/components/shopping-
 import CreateShoppingListButton from "@/features/shopping-lists/components/create-shopping-list-button";
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
-import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 import { filterByFields } from "@/utils/format/generic";
@@ -36,7 +36,7 @@ export default function ShoppingListsContent() {
   const isNotSavedOffline = useIsNotSavedOffline(listsQuery.isSuccess);
 
   const isUserLoading = useIsAccountDataLoading(listsQuery);
-  const hasFailed = useHasAccountDataFailed(listsQuery);
+  const { hasFailed, retry } = useFailedAccountData(listsQuery);
   const hasNoCount = isUserLoading || hasFailed;
 
   // The API has no defined order, so without this the list reshuffles between fetches.
@@ -91,7 +91,7 @@ export default function ShoppingListsContent() {
         />
 
         {hasFailed ? (
-          <LoadFailed onRetry={() => void listsQuery.refetch()} />
+          <LoadFailed onRetry={retry} />
         ) : (
           <ShoppingListsResults
             isLoading={isUserLoading}

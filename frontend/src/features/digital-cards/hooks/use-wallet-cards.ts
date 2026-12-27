@@ -1,6 +1,6 @@
 import { useUser } from "@/context/user-context";
 import { digitalCardService } from "@/lib/api";
-import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 
@@ -11,7 +11,7 @@ export function useWalletCards() {
     enabled: isAuthenticated,
   });
   const isLoading = useIsAccountDataLoading(query);
-  const hasFailed = useHasAccountDataFailed(query);
+  const { hasFailed, retry } = useFailedAccountData(query);
   const isNotSavedOffline = useIsNotSavedOffline(query.isSuccess);
 
   return {
@@ -23,7 +23,7 @@ export function useWalletCards() {
       !isLoading &&
       query.data !== undefined,
     hasFailed,
-    retry: () => void query.refetch(),
+    retry,
     isNotSavedOffline,
     isLoading,
   };

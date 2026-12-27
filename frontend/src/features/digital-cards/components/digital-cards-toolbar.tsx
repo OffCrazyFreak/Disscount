@@ -13,7 +13,6 @@ interface IDigitalCardsToolbarProps {
   query: string;
   matchCount: number;
   totalCount: number;
-  /** The cards are loading or failed to load, so their number is unknown. */
   hasNoCount: boolean;
   sortMode: CardSortMode;
   onSortChange: (mode: CardSortMode) => void;

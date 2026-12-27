@@ -9,7 +9,7 @@ import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
 import SearchResultsStatus from "@/components/custom/live-status/search-results-status";
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
-import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
@@ -43,7 +43,7 @@ export default function WatchlistContent() {
   } = useWatchlistData(query);
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
-  const hasFailed = useHasAccountDataFailed(watchlistQuery);
+  const { hasFailed, retry } = useFailedAccountData(watchlistQuery);
 
   if (isNotSavedOffline)
     return <NotSavedOffline title={t("client.loginTitle")} />;
@@ -82,7 +82,7 @@ export default function WatchlistContent() {
             label: t("header.title"),
             shortLabel: t("sectionNav.watchedShort"),
             content: hasFailed ? (
-              <LoadFailed onRetry={() => void watchlistQuery.refetch()} />
+              <LoadFailed onRetry={retry} />
             ) : (
               <div className="space-y-4">
                 <WatchlistHeader

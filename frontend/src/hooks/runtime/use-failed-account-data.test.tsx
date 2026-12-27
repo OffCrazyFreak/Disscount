@@ -1,11 +1,12 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useHasAccountDataFailed } from "@/hooks/runtime/use-has-account-data-failed";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 
 const state = vi.hoisted(() => ({
   isRestoring: false,
   hasUnverifiedAccount: false,
+  recheckSession: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-query", () => ({
@@ -18,15 +19,21 @@ const NEVER_ASKED = {
   isError: false,
   isFetching: false,
   isPaused: false,
+  refetch: vi.fn(),
 };
 const FAILED = { ...NEVER_ASKED, isError: true };
 
-function hasFailed(query: Parameters<typeof useHasAccountDataFailed>[0]) {
-  return renderHook(() => useHasAccountDataFailed(query)).result.current;
+function failedData(query: Parameters<typeof useFailedAccountData>[0]) {
+  return renderHook(() => useFailedAccountData(query)).result.current;
 }
 
-describe("useHasAccountDataFailed", () => {
+function hasFailed(query: Parameters<typeof useFailedAccountData>[0]) {
+  return failedData(query).hasFailed;
+}
+
+describe("useFailedAccountData", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     Object.assign(state, { isRestoring: false, hasUnverifiedAccount: false });
   });
 
@@ -57,5 +64,16 @@ describe("useHasAccountDataFailed", () => {
 
   it("is false before a signed-out visitor asks for anything", () => {
     expect(hasFailed(NEVER_ASKED)).toBe(false);
+  });
+
+  it("asks for the data again, and for the session too when its check failed", () => {
+    failedData(FAILED).retry();
+    expect(FAILED.refetch).toHaveBeenCalledOnce();
+    expect(state.recheckSession).not.toHaveBeenCalled();
+
+    state.hasUnverifiedAccount = true;
+    failedData(NEVER_ASKED).retry();
+    expect(FAILED.refetch).toHaveBeenCalledTimes(2);
+    expect(state.recheckSession).toHaveBeenCalledOnce();
   });
 });

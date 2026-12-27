@@ -29,6 +29,7 @@ vi.mock("@/context/user-context", () => ({
   useUser: () => ({
     isAuthenticated: false,
     hasUnverifiedAccount: true,
+    recheckSession: async () => undefined,
     canShowAccountData: true,
     isLoading: false,
   }),
