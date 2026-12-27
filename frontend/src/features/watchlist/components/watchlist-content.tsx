@@ -14,6 +14,7 @@ import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 import { useRetryFailedLoads } from "@/lib/load-state/use-retry-failed-loads";
+import { useUser } from "@/context/user-context";
 import SectionTabs from "@/components/custom/common/display/section-tabs";
 import WatchlistHeader from "@/features/watchlist/components/watchlist-header";
 import WatchlistList from "@/features/watchlist/components/watchlist-list";
@@ -47,11 +48,12 @@ export default function WatchlistContent() {
   const isNotSavedOffline = useIsNotSavedOffline(watchlistQuery.isSuccess);
   const listLoading = useIsAccountDataLoading(watchlistQuery);
   const { hasFailed, retry } = useFailedAccountData(watchlistQuery);
+  const { hasUnverifiedAccount, recheckSession } = useUser();
   const retryFailedLoads = useRetryFailedLoads();
 
-  // The first covers a failed session check, the second every product and price.
   function retryMissing() {
-    retry();
+    // Until the session is checked again, nothing of the account is asked for.
+    if (hasUnverifiedAccount) void recheckSession();
     retryFailedLoads();
   }
 
