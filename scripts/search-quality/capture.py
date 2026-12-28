@@ -44,7 +44,9 @@ class SearchApi:
         time.sleep(max(0, self.delay - (time.monotonic() - self.last_request)))
         started = time.monotonic()
         try:
-            request = Request(self.endpoint + suffix, headers={"Origin": "https://dev.pingai.eu"})
+            request = Request(self.endpoint + suffix, headers={
+                "Origin": "https://dev.pingai.eu", "User-Agent": "PingAI-search-quality/1.0",
+            })
             with self.opener.open(request, timeout=20) as response:
                 payload = json.load(response)
                 cache = response.headers.get("CF-Cache-Status")
