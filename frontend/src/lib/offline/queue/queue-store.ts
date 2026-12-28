@@ -1,3 +1,4 @@
+import { forgetWatchAliases } from "./sending/watch-aliases";
 import { createStore, del, delMany, entries, get, set } from "idb-keyval";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -96,7 +97,7 @@ async function durably<T>(
   }
 }
 
-function byOrder(a: IQueuedChange, b: IQueuedChange) {
+export function byOrder(a: IQueuedChange, b: IQueuedChange) {
   return a.order < b.order ? -1 : a.order > b.order ? 1 : 0;
 }
 
@@ -380,6 +381,7 @@ export function markMigration(identity: string, expiresAt?: number) {
 }
 
 export async function deleteQueueForIdentity(identity: string) {
+  forgetWatchAliases(identity);
   markMigration(identity);
   await removeRecords(
     (await readAllRecords()).filter((record) => ownerOf(record) === identity),
@@ -451,6 +453,7 @@ async function readAllRecords(): Promise<StoredRecord[]> {
 
 /** Another account signing in on this device drops what earlier accounts left unsent. */
 export async function deleteQueueExceptFor(identity: string) {
+  forgetWatchAliases(identity, true);
   const others = (await readAllRecords()).filter(
     (record) => ownerOf(record) !== identity,
   );

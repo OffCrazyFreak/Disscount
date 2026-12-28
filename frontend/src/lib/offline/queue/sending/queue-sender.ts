@@ -161,6 +161,25 @@ async function stopBeforeSend(
   return isDiscarded ? { done: true } : undefined;
 }
 
+async function completeSend(
+  entry: IQueuedChange,
+  run: IRun,
+  change: IQueuedChange["change"],
+  keptWatchId?: string,
+): Promise<ISendResult> {
+  // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
+  if (keptWatchId && change.kind === "watchPut") {
+    await takeOverWatchId(
+      run.queryClient,
+      run.identity,
+      change.watchId,
+      keptWatchId,
+    );
+  }
+  await markSent(entry, run);
+  return { done: true, keptWatchId };
+}
+
 async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
   if (isQueuedWriteExpired(entry.queuedAt)) {
     await markRefused(entry, run, new Error("Queued too long"));
@@ -171,21 +190,14 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
     const stop = await stopBeforeSend(entry, run);
     if (stop) return stop;
 
-    const outcome = await sendChange(withKeptWatchId(entry.change));
+    const change = withKeptWatchId(entry.change, run.identity);
+    const outcome = await sendChange(change);
     switch (outcome.kind) {
-      case "sent":
-        // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
-        if (outcome.watchId && entry.change.kind === "watchPut") {
-          await takeOverWatchId(
-            run.queryClient,
-            run.identity,
-            entry.change.watchId,
-            outcome.watchId,
-          );
-        }
-        await markSent(entry, run);
+      case "sent": {
+        const result = await completeSend(entry, run, change, outcome.watchId);
         await reportSkippedFields(run.queryClient, entry, outcome.skipped);
-        return { done: true, keptWatchId: outcome.watchId };
+        return result;
+      }
       case "refused":
         await markRefused(entry, run, outcome.error);
         return { done: true };

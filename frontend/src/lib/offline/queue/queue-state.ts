@@ -3,7 +3,7 @@ import {
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
-import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
+import { byOrder, readQueuedChanges } from "@/lib/offline/queue/queue-store";
 
 /** The current account's queue in memory, so screens and query functions read it without awaiting disk. */
 let snapshot: readonly IQueuedChange[] = [];
@@ -72,7 +72,10 @@ export function addToQueueState(entry: IQueuedChange) {
     return;
   }
 
-  publish([...snapshot.filter((e) => e.id !== entry.id), entry]);
+  const next = [...snapshot.filter((e) => e.id !== entry.id), entry];
+  if (snapshot.length && snapshot[snapshot.length - 1].order > entry.order)
+    next.sort(byOrder);
+  publish(next);
 }
 
 export function removeFromQueueState(id: string, lane?: string) {
