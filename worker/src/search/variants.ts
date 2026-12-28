@@ -17,8 +17,8 @@ const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}
 const SAUCES = [
   {
     variant: "@sauce:senf",
-    hints: ["senf", "mustard", "gorusic"],
-    positive: "senf[a-z]*|mustard|gorusic[a-z]*",
+    hints: ["senf", "mustard", "moutarde", "gorusic"],
+    positive: "senf[a-z]*|mustard|moutarde|gorusic[a-z]*",
   },
   {
     variant: "@sauce:majoneza",

@@ -157,7 +157,7 @@ describe("the search table", { timeout: 120_000 }, () => {
   it("indexes explicit title claims and drops a cached claim when a chain contradicts it", async () => {
     await pool.query(`
       INSERT INTO prices.product (key)
-      VALUES ('CLAIM1'), ('CLAIM2'), ('CLAIM3'), ('CLAIM4'), ('CLAIM5'), ('CLAIM6'), ('CLAIM7'), ('CLAIM8'), ('CLAIM9'), ('CLAIMA'), ('CLAIMB'), ('CLAIMC');
+      VALUES ('CLAIM1'), ('CLAIM2'), ('CLAIM3'), ('CLAIM4'), ('CLAIM5'), ('CLAIM6'), ('CLAIM7'), ('CLAIM8'), ('CLAIM9'), ('CLAIMA'), ('CLAIMB'), ('CLAIMC'), ('CLAIMD');
       INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
       SELECT c.id, p.key || '-' || v.slot, p.id, v.name, '2026-12-01'
       FROM (VALUES
@@ -180,6 +180,7 @@ describe("the search table", { timeout: 120_000 }, () => {
         ('CLAIMA', 'alpha', 'a', 'Ketchup bez dod.šeć.spar 615 g'),
         ('CLAIMC', 'alpha', 'a', 'Maille Moutarde de Dijon'),
         ('CLAIMC', 'beta', 'b', 'Maille Dijon senf'),
+        ('CLAIMD', 'alpha', 'a', 'Amora moutarde fine'),
         ('CLAIMB', 'alpha', 'a', 'Ketchup bez dod. šeć. s dodanim šećerom')
       ) AS v(key, chain, slot, name)
       JOIN prices.product p USING (key)
@@ -226,6 +227,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       { key: "CLAIMA", variants: ["@sauce:ketchup", "bez dodanog secer"] },
       { key: "CLAIMB", variants: ["@sauce:ketchup"] },
       { key: "CLAIMC", variants: ["@sauce:senf"] },
+      { key: "CLAIMD", variants: ["@sauce:senf"] },
     ]);
 
     async function sugarClaim() {

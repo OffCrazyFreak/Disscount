@@ -6,15 +6,16 @@ import java.util.function.Function;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
-record SearchRequirements(String text, List<Condition> conditions) {
+record SearchRequirements(String text, List<Condition> conditions, boolean needsAllWords) {
 
     private static final Pattern PRODUCT_KEY = Pattern.compile("\\d{8,50}|[a-z0-9_-]+:\\S{1,64}");
     private static final Pattern PRODUCT_WORD = Pattern.compile("[a-z][a-z0-9]+");
 
     static SearchRequirements parse(String original) {
         String folded = SearchFolding.fold(original);
-        if (PRODUCT_KEY.matcher(folded.strip()).matches()) return new SearchRequirements(original, List.of());
+        if (PRODUCT_KEY.matcher(folded.strip()).matches()) return new SearchRequirements(original, List.of(), false);
 
         Parser parser = new Parser(folded);
         SearchProductModifiers.parseExplicitFat(parser);
@@ -24,16 +25,18 @@ record SearchRequirements(String text, List<Condition> conditions) {
         parser.text = String.join(" ", SearchFolding.words(parser.text));
         SearchClaims.parse(parser);
         SearchProductModifiers.parse(parser);
-        // Keep ordinary multiword searches eligible for partial matches, including "senf ili kečap".
-        if (!parser.conditions.isEmpty() || !parser.text.contains(" ")) {
+        boolean needsAllWords = !parser.conditions.isEmpty();
+        // "senf ili kečap" alone asks for either sauce, so neither one is required.
+        if (needsAllWords || SearchProductModifiers.namesOneSauce(parser)) {
             SearchProductModifiers.requireCondiment(parser);
         }
 
         if (parser.conditions.isEmpty() || !PRODUCT_WORD.matcher(parser.text).find()) {
-            return new SearchRequirements(original, List.of());
+            return new SearchRequirements(original, List.of(), false);
         }
 
-        return new SearchRequirements(parser.text.strip().replaceAll(" +", " "), List.copyOf(parser.conditions));
+        return new SearchRequirements(parser.text.strip().replaceAll(" +", " "), List.copyOf(parser.conditions),
+                needsAllWords);
     }
 
     String predicate(List<Object> arguments) {
@@ -73,6 +76,10 @@ record SearchRequirements(String text, List<Condition> conditions) {
 
         private Parser(String text) {
             this.text = text;
+        }
+
+        Stream<MatchResult> matches(Pattern pattern) {
+            return pattern.matcher(text).results();
         }
 
         boolean contains(Pattern pattern) {

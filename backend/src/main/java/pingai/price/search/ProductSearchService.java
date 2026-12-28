@@ -68,10 +68,10 @@ class ProductSearchService {
             select count(*) from (
                 select 1 from prices.search_product s
                 where (s.key = ? or s.document @@ to_tsquery('prices.hr', ?))
-                  and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
+                  and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])%s
                 limit %d
             ) full_match
-            """.formatted(ENOUGH_FULL_MATCHES);
+            """;
 
     // A query's type by vote: this share of the best matches with a type, out of at least this many.
     private static final double VOTE_SHARE = 0.6;
@@ -221,7 +221,7 @@ class ProductSearchService {
         String all = query.words().isEmpty() ? "" : query.allWords();
         String any = query.words().isEmpty() ? "" : query.anyWord();
         // An explicit requirement must never relax the remaining product words to an any-word match.
-        String matching = !predicate.isEmpty() || any.equals(all) || hasEnoughFullMatches(key, all, chainIds)
+        String matching = requirements.needsAllWords() || any.equals(all) || hasEnoughFullMatches(key, all, chainIds, predicate, constraints)
                 ? all : any;
 
         List<Object> args = new ArrayList<>(List.of(key, query.folded(), like, exact, all, key, matching, chainIds, chainIds));
@@ -230,8 +230,12 @@ class ProductSearchService {
     }
 
     // Before the aisle, type and brand filters, so the results, their total and the filter counts agree.
-    private boolean hasEnoughFullMatches(String key, String all, Short[] chainIds) {
-        Integer found = jdbc.queryForObject(FULL_MATCHES, Integer.class, key, all, chainIds, chainIds);
+    private boolean hasEnoughFullMatches(String key, String all, Short[] chainIds, String predicate,
+                                         List<Object> constraints) {
+        List<Object> arguments = new ArrayList<>(List.of(key, all, chainIds, chainIds));
+        arguments.addAll(constraints);
+        Integer found = jdbc.queryForObject(FULL_MATCHES.formatted(predicate, ENOUGH_FULL_MATCHES), Integer.class,
+                arguments.toArray());
 
         return found != null && found >= ENOUGH_FULL_MATCHES;
     }
