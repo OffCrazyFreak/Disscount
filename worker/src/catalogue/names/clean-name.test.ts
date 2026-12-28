@@ -1,3 +1,4 @@
+import { reviewedTitle } from "./reviewed-listings.js";
 import { describe, expect, it } from "vitest";
 
 import { cleanName } from "./clean-name.js";
@@ -105,4 +106,21 @@ describe("cleanName", () => {
   it.each(CASES)("%s", (raw, brand, clean) => {
     expect(cleanName(raw, brand)).toBe(clean);
   });
+});
+
+it("keeps a reviewed title only for the same store, barcode and listing", () => {
+  const raw = "dmBio veg.sal.sa tjes.i slan.180g";
+  expect(reviewedTitle("dm", "4066447308099", raw)).toContain("slanutkom");
+  expect(reviewedTitle("dm", "4066447308099", raw + " novo")).toBeUndefined();
+  expect(reviewedTitle("dm", "4066447308098", raw)).toBeUndefined();
+  expect(reviewedTitle("other", "4066447308099", raw)).toBeUndefined();
+});
+
+it("requires a weight unit for the reviewed sugar title", () => {
+  const raw = "ŠEĆER TEREOS BIJ.KRISTAL 25/1";
+  expect(reviewedTitle("bakmaz", "8594000235132", raw, "kg")).toContain(
+    "25 kg",
+  );
+  expect(reviewedTitle("bakmaz", "8594000235132", raw, "kom")).toBeUndefined();
+  expect(reviewedTitle("bakmaz", "8594000235132", raw, null)).toBeUndefined();
 });
