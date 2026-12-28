@@ -107,6 +107,18 @@ describe("products from the files on this phone", () => {
     });
   });
 
+  it("checks prices again when a tab stays open past midnight UTC", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-27T23:59:58Z"));
+    phone.ask.mockResolvedValueOnce([onPhone]).mockResolvedValue([]);
+    const { result } = renderNearby(read("paused"));
+
+    await waitFor(() => expect(result.current.products.size).toBe(1));
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    await waitFor(() => expect(phone.ask).toHaveBeenCalledTimes(2));
+    expect(result.current.products.size).toBe(0);
+  });
+
   it("never replace online prices of the same day", async () => {
     const { result } = renderNearby(read("paused", online("2026-12-24")));
 

@@ -1,7 +1,5 @@
 import {
-  findPrices,
-  hasBit,
-  type IChainRows,
+  visitPrices,
   type INearbyPrice,
 } from "@/lib/offline/prices/lookup/find-prices";
 import {
@@ -9,8 +7,13 @@ import {
   type INearbyProduct,
   pricesOf,
 } from "@/lib/offline/prices/lookup/find-nearby";
-import { byName, type NameIndex } from "@/lib/offline/prices/lookup/name-index";
+import {
+  byName,
+  type INamedProduct,
+  type NameIndex,
+} from "@/lib/offline/prices/lookup/name-index";
 import { readPriceFile } from "@/lib/offline/prices/files/price-files-store";
+import { shelfCents } from "@/lib/cijene-api/nearby/nearby-shapes";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
 import { brandKey } from "@/utils/format/brand-key";
 import { compareHr } from "@/utils/format/strings";
@@ -25,99 +28,87 @@ export interface ISearchFilter {
   sort: ProductSort;
 }
 
-const PRICED_MATCHES = 500;
 export const SHOWN_MATCHES = 100;
-
-// The products of a chain that at least one of the wanted stores sells.
-function addSold(
-  sold: Set<number>,
-  { chain, stores, ids, sold: rows }: IChainRows,
-  wanted: Set<string> | null,
-) {
-  const slots = stores.flatMap((store, slot) =>
-    !wanted || wanted.has(`${chain} ${store}`) ? [slot] : [],
-  );
-  const rowBytes = (stores.length + 7) >> 3;
-
-  ids.forEach((id, n) => {
-    const row = rows.subarray(n * rowBytes, (n + 1) * rowBytes);
-
-    if (slots.some((slot) => hasBit(row, slot))) sold.add(id);
-  });
-}
-
-async function soldNearby(
-  files: string[],
-  chains: string[] | null,
-  stores: Set<string> | null,
-): Promise<Set<number> | null> {
-  const sold = new Set<number>();
-
-  for (const name of files) {
-    const content = await readPriceFile(name);
-    if (!content) return null;
-
-    findPrices(content, new Set(), (rows) => {
-      if (!chains || chains.includes(rows.chain)) addSold(sold, rows, stores);
-    });
-  }
-
-  return sold;
-}
-
-function bestSold(
-  names: NameIndex[],
-  words: string[],
-  sold: Set<number>,
-  brands: string[],
-) {
-  const wanted = new Set(brands.map(brandKey));
-  const matches = names
-    .flatMap((file) => file.search(words, (id) => sold.has(id)))
-    .sort(byName);
-  const best = new Map<number, { exact: number; product: INearbyProduct }>();
-
-  for (const match of matches) {
-    if (best.size === PRICED_MATCHES) break;
-    if (best.has(match.id)) continue;
-
-    const product = match.names.read(match.line)!;
-    if (wanted.size > 0 && !wanted.has(brandKey(product.brand ?? ""))) continue;
-
-    best.set(match.id, {
-      exact: match.exact,
-      product: { askedKey: product.key, product, prices: [] },
-    });
-  }
-
-  return best;
-}
-
-function cheapest({ prices }: INearbyProduct): number {
-  return Math.min(
-    ...prices.map((price) => price.specialCents ?? price.priceCents),
-  );
-}
 
 interface IRanked {
   exact: number;
-  found: INearbyProduct;
+  product: INamedProduct;
+  cheapest: number;
+  stores: number;
+  chains: Set<string>;
 }
 
-// Sorted before the cut, so the cheapest match is never dropped for a closer name.
-function orderFor(sort: ProductSort): (a: IRanked, b: IRanked) => number {
-  if (sort === "price_asc") {
-    return (a, b) => cheapest(a.found) - cheapest(b.found);
+function candidates(names: NameIndex[], words: string[], brands: string[]) {
+  const wanted = new Set(brands.map(brandKey));
+  const matches = names
+    .flatMap((file) => file.search(words, () => true))
+    .sort(byName);
+  const items = new Map<number, IRanked>();
+
+  for (const match of matches) {
+    if (items.has(match.id)) continue;
+    const product = match.names.read(match.line)!;
+    if (wanted.size && !wanted.has(brandKey(product.brand ?? ""))) continue;
+
+    items.set(match.id, {
+      exact: match.exact,
+      product,
+      cheapest: Infinity,
+      stores: 0,
+      chains: new Set(),
+    });
   }
-  if (sort === "price_desc") {
-    return (a, b) => cheapest(b.found) - cheapest(a.found);
-  }
-  if (sort === "name") {
-    return (a, b) => compareHr(a.found.product.name, b.found.product.name);
+  return items;
+}
+
+function unitOf({ product }: IRanked) {
+  const amount = Number(product.amount);
+  return Number.isFinite(amount) && amount > 0 ? product.unit : null;
+}
+
+function unitOrder(items: IRanked[]) {
+  const counts = new Map<string, number>();
+  for (const item of items) {
+    const unit = unitOf(item);
+    if (unit) counts.set(unit, (counts.get(unit) ?? 0) + 1);
   }
 
-  return (a, b) =>
-    b.exact - a.exact || b.found.prices.length - a.found.prices.length;
+  return function compare(a: IRanked, b: IRanked) {
+    const left = unitOf(a);
+    const right = unitOf(b);
+    if (!left || !right)
+      return (
+        Number(Boolean(right)) - Number(Boolean(left)) ||
+        a.cheapest - b.cheapest
+      );
+    if (left !== right)
+      return counts.get(right)! - counts.get(left)! || compareHr(left, right);
+
+    return (
+      Math.round(a.cheapest / Number(a.product.amount)) -
+        Math.round(b.cheapest / Number(b.product.amount)) ||
+      a.cheapest - b.cheapest
+    );
+  };
+}
+
+function orderFor(
+  sort: ProductSort,
+  items: IRanked[],
+): (a: IRanked, b: IRanked) => number {
+  if (sort === "unit_price") {
+    const compare = unitOrder(items);
+    return (a, b) =>
+      b.exact - a.exact ||
+      compare(a, b) ||
+      b.chains.size - a.chains.size ||
+      a.product.key.localeCompare(b.product.key);
+  }
+  if (sort === "price_asc") return (a, b) => a.cheapest - b.cheapest;
+  if (sort === "price_desc") return (a, b) => b.cheapest - a.cheapest;
+  if (sort === "name")
+    return (a, b) => compareHr(a.product.name, b.product.name);
+  return (a, b) => b.exact - a.exact || b.stores - a.stores;
 }
 
 function isKept(
@@ -139,24 +130,42 @@ export function searchNearby(
   const inPlaces = stores && new Set(stores);
 
   return findHeld(async (held, names) => {
-    const sold = await soldNearby(held.prices, chains, inPlaces);
-    if (!sold) return null;
+    const items = candidates(names, words, brands);
+    if (!items.size) return [];
+    const wanted = new Set(items.keys());
 
-    const best = bestSold(names, words, sold, brands);
-    const priced = await pricesOf(held.prices, new Set(best.keys()));
+    // Keep only the lowest price and store count until we know which products to show.
+    for (const name of held.prices) {
+      const content = await readPriceFile(name);
+      if (!content) return null;
+      visitPrices(content, wanted, (price) => {
+        if (!isKept(price, chains, inPlaces)) return;
+
+        const item = items.get(price.productId)!;
+        item.cheapest = Math.min(item.cheapest, shelfCents(price));
+        item.stores++;
+        item.chains.add(price.chain);
+      });
+    }
+
+    const sold = [...items.values()].filter((item) => item.stores);
+    const shown = sold.sort(orderFor(sort, sold)).slice(0, SHOWN_MATCHES);
+    if (!shown.length) return [];
+
+    const priced = await pricesOf(
+      held.prices,
+      new Set(shown.map(({ product }) => product.id)),
+    );
     if (!priced) return null;
 
-    return [...best]
-      .map(([id, { exact, product }]) => {
-        const prices = (priced.get(id) ?? []).filter((price) =>
+    return shown
+      .map(({ product }) => ({
+        askedKey: product.key,
+        product,
+        prices: (priced.get(product.id) ?? []).filter((price) =>
           isKept(price, chains, inPlaces),
-        );
-
-        return { exact, found: { ...product, prices } };
-      })
-      .filter(({ found }) => found.prices.length > 0)
-      .sort(orderFor(sort))
-      .slice(0, SHOWN_MATCHES)
-      .map(({ found }) => found);
+        ),
+      }))
+      .filter(({ prices }) => prices.length > 0);
   });
 }

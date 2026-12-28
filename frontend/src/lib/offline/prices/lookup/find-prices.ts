@@ -3,6 +3,8 @@ import {
   unfoldSign,
 } from "@/lib/offline/prices/lookup/byte-reader";
 
+import { isTooOld } from "@/lib/offline/prices/lookup/is-too-old";
+
 export interface INearbyPrice {
   productId: number;
   chain: string;
@@ -11,14 +13,6 @@ export interface INearbyPrice {
   date: string;
   priceCents: number;
   specialCents: number | null;
-}
-
-/** Which of a chain's stores in one square sell each of its products, as rows of bits. */
-export interface IChainRows {
-  chain: string;
-  stores: string[];
-  ids: Int32Array;
-  sold: Uint8Array;
 }
 
 interface IChainHeader {
@@ -37,7 +31,7 @@ function countBits(bytes: Uint8Array): number {
   return count;
 }
 
-export function hasBit(row: Uint8Array, position: number): boolean {
+function hasBit(row: Uint8Array, position: number): boolean {
   return (row[position >> 3] & (128 >> (position & 7))) !== 0;
 }
 
@@ -50,17 +44,27 @@ function readChain(
   file: ByteReader,
   { code, date, stores }: IChainHeader,
   wanted: Set<number>,
-  onRows?: (rows: IChainRows) => void,
-): INearbyPrice[] {
+  visit: (price: INearbyPrice) => void,
+) {
   const products = file.whole();
   const rowBytes = (stores.length + 7) >> 3;
   const ids = file.steps(products);
   const usualPrices = file.wholes(products);
   const usualSpecials = file.wholes(products);
   const sold = file.raw(products * rowBytes);
-  onRows?.({ chain: code, stores, ids, sold });
   const differs = file.raw(products * rowBytes);
-  const found = new Map<number, INearbyPrice>();
+  // Read the exceptions up front so a broad search can consume one offer at a time.
+  const steps = file.fork();
+  file.skip(countBits(differs));
+  const others = file.whole();
+  if (isTooOld({ day: date })) {
+    file.skip(2 * others);
+    return;
+  }
+  const positions = file.steps(others);
+  const specials = file.wholes(others);
+
+  let next = 0;
   let position = 0;
 
   for (let n = 0; n < products; n++) {
@@ -68,7 +72,7 @@ function readChain(
     const differsHere = differs.subarray(n * rowBytes, (n + 1) * rowBytes);
 
     if (!wanted.has(ids[n])) {
-      file.skip(countBits(differsHere));
+      steps.skip(countBits(differsHere));
       position += countBits(soldHere);
       continue;
     }
@@ -76,46 +80,40 @@ function readChain(
     stores.forEach((store, slot) => {
       if (!hasBit(soldHere, slot)) return;
 
-      const step = hasBit(differsHere, slot) ? file.signed() : 0;
+      const step = hasBit(differsHere, slot) ? steps.signed() : 0;
       const priceCents = usualPrices[n] + step;
 
-      found.set(position, {
+      while (positions[next] < position) next++;
+      const special =
+        positions[next] === position ? specials[next++] : usualSpecials[n];
+      visit({
         productId: ids[n],
         chain: code,
         store,
         date,
         priceCents,
-        specialCents: specialOf(usualSpecials[n], priceCents),
+        specialCents: specialOf(special, priceCents),
       });
       position += 1;
     });
   }
-
-  const others = file.whole();
-  const positions = file.steps(others);
-
-  for (const at of positions) {
-    const special = file.whole();
-    const price = found.get(at);
-
-    if (price) price.specialCents = specialOf(special, price.priceCents);
-  }
-
-  return [...found.values()];
 }
 
-/** The wanted products' prices in every store of one square's file (worker/src/offline/format/encode-prices.ts). */
-export function findPrices(
+export function visitPrices(
   content: Uint8Array,
   wanted: Set<number>,
-  onRows?: (rows: IChainRows) => void,
-): INearbyPrice[] {
+  visit: (price: INearbyPrice) => void,
+) {
   const file = new ByteReader(content);
   const header = JSON.parse(
     new TextDecoder().decode(file.raw(file.whole())),
   ) as { chains: IChainHeader[] };
 
-  return header.chains.flatMap((chain) =>
-    readChain(file, chain, wanted, onRows),
-  );
+  for (const chain of header.chains) readChain(file, chain, wanted, visit);
+}
+
+export function findPrices(content: Uint8Array, wanted: Set<number>) {
+  const prices: INearbyPrice[] = [];
+  visitPrices(content, wanted, (price) => prices.push(price));
+  return prices;
 }
