@@ -1,5 +1,5 @@
 // Session Replay measured every hidden picture a list added, which held a slow phone up for a second, and has no setting for it.
-// Pictures on the page at the start are still measured; later ones take the size their own markup names.
+// Pictures on the page at the start are still measured; later ones take their markup's width and height, or 0 by 0.
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
