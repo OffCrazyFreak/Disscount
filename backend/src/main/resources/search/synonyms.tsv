@@ -3,5 +3,36 @@
 # suggestions from searches that found nothing first. No reindex is needed.
 dezodorans	deo
 kondicioner	balzam|kond
-koka kola	coca cola
-kokakola	coca cola
+koka kola	coca cola	REPLACE
+kokakola	coca cola	REPLACE
+# REPLACE keeps surrounding words. STANDALONE also permits package sizes. LITERAL keeps the term required.
+putar	maslac	STANDALONE
+putra	maslac	STANDALONE
+paradajz	rajcica	REPLACE
+paradajza	rajcica	REPLACE
+pomidor	rajcica	REPLACE
+paprika paradajz		LITERAL
+paprika paradajza		LITERAL
+boranija	mahune	REPLACE
+boranije	mahune	REPLACE
+virsle	hrenovke	REPLACE
+virsla	hrenovke	REPLACE
+# A spelling correction should not bring back the unrelated sun lotion named MLIJKO.
+mlijko	mlijeko	REPLACE	CORRECTION
+olive oil	maslinovo ulje	REPLACE
+divka		LITERAL
+becel		LITERAL
+nutrilon		LITERAL
+pompadour		LITERAL
+fondan		LITERAL
+alkopop		LITERAL
+jufka		LITERAL
+naprsnik		LITERAL
+naribac		LITERAL
+boksice		LITERAL
+galete		LITERAL
+breezer		LITERAL
+lupa		LITERAL
+lustre		LITERAL
+takse		LITERAL
+loto		LITERAL

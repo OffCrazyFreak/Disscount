@@ -1,47 +1,89 @@
-// Special variants listed below plain products unless a search asks for them (owner, 2026-12-12): one folded word start
-// each, matched at a word start of the folded name; the backend reads the ones a product holds from the search table.
-// A change applies at the next search rebuild; set prices.search_state.rebuilt_at to -infinity to force one sooner.
-const SPECIAL_VARIANTS = [
-  "bez glu",
-  "glute",
-  "protein",
-  "vegan",
-  "bez laktoz",
-  "lactose free",
-  "sugar free",
-  "sugarfree",
-  "keto",
-  "low carb",
-  "bez secer",
+const RANKING_VARIANTS = ["protein", "vegan", "keto", "low carb"];
+const RANKING_PATTERN = `\\m(${RANKING_VARIANTS.join("|")})`;
+
+const SEPARATOR = "[[:space:]-]+";
+const OPTIONAL_SEPARATOR = "[[:space:]-]*";
+const WITH = `(?:s|sa|sadrzi|with|contains)${SEPARATOR}`;
+const FREE_SUFFIX = `(?!${SEPARATOR}free\\M)`;
+const ADDED_SUFFIX = `(?!${SEPARATOR}added\\M)`;
+const SUGAR_SUFFIX = `(?!${SEPARATOR}(?:alcohols?|substitutes?|alternatives?)\\M)`;
+const ADDED_SUGAR = `(?:dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
+const WITH_ADDED_SUGAR = `${WITH}(?:${ADDED_SUGAR}|added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})`;
+const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
+
+const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+
+const CLAIMS = [
+  {
+    variant: "bez alkohol",
+    hints: ["alkohol", "alcohol"],
+    positive: `alkoholfrei|bez${OPTIONAL_SEPARATOR}alkohola|bez${OPTIONAL_SEPARATOR}alkohol${ADJECTIVE_ENDING}|alcohol${OPTIONAL_SEPARATOR}free|non${OPTIONAL_SEPARATOR}alcoholic|without${SEPARATOR}alcohol`,
+    negative: `${WITH}(?:alkohol(?:om)?|alcohol${FREE_SUFFIX})`,
+  },
+  {
+    variant: "bez kofein",
+    hints: ["kofein", "caffeine", "decaf"],
+    positive: `decaf(?:feinated)?|dekofeiniziran[a-z]*|bez${OPTIONAL_SEPARATOR}kofeina|be[zs]${OPTIONAL_SEPARATOR}kofeins(?:ki|ka|ko|ke|kog|koj|kom|kih|kim)|caffeine${OPTIONAL_SEPARATOR}free|without${SEPARATOR}caffeine`,
+    negative: `${WITH}(?:kofein(?:om)?|caffeine${FREE_SUFFIX})`,
+  },
+  {
+    variant: "bez dodanog secer",
+    hints: ["secer", "sugar"],
+    positive: NO_ADDED_SUGAR,
+    negative: WITH_ADDED_SUGAR,
+  },
+  {
+    variant: "bez glutena",
+    hints: ["gluten", "gluteen"],
+    positive: `bez${OPTIONAL_SEPARATOR}glutena|bez${OPTIONAL_SEPARATOR}glutens(?:ki|ka|ko|ke|kog|koj|kom|kih|kim)|glutee?n${OPTIONAL_SEPARATOR}free|without${SEPARATOR}gluten`,
+    negative: `${WITH}(?:gluten(?:om)?)${FREE_SUFFIX}`,
+  },
+  {
+    variant: "bez laktoz",
+    hints: ["laktoz", "lactose"],
+    positive: `bez${OPTIONAL_SEPARATOR}laktoze|bez${OPTIONAL_SEPARATOR}laktoz${ADJECTIVE_ENDING}|lactose${OPTIONAL_SEPARATOR}free|without${SEPARATOR}lactose`,
+    negative: `${WITH}(?:laktoz(?:a|u|om)|lactose${FREE_SUFFIX})`,
+  },
+  {
+    variant: "bez secer",
+    hints: ["secer", "sugar"],
+    positive: `bez${OPTIONAL_SEPARATOR}secera|be[zs]${OPTIONAL_SEPARATOR}secer${ADJECTIVE_ENDING}|(?:sugar${OPTIONAL_SEPARATOR}free|(?:no|zero|without)${SEPARATOR}sugars?${ADDED_SUFFIX})${SUGAR_SUFFIX}`,
+    negative: `${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
+  },
 ];
 
-// Two chains can name one thing in two ways; the backend takes either spelling for both (SearchVariants.java).
-const OTHER_SPELLINGS = {
-  glute: "bez glu",
-  "lactose free": "bez laktoz",
-  "sugar free": "bez secer",
-  sugarfree: "bez secer",
-};
-
-/** One spelling for each variant in SQL, so the chains naming it are counted together. */
-export function sameVariant(variant: string): string {
-  const cases = Object.entries(OTHER_SPELLINGS).map(
-    ([other, spelling]) => `WHEN '${other}' THEN '${spelling}'`,
-  );
-
-  return `CASE ${variant} ${cases.join(" ")} ELSE ${variant} END`;
+function hasHint(foldedTitle: string, hints: readonly string[]): string {
+  const parts = hints.map((hint) => `'%${hint.replaceAll(" ", "%")}%'`);
+  return `${foldedTitle} LIKE ANY (ARRAY[${parts.join(", ")}])`;
 }
 
-/** A quick first test in SQL: the pattern alone took over a minute on every chain's title (dev, 2026-12-28). */
-export function mayHoldVariant(foldedName: string): string {
-  const parts = SPECIAL_VARIANTS.map(
-    (variant) => `'%${variant.replaceAll(" ", "%")}%'`,
-  );
-
-  return `${foldedName} LIKE ANY (ARRAY[${parts.join(", ")}])`;
+function wholePhrase(pattern: string): string {
+  return `\\m(?:${pattern})\\M`;
 }
 
-/** A PostgreSQL pattern catching each variant at a word start of a folded name. */
-export function variantPattern(): string {
-  return `\\m(${SPECIAL_VARIANTS.join("|")})`;
+const TITLE_HINTS = [
+  ...new Set([...RANKING_VARIANTS, ...CLAIMS.flatMap(({ hints }) => hints)]),
+];
+
+/** Evidence from one folded retailer title, with opposing claims kept for the product-level vote. */
+export function titleVariants(foldedTitle: string): string {
+  const rules = CLAIMS.map(
+    ({ variant, hints, positive, negative }) =>
+      `('${variant}', ${hasHint("title", hints)}, '${wholePhrase(positive)}', '${wholePhrase(negative)}')`,
+  );
+
+  return `
+    WITH candidate AS (
+      SELECT ${foldedTitle} AS title WHERE ${hasHint(foldedTitle, TITLE_HINTS)})
+    SELECT m[1] AS variant, false AS contradicts
+    FROM candidate CROSS JOIN LATERAL regexp_matches(
+      CASE WHEN ${hasHint("title", RANKING_VARIANTS)} THEN regexp_replace(title, '[^a-z0-9]+', ' ', 'g') END,
+      '${RANKING_PATTERN}', 'g') AS m
+    UNION ALL
+    SELECT variant, contradicts
+    FROM candidate
+    CROSS JOIN LATERAL (VALUES ${rules.join(",\n      ")}) AS rule(variant, relevant, positive, negative)
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN relevant THEN title ~ negative END AS contradicts) AS opposed
+    WHERE CASE WHEN contradicts THEN true WHEN relevant THEN title ~ positive ELSE false END`;
 }
