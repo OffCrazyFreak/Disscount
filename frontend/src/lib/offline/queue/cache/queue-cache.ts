@@ -128,6 +128,26 @@ function applyToListCaches(queryClient: QueryClient, entry: IQueuedChange) {
   );
 }
 
+export function reconcileSavedItem(
+  queryClient: QueryClient,
+  entry: IQueuedChange,
+  saved: ShoppingListItemDto,
+) {
+  applyToListCaches(queryClient, {
+    ...entry,
+    change: {
+      kind: "itemPatch",
+      listId: saved.shoppingListId,
+      itemId: saved.id,
+      data: saved,
+    },
+  });
+  for (const later of layered()) {
+    if (later.lane === entry.lane && later.order > entry.order)
+      applyToListCaches(queryClient, later);
+  }
+}
+
 function applyToWatchlistCaches(
   queryClient: QueryClient,
   entry: IQueuedChange,

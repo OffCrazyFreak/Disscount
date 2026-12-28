@@ -227,6 +227,71 @@ afterEach(() => {
 });
 
 describe("the list queue", () => {
+  it("reports only the skipped edits when shopping access still allows a tick", async () => {
+    onlineManager.setOnline(false);
+    const client = newClient();
+    const report = vi.fn();
+    seedList(client);
+    const key = SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID);
+    const list = client.getQueryData<ShoppingListDto>(key)!;
+    const { countRefusalsTold } = await import("./sending/refusal-count");
+    const before = countRefusalsTold();
+    const bread = echo({
+      method: "PATCH",
+      path: "/api/shopping-lists/" + LIST_ID + "/items/bread",
+      body: { name: "Bread", amount: 2 },
+    });
+    client.setQueryData(key, { ...list, items: [bread] });
+
+    await listChanges(client).updateItem(LIST_ID, "bread", {
+      isChecked: true,
+      name: "Beer",
+      amount: 9,
+      brand: null,
+    });
+    record((request) =>
+      HttpResponse.json({
+        ...echo(request),
+        name: "Bread",
+        amount: 2,
+        isChecked: true,
+      }),
+    );
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    await sendQueuedChanges();
+    expect(sent).toHaveLength(1);
+    expect(client.getQueryData<ShoppingListDto>(key)?.items[0]).toMatchObject({
+      name: "Bread",
+      amount: 2,
+      isChecked: true,
+    });
+    setOnRefused(report);
+    expect(countRefusalsTold()).toBe(before + 1);
+    expect(report).toHaveBeenCalledOnce();
+    expect(report.mock.calls[0][0][0].skipped).toEqual({
+      itemName: "Bread",
+      fields: ["name", "amount"],
+    });
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a successful tick and a normalized name quiet", async () => {
+    onlineManager.setOnline(false);
+    const client = newClient();
+    const report = vi.fn();
+    setOnRefused(report);
+    await listChanges(client).updateItem(LIST_ID, "bread", {
+      isChecked: true,
+      name: " Bread ",
+    });
+    record((request) => HttpResponse.json({ ...echo(request), name: "Bread" }));
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(sent).toHaveLength(1);
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it("stops a checked batch when another tab signs out after its first request", async () => {
     onlineManager.setOnline(false);
     const client = newClient();

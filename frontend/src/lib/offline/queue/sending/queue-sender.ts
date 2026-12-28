@@ -12,7 +12,10 @@ import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
 import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
-import { dropRefused } from "@/lib/offline/queue/sending/drop-refused";
+import {
+  dropRefused,
+  reportSkippedFields,
+} from "@/lib/offline/queue/sending/drop-refused";
 import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
@@ -190,8 +193,11 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
     const change = withKeptWatchId(entry.change, run.identity);
     const outcome = await sendChange(change);
     switch (outcome.kind) {
-      case "sent":
-        return completeSend(entry, run, change, outcome.watchId);
+      case "sent": {
+        const result = await completeSend(entry, run, change, outcome.watchId);
+        await reportSkippedFields(run.queryClient, entry, outcome.skipped);
+        return result;
+      }
       case "refused":
         await markRefused(entry, run, outcome.error);
         return { done: true };

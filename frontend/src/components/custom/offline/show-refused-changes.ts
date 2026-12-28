@@ -63,6 +63,19 @@ export function showRefusedChanges(
   const [first] = unsaved;
   if (!first) return;
 
+  if (first.skipped) {
+    const { itemName, fields } = first.skipped;
+    const edits = fields.map((field) => t(`field.${field}`)).join(", ");
+    shown.add(
+      toast.error(t("title"), {
+        description: t("skippedFields", { name: itemName, fields: edits }),
+        duration: Infinity,
+        closeButton: true,
+      }),
+    );
+    return;
+  }
+
   const { action, name, amount } = describeQueuedChange(
     queryClient,
     first.entry.change,

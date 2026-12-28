@@ -37,6 +37,15 @@
       "title": "Nije spremljeno",
       "more": "{count, plural, one {i još # promjena} few {i još # promjene} other {i još # promjena}}",
       "fix": "Popravi",
+      "skippedFields": "{name} ({fields})",
+      "field": {
+        "name": "naziv",
+        "amount": "količina",
+        "quantity": "veličina pakiranja",
+        "unit": "mjerna jedinica",
+        "brand": "marka",
+        "ean": "barkod"
+      },
       "unknownItem": "stavka",
       "unknownList": "popis",
       "unknownProduct": "proizvod",

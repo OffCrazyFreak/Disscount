@@ -28,7 +28,7 @@ class SearchRequirementsTest {
     @Test
     void leavesKeysLiteralCodesAndStandaloneModifiersIntact() {
         for (String text : List.of(" 5000112552232 ", "Konzum:PL-1500ml", "žarulja A60 E27 3000K", "ART-1500ML", "folija 38x8m",
-                "tip C2G", "kruh glute", "Fanta Zero", "zero", "1500ml", "bez glutena", "bez laktoze bez šećera")) {
+                "senf ili kečap", "senf dijon", "tip C2G", "kruh glute", "Fanta Zero", "zero", "1500ml", "bez glutena", "bez laktoze bez šećera")) {
             SearchRequirements requirements = SearchRequirements.parse(text);
             assertThat(requirements.text()).isEqualTo(text);
             assertThat(requirements.predicate(new ArrayList<>())).isEmpty();

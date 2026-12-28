@@ -61,4 +61,28 @@ describe("the message about a refused change", () => {
 
     expect(getUsernameFix()).toMatchObject({ patch: { username: "iva" } });
   });
+  it("names the fields left unchanged without calling the tick a failure", () => {
+    const change = refused(
+      {
+        kind: "itemPatch",
+        listId: "a",
+        itemId: "b",
+        data: { amount: 4, isChecked: true },
+      },
+      403,
+      "",
+    );
+    showRefusedChanges(
+      new QueryClient(),
+      [{ ...change, skipped: { itemName: "Kruh", fields: ["amount"] } }],
+      t,
+    );
+    expect(toast.error).toHaveBeenLastCalledWith(
+      "Nije spremljeno",
+      expect.objectContaining({
+        description: "Kruh (količina)",
+        duration: Infinity,
+      }),
+    );
+  });
 });

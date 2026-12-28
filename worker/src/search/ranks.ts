@@ -43,7 +43,9 @@ export const RANKS = `
   ranked AS (
     SELECT b.key, b.aisle_id, b.type_id,
            row_number() OVER (PARTITION BY b.type_id
-             ORDER BY cardinality(b.variants) > 0, b.folded_name !~ t.pattern, b.stores DESC,
+             ORDER BY cardinality(b.variants) > 0 AND EXISTS (
+                        SELECT 1 FROM unnest(b.variants) v WHERE v NOT LIKE '@%'),
+                      b.folded_name !~ t.pattern, b.stores DESC,
                       cardinality(b.chain_ids) DESC, b.key) AS type_rank,
            count(*) OVER (PARTITION BY b.type_id) AS type_size
     FROM built b
