@@ -37,6 +37,15 @@
       "title": "Not saved",
       "more": "{count, plural, one {and # more change} other {and # more changes}}",
       "fix": "Fix",
+      "skippedFields": "{name} ({fields})",
+      "field": {
+        "name": "name",
+        "amount": "quantity",
+        "quantity": "pack size",
+        "unit": "unit",
+        "brand": "brand",
+        "ean": "barcode"
+      },
       "unknownItem": "item",
       "unknownList": "list",
       "unknownProduct": "product",
