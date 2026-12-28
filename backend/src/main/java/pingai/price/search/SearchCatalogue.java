@@ -21,7 +21,7 @@ class SearchCatalogue {
 
     /** The words and type names of one archive version. */
     record Snapshot(String version, SearchVocabulary vocabulary, Map<String, Set<String>> typesByWord,
-                    Map<String, String> aisleByType, SearchVariants variants) {
+                    Map<String, String> aisleByType, SearchVariants variants, Map<String, List<String>> brands) {
 
         /**
          * Types a query names: by its whole text, else by the longest names of several words it holds, as "biljno mlijeko"
@@ -52,6 +52,17 @@ class SearchCatalogue {
             return types;
         }
 
+        /** Types with the query inside one of their terms: "grašak" is fresh peas, but canned goods hold "grašak konzerva". */
+        Set<String> typesMentioning(String folded) {
+            Set<String> types = new HashSet<>();
+
+            typesByWord.forEach((name, named) -> {
+                if ((" " + name + " ").contains(" " + folded + " ")) types.addAll(named);
+            });
+
+            return types;
+        }
+
         Set<String> aislesOf(Set<String> types) {
             Set<String> aisles = new HashSet<>();
 
@@ -62,6 +73,8 @@ class SearchCatalogue {
             return aisles;
         }
     }
+
+    private static final int KNOWN_BRAND_PRODUCTS = 10;
 
     private final JdbcTemplate jdbc;
     private final SearchSynonyms synonyms = SearchSynonyms.load();
@@ -94,10 +107,26 @@ class SearchCatalogue {
         Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
         Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType,
                 new SearchVariants(jdbc.queryForList(
-                        "select variant from prices.search_variant order by variant", String.class)));
+                        "select variant from prices.search_variant order by variant", String.class)), brands());
         snapshot = loaded;
 
         return loaded;
+    }
+
+    // Every spelling of each brand with enough products that shoppers know it: "DR.OETKER" and "Dr. Oetker" are one.
+    private Map<String, List<String>> brands() {
+        Map<String, List<String>> spellings = new HashMap<>();
+        Map<String, Integer> products = new HashMap<>();
+
+        jdbc.query("select brand, count(*) as products from prices.search_product where brand is not null group by brand",
+                rs -> {
+                    String folded = String.join(" ", SearchFolding.words(SearchFolding.fold(rs.getString("brand"))));
+                    spellings.computeIfAbsent(folded, brand -> new ArrayList<>()).add(rs.getString("brand"));
+                    products.merge(folded, rs.getInt("products"), Integer::sum);
+                });
+        spellings.keySet().removeIf(brand -> products.get(brand) < KNOWN_BRAND_PRODUCTS);
+
+        return spellings;
     }
 
     private Map<String, Integer> words() {

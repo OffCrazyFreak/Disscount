@@ -108,6 +108,69 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void keepsNoLeadForANameThatOnlyStartsWithTheWordOfAnotherType() throws Exception {
+        runAsWorker("""
+                insert into catalogue.product_type (id, aisle_id, position, name_hr, name_en, terms_hr, taxonomy_version) values
+                    ('chicken', 'dairy', 5, 'Piletina', 'Chicken', '{piletina}', '2'),
+                    ('dog-food', 'kitchen', 5, 'Hrana za pse', 'Dog food', '{}', '2'),
+                    ('chicken-tins', 'kitchen', 6, 'Konzerve', 'Tins', '{piletina konzerva}', '2');
+                insert into prices.search_product
+                    (key, name, type_id, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+                values
+                    ('3850000000011', 'Piletina i povrće', 'dog-food', 'kitchen', true, '{901,902}', 9, 99,
+                     'piletina i povrce', to_tsvector('prices.hr', 'piletina i povrce hrana za pse')),
+                    ('3850000000012', 'Pileća prsa', 'chicken', 'dairy', true, '{901}', 1, 599,
+                     'pileca prsa', to_tsvector('prices.hr', 'pileca prsa piletina')),
+                    ('3850000000013', 'Piletina u limenci', 'chicken-tins', 'kitchen', true, '{901}', 1, 299,
+                     'piletina u limenci', to_tsvector('prices.hr', 'piletina u limenci konzerve')),
+                    ('3850000000014', 'Piletina', 'dog-food', 'kitchen', true, '{901}', 1, 199,
+                     'piletina', to_tsvector('prices.hr', 'piletina hrana za pse')),
+                    ('3850000000015', 'Piletina', 'dog-food', 'kitchen', false, '{901}', 1, 199,
+                     'piletina', to_tsvector('prices.hr', 'piletina hrana'));
+                insert into prices.search_word (word, products) values ('piletina', 3);
+                delete from prices.search_state;
+                insert into prices.search_state values (clock_timestamp());
+                """);
+
+        JsonNode chicken = body(mvc.perform(get("/v1/search").param("q", "piletina")).andExpect(status().isOk()));
+
+        // The tins keep theirs, because that type's own words name chicken too.
+        assertThat(keys(chicken)).containsExactly("3850000000013", "3850000000015", "3850000000012",
+                "3850000000011", "3850000000014");
+
+        JsonNode dogFood = body(mvc.perform(get("/v1/search").param("q", "piletina i povrće")).andExpect(status().isOk()));
+        assertThat(keys(dogFood)).first().isEqualTo("3850000000011");
+    }
+
+    @Test
+    void putsABrandsProductsBeforeOtherThingsOfThatName() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document)
+                select '38600000000' || n, 'Majoneza ' || n, 'ZVIJEZDA', '{901}', 20 - n, 199, 'majoneza ' || n,
+                       to_tsvector('prices.hr', 'majoneza zvijezda ' || n)
+                from generate_series(10, 19) n;
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document)
+                values ('3850000000021', 'Zvijezda za bor', null, '{901,902}', 9, 499, 'zvijezda za bor',
+                        to_tsvector('prices.hr', 'zvijezda za bor')),
+                       ('3850000000022', 'Zvijezda pliš', 'Zvijezda.', '{901}', 9, 499, 'zvijezda plis',
+                        to_tsvector('prices.hr', 'zvijezda plis')),
+                       ('3850000000023', 'Zvijezda ulje', 'Zvijezda', '{901,902}', 2, 199, 'zvijezda ulje',
+                        to_tsvector('prices.hr', 'zvijezda ulje'));
+                insert into prices.search_word (word, products) values ('zvijezda', 13);
+                delete from prices.search_state;
+                insert into prices.search_state values (clock_timestamp());
+                """);
+
+        JsonNode brand = body(mvc.perform(get("/v1/search").param("q", "zvijezda")).andExpect(status().isOk()));
+
+        // The plush star sits in one chain, so it starts with the brand but does not lead for it.
+        assertThat(keys(brand)).startsWith("3850000000023", "3860000000010").contains("3850000000022");
+        assertThat(keys(brand)).last().isEqualTo("3850000000021");
+    }
+
+    @Test
     void putsASpecialVariantBelowThePlainProductUnlessTheQueryAsksForIt() throws Exception {
         runAsWorker("""
                 insert into prices.search_product

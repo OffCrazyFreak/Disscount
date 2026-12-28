@@ -3,6 +3,7 @@ package pingai.price.search;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -117,9 +118,8 @@ class ProductSearchService {
 
         for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
 
-        Set<String> wanted = snapshot.typesFor(typeWords, query.folded());
-
-        if (wanted.isEmpty()) wanted = votedType(match);
+        Set<String> named = snapshot.typesFor(typeWords, query.folded());
+        Set<String> wanted = named.isEmpty() ? votedType(match) : named;
 
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
         // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
@@ -131,7 +131,8 @@ class ProductSearchService {
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = "tier, coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
+            order = tierOrder(query, named, wanted, snapshot, arguments)
+                    + "coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
 
@@ -219,6 +220,36 @@ class ProductSearchService {
         return votes.entrySet().stream()
                 .filter(vote -> types.size() >= VOTE_MIN && vote.getValue() >= VOTE_SHARE * types.size())
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
+    }
+
+    // "Piletina i povrće" is dog food and chicken is sold as "Pileća prsa", so starting with the query is no lead by itself.
+    private static String tierOrder(SearchQuery query, Set<String> named, Set<String> wanted,
+                                    SearchCatalogue.Snapshot snapshot, List<Object> arguments) {
+        String folded = query.folded();
+
+        if (!named.isEmpty()) {
+            Set<String> fitting = new HashSet<>(named);
+            fitting.addAll(snapshot.typesMentioning(folded));
+            arguments.add(folded);
+            // One word is how shops name a kind of dog food too; a longer name typed in full means that product.
+            arguments.add(!folded.contains(" "));
+            arguments.add(fitting.toArray(String[]::new));
+
+            return "case when tier = 1 and (folded_name <> ? or (type_sure and ?)) and not coalesce(type_id = any(?), false)"
+                    + " then 2 else tier end, ";
+        }
+
+        List<String> brand = snapshot.brands().getOrDefault(folded, List.of());
+
+        if (wanted.isEmpty() && !brand.isEmpty()) {
+            arguments.add(brand.toArray(String[]::new));
+
+            // A supplier's own label sits in one chain: one writes ZVIJEZDA as the brand of its Christmas stars.
+            return "case when tier = 0 then 0 when coalesce(brand = any(?), false)"
+                    + " then case when tier = 1 and cardinality(chain_ids) > 1 then 1 else 2 end else tier + 2 end, ";
+        }
+
+        return "tier, ";
     }
 
     private Short[] chainIds(Collection<String> chains) {
