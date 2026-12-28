@@ -120,7 +120,9 @@ async function fitAreas(
   isOff: () => boolean,
 ) {
   const held = await readHeld();
-  const published = held ? [...held.names, ...held.prices] : [];
+  const published = held
+    ? [...held.names, ...held.prices, ...Object.values(held.byContent ?? {})]
+    : [];
   const sizes = new Map<string, number>();
   let plan = planFiles(manifest, squares);
   let staged = new Set<string>();
@@ -128,7 +130,7 @@ async function fitAreas(
   // Keep measured sizes even for evicted files so later passes cannot repeat the same estimate.
   while (filesOf(plan).some((name) => !staged.has(name))) {
     const files = filesOf(plan);
-    await dropFilesExcept([...published, ...files]);
+    if (staged.size) await dropFilesExcept([...published, ...files]);
     await fetchMissing(plan, isOff);
     if (isOff()) return;
     const added = files.filter((name) => !staged.has(name));
