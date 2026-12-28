@@ -5,6 +5,7 @@ import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
 import { applyChangeToCache } from "@/lib/offline/queue/cache/queue-cache";
 import {
   laneOf,
+  orderAt,
   type IQueuedChange,
   type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
@@ -41,11 +42,6 @@ function nextOrder(clock: number) {
   sameMillis = now === lastMillis ? sameMillis + 1 : 0;
   lastMillis = now;
   return orderAt(now, sameMillis);
-}
-
-/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
-export function orderAt(millis: number, counter: number) {
-  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
 }
 
 /** Shown at once and on disk before this resolves, so a reload or a closed app keeps it. */
