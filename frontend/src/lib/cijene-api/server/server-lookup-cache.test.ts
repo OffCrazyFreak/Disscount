@@ -141,7 +141,7 @@ describe("server product lookups", () => {
     // Coordinates come from the backend's store list.
     server.use(
       http.get("*/v1/search/version", () =>
-        HttpResponse.json({ rebuiltAt: "first" }),
+        HttpResponse.json({ rebuiltAt: "first", current: true }),
       ),
       http.get("*/v1/stores", () =>
         HttpResponse.json({ stores: [], meta: { version: "2026-12-07|x" } }),
@@ -159,13 +159,44 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ product });
     server.use(
       http.get("*/v1/search/version", () =>
-        HttpResponse.json({ rebuiltAt: "second" }),
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
       ),
     );
     upstreamProduct(200, { ...ownProduct, name: "Original" });
     expect(await getServerProduct(EAN)).toMatchObject({
       product: { name: "Original" },
     });
+  });
+
+  it.each([200, 404])(
+    "bypasses a cached %i while prices are ahead of search",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      upstreamProduct(status);
+      await getServerProduct(EAN);
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }),
+        ),
+      );
+      upstreamProduct(200, { ...ownProduct, name: "Latest" });
+      expect(await getServerProduct(EAN)).toMatchObject({
+        product: { name: "Latest" },
+      });
+    },
+  );
+
+  it("forgets a recent miss when a new catalogue is ready", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(404);
+    expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
+      ),
+    );
+    upstreamProduct(200);
+    expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
   it("keeps a product for an hour", async () => {

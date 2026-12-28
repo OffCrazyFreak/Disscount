@@ -26,7 +26,11 @@ type ServerLookup<TProduct> =
 export type ServerProductResult = ServerLookup<ProductResponse>;
 
 // A miss may be a product upstream adds soon, so it is trusted for minutes rather than the hour a find is.
-const missingProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
+function missedProducts(rebuiltAt: string) {
+  return { rebuiltAt, ...createExpiringKeySet(10 * 60 * 1000, 10_000) };
+}
+
+let missingProducts = missedProducts("");
 
 /** Whether a recent lookup already found no such product, so a page can skip work for it. */
 export function isKnownMissingProduct(ean: string): boolean {
@@ -59,10 +63,9 @@ const searchVersion = cache(fetchOwnSearchVersion);
 
 async function lookUpCurrentProduct(
   ean: string,
+  rebuiltAt: string,
 ): Promise<FetchedLookup<UpstreamProductResponse>> {
-  const version = await searchVersion().catch(() => null);
-  if (!version) return lookUpProduct(ean);
-  const cached = await lookUpCachedProduct(ean, version.data.rebuiltAt);
+  const cached = await lookUpCachedProduct(ean, rebuiltAt);
   const isTrusted =
     cached.data.chains.length > 0 ||
     Date.now() - cached.fetchedAt < NOT_OFFERED_TRUST_MS;
@@ -73,15 +76,24 @@ async function lookUpCurrentProduct(
 /** An outage is kept apart from a 404, so a blip never turns a real product into a not-found page. */
 export const getServerProductData = cache(
   async (ean: string): Promise<ServerLookup<UpstreamProductResponse>> => {
-    if (missingProducts.has(ean)) return { status: "missing" };
+    const version = await searchVersion().catch(() => null);
+    const rebuiltAt = version?.data.current ? version.data.rebuiltAt : null;
+    if (rebuiltAt && missingProducts.rebuiltAt !== rebuiltAt) {
+      missingProducts = missedProducts(rebuiltAt);
+    }
+    const misses = rebuiltAt ? missingProducts : null;
+    if (misses?.has(ean)) return { status: "missing" };
 
     try {
-      const { data, fetchedAt } = await lookUpCurrentProduct(ean);
+      // During a rebuild the old version can describe both an obsolete price and an obsolete 404.
+      const { data, fetchedAt } = await (rebuiltAt
+        ? lookUpCurrentProduct(ean, rebuiltAt)
+        : lookUpProduct(ean));
 
       return { status: "found", product: data, fetchedAt };
     } catch (error) {
       if (error instanceof CijeneApiError && error.status === 404) {
-        missingProducts.add(ean);
+        misses?.add(ean);
         return { status: "missing" };
       }
 
