@@ -15,7 +15,10 @@ import { productSurroundings } from "@/app/[locale]/products/[id]/utils/product-
 import { productMetadata } from "@/app/[locale]/products/[id]/utils/product-metadata";
 import { getVerifiedMainPhotoUrl } from "@/lib/api/product-images/server";
 import { productCacheState } from "@/app/[locale]/products/[id]/utils/product-cache-state";
-import { getServerProduct } from "@/lib/cijene-api/server/get-product";
+import {
+  getServerProduct,
+  isKnownMissingProduct,
+} from "@/lib/cijene-api/server/get-product";
 import { formatPrice } from "@/utils/price/price";
 import { getMinPrice } from "@/utils/price/product-price-utils";
 import { productPageUrl } from "@/utils/links/product-links";
@@ -83,7 +86,9 @@ export default async function ProductDetailsPage(
   // Read once here, so the server HTML and the hydrating client agree on "today" even across midnight.
   const today = zagrebClock(new Date()).date;
   // Started before the product answers, because one after another these lookups double the wait.
-  const surroundingsAhead = productSurroundings(ean);
+  const surroundingsAhead = isKnownMissingProduct(ean)
+    ? null
+    : productSurroundings(ean);
   const result = await getServerProduct(ean);
 
   // No loading.tsx sits above this page, so nothing has streamed yet and the 404 status holds.
@@ -97,9 +102,10 @@ export default async function ProductDetailsPage(
   const { product } = result;
   const locale = await getLocale();
   // Awaited rather than streamed, so crawlers without JavaScript find the product, its photo and its prices in <main>.
-  const { photos, photoUrl, placement, similar } = await (product.ean === ean
-    ? surroundingsAhead
-    : productSurroundings(product.ean));
+  const { photos, photoUrl, placement, similar } = await ((product.ean ===
+    ean &&
+    surroundingsAhead) ||
+    productSurroundings(product.ean));
 
   const [t, tAisles, tShell, tProduct] = await Promise.all([
     getTranslations("categories"),
