@@ -3,7 +3,6 @@ package pingai.price.search;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -118,7 +117,8 @@ class ProductSearchService {
 
         for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
 
-        Set<String> named = snapshot.typesFor(typeWords, query.folded());
+        Set<String> typeNames = snapshot.typeNamesIn(typeWords, query.folded());
+        Set<String> named = snapshot.typesNamed(typeNames);
         Set<String> wanted = named.isEmpty() ? votedType(match) : named;
 
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
@@ -131,7 +131,7 @@ class ProductSearchService {
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = tierOrder(query, named, wanted, snapshot, arguments)
+            order = tierOrder(query, typeNames, wanted, snapshot, arguments)
                     + "coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
@@ -223,17 +223,15 @@ class ProductSearchService {
     }
 
     // "Piletina i povrće" is dog food and chicken is sold as "Pileća prsa", so starting with the query is no lead by itself.
-    private static String tierOrder(SearchQuery query, Set<String> named, Set<String> wanted,
+    private static String tierOrder(SearchQuery query, Set<String> typeNames, Set<String> wanted,
                                     SearchCatalogue.Snapshot snapshot, List<Object> arguments) {
         String folded = query.folded();
 
-        if (!named.isEmpty()) {
-            Set<String> fitting = new HashSet<>(named);
-            fitting.addAll(snapshot.typesMentioning(folded));
+        if (!typeNames.isEmpty()) {
             arguments.add(folded);
             // One word is how shops name a kind of dog food too; a longer name typed in full means that product.
             arguments.add(!folded.contains(" "));
-            arguments.add(fitting.toArray(String[]::new));
+            arguments.add(snapshot.typesMentioning(typeNames).toArray(String[]::new));
 
             return "case when tier = 1 and (folded_name <> ? or (type_sure and ?)) and not coalesce(type_id = any(?), false)"
                     + " then 2 else tier end, ";

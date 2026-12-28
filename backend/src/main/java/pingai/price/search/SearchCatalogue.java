@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import pingai.price.SearchRebuild;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,40 +25,41 @@ class SearchCatalogue {
                     Map<String, String> aisleByType, SearchVariants variants, Map<String, List<String>> brands) {
 
         /**
-         * Types a query names: by its whole text, else by the longest names of several words it holds, as "biljno mlijeko"
-         * in "biljno mlijeko 1l", else by one of its words.
+         * Type names in a query: its whole text, else the longest names of several words it holds, as "biljno mlijeko"
+         * in "biljno mlijeko 1l", else those of its words that are one.
          */
-        Set<String> typesFor(List<String> words, String folded) {
-            Set<String> types = new HashSet<>(typesByWord.getOrDefault(folded, Set.of()));
-
-            if (!types.isEmpty()) return types;
+        Set<String> typeNamesIn(List<String> words, String folded) {
+            if (typesByWord.containsKey(folded)) return Set.of(folded);
 
             String padded = " " + folded + " ";
-            int longest = 0;
+            Set<String> phrases = new HashSet<>();
+            int longest = 2;
 
-            for (Map.Entry<String, Set<String>> name : typesByWord.entrySet()) {
-                int length = name.getKey().split(" ").length;
+            for (String name : typesByWord.keySet()) {
+                int length = name.split(" ").length;
 
-                if (length < 2 || length < longest || !padded.contains(" " + name.getKey() + " ")) continue;
-                if (length > longest) types.clear();
+                if (length < longest || !padded.contains(" " + name + " ")) continue;
+                if (length > longest) phrases.clear();
 
                 longest = length;
-                types.addAll(name.getValue());
+                phrases.add(name);
             }
 
-            if (types.isEmpty()) {
-                for (String word : words) types.addAll(typesByWord.getOrDefault(word, Set.of()));
-            }
-
-            return types;
+            return phrases.isEmpty()
+                    ? words.stream().filter(typesByWord::containsKey).collect(Collectors.toSet())
+                    : phrases;
         }
 
-        /** Types with the query inside one of their terms: "grašak" is fresh peas, but canned goods hold "grašak konzerva". */
-        Set<String> typesMentioning(String folded) {
+        Set<String> typesNamed(Set<String> names) {
+            return names.stream().flatMap(name -> typesByWord.get(name).stream()).collect(Collectors.toSet());
+        }
+
+        /** Types with one of the names inside a term: "grašak" is fresh peas, but canned goods hold "grašak konzerva". */
+        Set<String> typesMentioning(Set<String> names) {
             Set<String> types = new HashSet<>();
 
-            typesByWord.forEach((name, named) -> {
-                if ((" " + name + " ").contains(" " + folded + " ")) types.addAll(named);
+            typesByWord.forEach((term, named) -> {
+                if (names.stream().anyMatch(name -> (" " + term + " ").contains(" " + name + " "))) types.addAll(named);
             });
 
             return types;

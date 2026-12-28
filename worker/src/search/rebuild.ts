@@ -7,7 +7,7 @@ import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { mayHoldVariant, variantPattern } from "./variants.js";
+import { mayHoldVariant, sameVariant, variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
@@ -125,10 +125,10 @@ const REBUILD = `
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
   titled AS (
     SELECT key, array_agg(variant ORDER BY variant) AS variants
-    FROM (SELECT key, m[1] AS variant
+    FROM (SELECT key, ${sameVariant("m[1]")} AS variant
           FROM keyed CROSS JOIN LATERAL regexp_matches(${FOLDED_TITLE}, '${variantPattern()}', 'g') AS m
           WHERE ${mayHoldVariant(foldSql("name"))}
-          GROUP BY key, m[1] HAVING count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) named_by_chains
+          GROUP BY 1, 2 HAVING count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) named_by_chains
     GROUP BY key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,

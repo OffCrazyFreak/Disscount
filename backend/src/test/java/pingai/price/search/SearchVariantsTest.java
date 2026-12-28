@@ -29,6 +29,9 @@ class SearchVariantsTest {
         assertThat(variants.unasked(List.of("glukoza"))).contains("bez glu", "glute");
         assertThat(variants.unasked(List.of("bez", "secera"))).doesNotContain("bez secer");
         assertThat(variants.unasked(List.of("ket"))).contains("keto");
+        assertThat(variants.unasked(List.of("sugar"))).contains("bez secer", "sugar free", "sugarfree");
+        assertThat(variants.unasked(List.of("lactose"))).contains("bez laktoz", "lactose free");
+        assertThat(variants.unasked(List.of("sugarfree"))).doesNotContain("bez secer", "sugar free", "sugarfree");
     }
 
     @Test

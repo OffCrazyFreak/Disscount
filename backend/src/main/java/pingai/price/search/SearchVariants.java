@@ -36,18 +36,23 @@ final class SearchVariants {
     }
 
     private static boolean asks(List<String> queryWords, String variant) {
-        String[] parts = variant.split(" ");
+        List<String> parts = List.of(variant.split(" "));
 
-        if (CONNECTORS.contains(parts[0]) && !queryWords.contains(parts[0])) return false;
+        if (parts.stream().anyMatch(part -> CONNECTORS.contains(part) && !queryWords.contains(part))) return false;
 
         for (String part : parts) {
             if (CONNECTORS.contains(part)) continue;
 
             for (String word : queryWords) {
-                if (word.startsWith(part) || (word.length() >= MIN_TYPED_LETTERS && part.startsWith(word))) return true;
+                if (word.startsWith(part) || (word.length() >= lettersToAsk(part) && part.startsWith(word))) return true;
             }
         }
 
         return false;
+    }
+
+    // "sugar" alone is plain sugar, so "sugarfree" is asked only from its "free" on.
+    private static int lettersToAsk(String part) {
+        return part.endsWith("free") ? part.length() - 3 : MIN_TYPED_LETTERS;
     }
 }
