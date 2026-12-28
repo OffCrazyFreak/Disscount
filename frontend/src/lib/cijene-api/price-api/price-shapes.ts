@@ -113,7 +113,6 @@ export function toHostedProduct(
   };
 }
 
-/** The same product with its prices as numbers, the way screens and saved data have it. */
 export function toShownProduct(
   product: PriceProduct | SearchHit,
 ): ProductResponse {

@@ -174,20 +174,21 @@ describe("toHostedProduct", () => {
 
 describe("toStorePrices", () => {
   const STORES = ["K1", "K2"];
-  const placeOf = (_chain: string, code: string) =>
-    STORES.includes(code)
-      ? {
-          chain_id: 0,
-          code,
-          type: null,
-          address: "Ilica 1",
-          city: "Zagreb",
-          zipcode: "10000",
-          phone: "01 234 567",
-          lat: 45.81,
-          lon: 15.97,
-        }
-      : undefined;
+  function placeOf(_chain: string, code: string) {
+    if (!STORES.includes(code)) return undefined;
+
+    return {
+      chain_id: 0,
+      code,
+      type: null,
+      address: "Ilica 1",
+      city: "Zagreb",
+      zipcode: "10000",
+      phone: "01 234 567",
+      lat: 45.81,
+      lon: 15.97,
+    };
+  }
 
   function pricesOf(regularCents: number, specialCents: number | null) {
     const answer = {
