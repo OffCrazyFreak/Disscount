@@ -234,6 +234,8 @@ describe("the list queue", () => {
     seedList(client);
     const key = SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID);
     const list = client.getQueryData<ShoppingListDto>(key)!;
+    const { countRefusalsTold } = await import("./sending/refusal-count");
+    const before = countRefusalsTold();
     const bread = echo({
       method: "PATCH",
       path: "/api/shopping-lists/" + LIST_ID + "/items/bread",
@@ -265,6 +267,7 @@ describe("the list queue", () => {
       isChecked: true,
     });
     setOnRefused(report);
+    expect(countRefusalsTold()).toBe(before + 1);
     expect(report).toHaveBeenCalledOnce();
     expect(report.mock.calls[0][0][0].skipped).toEqual({
       itemName: "Bread",

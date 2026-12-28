@@ -1,5 +1,6 @@
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { getPendingSignOut } from "@/utils/browser/storage/auth";
+import { queryRootsOf } from "../cache/area-query-keys";
 import { reconcileSavedItem } from "../cache/queue-cache";
 import type { ISkippedItemFields } from "./skipped-item-fields";
 import type { QueryClient } from "@tanstack/react-query";
@@ -28,19 +29,28 @@ function stillHere(identity: string) {
   );
 }
 
-export function reportSkippedFields(
+function deliver(handler: OnRefused, notice: IRefusedChange) {
+  noteRefusalsTold(1);
+  handler([notice]);
+}
+
+export async function reportSkippedFields(
   client: QueryClient,
   entry: IQueuedChange,
   skipped: ISkippedItemFields | undefined,
 ) {
   if (!skipped || !stillHere(entry.identity)) return;
+  await Promise.all(
+    queryRootsOf("lists").map((queryKey) => client.cancelQueries({ queryKey })),
+  );
+  if (!stillHere(entry.identity)) return;
   reconcileSavedItem(client, entry, skipped.saved);
   const notice = {
     entry,
     skipped: { itemName: skipped.saved.name, fields: skipped.fields },
     error: undefined,
   };
-  if (onRefused) onRefused([notice]);
+  if (onRefused) deliver(onRefused, notice);
   else pendingNotices.push(notice);
 }
 
@@ -48,7 +58,7 @@ export function setOnRefused(handler: OnRefused | undefined) {
   onRefused = handler;
   if (!handler) return;
   for (const notice of pendingNotices.splice(0)) {
-    if (stillHere(notice.entry.identity)) handler([notice]);
+    if (stillHere(notice.entry.identity)) deliver(handler, notice);
   }
 }
 

@@ -174,7 +174,6 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
     const outcome = await sendChange(withKeptWatchId(entry.change));
     switch (outcome.kind) {
       case "sent":
-        reportSkippedFields(run.queryClient, entry, outcome.skipped);
         // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
         if (outcome.watchId && entry.change.kind === "watchPut") {
           await takeOverWatchId(
@@ -185,6 +184,7 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
           );
         }
         await markSent(entry, run);
+        await reportSkippedFields(run.queryClient, entry, outcome.skipped);
         return { done: true, keptWatchId: outcome.watchId };
       case "refused":
         await markRefused(entry, run, outcome.error);
