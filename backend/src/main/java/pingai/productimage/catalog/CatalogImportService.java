@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -83,13 +84,15 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
-    /** Empty while the prices were last imported at the given time (UTC), or never. */
+    /** Read the marker and the groups from the same snapshot, including a refill of the same archive. */
     public Optional<PriceRefreshResult> refreshPricesNewerThan(LocalDateTime lastRead) {
-        Optional<LocalDateTime> importedAt = prices.lastImportedAt()
-                .filter(imported -> lastRead == null || imported.isAfter(lastRead));
-        if (importedAt.isEmpty()) return Optional.empty();
+        TransactionTemplate snapshot = new TransactionTemplate(tx.getTransactionManager(), tx);
+        snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        PriceRefreshResult result = snapshot.execute(status -> prices.readyForListingAt()
+                .filter(ready -> lastRead == null || ready.isAfter(lastRead))
+                .map(store::refreshPrices).orElse(null));
+        if (result == null) return Optional.empty();
 
-        PriceRefreshResult result = tx.execute(status -> store.refreshPrices(importedAt.get()));
         log.info("Listed products follow the prices imported at {}: {} newly listed, {} dropped out",
                 result.pricesImportedAt(), result.newlyListed().size(), result.droppedOut().size());
         return Optional.of(result);

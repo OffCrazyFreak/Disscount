@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,8 +41,52 @@ class CatalogPriceRefreshTest extends FullStackTest {
     void removeThePrices() throws SQLException {
         changeStorePrices("""
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
-                delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
+                delete from prices.price_group_state; delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
+    }
+
+    @Test
+    @Transactional
+    void staleGroupsWaitForRepairEvenWithoutAnotherArchive() throws Exception {
+        importPrices();
+        importCatalogue();
+        runAsWorker("update prices.price_group_state set version = 'stale'");
+        assertThat(imports.refreshPricesNewerThan(null)).isEmpty();
+
+        runAsWorker("""
+                update prices.price_group_state set version = '2026-12-11|2026-12-11T14:00:00.000Z',
+                    filled_at = '2026-12-11T15:09:02Z'
+                """);
+        PriceRefreshResult repair = imports.refreshPricesNewerThan(IMPORTED).orElseThrow();
+        assertThat(repair.pricesImportedAt()).isEqualTo(IMPORTED.plusHours(1));
+        assertThat(repair.newlyListed()).contains(SOLD);
+    }
+
+    @Test
+    @Transactional
+    void linkedOffersListAndAnnounceOnlyTheMainProduct() throws Exception {
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('%s', '%s', 'owner', current_date)
+                """.formatted(SOLD, UNAVAILABLE));
+        try {
+            importPrices();
+            importCatalogue();
+
+            PriceRefreshResult first = imports.refreshPricesNewerThan(null).orElseThrow();
+            assertThat(first.newlyListed()).contains(UNAVAILABLE).doesNotContain(SOLD);
+            assertThat(listedEans()).containsOnlyOnce(UNAVAILABLE).doesNotContain(SOLD);
+
+            changeStorePrices("update prices.current_price set available = true");
+            PriceRefreshResult both = store.refreshPrices(IMPORTED.plusHours(1));
+            assertThat(both.newlyListed()).doesNotContain(UNAVAILABLE, SOLD);
+            assertThat(listedEans()).containsOnlyOnce(UNAVAILABLE).doesNotContain(SOLD);
+
+            changeStorePrices("update prices.current_price set available = false");
+            assertThat(store.refreshPrices(IMPORTED.plusHours(2)).droppedOut()).containsExactly(UNAVAILABLE);
+        } finally {
+            runAsWorker("delete from catalogue.product_link where member_key = '" + SOLD + "'");
+        }
     }
 
     @Test
@@ -112,6 +157,8 @@ class CatalogPriceRefreshTest extends FullStackTest {
                     (971, '2026-12-11', now(), 2, 1);
                 insert into prices.archive_version (data_date, updated, size, etag, imported_at, chains) values
                     ('2026-12-11', '2026-12-11T14:00:00Z', 1, null, '2026-12-11T14:09:02Z', '[]');
+                insert into prices.price_group_state (version, filled_at)
+                    values ('2026-12-11|2026-12-11T14:00:00.000Z', '2026-12-11T14:09:02Z');
                 insert into prices.store (id, chain_id, code, first_seen) overriding system value values (971, 971, 'K1', '2026-01-01');
                 insert into prices.product (id, key) overriding system value values (971, '%s'), (972, '%s'), (973, '%s');
                 insert into prices.chain_product (id, chain_id, code, product_id, name, first_seen) overriding system value values

@@ -54,24 +54,24 @@ class CatalogStore {
 
     /** Lists the products a store offers now and drops the rest, whose pages are kept out of search engines. */
     PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt) {
-        LocalDate since = CatalogListing.listedSince(newestArchive());
         Set<String> priced = prices.keys();
         List<Object[]> changes = new ArrayList<>();
-        List<String> newlyListed = new ArrayList<>();
-        List<String> droppedOut = new ArrayList<>();
 
-        jdbc.query("select ean, has_price, last_seen_on from app.product_image_set order by ean", (RowCallbackHandler) row -> {
+        jdbc.query("select ean, has_price from app.product_image_set", (RowCallbackHandler) row -> {
             String ean = row.getString(1);
             boolean hasPrice = priced.contains(ean);
             if (hasPrice == row.getBoolean(2)) return;
 
             changes.add(new Object[] {hasPrice, ean});
-            LocalDate lastSeenOn = row.getObject(3, LocalDate.class);
-            if (lastSeenOn != null && !lastSeenOn.isBefore(since)) (hasPrice ? newlyListed : droppedOut).add(ean);
         });
-        batch("update app.product_image_set set has_price = ? where ean = ?", changes);
+        if (changes.isEmpty()) return new PriceRefreshResult(pricesImportedAt, List.of(), List.of());
 
-        return new PriceRefreshResult(pricesImportedAt, newlyListed, droppedOut);
+        // Losing one barcode does not drop the page while another member still has an offer.
+        Set<String> before = listed();
+        batch("update app.product_image_set set has_price = ? where ean = ?", changes);
+        Set<String> after = listed();
+
+        return new PriceRefreshResult(pricesImportedAt, difference(after, before), difference(before, after));
     }
 
     private record StoredProduct(String name, String brand, LocalDate lastSeenOn) {}
@@ -208,8 +208,7 @@ class CatalogStore {
         LocalDate since = CatalogListing.listedSince(newestArchive());
         if (since == null) return Set.of();
 
-        return new HashSet<>(jdbc.queryForList("select ean from app.product_image_set where " + CatalogListing.LISTED,
-                String.class, since));
+        return new HashSet<>(jdbc.queryForList(CatalogListing.MAIN_KEYS + "?", String.class, since));
     }
 
     private static List<String> difference(Set<String> from, Set<String> minus) {
