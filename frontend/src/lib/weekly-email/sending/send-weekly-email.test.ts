@@ -5,9 +5,13 @@ import type { WeeklyEmail } from "@/lib/weekly-email/sending/request-schema";
 
 vi.mock("server-only", () => ({}));
 
-const { state, log } = vi.hoisted(() => ({
+const { state, log, accepts } = vi.hoisted(() => ({
+  accepts: vi.fn(),
   state: { accounts: [] as object[] },
   log: { tryReserve: vi.fn(), release: vi.fn(async () => undefined) },
+}));
+vi.mock("@/lib/weekly-email/switch-by-link", () => ({
+  acceptsWeeklyEmail: accepts,
 }));
 vi.mock("@/db", () => ({
   db: {
@@ -60,6 +64,7 @@ beforeEach(() => {
   state.accounts = [
     { email: "ana@example.com", emailVerified: true, locale: "en" },
   ];
+  accepts.mockReset().mockResolvedValue(true);
   log.tryReserve.mockReset().mockResolvedValue("reserved");
   log.release.mockClear();
   setTags.mockReset();
@@ -70,6 +75,32 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("sendWeeklyEmail", () => {
+  it.each(["unsubscribe", "deleted", "new address", "unverified"])(
+    "rechecks after rendering: %s",
+    async (change) => {
+      log.tryReserve.mockImplementationOnce(async () => {
+        if (change === "unsubscribe") accepts.mockResolvedValue(false);
+        if (change === "deleted") state.accounts = [];
+        if (change === "new address")
+          state.accounts = [{ email: "new@example.com", emailVerified: true }];
+        if (change === "unverified")
+          state.accounts = [{ email: "ana@example.com", emailVerified: false }];
+        return "reserved";
+      });
+      expect(await sendWeeklyEmail(EMAIL, { send })).toBe("skipped");
+      expect(accepts).toHaveBeenCalledWith(ANA);
+      expect(send).not.toHaveBeenCalled();
+      expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
+    },
+  );
+
+  it("releases the slot without sending if consent cannot be confirmed", async () => {
+    accepts.mockRejectedValueOnce(new Error("offline"));
+    await expect(sendWeeklyEmail(EMAIL, { send })).rejects.toThrow("offline");
+    expect(send).not.toHaveBeenCalled();
+    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
+  });
+
   it("sends in the person's language, with the mail app's way to end it", async () => {
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe("sent");
 

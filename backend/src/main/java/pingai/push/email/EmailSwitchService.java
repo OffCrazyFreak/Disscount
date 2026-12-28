@@ -34,6 +34,12 @@ class EmailSwitchService {
         return new EmailDto(chosen.getEmailOn(), chosen.getEmailDay());
     }
 
+    @Transactional(readOnly = true)
+    public boolean canSend(UUID userId) {
+        activeUsers.requireActive(userId);
+        return Boolean.TRUE.equals(settings.of(userId).getEmailOn());
+    }
+
     @Transactional
     public void turn(UUID userId, EmailSwitchRequest request) {
         activeUsers.lockActive(userId);

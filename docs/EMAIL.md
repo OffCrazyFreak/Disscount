@@ -29,6 +29,8 @@ flowchart LR
 
 The worker reads the news and never an address; the web app knows addresses and may not read the news. So the worker sends the news along, one person at a time.
 
+After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases capacity and lets the worker retry. Once the provider receives a message, a later unsubscribe can only affect future sends.
+
 The week is claimed before anything goes out, so a crash loses an email and never doubles one. What the worker does next depends on the answer:
 
 | Answer                              | Meaning                                                             | The person's week | The run      |

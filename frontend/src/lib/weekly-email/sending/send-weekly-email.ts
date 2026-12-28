@@ -19,6 +19,7 @@ import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { chooseRows } from "@/lib/weekly-email/sending/choose-rows";
 import { findPhotos } from "@/lib/weekly-email/sending/find-photos";
+import { acceptsWeeklyEmail } from "@/lib/weekly-email/switch-by-link";
 import { signOffToken } from "@/lib/weekly-email/link-token";
 import type {
   WeeklyEmail,
@@ -86,13 +87,7 @@ function shownProducts({ offers }: WeeklyEmail): Set<string> {
   );
 }
 
-/** Finds the address and language the worker never learns, and sends. */
-export async function sendWeeklyEmail(
-  email: WeeklyEmail,
-  provider: IEmailProvider,
-): Promise<WeeklyEmailOutcome | null> {
-  // Before the address is read, because these take seconds and the address may change meanwhile.
-  const photos = await findPhotos(shownProducts(email));
+async function recipient(userId: string) {
   const [account] = await db
     .select({
       email: user.email,
@@ -100,8 +95,27 @@ export async function sendWeeklyEmail(
       locale: user.locale,
     })
     .from(user)
-    .where(eq(user.id, email.userId))
+    .where(eq(user.id, userId))
     .limit(1);
+  return account;
+}
+
+async function stillEligible(userId: string, address: string) {
+  const [account, enabled] = await Promise.all([
+    recipient(userId),
+    acceptsWeeklyEmail(userId),
+  ]);
+  return enabled && account?.emailVerified && account.email === address;
+}
+
+/** Finds the address and language the worker never learns, and sends. */
+export async function sendWeeklyEmail(
+  email: WeeklyEmail,
+  provider: IEmailProvider,
+): Promise<WeeklyEmailOutcome | null> {
+  // Before the address is read, because these take seconds and the address may change meanwhile.
+  const photos = await findPhotos(shownProducts(email));
+  const account = await recipient(email.userId);
   if (!account?.emailVerified) return "skipped";
 
   const locale = userLocale(account);
@@ -131,6 +145,17 @@ export async function sendWeeklyEmail(
   const slot = await recipientSendLog.tryReserve(account.email, DAILY_CAP);
   if (slot === "day_full") return "full";
   if (slot === "recipient_full") return "later";
+
+  // Only release the reservation while we know the provider has received nothing.
+  try {
+    if (!(await stillEligible(email.userId, account.email))) {
+      await recipientSendLog.release(account.email).catch(() => undefined);
+      return "skipped";
+    }
+  } catch (error) {
+    await recipientSendLog.release(account.email).catch(() => undefined);
+    throw error;
+  }
 
   const result = await provider.send({
     to: account.email,
