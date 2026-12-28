@@ -97,3 +97,22 @@ it("asks for no rebuild without a price address", async () => {
 
   expect(keptAddress(new QueryClient())).toEqual({});
 });
+
+it("invalidates saved unit prices when the same rebuild becomes outdated", async () => {
+  vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", API);
+  server.use(
+    http.get(`${API}/v1/search/version`, () =>
+      HttpResponse.json({ rebuiltAt: "morning", current: false }, { headers }),
+    ),
+  );
+  const { keptAddress } = await import("@/lib/cijene-api/price-rebuild");
+  const { CIJENE_QUERY_KEYS } = await import("@/lib/cijene-api/keys");
+  const client = new QueryClient();
+  const key = [...CIJENE_QUERY_KEYS.productSearchPagesRoot, "sugar"];
+  client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, "morning");
+  client.setQueryData(key, { pages: [{ rebuiltAt: "morning" }] });
+  keptAddress(client);
+  await vi.waitFor(() =>
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true),
+  );
+});

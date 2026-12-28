@@ -47,9 +47,11 @@ function isFirstFetch(query: Query): boolean {
 async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
   const previous = client.getQueryData<string>(queryKey);
   const { rebuiltAt, current } = await getSearchVersion();
-  const changed = previous !== undefined && previous !== rebuiltAt;
+  const changed =
+    previous !== undefined && (previous !== rebuiltAt || !current);
   const outdated = (query: Query) =>
-    query.state.data !== undefined && stampOf(query.state.data) !== rebuiltAt;
+    query.state.data !== undefined &&
+    (!current || stampOf(query.state.data) !== rebuiltAt);
 
   client.setQueryData(queryKey, rebuiltAt);
   lastCheck = {
