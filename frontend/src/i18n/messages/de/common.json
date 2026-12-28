@@ -23,6 +23,7 @@
     },
     "retry": "Erneut versuchen",
     "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
+    "signOutLocal": "Du bist auf diesem Gerät abgemeldet. Geh online, um deine Sitzung zu prüfen.",
     "signOutUnsent": {
       "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
       "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",

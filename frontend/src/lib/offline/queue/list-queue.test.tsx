@@ -12,6 +12,7 @@ import {
   type ShoppingListDto,
   type WatchlistItemDto,
 } from "@/lib/api/types";
+import { setPendingSignOut } from "@/utils/browser/storage/auth";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
 import { listChanges } from "@/lib/offline/queue/list-changes";
@@ -226,6 +227,30 @@ afterEach(() => {
 });
 
 describe("the list queue", () => {
+  it("stops a checked batch when another tab signs out after its first request", async () => {
+    onlineManager.setOnline(false);
+    const client = newClient();
+    const changes = listChanges(client);
+    await changes.updateList(LIST_ID, { title: "First" });
+    await changes.updateList(LIST_ID, { title: "Second" });
+    record(() => {
+      setPendingSignOut({
+        userId: "user-a",
+        sessionId: "session-1",
+        isServerEnded: false,
+      });
+      return undefined;
+    });
+    try {
+      onlineManager.setOnline(true);
+      await sendQueuedChanges();
+      expect(sent).toHaveLength(1);
+      expect(await readQueuedChanges("user-a")).toHaveLength(1);
+    } finally {
+      setPendingSignOut(null);
+    }
+  });
+
   it("keeps the time the list last came from the server when a change is made offline", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     onlineManager.setOnline(false);

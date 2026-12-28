@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { checkSessionFor } from "@/lib/offline/queue/sending/session-check";
 
+const pending = vi.hoisted(() => vi.fn());
+vi.mock("@/utils/browser/storage/auth", () => ({ getPendingSignOut: pending }));
+
 const lookup = vi.hoisted(() => ({
   answer: undefined as unknown,
   signal: undefined as AbortSignal | undefined,
@@ -22,6 +25,14 @@ vi.mock("@/lib/auth/client", () => ({
 
 describe("checkSessionFor", () => {
   afterEach(() => vi.useRealTimers());
+
+  it("blocks replay when a sibling signs out before or during the session read", async () => {
+    lookup.answer = { data: { user: { id: "user-a" } }, error: null };
+    pending.mockReturnValueOnce({ userId: "user-a" });
+    expect(await checkSessionFor("user-a")).toBe("other");
+    pending.mockReturnValueOnce(null).mockReturnValueOnce({ userId: "user-a" });
+    expect(await checkSessionFor("user-a")).toBe("other");
+  });
 
   it("knows the account the queue belongs to", async () => {
     lookup.answer = { data: { user: { id: "user-a" } }, error: null };

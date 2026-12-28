@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { APIError, getSessionFromCtx } from "better-auth/api";
 import type { GenericEndpointContext } from "better-auth";
 
+import { TARGET_USER, TARGET_SESSION } from "../account/session-target";
 import { db } from "@/db";
 import { consumeReauthCode } from "@/lib/auth/reauth/reauth-code";
 import {
@@ -52,10 +53,39 @@ async function requireProof(ctx: GenericEndpointContext, userId: string) {
   throw reauthRequired();
 }
 
+function sessionTarget(ctx: GenericEndpointContext) {
+  const headers = ctx.headers ?? ctx.request?.headers;
+  const expectedUser = headers?.get(TARGET_USER);
+  const expectedSession = headers?.get(TARGET_SESSION);
+  return (ctx.path === "/sign-out" || ctx.path === "/delete-user") &&
+    (expectedUser || expectedSession)
+    ? { expectedUser, expectedSession }
+    : undefined;
+}
+
+function checkSessionTarget(
+  targeted: NonNullable<ReturnType<typeof sessionTarget>>,
+  signedIn: Awaited<ReturnType<typeof getSessionFromCtx>>,
+) {
+  // Better Auth also returns null on a store outage. A retry can distinguish that from an ended session.
+  if (!signedIn) throw new APIError("SERVICE_UNAVAILABLE");
+  if (
+    signedIn.user.id !== targeted.expectedUser ||
+    (targeted.expectedSession &&
+      signedIn.session.id !== targeted.expectedSession)
+  ) {
+    throw new APIError("CONFLICT", {
+      code: "SESSION_CHANGED",
+      message: "The active session changed",
+    });
+  }
+}
+
 /** In hooks.before, which also wraps in-process auth.api calls, so our own routes cannot skip the rule. */
 export async function guardSensitiveAction(ctx: GenericEndpointContext) {
   const requirement = ctx.path ? SENSITIVE_PATHS[ctx.path] : undefined;
-  if (!requirement) return;
+  const targeted = sessionTarget(ctx);
+  if (!requirement && !targeted) return;
 
   if (requirement === "blocked") {
     if (ctx.request) throw new APIError("NOT_FOUND");
@@ -63,6 +93,8 @@ export async function guardSensitiveAction(ctx: GenericEndpointContext) {
   }
 
   const signedIn = await getSessionFromCtx(ctx);
+  if (targeted) checkSessionTarget(targeted, signedIn);
+  if (!requirement) return;
   // The endpoint's own session middleware answers the 401.
   if (!signedIn) return;
 

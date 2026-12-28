@@ -52,6 +52,10 @@ export function hasExternalIdentityChange() {
   return stored !== lastStoredIdentity && stored !== currentIdentity;
 }
 
+export function forgetTabIdentity() {
+  publishIdentity(null);
+}
+
 export function setCacheIdentity(userId: string | null): void {
   publishIdentity(userId);
 

@@ -1,3 +1,4 @@
+import { getPendingSignOut } from "@/utils/browser/storage/auth";
 import { authClient } from "@/lib/auth/client";
 
 export type SessionCheck = "same" | "other" | "unreachable";
@@ -12,9 +13,11 @@ async function lookUp(
   signal: AbortSignal,
 ): Promise<SessionCheck> {
   try {
+    if (getPendingSignOut()?.userId === identity) return "other";
     const { data, error } = await authClient.getSession({
       fetchOptions: { signal },
     });
+    if (getPendingSignOut()?.userId === identity) return "other";
     if (error) return "unreachable";
     return data?.user?.id === identity ? "same" : "other";
   } catch {

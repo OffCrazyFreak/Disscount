@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import { z } from "zod";
 
+import { sessionTargetHeaders } from "../account/session-target";
 import { authClient } from "@/lib/auth/client";
 
 const GONE_STATUS = 410;
@@ -29,9 +30,16 @@ export async function finishErasedAccountDeletion(
     // A tab can hold a token for an account the shared cookie no longer names; never delete that one.
     if (session?.user.id !== erasedUserId) return;
 
-    const { error } = await authClient.deleteUser();
+    const fetchOptions = {
+      headers: sessionTargetHeaders({
+        userId: erasedUserId,
+        sessionId: session.session?.id ?? null,
+      }),
+    };
+    const { error } = await authClient.deleteUser({ fetchOptions });
     // A session past freshAge cannot delete; signing out lets the next fresh sign-in finish it.
-    if (error?.code === "SESSION_EXPIRED") await authClient.signOut();
+    if (error?.code === "SESSION_EXPIRED")
+      await authClient.signOut({ fetchOptions });
   } catch (error) {
     console.error(
       "Finishing an erased account's deletion failed:",
