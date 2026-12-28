@@ -30,7 +30,7 @@ function withoutRebuild(address: string): string {
 async function newestCopy(request: Request): Promise<Response | undefined> {
   const cache = await caches.open(PRICE_CACHE);
   const asked = withoutRebuild(request.url);
-  for (const saved of (await cache.keys()).reverse()) {
+  for (const saved of [...(await cache.keys())].reverse()) {
     if (withoutRebuild(saved.url) !== asked) continue;
 
     const copy = await freshCopy(saved.url, await cache.match(saved));
