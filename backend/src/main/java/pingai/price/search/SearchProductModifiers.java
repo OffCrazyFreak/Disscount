@@ -77,11 +77,18 @@ final class SearchProductModifiers {
     // The shared category adds all three sauce names to every product's search document.
     static void requireCondiment(Parser parser) {
         parser.take(CONDIMENT, match -> {
+            String sauce = "@sauce:ketchup";
             String names = "kecap[a-z]*|ketchup[a-z]*|ketch up";
-            if (match.group("mustard") != null) names = "senf[a-z]*|mustard|gorusic[a-z]*";
-            if (match.group("mayo") != null) names = "majonez[a-z]*|mayo|mayonnaise";
-            return new Condition("(s.type_id is distinct from 'mayonnaise-ketchup-mustard' or s.folded_name ~ ?)",
-                    SearchRequirements.words(names));
+            if (match.group("mustard") != null) {
+                sauce = "@sauce:senf";
+                names = "senf[a-z]*|mustard|gorusic[a-z]*";
+            }
+            if (match.group("mayo") != null) {
+                sauce = "@sauce:majoneza";
+                names = "majonez[a-z]*|mayo|mayonnaise";
+            }
+            return new Condition("(s.type_id is distinct from 'mayonnaise-ketchup-mustard' or ? = any(s.variants)"
+                    + " or s.folded_name ~ ?)", sauce, SearchRequirements.words(names));
         }, MatchResult::group);
     }
 

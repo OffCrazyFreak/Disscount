@@ -298,7 +298,16 @@ class ProductSearchApiTest extends FullStackTest {
                 from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'))
                      as listing(id, title);
                 """);
-        for (String query : List.of("senf", "senf bez dodanog šećera", "senfa bez dodanog šećera")) {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                values ('linked', 'Maille Moutarde de Dijon', 'mayonnaise-ketchup-mustard', '{@sauce:senf}',
+                        '{901,902}', 2, 150, 'maille moutarde de dijon',
+                        to_tsvector('prices.hr', 'maille moutarde de dijon maille dijon senf majoneza kecap i senf'));
+                """);
+        JsonNode plain = body(mvc.perform(get("/v1/search").param("q", "senf")).andExpect(status().isOk()));
+        assertThat(keys(plain)).containsExactlyInAnyOrder("mustard", "linked");
+        for (String query : List.of("senf bez dodanog šećera", "senfa bez dodanog šećera")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
             assertThat(keys(hits)).containsExactly("mustard");
         }

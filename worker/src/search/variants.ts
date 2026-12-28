@@ -13,6 +13,25 @@ const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
 
 const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
 
+// These tags only prove a store named the sauce. They never demote a product in category order.
+const SAUCES = [
+  {
+    variant: "@sauce:senf",
+    hints: ["senf", "mustard", "gorusic"],
+    positive: "senf[a-z]*|mustard|gorusic[a-z]*",
+  },
+  {
+    variant: "@sauce:majoneza",
+    hints: ["majonez", "mayo"],
+    positive: "majonez[a-z]*|mayo|mayonnaise",
+  },
+  {
+    variant: "@sauce:ketchup",
+    hints: ["kecap", "ketchup", "ketch"],
+    positive: "kecap[a-z]*|ketchup[a-z]*|ketch[[:space:]-]+up",
+  },
+];
+
 const CLAIMS = [
   {
     variant: "bez alkohol",
@@ -62,14 +81,20 @@ function wholePhrase(pattern: string): string {
 }
 
 const TITLE_HINTS = [
-  ...new Set([...RANKING_VARIANTS, ...CLAIMS.flatMap(({ hints }) => hints)]),
+  ...new Set([
+    ...RANKING_VARIANTS,
+    ...[...CLAIMS, ...SAUCES].flatMap(({ hints }) => hints),
+  ]),
 ];
 
 /** Evidence from one folded retailer title, with opposing claims kept for the product-level vote. */
 export function titleVariants(foldedTitle: string): string {
-  const rules = CLAIMS.map(
+  const rules = [
+    ...CLAIMS,
+    ...SAUCES.map((sauce) => ({ ...sauce, negative: null })),
+  ].map(
     ({ variant, hints, positive, negative }) =>
-      `('${variant}', ${hasHint("title", hints)}, '${wholePhrase(positive)}', '${wholePhrase(negative)}')`,
+      `('${variant}', ${hasHint("title", hints)}, '${wholePhrase(positive)}', ${negative ? `'${wholePhrase(negative)}'` : "NULL"})`,
   );
 
   return `
@@ -84,6 +109,6 @@ export function titleVariants(foldedTitle: string): string {
     FROM candidate
     CROSS JOIN LATERAL (VALUES ${rules.join(",\n      ")}) AS rule(variant, relevant, positive, negative)
     CROSS JOIN LATERAL (
-      SELECT CASE WHEN relevant THEN title ~ negative END AS contradicts) AS opposed
+      SELECT CASE WHEN relevant AND negative IS NOT NULL THEN title ~ negative ELSE false END AS contradicts) AS opposed
     WHERE CASE WHEN contradicts THEN true WHEN relevant THEN title ~ positive ELSE false END`;
 }
