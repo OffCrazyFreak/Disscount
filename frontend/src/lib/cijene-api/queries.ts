@@ -58,9 +58,6 @@ import { searchSpelling } from "@/lib/cijene-api/utils/search-spelling";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import { buildQueryString } from "@/utils/format/generic";
 
-// The backend refuses a longer query; the words past that rarely change the top matches.
-const MAX_QUERY_LENGTH = 100;
-
 export async function listChains(
   address: IKeptAddress = {},
 ): Promise<ListChainsResponse> {
@@ -141,7 +138,7 @@ export async function getProductByName(
   }
 
   const query = buildQueryString({
-    q: searchSpelling(search.q).slice(0, MAX_QUERY_LENGTH),
+    q: searchSpelling(search.q),
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,
@@ -169,7 +166,7 @@ export async function getSearchFacets(
 ): Promise<ProductSearchFacets> {
   const search = searchFacetsParamsSchema.parse(params);
   const query = buildQueryString({
-    q: searchSpelling(search.q).slice(0, MAX_QUERY_LENGTH),
+    q: searchSpelling(search.q),
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,

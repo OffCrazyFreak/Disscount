@@ -15,3 +15,11 @@ it.each([
 it.each(["konzum:12A", "Süß", "Curaçao", "%"])("asks %s as typed", (typed) => {
   expect(searchSpelling(typed)).toBe(typed);
 });
+
+it("limits the original text before collapsing spaces", () => {
+  expect(searchSpelling("mlijeko".padEnd(100) + "kava")).toBe("mlijeko");
+});
+
+it("keeps punctuation that prevents a barcode lookup", () => {
+  expect(searchSpelling("#0003850000000003")).toBe("#0003850000000003");
+});
