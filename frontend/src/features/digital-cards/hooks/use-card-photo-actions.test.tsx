@@ -25,9 +25,15 @@ vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
   ) => {
     if (matches(db.get(key))) db.delete(key);
   },
-  swap: async (key: string, _store: unknown, value: unknown) => {
+  swap: async (
+    key: string,
+    _store: unknown,
+    update: (previous: unknown) => unknown,
+  ) => {
     const previous = db.get(key);
-    db.set(key, value);
+    const value = update(previous);
+    if (value === undefined) db.delete(key);
+    else db.set(key, value);
     return previous;
   },
 }));
