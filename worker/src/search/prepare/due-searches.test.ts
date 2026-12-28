@@ -12,6 +12,8 @@ const TODAY = { version: "new", ready: ALL, wholeListOn: "2026-12-28" };
 
 it("starts with the everyday words after a new rebuild", () => {
   expect(dueSearches(YESTERDAY, "new", MORNING)).toEqual({
+    preparedOn: "2026-12-28",
+    failed: [],
     ready: 0,
     until: EVERYDAY_SEARCHES,
     wholeListOn: "2026-12-27",
@@ -19,9 +21,16 @@ it("starts with the everyday words after a new rebuild", () => {
 });
 
 it("goes on to the whole list once prices settle in the afternoon", () => {
-  const last = { ...YESTERDAY, version: "new", ready: EVERYDAY_SEARCHES };
+  const last = {
+    ...YESTERDAY,
+    version: "new",
+    preparedOn: "2026-12-28",
+    ready: EVERYDAY_SEARCHES,
+  };
 
   expect(dueSearches(last, "new", AFTERNOON)).toEqual({
+    preparedOn: "2026-12-28",
+    failed: [],
     ready: EVERYDAY_SEARCHES,
     until: ALL,
     wholeListOn: "2026-12-28",
@@ -37,4 +46,32 @@ it("still owes the whole list when a rebuild or a failure cut it short", () => {
 
 it("prepares only the everyday words for a rebuild after the whole list", () => {
   expect(dueSearches(TODAY, "newest", AFTERNOON).until).toBe(EVERYDAY_SEARCHES);
+});
+
+it("renews yesterday's answers after 16:00 even without a rebuild", () => {
+  expect(dueSearches(YESTERDAY, "old", MORNING).ready).toBe(ALL);
+  expect(dueSearches(YESTERDAY, "old", AFTERNOON).ready).toBe(0);
+  expect(dueSearches(TODAY, "new", AFTERNOON).ready).toBe(ALL);
+});
+
+it("keeps a morning retry from counting as the afternoon refresh", () => {
+  const last = { ...YESTERDAY, preparedOn: "2026-12-27", failed: [1] };
+  const morning = dueSearches(last, "old", MORNING);
+  expect(morning.preparedOn).toBe("2026-12-27");
+  expect(morning.failed).toEqual([1]);
+  expect(dueSearches(last, "old", AFTERNOON).failed).toEqual([]);
+});
+
+it("resumes a partial afternoon pass on the same day", () => {
+  const last = {
+    ...YESTERDAY,
+    preparedOn: "2026-12-28",
+    ready: 500,
+    failed: [2],
+  };
+  expect(dueSearches(last, "old", AFTERNOON)).toMatchObject({
+    ready: 500,
+    failed: [2],
+    until: ALL,
+  });
 });

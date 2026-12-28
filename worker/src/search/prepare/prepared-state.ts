@@ -8,8 +8,10 @@ import { replaceFile } from "../../replace-file.js";
 const preparedSchema = z.object({
   /** The search rebuild and answer form the answers belong to; a newer one makes them all unused. */
   version: z.string(),
-  /** How many of the likely searches are ready, from the first on. */
-  ready: z.number(),
+  /** How far the run got, including words still waiting for a retry. */
+  ready: z.number().int().nonnegative(),
+  failed: z.array(z.number().int().nonnegative()).optional(),
+  preparedOn: z.string().optional(),
   /** The last Zagreb day on which the whole list was ready. */
   wholeListOn: z.string().nullable(),
 });

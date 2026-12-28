@@ -11,8 +11,13 @@ export function dueSearches(last: Prepared, version: string, now: Date) {
   const isWholeListDue =
     last.wholeListOn !== today && minutes >= PRICES_SETTLE_AT;
 
+  const newDay = isWholeListDue && last.preparedOn !== today;
+  const resume = last.version === version && !newDay;
+
   return {
-    ready: last.version === version ? last.ready : 0,
+    preparedOn: resume ? (last.preparedOn ?? today) : today,
+    failed: resume ? (last.failed ?? []) : [],
+    ready: resume ? last.ready : 0,
     until: isWholeListDue ? LIKELY_SEARCHES.length : EVERYDAY_SEARCHES,
     wholeListOn: isWholeListDue ? today : last.wholeListOn,
   };

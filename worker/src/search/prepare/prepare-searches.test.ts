@@ -93,7 +93,8 @@ it("gives up after five failures in a row and starts with them next time", async
   expect(asked).toHaveLength(7);
 
   await prepare();
-  expect(asked[7]!.q).toBe(asked[2]!.q);
+  expect(asked[7]!.q).toBe(asked[0]!.q);
+  expect(asked[8]!.q).toBe(asked[2]!.q);
 });
 
 it("asks nothing while newer prices wait for their search", async () => {
@@ -119,4 +120,13 @@ it("holds about 1,500 different searches in plain spelling", () => {
   expect(EVERYDAY_SEARCHES).toBeGreaterThan(190);
   expect(LIKELY_SEARCHES.length).toBeGreaterThan(1300);
   expect(LIKELY_SEARCHES.every((q) => /^[a-z0-9 ]+$/.test(q))).toBe(true);
+});
+
+it("retries an isolated failure without repeating successful searches", async () => {
+  answer = (count) => ({ status: count === 1 ? 429 : 200 });
+  await prepare();
+  await prepare();
+  await prepare();
+  expect(asked).toHaveLength(EVERYDAY_SEARCHES + 1);
+  expect(asked.at(-1)?.q).toBe("mlijeko");
 });

@@ -76,32 +76,40 @@ async function readRebuild({ priceApi, site }: ISearchAddresses) {
 }
 
 async function prepareFrom(
-  first: number,
-  until: number,
+  due: ReturnType<typeof dueSearches>,
   askWord: (word: string) => ReturnType<typeof prepareOne>,
   gapMs: number,
 ) {
   const giveUpAt = Date.now() + MAX_RUN_MS;
-  let next = first;
+  const failed = new Set(due.failed);
+  let ready = due.ready;
   let failedInARow = 0;
 
-  while (
-    next < until &&
-    failedInARow < MAX_FAILURES_IN_A_ROW &&
-    Date.now() < giveUpAt
-  ) {
+  const remaining = LIKELY_SEARCHES.slice(ready, due.until).map(
+    (_, index) => ready + index,
+  );
+
+  for (const index of [...due.failed, ...remaining]) {
+    if (index >= due.until) break;
+    if (failedInARow >= MAX_FAILURES_IN_A_ROW || Date.now() >= giveUpAt) break;
+
     const gap = wait(gapMs);
-    const outcome = await askWord(LIKELY_SEARCHES[next]!);
+    const outcome = await askWord(LIKELY_SEARCHES[index]!);
 
     if (outcome === "outdated") break;
 
-    failedInARow = outcome === "failed" ? failedInARow + 1 : 0;
-    next += 1;
+    ready = Math.max(ready, index + 1);
+    if (outcome === "failed") {
+      failed.add(index);
+      failedInARow += 1;
+    } else {
+      failed.delete(index);
+      failedInARow = 0;
+    }
     await gap;
   }
 
-  // The words it gave up on are the likeliest ones left, so the next run starts with them.
-  return next - failedInARow;
+  return { ready, failed: [...failed] };
 }
 
 /** Asks likely searches ahead of people, so Cloudflare already holds their answers (docs/SEARCH.md). */
@@ -118,12 +126,12 @@ export async function prepareSearches(
   const version = `${rebuiltAt}|${PRICE_FORM}`;
   const due = dueSearches(last, version, now());
 
-  if (due.ready >= due.until) return;
+  if (due.ready >= due.until && !due.failed.some((index) => index < due.until))
+    return;
 
   const started = Date.now();
-  const ready = await prepareFrom(
-    due.ready,
-    due.until,
+  const { ready, failed } = await prepareFrom(
+    due,
     (word) => prepareOne(addresses, word, rebuiltAt),
     gapMs,
   );
@@ -131,10 +139,14 @@ export async function prepareSearches(
   await savePrepared(workDir, {
     version,
     ready,
-    wholeListOn: ready >= due.until ? due.wholeListOn : last.wholeListOn,
+    failed,
+    preparedOn: due.preparedOn,
+    wholeListOn:
+      ready >= due.until && !failed.length ? due.wholeListOn : last.wholeListOn,
   });
   log.info("likely searches prepared", {
     from: due.ready,
+    failed: failed.length,
     ready,
     until: due.until,
     seconds: Math.round((Date.now() - started) / 1000),
