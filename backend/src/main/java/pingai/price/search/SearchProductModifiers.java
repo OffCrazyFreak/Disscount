@@ -24,7 +24,11 @@ final class SearchProductModifiers {
 
     private static final String RANGE = "[-\u2010\u2011\u2012\u2013\u2014\u2212]";
     private static final Pattern CONDIMENT = SearchRequirements.wordPattern(
-            "(?<mustard>senf(?:a|u|om)?)|(?<mayo>majonez[aeui]|majonezom)|(?:kecap|ketchup)(?:a|u|om)?");
+            "(?<mustard>senf(?:a|u|om)?|moutarde)|(?<mayo>majonez[aeui]|majonezom)|(?:kecap|ketchup)(?:a|u|om)?");
+    // Every name a shopper may type, so "senf ili majonez" counts as two sauces.
+    private static final Pattern SAUCE_NAMES = SearchRequirements.wordPattern(
+            "(?<mustard>senf(?:a|u|om)?|moutarde|mustard|gorusic(?:a|e|u|om)?)"
+                    + "|(?<mayo>majonez(?:a|e|u|i|om)?|mayo|mayonnaise)|(?:kecap|ketchup|ketch up)(?:a|u|om)?");
     private static final Pattern PEPPER = SearchRequirements.wordPattern("paprika paradajza?");
     private static final Pattern FLOUR = SearchRequirements.wordPattern("brasn[oau]");
     private static final Pattern FLOUR_TYPE = SearchRequirements.wordPattern("(?:tip ?|t ?)([0-9]{3,4})");
@@ -74,6 +78,12 @@ final class SearchProductModifiers {
                 SIZE_LABEL + size + "|" + size + " " + DIAPER_GRADE), beforeWeight + "|" + afterGrade, plusSize);
     }
 
+    static boolean namesOneSauce(Parser parser) {
+        return parser.matches(SAUCE_NAMES)
+                .map(match -> match.group("mustard") != null ? "mustard" : match.group("mayo") != null ? "mayo" : "ketchup")
+                .distinct().count() == 1;
+    }
+
     // The shared category adds all three sauce names to every product's search document.
     static void requireCondiment(Parser parser) {
         parser.take(CONDIMENT, match -> {
@@ -81,7 +91,7 @@ final class SearchProductModifiers {
             String names = "kecap[a-z]*|ketchup[a-z]*|ketch up";
             if (match.group("mustard") != null) {
                 sauce = "@sauce:senf";
-                names = "senf[a-z]*|mustard|gorusic[a-z]*";
+                names = "senf[a-z]*|mustard|moutarde|gorusic[a-z]*";
             }
             if (match.group("mayo") != null) {
                 sauce = "@sauce:majoneza";

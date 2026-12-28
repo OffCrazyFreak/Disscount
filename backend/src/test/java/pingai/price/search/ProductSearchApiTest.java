@@ -311,6 +311,29 @@ class ProductSearchApiTest extends FullStackTest {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
             assertThat(keys(hits)).containsExactly("mustard");
         }
+        JsonNode french = body(mvc.perform(get("/v1/search").param("q", "moutarde")).andExpect(status().isOk()));
+        assertThat(keys(french)).containsExactlyInAnyOrder("mustard", "linked");
+        JsonNode dijon = body(mvc.perform(get("/v1/search").param("q", "senf dijon")).andExpect(status().isOk()));
+        assertThat(keys(dijon)).containsExactly("linked", "mustard");
+        JsonNode either = body(mvc.perform(get("/v1/search").param("q", "senf ili kečap")).andExpect(status().isOk()));
+        assertThat(keys(either)).contains("tomato", "mustard");
+        JsonNode mayo = body(mvc.perform(get("/v1/search").param("q", "senf ili majonez")).andExpect(status().isOk()));
+        assertThat(keys(mayo)).contains("tomato", "mustard");
+    }
+
+    @Test
+    void showsOtherMustardsWhenOnlyOtherSaucesFillTheFullMatches() throws Exception {
+        runAsWorker("""
+                insert into prices.search_variant values ('@claims-v1');
+                insert into prices.search_product
+                    (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, 'mayonnaise-ketchup-mustard', '{}', '{901}', 1, 150,
+                       lower(title), to_tsvector('prices.hr', lower(title) || ' majoneza kecap i senf')
+                from (select 'ketchup' || n as id, 'Ketchup ljuti ' || n as title from generate_series(1, 24) n
+                      union all values ('hot', 'Senf ljuti'), ('mild', 'Senf blagi')) as listing;
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "senf ljuti")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("hot", "mild");
     }
 
     @Test

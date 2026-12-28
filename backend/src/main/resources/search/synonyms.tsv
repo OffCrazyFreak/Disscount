@@ -20,6 +20,7 @@ virsla	hrenovke	REPLACE
 # A spelling correction should not bring back the unrelated sun lotion named MLIJKO.
 mlijko	mlijeko	REPLACE	CORRECTION
 olive oil	maslinovo ulje	REPLACE
+moutarde	senf	REPLACE	CORRECTION
 divka		LITERAL
 becel		LITERAL
 nutrilon		LITERAL
