@@ -16,6 +16,9 @@ import {
 } from "@/app/[locale]/categories/utils/category-page";
 import { aislePath, typePath } from "@/utils/links/category-links";
 
+// CategoryController accepts zero-based pages through 2500. Public links start at one.
+const LAST_CATEGORY_PAGE = 2501;
+
 interface ICategoryListingParams {
   aisle: string;
   type?: string;
@@ -51,7 +54,7 @@ async function loadCategoryListing({
   page: pageParam,
 }: ICategoryListingParams): Promise<CategoryListingResult> {
   const page = parsePageParam(pageParam);
-  if (page === null) return { kind: "missing" };
+  if (page === null || page > LAST_CATEGORY_PAGE) return { kind: "missing" };
 
   const aisle = bySlugOrId(await getCategories(), aisleParam);
   if (!aisle) return { kind: "missing" };
@@ -80,7 +83,10 @@ async function loadCategoryListing({
   const listing = await getCategoryProducts(aisle.id, type?.id ?? null, page);
   if (!listing) return { kind: "missing" };
 
-  const totalPages = Math.ceil(listing.total / CATEGORY_PAGE_SIZE);
+  const totalPages = Math.min(
+    LAST_CATEGORY_PAGE,
+    Math.ceil(listing.total / CATEGORY_PAGE_SIZE),
+  );
   if (!isPageInRange(page, totalPages)) return { kind: "missing" };
 
   return { kind: "found", aisle, type, page, totalPages, listing, pathAt };

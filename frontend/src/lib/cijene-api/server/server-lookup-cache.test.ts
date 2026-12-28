@@ -141,7 +141,7 @@ describe("server product lookups", () => {
     // Coordinates come from the backend's store list.
     server.use(
       http.get("*/v1/search/version", () =>
-        HttpResponse.json({ rebuiltAt: "first" }),
+        HttpResponse.json({ rebuiltAt: "first", current: true }),
       ),
       http.get("*/v1/stores", () =>
         HttpResponse.json({ stores: [], meta: { version: "2026-12-07|x" } }),
@@ -159,13 +159,74 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ product });
     server.use(
       http.get("*/v1/search/version", () =>
-        HttpResponse.json({ rebuiltAt: "second" }),
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
       ),
     );
     upstreamProduct(200, { ...ownProduct, name: "Original" });
     expect(await getServerProduct(EAN)).toMatchObject({
       product: { name: "Original" },
     });
+  });
+
+  it.each([200, 404])(
+    "bypasses a cached %i while prices are ahead of search",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      upstreamProduct(status);
+      await getServerProduct(EAN);
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }),
+        ),
+      );
+      upstreamProduct(200, { ...ownProduct, name: "Latest" });
+      expect(await getServerProduct(EAN)).toMatchObject({
+        product: { name: "Latest" },
+      });
+    },
+  );
+
+  it.each([200, 503])(
+    "briefly remembers new misses while search is stale or unreachable (%i)",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }, { status }),
+        ),
+      );
+      const calls = upstreamProduct(404);
+      const start = Date.now();
+      await getServerProduct(EAN);
+      vi.setSystemTime(start + 14_999);
+      expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+      expect(calls()).toBe(1);
+
+      vi.setSystemTime(start + 15_000);
+      await getServerProduct(EAN);
+      expect(calls()).toBe(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "second", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
+    },
+  );
+
+  it("forgets a recent miss when a new catalogue is ready", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(404);
+    expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
+      ),
+    );
+    upstreamProduct(200);
+    expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
   it("keeps a product for an hour", async () => {
@@ -236,6 +297,10 @@ describe("server product lookups", () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(404);
     const firstMiss = Date.now();
+    const version = vi.fn(() =>
+      HttpResponse.json({ rebuiltAt: "first", current: true }),
+    );
+    server.use(http.get("*/v1/search/version", version));
 
     expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS - 1);
@@ -243,6 +308,7 @@ describe("server product lookups", () => {
     expect(calls()).toBe(1);
     expect(nextCache.stored.size).toBe(0);
 
+    expect(version).toHaveBeenCalledTimes(2);
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS);
     upstreamProduct(200);
 
@@ -260,6 +326,49 @@ describe("server product lookups", () => {
 
     expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
+
+  it.each([200, 404])(
+    "limits hosted %i lookups until the first rebuild",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      vi.setSystemTime(0);
+      const hosted = vi.fn(() =>
+        status === 404
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json({ ...product, chains: [] }),
+      );
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "none", current: false }),
+        ),
+        http.get(
+          `http://localhost:8080/v1/products/${EAN}`,
+          () => new HttpResponse(null, { status: 503 }),
+        ),
+        http.get(`https://api.cijene.dev/v1/products/${EAN}`, hosted),
+      );
+      const expected = status === 404 ? "missing" : "found";
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(ONE_MINUTE_MS);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({
+        status: "found",
+        product,
+      });
+      expect(hosted).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("asks cijene.dev while this environment's backend has no imported prices yet", async () => {
     const { getServerProduct } = await lookups();
