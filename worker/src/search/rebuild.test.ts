@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { fixtureArchive } from "../../test/archive.js";
 import { createMemoryStore } from "../../test/memory-store.js";
+import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
@@ -105,6 +106,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, model, labelled_on)
       SELECT key, '2', type, 'haiku', 'test', '2026-12-11'
       FROM (VALUES ('T1', 'milk'), ('T2', 'bread'), ('T3', 'milk')) AS label(key, type)`);
+    await groupPrices(pool);
     await refreshSearch(pool);
 
     const stored = await pool.query<{ key: string }>(
@@ -158,6 +160,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO catalogue.approved_name_row
       SELECT repeat('c',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
       FROM catalogue.product_name_candidate c WHERE batch_id='newer'`);
+    await groupPrices(pool);
     await refreshSearch(pool);
 
     const result = await pool.query(`
@@ -238,6 +241,27 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(await rows()).toEqual(before);
   });
 
+  it("keeps the last search while the price groups miss the newest import", async () => {
+    const before = await rows();
+
+    await pool.query(`
+      UPDATE prices.price_group_state SET version = 'older';
+      DELETE FROM prices.price_group`);
+
+    try {
+      await refreshSearch(pool);
+
+      expect(before).not.toEqual([]);
+      expect(await rows()).toEqual(before);
+    } finally {
+      await pool.query(`
+        UPDATE prices.price_group_state SET version = (
+          SELECT to_char(data_date, 'YYYY-MM-DD') || '|' || to_char(updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+          FROM prices.archive_version ORDER BY data_date DESC, updated DESC LIMIT 1)`);
+      await groupPrices(pool);
+    }
+  });
+
   it("prepares a chain's prices over its linked codes, weighted by stores and named by the current one", async () => {
     await pool.query(`
       INSERT INTO prices.product (key) VALUES ('M1'), ('M2');
@@ -258,6 +282,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       JOIN prices.chain_product cp ON cp.code = v.code
       JOIN (SELECT id, chain_id, row_number() OVER (PARTITION BY chain_id ORDER BY id) AS n FROM prices.store) s
         ON s.chain_id = cp.chain_id AND s.n = v.store`);
+    await groupPrices(pool);
     await refreshSearch(pool);
 
     const result = await pool.query<{ chains: unknown }>(
@@ -292,6 +317,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
       SELECT cp.id, s.id, CASE s.code WHEN 'W3' THEN 400 ELSE 100 END, '2026-12-01'
       FROM prices.chain_product cp JOIN prices.store s USING (chain_id) WHERE cp.code = 'W1' AND s.code LIKE 'W_'`);
+    await groupPrices(pool);
     await refreshSearch(pool);
 
     const hit = await pool.query<{ stores: number; chains: unknown }>(
@@ -390,6 +416,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO catalogue.brand_label (brand, label, only_in_title)
       VALUES ('ČARAPE', NULL, false), ('PPK', 'Petrokov', false), ('GAVRILOVIĆ D.O.O.', 'Gavrilović', true),
              ('P&G', 'Procter Gamble', true), ('LIDL D.O.O.', 'Lidl', true)`);
+    await groupPrices(pool);
     await refreshSearch(pool);
 
     const { rows } = await pool.query(`

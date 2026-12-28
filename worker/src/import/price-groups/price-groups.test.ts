@@ -198,6 +198,26 @@ describe("the price groups", { timeout: 60_000 }, () => {
     expect(await groupsAreBehind(pool)).toBe(false);
   });
 
+  it("make the search rebuild once they are filled again", async () => {
+    async function rebuiltAt() {
+      const result = await pool.query<{ rebuilt_at: Date }>(
+        "SELECT rebuilt_at FROM prices.search_state",
+      );
+
+      return result.rows[0]!.rebuilt_at.getTime();
+    }
+
+    await importDay("2026-12-01", ["S1,P1,1.20"]);
+    const afterImport = await rebuiltAt();
+
+    await idleRun("2026-12-01");
+    expect(await rebuiltAt()).toBe(afterImport);
+
+    await pool.query("UPDATE prices.price_group_state SET version = 'older'");
+    await idleRun("2026-12-01");
+    expect(await rebuiltAt()).toBeGreaterThan(afterImport);
+  });
+
   it("are filled, not updated or compared, by an import that finds them behind", async () => {
     await importDay("2026-12-01", ["S1,P1,1.20", "S1,P2,0.99"]);
     await pool.query(`

@@ -153,12 +153,14 @@ async function importAll(
   return { imported, failures };
 }
 
-// Older than the newest imported archive version, or never built: read from the database, so a version that committed
-// in a run that then failed, a restore, a new environment and a rolled back worker all get a rebuild.
+// Older than the newest imported archive version or the last fill of the price groups, or never built: read from the
+// database, so a version that committed in a run that then failed, a restore, a new environment and a rolled back
+// worker all get a rebuild.
 async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
   const result = await pool.query<{ stale: boolean }>(
     `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared) <
-                     (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
+                     greatest((SELECT max(imported_at) FROM prices.archive_version),
+                              (SELECT filled_at FROM prices.price_group_state)), true) AS stale`,
   );
 
   return result.rows[0]!.stale;
