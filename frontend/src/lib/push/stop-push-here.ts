@@ -1,3 +1,4 @@
+import { backendProxyHeaders } from "@/lib/backend-proxy/contract/client-headers";
 import { forgetPushDevice } from "@/lib/api/push/queries";
 import {
   isBrowserSubscribed,
@@ -9,7 +10,8 @@ const MAX_WAIT_MS = 2_000;
 
 async function stop() {
   // Asked for together, so the server hears it while the session that is leaving still holds.
-  const forgetting = (await isBrowserSubscribed()) && forgetPushDevice();
+  const headers = backendProxyHeaders();
+  const forgetting = (await isBrowserSubscribed()) && forgetPushDevice(headers);
 
   await Promise.allSettled([unsubscribeBrowser(), forgetting]);
 }

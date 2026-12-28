@@ -19,8 +19,15 @@ export async function savePushDevice(
   await apiClient.put("/api/push/me/device", device);
 }
 
-export async function forgetPushDevice(): Promise<void> {
-  await apiClient.delete("/api/push/me/device");
+export async function forgetPushDevice(
+  headers: Record<string, string>,
+): Promise<void> {
+  // The account pin was captured before the browser subscription lookup, while sign-out clears it immediately.
+  const response = await fetch("/api/push/me/device", {
+    method: "DELETE",
+    headers,
+  });
+  if (!response.ok) throw new Error("Could not forget the push device");
 }
 
 /** Stops push on every other browser, also where the session ended by itself and only push was left. */

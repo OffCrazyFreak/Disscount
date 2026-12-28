@@ -1,5 +1,5 @@
 import { tab } from "@/test/fixtures/user-context-mocks";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -48,6 +48,48 @@ afterEach(() => {
 });
 
 describe("UserProvider sign-out while offline", () => {
+  it.each(["storage", "pageshow"])(
+    "hides private data when a sibling signs out offline on %s",
+    async (event) => {
+      setCacheIdentity("user-a");
+      tab.error = new Error("offline");
+      renderWithProviders(
+        <UserProvider>
+          <AccountProbe />
+        </UserProvider>,
+      );
+      expect(screen.getByText("saved data shown")).toBeInTheDocument();
+      setPendingSignOut({
+        userId: "user-a",
+        sessionId: "session-1",
+        isServerEnded: false,
+      });
+      act(() => {
+        window.dispatchEvent(new Event(event));
+      });
+      await waitFor(() =>
+        expect(screen.getByText("saved data hidden")).toBeInTheDocument(),
+      );
+      expect(getCacheIdentity()).toBe("anon");
+    },
+  );
+
+  it("does not adopt a newer session from another tab when signing out offline", async () => {
+    setCacheIdentity("user-a");
+    setLastSession({ userId: "user-a", sessionId: "old" });
+    tab.error = new Error("offline");
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UserProvider>
+        <AccountProbe />
+      </UserProvider>,
+    );
+    setLastSession({ userId: "user-a", sessionId: "new" });
+    await user.click(screen.getByRole("button", { name: "sign out" }));
+    expect(getPendingSignOut()).toBeNull();
+    expect(getCacheIdentity()).toBe("user-a");
+  });
+
   it("leaves the device as nobody's, so pages ask to log in instead of showing an empty account", async () => {
     setCacheIdentity("user-a");
     tab.error = new Error("offline");

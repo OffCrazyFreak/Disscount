@@ -1,7 +1,6 @@
 import { authClient } from "@/lib/auth/client";
-import { persistedCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { sessionTargetHeaders } from "./session-target";
 import {
-  getLastSession,
   getPendingSignOut,
   setLastSession,
   setPendingSignOut,
@@ -19,29 +18,31 @@ const RETRYABLE_STATUSES = new Set([408, 429]);
 let finishing: Promise<void> | null = null;
 
 /** Offline the httpOnly cookie survives; matched by session id, so a later sign-in is never undone. */
-export function signOutOrDefer(): Promise<void> {
-  // Offline the session is unknown, so the account leaving is the one the cache names.
-  const fallbackUserId = persistedCacheIdentity();
-  const leaving: IKnownSession | null =
-    getLastSession() ??
-    (fallbackUserId ? { userId: fallbackUserId, sessionId: null } : null);
+export function signOutOrDefer(leaving: IKnownSession): Promise<void> {
   setLastSession(null);
-
-  return endSession(leaving && { ...leaving, isServerEnded: false });
+  return endSession({ ...leaving, isServerEnded: false });
 }
 
 /** better-auth's client throws on a network failure and returns an error for an answer. */
 async function endSession(pending: IPendingSignOut | null) {
-  if (pending) setPendingSignOut(pending);
+  if (!pending) return;
+  setPendingSignOut(pending);
 
   try {
-    const { error } = await authClient.signOut();
+    const { error } = await authClient.signOut({
+      fetchOptions: { headers: sessionTargetHeaders(pending) },
+    });
     const isServerEnded =
       !error ||
       (error.status >= 400 &&
         error.status < 500 &&
         !RETRYABLE_STATUSES.has(error.status));
-    if (pending) setPendingSignOut({ ...pending, isServerEnded });
+    const current = getPendingSignOut();
+    if (
+      current?.userId === pending.userId &&
+      current.sessionId === pending.sessionId
+    )
+      setPendingSignOut({ ...pending, isServerEnded });
   } catch {
     // Stays pending for the next session read.
   }
@@ -52,14 +53,13 @@ export function sessionIdentity(
   session: ISessionLike | null | undefined,
   sessionError: unknown,
 ): string | null {
-  if (sessionError) return session?.user.id ?? null;
-
   const pending = getPendingSignOut();
   if (session && pending && isSameSession(session, pending)) {
-    if (!pending.isServerEnded) void finishPendingSignOut();
+    if (!sessionError && !pending.isServerEnded) void finishPendingSignOut();
     return null;
   }
 
+  if (sessionError) return session?.user.id ?? null;
   if (pending) setPendingSignOut(null);
   setLastSession(
     session
@@ -70,9 +70,12 @@ export function sessionIdentity(
 }
 
 function isSameSession(session: ISessionLike, pending: IPendingSignOut) {
-  return pending.sessionId !== null
-    ? session.session?.id === pending.sessionId
-    : session.user.id === pending.userId;
+  return (
+    session.user.id === pending.userId &&
+    (pending.sessionId !== null
+      ? session.session?.id === pending.sessionId
+      : true)
+  );
 }
 
 /** One request at a time, since every session refetch while it runs asks again. */

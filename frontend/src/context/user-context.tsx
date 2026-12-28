@@ -58,6 +58,7 @@ interface IUserContext {
   refreshUser: () => Promise<UserDto | undefined>;
   /** Folds because convertToUserDto omits pinnedStores and pinnedPlaces, which a plain replace would drop. */
   mergeUser: (patch: Partial<UserDto>) => void;
+  sessionId: string | null;
   logout: () => Promise<void>;
   /** savedFor: the account the save was sent as, so a late answer for another account is dropped. */
   updatePinnedStores: (stores: PinnedStoreDto[], savedFor?: string) => void;
@@ -139,6 +140,7 @@ export function UserProvider({ children }: IUserProviderProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     session?.user?.id,
+    session?.session?.id,
     sessionPending,
     sessionError,
     reloadProfile,
@@ -146,7 +148,13 @@ export function UserProvider({ children }: IUserProviderProps) {
   ]);
 
   const forgetAccount = useCallback(() => setSessionAccount(null), []);
-  const handleLogout = useLogout(cacheIdentityRef, forgetAccount);
+  const sessionId = session?.session?.id ?? null;
+  const handleLogout = useLogout(
+    cacheIdentityRef,
+    forgetAccount,
+    cacheIdentity,
+    sessionId,
+  );
 
   const refreshUser = useCallback(async () => {
     const result = await refetchProfile();
@@ -213,6 +221,7 @@ export function UserProvider({ children }: IUserProviderProps) {
     recheckAccount,
     refreshUser,
     mergeUser,
+    sessionId,
     logout: handleLogout,
     updatePinnedStores,
     updatePinnedPlaces,

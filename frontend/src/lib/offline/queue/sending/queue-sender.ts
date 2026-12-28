@@ -1,5 +1,6 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
+import { getPendingSignOut } from "@/utils/browser/storage/auth";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -138,7 +139,12 @@ async function stopBeforeSend(
 ): Promise<ISendResult | undefined> {
   // Looked up first, so an account switch during the lookup is still caught below.
   const isDiscarded = !(await isStillQueued(entry.id));
-  if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
+  if (
+    run.halted ||
+    getCacheIdentity() !== run.identity ||
+    getPendingSignOut()?.userId === run.identity
+  )
+    return { done: false };
   return isDiscarded ? { done: true } : undefined;
 }
 

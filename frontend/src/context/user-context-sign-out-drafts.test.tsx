@@ -77,6 +77,8 @@ describe("UserProvider sign-out", () => {
       "Review Shots",
     );
     // A chosen sign-out: the dialog before it already offered to send these.
-    expect(deleteQueueForIdentity).toHaveBeenCalledWith("user-a");
+    await waitFor(() =>
+      expect(deleteQueueForIdentity).toHaveBeenCalledWith("user-a"),
+    );
   });
 });
