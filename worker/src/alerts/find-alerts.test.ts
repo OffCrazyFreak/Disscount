@@ -141,6 +141,8 @@ describe("findAlerts", () => {
   });
 
   it("finds a drop once, with the product's name, size and whether the shop declared a sale", async () => {
+    // The sale has to be read from the price groups alone.
+    await pool.query("DELETE FROM prices.current_price");
     await price(11, "2026-12-02", 240);
     await version("2026-12-02");
 

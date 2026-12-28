@@ -417,6 +417,8 @@ describe("the search table", { timeout: 120_000 }, () => {
       VALUES ('ČARAPE', NULL, false), ('PPK', 'Petrokov', false), ('GAVRILOVIĆ D.O.O.', 'Gavrilović', true),
              ('P&G', 'Procter Gamble', true), ('LIDL D.O.O.', 'Lidl', true)`);
     await groupPrices(pool);
+    // The rebuild has to read the price groups alone.
+    await pool.query("DELETE FROM prices.current_price");
     await refreshSearch(pool);
 
     const { rows } = await pool.query(`

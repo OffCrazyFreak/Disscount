@@ -229,6 +229,21 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void everyPriceComesFromThePriceGroups() throws Exception {
+        // The old table goes away in a later step of #997, so nothing here may still read it.
+        runAsWorker("delete from prices.current_price");
+
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isOk()));
+        assertThat(offers.path("items")).hasSize(3);
+
+        JsonNode stores = body(mvc.perform(get("/v1/products/" + MILK + "/stores")).andExpect(status().isOk()));
+        assertThat(stores.path("prices")).hasSize(3);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).hasSize(2);
+    }
+
+    @Test
     void storesOfAChainThatAskTheSamePriceComeTogether() throws Exception {
         changeStorePrices("""
                 insert into prices.store (id, chain_id, code, first_seen) overriding system value values

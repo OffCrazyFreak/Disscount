@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.runAsWorker;
 
 @MigratedPostgres
 class PriceRangeApiTest extends FullStackTest {
@@ -63,6 +64,9 @@ class PriceRangeApiTest extends FullStackTest {
 
     @Test
     void givesOneLowestAndHighestShelfPricePerProductOverExactTowns() throws Exception {
+        // The answer has to come from price_group alone.
+        runAsWorker("delete from prices.current_price");
+
         JsonNode zagreb = body(ask("\"0" + MILK + "\", \"" + BREAD + "\"", "\"konzum\", \"SPAR\"", "\"Zagreb\"")
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store")));
         ApiContract.assertMatches("PriceRangesDto", zagreb);
