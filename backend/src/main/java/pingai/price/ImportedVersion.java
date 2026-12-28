@@ -13,10 +13,11 @@ public final class ImportedVersion {
 
     /** Read in the same repeatable-read transaction as the offers, including a search falling back to live prices. */
     public static PriceMetaDto readGrouped(JdbcTemplate jdbc) {
+        PriceMetaDto version = read(jdbc);
         if (!Boolean.TRUE.equals(jdbc.queryForObject("select exists (" + PricedProducts.READY_AT + ")", Boolean.class))) {
-            throw new ServiceUnavailableException("error.price.notImported");
+            throw new ServiceUnavailableException("error.price.updating");
         }
-        return read(jdbc);
+        return version;
     }
 
     /** 503 before the worker's first import, so the Next server keeps asking cijene.dev until this environment has prices. */

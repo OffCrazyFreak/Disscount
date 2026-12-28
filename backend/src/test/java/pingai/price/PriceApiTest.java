@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // The backend may only read the prices schema, so the rows go in as the worker, which writes them on a server.
@@ -304,7 +305,8 @@ class PriceApiTest extends FullStackTest {
     @Test
     void aFailedRefillNeverDatesOldPricesAsNew() throws Exception {
         runAsWorker("update prices.price_group_state set version = 'older'");
-        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("error.price.updating"));
         mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/v1/products/" + MILK + "/stores")).andExpect(status().isServiceUnavailable());
         markPriceGroupsCurrent();
@@ -475,7 +477,8 @@ class PriceApiTest extends FullStackTest {
     void beforeTheFirstImportEveryReadAnswersUnavailableSoTheAppKeepsCijeneDev() throws Exception {
         runAsWorker("delete from prices.archive_version");
 
-        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("error.price.notImported"));
         mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
         mvc.perform(get("/v1/stores")).andExpect(status().isServiceUnavailable());
     }

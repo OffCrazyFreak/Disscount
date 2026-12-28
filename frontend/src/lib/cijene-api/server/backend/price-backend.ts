@@ -30,7 +30,13 @@ export async function fromBackend(
   }
 
   if (!response.ok) {
-    throw new CijeneApiError(response.status, "Price backend refused", null);
+    const problem =
+      response.status === 503 ? await response.json().catch(() => null) : null;
+    throw new CijeneApiError(
+      response.status,
+      "Price backend refused",
+      problem?.code,
+    );
   }
 
   return response.json();
@@ -63,7 +69,11 @@ export async function beforeFirstImport(
   try {
     return await own();
   } catch (error) {
-    if (error instanceof CijeneApiError && error.status === 503)
+    if (
+      error instanceof CijeneApiError &&
+      error.status === 503 &&
+      error.response === "error.price.notImported"
+    )
       return hosted();
     throw error;
   }
