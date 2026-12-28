@@ -35,17 +35,17 @@ function amountsByKey(items: BasketPlanRequest["items"]): Map<string, number> {
 }
 
 function unitCentsByStore(found: INearbyProduct[]) {
-  const stores = new Map<string, Map<string, number>>();
+  const stores = new Map<string, Map<string, { cents: number; day: string }>>();
 
   for (const { askedKey, prices } of found) {
     for (const price of prices) {
       const store = `${price.chain} ${price.store}`;
-      const units = stores.get(store) ?? new Map<string, number>();
-
-      units.set(
-        askedKey,
-        Math.min(units.get(askedKey) ?? Infinity, shelfCents(price)),
-      );
+      const units =
+        stores.get(store) ?? new Map<string, { cents: number; day: string }>();
+      const cents = shelfCents(price);
+      if (cents < (units.get(askedKey)?.cents ?? Infinity)) {
+        units.set(askedKey, { cents, day: price.date });
+      }
       stores.set(store, units);
     }
   }
@@ -66,7 +66,7 @@ export function planFromPhone(
   { items, lat, lon, radiusKm }: BasketPlanRequest,
   found: INearbyProduct[],
   directory: DirectoryStoreDto[],
-): BasketPlan {
+) {
   const amounts = amountsByKey(items);
   const unitCents = unitCentsByStore(found);
 
@@ -80,14 +80,17 @@ export function planFromPhone(
     );
     if (distance > radiusKm) return [];
 
-    const lines = [...units].map(([key, unit]) => ({
+    const lines = [...units].map(([key, { cents: unit }]) => ({
       key,
       unitPrice: euro(unit),
       total: euro(lineCents(unit, amounts.get(key) ?? 0)),
     }));
 
+    const days = [...units.values()].map(({ day }) => day).sort();
     return [
       {
+        priceDay: days[0],
+        newestDay: days.at(-1),
         chain,
         store: {
           code: store.code,
@@ -118,7 +121,7 @@ export function planFromPhone(
       .slice(0, SHOWN_STORES),
     split: null,
     meta: { version: "phone" },
-  };
+  } satisfies BasketPlan;
 }
 
 // Both stores come from a single plan, which assigns one combined quantity to each product key.

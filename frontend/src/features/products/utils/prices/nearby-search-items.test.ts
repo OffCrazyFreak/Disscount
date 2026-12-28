@@ -39,6 +39,7 @@ describe("search results from the phone", () => {
       minPrice: 2,
       maxPrice: 2,
       scope: "locations",
+      savedDays: ["2026-12-10"],
     });
     expect(isFromPhone(first.product)).toBe(true);
   });

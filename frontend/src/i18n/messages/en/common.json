@@ -301,6 +301,6 @@
     "usual": "usually {price}"
   },
   "nearbyPrices": {
-    "note": "Showing saved prices from {date} in stores around your locations."
+    "note": "Showing saved prices around your selected locations. The newest are from {date}."
   }
 }

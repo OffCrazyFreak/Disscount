@@ -1,4 +1,5 @@
 {
+  "savedPriceDates": "dal {first} al {last}",
   "browseCategories": "Sfoglia i prodotti per categoria",
   "landing": {
     "intro": "Abbiamo suddiviso {products, plural, one {# prodotto} other {# prodotti}} in {categories, plural, one {# categoria} other {# categorie}}. Scegli una categoria o un prodotto popolare e confronta i prezzi delle catene.",

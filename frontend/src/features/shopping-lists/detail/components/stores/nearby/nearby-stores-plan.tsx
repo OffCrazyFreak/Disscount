@@ -36,6 +36,13 @@ interface INearbyStoresPlanProps {
   isNoted: boolean;
 }
 
+function hasUnpricedItems(shoppingList: ShoppingListDto, count: number) {
+  return (
+    count > MAX_PLANNED_ITEMS ||
+    Boolean(shoppingList.items?.some((item) => !item.isChecked && !item.ean))
+  );
+}
+
 /** Real stores near the shopper, cheapest whole list first, replacing the chain ranking (owner, #277). */
 export default function NearbyStoresPlan({
   shoppingList,
@@ -65,9 +72,7 @@ export default function NearbyStoresPlan({
   const radius = formatDistance(radiusKm, locale);
   const stores = plan.data?.stores ?? [];
   const first = stores[0];
-  const hasExcludedItems =
-    items.length > MAX_PLANNED_ITEMS ||
-    Boolean(shoppingList.items?.some((item) => !item.isChecked && !item.ean));
+  const hasExcludedItems = hasUnpricedItems(shoppingList, items.length);
   const isUpdating = plan.isPlaceholderData;
 
   const hasFailed = plan.isError && plan.data === undefined;
@@ -131,6 +136,9 @@ export default function NearbyStoresPlan({
         {plan.isPending &&
           (!plan.isPaused || plan.isLooking) &&
           request !== null && <BlockLoadingSpinner />}
+        {plan.missingLocations && (
+          <p className="text-sm text-pretty">{t("missingLocations")}</p>
+        )}
         {message && <p className="p-2 text-pretty">{message}</p>}
       </div>
 

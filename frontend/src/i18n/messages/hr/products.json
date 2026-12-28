@@ -1,4 +1,5 @@
 {
+  "savedPriceDates": "od {first} do {last}",
   "browseCategories": "Pregledaj proizvode po kategorijama",
   "landing": {
     "intro": "Razvrstali smo {products, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}} u {categories, plural, one {# kategoriju} few {# kategorije} other {# kategorija}}. Odaberi kategoriju ili popularan proizvod i usporedi cijene po trgovačkim lancima.",

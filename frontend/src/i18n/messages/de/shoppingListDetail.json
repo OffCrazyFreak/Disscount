@@ -121,6 +121,7 @@
     },
     "nearby": {
       "fromLocation": "Geschäfte bis {radius} von deinem Standort. Wir senden ihn auf etwa 100 m gerundet und speichern ihn nicht.",
+      "missingLocations": "Geschäfte ohne Standortangaben fehlen in deiner Umgebungssuche.",
       "fromTown": "Geschäfte bis {radius} von {town}.",
       "radius": "Entfernung:",
       "radiusOption": "bis {km, number} km",

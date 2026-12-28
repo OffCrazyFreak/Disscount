@@ -12,12 +12,13 @@ import type { BasketStore } from "@/lib/api/schemas";
 import type { CatalogItem } from "@/features/shopping-lists/utils/catalog-items";
 import NearbyStoreItemsTable from "@/features/shopping-lists/detail/components/stores/nearby/nearby-store-items-table";
 import { getChainLabel, getLocationLabel } from "@/utils/format/labels";
+import { formatDate } from "@/utils/format/strings";
 import { formatDistance } from "@/utils/geo/distance";
 import { formatPrice } from "@/utils/price/price";
 import { cn } from "@/lib/utils";
 
 interface INearbyStoreCardProps {
-  store: BasketStore;
+  store: BasketStore & { priceDay?: string };
   items: CatalogItem[];
   /** How many products the plan priced, the backend's count after merging repeated ones. */
   itemCount: number;
@@ -35,8 +36,9 @@ export default function NearbyStoreCard({
   isFirst,
   hasExcludedItems,
 }: INearbyStoreCardProps) {
-  const t = useTranslations("shoppingListDetail.stores.nearby");
+  const t = useTranslations("shoppingListDetail.stores");
   const locale = useLocale();
+  const { priceDay } = store;
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -72,8 +74,8 @@ export default function NearbyStoreCard({
                     />
                     <span id={`${id}-cheapest`} className="sr-only">
                       {missing > 0 || hasExcludedItems
-                        ? t("mostFound")
-                        : t("cheapest")}
+                        ? t("nearby.mostFound")
+                        : t("nearby.cheapest")}
                     </span>
                   </span>
                 )}
@@ -89,7 +91,7 @@ export default function NearbyStoreCard({
                 {missing > 0 && (
                   <Badge variant="warningSoft">
                     <TriangleAlert className="size-4 mr-1" aria-hidden="true" />
-                    {t("missing", { missing, total: itemCount })}
+                    {t("nearby.missing", { missing, total: itemCount })}
                   </Badge>
                 )}
               </div>
@@ -101,24 +103,33 @@ export default function NearbyStoreCard({
 
                 <p className="mt-1 flex flex-wrap gap-x-3 text-sm">
                   <span className="font-semibold text-gray-900 whitespace-nowrap">
-                    {t("total", {
+                    {t("nearby.total", {
                       price: formatPrice(store.total.amountCents / 100, locale),
                     })}
                   </span>
+                  {priceDay && (
+                    <span className="text-gray-600">
+                      {t("dataFrom", {
+                        date: formatDate(priceDay, locale),
+                      })}
+                    </span>
+                  )}
                   {missing === 0 && hasExcludedItems !== null && (
                     <span className="text-gray-700 whitespace-nowrap">
-                      {hasExcludedItems ? t("allCompared") : t("allItems")}
+                      {hasExcludedItems
+                        ? t("nearby.allCompared")
+                        : t("nearby.allItems")}
                     </span>
                   )}
                   {cheaperBy !== null && cheaperBy > 0 && (
                     <span className="text-gray-600 whitespace-nowrap">
                       <span aria-hidden="true">
-                        {t("moreThanCheapest", {
+                        {t("nearby.moreThanCheapest", {
                           difference: formatPrice(cheaperBy / 100, locale),
                         })}
                       </span>
                       <span className="sr-only">
-                        {t("moreThanCheapestLabel", {
+                        {t("nearby.moreThanCheapestLabel", {
                           difference: formatPrice(cheaperBy / 100, locale),
                         })}
                       </span>
@@ -134,7 +145,7 @@ export default function NearbyStoreCard({
               className="hidden sm:inline text-gray-700 text-sm text-right"
               aria-hidden="true"
             >
-              {t("contents")}
+              {t("nearby.contents")}
             </p>
 
             <ChevronDown

@@ -121,6 +121,7 @@
     },
     "nearby": {
       "fromLocation": "Negozi entro {radius} dalla tua posizione. La inviamo arrotondata a circa 100 m e non la salviamo.",
+      "missingLocations": "I negozi senza dati sulla posizione sono esclusi dai risultati nelle vicinanze.",
       "fromTown": "Negozi entro {radius} da {town}.",
       "radius": "Distanza:",
       "radiusOption": "entro {km, number} km",
