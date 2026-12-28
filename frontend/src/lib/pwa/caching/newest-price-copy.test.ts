@@ -29,9 +29,9 @@ function pluginsOf(path: string) {
 describe("the saved copy of a price read", () => {
   beforeEach(() => {
     const saved = new Map([
-      [`${HOST}/v1/products/1?v=monday&f=1`, "monday"],
-      [`${HOST}/v1/products/1?v=tuesday&f=1`, "tuesday"],
-      [`${HOST}/v1/products/2?v=tuesday&f=1`, "another product"],
+      [`${HOST}/v1/products/1?v=monday&f=2`, "monday"],
+      [`${HOST}/v1/products/1?v=tuesday&f=2`, "tuesday"],
+      [`${HOST}/v1/products/2?v=tuesday&f=2`, "another product"],
     ]);
     vi.stubGlobal("caches", {
       open: async () => ({
@@ -46,7 +46,7 @@ describe("the saved copy of a price read", () => {
     expect(handlerFor("/v1/search?q=kava&v=monday")).toBeInstanceOf(
       NetworkFirst,
     );
-    expect(handlerFor("/v1/products/1?v=monday&f=1")).toBeInstanceOf(
+    expect(handlerFor("/v1/products/1?v=monday&f=2")).toBeInstanceOf(
       StaleWhileRevalidate,
     );
     expect(handlerFor("/v1/stores")).toBeInstanceOf(StaleWhileRevalidate);
@@ -68,11 +68,11 @@ describe("the saved copy of a price read", () => {
   });
 
   it("is found under an older rebuild once the network fails", async () => {
-    const plugin = pluginsOf("/v1/products/1?v=today&f=1").find(
+    const plugin = pluginsOf("/v1/products/1?v=today&f=2").find(
       ({ handlerDidError }) => handlerDidError,
     );
     const copy = await plugin?.handlerDidError?.({
-      request: new Request(`${HOST}/v1/products/1?v=today&f=1`),
+      request: new Request(`${HOST}/v1/products/1?v=today&f=2`),
       event: {} as ExtendableEvent,
       error: new Error("offline"),
     });
