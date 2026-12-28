@@ -25,7 +25,7 @@ export interface IProductInfoField {
 interface IProductInfoFields {
   brand: IProductInfoField;
   barcode: IProductInfoField;
-  /** Prices only make sense against a quantity, so the three come and go together. */
+  /** Shelf prices remain available without a quantity. */
   quantity: IProductInfoField | null;
   prices: IProductInfoField | null;
   unitPrices: IProductInfoField | null;

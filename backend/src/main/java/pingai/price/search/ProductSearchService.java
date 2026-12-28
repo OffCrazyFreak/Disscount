@@ -45,10 +45,6 @@ class ProductSearchService {
         SearchSort(String order) {
             this.order = order;
         }
-
-        String orderFor(JdbcTemplate jdbc) {
-            return this == UNIT_PRICE && !SearchRebuild.read(jdbc).current() ? BEST.order : order;
-        }
     }
 
     private static final String MATCHES = """
@@ -152,7 +148,7 @@ class ProductSearchService {
                 arguments.add(unasked.toArray(String[]::new));
             }
 
-            order += sort.orderFor(jdbc) + ", key";
+            order += sort.order + ", key";
         }
 
         arguments.add(size);

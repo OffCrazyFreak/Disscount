@@ -337,6 +337,14 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(byUnit.at("/items/2/unit").asText()).isEqualTo("l");
         assertThat(byUnit.at("/items/3/quantity").isNull()).isTrue();
 
+        // A rebuild can become stale between pages. Keep the snapshot order but withhold its sizes.
+        runAsWorker("update prices.search_state set results_prepared = false");
+        JsonNode stale = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(stale)).containsExactly("3850000000004", "3850000000001", "3850000000003", "3850000000002");
+        assertThat(stale.at("/items/0/quantity").isNull()).isTrue();
+        runAsWorker("update prices.search_state set results_prepared = true");
+
         // As a 2 l pack the long-life milk costs more but less a litre, so unit price and lowest price part ways.
         runAsWorker("update prices.search_product set size_amount = 2, min_unit_cents = 65 where key = '3850000000001'");
 

@@ -55,7 +55,10 @@ async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
 
   client.setQueryData(queryKey, rebuiltAt);
   lastCheck = {
-    address: current ? { v: rebuiltAt, f: PRICE_FORM } : {},
+    // A private browser cache may still hold the previous unversioned or timestamp-only URL.
+    address: current
+      ? { v: rebuiltAt, f: PRICE_FORM }
+      : { v: `pending-${Date.now()}` },
     at: Date.now(),
   };
 
@@ -110,7 +113,7 @@ export function staleUnlessRebuilt(current: string | undefined) {
   };
 }
 
-/** What a read adds to its address, nothing unless a check of the last 5 minutes found the rebuild current. */
+/** What a read adds to its address, only a current rebuild gets the shared cache key. */
 export function keptAddress(
   client: QueryFunctionContext["client"],
 ): IKeptAddress {

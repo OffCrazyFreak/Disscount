@@ -83,10 +83,10 @@ it("never names a rebuild saved earlier, whose old prices Cloudflare may still h
   });
 });
 
-it("names none while an import waits for its rebuild", async () => {
+it("bypasses previously cached URLs while an import waits for its rebuild", async () => {
   expect(await addressAfter({ rebuiltAt: "morning", current: false })).toEqual({
     first: {},
-    next: {},
+    next: { v: expect.stringMatching(/^pending-\d+$/) },
     later: {},
   });
 });

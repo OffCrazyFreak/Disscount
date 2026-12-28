@@ -92,7 +92,7 @@ class CategoryService {
 
         String where = typeId == null ? "type_sure and aisle_id = ?" : "type_sure and type_id = ?";
         String id = typeId == null ? aisleId : typeId;
-        String order = sort != SearchSort.BEST ? sort.orderFor(jdbc) : typeId == null ? "aisle_rank" : "type_rank";
+        String order = sort != SearchSort.BEST ? sort.order : typeId == null ? "aisle_rank" : "type_rank";
         List<String> keys = jdbc.queryForList(
                 "select key from prices.search_product where " + where + " order by " + order + ", key limit ? offset ?",
                 String.class, id, size, (long) page * size);
