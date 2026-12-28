@@ -6,7 +6,7 @@ let currentIdentity: string | null = null;
 let lastStoredIdentity: string | null = null;
 const listeners = new Set<() => void>();
 
-function readStoredIdentity(): string {
+function readStoredIdentity(): string | null {
   if (typeof window === "undefined") return ANONYMOUS_IDENTITY;
 
   try {
@@ -14,13 +14,12 @@ function readStoredIdentity(): string {
       window.localStorage.getItem(IDENTITY_STORAGE_KEY) ?? ANONYMOUS_IDENTITY
     );
   } catch {
-    // Private mode or blocked storage: everyone shares the anonymous bucket.
-    return ANONYMOUS_IDENTITY;
+    return null;
   }
 }
 
 export function getCacheIdentity(): string {
-  currentIdentity ??= readStoredIdentity();
+  currentIdentity ??= readStoredIdentity() ?? ANONYMOUS_IDENTITY;
   lastStoredIdentity ??= currentIdentity;
   return currentIdentity;
 }
@@ -49,7 +48,11 @@ function publishIdentity(userId: string | null) {
 
 export function hasExternalIdentityChange() {
   const stored = readStoredIdentity();
-  return stored !== lastStoredIdentity && stored !== currentIdentity;
+  return (
+    stored !== null &&
+    stored !== lastStoredIdentity &&
+    stored !== currentIdentity
+  );
 }
 
 export function forgetTabIdentity() {
