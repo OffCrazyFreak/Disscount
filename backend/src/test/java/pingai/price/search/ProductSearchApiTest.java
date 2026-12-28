@@ -256,6 +256,18 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void ignoresOldSugarFreeTagsWhenTheTitleOnlySaysNoAddedSugar() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, variants, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{"bez secer"}', '{901}', 1, 150, lower(title), to_tsvector('prices.hr', lower(title))
+                from (values ('free', 'Cokolada bez secera'), ('added', 'Cokolada bez dodanog secera'),
+                             ('english', 'Cokolada no sugar 80 g added mix nuts')) as listing(id, title);
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "čokolada bez šećera")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("free");
+    }
+
+    @Test
     void usesTheDeclaredSizeEvenWhenTheTitleIsIncomplete() throws Exception {
         for (String query : List.of("mlijeko 0,5 l", "mlijeko 0 5 l", "mlijeko 500ml")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));

@@ -10,7 +10,7 @@ enum SearchClaims {
     DECAF("bez kofein", "bez kofeina?|be[zs]kofeinsk[a-z]*|decaf(?:feinated)?|caffeine free|without caffeine|dekofeiniziran[a-z]*"),
     GLUTEN_FREE("bez glutena", "bez glutena?|bezglutensk[a-z]*|glutee?n ?free|without gluten"),
     LACTOSE_FREE("bez laktoz", "bez laktoz[e]?|bezlaktozn[a-z]*|lactose ?free|without lactose"),
-    SUGAR_FREE("bez secer", "bez secera?|be[zs]secern[a-z]*|sugar ?free|(?:no|zero|without) sugars?(?! added| alcohol| substitute| alternative)"),
+    SUGAR_FREE("bez secer", "bez secera?|be[zs]secern[a-z]*|sugar ?free|(?:no|zero|without) sugars?(?! (?:[0-9]+ ?g )?(?:added|add)(?: |$)| alcohol| substitute| alternative)"),
     NO_ADDED_SUGAR("bez dodanog secer", "bez (?:dodan(?:og|oga|ih|im|i|e)|dodatka|dodavanja) secera?|(?:no|without) added sugars?|(?:no|zero) sugars? added");
 
     private final String variant;
@@ -21,8 +21,8 @@ enum SearchClaims {
         this.variant = variant;
         query = SearchRequirements.wordPattern(spellings);
         // The worker publishes the claim format and its product evidence in the same transaction.
-        condition = new Condition("(? = any(s.variants) or (not exists (select 1 from prices.search_variant"
-                + " where variant = '@claims-v1') and s.folded_name ~ ?))", variant, SearchRequirements.words(spellings));
+        condition = new Condition("(case when exists (select 1 from prices.search_variant where variant = '@claims-v1')"
+                + " then ? = any(s.variants) else s.folded_name ~ ? end)", variant, SearchRequirements.words(spellings));
     }
 
     static boolean requested(String variant, SearchRequirements requirements) {

@@ -60,7 +60,7 @@ class SearchRequirementsTest {
         List<Object> arguments = new ArrayList<>(List.of("first"));
 
         assertThat(requirements.text()).isEqualTo("mlijeko");
-        assertThat(requirements.predicate(arguments)).contains("s.size_amount = ?) and (? = any(s.variants)");
+        assertThat(requirements.predicate(arguments)).contains("s.size_amount = ?) and (case when exists", "then ? = any(s.variants)");
         assertThat(arguments.subList(0, 4)).containsExactly("first", "l", new BigDecimal("0.5"), "bez laktoz");
     }
 
@@ -90,7 +90,7 @@ class SearchRequirementsTest {
         List<Object> arguments = new ArrayList<>();
 
         assertThat(requirements.text()).isEqualTo(product);
-        assertThat(requirements.predicate(arguments)).startsWith(" and (? = any(s.variants) or (not exists");
+        assertThat(requirements.predicate(arguments)).startsWith(" and (case when exists");
         assertThat(arguments).hasSize(2).startsWith(variant);
     }
 }

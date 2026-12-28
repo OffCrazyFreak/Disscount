@@ -228,6 +228,13 @@ describe("the search table", { timeout: 120_000 }, () => {
       return result.rows;
     }
 
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'No added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: [] },
+    ]);
+
     // Only the punctuation changes. The shown name and folded search words stay the same.
     await pool.query(
       "UPDATE prices.chain_product SET name = 'With / added sugar' WHERE code = 'CLAIM6-b'",
