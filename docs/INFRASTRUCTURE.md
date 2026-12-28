@@ -286,9 +286,9 @@ Read DMARC reports with the zone GraphQL `dmarcReportsSourcesAdaptiveGroups`, wh
 
 ### Compressed scripts and styles
 
-Cloudflare compresses while a visitor waits, so it uses a quick, weaker level. It passes on a file our server already compressed with brotli unchanged ([Cloudflare docs](https://developers.cloudflare.com/speed/optimization/content/compression/)), so the build makes the strongest copy once:
+Cloudflare compresses while a visitor waits, so it uses a quick, weaker level. A file our server already compressed with brotli goes through as it is, as long as the visitor accepts brotli and no Cloudflare feature changes the file on the way ([Cloudflare docs](https://developers.cloudflare.com/speed/optimization/content/compression/)). So the build makes the strongest copy once:
 
-- `compressStaticFiles` (`frontend/src/lib/compressed-files/`) runs inside `next build`, after Sentry's step, because that step still writes ids into the scripts. It saves a copy of every script and style under `.next/static/br/`, one file at a time: about 20 s and 135 MB of memory (189 files, 2026-12-28), while all at once got a build killed for memory.
+- `compressStaticFiles` (`frontend/src/lib/compressed-files/`) runs inside `next build`, after Sentry's step, because that step still writes ids into the scripts. It saves a copy of every `.js`, `.mjs` and `.css` file lying directly in `.next/static/chunks/` and `.next/static/media/` under `.next/static/br/`, one file at a time: about 20 s and 135 MB of memory (189 files, 2026-12-28), while all at once got a build killed for memory.
 - `COPY_REWRITE` and `COPY_HEADERS` in `next.config.ts` send that copy under the file's normal address to whoever accepts brotli. Everyone else gets the original. `next dev` leaves both out, since it has no copies.
 - The rule never checks that a copy exists, so a file type or folder added to it needs copies as well (`compressed-file-rules.ts` holds both lists).
 - A script that is gone after a deploy answers 404 with a body the browser cannot unpack. The script fails either way, so the page still reloads itself once ([`PWA.md`](PWA.md)), and a 404 is never stored.
