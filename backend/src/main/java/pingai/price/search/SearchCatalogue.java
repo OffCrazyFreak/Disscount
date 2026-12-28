@@ -109,7 +109,7 @@ class SearchCatalogue {
         Map<String, Set<String>> typesByWord = typesByWord(aisleByType);
         Snapshot loaded = new Snapshot(version, new SearchVocabulary(words()), typesByWord, aisleByType,
                 new SearchVariants(jdbc.queryForList(
-                        "select variant from prices.search_variant order by variant", String.class)), brands());
+                        "select variant from prices.search_variant where variant not like '@%' order by variant", String.class)), brands());
         snapshot = loaded;
 
         return loaded;

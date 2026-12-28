@@ -100,7 +100,7 @@ async function read(client: QueryClient, ean = EAN) {
   const { getStorePrices } =
     await import("@/lib/cijene-api/price-api/store-prices");
 
-  return getStorePrices(client, ean, { v: "v1", f: "2" });
+  return getStorePrices(client, ean, { v: "v1", f: "3" });
 }
 
 beforeEach(() => {
@@ -124,7 +124,7 @@ describe("getStorePrices", () => {
       special_price: 0.99,
       store: { code: "K2", address: "Vukovarska 2", lat: 45.81 },
     });
-    expect(asked[0].search).toBe("?v=v1&f=2");
+    expect(asked[0].search).toBe("?v=v1&f=3");
     expect(storesAsked).toEqual([]);
   });
 
