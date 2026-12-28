@@ -10,7 +10,7 @@ import {
 import type { AisleOption } from "@/lib/cijene-api/schemas";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { brandKey } from "@/utils/format/brand-key";
-import { searchNarrowing } from "@/features/products/utils/search-narrowing";
+import { searchNarrowing } from "@/lib/cijene-api/utils/search-narrowing";
 import useSortParam from "@/features/products/hooks/filters/use-sort-param";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
 import { getChainLabel } from "@/utils/format/labels";

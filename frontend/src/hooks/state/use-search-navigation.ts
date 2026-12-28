@@ -17,6 +17,8 @@ export interface IUseSearchNavigationResult {
 export interface IUseSearchNavigationOptions {
   /** Rewrites `q` through the History API: no server render, and the hash (the map's view) survives. */
   shallow?: boolean;
+  /** Hears of a submitted search as its page starts opening, with the address it opens at */
+  onSearch?: (address: URLSearchParams) => void;
 }
 
 function normalizePath(path: string): string {
@@ -25,7 +27,7 @@ function normalizePath(path: string): string {
 
 export function useSearchNavigation(
   searchRoute: string,
-  { shallow = false }: IUseSearchNavigationOptions = {},
+  { shallow = false, onSearch }: IUseSearchNavigationOptions = {},
 ): IUseSearchNavigationResult {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -35,7 +37,7 @@ export function useSearchNavigation(
   const routeQuery = isOnRoute ? (searchParams.get("q") ?? "") : "";
 
   // Existing query params survive a search from the route itself; from elsewhere it starts clean.
-  const buildSearchUrl = useCallback(
+  const buildSearchParams = useCallback(
     (query: string) => {
       const params = new URLSearchParams(
         isOnRoute ? searchParams.toString() : "",
@@ -47,10 +49,18 @@ export function useSearchNavigation(
         params.delete("q");
       }
 
-      const queryString = params.toString();
+      return params;
+    },
+    [isOnRoute, searchParams],
+  );
+
+  const buildSearchUrl = useCallback(
+    (query: string) => {
+      const queryString = buildSearchParams(query).toString();
+
       return queryString ? `${searchRoute}?${queryString}` : searchRoute;
     },
-    [isOnRoute, searchParams, searchRoute],
+    [buildSearchParams, searchRoute],
   );
 
   const navigate = useCallback(
@@ -71,8 +81,11 @@ export function useSearchNavigation(
   );
 
   const search = useCallback(
-    (query: string) => navigate(buildSearchUrl(query), "push"),
-    [navigate, buildSearchUrl],
+    (query: string) => {
+      onSearch?.(buildSearchParams(query));
+      navigate(buildSearchUrl(query), "push");
+    },
+    [navigate, buildSearchParams, buildSearchUrl, onSearch],
   );
 
   const syncQuery = useCallback(

@@ -3,11 +3,8 @@
 import { useSearchParams } from "next/navigation";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { PRODUCT_SORTS, type ProductSort } from "@/lib/cijene-api/schemas";
-
-function isProductSort(value: string | null): value is ProductSort {
-  return PRODUCT_SORTS.includes(value as ProductSort);
-}
+import type { ProductSort } from "@/lib/cijene-api/schemas";
+import { sortInAddress } from "@/lib/cijene-api/utils/search-in-address";
 
 /** The search order kept in the URL as `sort`, best match when absent or unknown. */
 export default function useSortParam(): [
@@ -17,8 +14,7 @@ export default function useSortParam(): [
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const value = searchParams.get("sort");
-  const sort = isProductSort(value) ? value : "best";
+  const sort = sortInAddress(searchParams);
 
   function setSort(next: ProductSort) {
     const params = new URLSearchParams(searchParams.toString());

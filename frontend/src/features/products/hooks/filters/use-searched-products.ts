@@ -4,7 +4,7 @@ import { useSearchProductPages } from "@/lib/cijene-api";
 import { useNearbyMatch } from "@/lib/cijene-api/nearby/use-nearby-match";
 import type { ProductSort } from "@/lib/cijene-api/schemas";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
-import { searchNarrowing } from "@/features/products/utils/search-narrowing";
+import { searchNarrowing } from "@/lib/cijene-api/utils/search-narrowing";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 
 interface ISearchedProductsOptions {

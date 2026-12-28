@@ -4,17 +4,21 @@ import {
   searchBarShell,
 } from "@/test/harness/search-bar-harness";
 import type { ReactNode } from "react";
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchBar from "@/components/custom/search/search-bar";
 import { productSearchDraft } from "@/components/custom/search/search-draft-store";
+import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 
-async function renderShell(children: ReactNode) {
-  const view = renderWithProviders(searchBarShell(children));
+async function renderShell(children: ReactNode, queryClient?: QueryClient) {
+  const view = renderWithProviders(searchBarShell(children), { queryClient });
   // The suggestions arrive just after the field, and turn it into a combobox.
   await screen.findAllByRole("combobox");
 
@@ -77,6 +81,30 @@ describe("ProductSearchBar", () => {
     await user.click(pageButton());
 
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/products?q=kruh");
+  });
+
+  it("sends the search before its page opens, with the filters already chosen", async () => {
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ products: [] });
+      }),
+    );
+    router.search = "q=sir&brand=Dukat";
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, "2026-12-22");
+    await renderShell(<ProductBoxes />, client);
+
+    await user.clear(field("Header"));
+    await user.type(field("Header"), "kruh");
+    expect(asked).toHaveLength(0);
+    await user.click(pageButton());
+
+    await waitFor(() => expect(asked).toHaveLength(1));
+    expect(asked[0].get("q")).toBe("kruh");
+    expect(asked[0].get("brand")).toBe("Dukat");
   });
 
   it("wakes up a button whose own field was empty", async () => {
