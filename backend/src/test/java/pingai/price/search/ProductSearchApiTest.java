@@ -237,6 +237,24 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void keepsRetailerWordsAndDistinguishesPackageSizesFromOtherNumbers() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{901}', 1, 150, lower(title), to_tsvector('prices.hr', lower(title))
+                from (values ('regional', 'Paradajz 1 kg'), ('standard', 'Rajcica 1 kg'),
+                             ('scale', 'VAGA KUHINJSKA 5KG'), ('pot', 'Lonac 5l'),
+                             ('size3', 'PEL KUPANJE PAMPERS 3 6-11kg 12/1'),
+                             ('size2', 'PAMPERS 2 3-6kg 3/1')) as listing(id, title);
+                """);
+        JsonNode tomatoes = body(mvc.perform(get("/v1/search").param("q", "paradajz")).andExpect(status().isOk()));
+        assertThat(keys(tomatoes)).containsExactlyInAnyOrder("regional", "standard");
+        for (var entry : java.util.Map.of("pampers 3", "size3", "vaga kuhinjska 5kg", "scale", "lonac 5l", "pot").entrySet()) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", entry.getKey())).andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly(entry.getValue());
+        }
+    }
+
+    @Test
     void usesTheDeclaredSizeEvenWhenTheTitleIsIncomplete() throws Exception {
         for (String query : List.of("mlijeko 0,5 l", "mlijeko 0 5 l", "mlijeko 500ml")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));

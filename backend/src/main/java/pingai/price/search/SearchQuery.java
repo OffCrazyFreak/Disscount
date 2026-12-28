@@ -35,8 +35,8 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
                              Function<List<String>, Set<String>> dictionary) {
         String trimmed = text.strip();
         String key = KEY.matcher(trimmed).matches() ? CanonicalBarcode.of(trimmed) : null;
-        List<SearchSynonyms.QueryWord> rewritten = synonyms.rewrite(SearchFolding.words(SearchFolding.fold(trimmed)),
-                SearchQuery::isSize);
+        List<String> original = SearchFolding.words(SearchFolding.fold(trimmed));
+        List<SearchSynonyms.QueryWord> rewritten = synonyms.rewrite(original, SearchQuery::isSize);
         List<String> raw = rewritten.stream().map(SearchSynonyms.QueryWord::text).toList();
         Set<String> known = raw.isEmpty() ? Set.of() : dictionary.apply(raw);
         List<String> words = new ArrayList<>();
@@ -47,11 +47,18 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
                     : vocabulary.correct(word, i == raw.size() - 1));
         }
 
+        String exact = String.join(" & ", terms(words, synonyms, false));
         String allWords = String.join(" & ", terms(words, synonyms, true));
-        String anyWord = rewritten.stream().anyMatch(SearchSynonyms.QueryWord::literal) ? allWords
+        // A store may use the regional name alone, without a category label supplying the standard spelling.
+        if (rewritten.stream().anyMatch(SearchSynonyms.QueryWord::alias)) {
+            String retailer = String.join(" & ", terms(original, synonyms, false));
+            exact = "(" + exact + ") | (" + retailer + ")";
+            allWords = "(" + allWords + ") | (" + retailer + ")";
+        }
+        String anyWord = rewritten.stream().anyMatch(word -> word.literal() || word.alias()) ? allWords
                 : String.join(" | ", strongTerms(words, synonyms));
 
-        return new SearchQuery(key, String.join(" ", words), words, String.join(" & ", terms(words, synonyms, false)),
+        return new SearchQuery(key, String.join(" ", words), words, exact,
                 allWords, anyWord.isEmpty() ? allWords : anyWord);
     }
 

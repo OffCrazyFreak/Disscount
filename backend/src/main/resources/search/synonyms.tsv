@@ -17,7 +17,8 @@ boranija	mahune	REPLACE
 boranije	mahune	REPLACE
 virsle	hrenovke	REPLACE
 virsla	hrenovke	REPLACE
-mlijko	mlijeko	REPLACE
+# A spelling correction should not bring back the unrelated sun lotion named MLIJKO.
+mlijko	mlijeko	REPLACE	CORRECTION
 olive oil	maslinovo ulje	REPLACE
 divka		LITERAL
 becel		LITERAL

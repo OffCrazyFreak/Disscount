@@ -18,8 +18,22 @@ record SearchQuantity(BigDecimal amount, String unit) {
                     + "(?<unit>" + UNITS + ")(?![a-z0-9_:-])");
     private static final Pattern THOUSANDS = Pattern.compile("[1-9]\\d?[.,]\\d{3}");
 
+    // As in the worker, a scale states its load and an empty container states its capacity.
+    private static final Pattern LOAD = SearchRequirements.wordPattern(
+            "vag[ae]|kolica|nosac[a-z]*|ljestv[a-z]*|drzac[a-z]*|polic[ae]|dizalic[a-z]*|stalak|kuk[ae]|nosivost");
+    private static final Pattern CAPACITY = SearchRequirements.wordPattern(
+            "cas[ae]|salic[a-z]*|vrc|bokal|lonac|lonc[a-z]*|zdjel[a-z]*|posud[a-z]*|kant[a-z]*|vrec[a-z]*"
+                    + "|boc[ae]|bocic[a-z]*|staklenk[a-z]*|tegl[a-z]*|termos[a-z]*|kanist[a-z]*|bazen|ruksak|bojler");
+
     static void parse(Parser parser) {
-        parser.take(QUANTITY, SearchQuantity::condition);
+        boolean load = parser.contains(LOAD);
+        boolean capacity = parser.contains(CAPACITY);
+        parser.take(QUANTITY, match -> {
+            String unit = match.group("unit");
+            if (load && unit.matches("kg|gr?")) return null;
+            if (capacity && unit.matches("ml|cl|dl|lt|l")) return null;
+            return condition(match);
+        });
     }
 
     private static Condition condition(MatchResult match) {

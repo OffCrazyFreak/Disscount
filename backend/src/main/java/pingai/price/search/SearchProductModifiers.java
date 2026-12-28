@@ -58,10 +58,13 @@ final class SearchProductModifiers {
         String label = "(veli[čc]ina|vel[.]?|size|broj|br[.]?)[[:space:]]*";
         String plusSize = "(^|[^[:alnum:]])(" + label + size + "[+]($|[^[:alnum:]])|" + size
                 + "[+][[:space:]-]+" + DIAPER_GRADE + "($|[^[:alnum:]]))";
-        if (plus) return new Condition("s.name ~* ?", plusSize);
+        // The size sits before the child's weight range, as in "Pampers 3 6-11kg 12/1".
+        String beforeWeight = "(^|[[:space:]])" + size + (plus ? "[+]" : "")
+                + "[[:space:]]+[0-9]+[[:space:]]*-[[:space:]]*[0-9]+[[:space:]]*kg($|[^[:alnum:]])";
+        if (plus) return new Condition("s.name ~* ?", plusSize + "|" + beforeWeight);
 
-        return new Condition("(s.folded_name ~ ? and s.name !~* ?)", SearchRequirements.words(
-                SIZE_LABEL + size + "|" + size + " " + DIAPER_GRADE + "|" + DIAPER_GRADE + " " + size), plusSize);
+        return new Condition("((s.folded_name ~ ? or s.name ~* ?) and s.name !~* ?)", SearchRequirements.words(
+                SIZE_LABEL + size + "|" + size + " " + DIAPER_GRADE + "|" + DIAPER_GRADE + " " + size), beforeWeight, plusSize);
     }
 
     static void parse(Parser parser) {

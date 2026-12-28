@@ -18,9 +18,9 @@ final class SearchSynonyms {
 
     private enum SynonymMode { REPLACE, STANDALONE, LITERAL }
 
-    record QueryWord(String text, boolean reviewed, boolean literal) {}
+    record QueryWord(String text, boolean reviewed, boolean literal, boolean alias) {}
 
-    private record Rule(List<String> from, List<String> to, SynonymMode mode) {
+    private record Rule(List<String> from, List<String> to, SynonymMode mode, boolean keepOriginal) {
         boolean matches(List<String> query, int at) {
             int end = at + from.size();
             return end <= query.size() && query.subList(at, end).equals(from);
@@ -57,7 +57,11 @@ final class SearchSynonyms {
             return;
         }
 
-        Rule rule = new Rule(from, foldedWords(parts[1]), SynonymMode.valueOf(parts[2]));
+        SynonymMode mode = SynonymMode.valueOf(parts[2]);
+        boolean correction = parts.length == 4 && parts[3].equals("CORRECTION") && mode == SynonymMode.REPLACE;
+        if (parts.length != 3 && !correction) throw new IllegalArgumentException("Invalid synonym rule: " + line);
+
+        Rule rule = new Rule(from, foldedWords(parts[1]), mode, !correction);
         rules.computeIfAbsent(from.getFirst(), word -> new ArrayList<>()).add(rule);
     }
 
@@ -76,7 +80,7 @@ final class SearchSynonyms {
                     .filter(candidate -> candidate.matches(query, start)).findFirst().orElse(null);
 
             if (rule == null) {
-                result.add(new QueryWord(word, false, false));
+                result.add(new QueryWord(word, false, false, false));
                 at++;
                 continue;
             }
@@ -85,7 +89,7 @@ final class SearchSynonyms {
                     || (rule.mode() == SynonymMode.STANDALONE && nonSizeWords > rule.from().size());
 
             for (String matched : literal ? rule.from() : rule.to()) {
-                result.add(new QueryWord(matched, true, literal));
+                result.add(new QueryWord(matched, true, literal, rule.mode() == SynonymMode.REPLACE && rule.keepOriginal()));
             }
             at += rule.from().size();
         }
