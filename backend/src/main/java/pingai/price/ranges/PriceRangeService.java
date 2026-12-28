@@ -36,14 +36,18 @@ class PriceRangeService {
                 from unnest(?::text[], ?::text[]) as m(key, member)
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
+                where cp.chain_id in (select chain_id from places)
             ), shelf as (
-                select distinct on (n.key, a.store_id) n.key, least(a.price_cents, nullif(a.special_cents, 0)) as cents
-                from codes n
-                -- Only the chain's own stores; without it every code is looked up in every store in town.
-                join places s on s.chain_id = n.chain_id
-                join prices.current_price a on a.chain_product_id = n.id and a.store_id = s.id
-                where a.available is distinct from false
-                order by n.key, a.store_id, cents
+                select distinct on (n.key, n.store_id) n.key, n.cents
+                from (
+                    -- OFFSET 0 unpacks the lists before the join; without it every code is paired with every store in town.
+                    select codes.key, codes.chain_id, u.store_id, least(a.price_cents, nullif(a.special_cents, 0)) as cents
+                    from codes join prices.price_group a on a.chain_product_id = codes.id
+                    cross join lateral unnest(a.store_ids) as u(store_id)
+                    offset 0
+                ) n
+                join places s on s.id = n.store_id and s.chain_id = n.chain_id
+                order by n.key, n.store_id, n.cents
             )
             select key, min(cents) as min_cents, max(cents) as max_cents from shelf group by key order by key
             """;

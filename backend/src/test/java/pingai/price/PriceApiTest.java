@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +46,7 @@ class PriceApiTest extends FullStackTest {
 
     @BeforeEach
     void importTwoChains() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -75,7 +76,7 @@ class PriceApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from catalogue.product_link; delete from catalogue.brand_label;
                 delete from prices.search_product where key = '3850000000001';
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
@@ -228,8 +229,23 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void everyPriceComesFromThePriceGroups() throws Exception {
+        // The old table goes away in a later step of #997, so nothing here may still read it.
+        runAsWorker("delete from prices.current_price");
+
+        JsonNode offers = body(mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isOk()));
+        assertThat(offers.path("items")).hasSize(3);
+
+        JsonNode stores = body(mvc.perform(get("/v1/products/" + MILK + "/stores")).andExpect(status().isOk()));
+        assertThat(stores.path("prices")).hasSize(3);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).hasSize(2);
+    }
+
+    @Test
     void storesOfAChainThatAskTheSamePriceComeTogether() throws Exception {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.store (id, chain_id, code, first_seen) overriding system value values
                     (914, 901, 'K3', '2026-01-01');
                 insert into prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
@@ -339,7 +355,7 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void aProductNoStoreOffersShowsNoLabelledBrand() throws Exception {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into catalogue.brand_label (brand) values ('DUKAT'), ('Dukat d.d.');
                 delete from prices.current_price;
                 """);
@@ -351,7 +367,7 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void aProductNoStoreOffersShowsTheBrandsNewName() throws Exception {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into catalogue.brand_label (brand, label) values ('DUKAT', 'DUKAT Nova'), ('Dukat d.d.', 'DUKAT Nova');
                 delete from prices.current_price;
                 """);
@@ -362,7 +378,7 @@ class PriceApiTest extends FullStackTest {
 
     @Test
     void aProductNoStoreOffersKeepsTheBrandItsLabelChose() throws Exception {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.search_product
                     (key, name, brand, chain_ids, stores, min_cents, folded_name, document, brand_labelled)
                 values ('3850000000001', 'Trajno mlijeko', 'Dukat nova', '{901,902}', 3, 99, 'trajno mlijeko', '', true);
@@ -377,7 +393,7 @@ class PriceApiTest extends FullStackTest {
     @Test
     void leavesOutAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsAPrice() throws Exception {
         // A chain whose file stops coming loses its current prices and writes no closing history row.
-        runAsWorker("delete from prices.current_price where chain_product_id = 933");
+        changeStorePrices("delete from prices.current_price where chain_product_id = 933");
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         assertThat(product.path("chains")).hasSize(1);
@@ -402,7 +418,7 @@ class PriceApiTest extends FullStackTest {
     void aLinkedKeyAnswersWithEveryPriceOfItsProductUnderItsOwnKey() throws Exception {
         // Spar sold the milk under an older barcode, now linked to the main one.
         String older = "3850000000002";
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.product (id, key) overriding system value values (923, '3850000000002');
                 insert into prices.chain_product (id, chain_id, code, product_id, barcode, name, first_seen)
                 overriding system value values (935, 902, '201', 923, '3850000000002', 'Mlijeko 1 l', '2026-01-01');

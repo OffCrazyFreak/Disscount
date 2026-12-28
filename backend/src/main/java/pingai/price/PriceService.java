@@ -49,32 +49,44 @@ public class PriceService {
                        radius_km / (111.195 * cos(radians(abs(lat) + radius_km / 111.195))) as dlon
                 from asked
             )
+            , places as materialized (
+                select st.id, st.chain_id, st.code, st.type, st.address, st.city, st.zipcode, st.lat, st.lon, d.km
+                from prices.store st
+                cross join here h
+                cross join lateral (
+                    -- least() skips nulls, so without the guard a missing position or pin would read as half the Earth.
+                    select case when h.lat is null or st.lat is null then null else 2 * 6371.0088 * asin(least(1, sqrt(
+                        power(sin(radians(st.lat - h.lat) / 2), 2)
+                        + cos(radians(h.lat)) * cos(radians(st.lat)) * power(sin(radians(st.lon - h.lon) / 2), 2)))) end as km
+                ) d
+                where (?::text is null or strpos(lower(st.city), lower(?)) > 0)
+                  and (h.lat is null or (st.lat between h.lat - h.dlat and h.lat + h.dlat
+                                         and st.lon between h.lon - h.dlon and h.lon + h.dlon
+                                         and d.km <= h.radius_km))
+            )
+            , codes as materialized (
+                select m.key, cp.id, cp.chain_id, c.code as chain, s.price_date
+                from unnest(?::text[], ?::text[]) as m(key, member)
+                join prices.product p on p.key = m.member
+                join prices.chain_product cp on cp.product_id = p.id
+                join prices.chain c on c.id = cp.chain_id
+                join shown s on s.chain_id = c.id
+                where (cardinality(?::text[]) = 0 or c.code = any(?))
+                  and cp.chain_id in (select chain_id from places)
+            )
             -- A store that sells the product under two codes, often its old and new barcode, answers with the cheaper one.
-            select distinct on (m.key, c.code, st.code)
-                   m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
-                   d.km as distance_km, s.price_date, a.price_cents, nullif(a.special_cents, 0) as special_cents
-            from unnest(?::text[], ?::text[]) as m(key, member)
-            join prices.product p on p.key = m.member
-            join prices.chain_product cp on cp.product_id = p.id
-            join prices.current_price a on a.chain_product_id = cp.id
-            -- Always true, but it lets the planner pair each store near the position only with its own chain's products.
-            join prices.store st on st.id = a.store_id and st.chain_id = cp.chain_id
-            join prices.chain c on c.id = cp.chain_id
-            join shown s on s.chain_id = c.id
-            cross join here h
-            cross join lateral (
-                -- least() skips nulls, so without the guard a missing position or pin would read as half the Earth.
-                select case when h.lat is null or st.lat is null then null else 2 * 6371.0088 * asin(least(1, sqrt(
-                    power(sin(radians(st.lat - h.lat) / 2), 2)
-                    + cos(radians(h.lat)) * cos(radians(st.lat)) * power(sin(radians(st.lon - h.lon) / 2), 2)))) end as km
-            ) d
-            where a.available is distinct from false
-              and (cardinality(?::text[]) = 0 or c.code = any(?))
-              and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
-              and (h.lat is null or (st.lat between h.lat - h.dlat and h.lat + h.dlat
-                                     and st.lon between h.lon - h.dlon and h.lon + h.dlon
-                                     and d.km <= h.radius_km))
-            order by m.key, c.code, st.code, least(a.price_cents, nullif(a.special_cents, 0)), cp.id
+            select distinct on (o.key, o.chain, st.code)
+                   o.key, o.chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
+                   st.km as distance_km, o.price_date, o.price_cents, nullif(o.special_cents, 0) as special_cents
+            from (
+                -- OFFSET 0 unpacks the lists before the join with stores, whatever the planner guesses.
+                select codes.*, u.store_id, a.price_cents, a.special_cents
+                from codes join prices.price_group a on a.chain_product_id = codes.id
+                cross join lateral unnest(a.store_ids) as u(store_id)
+                offset 0
+            ) o
+            join places st on st.id = o.store_id and st.chain_id = o.chain_id
+            order by o.key, o.chain, st.code, least(o.price_cents, nullif(o.special_cents, 0)), o.id
             limit ?
             """;
 
@@ -131,8 +143,8 @@ public class PriceService {
         Double radius = near == null ? null : near.radiusKm();
         int limit = near == null ? maxOffers : maxNearbyOffers;
         Map<OfferStoreDto, OfferStoreDto> stores = new HashMap<>();
-        List<OfferDto> items = batched.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, pairs.asked(),
-                pairs.members(), chainCodes, chainCodes, city, city, limit + 1);
+        List<OfferDto> items = batched.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, city, city,
+                pairs.asked(), pairs.members(), chainCodes, chainCodes, limit + 1);
 
         if (items.size() > limit) throw new BadRequestException("error.price.tooManyOffers");
 

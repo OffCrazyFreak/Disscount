@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
@@ -27,7 +28,7 @@ class ProductSearchApiTest extends FullStackTest {
 
     @BeforeEach
     void buildTheSearchTable() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -76,7 +77,7 @@ class ProductSearchApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from prices.search_hit; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
@@ -236,7 +237,7 @@ class ProductSearchApiTest extends FullStackTest {
     @Test
     void showsNoPriceForAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsOne() throws Exception {
         // A chain whose file stops coming loses its current prices and writes no closing history row.
-        runAsWorker("delete from prices.current_price where chain_product_id = 932");
+        changeStorePrices("delete from prices.current_price where chain_product_id = 932");
 
         JsonNode milk = body(mvc.perform(get("/v1/search").param("q", "0003850000000001")).andExpect(status().isOk()));
         JsonNode chains = milk.path("items").get(0).path("chains");

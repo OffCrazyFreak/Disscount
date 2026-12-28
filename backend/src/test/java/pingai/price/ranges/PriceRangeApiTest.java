@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 
 @MigratedPostgres
@@ -29,7 +30,7 @@ class PriceRangeApiTest extends FullStackTest {
     // K1 sells the milk under two codes; Velika Gorica has the lowest price and Spar hides one it no longer has.
     @BeforeEach
     void importTwoChains() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.archive_version (data_date, updated, size, etag, imported_at, chains) values
@@ -50,7 +51,7 @@ class PriceRangeApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -63,6 +64,9 @@ class PriceRangeApiTest extends FullStackTest {
 
     @Test
     void givesOneLowestAndHighestShelfPricePerProductOverExactTowns() throws Exception {
+        // The answer has to come from price_group alone.
+        runAsWorker("delete from prices.current_price");
+
         JsonNode zagreb = body(ask("\"0" + MILK + "\", \"" + BREAD + "\"", "\"konzum\", \"SPAR\"", "\"Zagreb\"")
                 .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store")));
         ApiContract.assertMatches("PriceRangesDto", zagreb);

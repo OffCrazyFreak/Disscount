@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,7 +35,7 @@ class CategoryApiTest extends FullStackTest {
 
     @BeforeEach
     void buildTheSearchTable() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -74,7 +75,7 @@ class CategoryApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state;
                 delete from catalogue.product_type; delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price;
                 delete from prices.chain_product; delete from prices.product; delete from prices.store;
