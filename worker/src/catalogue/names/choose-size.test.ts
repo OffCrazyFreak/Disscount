@@ -75,3 +75,76 @@ describe("chooseSize", () => {
     });
   });
 });
+
+describe("pack evidence from retailer listings", () => {
+  it("keeps the printed weight and volume for confirmed retailer errors", () => {
+    expect(
+      chooseSize(
+        product(
+          "CAJ BRUSNICA 40 G TEA ADORO",
+          "0,400 KG",
+          "KOM",
+          0.4,
+          "plodine",
+        ),
+      ).size,
+    ).toEqual({ amount: 0.04, unit: "kg" });
+    expect(
+      chooseSize(product("VINO VRANAC 2 l", "2,0", "KOM", 2, "pivac")).size,
+    ).toEqual({ amount: 2, unit: "l" });
+    const soup = product(
+      "JUHA GOVEĐA S TJ. 65 g XXL",
+      "0,065",
+      "kom",
+      null,
+      "tommy",
+    );
+    expect(chooseSize({ ...soup, barcode: "3856020236410" }).size).toEqual({
+      amount: 0.195,
+      unit: "kg",
+    });
+    expect(chooseSize(soup).size).toEqual({ amount: 0.065, unit: "kg" });
+  });
+
+  it("uses the can volume confirmed by the second listing", () => {
+    expect(
+      chooseSize(
+        product("COCA COLA ZERO 0,33ml LIM", null, null, null, "zabac"),
+      ).size,
+    ).toEqual({ amount: 0.33, unit: "l" });
+  });
+
+  it.each([
+    ["KRUH BESKV. 0,40 g S A SJEMENKAMA", null, "kom", 0.399814, 0.4, "kg"],
+    ["FELIX 4x85 g", "0.085 kg", "KOM", 0.085, 0.34, "kg"],
+    ["ŠEĆER U PRAHU 25/1", "25", "kom", 25, 25, "kom"],
+    ["FELIX SEN.4x100 g ME SO", "0.1 kg", "KOM", 0.1, 0.4, "kg"],
+    ["JUHA 65gX3 3PACK", "5,13", "KOM", 0.19505, 0.195, "kg"],
+    ["VINO VRANAC 5/1 L (2)", "5 L", "kom", 5, 5, "l"],
+    ["ŠEĆER BIJ.KRISTAL 25/1", "1", "kg", null, 25, "kg"],
+    ["JAJA 10/1", "10", "kom", 10, 10, "kom"],
+    ["VLAŽNE MARAMICE 3x56 KOMADA", "56", "kom", 56, 168, "kom"],
+    ["KAJAL 0,7 g", null, null, null, 0.0007, "kg"],
+  ] as const)("reads %s", (name, quantity, unit, implied, amount, expected) => {
+    expect(chooseSize(product(name, quantity, unit, implied)).size).toEqual({
+      amount,
+      unit: expected,
+    });
+  });
+
+  it.each([
+    ["U-BAGET BIJELI 0,270G,KLARA", "0.270 GR", "KG", 0.00027],
+    ["KUKURUZNI JASTUČIĆ SA SIROM 0,86G,KLARA", "0.860 GR", "KG", 0.00086],
+    ["ŠUNKA ZA PIZZU", "5300", "kg", 5300],
+    ["U-BAGET BIJELI", "0.270 GR", "KG", 0.00027],
+    ["ŠUNKA ZA PIZZU 5300KG PIK", null, "kg", null],
+    ["AGROTEKSTIL 18 g 1,6x10 m", ",018", "kg", 0.018],
+  ] as const)(
+    "does not price %s by an unreliable weight",
+    (name, quantity, unit, implied) => {
+      expect(
+        chooseSize(product(name, quantity, unit, implied)).size,
+      ).toBeNull();
+    },
+  );
+});

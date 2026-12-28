@@ -60,3 +60,9 @@ describe("productKey", () => {
     expect(productKey("x", "1".repeat(60), null)).toBeNull();
   });
 });
+
+it("keeps Boso beer off the shared dog food barcode", () => {
+  expect(productKey("boso", "001608", "04003024001608")).toBe("3850131001608");
+  expect(productKey("ktc", "001608", "4003024001608")).toBe("4003024001608");
+  expect(productKey("boso", "001608", "3856020236410")).toBe("3856020236410");
+});
