@@ -218,7 +218,7 @@ describe("the price groups", { timeout: 60_000 }, () => {
     expect(await rebuiltAt()).toBeGreaterThan(afterImport);
   });
 
-  it("are filled, not updated or compared, by an import that finds them behind", async () => {
+  it("are filled before an import that finds them behind, which then updates and compares them", async () => {
     await importDay("2026-12-01", ["S1,P1,1.20", "S1,P2,0.99"]);
     await pool.query(`
       UPDATE prices.price_group_state SET version = 'older', filled_at = '2026-01-01';
@@ -227,7 +227,7 @@ describe("the price groups", { timeout: 60_000 }, () => {
     await importDay("2026-12-02", ["S1,P1,1.30", "S1,P2,0.99"]);
 
     expect(await groups()).toEqual(["P1 130 0 S1", "P2 99 0 S1"]);
-    expect(await differences()).toEqual([0]);
+    expect(await differences()).toEqual([0, 0]);
     expect(await filledAt()).toBeGreaterThan(Date.parse("2026-12-01"));
   });
 
@@ -260,7 +260,7 @@ describe("the price groups", { timeout: 60_000 }, () => {
     await importDay("2026-12-01", ["S1,P1,1.20"]);
     await pool.query(`
       UPDATE prices.price_group_state SET version = 'older';
-      ALTER TABLE prices.price_group ADD CONSTRAINT broken CHECK (price_cents < 130) NOT VALID`);
+      ALTER TABLE prices.price_group ADD CONSTRAINT broken CHECK (price_cents < 100) NOT VALID`);
 
     try {
       await importDay("2026-12-02", ["S1,P1,1.30"]);

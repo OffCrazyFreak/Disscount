@@ -153,9 +153,7 @@ async function importAll(
   return { imported, failures };
 }
 
-// Older than the newest imported archive version or the last fill of the price groups, or never built: read from the
-// database, so a version that committed in a run that then failed, a restore, a new environment and a rolled back
-// worker all get a rebuild.
+// Read from the database, so a failed run, a restore, a new environment and a rolled back worker all get a rebuild.
 async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
   const result = await pool.query<{ stale: boolean }>(
     `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared) <
@@ -264,10 +262,12 @@ async function importPending(
 
   const { pending, ...history } = await findPending(deps, today);
 
+  // Before an import too, so the day's prices and their groups reach readers in one transaction.
+  await fillStaleGroups(deps.pool, deps.workDir);
+
   if (pending.length === 0) {
     log.info("no new archive version", { today });
 
-    await fillStaleGroups(deps.pool, deps.workDir);
     await refreshStaleSearch(deps.pool);
 
     return "idle";
