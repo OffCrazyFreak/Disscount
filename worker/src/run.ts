@@ -285,9 +285,10 @@ async function importPending(
   await fillStaleGroups(deps.pool, deps.workDir);
 
   // Before the search refresh, so one rebuild shows the new prices, links and product types.
+  const sized = await sizeNew(deps);
   if (imported.length > 0) {
     // The rules compare sizes, so without them the barcodes wait for the next import.
-    if (await sizeNew(deps)) {
+    if (sized) {
       await linkByRule(deps, "barcode switches", linkSwitches);
       await linkByRule(deps, "barcodes sold side by side", linkTwins);
     }
