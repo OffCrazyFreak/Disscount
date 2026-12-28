@@ -2,6 +2,7 @@ import { NetworkOnly, type RouteMatchCallback } from "serwist";
 import { describe, expect, it } from "vitest";
 
 import {
+  askWithDeploymentParam,
   DEPLOYMENT_PARAM_PATTERN,
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
@@ -72,5 +73,29 @@ describe("ignoreDeploymentParam", () => {
   it("names the parameter the precache must ignore", () => {
     expect(DEPLOYMENT_PARAM_PATTERN.test("dpl")).toBe(true);
     expect(DEPLOYMENT_PARAM_PATTERN.test("dplx")).toBe(false);
+  });
+});
+
+describe("askWithDeploymentParam", () => {
+  async function addressAskedFor(href: string, deploymentId: string) {
+    const plugin = askWithDeploymentParam(deploymentId);
+    const request = await plugin.requestWillFetch!({
+      request: new Request(href),
+      event: {} as never,
+    });
+    return request.url;
+  }
+
+  const chunk = `${ORIGIN}/_next/static/chunks/a.js`;
+
+  it("asks for a build file by the address pages use", async () => {
+    expect(await addressAskedFor(chunk, "abc")).toBe(`${chunk}?dpl=abc`);
+  });
+
+  it("leaves other files and builds without an id alone", async () => {
+    const decoder = `${ORIGIN}/zxing/3.1.9/zxing_reader.wasm`;
+
+    expect(await addressAskedFor(decoder, "abc")).toBe(decoder);
+    expect(await addressAskedFor(chunk, "")).toBe(chunk);
   });
 });
