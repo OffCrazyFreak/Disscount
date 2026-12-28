@@ -17,7 +17,8 @@ public final class SearchRebuild {
                 """
                 select coalesce(max(rebuilt_at)::text, 'none') as rebuilt_at,
                        coalesce(max(rebuilt_at) filter (where results_prepared)
-                           >= (select max(imported_at) from prices.archive_version), false) as current
+                           >= greatest((select max(imported_at) from prices.archive_version),
+                                       (select filled_at from prices.price_group_state)), false) as current
                 from prices.search_state
                 """,
                 (row, n) -> new SearchVersionDto(row.getString("rebuilt_at"), row.getBoolean("current")));

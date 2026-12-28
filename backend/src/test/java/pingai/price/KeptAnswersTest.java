@@ -36,7 +36,7 @@ class KeptAnswersTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("delete from prices.archive_version; delete from prices.search_state;");
+        runAsWorker("delete from prices.archive_version; delete from prices.search_state; delete from prices.price_group_state;");
     }
 
     private String rebuild() {
@@ -76,6 +76,15 @@ class KeptAnswersTest extends FullStackTest {
         assertVersionIsCurrent(true);
 
         runAsWorker("update prices.archive_version set imported_at = now()");
+
+        assertVersionIsCurrent(false);
+        assertKept(ask(rebuild(), KeptAnswers.FORM), false);
+    }
+
+    @Test
+    void keepsNothingAfterARefillUntilSearchCatchesUp() throws Exception {
+        assertVersionIsCurrent(true);
+        runAsWorker("insert into prices.price_group_state (version, filled_at) values ('refill', now())");
 
         assertVersionIsCurrent(false);
         assertKept(ask(rebuild(), KeptAnswers.FORM), false);

@@ -267,6 +267,10 @@ describe("server product lookups", () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(404);
     const firstMiss = Date.now();
+    const version = vi.fn(() =>
+      HttpResponse.json({ rebuiltAt: "first", current: true }),
+    );
+    server.use(http.get("*/v1/search/version", version));
 
     expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS - 1);
@@ -274,6 +278,7 @@ describe("server product lookups", () => {
     expect(calls()).toBe(1);
     expect(nextCache.stored.size).toBe(0);
 
+    expect(version).toHaveBeenCalledTimes(2);
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS);
     upstreamProduct(200);
 
