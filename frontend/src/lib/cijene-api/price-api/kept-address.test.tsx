@@ -116,3 +116,22 @@ it("invalidates saved unit prices when the same rebuild becomes outdated", async
     expect(client.getQueryState(key)?.isInvalidated).toBe(true),
   );
 });
+
+it("invalidates cold product details when the first version check reports stale prices", async () => {
+  vi.stubEnv("NEXT_PUBLIC_PRICE_API_URL", API);
+  server.use(
+    http.get(`${API}/v1/search/version`, () =>
+      HttpResponse.json({ rebuiltAt: "morning", current: false }, { headers }),
+    ),
+  );
+  const { keptAddress } = await import("@/lib/cijene-api/price-rebuild");
+  const { CIJENE_QUERY_KEYS } = await import("@/lib/cijene-api/keys");
+  const client = new QueryClient();
+  const key = CIJENE_QUERY_KEYS.productByEan("8594000235132");
+  client.setQueryData(key, { quantity: "25", unit: "kg" });
+  keptAddress(client);
+  await vi.waitFor(() =>
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true),
+  );
+  expect(keptAddress(client).v).toMatch(/^pending-/);
+});

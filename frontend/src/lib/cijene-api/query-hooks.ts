@@ -148,6 +148,7 @@ export function useListStoresByChain(
 }
 
 export function useGetProductByEan(params: GetProductParams) {
+  useSearchRebuild(Boolean(params.ean));
   return useQuery(productByEanQueryOptions(params));
 }
 
