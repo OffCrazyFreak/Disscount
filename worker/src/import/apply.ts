@@ -177,25 +177,17 @@ export async function applyDay(
   if (updatesGroups) await exportChangedGroups(duck, groupsPath);
 
   await exportChainPrices(duck, historyPath);
-  await client.query("BEGIN");
-
-  try {
-    if (!historyOnly) {
-      await writeCurrentDay(client, changesPath, entry.date);
-      await writeUnitSizes(client, unitSizesPath);
-    }
-
-    if (updatesGroups) {
-      await writeChangedGroups(client, groupsPath, versionId(entry));
-    } else if (!historyOnly) {
-      await dropGroupsVersion(client);
-    }
-
-    await writeHistory(client, historyPath, entry.date);
-    await writeLedger(client, entry, chains);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
+  if (!historyOnly) {
+    await writeCurrentDay(client, changesPath, entry.date);
+    await writeUnitSizes(client, unitSizesPath);
   }
+
+  if (updatesGroups) {
+    await writeChangedGroups(client, groupsPath, versionId(entry));
+  } else if (!historyOnly) {
+    await dropGroupsVersion(client);
+  }
+
+  await writeHistory(client, historyPath, entry.date);
+  await writeLedger(client, entry, chains);
 }

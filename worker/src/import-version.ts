@@ -10,11 +10,13 @@ import type { ArchiveVersion } from "./archive/list.js";
 import { importDay } from "./import/import-day.js";
 import type { ILedgerEntry } from "./ledger.js";
 import { log } from "./log.js";
+import type { IUploadFile } from "./storage/upload-budget.js";
 import type { IObjectStore } from "./storage/r2.js";
 import { createImportDir } from "./work-dir.js";
 
 export interface IImportDependencies {
   store: IObjectStore;
+  checkUpload?: (files: IUploadFile[]) => Promise<void>;
   pool: pg.Pool;
   workDir: string;
   now: () => Date;

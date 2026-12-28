@@ -5,7 +5,7 @@ import type pg from "pg";
 
 import { EXPORTS } from "../backfill/export.js";
 import { copyQueryOut } from "../db/copy.js";
-import { tryHistoryBackupLock } from "../db/run-lock.js";
+import { tryHistoryBackupLock, waitForRunLock } from "../db/run-lock.js";
 import { STORAGE_LIMIT_BYTES, type IBackupStore } from "../storage/r2.js";
 import { removeAbandonedDirs } from "../work-dir.js";
 
@@ -166,7 +166,13 @@ async function backup(
     const rows = await exportHistory(pool, dir);
 
     if (newest) await refuseShrunk(store, newest, rows);
-    await upload(store, dir, today, rows);
+    // Only the size check and upload compete with imports for the same free space.
+    const lock = await waitForRunLock(pool);
+    try {
+      await upload(store, dir, today, rows);
+    } finally {
+      await lock.release();
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
