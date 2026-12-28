@@ -32,6 +32,11 @@ function endsRange(before: string, upper: number): boolean {
   const start = RANGE_START.exec(before)?.[1];
   if (!start) return false;
 
+  // "USB 2.0 - 3 M" and "0.0 - 0.33 L" name a version and the alcohol before the size.
+  const isVersion =
+    /^\d\.0$/.test(start) && (start === "0.0" || upper % 1 === 0);
+  if (isVersion) return false;
+
   const lower = Number(start.replace(",", "."));
 
   return lower < upper && (lower === 0 || upper <= lower * WIDEST_RANGE);
@@ -52,7 +57,11 @@ export function isOtherMeasure({
 
   switch (unit) {
     case "M":
-      return !LENGTH_GOODS.test(text) || amount > LONGEST_ROLL;
+      // Lidl's unit column states a bare "15 m", with no product to judge by.
+      return (
+        /\p{L}/u.test(before + after) &&
+        (!LENGTH_GOODS.test(text) || amount > LONGEST_ROLL)
+      );
     case "G":
     case "GR":
       return (

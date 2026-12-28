@@ -4,8 +4,11 @@ import { sizeFromName, sizeFromQuantity, type ISize } from "./size.js";
 
 const kg = (amount: number): ISize => ({ amount, unit: "kg" });
 const l = (amount: number): ISize => ({ amount, unit: "l" });
-const m = (amount: number): ISize => ({ amount, unit: "m" });
 const kom = (amount: number): ISize => ({ amount, unit: "kom" });
+
+function m(amount: number): ISize {
+  return { amount, unit: "m" };
+}
 
 // Real chain names from dev, 2026-12-21 and 2026-12-28.
 const NAMES: [string, ISize | null][] = [
@@ -105,6 +108,8 @@ const NAMES: [string, ISize | null][] = [
   ["DUN Adventure M 5m 30kg plava", null],
   ["PRODUZNA PRIKLJUCNICA 3 M", m(3)],
   ["NEOPROFIL CD 4M", m(4)],
+  ["KABEL USB 2.0 - 3 M", m(3)],
+  ["PIVO HEINEKEN 0.0 - 0.33 L", l(0.33)],
   ["PACLAN PAP. ZA PEČ. 8 m", m(8)],
   ["PRODUŽNI KABEL 5S1.0-1.5 M", m(1.5)],
   ["BODY&FUTURE 100% COMPLETE FOOD 0,4 L", l(0.4)],
