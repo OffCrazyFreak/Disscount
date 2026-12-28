@@ -710,6 +710,57 @@ describe("the list queue", () => {
     ]);
   });
 
+  it("updates the original cached watch under the accepted ID without duplicating it", async () => {
+    const { applyToWatchlist } = await import("./cache/apply-change");
+    const { renameWatch } = await import("./watch-id-takeover");
+    const watch = watchedItem("3850123456789").watchlistItems[0];
+    const change = renameWatch(
+      {
+        kind: "watchPut",
+        watchId: "local",
+        data: {
+          productApiId: "3850123456789",
+          watchType: WatchType.percentage,
+          thresholdValue: 10,
+        },
+      },
+      "local",
+      "kept",
+    );
+    const entry = {
+      change,
+      queuedAt: Date.now(),
+    } as import("./queued-change").IQueuedChange;
+    const updated = applyToWatchlist([{ ...watch, id: "local" }], entry);
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({ id: "kept", thresholdValue: 10 });
+  });
+
+  it("stores the server ID when a stale tab queues removal before the alias expires", async () => {
+    const { rememberWatch } = await import("./sending/watch-aliases");
+    const id = "a1b2c3d4-0000-4000-8000-000000000001";
+    rememberWatch("user-a", "stale", id);
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).removeWatch("stale");
+    const [entry] = await readQueuedChanges("user-a");
+    expect(entry.change).toMatchObject({
+      kind: "watchDelete",
+      watchId: id,
+      deviceId: "stale",
+    });
+    const { applyToWatchlist } = await import("./cache/apply-change");
+    const watch = watchedItem("3850123456789").watchlistItems[0];
+    expect(
+      applyToWatchlist(
+        [
+          { ...watch, id: "stale" },
+          { ...watch, id },
+        ],
+        entry,
+      ),
+    ).toEqual([]);
+  });
+
   it("never builds a list from a rename of one this device has not loaded", async () => {
     onlineManager.setOnline(false);
     const queryClient = newClient();

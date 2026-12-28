@@ -4,6 +4,9 @@ import { useFormState, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { isCurrentQueueOwner } from "@/lib/offline/queue/sending/unverified-session";
+import { SettingsSaveCanceled } from "@/lib/offline/queue/sending/save-or-queue";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 import { dirtySections } from "@/components/custom/settings/settings-dirty";
@@ -41,6 +44,7 @@ export function useSettingsSave({
   const { defaultValues } = useFormState({ control: form.control });
 
   async function save(mode: SaveMode): Promise<boolean> {
+    const identity = getCacheIdentity();
     const values = form.getValues();
     const defaults = (defaultValues ?? {}) as Partial<SettingsFormValues>;
     const dirty = dirtySections(values, defaults, avatar.touched);
@@ -57,11 +61,16 @@ export function useSettingsSave({
     );
 
     const results = await Promise.allSettled(jobs.map((job) => job.run()));
-    const failed = jobs.filter(
-      (_, index) => results[index].status === "rejected",
-    );
+    if (!isCurrentQueueOwner(identity)) return false;
+    const failed = jobs.filter((_, index) => {
+      const result = results[index];
+      return (
+        result.status === "rejected" &&
+        !(result.reason instanceof SettingsSaveCanceled)
+      );
+    });
 
-    if (failed.length > 0) {
+    if (results.some((result) => result.status === "rejected")) {
       rebaselineSavedSections(
         form,
         jobs,
@@ -70,6 +79,7 @@ export function useSettingsSave({
         () => onSaved(avatar),
         flushDraft,
       );
+      if (!failed.length) return false;
       if (mode === "settings") {
         openModalUrl({
           name: "settings",
