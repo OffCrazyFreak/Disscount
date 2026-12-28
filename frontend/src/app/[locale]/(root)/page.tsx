@@ -27,29 +27,29 @@ export default function Home() {
 
       <HeroSection />
       <StatsBand />
-      <BelowTheFold phoneHeight={800} wideHeight={325}>
+      <BelowTheFold className="[--skipped-height:800px] md:[--skipped-height:325px]">
         <HowItWorksSection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={1570} wideHeight={630}>
+      <BelowTheFold className="[--skipped-height:1570px] sm:[--skipped-height:900px] lg:[--skipped-height:630px]">
         <FeaturesSection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={376} wideHeight={332}>
+      <BelowTheFold className="[--skipped-height:376px] sm:[--skipped-height:725px] md:[--skipped-height:332px]">
         <PriceHistorySection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={250} wideHeight={206}>
+      <BelowTheFold className="[--skipped-height:250px] sm:[--skipped-height:206px]">
         <StoresSection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={690} wideHeight={434}>
+      <BelowTheFold className="[--skipped-height:690px] md:[--skipped-height:434px]">
         <PwaSection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={730} wideHeight={456}>
+      <BelowTheFold className="[--skipped-height:730px] md:[--skipped-height:456px]">
         <PricingSection />
       </BelowTheFold>
       {/* TODO: Add the "Zajedno gradimo PingAI" contributor and opted-in supporter section here. */}
-      <BelowTheFold phoneHeight={522} wideHeight={502}>
+      <BelowTheFold className="[--skipped-height:522px] sm:[--skipped-height:502px]">
         <FaqSection />
       </BelowTheFold>
-      <BelowTheFold phoneHeight={320} wideHeight={272}>
+      <BelowTheFold className="[--skipped-height:320px] sm:[--skipped-height:272px]">
         <FinalCtaSection />
       </BelowTheFold>
 

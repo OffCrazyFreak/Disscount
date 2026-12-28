@@ -2,6 +2,15 @@
 
 import { useEffect, useState, type RefObject } from "react";
 
+/** Measuring inside a skipped section would lay all of it out, so its box is measured instead. */
+function topOf(element: Element): number {
+  const isSkipped =
+    element.checkVisibility?.({ contentVisibilityAuto: true }) === false;
+  const box = isSkipped ? element.closest("[data-skippable]") : null;
+
+  return (box ?? element).getBoundingClientRect().top;
+}
+
 /** What is on screen at load stays as the server drew it; only what is further down waits and plays. */
 export function useRevealOnView(
   ref: RefObject<Element | null>,
@@ -12,7 +21,7 @@ export function useRevealOnView(
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    if (element.getBoundingClientRect().top < window.innerHeight) return;
+    if (topOf(element) < window.innerHeight) return;
 
     setPhase("waiting");
 
