@@ -27,6 +27,8 @@ const HISTORY_BACKUP_LOCK = 7748;
 const SEARCH_PREPARATION_LOCK = 7749;
 
 export interface IRunLock {
+  client: pg.PoolClient;
+  signal: AbortSignal;
   release(): Promise<void>;
 }
 
@@ -36,9 +38,11 @@ async function acquire(
   key = PRICES_WRITE_LOCK,
 ): Promise<IRunLock | null> {
   const client = await pool.connect();
+  const controller = new AbortController();
 
   // A checked-out client has no pool error listener, so a dropped connection would crash the process.
   function onError(error: Error) {
+    controller.abort(error);
     log.error("the run lock's connection dropped", { error: String(error) });
   }
 
@@ -64,6 +68,8 @@ async function acquire(
   }
 
   return {
+    client,
+    signal: controller.signal,
     async release() {
       let isUnlocked = false;
 
