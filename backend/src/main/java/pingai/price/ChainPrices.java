@@ -30,8 +30,7 @@ public final class ChainPrices {
                 ) h
                 -- The live check drops a chain whose file stopped coming, which leaves its last history row behind.
                 where h.avg_cents is not null and exists (
-                    select 1 from prices.current_price a
-                    where a.chain_product_id = cp.id and a.available is distinct from false)
+                    select 1 from prices.price_group g where g.chain_product_id = cp.id)
                 group by m.key, cp.chain_id
             ), named as (
                 select distinct on (m.key, cp.chain_id) m.key, cp.chain_id, cp.code, cp.name, cp.brand, cp.category,

@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * A page of products from the search table, with each chain's lowest, highest and average price in one query, as
  * ProductLookup gives one: a code moved to another barcode keeps its prices until the day's import clears them, and
  * current codes name the chain. The figures come from the worker's newest chain_price_history row, written in the same
- * transaction as current_price, because adding up every store live took seconds a page (Sentry DISSCOUNT-BACKEND-M).
+ * transaction as price_group, because adding up every store live took seconds a page (Sentry DISSCOUNT-BACKEND-M).
  * The worker prepares the same answer with each search rebuild (worker/src/search/rebuild.ts), which spares a page most
  * of its reads; this live lookup answers for products it has not prepared and while a rebuild is due, also after a failed one.
  */
