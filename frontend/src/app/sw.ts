@@ -7,6 +7,7 @@ import type {
 import { NetworkOnly, Serwist, Strategy } from "serwist";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import {
+  askWithDeploymentParam,
   DEPLOYMENT_PARAM_PATTERN,
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
@@ -39,6 +40,9 @@ declare global {
 }
 
 declare const self: ServiceWorkerGlobalScope;
+
+// Filled in by serwist.config.mjs; empty in a build without a commit.
+declare const __DEPLOYMENT_ID__: string;
 
 const LOCALE_PREFIXES: string[] = LOCALES.filter(
   (locale) => locale !== DEFAULT_LOCALE,
@@ -143,7 +147,10 @@ for (const rule of runtimeCaching) {
 const serwist = new Serwist({
   precacheEntries: PRECACHE_ENTRIES,
   precacheOptions: {
-    plugins: [keepWorkerScriptAddress],
+    plugins: [
+      keepWorkerScriptAddress,
+      askWithDeploymentParam(__DEPLOYMENT_ID__),
+    ],
     // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
     ignoreURLParametersMatching: [
       /^utm_/,

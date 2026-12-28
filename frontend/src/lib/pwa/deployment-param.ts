@@ -1,4 +1,8 @@
-import type { RouteMatchCallback, RuntimeCaching } from "serwist";
+import type {
+  RouteMatchCallback,
+  RuntimeCaching,
+  SerwistPlugin,
+} from "serwist";
 
 // Next appends ?dpl=<deploymentId> to asset URLs once deploymentId is set.
 const DEPLOYMENT_PARAM = "dpl";
@@ -29,4 +33,19 @@ export function ignoreDeploymentParam(
       ? { ...rule, matcher: matchIgnoringDeploymentParam(rule.matcher) }
       : rule,
   );
+}
+
+/** Asks for the build's files by the address pages use, so the browser reuses those it already downloaded. */
+export function askWithDeploymentParam(deploymentId: string): SerwistPlugin {
+  return {
+    requestWillFetch: async ({ request }) => {
+      const url = new URL(request.url);
+      if (!deploymentId || !url.pathname.startsWith("/_next/static/")) {
+        return request;
+      }
+
+      url.searchParams.set(DEPLOYMENT_PARAM, deploymentId);
+      return new Request(url, request);
+    },
+  };
 }
