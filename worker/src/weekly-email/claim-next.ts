@@ -75,7 +75,8 @@ const NEXT_DUE = `
     AND EXISTS (
       SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since", "w.until_at", isStillWanted)})
   ORDER BY p.due_on, w.last NULLS FIRST, p.user_id
-  LIMIT 1`;
+  -- Several, so people whose email waits do not each cost another search.
+  LIMIT 50`;
 
 // Sending then would move the news cutoff past a held offer, so the whole email waits.
 const IS_HELD = `SELECT ${hasUncheckedWatch("$1")} AS "isHeld"`;
@@ -103,6 +104,24 @@ interface INewsRow {
   data: never;
 }
 
+/** What this person can be told now; nothing while one of their watches waits to be checked. */
+async function newsNow(
+  client: pg.PoolClient,
+  { userId, today, since, until }: IDueRow,
+) {
+  const held = await client.query<{ isHeld: boolean }>(IS_HELD, [userId]);
+  if (held.rows[0]!.isHeld) return [];
+
+  const { rows } = await client.query<INewsRow>(NEWS, [
+    userId,
+    today,
+    since,
+    until,
+  ]);
+
+  return rows;
+}
+
 /** The next due person who has something to be told now. */
 async function nextPerson(
   client: pg.PoolClient,
@@ -110,26 +129,17 @@ async function nextPerson(
   passedOver: string[],
 ) {
   for (;;) {
-    const due = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
-    const person = due.rows[0];
+    const { rows } = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
 
-    if (!person) return null;
+    if (rows.length === 0) return null;
 
-    const { userId, today, since, until } = person;
-    const held = await client.query<{ isHeld: boolean }>(IS_HELD, [userId]);
+    for (const person of rows) {
+      const news = await newsNow(client, person);
+      if (news.length > 0) return { ...person, news };
 
-    if (!held.rows[0]!.isHeld) {
-      const { rows } = await client.query<INewsRow>(NEWS, [
-        userId,
-        today,
-        since,
-        until,
-      ]);
-      if (rows.length > 0) return { ...person, news: rows };
+      // Into the run's own list, so later claims do not ask about this person again.
+      passedOver.push(person.userId);
     }
-
-    // Into the run's own list, so later claims do not ask about this person again.
-    passedOver.push(userId);
   }
 }
 
