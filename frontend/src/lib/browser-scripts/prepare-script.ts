@@ -14,7 +14,7 @@ const APPLICATION_TAG = `!function(){try{var e=globalThis;(e._sentryModuleMetada
 // The map library alone is over 1 MB, and compiling all of it would cost a small phone its memory.
 const COMPILE_AHEAD_LIMIT = 300_000;
 
-/** Goes into the file names, so a device never keeps a script that an older version of this step wrote. */
+/** Goes into the file names, because installed apps keep a script by its name after the added lines change. */
 export const PREPARATION_VERSION = [
   COMPILE_AHEAD,
   COMPILE_AHEAD_LIMIT,
