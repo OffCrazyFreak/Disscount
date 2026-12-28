@@ -85,7 +85,7 @@ Resend stops sending to an address after a permanent bounce or a spam report, fo
 | Table                     | Key             | Holds                                                                                                                                                       |
 | ------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app.alert_settings`      | person          | `email_on` (empty until they choose), `email_day` (1 for Monday to 7 for Sunday), `email_since`, beside push's switch and hour                              |
-| `app.email_message`       | person and week | week, claim time and exclusive news cutoff (earlier of claim or 21:00 Zagreb on the scheduled day). Older rows use claim time. Deleted after 90 days                                                                                            |
+| `app.email_message`       | person and week | week, claim time and exclusive news cutoff (earlier of claim or 21:00 Zagreb on the scheduled day). Older rows use claim time. Deleted after 90 days        |
 | `app.notification_choice` | change          | every change with the channel `EMAIL`: when, which text was on screen, and from where; a signed-in request cannot name the link or the bounce as its source |
 
 `app_user.notifications_email_enabled_at` is an older column that nothing reads for this. V37 emptied it for everyone.
