@@ -125,3 +125,21 @@ describe("isSameProduct", () => {
     },
   );
 });
+
+it("keeps conflicting sets separate even when neither has a publishable size", () => {
+  const name = "Šampon 200 ml i gel 100 ml";
+  expect(
+    isSameProduct(
+      barcodeSwitch({
+        name,
+        newName: name,
+        unit: "l",
+        newUnit: "l",
+        quantity: "100 ml",
+        newQuantity: "300 ml",
+        unitPriceSize: 0.1,
+        newUnitPriceSize: 0.3,
+      }),
+    ),
+  ).toBe(false);
+});

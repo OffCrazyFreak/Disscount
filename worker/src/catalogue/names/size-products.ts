@@ -5,7 +5,7 @@ import { reviewedTitle } from "./reviewed-listings.js";
 import { cleanName } from "./clean-name.js";
 
 // Raise it when the parser or the name rules change, so every chain product is sized again.
-const SIZE_VERSION = 4;
+export const SIZE_VERSION = 5;
 
 const BATCH = 20_000;
 
@@ -20,7 +20,7 @@ interface IRow {
   unit_price_size: number | null;
 }
 
-async function sizeBatch(pool: pg.Pool): Promise<number> {
+async function sizeBatch(pool: pg.Pool, first: boolean): Promise<number> {
   const { rows } = await pool.query<IRow>(
     `SELECT cp.id, c.code AS chain, cp.barcode, cp.name, cp.brand, cp.unit, cp.quantity, cp.unit_price_size::float8 AS unit_price_size
      FROM prices.chain_product cp JOIN prices.chain c ON c.id = cp.chain_id
@@ -28,6 +28,14 @@ async function sizeBatch(pool: pg.Pool): Promise<number> {
      ORDER BY cp.id LIMIT $2`,
     [SIZE_VERSION, BATCH],
   );
+  if (!rows.length) return 0;
+
+  // Persist the rebuild request before the first update, even if the worker restarts after the last batch.
+  if (first)
+    await pool.query(
+      "UPDATE prices.search_state SET results_prepared = false WHERE results_prepared",
+    );
+
   const sized = rows.map((row) => ({
     id: row.id,
     name:
@@ -66,9 +74,9 @@ export async function sizeChainProducts(pool: pg.Pool): Promise<number> {
   let total = 0;
 
   for (
-    let done = await sizeBatch(pool);
+    let done = await sizeBatch(pool, true);
     done > 0;
-    done = await sizeBatch(pool)
+    done = await sizeBatch(pool, false)
   ) {
     total += done;
   }

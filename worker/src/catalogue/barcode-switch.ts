@@ -1,7 +1,8 @@
 import { foldText } from "../search/fold.js";
 
 import { chooseSize } from "./names/choose-size.js";
-import type { ISize } from "./names/size.js";
+import { sizeFromColumns } from "./names/column-size.js";
+import { sizeInBase, type ISize } from "./names/size.js";
 
 const SIZE_TOLERANCE = 0.02;
 
@@ -63,18 +64,27 @@ function comparableName(name: string): string {
 
 // Sized here from the row's own columns, because a barcode replaced within one import never gets a stored size.
 function sizeDiffers(s: ISwitch): boolean {
-  const { size: next } = chooseSize({
+  const replacement = {
     chain: s.chain,
     name: s.newName,
     unit: s.newUnit,
     quantity: s.newQuantity,
     unitPriceSize: s.newUnitPriceSize,
-  });
+  };
+  const { size: next } = chooseSize(replacement);
 
   const { size: previous } = chooseSize(s);
-  const known = [next, previous, ...s.otherSizes].filter(
-    (size) => size !== null,
-  );
+  // A set with no publishable size can still carry evidence against a permanent link.
+  const evidence = [s, replacement].flatMap((row) => [
+    sizeFromColumns(row),
+    sizeInBase(row.unitPriceSize ?? 0, row.unit),
+  ]);
+  const known = [
+    next,
+    previous,
+    ...s.otherSizes,
+    ...(!next || !previous ? evidence : []),
+  ].filter((size) => size !== null);
 
   return known.some((a) =>
     known.some(

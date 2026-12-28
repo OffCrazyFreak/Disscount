@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw/http";
 import { expect, it } from "vitest";
 
 import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
-import { server } from "@/test/msw-server";
+import { currentSearchVersion, server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
 it.each([
@@ -13,6 +13,7 @@ it.each([
   "answered with a %i, reports a failed load as %s",
   async (status, hasFailed) => {
     server.use(
+      currentSearchVersion,
       http.get(
         "*/api/cijene/products/:ean",
         () => new HttpResponse(null, { status }),

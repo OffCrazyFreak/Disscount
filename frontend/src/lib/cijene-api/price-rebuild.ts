@@ -27,6 +27,11 @@ const STAMPED_ROOTS = [
   CIJENE_QUERY_KEYS.locationPricesRoot,
 ];
 
+const UNSTAMPED_ROOTS = [
+  CIJENE_QUERY_KEYS.productRoot,
+  CIJENE_QUERY_KEYS.productSearchRoot,
+];
+
 type Stamped = { rebuiltAt?: string; pages?: { rebuiltAt?: string }[] };
 
 /** The rebuild a cached answer was fetched under: on a search's first page, otherwise on the answer itself. */
@@ -47,17 +52,26 @@ function isFirstFetch(query: Query): boolean {
 async function fetchSearchVersion({ client, queryKey }: QueryFunctionContext) {
   const previous = client.getQueryData<string>(queryKey);
   const { rebuiltAt, current } = await getSearchVersion();
-  const changed = previous !== undefined && previous !== rebuiltAt;
+  const changed =
+    !current || (previous !== undefined && previous !== rebuiltAt);
   const outdated = (query: Query) =>
-    query.state.data !== undefined && stampOf(query.state.data) !== rebuiltAt;
+    query.state.data !== undefined &&
+    (!current || stampOf(query.state.data) !== rebuiltAt);
 
   client.setQueryData(queryKey, rebuiltAt);
   lastCheck = {
-    address: current ? { v: rebuiltAt, f: PRICE_FORM } : {},
+    // A private browser cache may still hold the previous unversioned or timestamp-only URL.
+    address: current
+      ? { v: rebuiltAt, f: PRICE_FORM }
+      : { v: `pending-${Date.now()}` },
     at: Date.now(),
   };
 
-  for (const root of STAMPED_ROOTS) {
+  // Product details and single searches have no stamp, so refresh them only when prices change.
+  const roots = changed
+    ? [...STAMPED_ROOTS, ...UNSTAMPED_ROOTS]
+    : STAMPED_ROOTS;
+  for (const root of roots) {
     if (changed) {
       await client.cancelQueries({ queryKey: root, predicate: isFirstFetch });
       void client.refetchQueries({
@@ -108,7 +122,7 @@ export function staleUnlessRebuilt(current: string | undefined) {
   };
 }
 
-/** What a read adds to its address, nothing unless a check of the last 5 minutes found the rebuild current. */
+/** What a read adds to its address, only a current rebuild gets the shared cache key. */
 export function keptAddress(
   client: QueryFunctionContext["client"],
 ): IKeptAddress {

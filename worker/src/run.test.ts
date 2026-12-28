@@ -310,6 +310,25 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(store.files.size).toBe(2);
   });
 
+  it("recovers sizing when every pending archive fails", async () => {
+    const store = createMemoryStore();
+    await importDay("2026-12-01", await fixtureArchive("day1"), store);
+    await pool.query(
+      "UPDATE prices.chain_product SET sized_version=1, size_amount=99 WHERE code='P1'",
+    );
+    store.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(
+      importDay("2026-12-02", await fixtureArchive("day2"), store),
+    ).rejects.toThrow("at or over its");
+    expect(
+      (
+        await pool.query(
+          "SELECT size_amount::float8 AS amount FROM prices.chain_product WHERE code='P1'",
+        )
+      ).rows,
+    ).toEqual([{ amount: 1 }]);
+  });
+
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 
@@ -457,8 +476,24 @@ describe("runOnce", { timeout: 30_000 }, () => {
     ]);
     expect(searched.rows.map(({ row }) => row)).toEqual([
       "Kruh 1 kom 100",
-      "Mlijeko 0.5 l 240",
+      "Mlijeko",
     ]);
+
+    // A parser upgrade must update an otherwise current search without a new archive.
+    await pool.query(
+      "UPDATE prices.chain_product SET sized_version=1, size_amount=99 WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.search_product SET size_amount=99 WHERE name='Kruh'",
+    );
+    await importDay("2026-12-01", await alphaPrices(["S1,P2,1.20,,,,,1,,"]));
+    expect(
+      (
+        await pool.query(
+          "SELECT size_amount::float8 AS amount FROM prices.search_product WHERE name='Kruh'",
+        )
+      ).rows,
+    ).toEqual([{ amount: 1 }]);
 
     // As a rolled back worker leaves it: newer than the import, but without prepared results.
     await pool.query(

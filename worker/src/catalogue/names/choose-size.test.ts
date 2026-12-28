@@ -148,3 +148,21 @@ describe("pack evidence from retailer listings", () => {
     },
   );
 });
+
+it("does not price five pairs as five individual pieces", () => {
+  expect(
+    chooseSize(product("ŽEN.ČARAPE SORT 5 pari", "5,0000", "kom", 5, "spar"))
+      .size,
+  ).toBeNull();
+  expect(
+    chooseSize(product("ŽEN.ČARAPE SORT 5 kom", "5,0000", "kom", 5, "spar"))
+      .size,
+  ).toEqual({ amount: 5, unit: "kom" });
+});
+
+it.each(["EDT30ML+GEL100ML", "Šampon 200 ml i gel 100 ml", "2x125g + 2x100g"])(
+  "does not price a whole set by one component: %s",
+  (name) => {
+    expect(chooseSize(product(name, "100 ml", "l", 0.1)).size).toBeNull();
+  },
+);
