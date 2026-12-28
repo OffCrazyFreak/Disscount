@@ -12,6 +12,7 @@ import {
   vi,
 } from "vitest";
 
+import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 
 import { isRunLockHeld, tryRunLock } from "../db/run-lock.js";
@@ -67,6 +68,7 @@ beforeEach(async () => {
     INSERT INTO prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document, type_sure, variants, size_amount, size_unit)
       VALUES ('${MILK}', 'Mlijeko', '{1,2}', 2, 240, 'mlijeko', '', false, '{}', 1, 'l');
     INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
+  await groupPrices(pool);
   await price(11, "2026-01-01", 300);
   await price(12, "2026-01-01", 320);
   await watch(ANA, MILK);
@@ -177,6 +179,7 @@ describe("findAlerts", () => {
     await pool.query(
       "UPDATE prices.current_price SET special_cents = NULL WHERE chain_product_id = 11",
     );
+    await groupPrices(pool);
     await day("2026-12-02", 240);
 
     const { rows } = await pool.query<{ shops: unknown }>(
