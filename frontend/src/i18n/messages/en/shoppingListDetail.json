@@ -121,6 +121,7 @@
     },
     "nearby": {
       "fromLocation": "Stores within {radius} of your location. We send it rounded to about 100 m and never store it.",
+      "missingLocations": "Stores with no location data are left out of nearby results.",
       "fromTown": "Stores within {radius} of {town}.",
       "radius": "Distance:",
       "radiusOption": "within {km, number} km",

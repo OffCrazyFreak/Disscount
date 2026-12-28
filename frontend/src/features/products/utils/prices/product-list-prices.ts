@@ -1,3 +1,4 @@
+import { isFromPhone } from "@/lib/cijene-api/nearby/nearby-shapes";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import type {
   IProductListPrice,
@@ -29,5 +30,12 @@ export function summarizeChainPrices(
   );
   const prices = chains.flatMap((chain) => [chain.min_price, chain.max_price]);
 
-  return summarizePrices(prices, allowedChainKeys === null ? "all" : "chains");
+  const summary = summarizePrices(
+    prices,
+    allowedChainKeys === null ? "all" : "chains",
+  );
+  if (summary && isFromPhone(product)) {
+    summary.savedDays = chains.map(({ price_date }) => price_date).sort();
+  }
+  return summary;
 }

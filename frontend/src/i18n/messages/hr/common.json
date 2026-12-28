@@ -301,6 +301,6 @@
     "usual": "obično {price}"
   },
   "nearbyPrices": {
-    "note": "Prikazujemo spremljene cijene od {date} iz trgovina oko tvojih lokacija."
+    "note": "Prikazujemo spremljene cijene iz trgovina oko tvojih odabranih lokacija. Najnovije su od {date}"
   }
 }

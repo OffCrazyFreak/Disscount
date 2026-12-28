@@ -6,6 +6,7 @@ export interface IProductListPrice {
   minPrice: number;
   maxPrice: number;
   scope: ProductPriceScope;
+  savedDays?: string[];
 }
 
 export interface IProductListItem {

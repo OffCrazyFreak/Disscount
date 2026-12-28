@@ -23,7 +23,12 @@ vi.mock("@/lib/offline/prices/lookup/ask-nearby", () => ({
 
 vi.mock("@/lib/api/store-directory", () => ({
   useStoreDirectory: () => ({
-    data: { stores: [{ chain: "spar", ...store("spar", "S1", 0) }] },
+    data: {
+      stores: [
+        { chain: "spar", ...store("spar", "S1", 0) },
+        { chain: "dm", ...store("dm", "all", 0), lat: null, lon: null },
+      ],
+    },
   }),
 }));
 
@@ -99,7 +104,21 @@ afterEach(() => onlineManager.setOnline(true));
 describe("NearbyStoresPlan", () => {
   it("ranks the stores from the phone's prices while the server cannot answer", async () => {
     phone.held = { day: "2026-12-24", prices: ["a"], heldSince: 0 };
-    phone.ask.mockResolvedValue([milkAtSpar]);
+    phone.ask.mockResolvedValue([
+      {
+        ...milkAtSpar,
+        prices: [
+          ...milkAtSpar.prices,
+          {
+            ...milkAtSpar.prices[0],
+            chain: "dm",
+            store: "all",
+            date: "2026-12-27",
+            priceCents: 10,
+          },
+        ],
+      },
+    ]);
     server.use(
       http.post("*/api/cijene/basket-plans", () => HttpResponse.error()),
     );
@@ -109,10 +128,15 @@ describe("NearbyStoresPlan", () => {
     expect(
       await screen.findByRole("button", { name: "Spar" }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/bez podataka o lokaciji/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "dm" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText(/24\.12\.2026\./)).toHaveLength(2);
     expect(screen.getByText("Nema 1 od 2")).toBeInTheDocument();
     expect(screen.getByText(/2,70/)).toBeInTheDocument();
     expect(
-      screen.getByText(/spremljene cijene od 24\.12\.2026\./),
+      screen.getByText(/Najnovije su od 24\.12\.2026\./),
     ).toBeInTheDocument();
   });
 
@@ -123,7 +147,21 @@ describe("NearbyStoresPlan", () => {
     "keeps an online answer of %s unless the phone's prices are newer",
     async (day, total) => {
       phone.held = { day: "2026-12-24", prices: ["a"], heldSince: 0 };
-      phone.ask.mockResolvedValue([milkAtSpar]);
+      phone.ask.mockResolvedValue([
+        {
+          ...milkAtSpar,
+          prices: [
+            ...milkAtSpar.prices,
+            {
+              ...milkAtSpar.prices[0],
+              chain: "dm",
+              store: "all",
+              date: "2026-12-27",
+              priceCents: 10,
+            },
+          ],
+        },
+      ]);
       server.use(
         http.post("*/api/cijene/basket-plans", () =>
           HttpResponse.json({
