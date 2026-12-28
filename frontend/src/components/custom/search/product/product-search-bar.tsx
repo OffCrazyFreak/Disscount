@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { usePathname } from "@/i18n/navigation";
 import SearchBar, {
   type ISearchBarProps,
 } from "@/components/custom/search/search-bar";
@@ -11,6 +12,8 @@ import { useEarlySearchTyping } from "@/components/custom/search/product/use-ear
 import { startSearch } from "@/lib/cijene-api/query-hooks";
 import { searchInAddress } from "@/lib/cijene-api/utils/search-in-address";
 import { markProductSearchSubmitted } from "@/components/custom/search/product/use-record-product-search";
+
+const PRODUCTS_ROUTE = "/products";
 
 type IProductSearchBarProps = Omit<
   ISearchBarProps,
@@ -29,6 +32,7 @@ export default function ProductSearchBar({
   ...props
 }: IProductSearchBarProps) {
   const queryClient = useQueryClient();
+  const isOnProducts = usePathname() === PRODUCTS_ROUTE;
   const ownInputRef = useRef<HTMLInputElement>(null);
   const fieldRef = inputRef ?? ownInputRef;
   useEarlySearchTyping(fieldRef);
@@ -37,10 +41,15 @@ export default function ProductSearchBar({
     <SearchBar
       {...props}
       inputRef={fieldRef}
-      searchRoute="/products"
+      searchRoute={PRODUCTS_ROUTE}
+      shallow
       draftStore={productSearchDraft}
       suggestions
-      onSearch={(address) => startSearch(queryClient, searchInAddress(address))}
+      onSearch={(address) => {
+        startSearch(queryClient, searchInAddress(address));
+        // No page opens, so nothing else brings the new results' first rows into view.
+        if (isOnProducts) window.scrollTo({ top: 0, behavior: "instant" });
+      }}
       onSubmitted={(query) => {
         markProductSearchSubmitted(query);
         onSubmitted?.(query);

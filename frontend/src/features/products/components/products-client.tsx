@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { TriangleAlert } from "lucide-react";
 import { useViewMode } from "@/features/products/hooks/use-view-mode";
@@ -20,11 +21,9 @@ import { Banner } from "@/components/custom/common/feedback/banner";
 import ScrollCue from "@/components/custom/fab/scroll-cue";
 import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 
-interface IProductsClientProps {
-  query: string;
-}
-
-export default function ProductsClient({ query }: IProductsClientProps) {
+export default function ProductsClient() {
+  // Read here and not on the server, because a new search on this page changes only the address.
+  const query = useSearchParams().get("q") ?? "";
   const t = useTranslations("products");
   const pathname = usePathname();
   // TODO(#61): take the setter once ViewSwitcher is unparked below; the mode is read-only until then.
