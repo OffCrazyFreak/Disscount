@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.markPriceGroupsCurrent;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -52,11 +53,13 @@ class BasketPlanApiTest extends FullStackTest {
                     (933, 913, 135, null, true, '2026-12-07'),
                     (934, 913, 150, null, true, '2026-12-07');
                 """);
+        markPriceGroupsCurrent();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         changeStorePrices("""
+                delete from prices.price_group_state;
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);

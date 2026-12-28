@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.markPriceGroupsCurrent;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 
 @MigratedPostgres
@@ -47,11 +48,13 @@ class PriceRangeApiTest extends FullStackTest {
                     (931, 912, 79, null, null, '2026-12-07'), (933, 913, 135, 0, true, '2026-12-07'),
                     (933, 914, 500, null, true, '2026-12-07'), (934, 913, 50, null, false, '2026-12-07');
                 """);
+        markPriceGroupsCurrent();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         changeStorePrices("""
+                delete from prices.price_group_state;
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.archive_version; delete from prices.chain;
                 """);

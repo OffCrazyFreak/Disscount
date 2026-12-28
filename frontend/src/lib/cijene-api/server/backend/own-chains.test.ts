@@ -78,7 +78,7 @@ describe("chains from our own prices", () => {
   });
 
   it("asks cijene.dev only before our first import", async () => {
-    backendAnswers(503, null);
+    backendAnswers(503, { code: "error.price.notImported" });
     hosted.get.mockResolvedValue({ data: { chains: ["spar"] } });
 
     expect((await fetchOwnChains()).data).toEqual({ chains: ["spar"] });
