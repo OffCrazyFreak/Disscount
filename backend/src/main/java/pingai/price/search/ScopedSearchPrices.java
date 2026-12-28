@@ -31,9 +31,9 @@ final class ScopedSearchPrices {
 
     private ScopedSearchPrices() {}
 
-    static boolean applies(SearchSort sort, Short[] chains, List<String> cities) {
+    static boolean applies(SearchSort sort, boolean hasChains, List<String> cities) {
         return (sort == SearchSort.PRICE_ASC || sort == SearchSort.PRICE_DESC || sort == SearchSort.UNIT_PRICE)
-                && (chains.length > 0 || !cities.isEmpty());
+                && (hasChains || !cities.isEmpty());
     }
 
     static String from(Short[] chains, List<String> cities, List<Object> arguments) {

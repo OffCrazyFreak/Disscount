@@ -130,7 +130,7 @@ class ProductSearchService {
         List<Object> filtered = new ArrayList<>(List.of(match.arguments()));
         filtered.addAll(narrowing.arguments());
 
-        boolean local = ScopedSearchPrices.applies(sort, chainIds, cities);
+        boolean local = ScopedSearchPrices.applies(sort, chainIds.length > 0, cities);
         String prefix = match.sql();
         String source = "hits where " + SearchNarrowing.FITS;
         if (local) {

@@ -203,3 +203,5 @@ The only other server-side search is the store-name suggestion lookup (`GET /api
 - **Consider a library only if a surface really holds 10k+ rows client-side.** None does today. If one ever does, `MiniSearch` (7kB, zero dependencies, a `processTerm` hook that takes `normalizeForSearch` directly) is the closest fit; `uFuzzy` is faster and smaller but has a much smaller user base.
 
 Price response format 4 separates local ordering from older cached national results. The search counts matching products in the same query as the page. An empty later page still needs a count. When a town has no hits, a separate lookup without towns checks whether clearing the location would help.
+
+Only one search at a time can rank live local offers. It waits for that turn before taking a shared search slot, leaving capacity for ordinary searches without truncating local matches.

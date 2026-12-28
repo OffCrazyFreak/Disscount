@@ -74,7 +74,9 @@ class ProductSearchController {
             throw new BadRequestException("error.search.page");
         }
 
-        return slots.searches.run(() -> kept.of(request, search.search(q, commaList(chains),
+        List<String> selected = commaList(chains);
+        boolean local = ScopedSearchPrices.applies(order, !selected.isEmpty(), cities);
+        return slots.search(local, () -> kept.of(request, search.search(q, selected,
                 narrowing(aisles, types, parameters), order, page, size, cities)));
     }
 
