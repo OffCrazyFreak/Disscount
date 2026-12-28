@@ -86,7 +86,8 @@
 
   @keyframes stagger-in {
     from {
-      opacity: 0;
+      /* Not 0, because Chrome counts text that starts invisible as shown only much later. */
+      opacity: 0.01;
       transform: translateY(var(--stagger-distance, 8px));
     }
   }

@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { useInstallPrompt } from "@/components/custom/pwa/use-install-prompt";
-import InstallInstructionsSheet from "@/components/custom/pwa/install-instructions-sheet";
+import LazyInstallInstructionsSheet from "@/components/custom/pwa/lazy-install-instructions-sheet";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { isDesktopPlatform } from "@/components/custom/pwa/install-copy";
 
 /** Plain copy covers the frame before client detection has run. */
@@ -15,6 +16,7 @@ export default function InstallPerk() {
   const { ready, platform, canPromoteInstall, promptInstall, canInstall } =
     useInstallPrompt();
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const isGuideNeeded = useEverTrue(instructionsOpen);
 
   // Nothing to advertise to someone running the installed app, or inside a webview with nowhere to install it.
   if (ready && !canPromoteInstall) return null;
@@ -60,11 +62,13 @@ export default function InstallPerk() {
         {content}
       </Button>
 
-      <InstallInstructionsSheet
-        open={instructionsOpen}
-        onOpenChange={setInstructionsOpen}
-        platform={platform}
-      />
+      {isGuideNeeded && (
+        <LazyInstallInstructionsSheet
+          open={instructionsOpen}
+          onOpenChange={setInstructionsOpen}
+          platform={platform}
+        />
+      )}
     </>
   );
 }

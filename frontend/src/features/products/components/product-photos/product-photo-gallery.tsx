@@ -7,11 +7,12 @@ import EmptyPhotoTile from "@/features/products/components/product-photos/empty-
 import PhotoBand from "@/components/custom/product-photos/photo-band";
 import LazyProductPhotoViewer from "@/components/custom/product-photos/viewer/lazy-product-photo-viewer";
 import PhotoTile from "@/components/custom/product-photos/photo-tile";
-import ProductPhotoDialogs from "@/features/products/components/product-photos/product-photo-dialogs";
+import LazyProductPhotoDialogs from "@/features/products/components/product-photos/lazy-product-photo-dialogs";
 import ProductPhotoStrip from "@/features/products/components/product-photos/product-photo-strip";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/context/user-context";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { useProductImages } from "@/lib/api/product-images/hooks";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { isAdmin } from "@/lib/api/schemas/user/auth-user";
@@ -40,6 +41,7 @@ export default function ProductPhotoGallery({
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isManaging, setIsManaging] = useState(false);
+  const areDialogsNeeded = useEverTrue(isAdding || isManaging);
 
   const admin = isAdmin(user?.accountType);
   const images = data?.images ?? [];
@@ -126,16 +128,18 @@ export default function ProductPhotoGallery({
         className="hidden md:grid"
       />
 
-      <ProductPhotoDialogs
-        ean={ean}
-        productName={productName}
-        isAdmin={admin}
-        isLoggedIn={Boolean(user)}
-        isAdding={isAdding}
-        onAddingChange={setIsAdding}
-        isManaging={isManaging}
-        onManagingChange={setIsManaging}
-      />
+      {areDialogsNeeded && (
+        <LazyProductPhotoDialogs
+          ean={ean}
+          productName={productName}
+          isAdmin={admin}
+          isLoggedIn={Boolean(user)}
+          isAdding={isAdding}
+          onAddingChange={setIsAdding}
+          isManaging={isManaging}
+          onManagingChange={setIsManaging}
+        />
+      )}
 
       {viewerIndex !== null && main && (
         <LazyProductPhotoViewer
