@@ -4,9 +4,10 @@ import { sizeFromName, sizeFromQuantity, type ISize } from "./size.js";
 
 const kg = (amount: number): ISize => ({ amount, unit: "kg" });
 const l = (amount: number): ISize => ({ amount, unit: "l" });
+const m = (amount: number): ISize => ({ amount, unit: "m" });
 const kom = (amount: number): ISize => ({ amount, unit: "kom" });
 
-// Real chain names from dev, 2026-12-21.
+// Real chain names from dev, 2026-12-21 and 2026-12-28.
 const NAMES: [string, ISize | null][] = [
   ["MLIJEKO 2,8% 1L", l(1)],
   ["Nivea micelarna vod. Purifying 400ml", l(0.4)],
@@ -72,6 +73,47 @@ const NAMES: [string, ISize | null][] = [
   ["ČAŠA -  6/1", null],
   ["TABLETE 2*10TBL", kom(20)],
   ["ČAŠA MAX 6/1", kom(6)],
+  ["PODLOŠKA DIN 125 M 8", null],
+  ["ČARAPE ABS INTO T.WILD 12-24M ŽUTA P000306", null],
+  ["OKVIR 2M BIJELI 30642.00 VIMAR LINEA", null],
+  ["MARKER UNI POSCA PC-5M SIVA*BD", null],
+  ["FČG FLORET 20DEN 2601 M BLACK VOBC68493", null],
+  ["KABEL PRODUŽNI HK5-5M", m(5)],
+  ["GO GREEN PAPIRNATA TRAKA 7 mm x 30 m FUKSIJA", m(30)],
+  ["BILJEŽNICA A4/K 52L 80G STORM*INT", null],
+  ["10/1 MPRO TOALET PAP 3SL,250L", kom(10)],
+  ["MAJICA ŽENSKA ART.6010 L GREY MEL.SIELEI", null],
+  ["HUL.FUR TAN 50DEN 2407 L/XL BLACK/VIOLET", null],
+  ["PIVO STELLA ART.0,33 L BOCA", l(0.33)],
+  ["VINO CHARDONNAY 075l PERAK VRH.SUHO", null],
+  ["PEL KUPANJE PAMPERS 3 6-11kg 12/1", kom(12)],
+  ["Sensodyne Pasta za zube Kids 2-6g. 50ml", l(0.05)],
+  ["SUŠENI ATLAN.BAKALAR 600-800g VP", null],
+  ["VAGA KUHINJSKA 5KG", null],
+  ["RUČNIK STANDARD 50X100cm, 450g ZELENA", null],
+  ["VANISH PRAŠAK ZA TEPIHE 650g", kg(0.65)],
+  ["PLAYMOBIL 72190 GR.KARTE ROĐENJE*BD", null],
+  ["ČEKIĆ ZA KAMEN-MACOLA 10000GR", kg(10)],
+  ["ELUX PRO REŠ I VOD ZA HL GN2/1", null],
+  ["Košara za rublje 36 l", null],
+  ["KESTEN BLOK 250G LEDO", kg(0.25)],
+  ["TUNA U BILJ.ULJU 1000 g PVC", kg(1)],
+  ["NAPITAK ZOB BILJ.1 l OPLANT", l(1)],
+  ["TUNA KOMADI U BILJ. ULJU PEDRO 170 g", kg(0.17)],
+  ["LAMP 400L TREP BIJ 19.95M", null],
+  ["OKVIR 2M CRNI KA4802KG", null],
+  ["DUN Adventure M 5m 30kg plava", null],
+  ["PRODUZNA PRIKLJUCNICA 3 M", m(3)],
+  ["NEOPROFIL CD 4M", m(4)],
+  ["PACLAN PAP. ZA PEČ. 8 m", m(8)],
+  ["PRODUŽNI KABEL 5S1.0-1.5 M", m(1.5)],
+  ["BODY&FUTURE 100% COMPLETE FOOD 0,4 L", l(0.4)],
+  ["DORINA LOVE NOTES 125g", kg(0.125)],
+  ["Sanft&Sicher rec.toa. pap.3-sl.10x220 l.", null],
+  ["AKVAREL BLOK 10 L. 200 g HRAPAV 36x48 cm *BD", null],
+  ["BOČICA AVENT SLAMKA PLAVA 12M+ 200ml", null],
+  ["COLOURLINE USB 3.0 1 m USB NA USB-C ZELENA", m(1)],
+  ["DAVID BECKHAM CLASSIC SET EDT40ML+SG200M", null],
 ];
 
 const QUANTITIES: [string | null, string | null, ISize | null][] = [
