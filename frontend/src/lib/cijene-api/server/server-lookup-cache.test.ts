@@ -341,9 +341,11 @@ describe("server product lookups", () => {
         http.get("*/v1/search/version", () =>
           HttpResponse.json({ rebuiltAt: "none", current: false }),
         ),
-        http.get(
-          `http://localhost:8080/v1/products/${EAN}`,
-          () => new HttpResponse(null, { status: 503 }),
+        http.get(`http://localhost:8080/v1/products/${EAN}`, () =>
+          HttpResponse.json(
+            { code: "error.price.notImported" },
+            { status: 503 },
+          ),
         ),
         http.get(`https://api.cijene.dev/v1/products/${EAN}`, hosted),
       );
@@ -373,9 +375,8 @@ describe("server product lookups", () => {
   it("asks cijene.dev while this environment's backend has no imported prices yet", async () => {
     const { getServerProduct } = await lookups();
     server.use(
-      http.get(
-        `http://localhost:8080/v1/products/${EAN}`,
-        () => new HttpResponse(null, { status: 503 }),
+      http.get(`http://localhost:8080/v1/products/${EAN}`, () =>
+        HttpResponse.json({ code: "error.price.notImported" }, { status: 503 }),
       ),
       // Upstream sends prices as text.
       http.get(`https://api.cijene.dev/v1/products/${EAN}`, () =>

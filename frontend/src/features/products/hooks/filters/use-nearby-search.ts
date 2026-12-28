@@ -7,6 +7,7 @@ import {
 } from "@/lib/cijene-api/nearby/use-is-stuck";
 import {
   NEARBY_PRICES_KEY,
+  usePriceDay,
   STALE_MS,
 } from "@/lib/cijene-api/nearby/use-nearby";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
@@ -100,11 +101,23 @@ function dayOf(
   return newestDay(items) ?? heldDay ?? null;
 }
 
+function useMissingRead(
+  search: ISearchRead,
+  location?: IOnlineRead & { partial?: boolean },
+) {
+  const place = search.isMissing ? undefined : location;
+  const read = place ?? search;
+  const isMissing = search.isMissing || Boolean(place);
+  const isStuck = useIsStuck([read]) || Boolean(place?.partial);
+  return { read, shouldLook: isMissing && isStuck };
+}
+
 /** Searches the names kept on this phone while the online search cannot answer. */
 export default function useNearbySearch(
   q: string,
   options: INearbySearchOptions,
-  read: ISearchRead,
+  search: ISearchRead,
+  location?: IOnlineRead & { partial?: boolean },
 ): INearbySearch {
   const {
     allowedChains,
@@ -114,7 +127,7 @@ export default function useNearbySearch(
     selectedSourceCities,
     sort,
   } = options;
-  const isStuck = useIsStuck([read]);
+  const { read, shouldLook } = useMissingRead(search, location);
   const { data: held, isPending: isHeldPending } = useHeldPrices();
   const words = useMemo(() => searchWords(q), [q]);
   const stores = usePlaceStores(selectedLocations, selectedSourceCities);
@@ -125,12 +138,13 @@ export default function useNearbySearch(
     sort,
   };
   const canSearch = canSearchOnPhone(q, words, selectedCategories, stores);
-  const isNeeded =
-    Boolean(held && !isTooOld(held)) && canSearch && isStuck && read.isMissing;
+  const isNeeded = Boolean(held && !isTooOld(held)) && canSearch && shouldLook;
+  const priceDay = usePriceDay(isNeeded);
   const { data, isPending, error } = useQuery({
     queryKey: [
       ...NEARBY_PRICES_KEY,
       "search",
+      priceDay,
       held?.day,
       held?.prices,
       words,
@@ -157,9 +171,6 @@ export default function useNearbySearch(
     isCapped: items?.length === SHOWN_MATCHES,
     day: dayOf(items, held?.day),
     isLooking:
-      isStuck &&
-      read.isMissing &&
-      canSearch &&
-      (isHeldPending || (isNeeded && isPending)),
+      shouldLook && canSearch && (isHeldPending || (isNeeded && isPending)),
   };
 }

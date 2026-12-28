@@ -61,7 +61,7 @@ class PriceRangeService {
     }
 
     PriceRangesDto ranges(PriceRangesRequest request) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         Asked asked = new Asked(meta.version(), SearchRebuild.version(jdbc), sorted(request.keys(), CanonicalBarcode::of),
                 sorted(request.chains(), chain -> chain.toLowerCase(Locale.ROOT)), sorted(request.cities(), city -> city));
 

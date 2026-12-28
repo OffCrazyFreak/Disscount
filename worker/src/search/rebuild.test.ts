@@ -392,7 +392,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO catalogue.product_link (member_key, product_key, method, from_day)
       VALUES ('M2', 'M1', 'owner', '2026-12-12');
       INSERT INTO prices.store (chain_id, code, first_seen)
-      SELECT id, 'A9', '2026-12-01' FROM prices.chain WHERE code = 'alpha';
+      SELECT id, label, '2026-12-01' FROM prices.chain CROSS JOIN (VALUES ('A9'), ('A10')) AS extra(label) WHERE code = 'alpha';
       INSERT INTO prices.chain_product
         (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen, replaced_on)
       SELECT c.id, v.code, p.id, p.key, v.name, v.brand, NULL, 'kom', '1 l', '2026-12-01', v.replaced_on::date
@@ -402,18 +402,19 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
       SELECT cp.id, s.id, v.price, v.special, v.available, '2026-12-01'
       FROM (VALUES ('OLD', 1, 300, 100, NULL), ('NEW', 1, 200, 0, true), ('NEW', 2, 201, NULL, true),
-                   ('OLD', 2, 5, NULL, false)) AS v(code, store, price, special, available)
+                   ('OLD', 2, 5, NULL, false), ('OLD', 3, 201, NULL, true)) AS v(code, store, price, special, available)
       JOIN prices.chain_product cp ON cp.code = v.code
       JOIN (SELECT id, chain_id, row_number() OVER (PARTITION BY chain_id ORDER BY id) AS n FROM prices.store) s
         ON s.chain_id = cp.chain_id AND s.n = v.store`);
     await groupPrices(pool);
     await refreshSearch(pool);
 
-    const result = await pool.query<{ chains: unknown }>(
-      "SELECT chains FROM prices.search_hit WHERE key = 'M1'",
+    const result = await pool.query<{ chains: unknown; stores: number }>(
+      "SELECT chains, stores FROM prices.search_hit JOIN prices.search_product USING (key) WHERE key = 'M1'",
     );
 
-    // 100 in one store and 200.5, rounded to 201, in two; the unavailable 5 counts nowhere.
+    // The two exclusive stores sell at 201. The shared store sells at 100 and 200.
+    expect(result.rows[0]?.stores).toBe(3);
     expect(result.rows[0]?.chains).toEqual([
       {
         chain: "alpha",

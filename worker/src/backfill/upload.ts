@@ -2,7 +2,8 @@ import { readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
 
 import { log } from "../log.js";
-import { STORAGE_LIMIT_BYTES, type IObjectStore } from "../storage/r2.js";
+import type { IBackupStore } from "../storage/r2.js";
+import { readUploadBudget } from "../storage/upload-budget.js";
 
 const PREFIXES = ["changes/v1", "rejects/v1"];
 
@@ -16,7 +17,7 @@ async function daysIn(dir: string) {
   }
 }
 
-async function dayFiles(root: string, before: string) {
+export async function dayFiles(root: string, before: string) {
   const files: { key: string; path: string; size: number }[] = [];
 
   for (const prefix of PREFIXES) {
@@ -38,30 +39,48 @@ async function dayFiles(root: string, before: string) {
   return files;
 }
 
-// The per-store day files of days before the live import's first one, under the keys it uses; R2 has no spending
-// cap, so nothing goes up past the worker's 8 GB stop. A repeat overwrites the same keys.
+// The run lock keeps the bucket listing valid through the last upload.
 export async function uploadBackfill(
-  store: IObjectStore,
-  root: string,
-  before: string,
+  store: IBackupStore,
+  files: Awaited<ReturnType<typeof dayFiles>>,
+  confirmed: Set<string>,
+  record: (confirmation: string) => Promise<void>,
+  signal?: AbortSignal,
 ) {
-  const files = await dayFiles(root, before);
-  const adding = files.reduce((sum, file) => sum + file.size, 0);
-  const used = await store.totalBytes();
-
-  if (used + adding >= STORAGE_LIMIT_BYTES) {
-    throw new Error(
-      `the bucket holds ${used} bytes; ${adding} more would pass its ${STORAGE_LIMIT_BYTES} byte limit`,
+  // A weekly backup restores just the CSVs and needs no bucket writes.
+  if (!files.length) return { files: 0, bytes: 0 };
+  const existing = await store.listFiles("");
+  const objects = new Map(existing.map((object) => [object.key, object]));
+  const pending = files.filter(({ key, size }) => {
+    const object = objects.get(key);
+    return (
+      !object?.etag ||
+      object.size !== size ||
+      !confirmed.has(JSON.stringify([key, object.etag]))
     );
-  }
+  });
+  if (!pending.length) return { files: 0, bytes: 0 };
+  const check = await readUploadBudget({ listFiles: async () => existing });
+  await check(pending);
 
-  for (const [index, file] of files.entries()) {
-    await store.putFile(file.key, file.path, "application/vnd.apache.parquet");
-
+  let bytes = 0;
+  for (const [index, file] of pending.entries()) {
+    signal?.throwIfAborted();
+    const etag = await store.putFile(
+      file.key,
+      file.path,
+      "application/vnd.apache.parquet",
+      signal,
+    );
+    if (etag) await record(JSON.stringify([file.key, etag]));
+    bytes += file.size;
     if (index % 100 === 99) {
-      log.info("history files uploaded", { done: index + 1, of: files.length });
+      log.info("history files uploaded", {
+        done: index + 1,
+        of: pending.length,
+      });
     }
   }
 
-  return { files: files.length, bytes: adding };
+  return { files: pending.length, bytes };
 }

@@ -2,11 +2,15 @@ import { act, waitFor } from "@testing-library/react";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import * as files from "@/lib/offline/prices/files/price-files-store";
+import * as lookup from "@/lib/offline/prices/lookup/ask-nearby";
+import useFilteredProductPrices from "./use-filtered-product-prices";
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { toProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -66,6 +70,98 @@ const inDakovo = {
 };
 
 describe("useInfiniteProducts when the search does not load", () => {
+  it("keeps a slow second town page visible to the offline fallback after an empty first one", async () => {
+    const next = { ...sugar, ean: "3850000099999" };
+    server.use(
+      http.get("*/api/cijene/location-prices", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("eans") === next.ean)
+          await delay("infinite");
+        return HttpResponse.json({ prices: {}, partial: false });
+      }),
+    );
+    const { result } = renderHookWithProviders(() =>
+      useFilteredProductPrices({
+        ...inDakovo,
+        products: [sugar, next].map(toProductResponse),
+        pageOf: new Map([
+          [sugar.ean, 0],
+          [next.ean, 1],
+        ]),
+      }),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.missingRead?.fetchStatus).toBe("fetching");
+  });
+
+  it.each([true, false])(
+    "uses the town's saved prices when only names loaded (partial: %s)",
+    async (partial) => {
+      serveSearch({}, partial);
+      const day = new Date().toISOString().slice(0, 10);
+      const held = vi.spyOn(files, "readHeld").mockResolvedValue({
+        day,
+        form: 1,
+        prices: ["prices"],
+        names: ["names"],
+        bytes: 100,
+        byContent: {},
+        wantedAt: {},
+        leftOut: [],
+        checkedAt: Date.now(),
+        heldSince: Date.now(),
+      });
+      const search = vi.spyOn(lookup, "askNearbySearch").mockResolvedValue([
+        {
+          askedKey: sugar.ean,
+          product: {
+            id: 1,
+            key: sugar.ean,
+            name: sugar.name,
+            brand: sugar.brand,
+            amount: "1",
+            unit: "kg",
+          },
+          prices: [
+            {
+              productId: 1,
+              chain: "konzum",
+              store: "1",
+              date: day,
+              priceCents: 119,
+              specialCents: null,
+            },
+          ],
+        },
+      ]);
+      onTestFinished(() => {
+        held.mockRestore();
+        search.mockRestore();
+        act(() => onlineManager.setOnline(true));
+      });
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      queryClient.setQueryData(CIJENE_QUERY_KEYS.storeDirectory, {
+        stores: [{ city: "Đakovo", chain: "konzum", code: "1" }],
+      });
+      let placed = false;
+      const { result, rerender } = renderHookWithProviders(
+        () => useInfiniteProducts("šećer", placed ? inDakovo : undefined),
+        { queryClient },
+      );
+      await waitFor(() => expect(result.current.total).toBe(1));
+      expect(search).not.toHaveBeenCalled();
+      if (!partial) act(() => onlineManager.setOnline(false));
+      placed = true;
+      rerender();
+      await waitFor(() => expect(result.current.nearbyDay).toBe(day));
+      expect(result.current.visibleItems[0].price).toMatchObject({
+        scope: "locations",
+        minPrice: 1.19,
+      });
+    },
+  );
+
   it("reports a failure instead of zero results", async () => {
     server.use(
       http.get(

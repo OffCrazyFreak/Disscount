@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.markPriceGroupsCurrent;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.startsWith;
@@ -73,6 +74,7 @@ class ProductSearchApiTest extends FullStackTest {
                     ('mlijeko', 3), ('trajno', 1), ('vrc', 1), ('cokoladno', 1), ('stakleni', 1);
                 """);
         recordPriceHistory();
+        markPriceGroupsCurrent();
     }
 
     @AfterEach
@@ -398,13 +400,21 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void searchesWaitForTheCurrentGroups() throws Exception {
+        runAsWorker("update prices.price_group_state set version = 'older'");
+        mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isServiceUnavailable());
+        markPriceGroupsCurrent();
+        mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk());
+    }
+
+    @Test
     void showsThePreparedPricesOnlyWhileNoRebuildIsDue() throws Exception {
         runAsWorker("""
                 insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",
                     "price_date": "2026-12-06", "min_cents": 77, "max_cents": 79, "avg_cents": 78}]');
                 delete from prices.search_state;
                 insert into prices.price_group_state (version, filled_at)
-                    values ('2026-12-07|2026-12-07T14:07:32.000Z', now());
+                    values ('2026-12-07|2026-12-07T14:07:32.000Z', now()) on conflict (id) do update set filled_at = excluded.filled_at;
                 insert into prices.search_state values (now(), true);
                 """);
 

@@ -18,20 +18,27 @@ public final class ChainPrices {
     private static final String LIVE = """
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id),
             members as (select * from unnest(?::text[], ?::text[]) as m(key, member)),
-            priced as (
-                select m.key, cp.chain_id, min(h.min_cents) as min_cents, max(h.max_cents) as max_cents,
-                       round(sum(h.avg_cents::numeric * h.stores) / sum(h.stores))::int as avg_cents
+            groups as materialized (
+                select m.key, cp.chain_id, cp.id, g.store_ids, least(g.price_cents, nullif(g.special_cents, 0)) as cents
                 from members m
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
-                cross join lateral (
-                    select min_cents, max_cents, avg_cents, stores from prices.chain_price_history
-                    where chain_product_id = cp.id order by data_date desc limit 1
-                ) h
-                -- The live check drops a chain whose file stopped coming, which leaves its last history row behind.
-                where h.avg_cents is not null and exists (
-                    select 1 from prices.price_group g where g.chain_product_id = cp.id)
-                group by m.key, cp.chain_id
+                join prices.price_group g on g.chain_product_id = cp.id
+            ), summary as (
+                select key, chain_id, min(id) = max(id) as single_code, min(cents) as low, max(cents) as high,
+                       round(sum(cents::numeric * cardinality(store_ids)) / sum(cardinality(store_ids)))::int as mean
+                from groups group by key, chain_id
+            ), priced as (
+                select key, chain_id, low as min_cents, high as max_cents, mean as avg_cents
+                from summary where single_code
+                union all
+                select key, chain_id, min(cents), max(cents), round(avg(cents))::int
+                from (
+                    select g.key, g.chain_id, store_id, min(g.cents) as cents
+                    from groups g join summary s using (key, chain_id)
+                    cross join lateral unnest(g.store_ids) as u(store_id)
+                    where not s.single_code group by g.key, g.chain_id, store_id
+                ) cheapest group by key, chain_id
             ), named as (
                 select distinct on (m.key, cp.chain_id) m.key, cp.chain_id, cp.code, cp.name, cp.brand, cp.category,
                        cp.unit, cp.quantity

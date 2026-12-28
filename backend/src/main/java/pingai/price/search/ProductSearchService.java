@@ -106,7 +106,7 @@ class ProductSearchService {
 
     public SearchResultDto search(String text, Collection<String> chains, SearchNarrowing narrowing, SearchSort sort,
                                   int page, int size) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
         Map<String, List<String>> lemmas = new HashMap<>();
         SearchRequirements requirements = SearchRequirements.parse(text);

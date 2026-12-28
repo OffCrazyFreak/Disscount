@@ -7,7 +7,7 @@ import {
   findPrices,
   type INearbyPrice,
 } from "@/lib/offline/prices/lookup/find-prices";
-import { isTooOld } from "@/lib/offline/prices/lookup/is-too-old";
+import { isTooOld, priceDay } from "@/lib/offline/prices/lookup/is-too-old";
 import {
   type INamedProduct,
   NameIndex,
@@ -85,6 +85,7 @@ type Lookup = (
 export async function findHeld(lookup: Lookup): Promise<INearbyProduct[]> {
   // A download can replace the files while they are read; the second time it finds the new ones complete.
   for (let attempt = 0; attempt < 2; attempt++) {
+    const started = priceDay(new Date());
     const held = await readHeld();
     if (!held || isTooOld(held)) return [];
 
@@ -92,7 +93,8 @@ export async function findHeld(lookup: Lookup): Promise<INearbyProduct[]> {
     if (!names) continue;
 
     const found = await lookup(held, names);
-    if (found) return found;
+    // The ranking and the offers may have been decoded on different sides of midnight.
+    if (found && started === priceDay(new Date())) return found;
   }
 
   throw new Error("the kept files could not be read");

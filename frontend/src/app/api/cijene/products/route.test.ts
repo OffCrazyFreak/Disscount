@@ -143,10 +143,25 @@ describe("GET /api/cijene/products", () => {
     });
   });
 
+  it("keeps a price rebuild unavailable instead of switching catalogues", async () => {
+    const hosted = vi.fn(() => HttpResponse.json({ products: [] }));
+    server.use(
+      http.get("*/v1/search", () =>
+        HttpResponse.json({ code: "error.price.updating" }, { status: 503 }),
+      ),
+      http.get("*/v1/products", hosted),
+    );
+    expect((await search("mlijeko")).status).toBeGreaterThanOrEqual(500);
+    expect(hosted).not.toHaveBeenCalled();
+  });
+
   it("asks cijene.dev while our backend has not imported a day yet", async () => {
     server.use(
       http.get("*/v1/search", () =>
-        HttpResponse.json({ detail: "No import yet" }, { status: 503 }),
+        HttpResponse.json(
+          { code: "error.price.notImported", detail: "No import yet" },
+          { status: 503 },
+        ),
       ),
       http.get("*/v1/products", () =>
         HttpResponse.json({
@@ -220,7 +235,10 @@ describe("GET /api/cijene/products", () => {
     });
     server.use(
       http.get("*/v1/search", () =>
-        HttpResponse.json({ detail: "No import yet" }, { status: 503 }),
+        HttpResponse.json(
+          { code: "error.price.notImported", detail: "No import yet" },
+          { status: 503 },
+        ),
       ),
       http.get("*/v1/products", () =>
         HttpResponse.json({

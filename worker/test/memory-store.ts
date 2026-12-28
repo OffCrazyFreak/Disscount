@@ -15,11 +15,16 @@ export function createMemoryStore(): IBackupStore & {
     async putFile(key, path) {
       sizes.set(key, (await stat(path)).size);
       files.set(key, await readFile(path));
+      return files.get(key)!.toString("base64");
     },
     async listFiles(prefix) {
       return [...sizes]
         .filter(([key]) => key.startsWith(prefix))
-        .map(([key, size]) => ({ key, size }));
+        .map(([key, size]) => ({
+          key,
+          size,
+          etag: files.get(key)?.toString("base64"),
+        }));
     },
     async getFile(key, path) {
       await writeFile(path, files.get(key)!);

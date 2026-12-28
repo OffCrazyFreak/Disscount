@@ -1,3 +1,6 @@
+import { priceDay } from "@/lib/offline/prices/lookup/is-too-old";
+import { useState } from "react";
+import { useCurrentMinute } from "@/hooks/runtime/use-current-minute";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -13,6 +16,13 @@ export const NEARBY_PRICES_KEY = ["nearbyPrices"] as const;
 
 // The files change once a day.
 export const STALE_MS = 5 * 60 * 1000;
+
+// A chain can expire while a tab stays open. Refresh the lookup key at the UTC date boundary.
+export function usePriceDay(enabled: boolean) {
+  const [opened] = useState(() => new Date());
+  const minute = useCurrentMinute({ enabled });
+  return priceDay(minute ?? opened);
+}
 
 function fileKey(ean: string): string {
   return canonicalProductId(decodeProductId(ean));
@@ -46,9 +56,10 @@ export function useNearby(eans: string[], reads: IDatedRead[]): INearbyAnswers {
   );
   const isNeeded = Boolean(held) && eans.length > 0 && (isStuck || isBehind);
   const keys = eans.map(fileKey);
+  const day = usePriceDay(isNeeded);
   const { data, isPending } = useQuery({
     // Outside the roots that are saved, since the files already are.
-    queryKey: [...NEARBY_PRICES_KEY, held?.day, held?.prices, keys],
+    queryKey: [...NEARBY_PRICES_KEY, day, held?.day, held?.prices, keys],
     queryFn: () => askNearby(keys),
     enabled: isNeeded,
     networkMode: "always",

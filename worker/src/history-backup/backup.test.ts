@@ -1,3 +1,4 @@
+import { withClient } from "../db/with-client.js";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
+import { resumeBackfill } from "../backfill/resume.js";
 import { tryHistoryBackupLock } from "../db/run-lock.js";
 
 import { backupDates, backupHistory } from "./backup.js";
@@ -114,6 +116,25 @@ describe("the price history backup", { timeout: 60_000 }, () => {
     await expect(fetchHistoryBackup(store, dir)).rejects.toThrow("EEXIST");
 
     await expect(missingChains(pool, dir)).resolves.toEqual([]);
+    // A replacement database has one live import before the restore and no historical day files.
+    await pool.query(`
+      UPDATE prices.chain_day SET data_date = date '2026-12-01';
+      INSERT INTO prices.archive_version (data_date, updated, size, imported_at, chains)
+        VALUES ('2026-12-01', now(), 1, now(), '[]');
+      INSERT INTO prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
+        SELECT id, date '2026-12-01', 160, 160, 160, 1 FROM prices.chain_product`);
+    await withClient(pool, async (loader) => {
+      await expect(
+        resumeBackfill(loader, dir, store, ["endpoint", "bucket"]),
+      ).resolves.toEqual({ files: 0, bytes: 0 });
+      expect(
+        (
+          await loader.query(
+            "SELECT avg_cents FROM prices.chain_price_history WHERE data_date = '2026-11-20'",
+          )
+        ).rows,
+      ).toEqual([{ avg_cents: 140 }]);
+    });
     await pool.query("UPDATE prices.chain SET code = 'beta'");
     await expect(missingChains(pool, dir)).resolves.toEqual(["alpha"]);
   });
