@@ -51,7 +51,7 @@ const NEXT_DUE = `
          w.until_at::text AS "until"
   FROM people p
   CROSS JOIN LATERAL (
-    -- Start at a saved exclusive cutoff, but strictly after a legacy claim and the seven-day limit.
+    -- The shared >= includes the saved cutoff. One timestamp tick keeps the two older strict bounds exclusive.
     SELECT greatest(max(coalesce(m.news_until, m.claimed_at + interval '1 microsecond')),
                     p.utc - interval '7 days' + interval '1 microsecond') AS since,
            least(p.utc, (p.due_on + time '21:00') AT TIME ZONE 'Europe/Zagreb' AT TIME ZONE 'UTC') AS until_at,

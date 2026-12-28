@@ -15,6 +15,8 @@ Account mail, such as sign-up links and new passwords, is described in [AUTH.md]
 - News at or after 21:00 on their day waits for the next week, and two emails never come within four days: after a late one or a new day, the next waits until the fourth day.
 - News in an email still counts as new in the bell and may still come as a push.
 
+**Deployment and rollback.** Apply V58 before the weekly worker starts. Once a delayed delivery records a cutoff earlier than its claim, use a rollback build that reads `news_until`. The Rollback workflow moves the worker tag too. If an older app build is needed, revert the app change on the current branch and deploy that build with the cutoff-aware worker. A worker from before V58 would skip evening news included in neither email. On a first deployment with no weekly worker to restore, leave weekly delivery off until a compatible build is available.
+
 ## 2. How one goes out
 
 ```mermaid
