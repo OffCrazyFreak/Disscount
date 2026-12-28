@@ -37,11 +37,11 @@ export function replaceIf<T>(
   });
 }
 
-/** Writes `value` and hands back what it replaced, in one transaction so nothing lands between the two. */
+/** Updates the stored value and hands back what it replaced, in one transaction so nothing lands between the two. */
 export function swap<T>(
   key: IDBValidKey,
   customStore: UseStore,
-  value: T,
+  update: (previous: T | undefined) => T | undefined,
 ): Promise<T | undefined> {
   return customStore("readwrite", async (store) => {
     const done = settle(store);
@@ -49,7 +49,9 @@ export function swap<T>(
     let previous: T | undefined;
     request.onsuccess = () => {
       previous = request.result as T | undefined;
-      store.put(value, key);
+      const value = update(previous);
+      if (value === undefined) store.delete(key);
+      else if (value !== previous) store.put(value, key);
     };
     await done;
     return previous;

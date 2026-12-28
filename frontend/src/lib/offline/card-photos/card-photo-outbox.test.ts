@@ -12,7 +12,12 @@ const queued = vi.hoisted((): IQueuedChange[] => []);
 vi.mock("@/lib/offline/queue/queue-state", () => ({
   getQueuedChanges: () => queued,
 }));
+vi.mock("@/lib/offline/queue/queue-store", () => ({
+  readQueuedChanges: async () => queued,
+  readOutcome: vi.fn(),
+}));
 const upload = vi.fn();
+const removePhoto = vi.fn();
 const setCache = vi.fn();
 
 vi.mock("idb-keyval", () => ({
@@ -41,15 +46,21 @@ vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
     if (replacement === undefined) db.delete(key);
     else db.set(key, replacement);
   },
-  swap: async (key: string, _store: unknown, v: unknown) => {
+  swap: async (
+    key: string,
+    _store: unknown,
+    update: (previous: unknown) => unknown,
+  ) => {
     const previous = db.get(key);
-    db.set(key, v);
+    const value = update(previous);
+    if (value === undefined) db.delete(key);
+    else db.set(key, value);
     return previous;
   },
 }));
 vi.mock("@/lib/api/digital-cards/photo-queries", () => ({
   uploadCardPhoto: (...args: unknown[]) => upload(...args),
-  deleteCardPhoto: async () => undefined,
+  deleteCardPhoto: async () => removePhoto(),
 }));
 vi.mock("@/lib/api/digital-cards/photo-cache", () => ({
   setCardPhotoInCache: (...args: unknown[]) => setCache(...args),
@@ -269,6 +280,23 @@ describe("replayCardPhotoOutbox", () => {
     expect(db.has("user:card:front")).toBe(true);
   });
 
+  it("waits for confirmation even if the submitting tab kept its card only in memory", async () => {
+    vi.stubGlobal("indexedDB", {});
+    await enqueueCardPhoto("card", "front", photo("a"), undefined, "memory");
+    await replayCardPhotoOutbox(client, (key) => key);
+    expect(upload).not.toHaveBeenCalled();
+    await enqueueCardPhoto("another", "front", photo("b"));
+    await replayCardPhotoOutbox(client, (key) => key);
+    expect(upload).toHaveBeenCalledOnce();
+    upload.mockClear();
+    const { readOutcome } = await import("@/lib/offline/queue/queue-store");
+    vi.mocked(readOutcome)
+      .mockResolvedValueOnce("sent")
+      .mockResolvedValueOnce("sent");
+    await replayCardPhotoOutbox(client, (key) => key);
+    expect(upload).toHaveBeenCalledOnce();
+  });
+
   it("leaves a photo whose form is still open, even once its save was refused", async () => {
     vi.stubGlobal("indexedDB", {});
     await enqueueCardPhoto("card", "front", photo("a"), undefined, "save-1");
@@ -285,6 +313,24 @@ describe("replayCardPhotoOutbox", () => {
 describe("discardPhotosOfRefusedSave", () => {
   beforeEach(() => db.clear());
 
+  it("restores the earlier choice from disk even after two later saves are refused", async () => {
+    const first = await enqueueCardPhoto(
+      "card",
+      "front",
+      photo("a"),
+      undefined,
+      "first",
+    );
+    await enqueueCardPhotoRemoval("card", "front", "second");
+    await enqueueCardPhoto("card", "front", photo("b"), undefined, "third");
+    await discardPhotosOfRefusedSave("card", "second");
+    await discardPhotosOfRefusedSave("card", "third");
+    expect(db.get("user:card:front")).toMatchObject({
+      nonce: first?.nonce,
+      op: "put",
+    });
+  });
+
   it("drops the photos queued with a refused save and keeps other cards' and other saves'", async () => {
     await enqueueCardPhoto("card-1", "front", photo("a"), undefined, "save-1");
     await enqueueCardPhotoRemoval("card-1", "back", "save-1");
@@ -299,12 +345,35 @@ describe("discardPhotosOfRefusedSave", () => {
     ]);
   });
 
-  it("leaves a save whose form is still open to hand its photos back itself", async () => {
+  it("waits for another tab to finish preparing a refused photo", async () => {
+    const gate = Promise.withResolvers<void>();
+    const request = vi.fn(async (_key: string, run: () => Promise<void>) => {
+      await gate.promise;
+      return run();
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    try {
+      const cleanup = discardPhotosOfRefusedSave("card-1", "late");
+      await enqueueCardPhoto("card-1", "front", photo("a"), undefined, "late");
+      gate.resolve();
+      await cleanup;
+      expect(request).toHaveBeenCalledWith(
+        "pingai-photo-write:late",
+        expect.any(Function),
+      );
+      expect(db.has("user:card-1:front")).toBe(false);
+    } finally {
+      gate.resolve();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("cleans up a refused live submit before its queue entry disappears", async () => {
     await enqueueCardPhoto("card-1", "front", photo("a"), undefined, "save-1");
     const end = trackLiveCardSubmit("save-1");
 
     await discardPhotosOfRefusedSave("card-1", "save-1");
-    expect(db.has("user:card-1:front")).toBe(true);
+    expect(db.has("user:card-1:front")).toBe(false);
 
     end();
   });
@@ -360,6 +429,25 @@ describe("a refused card photo", () => {
     vi.stubGlobal("indexedDB", {});
   });
 
+  it("recovers a previous upload after a restart between refusal and cleanup", async () => {
+    const { readOutcome } = await import("@/lib/offline/queue/queue-store");
+    await enqueueCardPhoto("card", "front", photo("a"));
+    await enqueueCardPhoto("card", "front", photo("b"), undefined, "refused");
+    vi.mocked(readOutcome).mockResolvedValueOnce("refused");
+    upload.mockResolvedValueOnce({ slot: "front", sha256: "a" });
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    expect(upload).toHaveBeenCalledOnce();
+    expect(db.size).toBe(0);
+  });
+
+  it("keeps the previous pending upload when the replacement is too large", async () => {
+    const original = await enqueueCardPhoto("card", "front", photo("a"));
+    await enqueueCardPhoto("card", "front", photo("b"));
+    upload.mockRejectedValueOnce(rejectWith(413));
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    expect(db.get("user:card:front")).toMatchObject({ nonce: original?.nonce });
+  });
+
   it("is told once by the replay and dropped", async () => {
     upload.mockRejectedValueOnce(rejectWith(413));
     await enqueueCardPhoto("card", "front", photo("a"));
@@ -393,12 +481,29 @@ describe("a card photo whose card is gone", () => {
     upload.mockReset();
   });
 
-  it("is deleted quietly", async () => {
+  it("accepts a removal when the photo has already gone", async () => {
+    vi.stubGlobal("indexedDB", {});
+    vi.mocked(toast.error).mockClear();
+    removePhoto.mockRejectedValueOnce(rejectWith(404));
+    await enqueueCardPhotoRemoval("card", "front");
+    await replayCardPhotoOutbox(client, (key) => key);
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(db.size).toBe(0);
+  });
+
+  it("reports a lost upload once when the card no longer exists", async () => {
+    vi.stubGlobal("indexedDB", {});
+    vi.mocked(toast.error).mockClear();
     upload.mockRejectedValueOnce(rejectWith(404));
     await enqueueCardPhoto("card", "front", photo("a"));
 
-    await sendQueuedCardPhoto(client, "card", "front");
-
+    await replayCardPhotoOutbox(client, (key) => key);
+    await replayCardPhotoOutbox(client, (key) => key);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(
+      "offline.photoSendFailed",
+      expect.anything(),
+    );
     expect(db.size).toBe(0);
   });
 });

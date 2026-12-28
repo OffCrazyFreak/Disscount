@@ -179,13 +179,21 @@ export async function finishQueuedChange(
     outcome,
     expiresAt:
       Date.now() +
-      (entry.id.startsWith("legacy:")
+      (entry.id.startsWith("legacy:") ||
+      (entry.change.kind === "cardPut" && entry.change.submitId)
         ? QUEUED_WRITE_MAX_AGE_MS
         : 10 * 60 * 1000),
   };
   pendingUpdates.delete(entry.id);
   const local = memoryOnly.get(entry.id);
   if (local && "outcome" in local) return local.outcome;
+  if (local && entry.change.kind === "cardPut" && entry.change.submitId) {
+    // The photo can survive in its own database even when the card could not fit.
+    await durably(
+      () => set(entry.id, receipt, queueStore()),
+      () => rememberOutcome(entry.id, receipt),
+    );
+  }
   const kept = local
     ? receipt
     : await durably(
@@ -277,13 +285,18 @@ export async function readOutcome(id: string, identity: string) {
       },
       () => undefined,
     ));
-  if (
-    !record ||
-    !("outcome" in record) ||
-    record.owner !== identity ||
-    record.expiresAt <= Date.now()
-  )
-    return;
+  if (!record || !("outcome" in record)) {
+    if (
+      getCacheIdentity() !== identity ||
+      (record && record.identity !== identity)
+    )
+      return;
+    const fallback = recoveredOutcome({ id, identity });
+    return fallback && fallback.expiresAt > Date.now()
+      ? fallback.outcome
+      : undefined;
+  }
+  if (record.owner !== identity || record.expiresAt <= Date.now()) return;
   return record.outcome;
 }
 
