@@ -12,6 +12,7 @@ import { createMemoryStore } from "../test/memory-store.js";
 import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
+import { moveChainScopedCodes } from "./import/chain-scoped-codes.js";
 import { runOnce } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -405,3 +406,54 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
     ).toBe(1);
   });
 });
+
+it.each([true, false])(
+  "keeps the original Boso history row on repeat imports (earlier beer row: %s)",
+  async (earlier) => {
+    await importDays(1, 1, `P1,4003024001608,PIVO,X,,L,2\n${P2}`);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const {
+        rows: [row],
+      } = await client.query(
+        "UPDATE prices.chain_product SET code='001608' WHERE code='P1' RETURNING id,chain_id",
+      );
+      if (earlier)
+        await client.query(`
+    INSERT INTO prices.product (key) VALUES ('3850131001608'),('boso:001608');
+    INSERT INTO prices.chain_product(chain_id,code,product_id,first_seen,replaced_on)
+    SELECT chain_id,code,(SELECT id FROM prices.product WHERE key='boso:001608'),'2026-11-29','2026-11-30'
+    FROM prices.chain_product WHERE code='001608';
+    UPDATE prices.chain_product SET replaced_on = '2026-12-01' WHERE code='001608' AND replaced_on IS NULL;
+    INSERT INTO prices.chain_product(chain_id,code,product_id,first_seen)
+    SELECT chain_id,code,(SELECT id FROM prices.product WHERE key='3850131001608'),'2026-12-02'
+    FROM prices.chain_product WHERE code='001608' AND barcode='4003024001608'`);
+      for (const moved of [1, 0])
+        expect(
+          await moveChainScopedCodes(
+            client,
+            "boso",
+            row.chain_id,
+            "2026-12-03",
+          ),
+        ).toBe(moved);
+      const history = await client.query(
+        `SELECT DISTINCT coalesce(l.product_key,p.key) AS key, c.barcode
+           FROM prices.chain_product c JOIN prices.product p ON p.id=c.product_id
+           JOIN prices.chain_price_history h ON h.chain_product_id=c.id
+           LEFT JOIN catalogue.current_link l ON l.member_key=p.key WHERE c.id=$1`,
+        [row.id],
+      );
+      expect(history.rows).toEqual([
+        {
+          key: "3850131001608",
+          barcode: "4003024001608",
+        },
+      ]);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  },
+);
