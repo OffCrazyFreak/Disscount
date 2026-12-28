@@ -27,7 +27,7 @@ const BUILT = `
     FROM (VALUES
       ('gf', 'kruh bez glutena 250g', 'bread', 'bakery', 2000, '{bez glutena}'),
       ('rusk', 'mestemacher trajni 500g', 'bread', 'bakery', 1900, '{}'),
-      ('loaf', 'kruh polubijeli 500g', 'bread', 'bakery', 900, '{}'),
+      ('loaf', 'kruh polubijeli 500g', 'bread', 'bakery', 900, '{@sauce:senf}'),
       ('rye', 'kruh razeni 400g', 'bread', 'bakery', 300, '{}'),
       ('roll', 'pecivo kajzerica', 'rolls-pastries-savory', 'bakery', 50, '{}'))
       AS v(key, folded_name, type_id, aisle_id, stores, variants)),`;
