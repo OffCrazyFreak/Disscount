@@ -1,7 +1,6 @@
-"use client";
+import type { ReactNode } from "react";
 
 import { ProductResponse } from "@/lib/cijene-api/schemas";
-import ProductPhotoGallery from "@/features/products/components/product-photos/product-photo-gallery";
 import {
   type IProductInfoField,
   useProductInfoFields,
@@ -10,7 +9,8 @@ import { cn } from "@/lib/utils";
 
 interface IProductOverviewProps {
   product: ProductResponse;
-  displayName: string;
+  /** Given the classes that place it in the grid */
+  photo: (className: string) => ReactNode;
 }
 
 // The photo keeps its natural height so cells keep padding; the facts are a subgrid.
@@ -21,11 +21,17 @@ const CARD = "border border-gray-300 bg-background";
 
 export default function ProductOverview({
   product,
-  displayName,
+  photo,
 }: IProductOverviewProps) {
   const { brand, barcode, quantity, prices, unitPrices } =
     useProductInfoFields(product);
   const hasLower = Boolean(prices || unitPrices);
+
+  // On wide screens the photo carries the spacing, because a column gap would split the table.
+  const photoClassName = cn(
+    "relative z-[3] col-start-1 row-span-3 row-start-1 md:mr-3 md:mb-0",
+    hasLower && "mb-(--gap)",
+  );
 
   // Where each fact sits: an L around the photo on narrow screens, a two-column table on wide ones.
   const cells: [IProductInfoField | null, string][] = [
@@ -66,15 +72,7 @@ export default function ProductOverview({
 
   return (
     <div className={GRID}>
-      <ProductPhotoGallery
-        ean={product.ean}
-        productName={displayName}
-        // On wide screens the photo carries the spacing, because a column gap would split the table.
-        className={cn(
-          "relative z-[3] col-start-1 row-span-3 row-start-1 md:mr-3 md:mb-0",
-          hasLower && "mb-(--gap)",
-        )}
-      />
+      {photo(photoClassName)}
 
       <div
         aria-hidden="true"

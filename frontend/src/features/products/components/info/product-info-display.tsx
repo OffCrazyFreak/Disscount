@@ -7,6 +7,7 @@ import { getMostFrequentCategory } from "@/features/products/utils/product-utils
 import ProductActionButtons from "@/features/products/components/info/product-action-buttons";
 import ProductInfoTable from "@/features/products/components/info/product-info-table";
 import ProductOverview from "@/features/products/components/info/product-overview";
+import ProductPhotoGallery from "@/features/products/components/product-photos/product-photo-gallery";
 import ProductThumbnail from "@/components/custom/product-photos/product-thumbnail";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
@@ -93,7 +94,16 @@ export default function ProductInfoDisplay({
       </div>
 
       {enableActionButtons ? (
-        <ProductOverview product={product} displayName={displayName} />
+        <ProductOverview
+          product={product}
+          photo={(className) => (
+            <ProductPhotoGallery
+              ean={product.ean}
+              productName={displayName}
+              className={className}
+            />
+          )}
+        />
       ) : (
         <ProductInfoTable product={product} />
       )}
