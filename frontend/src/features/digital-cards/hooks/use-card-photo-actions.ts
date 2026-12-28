@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CARD_PHOTO_SLOTS, type CardPhotoSlot } from "@/constants/card-codes";
 import { setCardPhotoInCache } from "@/lib/api/digital-cards/photo-cache";
 import { problemMessage } from "@/lib/api/problem-details";
+import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import {
   discardQueuedCardPhoto,
@@ -71,6 +72,8 @@ export function useCardPhotoActions(cardId: string) {
   ): Promise<IQueuedCardPhoto | undefined> {
     mark(slot, "uploading");
 
+    const identity = getCacheIdentity();
+    const generation = currentPurgeGeneration();
     let prepared: IPreparedCardImage;
     try {
       prepared = await prepareCardImage(file, slot);
@@ -83,6 +86,12 @@ export function useCardPhotoActions(cardId: string) {
       );
       return undefined;
     }
+
+    if (
+      getCacheIdentity() !== identity ||
+      currentPurgeGeneration() !== generation
+    )
+      return undefined;
 
     let queued: IQueuedEntry | undefined;
     try {
@@ -137,7 +146,10 @@ export function useCardPhotoActions(cardId: string) {
 
     mark(slot, outcome === "kept" ? "queued" : "error");
     // The form already closed on "saved", so a refusal is announced; a lost connection waits quietly.
-    const waitsQuietly = isNetworkFailure(error) || httpStatus(error) === 404;
+    const waitsQuietly =
+      error === undefined ||
+      isNetworkFailure(error) ||
+      httpStatus(error) === 404;
     if (outcome === "dropped") {
       toastLostPhoto(problemMessage(error, t("saveFailed")));
     } else if (!waitsQuietly) {

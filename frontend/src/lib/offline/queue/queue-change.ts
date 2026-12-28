@@ -58,7 +58,11 @@ export async function queueChange(
   }
 
   const entry: IQueuedChange = {
-    id: crypto.randomUUID(),
+    // A photo in another tab can check this exact save without reopening the card.
+    id:
+      change.kind === "cardPut" && change.submitId
+        ? change.submitId
+        : crypto.randomUUID(),
     identity,
     lane: laneOf(change),
     order: order ?? nextOrder(Date.now()),
