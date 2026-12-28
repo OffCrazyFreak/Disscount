@@ -29,9 +29,9 @@ class StoresByPrice {
                 join prices.chain_product cp on cp.product_id = p.id
                 where p.key = any(?)
             ), sold as materialized (
-                select codes.id, codes.chain_id, a.store_id, a.price_cents, nullif(a.special_cents, 0) as special_cents
-                from codes join prices.current_price a on a.chain_product_id = codes.id
-                where a.available is distinct from false
+                select codes.id, codes.chain_id, u.store_id, g.price_cents, nullif(g.special_cents, 0) as special_cents
+                from codes join prices.price_group g on g.chain_product_id = codes.id
+                cross join lateral unnest(g.store_ids) as u(store_id)
             ), cheapest as (
                 select distinct on (store_id) * from sold order by store_id, least(price_cents, special_cents), id
             )
