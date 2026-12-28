@@ -1,10 +1,11 @@
 import { ChevronRight } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 interface IBreadcrumb {
   label: string;
-  /** Left out on the last crumb, the page the reader is on. */
+  /** Left out on the last crumb, the page the reader is on, and where nothing can be opened yet. */
   href?: string;
 }
 
@@ -31,7 +32,13 @@ export default function Breadcrumbs({ label, items }: IBreadcrumbsProps) {
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="truncate text-foreground">
+              <span
+                aria-current={index === items.length - 1 ? "page" : undefined}
+                className={cn(
+                  "truncate",
+                  index === items.length - 1 && "text-foreground",
+                )}
+              >
                 {item.label}
               </span>
             )}

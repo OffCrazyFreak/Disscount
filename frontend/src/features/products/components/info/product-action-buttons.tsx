@@ -3,9 +3,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import ListPen from "@/components/custom/icons/list-pen";
-import { useUser } from "@/context/user-context";
 import { PRODUCT_ACTION_LABELS } from "@/features/products/constants/product-action-labels";
-import { useIsOnPreselectedShoppingList } from "@/features/products/hooks/use-preselected-list-membership";
+import useSavedProductState from "@/features/products/hooks/use-saved-product-state";
 import {
   Tooltip,
   TooltipContent,
@@ -18,8 +17,6 @@ import { openExternal } from "@/utils/browser/open-external";
 import WatchlistActionButton from "@/features/products/components/info/watchlist-action-button";
 import useProductModals from "@/features/products/hooks/use-product-modals";
 import useProductShare from "@/features/products/hooks/use-product-share";
-import { watchlistService } from "@/lib/api";
-import { isSameProduct } from "@/utils/links/product-id";
 
 interface IProductActionButtonsProps {
   product: ProductResponse;
@@ -31,20 +28,10 @@ export default function ProductActionButtons({
   className,
 }: IProductActionButtonsProps) {
   const t = useTranslations("products");
-  // Guarded on a session because /products is public, and a read would 401 for signed-out visitors.
-  const { user } = useUser();
-  const { data: currentUserWatchlist = [] } =
-    watchlistService.useGetCurrentUserWatchlist({ enabled: !!user });
-
+  const { isInWatchlist, isOnList } = useSavedProductState(product.ean);
   const { openAddToList } = useProductModals(product);
   const share = useProductShare(product);
 
-  const isInWatchlist = currentUserWatchlist.some((watchlistItem) =>
-    isSameProduct(watchlistItem.productApiId, product.ean),
-  );
-
-  // Speaks for whichever list the modal will preselect: a drafted choice if there is one, the newest list otherwise.
-  const isOnList = useIsOnPreselectedShoppingList(product.ean);
   const addToListLabel = t(
     isOnList
       ? PRODUCT_ACTION_LABELS.editListEntry
