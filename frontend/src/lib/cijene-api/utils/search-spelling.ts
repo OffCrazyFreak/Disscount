@@ -12,7 +12,9 @@ const AS_TYPED = new RegExp(`:|[^\\x00-\\x7f${FOLDED_ALIKE}]`, "iu");
 /** One spelling for "Šećer", "šećer" and "secer", which find the same, so Cloudflare keeps one answer for all. */
 export function searchSpelling(typed: string): string {
   const query = typed.slice(0, MAX_QUERY_LENGTH);
-  if (AS_TYPED.test(query)) return query;
+  // Removing separators can turn an item code into a size, or change a diaper size or dairy percentage.
+  if (AS_TYPED.test(query) || (/\d/u.test(query) && /[.,%+*_/-]/u.test(query)))
+    return query;
 
   const spelling = searchWords(query).join(" ");
 

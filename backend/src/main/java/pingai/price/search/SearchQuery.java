@@ -23,7 +23,9 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
 
     // "za" alone matches 188,000 products (dev, 2026-12-24). Words that change the meaning, such as "bez", are not here.
     private static final Set<String> WEAK_WORDS = Set.of("i", "u", "o", "a", "s", "sa", "z", "za", "od", "do", "na", "iz",
-            "po", "ili", "te", "k", "x", "g", "gr", "dag", "kg", "ml", "cl", "dl", "l", "mm", "cm", "m", "kom", "d");
+            "po", "ili", "te", "k");
+    private static final Set<String> SIZE_WORDS = Set.of("x", "g", "gr", "dag", "kg", "ml", "cl", "dl", "l", "mm",
+            "cm", "m", "kom", "d");
 
     // "100", or a size written together: "1l", "500g".
     private static final Pattern NUMBER_OR_SIZE = Pattern.compile("\\d{1,3}|\\d+(g|gr|dag|kg|ml|cl|dl|l|mm|cm|m|kom|d)");
@@ -33,25 +35,49 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
                              Function<List<String>, Set<String>> dictionary) {
         String trimmed = text.strip();
         String key = KEY.matcher(trimmed).matches() ? CanonicalBarcode.of(trimmed) : null;
-        String folded = synonyms.replacePhrases(String.join(" ", SearchFolding.words(SearchFolding.fold(trimmed))));
-        List<String> raw = SearchFolding.words(folded);
+        List<String> original = SearchFolding.words(SearchFolding.fold(trimmed));
+        List<SearchSynonyms.QueryWord> rewritten = synonyms.rewrite(original, SearchQuery::isSize);
+        List<String> raw = rewritten.stream().map(SearchSynonyms.QueryWord::text).toList();
         Set<String> known = raw.isEmpty() ? Set.of() : dictionary.apply(raw);
         List<String> words = new ArrayList<>();
 
         for (int i = 0; i < raw.size(); i++) {
             String word = raw.get(i);
-            words.add(known.contains(word) ? word : vocabulary.correct(word, i == raw.size() - 1));
+            words.add(rewritten.get(i).reviewed() || known.contains(word) ? word
+                    : vocabulary.correct(word, i == raw.size() - 1));
         }
 
-        String allWords = String.join(" & ", terms(words, synonyms, true));
-        String anyWord = String.join(" | ", strongTerms(words, synonyms));
+        String exact = allTerms(words, rewritten, synonyms, false);
+        String allWords = allTerms(words, rewritten, synonyms, true);
+        String anyWord = rewritten.stream().anyMatch(word -> word.literal() || word.alias()) ? allWords
+                : String.join(" | ", strongTerms(words, synonyms));
 
-        return new SearchQuery(key, String.join(" ", words), words, String.join(" & ", terms(words, synonyms, false)),
+        return new SearchQuery(key, String.join(" ", words), words, exact,
                 allWords, anyWord.isEmpty() ? allWords : anyWord);
     }
 
     boolean isEmpty() {
         return key == null && String.join("", words).length() < MIN_LETTERS;
+    }
+
+    // A retailer spelling is an alternative for its phrase only. Keep corrections elsewhere in the query.
+    private static String allTerms(List<String> words, List<SearchSynonyms.QueryWord> rewritten,
+                                   SearchSynonyms synonyms, boolean prefixLast) {
+        List<String> terms = terms(words, synonyms, prefixLast);
+        List<String> groups = new ArrayList<>();
+        for (int i = 0; i < terms.size();) {
+            SearchSynonyms.QueryWord word = rewritten.get(i);
+            if (!word.alias()) {
+                groups.add(terms.get(i++));
+                continue;
+            }
+
+            String standard = String.join(" & ", terms.subList(i, i + word.length()));
+            String retailer = String.join(" & ", terms(word.retailer(), synonyms, false));
+            groups.add("((" + standard + ") | (" + retailer + "))");
+            i += word.length();
+        }
+        return String.join(" & ", groups);
     }
 
     private static List<String> strongTerms(List<String> words, SearchSynonyms synonyms) {
@@ -66,7 +92,11 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
     }
 
     private static boolean isWeak(String word) {
-        return WEAK_WORDS.contains(word) || NUMBER_OR_SIZE.matcher(word).matches();
+        return WEAK_WORDS.contains(word) || isSize(word);
+    }
+
+    private static boolean isSize(String word) {
+        return SIZE_WORDS.contains(word) || NUMBER_OR_SIZE.matcher(word).matches();
     }
 
     // Words hold only a to z and 0 to 9, so they are safe inside to_tsquery.

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { startPricesDatabase } from "../../test/postgres.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { variantPattern } from "./variants.js";
+import { titleVariants } from "./variants.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -25,7 +25,7 @@ const BUILT = `
            '{1}'::smallint[] AS chain_ids,
            true AS type_sure
     FROM (VALUES
-      ('gf', 'kruh bez glutena 250g', 'bread', 'bakery', 2000, '{bez glu}'),
+      ('gf', 'kruh bez glutena 250g', 'bread', 'bakery', 2000, '{bez glutena}'),
       ('rusk', 'mestemacher trajni 500g', 'bread', 'bakery', 1900, '{}'),
       ('loaf', 'kruh polubijeli 500g', 'bread', 'bakery', 900, '{}'),
       ('rye', 'kruh razeni 400g', 'bread', 'bakery', 300, '{}'),
@@ -68,16 +68,16 @@ describe("category order", { timeout: 120_000 }, () => {
     );
 
     const result = await pool.query<{ found: string[] }>(
-      `SELECT ARRAY(SELECT m[1] FROM regexp_matches(name, $1, 'g') AS m) AS found
+      `SELECT ARRAY(SELECT variant FROM (${titleVariants("v.name")}) AS evidence
+          WHERE NOT contradicts ORDER BY variant) AS found
        FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski'), ('kruh gluteen free')) AS v(name)`,
-      [variantPattern()],
     );
 
     expect(result.rows.map(({ found }) => found)).toEqual([
       ["bez laktoz"],
       ["protein", "vegan"],
-      ["glute"],
-      ["glute"],
+      [],
+      ["bez glutena"],
     ]);
   });
 });
