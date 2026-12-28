@@ -19,7 +19,7 @@ const LISTINGS = `
                                     'unit', c.size_unit)) AS listings
   FROM prices.chain_product c
   WHERE c.replaced_on IS NULL AND c.name IS NOT NULL
-    AND EXISTS (SELECT 1 FROM prices.current_price x WHERE x.chain_product_id = c.id)`;
+    AND EXISTS (SELECT 1 FROM prices.price_group x WHERE x.chain_product_id = c.id)`;
 
 // Two barcodes that are both sold, where at least 2 chains moved a code from one to the other: a maker's new barcode
 // reaches chains at different times. One chain alone was wrong too often (issue #938).

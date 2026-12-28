@@ -2,6 +2,7 @@ import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 
 import { linkTwins } from "./link-twins.js";
@@ -43,6 +44,8 @@ beforeEach(async () => {
 });
 
 async function link(verdicts: Verdict[] = []): Promise<string[]> {
+  await groupPrices(pool);
+
   const client = await pool.connect();
 
   try {
@@ -122,6 +125,10 @@ describe("linkTwins", () => {
     [
       "nobody sells the old barcode any more",
       "DELETE FROM prices.current_price WHERE chain_product_id = 105",
+    ],
+    [
+      "no store has the old barcode available",
+      "UPDATE prices.current_price SET available = false WHERE chain_product_id = 105",
     ],
     [
       "the names give another size",
