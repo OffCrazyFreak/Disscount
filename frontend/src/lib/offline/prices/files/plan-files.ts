@@ -21,6 +21,7 @@ export interface IFilePlan {
 export function planFiles(
   manifest: OfflineManifest,
   wanted: string[],
+  stored?: ReadonlyMap<string, number>,
 ): IFilePlan {
   const sizes = new Map<string, number>();
   const plan: IFilePlan = {
@@ -34,7 +35,8 @@ export function planFiles(
 
   function newBytes(entries: FileEntry[]) {
     return entries.reduce(
-      (sum, [name, bytes]) => sum + (sizes.has(name) ? 0 : bytes),
+      (sum, [name, bytes]) =>
+        sum + (sizes.has(name) ? 0 : (stored?.get(name) ?? bytes)),
       0,
     );
   }
@@ -44,6 +46,9 @@ export function planFiles(
     for (const [name, bytes] of entries) sizes.set(name, bytes);
   }
 
+  if (newBytes([manifest.names]) > LIMIT_BYTES) {
+    return { ...plan, byContent: {}, leftOut: [...wanted] };
+  }
   take([manifest.names]);
   plan.names.push(manifest.names[0]);
 

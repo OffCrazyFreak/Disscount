@@ -86,6 +86,7 @@
       "held": "Belegt {size} MB. Die Preise sind vom {date}",
       "empty": "Noch nichts heruntergeladen. Die Preise laden im Hintergrund, sobald du einen Ort wählst.",
       "off": "Auf diesem Gerät werden keine Preise behalten.",
+      "noSpace": "Nicht genug Speicherplatz für Offline-Preise.",
       "leftOut": "Einige Orte passen nicht in 40 MB. Wähle einen kleineren Umkreis oder entferne einen Ort.",
       "update": "Aktualisieren",
       "updating": "Wird geladen",

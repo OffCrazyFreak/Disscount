@@ -18,7 +18,7 @@ import {
   type IHeldPrices,
   readHeld,
   readPriceFile,
-  storedBytes,
+  storedSizes,
   storedFileNames,
   writeHeld,
   writePriceFile,
@@ -114,28 +114,84 @@ function filesOf({ names, prices }: IFilePlan): string[] {
   return [...names, ...prices];
 }
 
-async function switchTo(
-  next: IHeldPrices,
-  plan: IFilePlan,
+async function fitAreas(
+  manifest: Parameters<typeof planFiles>[0],
+  squares: string[],
   isOff: () => boolean,
 ) {
-  const files = filesOf(plan);
+  const held = await readHeld();
+  const published = held
+    ? [...held.names, ...held.prices, ...Object.values(held.byContent ?? {})]
+    : [];
+  const sizes = new Map<string, number>();
+  let plan = planFiles(manifest, squares);
+  let staged = new Set<string>();
 
-  try {
+  // Keep measured sizes even for evicted files so later passes cannot repeat the same estimate.
+  while (filesOf(plan).some((name) => !staged.has(name))) {
+    const files = filesOf(plan);
+    if (staged.size) await dropFilesExcept([...published, ...files]);
     await fetchMissing(plan, isOff);
     if (isOff()) return;
+    const added = files.filter((name) => !staged.has(name));
+    for (const [name, size] of await storedSizes(added)) sizes.set(name, size);
+    staged = new Set(files);
+    plan = planFiles(manifest, squares, sizes);
+  }
+  return plan;
+}
 
-    await writeHeld({ ...next, bytes: await storedBytes(files) });
+async function switchTo(
+  next: IHeldPrices,
+  squares: string[],
+  manifest: Parameters<typeof planFiles>[0],
+  isOff: () => boolean,
+) {
+  try {
+    if (isOff()) return;
+    if (!squares.some((square) => manifest.squares[square])) {
+      await writeHeld({ ...next, day: "", noSpace: false });
+      await dropFilesExcept([]);
+      return;
+    }
+
+    const kept = await fitAreas(manifest, squares, isOff);
+    if (!kept || isOff()) return;
+    const { leftOut } = kept;
+    if (!kept.prices.length && leftOut.length) {
+      await recordFullPhone(next);
+      return;
+    }
+    await writeHeld({
+      ...next,
+      prices: kept.prices,
+      names: kept.names,
+      byContent: kept.byContent,
+      leftOut,
+      bytes: kept.bytes,
+    });
     // Only now, so yesterday's prices stay readable until today's are complete.
-    await dropFilesExcept(files);
-    if (files.length > 0) requestPersistentStorage();
+    await dropFilesExcept(filesOf(kept));
+    if (kept.prices.length > 0) requestPersistentStorage();
   } catch (error) {
     if (!isFull(error)) throw error;
 
     // Lists and cards need the room more; noted as checked, so the next opening does not download it all again.
-    await deleteFiles();
-    await writeHeld({ ...next, prices: [], names: [], byContent: {} });
+    await recordFullPhone(next);
   }
+}
+
+async function recordFullPhone(next: IHeldPrices) {
+  await deleteFiles();
+  await writeHeld({
+    ...next,
+    prices: [],
+    names: [],
+    byContent: {},
+    bytes: 0,
+    day: "",
+    noSpace: true,
+  });
 }
 
 async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
@@ -162,23 +218,23 @@ async function download({ wanted, force, isOff }: IRefresh): Promise<void> {
   const manifest = await fetchManifest();
   if (!manifest) return;
 
-  const plan = planFiles(manifest, squares);
   const day = manifest.version.slice(0, 10);
 
   await switchTo(
     {
       form: manifest.form,
       day,
-      prices: plan.prices,
-      names: plan.names,
-      byContent: plan.byContent,
+      prices: [],
+      names: [],
+      byContent: {},
       bytes: 0,
       wantedAt,
-      leftOut: plan.leftOut,
+      leftOut: [],
       checkedAt: now,
       heldSince: held?.day === day ? held.heldSince : now,
     },
-    plan,
+    squares,
+    manifest,
     isOff,
   );
 }
