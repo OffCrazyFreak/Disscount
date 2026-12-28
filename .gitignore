@@ -99,3 +99,6 @@ __pycache__/
 
 # Brainstorming skill scratch: mockups, logs and its server session token.
 .superpowers/
+
+# Taste Skill screenshots and working files
+.taste-skill/
