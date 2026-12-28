@@ -78,10 +78,10 @@ const origin = {
   county: null,
 };
 
-function renderPlan() {
+function renderPlan(list = shoppingList) {
   return renderWithProviders(
     <NearbyStoresPlan
-      shoppingList={shoppingList}
+      shoppingList={list}
       origin={origin}
       towns={[]}
       onPickTown={() => {}}
@@ -258,6 +258,85 @@ describe("NearbyStoresPlan", () => {
     expect(
       screen.getByText("Ukupno 3,48 € umjesto 4,20 € u jednoj trgovini."),
     ).toBeInTheDocument();
+  });
+
+  it("limits the coverage claim when a handwritten item is still on the list", async () => {
+    const list = {
+      ...shoppingList,
+      items: [
+        ...shoppingList.items!,
+        { ...shoppingList.items![0], id: "3", ean: null },
+      ],
+    };
+    server.use(
+      http.post("*/api/cijene/basket-plans", () =>
+        HttpResponse.json({
+          itemCount: 2,
+          stores: [
+            {
+              chain: "spar",
+              store: store("spar", "S1", 1),
+              itemsFound: 2,
+              total: money(420),
+              lines: [
+                { key: MILK, unitPrice: money(135), total: money(270) },
+                { key: BREAD, unitPrice: money(150), total: money(150) },
+              ],
+              missingKeys: [],
+            },
+          ],
+          split: null,
+          meta: META,
+        }),
+      ),
+    );
+    renderPlan(list);
+    expect(
+      await screen.findByText("Svi uspoređeni proizvodi"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Najviše pronađenih proizvoda"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Sve s popisa")).not.toBeInTheDocument();
+  });
+
+  it("never pairs earlier prices with a changed quantity", async () => {
+    server.use(
+      http.post("*/api/cijene/basket-plans", () =>
+        HttpResponse.json({
+          itemCount: 2,
+          stores: [
+            {
+              chain: "spar",
+              store: store("spar", "S1", 1),
+              itemsFound: 1,
+              total: money(270),
+              lines: [{ key: MILK, unitPrice: money(135), total: money(270) }],
+              missingKeys: [BREAD],
+            },
+          ],
+          split: null,
+          meta: META,
+        }),
+      ),
+    );
+    const { rerender } = renderPlan();
+    expect(await screen.findByText(/2,70/)).toBeInTheDocument();
+    const changed = {
+      ...shoppingList,
+      items: shoppingList.items.map((item) => ({ ...item, amount: 3 })),
+    };
+    rerender(
+      <NearbyStoresPlan
+        shoppingList={changed}
+        origin={origin}
+        towns={[]}
+        onPickTown={() => {}}
+        isNoted={false}
+      />,
+    );
+    expect(screen.queryByText(/2,70/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Nema 1 od 2")).not.toBeInTheDocument();
   });
 
   it("says no store sells them when none of the products is known yet", async () => {
