@@ -89,6 +89,19 @@ describe("subscribeBrowser", () => {
     expect(givenUp.unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it("takes away messages left by whoever had a sign-up this account does not know", async () => {
+    existing = subscriptionWith(KEY, "https://old");
+    const message = { close: vi.fn() };
+    useRegistration({
+      ...registrationWith({ knowsPush: true }),
+      getNotifications: async () => [message],
+    });
+
+    await subscribeBrowser(KEY, { isKnown: false });
+
+    expect(message.close).toHaveBeenCalledOnce();
+  });
+
   it("keeps an address while only our own save of it failed, and lets it go once that was saved", async () => {
     const working = subscriptionWith(KEY, "https://old");
     existing = working;
