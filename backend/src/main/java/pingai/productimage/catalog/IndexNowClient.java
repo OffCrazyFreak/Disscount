@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriUtils;
 import tools.jackson.databind.ObjectMapper;
 
 /** Tells Bing, Yandex and the other IndexNow engines which product pages appeared or went away (indexnow.org). */
@@ -52,12 +54,17 @@ class IndexNowClient {
         this.nanoTime = nanoTime;
     }
 
+    boolean enabled() {
+        return properties.enabled();
+    }
+
     /** Never throws: a missed ping only means the engines find the change at their next sitemap read. */
     void submit(List<String> eans) {
         if (!properties.enabled() || eans.isEmpty()) return;
 
         String base = "https://" + properties.host();
-        List<String> urls = eans.stream().map(ean -> base + "/products/" + ean).toList();
+        List<String> urls = eans.stream().distinct()
+                .map(ean -> base + "/products/" + UriUtils.encode(ean, StandardCharsets.UTF_8)).toList();
         long deadline = nanoTime.getAsLong() + properties.maxRunTime().toNanos();
         try {
             for (int from = 0; from < urls.size(); from += MAX_URLS) {

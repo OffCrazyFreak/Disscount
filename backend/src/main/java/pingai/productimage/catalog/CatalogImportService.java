@@ -98,6 +98,13 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
+    public void announceChangedLinks() {
+        if (!indexNow.enabled()) return;
+
+        List<String> changed = tx.execute(status -> store.changedLinkKeys());
+        if (changed != null && !changed.isEmpty()) indexNow.submit(changed);
+    }
+
     /** Dropped pages are pinged too, so the engines read their noindex or 404 sooner. Never throws. */
     public void announce(List<String> newlyListed, List<String> droppedOut) {
         indexNow.submit(Stream.concat(newlyListed.stream(), droppedOut.stream()).toList());

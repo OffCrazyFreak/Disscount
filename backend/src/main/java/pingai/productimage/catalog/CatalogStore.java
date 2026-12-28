@@ -74,6 +74,36 @@ class CatalogStore {
         return new PriceRefreshResult(pricesImportedAt, difference(after, before), difference(before, after));
     }
 
+    /** A link can move without a new price. Include the old page, the member and the new page. */
+    List<String> changedLinkKeys() {
+        LocalDateTime through = jdbc.queryForObject(
+                "select max(recorded_at) at time zone 'UTC' from catalogue.product_link", LocalDateTime.class);
+        if (through == null) return List.of();
+
+        LocalDateTime previous = jdbc.queryForObject("""
+                select max(finished_at) from app.product_image_import_run where kind = 'barcode-links'
+                """, LocalDateTime.class);
+        if (through.equals(previous)) return List.of();
+
+        List<String> keys = jdbc.queryForList("""
+                with revisions as (
+                    select member_key, product_key, recorded_at,
+                           lag(product_key) over (partition by member_key order by id) as old_key
+                    from catalogue.product_link
+                )
+                select distinct key from revisions
+                cross join lateral unnest(array[member_key, product_key, old_key]) as affected(key)
+                where recorded_at > (?::timestamp at time zone 'UTC')
+                  and recorded_at <= (?::timestamp at time zone 'UTC') and key is not null
+                order by key
+                """, String.class, previous == null ? LocalDateTime.of(1970, 1, 1, 0, 0) : previous, through);
+        jdbc.update("""
+                insert into app.product_image_import_run (kind, finished_at) values ('barcode-links', ?)
+                on conflict (kind) do update set finished_at = excluded.finished_at
+                """, through);
+        return keys;
+    }
+
     private record StoredProduct(String name, String brand, LocalDate lastSeenOn) {}
 
     private void storeProducts(Map<String, CatalogArchiveReader.Entry> catalog, LocalDate archiveDate) {

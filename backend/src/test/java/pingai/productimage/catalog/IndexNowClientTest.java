@@ -76,6 +76,15 @@ class IndexNowClientTest {
     }
 
     @Test
+    void sendsEachReservedProductKeyAsOnePathSegment() {
+        client("a1b2c3d4e5", "pingai.eu").submit(List.of("chain:a?#", "chain:a?#"));
+
+        JsonNode urls = received.get(0).path("urlList");
+        assertThat(urls).hasSize(1);
+        assertThat(urls.get(0).asString()).isEqualTo("https://pingai.eu/products/chain%3Aa%3F%23");
+    }
+
+    @Test
     void sendsProductUrlsWithTheKeyFileOnTheSameHost() {
         client("a1b2c3d4e5", "pingai.eu").submit(List.of("3850102101017", "5449000000996"));
 

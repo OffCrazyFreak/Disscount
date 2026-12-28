@@ -47,12 +47,40 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     @Test
     @Transactional
+    void aLinkMoveWithoutAPriceChangeUpdatesBothMainPages() throws Exception {
+        importPrices();
+        store.store(Map.of(SOLD, new CatalogArchiveReader.Entry("MLIJEKO", null, Map.of("konzum", 1))), today);
+        imports.refreshPricesNewerThan(null);
+        try {
+            linkTo(UNAVAILABLE);
+            assertThat(store.changedLinkKeys()).contains(SOLD, UNAVAILABLE);
+            assertThat(listedEans()).contains(UNAVAILABLE).doesNotContain(SOLD);
+
+            linkTo(DELISTED);
+            assertThat(store.changedLinkKeys()).containsExactlyInAnyOrder(SOLD, UNAVAILABLE, DELISTED);
+            assertThat(store.changedLinkKeys()).isEmpty();
+            assertThat(listedEans()).contains(DELISTED).doesNotContain(SOLD, UNAVAILABLE);
+        } finally {
+            runAsWorker("delete from catalogue.product_link where member_key = '" + SOLD + "'");
+        }
+    }
+
+    private static void linkTo(String main) throws SQLException {
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('%s', '%s', 'owner', current_date)
+                """.formatted(SOLD, main));
+    }
+
+    @Test
+    @Transactional
     void staleGroupsWaitForRepairEvenWithoutAnotherArchive() throws Exception {
         importPrices();
         importCatalogue();
-        runAsWorker("update prices.price_group_state set version = 'stale'");
+        runAsWorker("delete from prices.price_group; update prices.price_group_state set version = 'stale'");
         assertThat(imports.refreshPricesNewerThan(null)).isEmpty();
 
+        changeStorePrices("update prices.current_price set price_cents = 119");
         runAsWorker("""
                 update prices.price_group_state set version = '2026-12-11|2026-12-11T14:00:00.000Z',
                     filled_at = '2026-12-11T15:09:02Z'
@@ -65,10 +93,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
     @Test
     @Transactional
     void linkedOffersListAndAnnounceOnlyTheMainProduct() throws Exception {
-        runAsWorker("""
-                insert into catalogue.product_link (member_key, product_key, method, from_day)
-                values ('%s', '%s', 'owner', current_date)
-                """.formatted(SOLD, UNAVAILABLE));
+        linkTo(UNAVAILABLE);
         try {
             importPrices();
             importCatalogue();
