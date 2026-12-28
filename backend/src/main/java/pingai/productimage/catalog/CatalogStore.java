@@ -53,8 +53,7 @@ class CatalogStore {
     }
 
     /** Lists the products a store offers now and drops the rest, whose pages are kept out of search engines. */
-    PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt) {
-        Set<String> priced = prices.keys();
+    PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt, Set<String> priced) {
         List<Object[]> changes = new ArrayList<>();
 
         jdbc.query("select ean, has_price from app.product_image_set", (RowCallbackHandler) row -> {

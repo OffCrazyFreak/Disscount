@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import pingai.price.PricedProducts;
 import pingai.support.FullStackTest;
 import pingai.support.MigratedPostgres;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +32,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     static final LocalDateTime IMPORTED = LocalDateTime.of(2026, 12, 11, 14, 9, 2);
 
+    @Autowired PricedProducts prices;
     @Autowired CatalogStore store;
     @Autowired CatalogImportService imports;
 
@@ -103,12 +105,12 @@ class CatalogPriceRefreshTest extends FullStackTest {
             assertThat(listedEans()).containsOnlyOnce(UNAVAILABLE).doesNotContain(SOLD);
 
             changeStorePrices("update prices.current_price set available = true");
-            PriceRefreshResult both = store.refreshPrices(IMPORTED.plusHours(1));
+            PriceRefreshResult both = store.refreshPrices(IMPORTED.plusHours(1), prices.keys());
             assertThat(both.newlyListed()).doesNotContain(UNAVAILABLE, SOLD);
             assertThat(listedEans()).containsOnlyOnce(UNAVAILABLE).doesNotContain(SOLD);
 
             changeStorePrices("update prices.current_price set available = false");
-            assertThat(store.refreshPrices(IMPORTED.plusHours(2)).droppedOut()).containsExactly(UNAVAILABLE);
+            assertThat(store.refreshPrices(IMPORTED.plusHours(2), prices.keys()).droppedOut()).containsExactly(UNAVAILABLE);
         } finally {
             runAsWorker("delete from catalogue.product_link where member_key = '" + SOLD + "'");
         }
@@ -143,7 +145,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
         changeStorePrices("update prices.current_price set available = true");
 
-        assertThat(store.refreshPrices(IMPORTED.plusHours(5)).newlyListed()).containsExactly(UNAVAILABLE);
+        assertThat(store.refreshPrices(IMPORTED.plusHours(5), prices.keys()).newlyListed()).containsExactly(UNAVAILABLE);
         assertThat(listedEans()).contains(UNAVAILABLE);
     }
 

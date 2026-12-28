@@ -15,6 +15,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import pingai.price.PricedProducts;
@@ -84,13 +85,20 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
+    private record PriceSnapshot(LocalDateTime readyAt, Set<String> keys) {}
+
     /** Read the marker and the groups from the same snapshot, including a refill of the same archive. */
     public Optional<PriceRefreshResult> refreshPricesNewerThan(LocalDateTime lastRead) {
         TransactionTemplate snapshot = new TransactionTemplate(tx.getTransactionManager(), tx);
         snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
-        PriceRefreshResult result = snapshot.execute(status -> prices.readyForListingAt()
+        snapshot.setReadOnly(true);
+        PriceSnapshot offers = snapshot.execute(status -> prices.readyForListingAt()
                 .filter(ready -> lastRead == null || ready.isAfter(lastRead))
-                .map(store::refreshPrices).orElse(null));
+                .map(ready -> new PriceSnapshot(ready, prices.keys())).orElse(null));
+        if (offers == null) return Optional.empty();
+
+        // Photo edits can touch the same rows during the scan. Write only the offer flags under read committed.
+        PriceRefreshResult result = tx.execute(status -> store.refreshPrices(offers.readyAt(), offers.keys()));
         if (result == null) return Optional.empty();
 
         log.info("Listed products follow the prices imported at {}: {} newly listed, {} dropped out",
