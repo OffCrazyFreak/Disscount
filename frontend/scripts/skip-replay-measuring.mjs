@@ -16,10 +16,22 @@ const replay = [
   import.meta.filename,
 );
 
+const measure = "const { width, height } = n.getBoundingClientRect();";
+const measureAtStart =
+  'const { width, height } = newlyAddedElement ? { width: Number(n.getAttribute("width")) || 0, height: Number(n.getAttribute("height")) || 0 } : n.getBoundingClientRect();';
+
+// The lines before it use the same flag, so an update that renames it stops the build too.
+const before = `	if (!newlyAddedElement) {
+		if (n.scrollLeft) attributes.rr_scrollLeft = n.scrollLeft;
+		if (n.scrollTop) attributes.rr_scrollTop = n.scrollTop;
+	}
+	if (needBlock) {
+		`;
+
 patchPackageFile({
   file: join(dirname(replay), "..", "esm", "index.js"),
-  from: "const { width, height } = n.getBoundingClientRect();",
-  to: 'const { width, height } = newlyAddedElement ? { width: Number(n.getAttribute("width")) || 0, height: Number(n.getAttribute("height")) || 0 } : n.getBoundingClientRect();',
+  from: before + measure,
+  to: before + measureAtStart,
   done: "Session Replay does not measure what a page adds",
   onMissing:
     "Find where it measures blocked elements and update scripts/skip-replay-measuring.mjs.",
