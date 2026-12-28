@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { toastLostPhoto } from "@/lib/offline/card-photos/toast-lost-photo";
-import { createStore, del, delMany, get, keys } from "idb-keyval";
+import { createStore, delMany, get, keys } from "idb-keyval";
 
 import type { CardPhotoSlot } from "@/constants/card-codes";
 import { setCardPhotoInCache } from "@/lib/api/digital-cards/photo-cache";
@@ -11,15 +11,15 @@ import {
 } from "@/lib/api/digital-cards/photo-queries";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { failureAction, httpStatus } from "@/lib/offline/writes/failure-policy";
-import {
-  deleteIf,
-  replaceIf,
-  swap,
-} from "@/lib/offline/card-photos/idb-transactions";
+import { swap } from "@/lib/offline/card-photos/idb-transactions";
 import {
   canWriteAfterPurges,
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
+import {
+  readOutcome,
+  readQueuedChanges,
+} from "@/lib/offline/queue/queue-store";
 import { getQueuedChanges } from "@/lib/offline/queue/queue-state";
 import { isQueuedWriteExpired } from "@/lib/offline/writes/queued-write-expiry";
 import {
@@ -44,6 +44,8 @@ interface IOutboxEntry {
   queuedAt?: number;
   /** The card save this choice was made with, so a refused replay of that save drops it too. */
   submitId?: string;
+  awaitingCard?: boolean;
+  replaced?: IOutboxEntry;
   full?: IBytes;
   thumb?: IBytes;
   /** Only on entries an earlier build kept after a refusal; they are dropped unsent. */
@@ -91,6 +93,7 @@ async function writeEntry(
     nonce: crypto.randomUUID(),
     queuedAt: Date.now(),
     submitId,
+    awaitingCard: !!submitId,
   });
 
   if (!(await canWriteAfterPurges(generation))) return undefined;
@@ -98,7 +101,14 @@ async function writeEntry(
   const replaced = await swap<IOutboxEntry>(
     entryKey(identity, cardId, slot),
     outboxStore(),
-    entry,
+    (previous) => ({
+      ...entry,
+      replaced:
+        previous?.queuedAt !== undefined &&
+        isQueuedWriteExpired(previous.queuedAt)
+          ? undefined
+          : previous,
+    }),
   );
   return { nonce: entry.nonce, replaced } satisfies IQueuedEntry;
 }
@@ -132,10 +142,25 @@ export function enqueueCardPhotoRemoval(
 }
 
 // Submits whose form is still open in this tab: their own catch hands the photos back, with what they replaced.
-const liveSubmits = new Set<string>();
+const liveSubmits = new Map<string, Promise<unknown>>();
 
-export function trackLiveCardSubmit(submitId: string) {
-  liveSubmits.add(submitId);
+function waitForPhotoWrite(submitId: string, queueing?: Promise<unknown>) {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  const pending = queueing ?? liveSubmits.get(submitId);
+  return locks
+    ? locks.request("pingai-photo-write:" + submitId, async () => {
+        await pending;
+      })
+    : pending;
+}
+
+export function trackLiveCardSubmit(
+  submitId: string,
+  queueing: Promise<unknown> = Promise.resolve(),
+) {
+  liveSubmits.set(submitId, queueing);
+  // Register before the card enters the shared queue, so a sibling discard waits for image preparation.
+  void waitForPhotoWrite(submitId, queueing)?.catch(() => undefined);
   return () => liveSubmits.delete(submitId);
 }
 
@@ -144,30 +169,48 @@ export async function discardPhotosOfRefusedSave(
   cardId: string,
   submitId: string | undefined,
 ) {
-  if (!submitId || liveSubmits.has(submitId)) return;
+  if (!submitId) return;
+  const identity = getCacheIdentity();
+  await waitForPhotoWrite(submitId);
+  if (
+    getCacheIdentity() !== identity ||
+    (await liveSubmits.get(submitId)) === false
+  )
+    return;
 
   const prefix = `${getCacheIdentity()}:${cardId}:`;
   for (const key of await keys<string>(outboxStore())) {
     if (!String(key).startsWith(prefix)) continue;
-    await deleteIf<IOutboxEntry>(
-      key,
-      outboxStore(),
-      (entry) => entry?.submitId === submitId,
-    );
+    await removeChoice(key, (entry) => entry.submitId === submitId);
   }
 }
 
-/** By nonce, so a newer choice queued for the slot meanwhile stays; the entry it replaced comes back. */
+// A refused edit may already sit behind a newer edit. Never restore it if that newer edit also fails.
+async function removeChoice(
+  key: string,
+  matches: (entry: IOutboxEntry) => boolean,
+  completed = false,
+) {
+  function withoutChoice(
+    current: IOutboxEntry | undefined,
+  ): IOutboxEntry | undefined {
+    if (!current) return;
+    if (matches(current))
+      return completed ? undefined : withoutChoice(current.replaced);
+    const replaced = withoutChoice(current.replaced);
+    return replaced === current.replaced ? current : { ...current, replaced };
+  }
+  await swap<IOutboxEntry>(key, outboxStore(), withoutChoice);
+}
+
 export function discardQueuedCardPhoto(
   cardId: string,
   slot: CardPhotoSlot,
-  { nonce, replaced }: IQueuedEntry,
+  { nonce }: IQueuedEntry,
 ) {
-  return replaceIf<IOutboxEntry>(
+  return removeChoice(
     entryKey(getCacheIdentity(), cardId, slot),
-    outboxStore(),
-    (entry) => entry?.nonce === nonce,
-    replaced,
+    (entry) => entry.nonce === nonce,
   );
 }
 
@@ -237,8 +280,8 @@ export type PhotoToastTranslator = (
 ) => string;
 
 /** Before its card's save lands a photo would answer 404; a refused save holds the photos picked with it. */
-function waitsForCardSave(entry: IOutboxEntry) {
-  return getQueuedChanges().some(
+function waitsForCardSave(entry: IOutboxEntry, changes = getQueuedChanges()) {
+  return changes.some(
     ({ change, status }) =>
       change.kind === "cardPut" &&
       change.cardId === entry.cardId &&
@@ -260,18 +303,10 @@ async function readReplayable(key: string, identity: string) {
   return waitsForCardSave(entry) ? undefined : entry;
 }
 
-function announceDropped(
-  entry: IOutboxEntry,
-  error: unknown,
-  t: PhotoToastTranslator,
-) {
-  if (httpStatus(error) === 404) return;
-
+function announceDropped(op: IOutboxEntry["op"], t: PhotoToastTranslator) {
   toastLostPhoto(
     t(
-      entry.op === "delete"
-        ? "offline.photoDeleteFailed"
-        : "offline.photoSendFailed",
+      op === "delete" ? "offline.photoDeleteFailed" : "offline.photoSendFailed",
     ),
   );
 }
@@ -290,13 +325,14 @@ async function replayOnce(queryClient: QueryClient, t: PhotoToastTranslator) {
     const entry = await readReplayable(key, identity);
     if (!entry) continue;
 
-    const { outcome, error } = await sendQueuedCardPhoto(
+    const { outcome, op, error } = await sendQueuedCardPhoto(
       queryClient,
       entry.cardId,
       entry.slot,
     );
+    if (outcome === "kept" && error === undefined) continue;
     if (outcome === "kept") return;
-    if (outcome === "dropped") announceDropped(entry, error, t);
+    if (outcome === "dropped") announceDropped(op, t);
   }
 }
 
@@ -305,6 +341,7 @@ const lastHandled = new Map<string, ISendResult>();
 const waiting = new Map<string, number>();
 
 export interface ISendResult {
+  op?: IOutboxEntry["op"];
   outcome: "sent" | "kept" | "dropped";
   /** The queued choice this send handled, which may be newer than the caller's own. */
   nonce?: string;
@@ -345,6 +382,26 @@ export function sendQueuedCardPhoto(
   });
 }
 
+async function stillWaiting(entry: IOutboxEntry, key: string) {
+  if (entry.submitId && liveSubmits.has(entry.submitId)) return true;
+  if (waitsForCardSave(entry)) return true;
+  if (!entry.submitId) return false;
+
+  await waitForPhotoWrite(entry.submitId);
+  if (
+    entry.awaitingCard &&
+    !isQueuedWriteExpired(entry.queuedAt ?? Date.now()) &&
+    (await readOutcome(entry.submitId, entry.identity)) !== "sent"
+  )
+    return true;
+  if (waitsForCardSave(entry, await readQueuedChanges(entry.identity)))
+    return true;
+  const current = await get<IOutboxEntry>(key, outboxStore());
+  return (
+    current?.nonce !== entry.nonce || getCacheIdentity() !== entry.identity
+  );
+}
+
 async function sendEntry(
   queryClient: QueryClient,
   key: string,
@@ -354,20 +411,28 @@ async function sendEntry(
   const entry = await get<IOutboxEntry>(key, outboxStore());
   if (!entry || entry.identity !== identity) return null;
 
+  if (await stillWaiting(entry, key))
+    return { outcome: "kept", nonce: entry.nonce };
   const { nonce, cardId, slot } = entry;
   const finished = (current: IOutboxEntry | undefined) =>
     current?.nonce === nonce;
 
   if (entry.op !== "delete" && !entry.full) {
-    await del(key, outboxStore());
-    return { outcome: "sent", nonce };
+    await dropEntry(key, entry);
+    return { outcome: "dropped", op: entry.op, nonce };
   }
 
-  if (entry.status === "failed") return { outcome: "dropped", nonce };
+  if (entry.status === "failed")
+    return { outcome: "dropped", op: entry.op, nonce };
 
   if (entry.queuedAt !== undefined && isQueuedWriteExpired(entry.queuedAt)) {
     await dropEntry(key, entry);
-    return { outcome: "dropped", nonce, error: new Error("Queued too long") };
+    return {
+      outcome: "dropped",
+      op: entry.op,
+      nonce,
+      error: new Error("Queued too long"),
+    };
   }
 
   try {
@@ -378,7 +443,7 @@ async function sendEntry(
     if (getCacheIdentity() === identity && finished(current)) {
       setCardPhotoInCache(queryClient, cardId, slot, photo);
     }
-    await deleteIf<IOutboxEntry>(key, outboxStore(), finished);
+    await removeChoice(key, finished, true);
     return { outcome: "sent", nonce };
   } catch (error) {
     return settleFailedSend(key, entry, error, keepOn404);
@@ -397,26 +462,19 @@ async function settleFailedSend(
     return { outcome: "kept", nonce, error };
   }
 
-  // The card is gone, which is what any later change to it wanted too.
   if (notFound) {
-    await deleteIf<IOutboxEntry>(
-      key,
-      outboxStore(),
-      (current) => current?.nonce === nonce,
-    );
+    await removeChoice(key, (current) => current.nonce === nonce, true);
   } else {
     await dropEntry(key, entry);
   }
-  return { outcome: "dropped", nonce, error };
+  return { outcome: "dropped", op: entry.op, nonce, error };
 }
 
 // Told by the caller and then gone; a storage error leaves it for the next replay to refuse again.
 async function dropEntry(key: string, { nonce }: IOutboxEntry) {
-  await deleteIf<IOutboxEntry>(
-    key,
-    outboxStore(),
-    (current) => current?.nonce === nonce,
-  ).catch(() => undefined);
+  await removeChoice(key, (current) => current.nonce === nonce, true).catch(
+    () => undefined,
+  );
 }
 
 /** Call after paused card saves resume, or an upload for an unseen card answers 404. */

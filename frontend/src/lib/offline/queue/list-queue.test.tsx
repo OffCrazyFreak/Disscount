@@ -894,6 +894,35 @@ describe("the list queue", () => {
     expect(await readQueuedChanges()).toEqual([]);
   });
 
+  it.each([1, 2])(
+    "keeps a photo confirmation after %i failed card writes and a restart",
+    async (failures) => {
+      const { finishQueuedChange, readOutcome } = await import("./queue-store");
+      onlineManager.setOnline(false);
+      browser.failedWrites = failures;
+      const submitId = crypto.randomUUID();
+      const entry = await cardChanges(newClient()).saveCard({
+        cardId: crypto.randomUUID(),
+        isNew: true,
+        submitId,
+        data: {
+          cardName: "Gift",
+          cardType: "gift",
+          storeName: "dm",
+          codeValue: "123",
+          codeType: "unknown",
+          cardColor: "#3F51B5",
+          expiresOn: null,
+        },
+      });
+      await finishQueuedChange(entry, "sent");
+      resetQueueStoreForTests();
+      resetQueueStateForTests();
+      expect(await readOutcome(submitId, entry.identity)).toBe("sent");
+      localStorage.removeItem("pingai-queue-result:" + submitId);
+    },
+  );
+
   it.each([1, 2, 20])(
     "does not resend after a restart with %i failed receipt writes",
     async (failures) => {

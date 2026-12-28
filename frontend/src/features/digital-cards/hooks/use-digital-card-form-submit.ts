@@ -70,7 +70,6 @@ export function useDigitalCardFormSubmit({
 
     // Ties the photos to this save, so a refused replay of it after a reload drops them too.
     const submitId = crypto.randomUUID();
-    const endLiveSubmit = trackLiveCardSubmit(submitId);
 
     // Queued before the save answers, so photos picked on a weak signal survive the app closing meanwhile.
     const queueing = Promise.all([
@@ -80,6 +79,10 @@ export function useDigitalCardFormSubmit({
       ...removals.map((slot) => photoActions.queueRemoval(slot, submitId)),
     ]).then((queued) => queued.filter((entry) => entry !== undefined));
 
+    const endLiveSubmit = trackLiveCardSubmit(
+      submitId,
+      queueing.then((entries) => entries.length > 0),
+    );
     let sending: Promise<unknown> | undefined;
     function sendQueuedPhotos() {
       sending ??= queueing.then((queued) =>
