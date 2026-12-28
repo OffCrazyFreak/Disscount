@@ -2452,6 +2452,466 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.5717978,
     },
   ],
+  // Korčula: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "902230"),
+    {
+      address: "Porat 2",
+      city: "Korčula",
+      lat: 42.9588623,
+      lon: 17.1351746,
+    },
+  ],
+  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "902250"),
+    {
+      address: "Obala 3",
+      city: "Vela Luka",
+      lat: 42.9614176,
+      lon: 16.7162109,
+    },
+  ],
+  // Križevci: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "902770"),
+    {
+      address: "Ivana Z. Dijankovečkog 3",
+      city: "Križevci",
+      lat: 46.0249557,
+      lon: 16.5456982,
+    },
+  ],
+  // Duga Resa: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "903510"),
+    {
+      address: "Josipa Jeruzalema 2",
+      city: "Duga Resa",
+      lat: 45.450834,
+      lon: 15.499654,
+    },
+  ],
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "904890"),
+    {
+      address: "Pejačevićev Trg 12",
+      city: "Našice",
+      lat: 45.49051,
+      lon: 18.09243,
+    },
+  ],
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "904910"),
+    {
+      address: "Pejačevićev Trg 3",
+      city: "Našice",
+      lat: 45.49052,
+      lon: 18.09402,
+    },
+  ],
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "904960"),
+    {
+      address: "Bana Jelačića 23",
+      city: "Našice",
+      lat: 45.48927,
+      lon: 18.09798,
+    },
+  ],
+  // Čepin: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "905730"),
+    {
+      address: "Kralja Tomislava 1",
+      city: "Čepin",
+      lat: 45.523525,
+      lon: 18.576869,
+    },
+  ],
+  // Belišće: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "905790"),
+    {
+      address: "Vijenac S.H. Gutmanna 13",
+      city: "Belišće",
+      lat: 45.6856117,
+      lon: 18.4081039,
+    },
+  ],
+  // Rijeka: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "906730"),
+    {
+      address: "Fiorella La Guardia 24",
+      city: "Rijeka",
+      lat: 45.330569,
+      lon: 14.434345,
+    },
+  ],
+  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "907640"),
+    {
+      address: "Strossmayerovo Šetalište 1",
+      city: "Petrinja",
+      lat: 45.4421387,
+      lon: 16.276123,
+    },
+  ],
+  // Trogir: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "908750"),
+    {
+      address: "Ulica Hrvatskih Mučenika Bb",
+      city: "Trogir",
+      lat: 43.517782,
+      lon: 16.250325,
+    },
+  ],
+  // Vinkovci: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "910170"),
+    {
+      address: "Trg K. Tomislava-A. Starčevića",
+      city: "Vinkovci",
+      lat: 45.299867,
+      lon: 18.802896,
+    },
+  ],
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "910980"),
+    {
+      address: "Antuna Gustava Matoša 1",
+      city: "Zadar",
+      lat: 44.1315346,
+      lon: 15.2108126,
+    },
+  ],
+  // Kneževi Vinogradi: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "911810"),
+    {
+      address: "Glavna 10",
+      city: "Kneževi Vinogradi",
+      lat: 45.749757,
+      lon: 18.733192,
+    },
+  ],
+  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "913090"),
+    {
+      address: "Hr. Zrakoplovstva-K. Zvonimira",
+      city: "Vukovar",
+      lat: 45.376612,
+      lon: 18.957854,
+    },
+  ],
+  // Cavtat: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "913400"),
+    {
+      address: "Magistrala 66",
+      city: "Cavtat",
+      lat: 42.5773682,
+      lon: 18.2387777,
+    },
+  ],
+  // Gospić: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "915260"),
+    {
+      address: "Smiljanska Bb",
+      city: "Gospić",
+      lat: 44.548828,
+      lon: 15.368598,
+    },
+  ],
+  // Žminj: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "916990"),
+    {
+      address: "9. Rujna 1",
+      city: "Žminj",
+      lat: 45.143907,
+      lon: 13.909891,
+    },
+  ],
+  // Mlini: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "917150"),
+    {
+      address: "Gornja Čibača 8",
+      city: "Mlini",
+      lat: 42.6306396,
+      lon: 18.1652771,
+    },
+  ],
+  // Đakovo: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "917480"),
+    {
+      address: "Ulica Kralja Tomislava 1",
+      city: "Đakovo",
+      lat: 45.309989,
+      lon: 18.410218,
+    },
+  ],
+  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "920280"),
+    {
+      address: "Grgura Ninskog Bb",
+      city: "Zagreb",
+      lat: 45.8036995,
+      lon: 15.977479,
+    },
+  ],
+  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "920290"),
+    {
+      address: "Grgura Ninskog Bb",
+      city: "Zagreb",
+      lat: 45.8037186,
+      lon: 15.9774189,
+    },
+  ],
+  // Zabok: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "920540"),
+    {
+      address: "Bračak Bb",
+      city: "Zabok",
+      lat: 46.0177765,
+      lon: 15.9389324,
+    },
+  ],
+  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "920720"),
+    {
+      address: "Županijska 54",
+      city: "Vukovar",
+      lat: 45.358134,
+      lon: 18.995045,
+    },
+  ],
+  // Gospić: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "921930"),
+    {
+      address: "Ulica 118 Brigade Hrvatske Vojske",
+      city: "Gospić",
+      lat: 44.543479,
+      lon: 15.378285,
+    },
+  ],
+  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "924590"),
+    {
+      address: "Obala 2",
+      city: "Vela Luka",
+      lat: 42.962679,
+      lon: 16.7174418,
+    },
+  ],
+  // Supetar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "925740"),
+    {
+      address: "Ulica Hrv. Velikana 3",
+      city: "Supetar",
+      lat: 43.384998,
+      lon: 16.556677,
+    },
+  ],
+  // Milna: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "925780"),
+    {
+      address: "Riva Bb",
+      city: "Milna",
+      lat: 43.326295,
+      lon: 16.449091,
+    },
+  ],
+  // Jelsa: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "925930"),
+    {
+      address: "Jelsa Ulaz 4",
+      city: "Jelsa",
+      lat: 43.1620819,
+      lon: 16.6910115,
+    },
+  ],
+  // Vodice: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "926190"),
+    {
+      address: "Herfordska 26",
+      city: "Vodice",
+      lat: 43.758431,
+      lon: 15.776492,
+    },
+  ],
+  // Rovinj: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "926770"),
+    {
+      address: "Carrera 69",
+      city: "Rovinj",
+      lat: 45.081002,
+      lon: 13.638082,
+    },
+  ],
+  // Velika Gorica: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "926880"),
+    {
+      address: "Trg K.P.Krešomira Iv",
+      city: "Velika Gorica",
+      lat: 45.711257,
+      lon: 16.076802,
+    },
+  ],
+  // Umag: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "927880"),
+    {
+      address: "Novigradska Bb",
+      city: "Umag",
+      lat: 45.423359,
+      lon: 13.527187,
+    },
+  ],
+  // Fažana: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "927910"),
+    {
+      address: "Vradimira Gortana Bb",
+      city: "Fažana",
+      lat: 44.925859,
+      lon: 13.804729,
+    },
+  ],
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928380"),
+    {
+      address: "Giardini Bb",
+      city: "Pula",
+      lat: 44.868883,
+      lon: 13.848182,
+    },
+  ],
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928440"),
+    {
+      address: "Santorieva Bb",
+      city: "Pula",
+      lat: 44.866825,
+      lon: 13.858234,
+    },
+  ],
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928460"),
+    {
+      address: "Giardini Bb",
+      city: "Pula",
+      lat: 44.86962,
+      lon: 13.848355,
+    },
+  ],
+  // Ivankovo: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928680"),
+    {
+      address: "Bošnjaci Bb",
+      city: "Ivankovo",
+      lat: 45.288589,
+      lon: 18.68434,
+    },
+  ],
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928830"),
+    {
+      address: "A.Starčevića",
+      city: "Zadar",
+      lat: 44.10797,
+      lon: 15.243905,
+    },
+  ],
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "928930"),
+    {
+      address: "Liburnska Obala",
+      city: "Zadar",
+      lat: 44.1176333,
+      lon: 15.22575,
+    },
+  ],
+  // Kastav: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "929210"),
+    {
+      address: "Juričići 61",
+      city: "Kastav",
+      lat: 45.368581,
+      lon: 14.351201,
+    },
+  ],
+  // Čakovec: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "929920"),
+    {
+      address: "Stjepana Radića Bb",
+      city: "Čakovec",
+      lat: 46.388772,
+      lon: 16.444957,
+    },
+  ],
+  // Vodice: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "930490"),
+    {
+      address: "Obala Vladimira Nazora Bb",
+      city: "Vodice",
+      lat: 43.755656,
+      lon: 15.774291,
+    },
+  ],
+  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-29.
+  [
+    storeKey("tisak", "930820"),
+    {
+      address: "Vinogradi Iv Bb",
+      city: "Petrinja",
+      lat: 45.435211,
+      lon: 16.258826,
+    },
+  ],
+  // Sošići: coordinates confirmed by Coral Croatia by email, 2026-12-28.
+  [
+    storeKey("shell", "111025"),
+    {
+      address: "Okreti 1A",
+      city: "Sošići",
+      lat: 45.113525,
+      lon: 13.807369,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
