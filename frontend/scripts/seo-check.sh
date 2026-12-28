@@ -128,6 +128,19 @@ for path in /sitemap.xml /categories/sitemap.xml /products/sitemap/{0..19}.xml; 
 done
 [[ ${#sitemaps[@]} == 22 ]] || fail "expected exactly 22 sitemap files"
 
+check_product_file() {
+  local product_path
+  product_path="$(path_of "$(first_loc)")"
+  if [[ "$product_path" != /products/* ]]; then
+    fail "expected an offered product in the sitemap"
+    return
+  fi
+  expect_indexable "$product_path"
+  grep -Fq '"@type":"Product"' "$body_file" || fail "$product_path lacks Product markup"
+  grep -Fq '"lowPrice":' "$body_file" || fail "$product_path lacks its lowest price"
+  grep -Fq '€' "$body_file" || fail "$product_path lacks a euro price"
+}
+
 if [[ "$MODE" == full ]]; then
   for sitemap in "${sitemaps[@]}"; do
     [[ "$sitemap" == "$ORIGIN/"* ]] || { fail "wrong sitemap host"; continue; }
@@ -137,14 +150,13 @@ if [[ "$MODE" == full ]]; then
     (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
     first_loc "$MAX_SITEMAP_URLS" >> "$locations"
     if [[ "$sitemap" == */products/sitemap/* && "$count" -gt 0 ]]; then
-      product_path="$(path_of "$(first_loc)")"
-      expect_indexable "$product_path"
-      grep -Fq '"@type":"Product"' "$body_file" || fail "$product_path lacks Product markup"
-      grep -Fq '"lowPrice":' "$body_file" || fail "$product_path lacks its lowest price"
+      check_product_file
     fi
   done
   awk -v prefix="$ORIGIN/" 'index($0,prefix)!=1 || seen[$0]++ { exit 1 }' "$locations" || fail "wrong origin or repeated URL"
 else
+  expect_status /products/sitemap/0.xml 200
+  check_product_file
   # The production category challenge can block unverified requests from a hosted runner.
   if [[ "$ORIGIN" != https://pingai.eu ]]; then expect_indexable /categories; fi
 fi
