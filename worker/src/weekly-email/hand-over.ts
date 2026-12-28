@@ -5,7 +5,7 @@ import type { IWeeklyEmail } from "./claim-next.js";
 /** The web app answers only on our own network and with the shared secret (docs/EMAIL.md). */
 const ADDRESS = "http://frontend:3000/api/internal/weekly-email";
 
-// Longer than the ten seconds a connection may take and the ten the web app gives Resend.
+// Longer than the ten seconds a connection may take, the five of the last check and the ten the web app gives Resend.
 const TIMEOUT_MS = 30_000;
 
 // Nobody was reached, so nothing can have been sent; a stopped container has no name in Docker's DNS.

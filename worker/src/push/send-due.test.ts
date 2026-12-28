@@ -4,8 +4,10 @@ import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { WATCH_TABLES, recordOffers } from "../../test/active-offer.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 
+import { claimDue } from "./claim-due.js";
 import type { IDevice, Outcome } from "./deliver.js";
 import { forgetOldDays, isNobodyReached } from "./record-outcomes.js";
 import { sendDue } from "./send-due.js";
@@ -19,9 +21,7 @@ let sent: { device: IDevice; title: string }[];
 
 beforeAll(async () => {
   ({ container, pool } = await startPricesDatabase());
-  await pool.query(
-    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp); CREATE TABLE app.watchlist_item (user_id uuid, product_api_id text, deleted_at timestamp);",
-  );
+  await pool.query(WATCH_TABLES);
 
   for (const file of [
     "V38__price_alerts.sql",
@@ -46,7 +46,7 @@ afterAll(async () => {
 beforeEach(async () => {
   sent = [];
   await pool.query(`
-    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.push_subscription, app.push_message, app.alert_settings, app.alert_run CASCADE;
+    TRUNCATE app.app_user, app.pinned_store, app.watchlist_item, app.notification, app.push_subscription, app.push_message, app.alert_settings, app.alert_run CASCADE;
     INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
   await device(ANA, "phone");
   await offer(ANA, "Maslac");
@@ -70,6 +70,7 @@ async function offer(
     "INSERT INTO app.watchlist_item (user_id, product_api_id) VALUES ($1, $2)",
     [userId, name],
   );
+  await recordOffers(pool);
   await pool.query(
     `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
      VALUES ($1, 'PRICE_DROP', $2::text, jsonb_build_object('name', $2::text, 'sizeAmount', NULL, 'sizeUnit', NULL, 'usualCents', 289,
@@ -151,6 +152,51 @@ describe("sendDue", () => {
 
     expect(await run("22:04")).toEqual([]);
     expect(await run("21:54")).toEqual(["phone: Maslac"]);
+  });
+
+  it("keeps a tried day when its offer waits to be checked", async () => {
+    await hour(ANA, 8);
+    await pool.query(
+      "INSERT INTO app.push_message (user_id, local_date, claimed_at, is_held) VALUES ($1, '2026-12-24', '2026-12-24 06:00', true)",
+      [ANA],
+    );
+    await pool.query("UPDATE app.watchlist_item SET threshold_value = 40");
+
+    expect(await run("09:04")).toEqual([]);
+    const { rows } = await pool.query("SELECT is_held FROM app.push_message");
+    expect(rows).toEqual([{ is_held: true }]);
+  });
+
+  it("looks past people whose offers wait to be checked", async () => {
+    await hour(ANA, 8);
+    await hour(IVO, 8);
+    await offer(IVO, "Kava");
+    await device(IVO, "tablet");
+    await pool.query(
+      "UPDATE app.watchlist_item SET threshold_value = 40 WHERE user_id = $1",
+      [ANA],
+    );
+
+    // One at a time, so the waiting person can fill a whole batch.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const due = await claimDue(pool, {
+        now: new Date("2026-12-24T09:04:00+01:00"),
+        today: "2026-12-24",
+        limit: 1,
+      });
+      expect(due.map(({ userId }) => userId)).toEqual([IVO]);
+      await pool.query(
+        "DELETE FROM app.push_message; UPDATE app.notification SET pushed_on = NULL",
+      );
+    }
+  });
+
+  it("waits for changed thresholds to be recalculated", async () => {
+    await hour(ANA, 8);
+    await pool.query("UPDATE app.watchlist_item SET threshold_value = 40");
+    expect(await run("09:04")).toEqual([]);
+    await recordOffers(pool);
+    expect(await run("09:14")).toHaveLength(1);
   });
 
   it("stays silent about news that was seen, ended, opened silently or is older than yesterday", async () => {
@@ -404,6 +450,7 @@ describe("sendDue", () => {
       INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
         SELECT u.id, n.kind, n.subject, n.data, n.created_at, n.news_at FROM app.app_user u, app.notification n WHERE u.id::text LIKE '%-0001-%';
       INSERT INTO app.watchlist_item (user_id, product_api_id) SELECT id, 'Maslac' FROM app.app_user WHERE id::text LIKE '%-0001-%';`);
+    await recordOffers(pool);
     await noonPrices();
 
     await run("12:14", "refused");

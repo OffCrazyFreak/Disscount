@@ -29,18 +29,20 @@ flowchart LR
 
 The worker reads the news and never an address; the web app knows addresses and may not read the news. So the worker sends the news along, one person at a time.
 
-The week is claimed before anything goes out, so a crash loses an email and never doubles one. What the worker does next depends on the answer:
+After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases the capacity this try reserved and ends the run, so the worker retries later. A watch changed after the claim is not checked again: that window is the few seconds it takes to prepare the email, as is anything changed once the provider has the message.
 
-| Answer                              | Meaning                                                             | The person's week | The run      |
-| ----------------------------------- | ------------------------------------------------------------------- | ----------------- | ------------ |
-| `sent`                              | Resend took it                                                      | done              | goes on      |
-| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done              | goes on      |
-| `later`                             | this one cannot go now                                              | given back        | goes on      |
-| `full`                              | the day's or the month's limit is reached                           | given back        | ends         |
-| `failed`                            | the web app could not read or make this one                         | given back        | goes on, red |
-| `refused`, 401, 404                 | a setting of ours is wrong                                          | given back        | ends, red    |
-| nobody answered (deploy)            | nothing was sent                                                    | given back        | ends         |
-| 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red    |
+The week is claimed before anything goes out, so a crash loses an email and never doubles one. When the worker cannot tell whether an email went out, it hands the same one over again after 10 and then 60 seconds. Resend takes one email per person and week for 24 hours ([idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)), and the sender checks consent again on each try. A person and week hold one send-limit slot however often they are tried, so a retry is not blocked by it or counted twice, and an unclear try stays counted. A retry can land a minute or so after 21:00. Only "sent" or "skipped" settles it; anything else leaves the week taken, so a web app that stays away longer than that costs one person that week's email. What the worker does next depends on the answer:
+
+| Answer                              | Meaning                                                             | The person's week          | The run      |
+| ----------------------------------- | ------------------------------------------------------------------- | -------------------------- | ------------ |
+| `sent`                              | Resend took it                                                      | done                       | goes on      |
+| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done                       | goes on      |
+| `later`                             | this one cannot go now                                              | given back                 | goes on      |
+| `full`                              | the day's or the month's limit is reached                           | given back                 | ends         |
+| `failed`                            | the web app could not read or make this one                         | given back                 | goes on, red |
+| `refused`, 401, 404                 | a setting of ours is wrong, or the last check could not be made     | given back                 | ends, red    |
+| nobody answered (deploy)            | nothing was sent                                                    | given back                 | ends         |
+| 5xx, a timeout, a broken connection | it may have gone out                                                | done, after two more tries | ends, red    |
 
 They stop once 40 emails of any kind went out in the last 24 hours, which leaves at least 60 of Resend's 100 a day for account mail (owner, 2026-12-23): sign-in links stop at 80, and the last 20 are for security notices.
 
@@ -73,7 +75,7 @@ flowchart LR
 - The link holds `v1.<account id>.<signature>`: no address and no end, because people unsubscribe from old emails too. `UNSUBSCRIBE_SECRET` signs it.
 - Opening the page changes nothing, because mail scanners open links by themselves. The button does, and so does the mail app's own button ([RFC 8058](https://www.rfc-editor.org/rfc/rfc8058.txt)), which sends no cookie and follows no redirect.
 - After turning it off, the page offers to turn it on again (owner, 2026-12-24). That takes a second token, which lasts 30 minutes and is given only when this press changed the switch, so a forwarded email can never turn on a weekly email that was off before.
-- The web app may not write the backend's tables. It signs a 60 second token with the purpose `email-link`, as account deletion does, and that token opens only this one route.
+- The web app may not write the backend's tables. It signs a 60 second token with the purpose `email-link`, as account deletion does, and that token opens only the routes under `/api/email/link/`: the switch and the last check before a send.
 - The token leaves the address before Sentry and Umami start (`link-token-storage.ts`), the page sends no `Referer` (any address with `token` in `next.config.ts`), and the service worker never stores the page.
 
 ## 5. When an address takes no more mail

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,12 @@ import pingai.shared.CurrentUser;
 class EmailLinkController {
 
     private final EmailSwitchService emailSwitch;
+
+    @Operation(summary = "Check that the account still accepts weekly email just before sending")
+    @GetMapping("/enabled")
+    public boolean enabled(@CurrentUser UUID userId) {
+        return emailSwitch.canSend(userId);
+    }
 
     @Operation(summary = "Turn the weekly email on or off from a link in it, or off because the address takes no mail")
     @PutMapping("/switch")

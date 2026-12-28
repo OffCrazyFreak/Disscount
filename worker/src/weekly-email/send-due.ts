@@ -1,6 +1,8 @@
+import { setTimeout } from "node:timers/promises";
+
 import type pg from "pg";
 
-import { claimNext, releaseWeek } from "./claim-next.js";
+import { claimNext, releaseWeek, type IWeeklyEmail } from "./claim-next.js";
 import type { HandOver, HandOverOutcome } from "./hand-over.js";
 
 export type SendCounts = Record<HandOverOutcome, number>;
@@ -21,10 +23,43 @@ const ENDS_THE_RUN = new Set<HandOverOutcome>([
   "unclear",
 ]);
 
+// Long enough for the web app to come back from a restart.
+const ASK_AGAIN_AFTER_MS = [10_000, 60_000];
+
+/**
+ * The web app sends each person's week under one key, which Resend honours for 24 hours, so asking again cannot send
+ * twice. The first try may have gone out, so only an answer that settles it replaces "unclear" (docs/EMAIL.md).
+ */
+async function handOverUntilClear(
+  email: IWeeklyEmail,
+  handOver: HandOver,
+  wait: (ms: number) => Promise<unknown>,
+): Promise<HandOverOutcome> {
+  const first = await handOver(email);
+
+  if (first !== "unclear") return first;
+
+  for (const ms of ASK_AGAIN_AFTER_MS) {
+    await wait(ms);
+    const again = await handOver(email);
+    if (again === "sent" || again === "skipped") return again;
+  }
+
+  return first;
+}
+
 /** Hands over one person's email at a time, so whatever goes wrong costs one person at most. */
 export async function sendDue(
   pool: pg.Pool,
-  { handOver, now }: { handOver: HandOver; now?: Date },
+  {
+    handOver,
+    now,
+    wait = setTimeout,
+  }: {
+    handOver: HandOver;
+    now?: Date;
+    wait?: (ms: number) => Promise<unknown>;
+  },
 ): Promise<SendCounts> {
   const counts: SendCounts = {
     sent: 0,
@@ -44,7 +79,7 @@ export async function sendDue(
 
     if (!email) return counts;
 
-    const outcome = await handOver(email);
+    const outcome = await handOverUntilClear(email, handOver, wait);
     counts[outcome] += 1;
     passedOver.push(email.userId);
 

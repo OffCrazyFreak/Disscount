@@ -118,6 +118,8 @@ The first server-side step of #942 (price alerts reach shoppers while the app is
 
 **The rule** (`worker/src/alerts/`, owner 2026-12-23). For each watch it takes the cheapest chain average among the person's pinned chains, or among all chains when nothing is pinned, and compares it with the middle value of the same number over the 30 days before. With under 14 days of prices there is no usual price and no alert. Any one of a product's rules is enough. An old and a new barcode of one product are one watch, with the rules of both.
 
+**Before delivery.** Push and weekly email compare the current watch rules and pinned chains with those used to calculate the offer. If they differ when the message is claimed, the offer waits for recalculation, and the weekly email waits as a whole so that offer is not passed over. A missing or inactive offer cannot go out.
+
 **One alert per offer.** An offer is news when it starts, at the earliest 7 days after the last alert for that product, or at any time when the price is 5% under the last alert. A new watch, or one whose rules or pinned stores changed, starts from the prices shown at that moment, and an offer that was already running is never news. The very first run did this for everyone. A chain missing from a day's file keeps its last price, so a missing file neither starts nor ends an offer.
 
 **One table for every message** (owner, 2026-12-24: "A general list of messages"). `notification` holds what the bell, push and email will show, one row per message with a `kind`: `PRICE_DROP`, written by the worker, and `CARD_EXPIRY`, written by the backend. A row is open while it is true, and at most one is open per person, kind and `subject` (the product's main key, or the card's id and date).

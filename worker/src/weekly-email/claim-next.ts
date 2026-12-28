@@ -1,6 +1,10 @@
 import type pg from "pg";
 
-import { isStillTrue } from "../alerts/still-true.js";
+import {
+  hasUncheckedWatch,
+  isStillTrue,
+  isStillWanted,
+} from "../alerts/still-true.js";
 
 export interface IOffer {
   productKey: string;
@@ -26,8 +30,13 @@ export interface IWeeklyEmail {
   cards: ICard[];
 }
 
-function isMailable(day: string, since: string, until: string) {
-  return `n.ended_at IS NULL AND n.seen_at IS NULL AND n.news_at >= ${since} AND n.news_at < ${until} AND ${isStillTrue(day)}`;
+function isMailable(
+  day: string,
+  since: string,
+  until: string,
+  holds = isStillTrue,
+) {
+  return `n.ended_at IS NULL AND n.seen_at IS NULL AND n.news_at >= ${since} AND n.news_at < ${until} AND ${holds(day)}`;
 }
 
 // The last date that was the person's weekday, today included, so a day over the daily cap is made up for within six;
@@ -64,9 +73,13 @@ const NEXT_DUE = `
       SELECT 1 FROM app.email_message m
       WHERE m.user_id = p.user_id AND m.week_start = date_trunc('week', p.due_on)::date)
     AND EXISTS (
-      SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since", "w.until_at")})
+      SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since", "w.until_at", isStillWanted)})
   ORDER BY p.due_on, w.last NULLS FIRST, p.user_id
-  LIMIT 1`;
+  -- Several, so people whose email waits do not each cost another search.
+  LIMIT 50`;
+
+// Sending then would move the news cutoff past a held offer, so the whole email waits.
+const IS_HELD = `SELECT ${hasUncheckedWatch("$1")} AS "isHeld"`;
 
 const CLAIM = `
   INSERT INTO app.email_message (user_id, week_start, claimed_at, news_until)
@@ -91,6 +104,45 @@ interface INewsRow {
   data: never;
 }
 
+/** What this person can be told now; nothing while one of their watches waits to be checked. */
+async function newsNow(
+  client: pg.PoolClient,
+  { userId, today, since, until }: IDueRow,
+) {
+  const held = await client.query<{ isHeld: boolean }>(IS_HELD, [userId]);
+  if (held.rows[0]!.isHeld) return [];
+
+  const { rows } = await client.query<INewsRow>(NEWS, [
+    userId,
+    today,
+    since,
+    until,
+  ]);
+
+  return rows;
+}
+
+/** The next due person who has something to be told now. */
+async function nextPerson(
+  client: pg.PoolClient,
+  now: Date,
+  passedOver: string[],
+) {
+  for (;;) {
+    const { rows } = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
+
+    if (rows.length === 0) return null;
+
+    for (const person of rows) {
+      const news = await newsNow(client, person);
+      if (news.length > 0) return { ...person, news };
+
+      // Into the run's own list, so later claims do not ask about this person again.
+      passedOver.push(person.userId);
+    }
+  }
+}
+
 /** Marks the next person's week as sent before anything goes out, so a crash loses an email and never doubles one. */
 export async function claimNext(
   pool: pg.Pool,
@@ -101,31 +153,24 @@ export async function claimNext(
   try {
     // One view of the data throughout, so whoever is due also has news.
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
-    const due = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
-    const person = due.rows[0];
+    const person = await nextPerson(client, now, passedOver);
 
     if (!person) {
       await client.query("COMMIT");
       return null;
     }
 
-    const { userId, weekStart, today, since, until } = person;
+    const { userId, weekStart, until, news } = person;
     await client.query(CLAIM, [userId, weekStart, now, until]);
-    const { rows } = await client.query<INewsRow>(NEWS, [
-      userId,
-      today,
-      since,
-      until,
-    ]);
     await client.query("COMMIT");
 
     return {
       userId,
       weekStart,
-      offers: rows
+      offers: news
         .filter(({ kind }) => kind === "PRICE_DROP")
         .map(({ data }) => data),
-      cards: rows
+      cards: news
         .filter(({ kind }) => kind === "CARD_EXPIRY")
         .map(({ data }) => data),
     };

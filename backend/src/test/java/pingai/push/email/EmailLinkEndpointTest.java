@@ -38,6 +38,19 @@ class EmailLinkEndpointTest extends FullStackTest {
     }
 
     @Test
+    void checksTheCurrentChoiceOnlyForTheEmailSender() throws Exception {
+        String path = "/api/email/link/enabled";
+        send(get(path), null).andExpect(status().isForbidden());
+        send(get(path), LINK).andExpect(jsonPath("$").value(false));
+        turn(ana.getId(), true, "EMAIL_LINK").andExpect(status().isOk());
+        send(get(path), LINK).andExpect(jsonPath("$").value(true));
+        turn(ana.getId(), false, "EMAIL_LINK").andExpect(status().isOk());
+        send(get(path), LINK).andExpect(jsonPath("$").value(false));
+        mvc.perform(get(path).with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()).claim("purpose", LINK))))
+                .andExpect(jsonPath("$").value(false));
+    }
+
+    @Test
     void theLinkTurnsItOffOnceAndTheUndoTurnsItOnAgain() throws Exception {
         jdbc.update("insert into app.alert_settings (user_id, push_on, push_hour, email_on) values (?, true, 18, true)", ana.getId());
 

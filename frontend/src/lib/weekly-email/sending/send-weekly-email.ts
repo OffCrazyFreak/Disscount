@@ -19,6 +19,7 @@ import { withPrivateRequest } from "@/lib/sentry/with-private-request";
 import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { chooseRows } from "@/lib/weekly-email/sending/choose-rows";
 import { findPhotos } from "@/lib/weekly-email/sending/find-photos";
+import { acceptsWeeklyEmail } from "@/lib/weekly-email/switch-by-link";
 import { signOffToken } from "@/lib/weekly-email/link-token";
 import type {
   WeeklyEmail,
@@ -42,6 +43,8 @@ function outcomeOf({
   if (errorStatus === 429) return "later";
   if (!errorStatus || errorStatus < 400 || errorStatus >= 500) return null;
 
+  // The first try is still running, so nothing is known yet.
+  if (errorName === "concurrent_idempotent_requests") return null;
   // 409: this week's email was sent before, with other words.
   if (errorStatus === 409) return "skipped";
 
@@ -86,13 +89,7 @@ function shownProducts({ offers }: WeeklyEmail): Set<string> {
   );
 }
 
-/** Finds the address and language the worker never learns, and sends. */
-export async function sendWeeklyEmail(
-  email: WeeklyEmail,
-  provider: IEmailProvider,
-): Promise<WeeklyEmailOutcome | null> {
-  // Before the address is read, because these take seconds and the address may change meanwhile.
-  const photos = await findPhotos(shownProducts(email));
+async function recipient(userId: string) {
   const [account] = await db
     .select({
       email: user.email,
@@ -100,8 +97,27 @@ export async function sendWeeklyEmail(
       locale: user.locale,
     })
     .from(user)
-    .where(eq(user.id, email.userId))
+    .where(eq(user.id, userId))
     .limit(1);
+  return account;
+}
+
+async function stillEligible(userId: string, address: string) {
+  const [account, enabled] = await Promise.all([
+    recipient(userId),
+    acceptsWeeklyEmail(userId),
+  ]);
+  return enabled && account?.emailVerified && account.email === address;
+}
+
+/** Finds the address and language the worker never learns, and sends. */
+export async function sendWeeklyEmail(
+  email: WeeklyEmail,
+  provider: IEmailProvider,
+): Promise<WeeklyEmailOutcome | null> {
+  // Before the address is read, because these take seconds and the address may change meanwhile.
+  const photos = await findPhotos(shownProducts(email));
+  const account = await recipient(email.userId);
   if (!account?.emailVerified) return "skipped";
 
   const locale = userLocale(account);
@@ -128,10 +144,35 @@ export async function sendWeeklyEmail(
     },
   );
 
-  const slot = await recipientSendLog.tryReserve(account.email, DAILY_CAP);
+  // One key per person and week, for the provider and for the send limit.
+  const sendKey = `weekly-email/${email.userId}/${email.weekStart}`;
+  const slot = await recipientSendLog.tryReserve(
+    account.email,
+    DAILY_CAP,
+    sendKey,
+  );
   if (slot === "day_full") return "full";
   if (slot === "recipient_full") return "later";
 
+  // A slot an earlier try left stays, because that try may have reached the provider.
+  async function giveBack(address: string) {
+    if (slot !== "reserved") return;
+    await recipientSendLog.release(address, sendKey).catch(() => undefined);
+  }
+
+  try {
+    if (!(await stillEligible(email.userId, account.email))) {
+      await giveBack(account.email);
+      return "skipped";
+    }
+  } catch (error) {
+    await giveBack(account.email);
+    withPrivateRequest((scope) =>
+      scope.setTags({ flow: "weekly-email" }).captureException(error),
+    );
+    // The next person would get the same answer, so the worker ends this run and tries again later.
+    return "refused";
+  }
   const result = await provider.send({
     to: account.email,
     replyTo: CONTACT_EMAIL,
@@ -139,16 +180,18 @@ export async function sendWeeklyEmail(
     react,
     text,
     headers,
-    idempotencyKey: `weekly-email/${email.userId}/${email.weekStart}`,
+    idempotencyKey: sendKey,
   });
   const outcome = outcomeOf(result);
 
   if (outcome === null || outcome === "skipped" || outcome === "refused") {
     reportError(result);
   }
-  if (outcome !== "sent" && outcome !== null) {
-    await recipientSendLog.release(account.email).catch(() => undefined);
-  }
+
+  // A 409 says an earlier request under this key was accepted, so its slot stays.
+  const nothingWentOut =
+    outcome !== "sent" && outcome !== null && result.errorStatus !== 409;
+  if (nothingWentOut) await giveBack(account.email);
 
   return outcome;
 }

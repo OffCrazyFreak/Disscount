@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       new ResendProvider(RESEND_NEWS_API_KEY, NEWS_EMAIL_FROM),
     );
 
-    // The worker takes this as "may have gone out" and does not try again.
+    // The worker takes this as "may have gone out" and asks again under the same key.
     return outcome
       ? NextResponse.json({ outcome })
       : new Response(null, { status: 502 });

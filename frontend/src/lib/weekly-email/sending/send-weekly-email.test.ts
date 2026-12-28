@@ -5,9 +5,13 @@ import type { WeeklyEmail } from "@/lib/weekly-email/sending/request-schema";
 
 vi.mock("server-only", () => ({}));
 
-const { state, log } = vi.hoisted(() => ({
+const { state, log, accepts } = vi.hoisted(() => ({
+  accepts: vi.fn(),
   state: { accounts: [] as object[] },
   log: { tryReserve: vi.fn(), release: vi.fn(async () => undefined) },
+}));
+vi.mock("@/lib/weekly-email/switch-by-link", () => ({
+  acceptsWeeklyEmail: accepts,
 }));
 vi.mock("@/db", () => ({
   db: {
@@ -17,13 +21,18 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/lib/email/recipient-send-log", () => ({ recipientSendLog: log }));
-const { setTags, captureMessage } = vi.hoisted(() => ({
+const { setTags, captureMessage, captureException } = vi.hoisted(() => ({
   setTags: vi.fn(),
   captureMessage: vi.fn(),
+  captureException: vi.fn(),
 }));
 vi.mock("@/lib/sentry/with-private-request", () => ({
   withPrivateRequest: (report: (scope: object) => void) => {
-    const scope = { setTags: setTags.mockReturnThis(), captureMessage };
+    const scope = {
+      setTags: setTags.mockReturnThis(),
+      captureMessage,
+      captureException,
+    };
     report(scope);
   },
 }));
@@ -60,6 +69,7 @@ beforeEach(() => {
   state.accounts = [
     { email: "ana@example.com", emailVerified: true, locale: "en" },
   ];
+  accepts.mockReset().mockResolvedValue(true);
   log.tryReserve.mockReset().mockResolvedValue("reserved");
   log.release.mockClear();
   setTags.mockReset();
@@ -69,7 +79,51 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
+const KEY = `weekly-email/${ANA}/2026-12-21`;
+
 describe("sendWeeklyEmail", () => {
+  it("never gives back a slot an earlier try left, which may have gone out", async () => {
+    log.tryReserve.mockResolvedValue("held");
+    send.mockResolvedValue({
+      id: null,
+      error: "no",
+      errorName: "rate_limit_exceeded",
+      errorStatus: 429,
+    });
+
+    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("later");
+    expect(log.release).not.toHaveBeenCalled();
+  });
+
+  it.each(["unsubscribe", "deleted", "new address", "unverified"])(
+    "rechecks after rendering: %s",
+    async (change) => {
+      log.tryReserve.mockImplementationOnce(async () => {
+        if (change === "unsubscribe") accepts.mockResolvedValue(false);
+        if (change === "deleted") state.accounts = [];
+        if (change === "new address")
+          state.accounts = [{ email: "new@example.com", emailVerified: true }];
+        if (change === "unverified")
+          state.accounts = [{ email: "ana@example.com", emailVerified: false }];
+        return "reserved";
+      });
+      expect(await sendWeeklyEmail(EMAIL, { send })).toBe("skipped");
+      expect(accepts).toHaveBeenCalledWith(ANA);
+      expect(send).not.toHaveBeenCalled();
+      expect(log.release).toHaveBeenCalledExactlyOnceWith(
+        "ana@example.com",
+        KEY,
+      );
+    },
+  );
+
+  it("releases the slot without sending if consent cannot be confirmed", async () => {
+    accepts.mockRejectedValueOnce(new Error("offline"));
+    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("refused");
+    expect(send).not.toHaveBeenCalled();
+    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com", KEY);
+  });
+
   it("sends in the person's language, with the mail app's way to end it", async () => {
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe("sent");
 
@@ -113,7 +167,7 @@ describe("sendWeeklyEmail", () => {
     log.tryReserve.mockResolvedValue(slot);
 
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe(outcome);
-    expect(log.tryReserve).toHaveBeenCalledWith("ana@example.com", 40);
+    expect(log.tryReserve).toHaveBeenCalledWith("ana@example.com", 40, KEY);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -125,7 +179,8 @@ describe("sendWeeklyEmail", () => {
     ["invalid_from_address", 422, "refused", true],
     ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
-    ["invalid_idempotent_request", 409, "skipped", true],
+    ["invalid_idempotent_request", 409, "skipped", false],
+    ["concurrent_idempotent_requests", 409, null, false],
     ["application_error", null, null, false],
     ["internal_server_error", 500, null, false],
   ])(
