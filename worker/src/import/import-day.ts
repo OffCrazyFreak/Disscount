@@ -6,6 +6,7 @@ import type pg from "pg";
 import { withClient } from "../db/with-client.js";
 import { versionId, type ILedgerEntry } from "../ledger.js";
 import { log } from "../log.js";
+import type { IUploadFile } from "../storage/upload-budget.js";
 import type { IObjectStore } from "../storage/r2.js";
 
 import { applyDay, type IChainDay } from "./apply.js";
@@ -18,7 +19,7 @@ import {
   prepareNextState,
 } from "./diff.js";
 import { computeChainPrices } from "./chain-prices.js";
-import { defineChains, uploadDayHistory, uploadDayRejects } from "./history.js";
+import { defineChains, writeDayHistory, writeDayRejects } from "./history.js";
 import { compareGroups } from "./price-groups/compare-groups.js";
 import { groupsMatch } from "./price-groups/group-state.js";
 import { ensureStateMatches } from "./rebuild-state.js";
@@ -31,6 +32,7 @@ import { markSuspectPrices } from "./suspect.js";
 export interface IImportDayInput {
   pool: pg.Pool;
   store: IObjectStore;
+  checkUpload?: (files: IUploadFile[]) => Promise<void>;
   workDir: string;
   csvDir: string;
   tmpDir: string;
@@ -139,20 +141,21 @@ async function importWithState(
     const file = `${input.entry.date}/${new Date(input.entry.updated).toISOString().replaceAll(":", "")}.parquet`;
 
     await defineChains(duck, codes);
-    await uploadDayHistory(
-      duck,
-      input.store,
-      input.tmpDir,
-      input.entry.date,
-      `changes/v1/${file}`,
-    );
-    await uploadDayRejects(
-      duck,
-      input.store,
-      input.tmpDir,
-      input.entry.date,
-      `rejects/v1/${file}`,
-    );
+    const files = [
+      {
+        key: `changes/v1/${file}`,
+        path: await writeDayHistory(duck, input.tmpDir, input.entry.date),
+      },
+      {
+        key: `rejects/v1/${file}`,
+        path: await writeDayRejects(duck, input.tmpDir, input.entry.date),
+      },
+    ];
+
+    await input.checkUpload?.(files);
+    for (const { key, path } of files) {
+      await input.store.putFile(key, path, "application/vnd.apache.parquet");
+    }
   }
 
   await applyDay(
