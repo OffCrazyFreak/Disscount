@@ -6,17 +6,17 @@ import { z } from "zod";
 import { replaceFile } from "../../replace-file.js";
 
 const preparedSchema = z.object({
-  /** The search rebuild the answers belong to; a newer one makes them all unused. */
-  rebuiltAt: z.string(),
+  /** The search rebuild and answer form the answers belong to; a newer one makes them all unused. */
+  version: z.string(),
   /** How many of the likely searches are ready, from the first on. */
   ready: z.number(),
-  /** The last Zagreb day on which the whole list was started. */
+  /** The last Zagreb day on which the whole list was ready. */
   wholeListOn: z.string().nullable(),
 });
 
 export type Prepared = z.infer<typeof preparedSchema>;
 
-const NOTHING: Prepared = { rebuiltAt: "", ready: 0, wholeListOn: null };
+const NOTHING: Prepared = { version: "", ready: 0, wholeListOn: null };
 
 function statePath(workDir: string) {
   return join(workDir, "state", "prepared-searches.json");

@@ -31,20 +31,4 @@ describe("loadConfig", () => {
     expect(loadConfig({ GEMINI_API_KEY: "" }).geminiKey).toBeNull();
     expect(loadConfig({ GEMINI_API_KEY: "key\n" }).geminiKey).toBe("key");
   });
-
-  it("prepares searches only with both of the web app's addresses", () => {
-    const addresses = {
-      NEXT_PUBLIC_PRICE_API_URL: "https://api.example",
-      NEXT_PUBLIC_APP_URL: "https://app.example/",
-    };
-
-    expect(loadConfig(addresses).searchAddresses).toEqual({
-      priceApi: "https://api.example",
-      site: "https://app.example",
-    });
-    expect(
-      loadConfig({ ...addresses, NEXT_PUBLIC_PRICE_API_URL: "" })
-        .searchAddresses,
-    ).toBeNull();
-  });
 });

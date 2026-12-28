@@ -17,6 +17,7 @@ import {
   sendChanges,
   startSentry,
 } from "./sentry.js";
+import { readSearchAddresses } from "./search/prepare/search-addresses.js";
 import { prepareSearches } from "./search/prepare/prepare-searches.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
@@ -114,6 +115,21 @@ async function runChecks(pool: pg.Pool, pingKey: string | undefined) {
   await reportUpstreamChanges();
 }
 
+// After the pings, since it takes minutes, and after a failed run too, whose good days have a new search already.
+async function prepareLikelySearches() {
+  const addresses = readSearchAddresses(process.env);
+
+  if (!addresses) {
+    log.info("no searches prepared: no valid NEXT_PUBLIC_PRICE_API_URL");
+    return;
+  }
+
+  await prepareSearches(addresses, { workDir: WORK_DIR }).catch(
+    (error: unknown) =>
+      log.warn("likely searches not prepared", { error: String(error) }),
+  );
+}
+
 async function main() {
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
@@ -159,15 +175,6 @@ async function main() {
       await pool.end();
     }
 
-    // Last, and never failing the run: it takes minutes and only saves people a short wait.
-    if (outcome !== "busy" && config.searchAddresses) {
-      await prepareSearches(config.searchAddresses, {
-        workDir: WORK_DIR,
-      }).catch((error: unknown) =>
-        log.warn("likely searches not prepared", { error: String(error) }),
-      );
-    }
-
     // No ping while a history load holds the lock: if it never ends, healthchecks.io alerts on the missing pings.
     if (outcome !== "busy") {
       await ping(pingKey, "success");
@@ -187,6 +194,7 @@ function drain(stream: NodeJS.WriteStream) {
 }
 
 await main();
+await prepareLikelySearches();
 await Promise.all([drain(process.stdout), drain(process.stderr)]);
 
 // A report Sentry never answers keeps its connection open, and the next scheduled run waits for this one to end.

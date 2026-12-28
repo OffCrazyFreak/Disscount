@@ -86,12 +86,14 @@ it("stops when newer prices arrive and asks that word again next time", async ()
   expect(asked).toHaveLength(EVERYDAY_SEARCHES + 1);
 });
 
-it("gives up after five failures", async () => {
-  answer = () => ({ status: 429 });
+it("gives up after five failures in a row and starts with them next time", async () => {
+  answer = (count) => ({ status: count === 1 || count > 2 ? 429 : 200 });
 
   await prepare();
+  expect(asked).toHaveLength(7);
 
-  expect(asked).toHaveLength(5);
+  await prepare();
+  expect(asked[7]!.q).toBe(asked[2]!.q);
 });
 
 it("asks nothing while newer prices wait for their search", async () => {

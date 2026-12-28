@@ -6,12 +6,7 @@ import { log } from "../../log.js";
 import { dueSearches } from "./due-searches.js";
 import { LIKELY_SEARCHES } from "./likely-searches.js";
 import { readPrepared, savePrepared } from "./prepared-state.js";
-
-export interface ISearchAddresses {
-  priceApi: string;
-  /** Cloudflare keeps one copy per asking site, so the requests name ours. */
-  site: string;
-}
+import type { ISearchAddresses } from "./search-addresses.js";
 
 interface IPrepareDependencies {
   workDir: string;
@@ -22,7 +17,10 @@ interface IPrepareDependencies {
 
 const GAP_MS = 250;
 const TIMEOUT_MS = 20_000;
-const MAX_FAILURES = 5;
+const MAX_FAILURES_IN_A_ROW = 5;
+
+// The next import waits for this run to end, and the whole list takes about 6 minutes.
+const MAX_RUN_MS = 10 * 60 * 1000;
 
 /** The web app's PRICE_FORM and the backend's KeptAnswers.FORM, held together by contracts/openapi-v1.json. */
 export const PRICE_FORM = "2";
@@ -77,6 +75,35 @@ async function readRebuild({ priceApi, site }: ISearchAddresses) {
   return versionSchema.parse(await response.json());
 }
 
+async function prepareFrom(
+  first: number,
+  until: number,
+  askWord: (word: string) => ReturnType<typeof prepareOne>,
+  gapMs: number,
+) {
+  const giveUpAt = Date.now() + MAX_RUN_MS;
+  let next = first;
+  let failedInARow = 0;
+
+  while (
+    next < until &&
+    failedInARow < MAX_FAILURES_IN_A_ROW &&
+    Date.now() < giveUpAt
+  ) {
+    const gap = wait(gapMs);
+    const outcome = await askWord(LIKELY_SEARCHES[next]!);
+
+    if (outcome === "outdated") break;
+
+    failedInARow = outcome === "failed" ? failedInARow + 1 : 0;
+    next += 1;
+    await gap;
+  }
+
+  // The words it gave up on are the likeliest ones left, so the next run starts with them.
+  return next - failedInARow;
+}
+
 /** Asks likely searches ahead of people, so Cloudflare already holds their answers (docs/SEARCH.md). */
 export async function prepareSearches(
   addresses: ISearchAddresses,
@@ -87,32 +114,29 @@ export async function prepareSearches(
   // Newer prices wait for their search rebuild, and nothing is kept until then.
   if (!current) return;
 
-  const { prepared, until } = dueSearches(
-    await readPrepared(workDir),
-    rebuiltAt,
-    now(),
-  );
+  const last = await readPrepared(workDir);
+  const version = `${rebuiltAt}|${PRICE_FORM}`;
+  const due = dueSearches(last, version, now());
 
-  if (prepared.ready >= until) return;
+  if (due.ready >= due.until) return;
 
   const started = Date.now();
-  const count = { ready: 0, failed: 0, outdated: 0 };
+  const ready = await prepareFrom(
+    due.ready,
+    due.until,
+    (word) => prepareOne(addresses, word, rebuiltAt),
+    gapMs,
+  );
 
-  while (prepared.ready < until && count.failed < MAX_FAILURES) {
-    const gap = wait(gapMs);
-    const word = LIKELY_SEARCHES[prepared.ready]!;
-    const outcome = await prepareOne(addresses, word, rebuiltAt);
-
-    count[outcome] += 1;
-    if (outcome === "outdated") break;
-
-    prepared.ready += 1;
-    await gap;
-  }
-
-  await savePrepared(workDir, prepared);
+  await savePrepared(workDir, {
+    version,
+    ready,
+    wholeListOn: ready >= due.until ? due.wholeListOn : last.wholeListOn,
+  });
   log.info("likely searches prepared", {
-    ...count,
+    from: due.ready,
+    ready,
+    until: due.until,
     seconds: Math.round((Date.now() - started) / 1000),
   });
 }

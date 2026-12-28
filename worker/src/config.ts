@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import type { ISearchAddresses } from "./search/prepare/prepare-searches.js";
-
 const storageSchema = z.object({
   endpoint: z.url(),
   bucket: z.string().min(1),
@@ -18,16 +16,6 @@ export interface IConfig {
   geminiKey: string | null;
   // Optional: without it, store pins skip Geoapify and fall back to Nominatim.
   geoapifyApiKey: string | null;
-  // Null leaves likely searches to be answered when somebody asks them.
-  searchAddresses: ISearchAddresses | null;
-}
-
-// The web app's own two settings, so the worker asks exactly where browsers do.
-function readSearchAddresses(env: NodeJS.ProcessEnv): ISearchAddresses | null {
-  const priceApi = env.NEXT_PUBLIC_PRICE_API_URL?.trim();
-  const site = env.NEXT_PUBLIC_APP_URL?.trim();
-
-  return priceApi && site ? { priceApi, site: new URL(site).origin } : null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
@@ -44,6 +32,5 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): IConfig {
     storage: anySet ? storageSchema.parse(raw) : null,
     geminiKey: env.GEMINI_API_KEY?.trim() || null,
     geoapifyApiKey: env.GEOAPIFY_API_KEY || null,
-    searchAddresses: readSearchAddresses(env),
   };
 }
