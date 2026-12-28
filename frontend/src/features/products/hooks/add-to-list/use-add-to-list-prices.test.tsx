@@ -9,7 +9,7 @@ import type { AddToListFormData } from "@/features/products/typings/add-to-list"
 import cijeneService from "@/lib/cijene-api";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
-import { server } from "@/test/msw-server";
+import { currentSearchVersion, server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 import { chain, wireProduct } from "@/test/fixtures/price-fixtures";
 
@@ -27,6 +27,7 @@ function countProductRequests() {
   const counter = { requests: 0 };
 
   server.use(
+    currentSearchVersion,
     http.get(`*/api/cijene/products/${sugar.ean}`, () => {
       counter.requests += 1;
       return HttpResponse.json(wireProduct(sugar));
