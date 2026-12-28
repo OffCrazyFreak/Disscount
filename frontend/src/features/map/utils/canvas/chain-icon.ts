@@ -73,16 +73,17 @@ function tile(
 }
 
 /** The dark rim keeps 3:1 contrast on any basemap (WCAG 1.4.11); a failed logo leaves the initial. */
-export async function renderChainIcon(chain: string): Promise<ImageData> {
+export function renderChainIcon(
+  chain: string,
+  logo?: HTMLImageElement,
+): ImageData {
   const context = createCanvas(ICON_SIZE);
 
   tile(context, BORDER / 2, TILE_RADIUS);
   context.fillStyle = "#ffffff";
   context.fill();
 
-  try {
-    const logo = await loadImage(`/store-chains/${chain}.png`);
-
+  if (logo) {
     context.save();
     tile(context, BORDER, TILE_RADIUS - BORDER / 2);
     context.clip();
@@ -99,7 +100,7 @@ export async function renderChainIcon(chain: string): Promise<ImageData> {
       height,
     );
     context.restore();
-  } catch {
+  } else {
     context.fillStyle = "#1f2937";
     context.font = `bold ${ICON_SIZE / 2}px sans-serif`;
     context.textAlign = "center";
@@ -114,6 +115,16 @@ export async function renderChainIcon(chain: string): Promise<ImageData> {
   context.stroke();
 
   return context.getImageData(0, 0, ICON_SIZE, ICON_SIZE);
+}
+
+export async function loadChainIcon(chain: string) {
+  try {
+    const logo = await loadImage(`/store-chains/${chain}.png`);
+    return renderChainIcon(chain, logo);
+  } catch {
+    // The initial stays in place if loading or drawing the logo fails.
+    return undefined;
+  }
 }
 
 const FRAME_STROKE = 4 * ICON_PIXEL_RATIO;
