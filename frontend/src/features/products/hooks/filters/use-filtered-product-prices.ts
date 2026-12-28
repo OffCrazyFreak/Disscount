@@ -97,11 +97,12 @@ export default function useFilteredProductPrices({
                 results.some(hasLoadFailed),
             };
 
-      const pending = results.filter((result) => result.isEnabled);
+      const pending = results.filter(
+        (result) => result.isEnabled && !result.data,
+      );
       const missing =
-        !data &&
-        (pending.find(isBlockedRead) ??
-          pending.find((result) => result.isFetching));
+        pending.find(isBlockedRead) ??
+        pending.find((result) => result.isFetching);
       return {
         data,
         missingRead: missing
@@ -153,8 +154,9 @@ export default function useFilteredProductPrices({
 
   return {
     items,
-    missingRead:
-      priceData?.partial && items.length === 0
+    missingRead: items.length
+      ? undefined
+      : priceData?.partial
         ? { fetchStatus: "idle" as const, error: null, partial: true }
         : priceState.missingRead,
     isLoading: priceState.isLoading,

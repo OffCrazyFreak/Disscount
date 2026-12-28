@@ -91,6 +91,24 @@ describe("a search over the files on the phone", () => {
     ]);
   });
 
+  it("keeps a cheaper inflected match and known sizes ahead of an exact word", async () => {
+    phone.name = "inflected";
+    phone.read.mockResolvedValueOnce(
+      new TextEncoder().encode(
+        [
+          "7\t3850007\tMlijeko Dukat\t\t1\tl",
+          "123\t3850130\tMlijeko",
+          "99869\t3859999\tMlijeka trajna\t\t2\tl",
+        ].join("\n"),
+      ),
+    );
+    expect(await found({ sort: "unit_price" })).toEqual([
+      "3859999",
+      "3850007",
+      "3850130",
+    ]);
+  });
+
   it("repeats the ranking when a chain expires between the two file reads", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {

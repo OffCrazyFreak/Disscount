@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import * as files from "@/lib/offline/prices/files/price-files-store";
 import * as lookup from "@/lib/offline/prices/lookup/ask-nearby";
+import useFilteredProductPrices from "./use-filtered-product-prices";
 import useInfiniteProducts from "@/features/products/hooks/filters/use-infinite-products";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { toProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -68,6 +70,29 @@ const inDakovo = {
 };
 
 describe("useInfiniteProducts when the search does not load", () => {
+  it("keeps a slow second town page visible to the offline fallback after an empty first one", async () => {
+    const next = { ...sugar, ean: "3850000099999" };
+    server.use(
+      http.get("*/api/cijene/location-prices", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("eans") === next.ean)
+          await delay("infinite");
+        return HttpResponse.json({ prices: {}, partial: false });
+      }),
+    );
+    const { result } = renderHookWithProviders(() =>
+      useFilteredProductPrices({
+        ...inDakovo,
+        products: [sugar, next].map(toProductResponse),
+        pageOf: new Map([
+          [sugar.ean, 0],
+          [next.ean, 1],
+        ]),
+      }),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.missingRead?.fetchStatus).toBe("fetching");
+  });
+
   it.each([true, false])(
     "uses the town's saved prices when only names loaded (partial: %s)",
     async (partial) => {

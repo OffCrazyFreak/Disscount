@@ -99,8 +99,8 @@ function orderFor(
   if (sort === "unit_price") {
     const compare = unitOrder(items);
     return (a, b) =>
-      b.exact - a.exact ||
       compare(a, b) ||
+      b.exact - a.exact ||
       b.chains.size - a.chains.size ||
       a.product.key.localeCompare(b.product.key);
   }
