@@ -106,16 +106,18 @@ On the Docker host run `bash scripts/check-legacy-restore.sh <current-db-contain
 
 Before allowing writes on the new site:
 
-1. Rehearse recovery with the exact running frontend and backend images. Save them off the host before any rebuild or image cleanup. Record their digests, the current Compose project name, the database volume and the current configuration in protected storage. Keep the existing volume attached during the switch.
+1. Rehearse recovery with the exact running database, frontend and backend images. Save all three off the host before any rebuild or image cleanup. Record each service’s image ID and digest, the current Compose project name, the database volume and the current configuration in protected storage. Keep the existing volume attached during the switch.
 2. Pause writes, both the old and new price jobs, scheduled mail and push delivery. Make a fresh encrypted off-server dump and verify that the owner can decrypt it. Restore that exact copy into an isolated database and compare the eight counts again. Listing the archive only checks the contents index ([PostgreSQL restore options](https://www.postgresql.org/docs/17/app-pgrestore.html)).
 3. On the isolated copy, check sign-in and a known shopping list with delivery disabled. Rehearse the schema move, restricted logins and the return to the saved database and matching old images. Recheck revoked shares, erased users and unsubscribe preferences before opening traffic. Apply the erasure replay below for backups taken after the ledger was introduced.
-4. For rollback, pause writes and deliveries on both versions first. Route the old domain back to the restored app, withdraw the retirement worker and old-site redirect, then restore the temporary new-to-old redirect. Verify both hosts and the selected database volume. Keep the failed database available for reconciling changes made after the dump. Resume only the jobs belonging to the restored version.
+4. For rollback before the first permanent production redirect, pause writes and deliveries on both versions first. Route the old domain back to the restored app, withdraw the retirement worker and old-site redirect if enabled, then restore the temporary new-to-old redirect. Verify both hosts and the selected database volume. Keep the failed database available for reconciling changes made after the dump. Resume only the jobs belonging to the restored version.
 
 ## First release rollback
 
+Use this procedure from the start of cutover until the first permanent production redirect, including a failed deploy before temporary redirects begin. The saved frontend and login settings target `disscount.me`. Once a 301 has been served, keep `pingai.eu` live and fix forward or use a tested release built for that domain with compatible data, issuer and OAuth callbacks. Never serve the old build on the new hostname or redirect visitors back after a permanent move.
+
 If the switch fails, stop the new services and keep their volume intact. Restore the saved pre-baseline dump as the original owner into a separate empty PostgreSQL 17 volume. Keep the tables in `public`. Skip Flyway, Drizzle, role creation and the forward migration below.
 
-Load the saved images with `docker image load`, verify the image IDs and pin them in an override for the saved legacy Compose file. Use the original private configuration and point the database at the separate restored volume. Run the commands from the recovery workstation with a Docker context targeting the recovery host. Keep the decryption key on the workstation. Set `AGE_IDENTITY` to its path and `DUMP_ARCHIVE` to the verified encrypted archive. Start only `db`, then `backend` and `frontend` with `--no-build --no-deps --pull never`. Verify the volume, counts, login and list before restoring traffic. If permanent redirects have already been issued, keep serving the new hostname and never redirect it back to the old one.
+Load the saved images with `docker image load`, verify the image IDs and pin them in an override for the saved legacy Compose file. Use the original private configuration and point the database at the separate restored volume. Run the commands from the recovery workstation with a Docker context targeting the recovery host. Keep the decryption key on the workstation. Set `AGE_IDENTITY` to its path and `DUMP_ARCHIVE` to the verified encrypted archive. Start only `db`, then `backend` and `frontend` with `--no-build --no-deps --pull never`. Verify the volume, counts, login and list before restoring traffic.
 
 Use the archived Compose file and the matching environment in a private recovery directory. The old Compose file has a migration dependency, so start the services explicitly. Require a separate, pre-created, empty database volume and locally loaded images. Use unique local tags for the three saved IDs after verifying them against the service manifest. The override below never builds from source.
 
@@ -142,8 +144,13 @@ compose=(docker compose -p "${LEGACY_PROJECT:?}" -f legacy-compose.yml -f recove
 "${compose[@]}" up -d --wait --no-deps --no-build --pull never db
 db=$("${compose[@]}" ps -q db)
 test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$db")" = "${RECOVERY_VOLUME:?}"
+timeout 90 docker exec "$db" sh -ec '
+  until grep -qx postgres /proc/1/comm && pg_isready -q -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+    sleep 1
+  done
+'
 if ! age -d -i "${AGE_IDENTITY:?}" "${DUMP_ARCHIVE:?}" |
-  "${compose[@]}" exec -T db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB" 2>/dev/null'; then
+  "${compose[@]}" exec -T db sh -c 'pg_restore --single-transaction --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB" 2>/dev/null'; then
   echo 'Restore failed. Keep the old app stopped and retry with a fresh empty volume.' >&2
   exit 1
 fi
