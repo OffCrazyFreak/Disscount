@@ -37,6 +37,15 @@
       "title": "Ni shranjeno",
       "more": "{count, plural, one {in še # sprememba} two {in še # spremembi} few {in še # spremembe} other {in še # sprememb}}",
       "fix": "Popravi",
+      "skippedFields": "{name} ({fields})",
+      "field": {
+        "name": "ime",
+        "amount": "količina",
+        "quantity": "velikost pakiranja",
+        "unit": "enota",
+        "brand": "znamka",
+        "ean": "črtna koda"
+      },
       "unknownItem": "izdelek",
       "unknownList": "seznam",
       "unknownProduct": "izdelek",

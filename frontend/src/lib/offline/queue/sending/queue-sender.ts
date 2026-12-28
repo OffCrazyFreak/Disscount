@@ -12,7 +12,10 @@ import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
 import { requestPersistentStorage } from "@/lib/offline/cache/request-persistent-storage";
 import { deleteForCard } from "@/lib/offline/card-photos/card-photo-store";
-import { dropRefused } from "@/lib/offline/queue/sending/drop-refused";
+import {
+  dropRefused,
+  reportSkippedFields,
+} from "@/lib/offline/queue/sending/drop-refused";
 import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
@@ -171,6 +174,7 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
     const outcome = await sendChange(withKeptWatchId(entry.change));
     switch (outcome.kind) {
       case "sent":
+        reportSkippedFields(run.queryClient, entry, outcome.skipped);
         // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
         if (outcome.watchId && entry.change.kind === "watchPut") {
           await takeOverWatchId(

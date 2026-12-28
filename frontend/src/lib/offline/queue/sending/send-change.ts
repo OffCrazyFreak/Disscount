@@ -1,4 +1,8 @@
 import {
+  skippedItemFields,
+  type ISkippedItemFields,
+} from "./skipped-item-fields";
+import {
   deleteShoppingList,
   deleteShoppingListItem,
   patchShoppingListItem,
@@ -35,7 +39,7 @@ const REFUSED_STATUSES = new Set([400, 403, 404, 409, 413, 422]);
 
 export type SendOutcome =
   /** `watchId` is the row the server kept when the product was already watched under another id. */
-  | { kind: "sent"; watchId?: string }
+  | { kind: "sent"; watchId?: string; skipped?: ISkippedItemFields }
   /** No answer at all: wait for the next reconnect. */
   | { kind: "offline" }
   /** Signed out or another account here: keep everything for when this account is back. */
@@ -43,7 +47,9 @@ export type SendOutcome =
   | { kind: "retry"; error: unknown }
   | { kind: "refused"; error: unknown };
 
-async function send(change: OfflineChange): Promise<string | undefined> {
+async function send(
+  change: OfflineChange,
+): Promise<string | ISkippedItemFields | undefined> {
   // A request that never answers would hold its list's lane.
   const signal = sendSignal();
 
@@ -58,21 +64,25 @@ async function send(change: OfflineChange): Promise<string | undefined> {
       await deleteShoppingList(change.listId, signal);
       return;
     case "itemPut":
-      await updateShoppingListItem(
-        change.listId,
-        change.itemId,
+      return skippedItemFields(
         change.data,
-        signal,
+        await updateShoppingListItem(
+          change.listId,
+          change.itemId,
+          change.data,
+          signal,
+        ),
       );
-      return;
     case "itemPatch":
-      await patchShoppingListItem(
-        change.listId,
-        change.itemId,
+      return skippedItemFields(
         change.data,
-        signal,
+        await patchShoppingListItem(
+          change.listId,
+          change.itemId,
+          change.data,
+          signal,
+        ),
       );
-      return;
     case "itemDelete":
       await deleteShoppingListItem(change.listId, change.itemId, signal);
       return;
@@ -130,6 +140,7 @@ export function classifyFailure(
 export async function sendChange(change: OfflineChange): Promise<SendOutcome> {
   try {
     const keptId = await send(change);
+    if (typeof keptId === "object") return { kind: "sent", skipped: keptId };
     return change.kind === "watchPut" && keptId !== change.watchId
       ? { kind: "sent", watchId: keptId }
       : { kind: "sent" };

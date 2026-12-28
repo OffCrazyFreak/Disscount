@@ -37,6 +37,15 @@
       "title": "Non salvato",
       "more": "{count, plural, one {e un'altra modifica} other {e altre # modifiche}}",
       "fix": "Correggi",
+      "skippedFields": "{name} ({fields})",
+      "field": {
+        "name": "nome",
+        "amount": "quantità",
+        "quantity": "formato",
+        "unit": "unità",
+        "brand": "marca",
+        "ean": "codice a barre"
+      },
       "unknownItem": "articolo",
       "unknownList": "lista",
       "unknownProduct": "prodotto",
