@@ -43,7 +43,7 @@ it("names the rebuild from the second read on, without holding the first one up"
   await vi.waitFor(() => expect(client.isFetching()).toBe(0));
   await read();
 
-  expect(chains).toEqual(["", "?v=2026-12-24+04%3A57%2B01&f=2"]);
+  expect(chains).toEqual(["", "?v=2026-12-24+04%3A57%2B01&f=3"]);
   expect(checks).toBe(1);
 });
 
@@ -78,7 +78,7 @@ async function addressAfter(version: { rebuiltAt: string; current: boolean }) {
 it("never names a rebuild saved earlier, whose old prices Cloudflare may still hold", async () => {
   expect(await addressAfter({ rebuiltAt: "today", current: true })).toEqual({
     first: {},
-    next: { v: "today", f: "2" },
+    next: { v: "today", f: "3" },
     later: {},
   });
 });

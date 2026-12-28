@@ -23,7 +23,7 @@ const MAX_FAILURES_IN_A_ROW = 5;
 const MAX_RUN_MS = 10 * 60 * 1000;
 
 /** The web app's PRICE_FORM and the backend's KeptAnswers.FORM, held together by contracts/openapi-v1.json. */
-export const PRICE_FORM = "2";
+export const PRICE_FORM = "3";
 
 const versionSchema = z.object({ rebuiltAt: z.string(), current: z.boolean() });
 

@@ -32,9 +32,9 @@ describe("the saved copy of a price read", () => {
       false,
     );
     const saved = new Map([
-      [`${HOST}/v1/products/1?v=monday&f=2`, "monday"],
-      [`${HOST}/v1/products/1?v=tuesday&f=2`, "tuesday"],
-      [`${HOST}/v1/products/2?v=tuesday&f=2`, "another product"],
+      [`${HOST}/v1/products/1?v=monday&f=3`, "monday"],
+      [`${HOST}/v1/products/1?v=tuesday&f=3`, "tuesday"],
+      [`${HOST}/v1/products/2?v=tuesday&f=3`, "another product"],
     ]);
     vi.stubGlobal("caches", {
       open: async () => ({
@@ -44,7 +44,7 @@ describe("the saved copy of a price read", () => {
     });
   });
 
-  it.each(["/v1/products/1", "/v1/products/1?v=today&f=2"])(
+  it.each(["/v1/products/1", "/v1/products/1?v=today&f=3"])(
     "skips expired rebuilds for %s and gives up when none is fresh",
     async (path) => {
       const expired = vi.mocked(CacheExpiration.prototype.isURLExpired);
@@ -74,7 +74,7 @@ describe("the saved copy of a price read", () => {
     expect(handlerFor("/v1/search?q=kava&v=monday")).toBeInstanceOf(
       NetworkFirst,
     );
-    expect(handlerFor("/v1/products/1?v=monday&f=2")).toBeInstanceOf(
+    expect(handlerFor("/v1/products/1?v=monday&f=3")).toBeInstanceOf(
       StaleWhileRevalidate,
     );
     expect(handlerFor("/v1/stores")).toBeInstanceOf(StaleWhileRevalidate);
@@ -96,11 +96,11 @@ describe("the saved copy of a price read", () => {
   });
 
   it("is found under an older rebuild once the network fails", async () => {
-    const plugin = pluginsOf("/v1/products/1?v=today&f=2").find(
+    const plugin = pluginsOf("/v1/products/1?v=today&f=3").find(
       ({ handlerDidError }) => handlerDidError,
     );
     const copy = await plugin?.handlerDidError?.({
-      request: new Request(`${HOST}/v1/products/1?v=today&f=2`),
+      request: new Request(`${HOST}/v1/products/1?v=today&f=3`),
       event: {} as ExtendableEvent,
       error: new Error("offline"),
     });
