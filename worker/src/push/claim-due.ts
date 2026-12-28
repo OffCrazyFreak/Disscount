@@ -1,6 +1,6 @@
 import type pg from "pg";
 
-import { isStillTrue } from "../alerts/still-true.js";
+import { isStillTrue, isStillWanted } from "../alerts/still-true.js";
 import type { INews } from "./compose-message.js";
 
 export interface IDue {
@@ -9,10 +9,10 @@ export interface IDue {
 }
 
 /** What may still go out as news on a day. News of the day before counts, for an evening price drop after the hour. */
-function isSendable(day: string) {
+function isSendable(day: string, holds = isStillTrue) {
   return `n.ended_at IS NULL AND n.news_at IS NOT NULL AND n.seen_at IS NULL AND n.pushed_on IS NULL
     AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' >= ${day} - 1
-    AND ${isStillTrue(day)}`;
+    AND ${holds(day)}`;
 }
 
 /** About hourly, so a long outage is not asked on every run; five minutes less, as runs start a little unevenly. */
@@ -33,7 +33,7 @@ const DUE = `
   SELECT n.user_id
   FROM clock, prices, app.notification n
   LEFT JOIN app.alert_settings s ON s.user_id = n.user_id
-  WHERE ${isSendable("clock.local::date")}
+  WHERE ${isSendable("clock.local::date", isStillWanted)}
     AND extract(hour FROM clock.local) BETWEEN coalesce(s.push_hour, 12) AND 21
     AND (coalesce(s.push_hour, 12) <> 12 OR prices.are_noon_in OR extract(hour FROM clock.local) >= 14)
     AND EXISTS (SELECT 1 FROM app.push_subscription d WHERE d.user_id = n.user_id)

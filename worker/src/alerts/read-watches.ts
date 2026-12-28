@@ -29,7 +29,7 @@ interface IWatchRow {
 
 // By main key, so an old and a new barcode of one product are one watch with the rules of both.
 const WATCHES = `
-${watchSettings("all")}
+${watchSettings()}
   SELECT w.user_id AS "userId", w.product_key AS "productKey", w.rules, w.pinned,
          w.settings_hash AS "settingsHash", s.settings_hash = w.settings_hash AS "isCurrent", s.on_offer AS "onOffer", s.last_alert_cents AS "lastAlertCents",
          s.last_alert_on::text AS "lastAlertOn"

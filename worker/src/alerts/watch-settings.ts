@@ -1,10 +1,12 @@
 /** Claims must use the same linked keys, thresholds and pinned chains as the offer calculation. */
-export function watchSettings(scope: "all" | "notification") {
-  const pins = scope === "notification" ? "WHERE user_id = n.user_id" : "";
-  const watch =
-    scope === "notification"
-      ? "AND w.user_id = n.user_id AND coalesce(l.product_key, w.product_api_id) = n.subject"
-      : "";
+export function watchSettings(userId?: string, productKey?: string) {
+  const pins = userId ? `WHERE user_id = ${userId}` : "";
+  const watch = [
+    userId ? `AND w.user_id = ${userId}` : "",
+    productKey
+      ? `AND coalesce(l.product_key, w.product_api_id) = ${productKey}`
+      : "",
+  ].join(" ");
 
   return `
   WITH pins AS (

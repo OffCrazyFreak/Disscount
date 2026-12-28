@@ -234,6 +234,17 @@ describe("sendDue", () => {
     expect((await run("2026-12-26T09:18")).people).toEqual([ANA]);
   });
 
+  it("keeps the whole email back, so a held offer is not passed over", async () => {
+    await card(ANA, "2027-01-02");
+    await pool.query("UPDATE app.watchlist_item SET threshold_value = 40");
+    expect((await run("2026-12-26T09:08")).people).toEqual([]);
+
+    await recordOffers(pool);
+    const later = await run("2026-12-26T09:18");
+    expect(later.handed[0]!.offers).toHaveLength(1);
+    expect(later.handed[0]!.cards).toHaveLength(1);
+  });
+
   it("waits a week when the person's day had no news", async () => {
     await pool.query("UPDATE app.notification SET news_at = '2026-12-28'");
 

@@ -11,7 +11,7 @@ export const WATCH_TABLES = `
 /** The offer was calculated before a shopper changed their watch. */
 export async function recordOffers(pool: pg.Pool) {
   await pool.query(`
-    ${watchSettings("all")}
+    ${watchSettings()}
     INSERT INTO app.watch_state (user_id, product_key, settings_hash, on_offer)
     SELECT user_id, product_key, settings_hash, true FROM hashed
     ON CONFLICT (user_id, product_key) DO UPDATE SET settings_hash = excluded.settings_hash, on_offer = true`);
