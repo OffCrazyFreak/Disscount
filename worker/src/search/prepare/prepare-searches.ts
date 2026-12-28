@@ -3,7 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
 
 import { log } from "../../log.js";
-import { dueSearches } from "./due-searches.js";
+import { dueSearches, pendingSearches } from "./due-searches.js";
 import { LIKELY_SEARCHES } from "./likely-searches.js";
 import { readPrepared, savePrepared } from "./prepared-state.js";
 import type { ISearchAddresses } from "./search-addresses.js";
@@ -85,12 +85,7 @@ async function prepareFrom(
   let ready = due.ready;
   let failedInARow = 0;
 
-  const remaining = LIKELY_SEARCHES.slice(ready, due.until).map(
-    (_, index) => ready + index,
-  );
-
-  for (const index of [...due.failed, ...remaining]) {
-    if (index >= due.until) break;
+  for (const index of pendingSearches(due)) {
     if (failedInARow >= MAX_FAILURES_IN_A_ROW || Date.now() >= giveUpAt) break;
 
     const gap = wait(gapMs);
@@ -100,6 +95,7 @@ async function prepareFrom(
 
     ready = Math.max(ready, index + 1);
     if (outcome === "failed") {
+      failed.delete(index);
       failed.add(index);
       failedInARow += 1;
     } else {
@@ -141,8 +137,7 @@ export async function prepareSearches(
     ready,
     failed,
     preparedOn: due.preparedOn,
-    wholeListOn:
-      ready >= due.until && !failed.length ? due.wholeListOn : last.wholeListOn,
+    wholeListOn: ready >= due.until ? due.wholeListOn : last.wholeListOn,
   });
   log.info("likely searches prepared", {
     from: due.ready,

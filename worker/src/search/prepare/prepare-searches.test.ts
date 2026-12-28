@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, expect, it } from "vitest";
 
+import { readPrepared, savePrepared } from "./prepared-state.js";
 import { EVERYDAY_SEARCHES, LIKELY_SEARCHES } from "./likely-searches.js";
 import { prepareSearches, PRICE_FORM } from "./prepare-searches.js";
 
@@ -52,12 +53,12 @@ afterEach(async () => {
   await rm(workDir, { recursive: true, force: true });
 });
 
-function prepare() {
+function prepare(now = MORNING) {
   const { port } = server.address() as AddressInfo;
 
   return prepareSearches(
     { priceApi: `http://127.0.0.1:${port}`, site: SITE },
-    { workDir, now: () => MORNING, gapMs: 0 },
+    { workDir, now: () => now, gapMs: 0 },
   );
 }
 
@@ -94,7 +95,8 @@ it("gives up after five failures in a row and starts with them next time", async
 
   await prepare();
   expect(asked[7]!.q).toBe(asked[0]!.q);
-  expect(asked[8]!.q).toBe(asked[2]!.q);
+  expect(asked[8]!.q).toBe(LIKELY_SEARCHES[7]);
+  expect(asked[9]!.q).toBe(asked[2]!.q);
 });
 
 it("asks nothing while newer prices wait for their search", async () => {
@@ -129,4 +131,21 @@ it("retries an isolated failure without repeating successful searches", async ()
   await prepare();
   expect(asked).toHaveLength(EVERYDAY_SEARCHES + 1);
   expect(asked.at(-1)?.q).toBe("mlijeko");
+});
+
+it("finishes a daily pass once and retries only missed words for that rebuild", async () => {
+  const afternoon = new Date("2026-12-28T15:00:00Z");
+  await savePrepared(workDir, {
+    version: `2026-12-28 09:00+00|${PRICE_FORM}`,
+    ready: LIKELY_SEARCHES.length - 2,
+    preparedOn: "2026-12-28",
+    wholeListOn: null,
+  });
+  answer = (count) => ({ status: count === 1 ? 429 : 200 });
+
+  await prepare(afternoon);
+  expect((await readPrepared(workDir)).wholeListOn).toBe("2026-12-28");
+  await prepare(afternoon);
+  expect(asked).toHaveLength(3);
+  expect(asked[2]!.q).toBe(asked[0]!.q);
 });

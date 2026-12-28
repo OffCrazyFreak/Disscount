@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { dueSearches } from "./due-searches.js";
+import { dueSearches, pendingSearches } from "./due-searches.js";
 import { EVERYDAY_SEARCHES, LIKELY_SEARCHES } from "./likely-searches.js";
 
 const ALL = LIKELY_SEARCHES.length;
@@ -74,4 +74,13 @@ it("resumes a partial afternoon pass on the same day", () => {
     failed: [2],
     until: ALL,
   });
+});
+
+it("gives untouched words a turn even with five failed retries", () => {
+  const due = dueSearches(
+    { ...TODAY, ready: 10, failed: [0, 2, 4, 6, 8] },
+    "new",
+    MORNING,
+  );
+  expect([...pendingSearches(due)].slice(0, 6)).toEqual([0, 10, 2, 11, 4, 12]);
 });

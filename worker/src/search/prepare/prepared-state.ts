@@ -12,7 +12,7 @@ const preparedSchema = z.object({
   ready: z.number().int().nonnegative(),
   failed: z.array(z.number().int().nonnegative()).optional(),
   preparedOn: z.string().optional(),
-  /** The last Zagreb day on which the whole list was ready. */
+  /** The last Zagreb day on which the worker reached the end of the list. */
   wholeListOn: z.string().nullable(),
 });
 

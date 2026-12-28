@@ -14,11 +14,31 @@ export function dueSearches(last: Prepared, version: string, now: Date) {
   const newDay = isWholeListDue && last.preparedOn !== today;
   const resume = last.version === version && !newDay;
 
+  const retryWholeList =
+    resume &&
+    last.wholeListOn === today &&
+    last.ready === LIKELY_SEARCHES.length;
+
   return {
     preparedOn: resume ? (last.preparedOn ?? today) : today,
     failed: resume ? (last.failed ?? []) : [],
     ready: resume ? last.ready : 0,
-    until: isWholeListDue ? LIKELY_SEARCHES.length : EVERYDAY_SEARCHES,
+    until:
+      isWholeListDue || retryWholeList
+        ? LIKELY_SEARCHES.length
+        : EVERYDAY_SEARCHES,
     wholeListOn: isWholeListDue ? today : last.wholeListOn,
   };
+}
+
+// Alternate retries with untouched words so five persistently failing searches cannot block the rest.
+export function* pendingSearches(due: ReturnType<typeof dueSearches>) {
+  let next = due.ready;
+
+  for (const index of due.failed) {
+    if (index < due.until) yield index;
+    if (next < due.until) yield next++;
+  }
+
+  while (next < due.until) yield next++;
 }
