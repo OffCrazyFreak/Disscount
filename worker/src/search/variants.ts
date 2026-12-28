@@ -7,11 +7,30 @@ const WITH = `(?:s|sa|sadrzi|with|contains)${SEPARATOR}`;
 const FREE_SUFFIX = `(?!${SEPARATOR}free\\M)`;
 const ADDED_SUFFIX = `(?!${SEPARATOR}added\\M)`;
 const SUGAR_SUFFIX = `(?!${SEPARATOR}(?:alcohols?|substitutes?|alternatives?)\\M)`;
-const ADDED_SUGAR = `(?:dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
+const ADDED_SUGAR = `(?:dod[.][[:space:]]*sec|dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
 const WITH_ADDED_SUGAR = `${WITH}(?:${ADDED_SUGAR}|added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})`;
 const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
 
 const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+
+// These tags only prove a store named the sauce. They never demote a product in category order.
+const SAUCES = [
+  {
+    variant: "@sauce:senf",
+    hints: ["senf", "mustard", "gorusic"],
+    positive: "senf[a-z]*|mustard|gorusic[a-z]*",
+  },
+  {
+    variant: "@sauce:majoneza",
+    hints: ["majonez", "mayo"],
+    positive: "majonez[a-z]*|mayo|mayonnaise",
+  },
+  {
+    variant: "@sauce:ketchup",
+    hints: ["kecap", "ketchup", "ketch"],
+    positive: "kecap[a-z]*|ketchup[a-z]*|ketch[[:space:]-]+up",
+  },
+];
 
 const CLAIMS = [
   {
@@ -28,7 +47,7 @@ const CLAIMS = [
   },
   {
     variant: "bez dodanog secer",
-    hints: ["secer", "sugar"],
+    hints: ["secer", "sugar", "dod."],
     positive: NO_ADDED_SUGAR,
     negative: WITH_ADDED_SUGAR,
   },
@@ -46,7 +65,7 @@ const CLAIMS = [
   },
   {
     variant: "bez secer",
-    hints: ["secer", "sugar"],
+    hints: ["secer", "sugar", "dod."],
     positive: `bez${OPTIONAL_SEPARATOR}secera|be[zs]${OPTIONAL_SEPARATOR}secer${ADJECTIVE_ENDING}|(?:sugar${OPTIONAL_SEPARATOR}free|(?:no|zero|without)${SEPARATOR}sugars?${ADDED_SUFFIX})${SUGAR_SUFFIX}`,
     negative: `${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
   },
@@ -62,14 +81,20 @@ function wholePhrase(pattern: string): string {
 }
 
 const TITLE_HINTS = [
-  ...new Set([...RANKING_VARIANTS, ...CLAIMS.flatMap(({ hints }) => hints)]),
+  ...new Set([
+    ...RANKING_VARIANTS,
+    ...[...CLAIMS, ...SAUCES].flatMap(({ hints }) => hints),
+  ]),
 ];
 
 /** Evidence from one folded retailer title, with opposing claims kept for the product-level vote. */
 export function titleVariants(foldedTitle: string): string {
-  const rules = CLAIMS.map(
+  const rules = [
+    ...CLAIMS,
+    ...SAUCES.map((sauce) => ({ ...sauce, negative: null })),
+  ].map(
     ({ variant, hints, positive, negative }) =>
-      `('${variant}', ${hasHint("title", hints)}, '${wholePhrase(positive)}', '${wholePhrase(negative)}')`,
+      `('${variant}', ${hasHint("title", hints)}, '${wholePhrase(positive)}', ${negative ? `'${wholePhrase(negative)}'` : "NULL"})`,
   );
 
   return `
@@ -84,6 +109,6 @@ export function titleVariants(foldedTitle: string): string {
     FROM candidate
     CROSS JOIN LATERAL (VALUES ${rules.join(",\n      ")}) AS rule(variant, relevant, positive, negative)
     CROSS JOIN LATERAL (
-      SELECT CASE WHEN relevant THEN title ~ negative END AS contradicts) AS opposed
+      SELECT CASE WHEN relevant AND negative IS NOT NULL THEN title ~ negative ELSE false END AS contradicts) AS opposed
     WHERE CASE WHEN contradicts THEN true WHEN relevant THEN title ~ positive ELSE false END`;
 }

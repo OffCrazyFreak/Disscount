@@ -153,7 +153,7 @@ const REBUILD = `
           CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
           GROUP BY key, evidence.variant
           HAVING NOT bool_or(evidence.contradicts)
-             AND (bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS})) supported
+             AND (evidence.variant LIKE '@sauce:%' OR bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS})) supported
     GROUP BY key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,

@@ -275,9 +275,11 @@ class ProductSearchApiTest extends FullStackTest {
                        to_tsvector('prices.hr', lower(title))
                 from (values ('three', 'Pelene double care 3 midi 4-9 kg 66 kom'),
                              ('unicode', 'Pelene 3 midi 4\u20139 kg'),
+                             ('spaced', 'Beauty baby pelene VEL.4 + maxi+ 38KOM'),
                              ('four', 'Pelene Maxi 4 8-14 kg'), ('plus', 'Pelene Maxi 4+ 9-15 kg')) as listing(id, title);
                 """);
-        var expected = java.util.Map.of("3", List.of("three", "unicode"), "4", List.of("four"), "4+", List.of("plus"));
+        var larger = List.of("plus", "spaced");
+        var expected = java.util.Map.of("3", List.of("three", "unicode"), "4", List.of("four"), "4+", larger, "4 +", larger);
         for (var entry : expected.entrySet()) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "pelene veličina " + entry.getKey()))
                     .andExpect(status().isOk()));
@@ -296,6 +298,15 @@ class ProductSearchApiTest extends FullStackTest {
                 from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'))
                      as listing(id, title);
                 """);
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                values ('linked', 'Maille Moutarde de Dijon', 'mayonnaise-ketchup-mustard', '{@sauce:senf}',
+                        '{901,902}', 2, 150, 'maille moutarde de dijon',
+                        to_tsvector('prices.hr', 'maille moutarde de dijon maille dijon senf majoneza kecap i senf'));
+                """);
+        JsonNode plain = body(mvc.perform(get("/v1/search").param("q", "senf")).andExpect(status().isOk()));
+        assertThat(keys(plain)).containsExactlyInAnyOrder("mustard", "linked");
         for (String query : List.of("senf bez dodanog šećera", "senfa bez dodanog šećera")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
             assertThat(keys(hits)).containsExactly("mustard");

@@ -24,7 +24,10 @@ record SearchRequirements(String text, List<Condition> conditions) {
         parser.text = String.join(" ", SearchFolding.words(parser.text));
         SearchClaims.parse(parser);
         SearchProductModifiers.parse(parser);
-        if (!parser.conditions.isEmpty()) SearchProductModifiers.requireCondiment(parser);
+        // Keep ordinary multiword searches eligible for partial matches, including "senf ili kečap".
+        if (!parser.conditions.isEmpty() || !parser.text.contains(" ")) {
+            SearchProductModifiers.requireCondiment(parser);
+        }
 
         if (parser.conditions.isEmpty() || !PRODUCT_WORD.matcher(parser.text).find()) {
             return new SearchRequirements(original, List.of());
