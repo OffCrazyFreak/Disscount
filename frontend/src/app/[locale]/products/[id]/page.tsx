@@ -11,21 +11,9 @@ import {
 } from "@/app/[locale]/categories/utils/category-names";
 import PageBreadcrumbs from "@/components/custom/common/display/page-breadcrumbs";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
-import { similarProducts } from "@/app/[locale]/products/[id]/utils/similar-products";
-import {
-  productPlacement,
-  type IProductPlacement,
-} from "@/app/[locale]/products/[id]/utils/product-placement";
-import {
-  OPTIONAL_LOOKUP_TIMEOUT_MS,
-  getCategoryProducts,
-} from "@/lib/api/catalog-categories/server";
-import type { ProductResponse } from "@/lib/cijene-api/schemas";
+import { productSurroundings } from "@/app/[locale]/products/[id]/utils/product-surroundings";
 import { productMetadata } from "@/app/[locale]/products/[id]/utils/product-metadata";
-import {
-  getVerifiedMainPhotoUrl,
-  getVerifiedProductImages,
-} from "@/lib/api/product-images/server";
+import { getVerifiedMainPhotoUrl } from "@/lib/api/product-images/server";
 import { productCacheState } from "@/app/[locale]/products/[id]/utils/product-cache-state";
 import { getServerProduct } from "@/lib/cijene-api/server/get-product";
 import { formatPrice } from "@/utils/price/price";
@@ -86,28 +74,6 @@ export async function generateMetadata(
   });
 }
 
-/** The first page of the product's type, sold in most chains first. */
-async function categoryNeighbours(
-  placement: IProductPlacement | null,
-): Promise<ProductResponse[]> {
-  if (!placement) return [];
-
-  try {
-    const listing = await getCategoryProducts(
-      placement.aisle.id,
-      placement.type.id,
-      1,
-      OPTIONAL_LOOKUP_TIMEOUT_MS,
-    );
-
-    return listing?.products ?? [];
-  } catch (error) {
-    console.warn("[catalog] similar products lookup failed", error);
-
-    return [];
-  }
-}
-
 export default async function ProductDetailsPage(
   props: PageProps<"/[locale]/products/[id]">,
 ) {
@@ -116,6 +82,8 @@ export default async function ProductDetailsPage(
   const ean = decodeProductId(rawId);
   // Read once here, so the server HTML and the hydrating client agree on "today" even across midnight.
   const today = zagrebClock(new Date()).date;
+  // Started before the product answers, because one after another these lookups double the wait.
+  const surroundingsAhead = productSurroundings(ean);
   const result = await getServerProduct(ean);
 
   // No loading.tsx sits above this page, so nothing has streamed yet and the 404 status holds.
@@ -129,15 +97,9 @@ export default async function ProductDetailsPage(
   const { product } = result;
   const locale = await getLocale();
   // Awaited rather than streamed, so crawlers without JavaScript find the product, its photo and its prices in <main>.
-  const [photos, photoUrl, placement] = await Promise.all([
-    getVerifiedProductImages(product.ean),
-    getVerifiedMainPhotoUrl(product.ean),
-    productPlacement(product.ean),
-  ]);
-  const similar = similarProducts(
-    await categoryNeighbours(placement),
-    placement?.key ?? product.ean,
-  );
+  const { photos, photoUrl, placement, similar } = await (product.ean === ean
+    ? surroundingsAhead
+    : productSurroundings(product.ean));
 
   const [t, tAisles, tShell, tProduct] = await Promise.all([
     getTranslations("categories"),

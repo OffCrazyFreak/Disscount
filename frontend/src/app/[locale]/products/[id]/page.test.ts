@@ -106,6 +106,38 @@ describe("product page", () => {
     ).toEqual(["385001"]);
   });
 
+  it("asks for the similar products before the product has answered", async () => {
+    let answer = () => {};
+    vi.mocked(getServerProduct).mockReturnValue(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({
+            status: "found",
+            product: product([], { ean: EAN }),
+            fetchedAt: 0,
+          });
+      }),
+    );
+
+    const page = ProductDetailsPage(PROPS);
+    await vi.waitFor(() => expect(getCategoryProducts).toHaveBeenCalled());
+    answer();
+
+    expect(similarProductsIn(await page)).toBeDefined();
+  });
+
+  it("looks up the product's own barcode when the address writes it differently", async () => {
+    vi.mocked(getServerProduct).mockResolvedValue({
+      status: "found",
+      product: product([], { ean: "385002" }),
+      fetchedAt: 0,
+    });
+
+    await ProductDetailsPage(PROPS);
+
+    expect(productPlacement).toHaveBeenLastCalledWith("385002");
+  });
+
   it("leaves out the main product when the page is a linked barcode's", async () => {
     found();
     vi.mocked(productPlacement).mockResolvedValue({
