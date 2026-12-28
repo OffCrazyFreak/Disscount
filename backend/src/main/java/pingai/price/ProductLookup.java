@@ -35,7 +35,8 @@ class ProductLookup {
                 join prices.chain_product cp on cp.product_id = p.id
                 where p.key = any(?) and cp.name is not null
             )
-            select name, case when l.brand is null then codes.brand when not l.only_in_title then l.label end as brand
+            select name, case when l.brand is null then codes.brand end as brand,
+                   case when not l.only_in_title then l.label end as label
             from codes left join catalogue.brand_label l on l.brand = codes.brand
             where (replaced_on is null) = exists (select 1 from codes where replaced_on is null)
             order by id
@@ -104,13 +105,16 @@ class ProductLookup {
         private Optional<PriceProductDto> notOffered(ProductLinks.Linked product, ShownProduct shownProduct) {
             List<String> names = new ArrayList<>();
             List<String> brands = new ArrayList<>();
+            List<String> labels = new ArrayList<>();
 
             jdbc.query(NAMES, (RowCallbackHandler) rs -> {
                 names.add(rs.getString("name"));
                 brands.add(rs.getString("brand"));
+                if (rs.getString("label") != null) labels.add(rs.getString("label"));
             }, (Object) product.members().toArray(String[]::new));
 
-            String brand = shownProduct.brandDecided() ? shownProduct.brand() : ProductTitle.shortestBrand(brands);
+            String storeBrand = labels.isEmpty() ? ProductTitle.shortestBrand(brands) : labels.getFirst();
+            String brand = shownProduct.brandDecided() ? shownProduct.brand() : storeBrand;
 
             return Optional.ofNullable(ProductTitle.longestName(names))
                     .map(name -> new PriceProductDto(product.key(), product.canonicalKey(), name, brand,

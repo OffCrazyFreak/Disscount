@@ -376,25 +376,25 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.chain (code, first_seen) VALUES ('labels', '2026-12-01');
       INSERT INTO prices.store (chain_id, code, first_seen)
       SELECT id, 'S1', '2026-12-01' FROM prices.chain WHERE code = 'labels';
-      INSERT INTO prices.product (key) VALUES ('B1'), ('B2'), ('B3'), ('B4'), ('B5'), ('B6');
+      INSERT INTO prices.product (key) VALUES ('B1'), ('B2'), ('B3'), ('B4'), ('B5'), ('B6'), ('lidl:123');
       INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
       SELECT c.id, p.key, p.id, v.name, v.brand, '2026-12-01'
       FROM (VALUES ('B1', 'ČARAPE CRNE', 'ČARAPE'), ('B2', 'KOBASICA GAVRILOVIC 1kg', 'GAVRILOVIĆ D.O.O.'),
                    ('B3', 'PAŠTETA 100 g', 'GAVRILOVIĆ D.O.O.'), ('B4', 'JOGURT', 'Dukat'), ('B5', 'LONAC', 'PPK'),
-                   ('B6', 'MARAMICE', 'P&G')) AS v(key, name, brand)
+                   ('B6', 'MARAMICE', 'P&G'), ('lidl:123', NULL, 'LIDL D.O.O.')) AS v(key, name, brand)
       JOIN prices.product p USING (key) CROSS JOIN prices.chain c WHERE c.code = 'labels';
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
       SELECT cp.id, s.id, 100, '2026-12-01'
       FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
-      WHERE cp.code IN ('B1', 'B2', 'B3', 'B4', 'B5', 'B6');
+      WHERE cp.code IN ('B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'lidl:123');
       INSERT INTO catalogue.brand_label (brand, label, only_in_title)
       VALUES ('ČARAPE', NULL, false), ('PPK', 'Petrokov', false), ('GAVRILOVIĆ D.O.O.', 'Gavrilović', true),
-             ('P&G', 'Procter Gamble', true)`);
+             ('P&G', 'Procter Gamble', true), ('LIDL D.O.O.', 'Lidl', true)`);
     await refreshSearch(pool);
 
     const { rows } = await pool.query(`
       SELECT key, brand, store_brand, brand_labelled, document @@ to_tsquery('simple', 'gavrilovic | petrokov | gamble') AS searchable
-      FROM prices.search_product WHERE key IN ('B1', 'B2', 'B3', 'B4', 'B5', 'B6') ORDER BY key`);
+      FROM prices.search_product WHERE key IN ('B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'lidl:123') ORDER BY key`);
 
     expect(rows).toEqual([
       {
@@ -436,6 +436,13 @@ describe("the search table", { timeout: 120_000 }, () => {
         key: "B6",
         brand: null,
         store_brand: "P&G",
+        brand_labelled: true,
+        searchable: false,
+      },
+      {
+        key: "lidl:123",
+        brand: null,
+        store_brand: "LIDL D.O.O.",
         brand_labelled: true,
         searchable: false,
       },
