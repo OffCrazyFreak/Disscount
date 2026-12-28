@@ -47,10 +47,13 @@ export default function OpeningProduct() {
 
     document.addEventListener("click", giveUp, true);
     window.addEventListener("popstate", giveUp);
+    // A page the browser keeps for Back would otherwise come back covered.
+    window.addEventListener("pagehide", giveUp);
 
     return () => {
       document.removeEventListener("click", giveUp, true);
       window.removeEventListener("popstate", giveUp);
+      window.removeEventListener("pagehide", giveUp);
     };
   }, [product]);
 
