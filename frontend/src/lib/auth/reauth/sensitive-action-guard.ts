@@ -53,15 +53,20 @@ async function requireProof(ctx: GenericEndpointContext, userId: string) {
   throw reauthRequired();
 }
 
-/** In hooks.before, which also wraps in-process auth.api calls, so our own routes cannot skip the rule. */
-export async function guardSensitiveAction(ctx: GenericEndpointContext) {
-  const requirement = ctx.path ? SENSITIVE_PATHS[ctx.path] : undefined;
+function sessionTarget(ctx: GenericEndpointContext) {
   const headers = ctx.headers ?? ctx.request?.headers;
   const expectedUser = headers?.get(TARGET_USER);
   const expectedSession = headers?.get(TARGET_SESSION);
-  const targeted =
-    (ctx.path === "/sign-out" || ctx.path === "/delete-user") &&
-    (expectedUser || expectedSession);
+  return (ctx.path === "/sign-out" || ctx.path === "/delete-user") &&
+    (expectedUser || expectedSession)
+    ? { expectedUser, expectedSession }
+    : undefined;
+}
+
+/** In hooks.before, which also wraps in-process auth.api calls, so our own routes cannot skip the rule. */
+export async function guardSensitiveAction(ctx: GenericEndpointContext) {
+  const requirement = ctx.path ? SENSITIVE_PATHS[ctx.path] : undefined;
+  const targeted = sessionTarget(ctx);
   if (!requirement && !targeted) return;
 
   if (requirement === "blocked") {
@@ -72,8 +77,9 @@ export async function guardSensitiveAction(ctx: GenericEndpointContext) {
   const signedIn = await getSessionFromCtx(ctx);
   if (
     targeted &&
-    (signedIn?.user.id !== expectedUser ||
-      (expectedSession && signedIn?.session.id !== expectedSession))
+    (signedIn?.user.id !== targeted.expectedUser ||
+      (targeted.expectedSession &&
+        signedIn?.session.id !== targeted.expectedSession))
   ) {
     throw new APIError("CONFLICT", {
       code: "SESSION_CHANGED",
