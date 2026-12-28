@@ -2,6 +2,7 @@ import type pg from "pg";
 
 import { fetchArchiveList } from "./archive/list.js";
 import { availabilityDrops } from "./availability-drops.js";
+import { trySearchPreparationLock } from "./db/run-lock.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
@@ -124,13 +125,24 @@ async function prepareLikelySearches() {
     return;
   }
 
-  await prepareSearches(addresses, { workDir: WORK_DIR }).catch(
-    (error: unknown) =>
-      log.warn("likely searches not prepared", { error: String(error) }),
-  );
+  const pool = createPool();
+
+  try {
+    const lock = await trySearchPreparationLock(pool);
+    if (!lock) return;
+
+    try {
+      await prepareSearches(addresses, { workDir: WORK_DIR });
+    } finally {
+      await lock.release();
+    }
+  } finally {
+    await pool.end();
+  }
 }
 
 async function main() {
+  let shouldPrepare = false;
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
 
@@ -147,6 +159,7 @@ async function main() {
     // A statement past an hour is a bad plan (a whole first import takes 47 minutes): failing the run beats hanging.
     const pool = createPool("60min");
     let outcome;
+    shouldPrepare = true;
 
     try {
       outcome = await runOnce({
@@ -166,6 +179,7 @@ async function main() {
           notePriceFileChanges(WORK_DIR, csvDir, chains),
       });
 
+      shouldPrepare = outcome !== "busy";
       log.info("run finished", { outcome });
     } finally {
       // Also after a failed run, which is when a day may just have been skipped.
@@ -186,6 +200,12 @@ async function main() {
     await ping(pingKey, "fail");
     process.exitCode = 1;
   }
+
+  if (shouldPrepare) {
+    await prepareLikelySearches().catch((error: unknown) =>
+      log.warn("likely searches not prepared", { error: String(error) }),
+    );
+  }
 }
 
 /** A pipe takes long lines in pieces, and an exit in between cuts them off. */
@@ -194,7 +214,6 @@ function drain(stream: NodeJS.WriteStream) {
 }
 
 await main();
-await prepareLikelySearches();
 await Promise.all([drain(process.stdout), drain(process.stderr)]);
 
 // A report Sentry never answers keeps its connection open, and the next scheduled run waits for this one to end.
