@@ -133,14 +133,32 @@ export async function discardQueuedChange(
   queryClient: QueryClient,
   entry: IQueuedChange,
 ): Promise<void> {
-  const dropped = await changesToDrop(entry);
-
-  for (const change of dropped) {
+  const dropped: IQueuedChange[] = [];
+  for (const change of await changesToDrop(entry)) {
+    const result = await finishQueuedChange(change, "refused");
+    if (result === "sent") {
+      if (change.id === entry.id) return;
+      continue;
+    }
+    dropped.push(change);
     markDiscarded(change.id);
-    await finishQueuedChange(change, "refused");
     removeFromQueueState(change.id);
   }
 
+  rollbackLocalChange(queryClient, entry);
+  // Photos picked with a discarded card save would otherwise land on the card without the save.
+  for (const { change } of dropped) {
+    if (change.kind !== "cardPut") continue;
+    await discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+      () => undefined,
+    );
+  }
+}
+
+export function rollbackLocalChange(
+  queryClient: QueryClient,
+  entry: IQueuedChange,
+) {
   const isRevivable = getQueuedChanges().some(
     ({ change, identity }) =>
       identity === entry.identity &&
@@ -150,14 +168,6 @@ export async function discardQueuedChange(
   if (isSureCreate(entry) && !isRevivable) {
     removeCreatedRow(queryClient, entry);
   }
-  // Photos picked with a discarded card save would otherwise land on the card without the save.
-  for (const { change } of dropped) {
-    if (change.kind !== "cardPut") continue;
-    await discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
-      () => undefined,
-    );
-  }
-
   for (const queryKey of queryRootsOf(areaOf(entry.change))) {
     void queryClient.invalidateQueries({ queryKey });
   }

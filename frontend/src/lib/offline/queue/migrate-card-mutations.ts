@@ -3,10 +3,14 @@ import type { Mutation, MutationKey, QueryClient } from "@tanstack/react-query";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
-import { insertLegacyChange } from "./queue-store";
+import { QUEUED_WRITE_MAX_AGE_MS } from "../writes/queued-write-expiry";
+import { insertLegacyChange, withQueueLock } from "./queue-store";
 import { refreshQueuedChanges } from "./queue-state";
-import { orderAt } from "@/lib/offline/queue/queue-change";
-import { laneOf, type OfflineChange } from "@/lib/offline/queue/queued-change";
+import {
+  laneOf,
+  orderAt,
+  type OfflineChange,
+} from "@/lib/offline/queue/queued-change";
 
 // The keys older versions saved card writes under, before cards joined the queue.
 const SAVE = JSON.stringify(["digitalCards", "save"]);
@@ -87,11 +91,56 @@ export function hasOldCardWrites(queryClient: QueryClient) {
   return queryClient.getMutationCache().getAll().some(shouldPersistMutation);
 }
 
+// A failed migration can leave the older card write visible only to the restoring tab.
+function migrationKey(identity: string) {
+  return "pingai-card-migration:" + identity;
+}
+
+export function migrationPending(identity: string) {
+  try {
+    return Number(localStorage.getItem(migrationKey(identity))) >= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function markMigration(identity: string, expiresAt?: number) {
+  try {
+    if (expiresAt !== undefined)
+      localStorage.setItem(migrationKey(identity), String(expiresAt));
+    else localStorage.removeItem(migrationKey(identity));
+  } catch {
+    // When storage is disabled the sender still checks this tab's mutation cache.
+  }
+}
+
 /** Card writes saved by an older version move into the queue once, in the order they were made, so none is lost. */
 export async function migrateCardMutations(queryClient: QueryClient) {
-  // The restored writes belong to the account whose snapshot this is; a switch meanwhile leaves the rest to its purge.
-  const identity = getCacheIdentity();
+  const waiting = queryClient
+    .getMutationCache()
+    .getAll()
+    .filter(shouldPersistMutation);
+  if (!waiting.length) return;
+  const latest = Math.max(...waiting.map((write) => write.state.submittedAt));
+  markMigration(getCacheIdentity(), latest + QUEUED_WRITE_MAX_AGE_MS);
   const generation = currentPurgeGeneration();
+  await withQueueLock(getCacheIdentity(), async (identity) => {
+    if (
+      identity !== getCacheIdentity() ||
+      generation !== currentPurgeGeneration()
+    )
+      return;
+    await migrateUnderLock(queryClient, identity, generation);
+  });
+}
+
+async function migrateUnderLock(
+  queryClient: QueryClient,
+  identity: string,
+  generation: number,
+) {
+  // The restored writes belong to the account whose snapshot this is; a switch meanwhile leaves the rest to its purge.
+
   const mutationCache = queryClient.getMutationCache();
   const waiting = mutationCache
     .getAll()
@@ -132,6 +181,7 @@ export async function migrateCardMutations(queryClient: QueryClient) {
 
   // Keep the entire batch in the snapshot until every entry has a durable slot.
   if (getCacheIdentity() !== identity) return;
+  markMigration(identity);
   for (const mutation of waiting) mutationCache.remove(mutation);
   await refreshQueuedChanges();
 }

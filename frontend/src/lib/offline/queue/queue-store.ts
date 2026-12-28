@@ -31,6 +31,29 @@ interface IReceipt {
 }
 
 type StoredRecord = IQueuedChange | IReceipt;
+// Keep id and identity for older sign-out purges. Older senders ignore this status and discard only later orders.
+type DiskRecord =
+  | StoredRecord
+  | (Omit<IQueuedChange, "status"> & {
+      status: "receipt-required";
+      queueStatus: IQueuedChange["status"];
+    });
+
+function encode(entry: IQueuedChange): DiskRecord {
+  return {
+    ...entry,
+    order: "!" + entry.order,
+    status: "receipt-required",
+    queueStatus: entry.status,
+  };
+}
+
+function decode(entry: DiskRecord): StoredRecord {
+  if ("outcome" in entry || entry.status !== "receipt-required") return entry;
+  const { queueStatus, ...stored } = entry;
+  return { ...stored, status: queueStatus, order: stored.order.slice(1) };
+}
+
 const memoryOnly = new Map<string, StoredRecord>();
 // Sent or discarded while the disk delete failed, so a disk copy left behind is not sent again.
 const deletedIds = new Set<string>();
@@ -102,7 +125,7 @@ export async function writeQueuedChange(
   if (!(await canWriteAfterPurges(generation))) return false;
 
   await durably(
-    () => set(entry.id, entry, queueStore()),
+    () => set(entry.id, encode(entry), queueStore()),
     () => void memoryOnly.set(entry.id, entry),
   );
   return true;
@@ -119,11 +142,11 @@ export async function insertLegacyChange(
   ) {
     throw new Error("The account changed during migration");
   }
-  await replaceIf<StoredRecord>(
+  await replaceIf<DiskRecord>(
     entry.id,
     queueStore(),
     (stored) => stored === undefined,
-    entry,
+    encode(entry),
   );
 }
 
@@ -135,7 +158,8 @@ export async function isStillQueued(id: string): Promise<boolean> {
   if (!hasIndexedDb()) return false;
 
   try {
-    const record = await get<StoredRecord>(id, queueStore());
+    const stored = await get<DiskRecord>(id, queueStore());
+    const record = stored && decode(stored);
     return !!record && "change" in record && !recoveredOutcome(record);
   } catch {
     // Unreadable storage must not make the sender skip changes nobody discarded.
@@ -160,24 +184,26 @@ export async function finishQueuedChange(
         : 10 * 60 * 1000),
   };
   pendingUpdates.delete(entry.id);
-  if (memoryOnly.has(entry.id)) {
-    memoryOnly.set(entry.id, receipt);
-    return;
-  }
-  await durably(
-    async () => {
-      try {
-        await saveReceipt(receipt);
-      } catch (error) {
-        if (isStorageRefused(error)) throw error;
-        await saveReceipt(receipt);
-      }
-    },
-    () => {
-      memoryOnly.set(entry.id, receipt);
-      rememberOutcome(entry.id, receipt);
-    },
-  );
+  const local = memoryOnly.get(entry.id);
+  if (local && "outcome" in local) return local.outcome;
+  const kept = local
+    ? receipt
+    : await durably(
+        async () => {
+          try {
+            return await saveReceipt(receipt);
+          } catch (error) {
+            if (isStorageRefused(error)) throw error;
+            return saveReceipt(receipt);
+          }
+        },
+        () => {
+          rememberOutcome(entry.id, receipt);
+          return receipt;
+        },
+      );
+  memoryOnly.set(entry.id, kept);
+  return kept.outcome;
 }
 
 // A second storage mechanism can survive repeated IndexedDB aborts. No account or payload goes into localStorage.
@@ -195,7 +221,9 @@ function rememberOutcome(id: string, receipt?: IReceipt) {
   }
 }
 
-function recoveredOutcome(entry: IQueuedChange): IReceipt | undefined {
+function recoveredOutcome(
+  entry: Pick<IQueuedChange, "id" | "identity">,
+): IReceipt | undefined {
   try {
     const raw = localStorage.getItem("pingai-queue-result:" + entry.id);
     if (!raw) return;
@@ -219,22 +247,34 @@ function recoveredOutcome(entry: IQueuedChange): IReceipt | undefined {
   }
 }
 
-function saveReceipt(receipt: IReceipt) {
-  return updateIfPresent<StoredRecord>(
+async function saveReceipt(receipt: IReceipt) {
+  let kept = receipt;
+  await updateIfPresent<DiskRecord>(
     receipt.changeId,
     queueStore(),
-    (stored) =>
-      "change" in stored && stored.identity === receipt.owner
-        ? receipt
-        : stored,
+    (stored) => {
+      if ("outcome" in stored) {
+        kept = stored;
+        return stored;
+      }
+      return stored.identity === receipt.owner ? receipt : stored;
+    },
   );
+  return kept;
 }
 
 export async function readOutcome(id: string, identity: string) {
   const record =
     memoryOnly.get(id) ??
     (await durably(
-      () => get<StoredRecord>(id, queueStore()),
+      async () => {
+        try {
+          return await get<DiskRecord>(id, queueStore());
+        } catch (error) {
+          if (isStorageRefused(error)) throw error;
+          return get<DiskRecord>(id, queueStore());
+        }
+      },
       () => undefined,
     ));
   if (
@@ -267,10 +307,11 @@ export async function updateQueuedChange(
   // A failed disk update keeps the new state beside the disk, or a refused change would be sent again.
   await durably(
     async () => {
-      await updateIfPresent<StoredRecord>(id, queueStore(), (entry) => {
+      await updateIfPresent<DiskRecord>(id, queueStore(), (stored) => {
+        const entry = decode(stored);
         if ("outcome" in entry) return entry;
         const earlier = pendingUpdates.get(id);
-        return updater(earlier ? earlier(entry) : entry);
+        return encode(updater(earlier ? earlier(entry) : entry));
       });
       pendingUpdates.delete(id);
     },
@@ -321,18 +362,20 @@ async function removeRecords(records: StoredRecord[]) {
 
 async function readDisk() {
   try {
-    return await entries<string, StoredRecord>(queueStore());
+    return await entries<string, DiskRecord>(queueStore());
   } catch (error) {
     // One retry, because a read that fails once would make the queue look empty, sign-out question included.
     if (isStorageRefused(error)) throw error;
-    return entries<string, StoredRecord>(queueStore());
+    return entries<string, DiskRecord>(queueStore());
   }
 }
 
 async function readAllRecords(): Promise<StoredRecord[]> {
   return durably(
     async () => {
-      const byId = new Map(await readDisk());
+      const byId = new Map(
+        (await readDisk()).map(([key, value]) => [key, decode(value)] as const),
+      );
       for (const id of deletedIds) byId.delete(id);
       for (const [id, update] of pendingUpdates) {
         const onDisk = byId.get(id);
@@ -349,12 +392,13 @@ async function readAllRecords(): Promise<StoredRecord[]> {
         if ("outcome" in entry && stored && "change" in stored) {
           await durably(
             async () => {
-              await saveReceipt(entry);
+              byId.set(id, await saveReceipt(entry));
               rememberOutcome(id);
               if (memoryOnly.get(id) === entry) memoryOnly.delete(id);
             },
             () => undefined,
           );
+          if (memoryOnly.get(id) !== entry) continue;
         }
         byId.set(id, entry);
       }
@@ -378,4 +422,15 @@ export function resetQueueStoreForTests() {
   pendingUpdates.clear();
   hasLoggedFallback = false;
   storageRefused = false;
+}
+
+/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
+export function withQueueLock(
+  identity: string,
+  run: (identity: string) => Promise<void>,
+) {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks
+    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
+    : run(identity);
 }

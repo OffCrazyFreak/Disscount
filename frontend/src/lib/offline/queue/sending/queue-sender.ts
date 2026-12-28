@@ -1,5 +1,6 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
+import { hasOldCardWrites, migrationPending } from "../migrate-card-mutations";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -15,6 +16,7 @@ import {
 } from "@/lib/offline/queue/queued-change";
 import {
   finishQueuedChange,
+  withQueueLock,
   readOutcome,
   isStillQueued,
   readQueuedChanges,
@@ -140,6 +142,8 @@ async function stopBeforeSend(
   // Looked up first, so an account switch during the lookup is still caught below.
   const isDiscarded = !(await isStillQueued(entry.id));
   if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
+  if (areaOf(entry.change) === "cards" && migrationPending(run.identity))
+    return { done: false };
   return isDiscarded ? { done: true } : undefined;
 }
 
@@ -230,8 +234,16 @@ async function drainOnce(identity: string) {
     return;
   }
 
+  const migrating = migrationPending(identity);
   const changes = await readQueuedChanges(identity);
-  const pendingLanes = lanesOf(changes);
+  // An older pin still in the snapshot must reach the server before a newer unpin.
+  const pendingLanes = lanesOf(
+    migrating ||
+      hasOldCardWrites(bound.queryClient) ||
+      migrationPending(identity)
+      ? changes.filter(({ change }) => areaOf(change) !== "cards")
+      : changes,
+  );
   if (pendingLanes.length === 0) {
     // Another tab may have sent what this one still shows as waiting.
     await refreshQueuedChanges();
@@ -280,17 +292,6 @@ function retryLaterOnFlakySignal() {
     flakyRetry = undefined;
     void sendQueuedChanges();
   }, FLAKY_SIGNAL_RETRY_MS);
-}
-
-/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
-function withQueueLock(
-  identity: string,
-  run: (identity: string) => Promise<void>,
-) {
-  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks
-    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
-    : run(identity);
 }
 
 async function drainUntilSettled() {

@@ -1,3 +1,4 @@
+import { webcrypto } from "node:crypto";
 import { act, waitFor } from "@testing-library/react";
 import {
   QueryClient,
@@ -42,6 +43,25 @@ vi.mock("idb-keyval", () => {
       keys.forEach((key) => storeOf(store).delete(key)),
   };
 });
+
+vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
+  replaceIf: async (
+    key: string,
+    _store: unknown,
+    matches: (value: unknown) => boolean,
+    value: unknown,
+  ) => {
+    if (matches(otherStores.get(key))) otherStores.set(key, value);
+  },
+  updateIfPresent: async (
+    key: string,
+    _store: unknown,
+    update: (value: unknown) => unknown,
+  ) => {
+    if (otherStores.has(key))
+      otherStores.set(key, update(otherStores.get(key)));
+  },
+}));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
@@ -108,6 +128,7 @@ let sentPins = 0;
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("crypto", webcrypto);
   disk.clear();
   otherStores.clear();
   resetQueueStateForTests();
