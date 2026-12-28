@@ -1,5 +1,6 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import createNextIntlPlugin from "next-intl/plugin";
 import { LOCALE_PREFIXES } from "./src/i18n/locales";
 import { prepareBrowserScripts } from "./src/lib/browser-scripts/prepare-browser-scripts";
@@ -40,6 +41,12 @@ const HAS_COMPRESSED_FILES = process.env.NODE_ENV !== "development";
 const nextConfig: NextConfig = {
   // Emit a minimal self-contained server build (.next/standalone) for a lean Docker image.
   output: "standalone",
+
+  // The option replaces Next's defaults. Google needs the canonical before the head closes even on a slow lookup.
+  htmlLimitedBots: new RegExp(
+    `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot|OAI-SearchBot|Claude-SearchBot`,
+    "i",
+  ),
 
   // Sentry loads this hook by URL at startup, so the standalone file tracer never finds it.
   // Without it, its diagnostics-channel integrations silently stop recording spans.
