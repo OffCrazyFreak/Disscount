@@ -86,6 +86,7 @@
       "held": "Occupa {size} MB. I prezzi sono del {date}",
       "empty": "Ancora niente da mostrare. I prezzi si scaricano in background appena scegli una località.",
       "off": "I prezzi non vengono conservati su questo dispositivo.",
+      "noSpace": "Spazio insufficiente per i prezzi offline.",
       "leftOut": "Alcune località non entrano in 40 MB. Riduci il raggio o rimuovi una località.",
       "update": "Aggiorna",
       "updating": "Download in corso",

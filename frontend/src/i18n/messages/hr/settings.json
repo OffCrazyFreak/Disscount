@@ -86,6 +86,7 @@
       "held": "Zauzima {size} MB. Cijene su od {date}",
       "empty": "Još ništa nije preuzeto. Cijene se preuzimaju u pozadini čim odabereš lokaciju.",
       "off": "Cijene se ne čuvaju na ovom uređaju.",
+      "noSpace": "Nema dovoljno mjesta za cijene bez signala.",
       "leftOut": "Neke lokacije ne stanu u 40 MB. Smanji krug ili ukloni koju lokaciju.",
       "update": "Ažuriraj",
       "updating": "Preuzimanje",

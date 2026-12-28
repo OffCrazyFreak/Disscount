@@ -233,6 +233,22 @@ describe("keeping prices on the phone", () => {
     expect(held()?.prices).toEqual([named("1_1 monday")]);
   });
 
+  it("checks stored sizes before publishing a copy", async () => {
+    serve("monday", ["1_1", "2_2"]);
+    const stored = await import("./price-files-store");
+    vi.spyOn(stored, "storedSizes").mockResolvedValueOnce(
+      new Map([
+        [named("shared monday"), 10],
+        [named("1_1 monday"), 10],
+        [named("2_2 monday"), 40_000_000],
+      ]),
+    );
+    await refresh(["1_1", "2_2"]);
+    expect(held()?.prices).toEqual([named("1_1 monday")]);
+    expect(held()?.leftOut).toEqual(["2_2"]);
+    expect(db.has(named("2_2 monday"))).toBe(false);
+  });
+
   it("gives its room back when the phone is full, and does not try again at once", async () => {
     serve("monday", ["1_1"]);
     refuses = (key) => key === named("1_1 monday");
@@ -240,10 +256,56 @@ describe("keeping prices on the phone", () => {
 
     expect([...db.keys()]).toEqual(["held"]);
     expect(held()?.prices).toEqual([]);
+    expect(held()?.noSpace).toBe(true);
 
     requested.length = 0;
     await refresh(["1_1"]);
     expect(requested).toEqual([]);
+  });
+
+  it("remembers a full phone in this tab when even the warning cannot be stored", async () => {
+    const { readHeld } = await import("./price-files-store");
+    serve("monday", ["1_1"]);
+    refuses = () => true;
+    await refresh(["1_1"]);
+    expect((await readHeld())?.noSpace).toBe(true);
+    requested.length = 0;
+    await refresh(["1_1"]);
+    expect(requested).toEqual([]);
+    refuses = undefined;
+    await refresh(["1_1"], true);
+    expect((await readHeld())?.prices).toHaveLength(1);
+    expect((await readHeld())?.noSpace).toBeUndefined();
+  });
+
+  it("keeps no names or price date for a place without stores", async () => {
+    serve("monday", ["1_1"]);
+    await refresh(["1_1"]);
+    requested.length = 0;
+    await refresh(["2_2"], true);
+    expect(requested).toEqual([]);
+    expect([...db.keys()]).toEqual(["held"]);
+    expect(held()).toMatchObject({ day: "", noSpace: false, prices: [] });
+    const files = await import("./fetch-price-files");
+    const manifest = vi.spyOn(files, "fetchManifest");
+    await refresh(["2_2"]);
+    expect(manifest).not.toHaveBeenCalled();
+  });
+
+  it("uses a copy saved in another tab after the warning did not fit", async () => {
+    const { readHeld } = await import("./price-files-store");
+    serve("monday", ["1_1"]);
+    await refresh(["1_1"]);
+    const copy = new Map(db);
+    serve("tuesday", ["2_2"]);
+    refuses = () => true;
+    await refresh(["2_2"], true);
+    expect((await readHeld())?.noSpace).toBe(true);
+
+    for (const [key, value] of copy) db.set(key, value);
+    expect((await readHeld())?.prices).toHaveLength(1);
+    db.clear();
+    expect(await readHeld()).toBeUndefined();
   });
 
   it("keeps nothing of a download that was switched off on its way", async () => {
