@@ -7,12 +7,19 @@ export interface IRecipientSendCounts {
   lastDay: number;
 }
 
-export type ReserveOutcome = "reserved" | "recipient_full" | "day_full";
+// "held": an earlier try of this same send still holds its slot, and may have gone out.
+export type ReserveOutcome =
+  "reserved" | "held" | "recipient_full" | "day_full";
 
 export interface IRecipientSendGate {
   // dailyCap also refuses once that many emails went out in the last day, decided under the same lock as the insert.
-  tryReserve(recipient: string, dailyCap?: number): Promise<ReserveOutcome>;
-  release(recipient: string): Promise<void>;
+  tryReserve(
+    recipient: string,
+    dailyCap?: number,
+    // A send that may be tried again passes this, to hold one slot across tries.
+    sendKey?: string,
+  ): Promise<ReserveOutcome>;
+  release(recipient: string, sendKey?: string): Promise<void>;
 }
 
 export class RecipientCapReachedError extends Error {

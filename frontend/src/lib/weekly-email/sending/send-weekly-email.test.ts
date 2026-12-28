@@ -79,7 +79,22 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllEnvs());
 
+const KEY = `weekly-email/${ANA}/2026-12-21`;
+
 describe("sendWeeklyEmail", () => {
+  it("never gives back a slot an earlier try left, which may have gone out", async () => {
+    log.tryReserve.mockResolvedValue("held");
+    send.mockResolvedValue({
+      id: null,
+      error: "no",
+      errorName: "rate_limit_exceeded",
+      errorStatus: 429,
+    });
+
+    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("later");
+    expect(log.release).not.toHaveBeenCalled();
+  });
+
   it.each(["unsubscribe", "deleted", "new address", "unverified"])(
     "rechecks after rendering: %s",
     async (change) => {
@@ -95,7 +110,10 @@ describe("sendWeeklyEmail", () => {
       expect(await sendWeeklyEmail(EMAIL, { send })).toBe("skipped");
       expect(accepts).toHaveBeenCalledWith(ANA);
       expect(send).not.toHaveBeenCalled();
-      expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
+      expect(log.release).toHaveBeenCalledExactlyOnceWith(
+        "ana@example.com",
+        KEY,
+      );
     },
   );
 
@@ -103,7 +121,7 @@ describe("sendWeeklyEmail", () => {
     accepts.mockRejectedValueOnce(new Error("offline"));
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe("refused");
     expect(send).not.toHaveBeenCalled();
-    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
+    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com", KEY);
   });
 
   it("sends in the person's language, with the mail app's way to end it", async () => {
@@ -149,7 +167,7 @@ describe("sendWeeklyEmail", () => {
     log.tryReserve.mockResolvedValue(slot);
 
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe(outcome);
-    expect(log.tryReserve).toHaveBeenCalledWith("ana@example.com", 40);
+    expect(log.tryReserve).toHaveBeenCalledWith("ana@example.com", 40, KEY);
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -162,9 +180,9 @@ describe("sendWeeklyEmail", () => {
     ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
     ["invalid_idempotent_request", 409, "skipped", true],
-    ["concurrent_idempotent_requests", 409, null, true],
-    ["application_error", null, null, true],
-    ["internal_server_error", 500, null, true],
+    ["concurrent_idempotent_requests", 409, null, false],
+    ["application_error", null, null, false],
+    ["internal_server_error", 500, null, false],
   ])(
     "after %s (%s) answers %s",
     async (errorName, errorStatus, outcome, isGivenBack) => {

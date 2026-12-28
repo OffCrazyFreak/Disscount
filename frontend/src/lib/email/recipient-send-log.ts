@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, count, desc, eq, gt, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
@@ -13,14 +15,35 @@ import {
 
 const DAILY_CAP_LOCK = "email-send-daily-cap";
 
+/** The same key always names the same row. */
+function slotId(sendKey: string): string {
+  return createHash("sha256")
+    .update(sendKey)
+    .digest("hex")
+    .slice(0, 32)
+    .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
+
 // Postgres-backed so the cap holds across deploys and every route bundle.
 export const recipientSendLog: IRecipientSendGate = {
-  async tryReserve(recipient, dailyCap) {
+  async tryReserve(recipient, dailyCap, sendKey) {
     const recipientHash = hashRecipient(recipient);
     const dayAgo = sql`now() - interval '1 day'`;
 
+    const id = sendKey === undefined ? undefined : slotId(sendKey);
+
     const outcome = await db.transaction(
       async (tx): Promise<ReserveOutcome> => {
+        if (id !== undefined) {
+          const [held] = await tx
+            .select({ id: emailSend.id })
+            .from(emailSend)
+            .where(and(eq(emailSend.id, id), gt(emailSend.sentAt, dayAgo)));
+
+          // Ahead of the limits: they already count it.
+          if (held) return "held";
+        }
+
         if (dailyCap !== undefined) {
           // Only capped mail takes it, before the address lock: links cannot share the last slot, notices never wait.
           await tx.execute(
@@ -58,7 +81,13 @@ export const recipientSendLog: IRecipientSendGate = {
 
         if (!hasRecipientBudget(counts)) return "recipient_full";
 
-        await tx.insert(emailSend).values({ recipientHash });
+        await tx
+          .insert(emailSend)
+          .values({ id, recipientHash })
+          .onConflictDoUpdate({
+            target: emailSend.id,
+            set: { sentAt: sql`now()` },
+          });
         return "reserved";
       },
     );
@@ -72,7 +101,12 @@ export const recipientSendLog: IRecipientSendGate = {
     return outcome;
   },
 
-  async release(recipient) {
+  async release(recipient, sendKey) {
+    if (sendKey !== undefined) {
+      await db.delete(emailSend).where(eq(emailSend.id, slotId(sendKey)));
+      return;
+    }
+
     const latest = db
       .select({ id: emailSend.id })
       .from(emailSend)

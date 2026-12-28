@@ -144,18 +144,29 @@ export async function sendWeeklyEmail(
     },
   );
 
-  const slot = await recipientSendLog.tryReserve(account.email, DAILY_CAP);
+  // One key per person and week, for the provider and for the send limit.
+  const sendKey = `weekly-email/${email.userId}/${email.weekStart}`;
+  const slot = await recipientSendLog.tryReserve(
+    account.email,
+    DAILY_CAP,
+    sendKey,
+  );
   if (slot === "day_full") return "full";
   if (slot === "recipient_full") return "later";
 
-  // Only release the reservation while we know the provider has received nothing.
+  // A slot an earlier try left stays, because that try may have reached the provider.
+  async function giveBack(address: string) {
+    if (slot !== "reserved") return;
+    await recipientSendLog.release(address, sendKey).catch(() => undefined);
+  }
+
   try {
     if (!(await stillEligible(email.userId, account.email))) {
-      await recipientSendLog.release(account.email).catch(() => undefined);
+      await giveBack(account.email);
       return "skipped";
     }
   } catch (error) {
-    await recipientSendLog.release(account.email).catch(() => undefined);
+    await giveBack(account.email);
     withPrivateRequest((scope) =>
       scope.setTags({ flow: "weekly-email" }).captureException(error),
     );
@@ -169,17 +180,14 @@ export async function sendWeeklyEmail(
     react,
     text,
     headers,
-    idempotencyKey: `weekly-email/${email.userId}/${email.weekStart}`,
+    idempotencyKey: sendKey,
   });
   const outcome = outcomeOf(result);
 
   if (outcome === null || outcome === "skipped" || outcome === "refused") {
     reportError(result);
   }
-  // Unclear too: the worker asks again, and a kept slot would make its own retry hit the limit.
-  if (outcome !== "sent") {
-    await recipientSendLog.release(account.email).catch(() => undefined);
-  }
+  if (outcome !== "sent" && outcome !== null) await giveBack(account.email);
 
   return outcome;
 }
