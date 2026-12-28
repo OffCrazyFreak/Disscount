@@ -27,17 +27,20 @@ public class PricedProducts {
                 "select max(imported_at) at time zone 'UTC' from prices.archive_version", LocalDateTime.class));
     }
 
+    static final String READY_AT = """
+            with newest as (
+                select to_char(data_date, 'YYYY-MM-DD') || '|' ||
+                       to_char(updated at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as version
+                from prices.archive_version order by data_date desc, updated desc limit 1
+            )
+            select greatest(s.filled_at, (select max(imported_at) from prices.archive_version))
+            from prices.price_group_state s join newest using (version)
+            """;
+
     /** A repair can refill the same archive without advancing its import time. */
     public Optional<LocalDateTime> readyForListingAt() {
-        return Optional.ofNullable(jdbc.queryForObject("""
-                with newest as (
-                    select to_char(data_date, 'YYYY-MM-DD') || '|' ||
-                           to_char(updated at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as version
-                    from prices.archive_version order by data_date desc, updated desc limit 1
-                )
-                select (select greatest(s.filled_at, (select max(imported_at) from prices.archive_version))
-                        from prices.price_group_state s join newest using (version)) at time zone 'UTC'
-                """, LocalDateTime.class));
+        return Optional.ofNullable(jdbc.queryForObject(
+                "select (" + READY_AT + ") at time zone 'UTC'", LocalDateTime.class));
     }
 
     /** Reads every current price, about 7 seconds on dev (2026-12-28), so call it from the import job and never from a request. */
