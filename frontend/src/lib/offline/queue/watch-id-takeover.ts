@@ -12,16 +12,19 @@ import {
 } from "@/lib/offline/queue/queue-store";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
 
-// Remembered for the session, so a removal queued while the takeover ran still reaches the kept row.
-const keptIds = new Map<string, string>();
+import { isCurrentQueueOwner } from "./sending/unverified-session";
+import { keptWatchId, rememberWatch } from "./sending/watch-aliases";
 
 /** The id the server kept for a watch this device made, or the change as it is. */
-export function withKeptWatchId(change: OfflineChange): OfflineChange {
+export function withKeptWatchId(
+  change: OfflineChange,
+  identity: string,
+): OfflineChange {
   if (change.kind !== "watchPut" && change.kind !== "watchDelete") {
     return change;
   }
-  const kept = keptIds.get(change.watchId);
-  return kept ? { ...change, watchId: kept } : change;
+  const kept = keptWatchId(identity, change.watchId);
+  return kept !== change.watchId ? { ...change, watchId: kept } : change;
 }
 
 export function renameWatch(
@@ -55,7 +58,8 @@ export async function takeOverWatchId(
   fromId: string,
   toId: string,
 ) {
-  keptIds.set(fromId, toId);
+  if (!isCurrentQueueOwner(identity)) return false;
+  rememberWatch(identity, fromId, toId);
   const waiting = (await readQueuedChanges(identity)).filter(
     (entry) => renameWatch(entry.change, fromId, toId) !== entry.change,
   );
@@ -68,10 +72,12 @@ export async function takeOverWatchId(
     ),
   );
   await refreshQueuedChanges();
+  if (!isCurrentQueueOwner(identity)) return false;
 
   queryClient.setQueriesData<WatchlistItemDto[] | undefined>(
     { queryKey: WATCHLIST_QUERY_KEYS.all },
     (watches) =>
       Array.isArray(watches) ? renameInList(watches, fromId, toId) : watches,
   );
+  return true;
 }

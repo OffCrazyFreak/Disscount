@@ -157,6 +157,7 @@ describe("settings saved without internet", () => {
       newer,
     );
     await vi.waitFor(() => expect(older).toHaveBeenCalled());
+    onlineManager.setOnline(false);
     fail(new AxiosError("no answer"));
     await Promise.all([first, second]);
 
@@ -165,6 +166,56 @@ describe("settings saved without internet", () => {
       { kind: "pushHourPut", hour: 9 },
       { kind: "pushHourPut", hour: 10 },
     ]);
+  });
+
+  it("waits behind another tab's replay before making a direct save", async () => {
+    const queryClient = setUp();
+    const direct = vi.fn(async () => {});
+    const gate = Promise.withResolvers<void>();
+    const request = vi.fn(async (_key: string, run: () => Promise<void>) => {
+      await gate.promise;
+      return run();
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    try {
+      const saving = saveOrQueue(queryClient, rename, direct);
+      const later = saveOrQueue(queryClient, rename, direct);
+      expect(request).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() =>
+        expect(request).toHaveBeenCalledWith(
+          "pingai-list-queue:user-1",
+          expect.any(Function),
+        ),
+      );
+      expect(direct).not.toHaveBeenCalled();
+      gate.resolve();
+      await Promise.all([saving, later]);
+      expect(direct).toHaveBeenCalledTimes(2);
+    } finally {
+      gate.resolve();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("checks the shared identity after another tab releases the lock", async () => {
+    const client = setUp();
+    const direct = vi.fn();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (_key: string, run: () => Promise<void>) => {
+          localStorage.setItem("pingai-cache-identity", "user-2");
+          return run();
+        },
+      },
+    });
+    try {
+      await saveOrQueue(client, rename, direct);
+      expect(direct).not.toHaveBeenCalled();
+      expect(getQueuedChanges()).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+      setCacheIdentity("user-1");
+    }
   });
 
   it("drops a save whose account changed while the request hung", async () => {

@@ -1,3 +1,4 @@
+import { forgetWatchAliases } from "./sending/watch-aliases";
 import { createStore, del, delMany, entries, get, set } from "idb-keyval";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -148,6 +149,7 @@ async function deleteFromDisk(ids: string[]) {
 }
 
 export async function deleteQueueForIdentity(identity: string) {
+  forgetWatchAliases(identity);
   const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
   for (const id of ids) {
     memoryOnly.delete(id);
@@ -184,6 +186,7 @@ async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
 
 /** Another account signing in on this device drops what earlier accounts left unsent. */
 export async function deleteQueueExceptFor(identity: string) {
+  forgetWatchAliases(identity, true);
   const ids = (await readAllQueuedChanges())
     .filter((entry) => entry.identity !== identity)
     .map((entry) => entry.id);
@@ -202,4 +205,15 @@ export function resetQueueStoreForTests() {
   pendingUpdates.clear();
   hasLoggedFallback = false;
   storageRefused = false;
+}
+
+/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
+export function withQueueLock(
+  identity: string,
+  run: (identity: string) => Promise<void>,
+) {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks
+    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
+    : run(identity);
 }

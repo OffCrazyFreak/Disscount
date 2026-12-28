@@ -14,6 +14,7 @@ import {
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
 import {
+  withQueueLock,
   deleteQueuedChange,
   isStillQueued,
   readQueuedChanges,
@@ -142,6 +143,26 @@ async function stopBeforeSend(
   return isDiscarded ? { done: true } : undefined;
 }
 
+async function completeSend(
+  entry: IQueuedChange,
+  run: IRun,
+  change: IQueuedChange["change"],
+  keptWatchId?: string,
+): Promise<ISendResult> {
+  // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
+  if (keptWatchId && change.kind === "watchPut") {
+    const kept = await takeOverWatchId(
+      run.queryClient,
+      run.identity,
+      change.watchId,
+      keptWatchId,
+    );
+    if (!kept) return { done: false };
+  }
+  await markSent(entry, run);
+  return { done: true, keptWatchId };
+}
+
 async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
   if (isQueuedWriteExpired(entry.queuedAt)) {
     await markRefused(entry, run, new Error("Queued too long"));
@@ -152,20 +173,11 @@ async function sendOne(entry: IQueuedChange, run: IRun): Promise<ISendResult> {
     const stop = await stopBeforeSend(entry, run);
     if (stop) return stop;
 
-    const outcome = await sendChange(withKeptWatchId(entry.change));
+    const change = withKeptWatchId(entry.change, run.identity);
+    const outcome = await sendChange(change);
     switch (outcome.kind) {
       case "sent":
-        // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
-        if (outcome.watchId && entry.change.kind === "watchPut") {
-          await takeOverWatchId(
-            run.queryClient,
-            run.identity,
-            entry.change.watchId,
-            outcome.watchId,
-          );
-        }
-        await markSent(entry, run);
-        return { done: true, keptWatchId: outcome.watchId };
+        return completeSend(entry, run, change, outcome.watchId);
       case "refused":
         await markRefused(entry, run, outcome.error);
         return { done: true };
@@ -279,17 +291,6 @@ function retryLaterOnFlakySignal() {
     flakyRetry = undefined;
     void sendQueuedChanges();
   }, FLAKY_SIGNAL_RETRY_MS);
-}
-
-/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
-function withQueueLock(
-  identity: string,
-  run: (identity: string) => Promise<void>,
-) {
-  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks
-    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
-    : run(identity);
 }
 
 async function drainUntilSettled() {

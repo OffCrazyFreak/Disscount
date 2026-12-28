@@ -678,6 +678,18 @@ describe("the list queue", () => {
     ]);
   });
 
+  it("stores the server ID when a stale tab queues removal before the alias expires", async () => {
+    const { rememberWatch } = await import("./sending/watch-aliases");
+    const id = "a1b2c3d4-0000-4000-8000-000000000001";
+    rememberWatch("user-a", "stale", id);
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).removeWatch("stale");
+    expect((await readQueuedChanges("user-a"))[0].change).toMatchObject({
+      kind: "watchDelete",
+      watchId: id,
+    });
+  });
+
   it("never builds a list from a rename of one this device has not loaded", async () => {
     onlineManager.setOnline(false);
     const queryClient = newClient();

@@ -8,6 +8,7 @@ import {
   type IQueuedChange,
   type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
+import { withKeptWatchId } from "./watch-id-takeover";
 import { sendQueuedChanges } from "@/lib/offline/queue/sending/queue-sender";
 import {
   addToQueueState,
@@ -31,7 +32,7 @@ function millisOf(order: string) {
 // Never earlier than the last change, restored ones included, so a clock set back cannot send a newer change first.
 function nextOrder(clock: number) {
   const restored = getQueuedChanges().at(-1);
-  if (restored && millisOf(restored.order) > lastMillis) {
+  if (restored && restored.order > orderAt(lastMillis, sameMillis)) {
     lastMillis = millisOf(restored.order);
     sameMillis = Number(restored.order.split(":")[1]);
   }
@@ -74,6 +75,8 @@ export async function queueChange(
   addToQueueState(entry);
   await applyChangeToCache(queryClient, entry, identity);
 
+  // The alias can expire before this newly queued removal is sent.
+  entry.change = withKeptWatchId(change, identity);
   const stored = await writeQueuedChange(entry, generation).catch(
     (error: unknown) => {
       removeFromQueueState(entry.id);
