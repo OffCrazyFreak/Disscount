@@ -24,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.markPriceGroupsCurrent;
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -72,11 +73,13 @@ class PriceApiTest extends FullStackTest {
                     (934, 913, 50, null, false, '2026-12-06');
                 """);
         recordPriceHistory();
+        markPriceGroupsCurrent();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         changeStorePrices("""
+                delete from prices.price_group_state;
                 delete from catalogue.product_link; delete from catalogue.brand_label;
                 delete from prices.search_product where key = '3850000000001';
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
@@ -299,6 +302,16 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aFailedRefillNeverDatesOldPricesAsNew() throws Exception {
+        runAsWorker("update prices.price_group_state set version = 'older'");
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/v1/products/" + MILK + "/stores")).andExpect(status().isServiceUnavailable());
+        markPriceGroupsCurrent();
+        mvc.perform(get("/v1/offers").param("keys", MILK)).andExpect(status().isOk());
+    }
+
+    @Test
     void aProductCarriesEachChainOnceWithItsLowestHighestAndAverageCurrentPrice() throws Exception {
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         ApiContract.assertMatches("PriceProductDto", product);
@@ -307,13 +320,13 @@ class PriceApiTest extends FullStackTest {
         assertThat(product.path("brand").asString()).isEqualTo("Dukat");
         assertThat(product.path("chains")).hasSize(2);
 
-        // Per store and code the lower of the regular and the special price: 99, 139 and the second code's 149.
+        // The first store's special of 99 beats its second code at 149. Only the other store contributes 139.
         JsonNode konzum = product.path("chains").get(0);
         assertThat(konzum.path("chain").asString()).isEqualTo("konzum");
         assertThat(konzum.path("code").asString()).isEqualTo("100");
         assertThat(konzum.path("minPrice").path("amountCents").asLong()).isEqualTo(99);
-        assertThat(konzum.path("maxPrice").path("amountCents").asLong()).isEqualTo(149);
-        assertThat(konzum.path("avgPrice").path("amountCents").asLong()).isEqualTo(129);
+        assertThat(konzum.path("maxPrice").path("amountCents").asLong()).isEqualTo(139);
+        assertThat(konzum.path("avgPrice").path("amountCents").asLong()).isEqualTo(119);
         assertThat(product.path("chains").get(1).path("chain").asString()).isEqualTo("spar");
     }
 
@@ -433,6 +446,7 @@ class PriceApiTest extends FullStackTest {
         ApiContract.assertMatches("PriceProductDto", product);
         assertThat(product.path("key").asString()).isEqualTo(older);
         assertThat(product.path("canonicalKey").asString()).isEqualTo(MILK);
+        assertThat(product.path("chains").get(1).path("avgPrice").path("amountCents").asLong()).isEqualTo(135);
         assertThat(product.path("chains")).hasSize(2);
 
         JsonNode main = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));

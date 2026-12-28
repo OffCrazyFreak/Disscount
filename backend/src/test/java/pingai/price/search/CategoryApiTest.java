@@ -24,6 +24,7 @@ import tools.jackson.databind.JsonNode;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
 import static pingai.support.MigratedPostgres.Database.changeStorePrices;
+import static pingai.support.MigratedPostgres.Database.markPriceGroupsCurrent;
 import static pingai.support.MigratedPostgres.Database.runAsWorker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -71,11 +72,13 @@ class CategoryApiTest extends FullStackTest {
                 insert into prices.search_state values (now());
                 """);
         recordPriceHistory();
+        markPriceGroupsCurrent();
     }
 
     @AfterEach
     void removeTheImport() throws SQLException {
         changeStorePrices("""
+                delete from prices.price_group_state;
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state;
                 delete from catalogue.product_type; delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price;
                 delete from prices.chain_product; delete from prices.product; delete from prices.store;

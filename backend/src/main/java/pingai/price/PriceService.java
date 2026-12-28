@@ -128,7 +128,7 @@ public class PriceService {
     }
 
     public OffersDto offers(Collection<String> keys, Collection<String> chains, String city, Near near) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);
         ProductLinks.Pairs pairs = ProductLinks.pairs(linked);

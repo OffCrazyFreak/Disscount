@@ -80,7 +80,7 @@ class CategoryService {
 
     /** Empty for an aisle we do not have, or a type outside it. */
     public Optional<CategoryProductsDto> products(String aisleId, String typeId, SearchSort sort, int page, int size) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         Optional<CategoryAisleDto> aisle = tree().aisle(aisleId);
 
         if (aisle.isEmpty()) return Optional.empty();
@@ -104,7 +104,7 @@ class CategoryService {
 
     /** An aisle that lists no product has no items. */
     public FirstProductsDto firstProducts(int size) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         List<String> aisles = tree().aisles().stream().map(CategoryAisleDto::id).toList();
         List<String> keys = jdbc.queryForList(FIRST_KEYS, String.class, aisles.toArray(String[]::new), size);
         Map<String, List<SearchHitDto>> byAisle = SearchHits.read(jdbc, keys).stream()
