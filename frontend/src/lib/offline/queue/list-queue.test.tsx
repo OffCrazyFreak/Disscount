@@ -691,10 +691,23 @@ describe("the list queue", () => {
     rememberWatch("user-a", "stale", id);
     onlineManager.setOnline(false);
     await listChanges(newClient()).removeWatch("stale");
-    expect((await readQueuedChanges("user-a"))[0].change).toMatchObject({
+    const [entry] = await readQueuedChanges("user-a");
+    expect(entry.change).toMatchObject({
       kind: "watchDelete",
       watchId: id,
+      deviceId: "stale",
     });
+    const { applyToWatchlist } = await import("./cache/apply-change");
+    const watch = watchedItem("3850123456789").watchlistItems[0];
+    expect(
+      applyToWatchlist(
+        [
+          { ...watch, id: "stale" },
+          { ...watch, id },
+        ],
+        entry,
+      ),
+    ).toEqual([]);
   });
 
   it("never builds a list from a rename of one this device has not loaded", async () => {

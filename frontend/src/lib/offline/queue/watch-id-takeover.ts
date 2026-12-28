@@ -24,7 +24,7 @@ export function withKeptWatchId(
     return change;
   }
   const kept = keptWatchId(identity, change.watchId);
-  return kept !== change.watchId ? { ...change, watchId: kept } : change;
+  return renameWatch(change, change.watchId, kept);
 }
 
 export function renameWatch(
@@ -32,8 +32,10 @@ export function renameWatch(
   fromId: string,
   toId: string,
 ): OfflineChange {
-  return (change.kind === "watchPut" || change.kind === "watchDelete") &&
-    change.watchId === fromId
+  if (fromId === toId) return change;
+  if (change.kind === "watchDelete" && change.watchId === fromId)
+    return { ...change, deviceId: change.deviceId ?? fromId, watchId: toId };
+  return change.kind === "watchPut" && change.watchId === fromId
     ? { ...change, watchId: toId }
     : change;
 }

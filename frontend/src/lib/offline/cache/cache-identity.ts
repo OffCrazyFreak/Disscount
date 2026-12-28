@@ -3,6 +3,7 @@ export const IDENTITY_STORAGE_KEY = "pingai-cache-identity";
 export const ANONYMOUS_IDENTITY = "anon";
 
 let currentIdentity: string | null = null;
+let lastStoredIdentity: string | null = null;
 const listeners = new Set<() => void>();
 
 function readStoredIdentity(): string {
@@ -20,6 +21,7 @@ function readStoredIdentity(): string {
 
 export function getCacheIdentity(): string {
   currentIdentity ??= readStoredIdentity();
+  lastStoredIdentity ??= currentIdentity;
   return currentIdentity;
 }
 
@@ -40,16 +42,26 @@ export function subscribeToCacheIdentity(listener: () => void) {
   };
 }
 
-export function setCacheIdentity(userId: string | null): void {
+function publishIdentity(userId: string | null) {
   currentIdentity = userId ?? ANONYMOUS_IDENTITY;
   for (const listener of listeners) listener();
+}
+
+export function hasExternalIdentityChange() {
+  const stored = readStoredIdentity();
+  return stored !== lastStoredIdentity && stored !== currentIdentity;
+}
+
+export function setCacheIdentity(userId: string | null): void {
+  publishIdentity(userId);
 
   if (typeof window === "undefined") return;
 
   try {
-    window.localStorage.setItem(IDENTITY_STORAGE_KEY, currentIdentity);
+    window.localStorage.setItem(IDENTITY_STORAGE_KEY, getCacheIdentity());
+    lastStoredIdentity = currentIdentity;
   } catch {
-    // Nothing to do: the in-memory value still scopes this session's writes.
+    lastStoredIdentity = readStoredIdentity();
   }
 }
 

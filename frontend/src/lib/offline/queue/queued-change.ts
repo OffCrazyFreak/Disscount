@@ -33,7 +33,7 @@ export type OfflineChange =
     }
   | { kind: "itemDelete"; listId: string; itemId: string }
   | { kind: "watchPut"; watchId: string; data: WatchlistItemRequest }
-  | { kind: "watchDelete"; watchId: string }
+  | { kind: "watchDelete"; watchId: string; deviceId?: string }
   | {
       kind: "cardPut";
       cardId: string;

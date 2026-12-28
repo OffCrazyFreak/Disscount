@@ -174,7 +174,9 @@ export function applyToWatchlist(
   const { change } = entry;
 
   if (change.kind === "watchDelete") {
-    return watches.filter((watch) => watch.id !== change.watchId);
+    return watches.filter(
+      (watch) => watch.id !== change.watchId && watch.id !== change.deviceId,
+    );
   }
   if (change.kind !== "watchPut") return watches;
   if (productApiId !== undefined && change.data.productApiId !== productApiId) {

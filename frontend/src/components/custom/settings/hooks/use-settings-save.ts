@@ -4,6 +4,7 @@ import { useFormState, type UseFormReturn } from "react-hook-form";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import { SettingsSaveCanceled } from "@/lib/offline/queue/sending/save-or-queue";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 import { dirtySections } from "@/components/custom/settings/settings-dirty";
@@ -57,6 +58,14 @@ export function useSettingsSave({
     );
 
     const results = await Promise.allSettled(jobs.map((job) => job.run()));
+    if (
+      results.some(
+        (result) =>
+          result.status === "rejected" &&
+          result.reason instanceof SettingsSaveCanceled,
+      )
+    )
+      return false;
     const failed = jobs.filter(
       (_, index) => results[index].status === "rejected",
     );

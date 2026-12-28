@@ -21,10 +21,14 @@ export function dropUnwatchedOffers(
 
   const watches =
     queryClient.getQueryData<WatchlistItemDto[]>(WATCHLIST_QUERY_KEYS.me) ?? [];
-  const removed = watches.find((watch) => watch.id === change.watchId);
+  const removed = watches.find(
+    (watch) => watch.id === change.watchId || watch.id === change.deviceId,
+  );
   const isStillWatched = watches.some(
     (watch) =>
-      watch !== removed && watch.productApiId === removed?.productApiId,
+      watch.id !== change.watchId &&
+      watch.id !== change.deviceId &&
+      watch.productApiId === removed?.productApiId,
   );
   if (!removed || isStillWatched) return;
 

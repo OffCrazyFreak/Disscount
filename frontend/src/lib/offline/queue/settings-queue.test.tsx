@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { USER_QUERY_KEYS } from "@/lib/api/users/keys";
 import type { UserDto } from "@/lib/api/types";
-import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import {
+  IDENTITY_STORAGE_KEY,
+  setCacheIdentity,
+} from "@/lib/offline/cache/cache-identity";
 import { withQueuedProfile } from "@/lib/offline/queue/cache/queue-cache";
 import {
   getQueuedChanges,
@@ -15,7 +18,10 @@ import {
   bindListQueue,
   sendQueuedChanges,
 } from "@/lib/offline/queue/sending/queue-sender";
-import { saveOrQueue } from "@/lib/offline/queue/sending/save-or-queue";
+import {
+  SettingsSaveCanceled,
+  saveOrQueue,
+} from "@/lib/offline/queue/sending/save-or-queue";
 import { setUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 import { server } from "@/test/msw-server";
 
@@ -197,19 +203,72 @@ describe("settings saved without internet", () => {
     }
   });
 
+  it("keeps a restored counter when another tab saved in the same millisecond", async () => {
+    const { queueChange } = await import("./queue-change");
+    const { orderAt } = await import("./queued-change");
+    onlineManager.setOnline(false);
+    const client = setUp();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 1000);
+    try {
+      const first = await queueChange(client, rename);
+      const time = Number(first.order.split(":")[0]);
+      const restored = await queueChange(client, rename, {
+        order: orderAt(time, 777),
+      });
+      expect((await queueChange(client, rename)).order > restored.order).toBe(
+        true,
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("stores an offline edit without waiting for another tab to finish sending", async () => {
+    onlineManager.setOnline(false);
+    const client = setUp();
+    vi.stubGlobal("navigator", { locks: { request: vi.fn() } });
+    try {
+      await saveOrQueue(client, rename, vi.fn());
+      expect(getQueuedChanges()).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("saves for the active account when a full device kept the anonymous pin", async () => {
+    const client = setUp();
+    setCacheIdentity(null);
+    const write = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("full");
+      });
+    try {
+      setCacheIdentity("user-1");
+      const direct = vi.fn();
+      await saveOrQueue(client, rename, direct);
+      expect(direct).toHaveBeenCalledOnce();
+    } finally {
+      write.mockRestore();
+      setCacheIdentity("user-1");
+    }
+  });
+
   it("checks the shared identity after another tab releases the lock", async () => {
     const client = setUp();
     const direct = vi.fn();
     vi.stubGlobal("navigator", {
       locks: {
         request: async (_key: string, run: () => Promise<void>) => {
-          localStorage.setItem("pingai-cache-identity", "user-2");
+          localStorage.setItem(IDENTITY_STORAGE_KEY, "user-2");
           return run();
         },
       },
     });
     try {
-      await saveOrQueue(client, rename, direct);
+      await expect(saveOrQueue(client, rename, direct)).rejects.toBeInstanceOf(
+        SettingsSaveCanceled,
+      );
       expect(direct).not.toHaveBeenCalled();
       expect(getQueuedChanges()).toHaveLength(0);
     } finally {
@@ -221,10 +280,12 @@ describe("settings saved without internet", () => {
   it("drops a save whose account changed while the request hung", async () => {
     const queryClient = setUp();
 
-    await saveOrQueue(queryClient, rename, async () => {
-      setCacheIdentity("user-2");
-      throw new AxiosError("no answer");
-    });
+    await expect(
+      saveOrQueue(queryClient, rename, async () => {
+        setCacheIdentity("user-2");
+        throw new AxiosError("no answer");
+      }),
+    ).rejects.toBeInstanceOf(SettingsSaveCanceled);
 
     expect(getQueuedChanges()).toHaveLength(0);
   });

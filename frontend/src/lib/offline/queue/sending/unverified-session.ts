@@ -1,21 +1,15 @@
 import {
   getCacheIdentity,
-  IDENTITY_STORAGE_KEY,
+  hasExternalIdentityChange,
 } from "@/lib/offline/cache/cache-identity";
 import { getPendingSignOut } from "@/utils/browser/storage/auth";
 
 export function isCurrentQueueOwner(identity: string) {
-  if (getCacheIdentity() !== identity) return false;
-  try {
-    const active = localStorage.getItem(IDENTITY_STORAGE_KEY);
-    return (
-      (!active || active === identity) &&
-      getPendingSignOut()?.userId !== identity
-    );
-  } catch {
-    // When storage is blocked only the current tab can use the queue.
-    return true;
-  }
+  return (
+    getCacheIdentity() === identity &&
+    !hasExternalIdentityChange() &&
+    getPendingSignOut()?.userId !== identity
+  );
 }
 
 let isUnverified = false;

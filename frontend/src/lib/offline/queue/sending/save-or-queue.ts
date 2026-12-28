@@ -15,6 +15,8 @@ import {
   isUnverifiedSession,
 } from "@/lib/offline/queue/sending/unverified-session";
 
+export class SettingsSaveCanceled extends Error {}
+
 const latest = new Map<SettingsChange["kind"], Promise<unknown>>();
 
 /** False when it can be sent again later; a refusal is thrown. */
@@ -38,7 +40,7 @@ async function save(
 ) {
   // Read from disk, so a change another tab queued counts too.
   await refreshQueuedChanges();
-  if (!isSameSession()) return;
+  if (!isSameSession()) throw new SettingsSaveCanceled();
 
   // A direct save ahead of a waiting one would be overwritten by the older value.
   const isWaiting = getQueuedChanges().some(
@@ -50,7 +52,7 @@ async function save(
   if (canSendNow && (await wasStored(change, send))) return;
 
   // A sign-out or another account while the request hung dropped this change with the rest.
-  if (!isSameSession()) return;
+  if (!isSameSession()) throw new SettingsSaveCanceled();
 
   await queueChange(queryClient, change);
 }
@@ -66,9 +68,12 @@ export function saveOrQueue(
   const isSameSession = () =>
     isCurrentQueueOwner(identity) && currentPurgeGeneration() === generation;
   // Request the cross-tab lock immediately, before a later save in another tab can join the line.
-  function run() {
-    return save(queryClient, change, isSameSession, send);
+  async function run() {
+    if (!isSameSession()) throw new SettingsSaveCanceled();
+    await save(queryClient, change, isSameSession, send);
+    if (!isSameSession()) throw new SettingsSaveCanceled();
   }
+  if (!onlineManager.isOnline() || isUnverifiedSession()) return run();
   if (typeof navigator !== "undefined" && navigator.locks)
     return withQueueLock(identity, run);
 
