@@ -115,7 +115,7 @@ Before allowing writes on the new site:
 
 If the switch fails, stop the new services and keep their volume intact. Restore the saved pre-baseline dump as the original owner into a separate empty PostgreSQL 17 volume. Keep the tables in `public`. Skip Flyway, Drizzle, role creation and the forward migration below.
 
-Load the saved images with `docker image load`, verify the image IDs and pin them in an override for the saved legacy Compose file. Use the original private configuration and point the database at the separate restored volume. Start only `db`, then `backend` and `frontend` with `--no-build --no-deps --pull never`. Verify the volume, counts, login and list before restoring traffic. If permanent redirects have already been issued, keep serving the new hostname and never redirect it back to the old one.
+Load the saved images with `docker image load`, verify the image IDs and pin them in an override for the saved legacy Compose file. Use the original private configuration and point the database at the separate restored volume. Run the commands from the recovery workstation with a Docker context targeting the recovery host. Keep the decryption key on the workstation. Set `AGE_IDENTITY` to its path and `DUMP_ARCHIVE` to the verified encrypted archive. Start only `db`, then `backend` and `frontend` with `--no-build --no-deps --pull never`. Verify the volume, counts, login and list before restoring traffic. If permanent redirects have already been issued, keep serving the new hostname and never redirect it back to the old one.
 
 Use the archived Compose file and the matching environment in a private recovery directory. The old Compose file has a migration dependency, so start the services explicitly. Require a separate, pre-created, empty database volume and locally loaded images. Use unique local tags for the three saved IDs after verifying them against the service manifest. The override below never builds from source.
 
@@ -142,7 +142,11 @@ compose=(docker compose -p "${LEGACY_PROJECT:?}" -f legacy-compose.yml -f recove
 "${compose[@]}" up -d --wait --no-deps --no-build --pull never db
 db=$("${compose[@]}" ps -q db)
 test "$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$db")" = "${RECOVERY_VOLUME:?}"
-"${compose[@]}" exec -T db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < legacy.dump
+if ! age -d -i "${AGE_IDENTITY:?}" "${DUMP_ARCHIVE:?}" |
+  "${compose[@]}" exec -T db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB" 2>/dev/null'; then
+  echo 'Restore failed. Keep the old app stopped and retry with a fresh empty volume.' >&2
+  exit 1
+fi
 "${compose[@]}" up -d --wait --no-deps --no-build --pull never backend
 "${compose[@]}" up -d --wait --no-deps --no-build --pull never frontend
 ```
