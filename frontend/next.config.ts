@@ -4,6 +4,11 @@ import createNextIntlPlugin from "next-intl/plugin";
 import { LOCALE_PREFIXES } from "./src/i18n/locales";
 import { prepareBrowserScripts } from "./src/lib/browser-scripts/prepare-browser-scripts";
 import { PREPARATION_VERSION } from "./src/lib/browser-scripts/prepare-script";
+import {
+  COPY_HEADERS,
+  COPY_REWRITE,
+} from "./src/lib/compressed-files/compressed-file-rules";
+import { compressStaticFiles } from "./src/lib/compressed-files/compress-static-files";
 import { PAGE_COPY_HEADERS } from "./src/lib/edge-copies/copy-headers";
 import { clientEnv, validateClientEnv } from "./src/lib/env";
 import {
@@ -28,6 +33,9 @@ const PERMISSIONS_POLICY = [
   "gyroscope=()",
   "magnetometer=()",
 ].join(", ");
+
+// `next dev` builds each file when it is asked for, so it has no copies to send.
+const HAS_COMPRESSED_FILES = process.env.NODE_ENV !== "development";
 
 const nextConfig: NextConfig = {
   // Emit a minimal self-contained server build (.next/standalone) for a lean Docker image.
@@ -65,13 +73,17 @@ const nextConfig: NextConfig = {
   outputHashSalt: PREPARATION_VERSION,
 
   async rewrites() {
-    return [
-      // IndexNow fetches its key from the site root, where [locale] would otherwise take the path.
-      {
-        source: "/:key([A-Za-z0-9-]{8,128})\\.txt",
-        destination: "/indexnow-key/:key",
-      },
-    ];
+    return {
+      beforeFiles: HAS_COMPRESSED_FILES ? [COPY_REWRITE] : [],
+      afterFiles: [
+        // IndexNow fetches its key from the site root, where [locale] would otherwise take the path.
+        {
+          source: "/:key([A-Za-z0-9-]{8,128})\\.txt",
+          destination: "/indexnow-key/:key",
+        },
+      ],
+      fallback: [],
+    };
   },
 
   async headers() {
@@ -112,6 +124,7 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Content-Security-Policy", value: csp }],
       },
       ...PAGE_COPY_HEADERS,
+      ...(HAS_COMPRESSED_FILES ? [COPY_HEADERS] : []),
       {
         // A redrawn map goes into a new folder, so a saved picture never goes stale.
         source: "/map-still/:path*",
@@ -168,7 +181,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(withNextIntl(nextConfig), {
+const sentryConfig = withSentryConfig(withNextIntl(nextConfig), {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
@@ -206,3 +219,19 @@ export default withSentryConfig(withNextIntl(nextConfig), {
     excludeDebugStatements: true,
   },
 });
+
+const finishScripts = sentryConfig.compiler?.runAfterProductionCompile;
+
+const finalConfig: NextConfig = {
+  ...sentryConfig,
+  compiler: {
+    ...sentryConfig.compiler,
+    // Sentry's step writes ids into the scripts, so the copies are made after it.
+    async runAfterProductionCompile(finishedCompile) {
+      await finishScripts?.(finishedCompile);
+      await compressStaticFiles(finishedCompile);
+    },
+  },
+};
+
+export default finalConfig;

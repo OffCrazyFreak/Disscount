@@ -284,6 +284,16 @@ Read DMARC reports with the zone GraphQL `dmarcReportsSourcesAdaptiveGroups`, wh
 
 ---
 
+### Compressed scripts and styles
+
+Cloudflare compresses while a visitor waits, so it uses a quick, weaker level. It passes on a file our server already compressed with brotli unchanged ([Cloudflare docs](https://developers.cloudflare.com/speed/optimization/content/compression/)), so the build makes the strongest copy once:
+
+- `compressStaticFiles` (`frontend/src/lib/compressed-files/`) runs inside `next build`, after Sentry's step, because that step still writes ids into the scripts. It saves a copy of every script and style under `.next/static/br/`, one file at a time: about 20 s and 135 MB of memory (189 files, 2026-12-28), while all at once got a build killed for memory.
+- `COPY_REWRITE` and `COPY_HEADERS` in `next.config.ts` send that copy under the file's normal address to whoever accepts brotli. Everyone else gets the original. `next dev` leaves both out, since it has no copies.
+- The rule never checks that a copy exists, so a file type or folder added to it needs copies as well (`compressed-file-rules.ts` holds both lists).
+
+All scripts and styles together went from 2.52 MB (zstd level 3, close to what Cloudflare sent) to 2.07 MB. On `/products`, a simulated cheap phone on a 9 Mbit/s line had its scripts 146 and 192 ms sooner in two rounds (6 and 8 runs, 2026-12-28); the first picture of the page did not change.
+
 ### Price API address
 
 `api-dev.pingai.eu` (and `api.pingai.eu` from the release on) answers price reads straight from the backend, without a stop in the web app's server. A request goes through Cloudflare, Traefik and the `api` service, a small nginx (`api/nginx.conf`), to Spring.
