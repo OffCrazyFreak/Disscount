@@ -3,6 +3,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { render, toPlainText } from "react-email";
 
+import { CONTACT_EMAIL } from "@/constants/site/contact";
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
 import WeeklyEmailTemplate from "@/emails/components/weekly-email";
@@ -133,6 +134,7 @@ export async function sendWeeklyEmail(
 
   const result = await provider.send({
     to: account.email,
+    replyTo: CONTACT_EMAIL,
     subject,
     react,
     text,
