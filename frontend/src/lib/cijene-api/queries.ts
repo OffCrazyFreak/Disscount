@@ -54,6 +54,7 @@ import { getProductByEan } from "@/lib/cijene-api/price-api/product-lookup";
 import { toShownFacets } from "@/lib/cijene-api/price-api/shown-facets";
 import cijeneRouteClient from "@/lib/cijene-api/route-client";
 import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
+import { searchSpelling } from "@/lib/cijene-api/utils/search-spelling";
 import { splitCategoryValues } from "@/lib/cijene-api/utils/category-values";
 import { buildQueryString } from "@/utils/format/generic";
 
@@ -140,7 +141,7 @@ export async function getProductByName(
   }
 
   const query = buildQueryString({
-    q: search.q.slice(0, MAX_QUERY_LENGTH),
+    q: searchSpelling(search.q).slice(0, MAX_QUERY_LENGTH),
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,
@@ -168,7 +169,7 @@ export async function getSearchFacets(
 ): Promise<ProductSearchFacets> {
   const search = searchFacetsParamsSchema.parse(params);
   const query = buildQueryString({
-    q: search.q.slice(0, MAX_QUERY_LENGTH),
+    q: searchSpelling(search.q).slice(0, MAX_QUERY_LENGTH),
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,
