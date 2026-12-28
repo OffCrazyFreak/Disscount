@@ -2,6 +2,7 @@ import { ReactElement } from "react";
 
 export interface IEmailMessage {
   to: string;
+  replyTo?: string;
   subject: string;
   react: ReactElement;
   /** Our own plain text, where the one made from the HTML would read badly. */
