@@ -164,10 +164,12 @@ function standInPath(path: string): string {
 export async function matchStoredPage(
   cacheName: string,
   url: URL,
+  allowGeneric = true,
 ): Promise<Response | undefined> {
   const cache = await caches.open(cacheName);
   const { locale, path } = splitLocale(url.pathname);
   const standIn = standInPath(path);
+  if (!allowGeneric && standIn === OFFLINE_PAGE_PATH) return;
   const order = [locale, ...LOCALES.filter((other) => other !== locale)];
 
   for (const candidate of order) {
@@ -177,6 +179,7 @@ export async function matchStoredPage(
     if (stored) return stored;
   }
 
+  if (!allowGeneric) return;
   for (const candidate of order) {
     const offline = await cache.match(
       `${localePrefix(candidate)}${OFFLINE_PAGE_PATH}`,
@@ -188,6 +191,22 @@ export async function matchStoredPage(
 /** Serwist's own fallbacks read only the precache, which no longer holds the pages. */
 export function storedPageFallback(cacheName: string): SerwistPlugin {
   return {
+    async handlerWillRespond({ request, response }) {
+      if (
+        request.method !== "GET" ||
+        request.destination !== "document" ||
+        ![502, 503, 504].includes(response.status)
+      )
+        return response;
+
+      const url = new URL(request.url);
+      if (url.origin !== self.location.origin) return response;
+
+      const page = await matchStoredPage(cacheName, url, false).catch(
+        () => undefined,
+      );
+      return page ?? response;
+    },
     handlerDidError: async ({ request }) =>
       request.destination === "document"
         ? matchStoredPage(cacheName, new URL(request.url))

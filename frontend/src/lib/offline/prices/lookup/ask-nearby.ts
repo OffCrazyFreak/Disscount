@@ -90,15 +90,19 @@ async function askHeld(
   }
 }
 
+async function lookup(request: NearbyRequest) {
+  const found = await askHeld(request);
+  if (!found) throw new Error("the search on this phone failed");
+
+  return found;
+}
+
 /** What the files on this phone say about the products, none for a product no kept store sells. */
 export async function askNearby(keys: string[]) {
-  return (await askHeld({ keys })) ?? [];
+  return lookup({ keys });
 }
 
 /** Rejects when the lookup failed, so a failure is never kept or shown as "nothing found". */
 export async function askNearbySearch(words: string[], filter: ISearchFilter) {
-  const found = await askHeld({ words, filter });
-  if (!found) throw new Error("the search on this phone failed");
-
-  return found;
+  return lookup({ words, filter });
 }
