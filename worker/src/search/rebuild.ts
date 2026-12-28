@@ -16,6 +16,10 @@ const FOLDED_WORDS = `regexp_replace(${foldSql("concat_ws(' ', p.words, t.name_h
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
 // Stripped of word positions, which no search reads and which made the table a quarter larger.
 const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
+// The brand column may name an importer, so a company's label needs the store title's word for it.
+const LABEL_IN_TITLE = `position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
+const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand)
+                WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
 const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m)`;
 
 // Part of every text's hash, so a change of these rules prepares all texts again.
@@ -111,7 +115,8 @@ const REBUILD = `
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
   folded AS (
-    SELECT p.key, coalesce(n.name, p.name, p.key) AS name, coalesce(n.brand, p.brand) AS brand,
+    SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
+           ${SHOWN_BRAND} AS brand, bl.brand IS NOT NULL AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
            n.original_name AS store_name, n.original_brand AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
@@ -119,6 +124,7 @@ const REBUILD = `
     JOIN stores s ON s.key = p.key
     LEFT JOIN catalogue.current_product_name n ON n.product_key = p.key
       AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
+    LEFT JOIN catalogue.brand_label bl ON bl.brand = coalesce(n.brand, p.brand)
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
   hashed AS (
@@ -126,7 +132,7 @@ const REBUILD = `
       ELSE btrim(regexp_replace(${foldSql("approved_name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
       md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words))::uuid AS text_hash FROM folded),
   built AS (
-    SELECT f.key, f.name, f.brand, f.name_batch, f.store_name, f.store_brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
+    SELECT f.key, f.name, f.brand, f.brand_labelled, f.name_batch, f.store_name, f.store_brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
          -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.
          CASE WHEN f.min_cents / nullif(f.size[2]::numeric, 0) < ${MAX_UNIT_CENTS}
            THEN round(f.min_cents / nullif(f.size[2]::numeric, 0))::integer END AS min_unit_cents,
@@ -141,9 +147,11 @@ const REBUILD = `
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,
-     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash, name_batch, store_name, store_brand)
+     type_rank, aisle_rank, size_amount, size_unit, min_unit_cents, text_hash, name_batch, store_name, store_brand,
+     brand_labelled)
   SELECT b.key, b.name, b.brand, b.type_id, b.aisle_id, b.type_sure, b.variants, b.chain_ids, b.stores, b.min_cents,
-         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash, b.name_batch, b.store_name, b.store_brand
+         b.folded_name, b.document, r.type_rank, r.aisle_rank, b.size_amount, b.size_unit, b.min_unit_cents, b.text_hash, b.name_batch, b.store_name, b.store_brand,
+         b.brand_labelled
   FROM built b
   LEFT JOIN aisled r ON r.key = b.key
   -- A search mostly finds products of one type, so they lie together and it reads a third of the blocks.

@@ -317,6 +317,18 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void productDetailShowsNoBrandWhenItsLabelHidesIt() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document, brand_labelled)
+                values ('3850000000001', 'Trajno mlijeko', null, '{901,902}', 3, 99, 'trajno mlijeko', '', true);
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").isNull()).isTrue();
+    }
+
+    @Test
     void leavesOutAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsAPrice() throws Exception {
         // A chain whose file stops coming loses its current prices and writes no closing history row.
         runAsWorker("delete from prices.current_price where chain_product_id = 933");

@@ -32,6 +32,7 @@ const MIGRATIONS = [
   "V50__search_texts_kept_between_rebuilds.sql",
   "V51__product_name_batches.sql",
   "V54__price_groups.sql",
+  "V56__brand_labels.sql",
 ].map(
   (name) =>
     new URL(

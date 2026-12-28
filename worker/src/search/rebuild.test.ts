@@ -370,4 +370,40 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     expect(await document()).toContain("'dukat'");
   });
+
+  it("shows a brand's label, and a company's only where the title names it", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('labels', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'S1', '2026-12-01' FROM prices.chain WHERE code = 'labels';
+      INSERT INTO prices.product (key) VALUES ('B1'), ('B2'), ('B3'), ('B4');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
+      SELECT c.id, p.key, p.id, v.name, v.brand, '2026-12-01'
+      FROM (VALUES ('B1', 'ČARAPE CRNE', 'ČARAPE'), ('B2', 'KOBASICA GAVRILOVIC 1kg', 'GAVRILOVIĆ D.O.O.'),
+                   ('B3', 'PAŠTETA 100 g', 'GAVRILOVIĆ D.O.O.'), ('B4', 'JOGURT', 'Dukat')) AS v(key, name, brand)
+      JOIN prices.product p USING (key) CROSS JOIN prices.chain c WHERE c.code = 'labels';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code IN ('B1', 'B2', 'B3', 'B4');
+      INSERT INTO catalogue.brand_label (brand, label, only_in_title)
+      VALUES ('ČARAPE', NULL, false), ('GAVRILOVIĆ D.O.O.', 'Gavrilović', true)`);
+    await refreshSearch(pool);
+
+    const { rows } = await pool.query(`
+      SELECT key, brand, brand_labelled, document @@ to_tsquery('simple', 'gavrilovic') AS searchable
+      FROM prices.search_product WHERE key IN ('B1', 'B2', 'B3', 'B4') ORDER BY key`);
+
+    expect(rows).toEqual([
+      { key: "B1", brand: null, brand_labelled: true, searchable: false },
+      {
+        key: "B2",
+        brand: "Gavrilović",
+        brand_labelled: true,
+        searchable: true,
+      },
+      { key: "B3", brand: null, brand_labelled: true, searchable: true },
+      { key: "B4", brand: "Dukat", brand_labelled: false, searchable: false },
+    ]);
+  });
 });
