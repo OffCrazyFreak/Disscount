@@ -1,3 +1,7 @@
+import {
+  chainScope,
+  priceScope,
+} from "@/features/products/utils/product-filters";
 import { useMemo } from "react";
 
 import { useSearchProductPages } from "@/lib/cijene-api";
@@ -16,17 +20,6 @@ interface ISearchedProductsOptions {
   outsideChains?: string[];
 }
 
-function chainScope(chains?: string[] | null) {
-  return chains?.length
-    ? {
-        chains: chains
-          .map((chain) => chain.toLowerCase())
-          .sort()
-          .join(","),
-      }
-    : {};
-}
-
 /** The products the online search found, or a scanned barcode's product as this phone knows it. */
 export default function useSearchedProducts(
   q: string,
@@ -39,27 +32,13 @@ export default function useSearchedProducts(
     outsideChains,
   }: ISearchedProductsOptions,
 ) {
-  // The backend needs the same scope as the cards before it cuts a page ordered by price.
-  const byPrice =
-    sort === "price_asc" || sort === "price_desc" || sort === "unit_price";
   const narrowing = searchNarrowing(selectedCategories, selectedBrands);
-  const search = useSearchProductPages({
-    q,
-    limit: PRODUCT_SEARCH_LIMIT,
-    sort,
-    ...(byPrice ? chainScope(allowedChains) : {}),
-    ...(byPrice && cities?.length
-      ? {
-          city: [
-            ...new Set(cities.map((city) => city.trim()).filter(Boolean)),
-          ].sort(),
-        }
-      : {}),
-    ...narrowing,
-  });
+  const params = { q, limit: PRODUCT_SEARCH_LIMIT, sort, ...narrowing };
+  const scope = priceScope(params, allowedChains, cities);
+  const search = useSearchProductPages({ ...params, ...scope });
   const { data: onlineData, fetchStatus, dataUpdatedAt, error } = search;
   const checkOtherTowns =
-    byPrice &&
+    ("city" in scope || scope.chains === "none") &&
     outsideChains !== undefined &&
     !search.isPlaceholderData &&
     !error &&
@@ -67,8 +46,8 @@ export default function useSearchedProducts(
   const elsewhere = useSearchProductPages({
     q: checkOtherTowns ? q : "",
     limit: 1,
-    sort: "best",
-    ...chainScope(outsideChains),
+    sort,
+    ...chainScope(outsideChains?.length ? outsideChains : null),
     ...narrowing,
   });
   const nearbyMatch = useNearbyMatch(

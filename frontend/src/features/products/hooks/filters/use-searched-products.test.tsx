@@ -71,7 +71,7 @@ describe("useSearchedProducts after a search the field already sent", () => {
         sort: "price_asc",
         selectedCategories: [],
         selectedBrands: [],
-        allowedChains: ["Spar", "Konzum"],
+        allowedChains: [" Spar ", "Konzum"],
         cities: [" Zagreb ", "Split", "Zagreb"],
       }),
     );
@@ -81,35 +81,58 @@ describe("useSearchedProducts after a search the field already sent", () => {
     expect(query.getAll("city")).toEqual(["Split", "Zagreb"]);
   });
 
-  it("checks other towns only after an empty local price search, keeping the selected chains", async () => {
-    serveSearch();
-    const seen: URLSearchParams[] = [];
-    server.use(
-      http.get("*/api/cijene/products", ({ request }) => {
-        const params = new URL(request.url).searchParams;
-        seen.push(params);
-        return HttpResponse.json({
-          products: params.has("city") ? [] : [product([])],
-        });
-      }),
-    );
+  it("keeps the single barcode lookup for the card filters", async () => {
+    const asked = serveSearch();
     const { result } = renderHookWithProviders(() =>
-      useSearchedProducts("mlijeko", {
+      useSearchedProducts("3850108020090", {
         sort: "price_asc",
         selectedCategories: [],
         selectedBrands: [],
         allowedChains: ["Spar"],
         cities: ["Split"],
-        outsideChains: ["Spar", "Konzum"],
       }),
     );
-    await waitFor(() => expect(result.current.foundElsewhere).toBe(true));
-    expect(result.current.allProducts).toHaveLength(0);
-    expect(seen.map((params) => params.get("chains"))).toEqual([
-      "spar",
-      "konzum,spar",
-    ]);
+    await waitFor(() => expect(result.current.allProducts).toHaveLength(1));
+    expect(new URLSearchParams(asked[0]).has("chains")).toBe(false);
+    expect(new URLSearchParams(asked[0]).has("city")).toBe(false);
   });
+
+  it.each(["Spar", ""])(
+    "checks other towns only after an empty local price search, keeping the selected chains (%s)",
+    async (chain) => {
+      serveSearch();
+      const seen: URLSearchParams[] = [];
+      server.use(
+        http.get("*/api/cijene/products", ({ request }) => {
+          const params = new URL(request.url).searchParams;
+          seen.push(params);
+          return HttpResponse.json({
+            products: params.has("city") ? [] : [product([])],
+          });
+        }),
+      );
+      const { result } = renderHookWithProviders(() =>
+        useSearchedProducts("mlijeko", {
+          sort: "price_asc",
+          selectedCategories: [],
+          selectedBrands: [],
+          allowedChains: chain ? [chain] : [],
+          cities: ["Split"],
+          outsideChains: ["Spar", "Konzum"],
+        }),
+      );
+      await waitFor(() => expect(result.current.foundElsewhere).toBe(true));
+      expect(result.current.allProducts).toHaveLength(0);
+      expect(seen.map((params) => params.get("sort"))).toEqual([
+        "price_asc",
+        "price_asc",
+      ]);
+      expect(seen.map((params) => params.get("chains"))).toEqual([
+        chain ? "spar" : "none",
+        "konzum,spar",
+      ]);
+    },
+  );
 
   it("leaves the search to the page while no rebuild is known", async () => {
     const asked = serveSearch();

@@ -388,6 +388,29 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void ranksPublishedOffersEvenWhenTheIndexedChainAndSizeAreStale() throws Exception {
+        runAsWorker("""
+                update prices.search_product set chain_ids = '{902}' where key = '3850000000004';
+                update prices.search_product set size_amount = 10 where key = '3850000000001';
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price")
+                .param("chains", "konzum").param("size", "1")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("3850000000004");
+        assertThat(hits.at("/items/0/quantity").isNull()).isTrue();
+    }
+
+    @Test
+    void readsTheNewMainProductsOffersBeforeTheNextRebuild() throws Exception {
+        runAsWorker("""
+                insert into catalogue.product_link (member_key, product_key, method, from_day)
+                values ('3850000000004', '3850000000001', 'owner', '2026-12-12')
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "svjeze").param("sort", "price_asc")
+                .param("chains", "spar")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("3850000000004");
+    }
+
+    @Test
     void sortsByUnitPriceInsideTheTiersAndNamesEachPackSize() throws Exception {
         runAsWorker("insert into prices.search_state values (now(), true)");
         JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))

@@ -115,7 +115,9 @@ class ProductSearchService {
 
         if (matchesNothing(query, chains, chainIds)) return new SearchResultDto(List.of(), 0, meta);
 
-        Matches match = matches(query, requirements, chainIds);
+        boolean local = ScopedSearchPrices.applies(sort, chainIds.length > 0, cities);
+        // Only the live offers include every published price for retired and newly linked codes.
+        Matches match = matches(query, requirements, local ? new Short[0] : chainIds);
         List<String> typeWords = new ArrayList<>(query.words());
 
         for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
@@ -130,7 +132,6 @@ class ProductSearchService {
         List<Object> filtered = new ArrayList<>(List.of(match.arguments()));
         filtered.addAll(narrowing.arguments());
 
-        boolean local = ScopedSearchPrices.applies(sort, chainIds.length > 0, cities);
         String prefix = match.sql();
         String source = "hits where " + SearchNarrowing.FITS;
         if (local) {
@@ -155,7 +156,9 @@ class ProductSearchService {
                 arguments.add(unasked.toArray(String[]::new));
             }
 
-            order += (local ? ScopedSearchPrices.order(sort) : sort.order) + ", key";
+            SearchSort ranking = local && sort == SearchSort.UNIT_PRICE && !SearchRebuild.read(jdbc).current()
+                    ? SearchSort.PRICE_ASC : sort;
+            order += (local ? ScopedSearchPrices.order(ranking) : sort.order) + ", key";
         }
 
         arguments.add(size);

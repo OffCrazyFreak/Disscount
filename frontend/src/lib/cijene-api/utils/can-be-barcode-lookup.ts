@@ -7,6 +7,7 @@ export function canBeBarcodeLookup({
   fuzzy,
   date,
   chains,
+  city,
   page,
   category,
   brand,
@@ -15,6 +16,7 @@ export function canBeBarcodeLookup({
     fuzzy === undefined &&
     !date &&
     !chains &&
+    !city?.length &&
     !page &&
     !category?.length &&
     !brand?.length &&

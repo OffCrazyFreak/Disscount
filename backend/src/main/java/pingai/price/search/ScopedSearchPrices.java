@@ -13,12 +13,14 @@ final class ScopedSearchPrices {
                 select chain_id, array_agg(id) as ids from prices.store
                 where btrim(city) = any(?::text[]) group by chain_id
             ), scoped as (
-                select f.*, local_cents from filtered f cross join lateral (
+                select f.*, local_cents from filtered f
+                left join catalogue.current_link main on main.member_key = f.key
+                cross join lateral (
                     select min(least(g.price_cents, nullif(g.special_cents, 0))) as local_cents
                     from (
-                        select f.key as member
+                        select coalesce(main.product_key, f.key) as member
                         union all
-                        select l.member_key from catalogue.current_link l where l.product_key = f.key
+                        select l.member_key from catalogue.current_link l where l.product_key = coalesce(main.product_key, f.key)
                     ) m
                     join prices.product p on p.key = m.member
                     join prices.chain_product cp on cp.product_id = p.id

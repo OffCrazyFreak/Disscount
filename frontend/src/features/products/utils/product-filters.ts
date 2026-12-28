@@ -1,3 +1,5 @@
+import { canBeBarcodeLookup } from "@/lib/cijene-api/utils/can-be-barcode-lookup";
+import type { SearchProductsParams } from "@/lib/cijene-api/schemas";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { normalizeForSearch } from "@/utils/format/strings";
 
@@ -63,4 +65,29 @@ export function hasMatchOutsideLocations(
   return selectedChains.length === 0
     ? products.length > 0
     : products.some((product) => isSoldInChains(product, selectedChains));
+}
+
+export function chainScope(chains?: string[] | null) {
+  if (!chains) return {};
+  return {
+    chains:
+      chains.map(normalizeChainCode).filter(Boolean).sort().join(",") || "none",
+  };
+}
+
+/** A barcode has one candidate. The existing card filters check its live prices even before indexing. */
+export function priceScope(
+  search: SearchProductsParams,
+  chains?: string[] | null,
+  cities?: string[],
+) {
+  if (
+    canBeBarcodeLookup(search) ||
+    !["price_asc", "price_desc", "unit_price"].includes(search.sort ?? "")
+  )
+    return {};
+  const city = [
+    ...new Set(cities?.map((name) => name.trim()).filter(Boolean)),
+  ].sort();
+  return { ...chainScope(chains), ...(city.length ? { city } : {}) };
 }
