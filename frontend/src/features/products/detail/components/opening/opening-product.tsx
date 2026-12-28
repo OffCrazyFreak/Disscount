@@ -1,0 +1,58 @@
+"use client";
+
+import { useEffect, useState, type ComponentType } from "react";
+
+import {
+  setOpeningProduct,
+  useOpeningProduct,
+} from "@/hooks/state/use-opening-product";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
+import { wantsToSaveData } from "@/lib/offline/save-data";
+import { whenIdle } from "@/utils/browser/when-idle";
+
+/** Covers a list with what it already knows of the tapped product; the product's page takes the list and this away. */
+export default function OpeningProduct() {
+  const product = useOpeningProduct();
+  // Kept in state, because React can hold a lazy component back for 300 ms after its code is in.
+  const [View, setView] = useState<ComponentType<{
+    product: ProductResponse;
+  }> | null>(null);
+
+  useEffect(
+    () =>
+      whenIdle(() => {
+        if (wantsToSaveData()) return;
+
+        import("@/features/products/detail/components/opening/opening-product-view").then(
+          (view) => setView(() => view.default),
+          () => undefined,
+        );
+      }),
+    [],
+  );
+
+  useEffect(() => () => setOpeningProduct(null), []);
+
+  useEffect(() => {
+    if (!product) return;
+
+    // Another tap, on the header or the bottom bar, replaces the navigation this cover stands for.
+    function giveUp(event: Event) {
+      const { target } = event;
+      if (target instanceof Element && target.closest("[data-opening-product]"))
+        return;
+
+      setOpeningProduct(null);
+    }
+
+    document.addEventListener("click", giveUp, true);
+    window.addEventListener("popstate", giveUp);
+
+    return () => {
+      document.removeEventListener("click", giveUp, true);
+      window.removeEventListener("popstate", giveUp);
+    };
+  }, [product]);
+
+  return product && View && <View product={product} />;
+}

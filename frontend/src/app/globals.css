@@ -743,6 +743,8 @@ html {
   --z-bottom-nav-covered: 39;
   --z-doodle: 30;
   --z-header: 20;
+  /* What a list knows of a tapped product, over all of the list and under the header */
+  --z-opening-product: 15;
   /* A page's sticky section tabs: page chrome under the header, over the filter sidebar */
   --z-section-nav: 12;
   /* The language offer row: above the phone map's fixed layer (z 1), below its search takeover (z 3), so it never covers the store list */
