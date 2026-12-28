@@ -99,6 +99,19 @@ describe("sendWeeklyEmail", () => {
     },
   );
 
+  it("does not start a send the worker would no longer wait for", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
+    accepts.mockImplementationOnce(async () => {
+      clock.mockReturnValue(20_000);
+      return true;
+    });
+
+    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("failed");
+    expect(send).not.toHaveBeenCalled();
+    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
+    clock.mockRestore();
+  });
+
   it("releases the slot without sending if consent cannot be confirmed", async () => {
     accepts.mockRejectedValueOnce(new Error("offline"));
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe("refused");
