@@ -14,6 +14,13 @@ vi.mock(
   }),
 );
 
+vi.mock("@/utils/browser/when-idle", () => ({
+  whenIdle: (run: () => void) => {
+    run();
+    return () => {};
+  },
+}));
+
 const milk = { ean: "385001", name: "Mlijeko 1 l" } as ProductResponse;
 
 describe("OpeningProduct", () => {
@@ -60,8 +67,10 @@ describe("OpeningProduct", () => {
   it("does not cover a list opened after a tap somewhere else", async () => {
     setOpeningProduct(milk);
     render(<OpeningProduct />);
-    await act(async () => {});
-
+    await act(() => vi.dynamicImportSettled());
     expect(screen.queryByText("Mlijeko 1 l")).toBeNull();
+
+    act(() => setOpeningProduct(milk));
+    expect(screen.queryByText("Mlijeko 1 l")).not.toBeNull();
   });
 });
