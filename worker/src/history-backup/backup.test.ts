@@ -1,3 +1,4 @@
+import { withClient } from "../db/with-client.js";
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -122,8 +123,7 @@ describe("the price history backup", { timeout: 60_000 }, () => {
         VALUES ('2026-12-01', now(), 1, now(), '[]');
       INSERT INTO prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
         SELECT id, date '2026-12-01', 160, 160, 160, 1 FROM prices.chain_product`);
-    const loader = await pool.connect();
-    try {
+    await withClient(pool, async (loader) => {
       await expect(
         resumeBackfill(loader, dir, store, ["endpoint", "bucket"]),
       ).resolves.toEqual({ files: 0, bytes: 0 });
@@ -134,9 +134,7 @@ describe("the price history backup", { timeout: 60_000 }, () => {
           )
         ).rows,
       ).toEqual([{ avg_cents: 140 }]);
-    } finally {
-      loader.release();
-    }
+    });
     await pool.query("UPDATE prices.chain SET code = 'beta'");
     await expect(missingChains(pool, dir)).resolves.toEqual(["alpha"]);
   });

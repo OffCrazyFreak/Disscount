@@ -1,5 +1,4 @@
 import { resumeBackfill } from "./backfill/resume.js";
-import { withClient } from "./db/with-client.js";
 import { loadConfig } from "./config.js";
 import { createPool } from "./db/pool.js";
 import { waitForRunLock } from "./db/run-lock.js";
@@ -19,18 +18,22 @@ async function main() {
   }
 
   const pool = createPool();
-  const lock = await waitForRunLock(pool);
 
   try {
-    const uploaded = await withClient(pool, (client) =>
-      resumeBackfill(client, dir, createR2Store(storage), [
-        storage.endpoint,
-        storage.bucket,
-      ]),
-    );
-    log.info("history files uploaded", uploaded);
+    const lock = await waitForRunLock(pool);
+    try {
+      const uploaded = await resumeBackfill(
+        lock.client,
+        dir,
+        createR2Store(storage),
+        [storage.endpoint, storage.bucket],
+        lock.signal,
+      );
+      log.info("history files uploaded", uploaded);
+    } finally {
+      await lock.release();
+    }
   } finally {
-    await lock.release();
     await pool.end();
   }
 }

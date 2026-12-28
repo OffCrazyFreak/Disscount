@@ -44,22 +44,35 @@ export async function uploadBackfill(
   store: IBackupStore,
   files: Awaited<ReturnType<typeof dayFiles>>,
   confirmed: Set<string>,
-  record: (key: string) => Promise<void>,
+  record: (confirmation: string) => Promise<void>,
+  signal?: AbortSignal,
 ) {
   // A weekly backup restores just the CSVs and needs no bucket writes.
   if (!files.length) return { files: 0, bytes: 0 };
   const existing = await store.listFiles("");
-  const sizes = new Map(existing.map(({ key, size }) => [key, size]));
-  const pending = files.filter(
-    ({ key, size }) => !confirmed.has(key) || sizes.get(key) !== size,
-  );
+  const objects = new Map(existing.map((object) => [object.key, object]));
+  const pending = files.filter(({ key, size }) => {
+    const object = objects.get(key);
+    return (
+      !object?.etag ||
+      object.size !== size ||
+      !confirmed.has(JSON.stringify([key, object.etag]))
+    );
+  });
+  if (!pending.length) return { files: 0, bytes: 0 };
   const check = await readUploadBudget({ listFiles: async () => existing });
   await check(pending);
 
   let bytes = 0;
   for (const [index, file] of pending.entries()) {
-    await store.putFile(file.key, file.path, "application/vnd.apache.parquet");
-    await record(file.key);
+    signal?.throwIfAborted();
+    const etag = await store.putFile(
+      file.key,
+      file.path,
+      "application/vnd.apache.parquet",
+      signal,
+    );
+    if (etag) await record(JSON.stringify([file.key, etag]));
     bytes += file.size;
     if (index % 100 === 99) {
       log.info("history files uploaded", {

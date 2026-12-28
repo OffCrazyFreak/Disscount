@@ -1,3 +1,4 @@
+import { withClient } from "../db/with-client.js";
 import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import { fixtureArchive } from "../../test/archive.js";
 import { createMemoryStore } from "../../test/memory-store.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
+import { STORAGE_LIMIT_BYTES } from "../storage/r2.js";
 import { runOnce } from "../run.js";
 
 import { loadBackfill } from "./load.js";
@@ -65,15 +67,11 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
   it("adds the rows before the first live day once, and the day files before the first import", async () => {
     await writeBackfill();
 
-    const client = await pool.connect();
-
-    try {
+    await withClient(pool, async (client) => {
       await expect(
         loadBackfill(client, join(dir, "history"), "empty"),
       ).rejects.toThrow("no history of its own yet");
-    } finally {
-      client.release();
-    }
+    });
 
     await runOnce(
       runDeps({
@@ -97,11 +95,16 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       "chain,data_date,archive_updated,price_rows,stores,partial\nalpha,2026-12-01,2026-12-01T10:07:00Z,10,2,false\n",
     );
 
-    const loader = await pool.connect();
-
-    try {
+    await withClient(pool, async (loader) => {
       await expect(loadBackfill(loader, late, "late")).rejects.toThrow(
         "no day before",
+      );
+      await writeFile(
+        join(late, "chain-day.csv"),
+        "chain,data_date,archive_updated,price_rows,stores,partial\nmissing,2026-11-01,2026-11-01T10:07:00Z,10,2,false\n",
+      );
+      await expect(loadBackfill(loader, late, "unknown")).rejects.toThrow(
+        "known chain",
       );
       await writeFile(
         join(dir, "r2", "changes", "v1", "2026-11-20", "b.parquet"),
@@ -125,9 +128,7 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       await expect(
         loadBackfill(loader, join(dir, "history"), fingerprint),
       ).rejects.toThrow("already loaded");
-    } finally {
-      loader.release();
-    }
+    });
 
     // P1's older barcode gets a retired row of its own, so its history never lands on today's barcode.
     expect(await history()).toEqual([
@@ -157,10 +158,9 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     store.putFile = async (key, path, type) => {
       attempts.push(key);
       if (attempts.length === 2) throw new Error("upload interrupted");
-      await put(key, path, type);
+      return put(key, path, type);
     };
-    const retry = await pool.connect();
-    try {
+    await withClient(pool, async (retry) => {
       function resume() {
         return resumeBackfill(retry, dir, store, ["endpoint", "bucket"]);
       }
@@ -170,7 +170,7 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       await mkdir(abandoned);
       await writeFile(join(abandoned, ".pingai-history-copy"), "");
       await expect(resume()).rejects.toThrow("upload interrupted");
-      expect(await readdir(dir)).not.toContain(".history-load-aBC123");
+      expect(await readdir(dir)).toContain(".history-load-aBC123");
       expect([...store.sizes.keys()]).toEqual([first]);
       await expect(
         resumeBackfill(retry, dir, store, ["endpoint", "other"]),
@@ -181,9 +181,14 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
       expect(await resume()).toEqual({ files: 1, bytes: 1 });
       expect(attempts).toEqual([first, second, second]);
       expect([...store.sizes.keys()]).toEqual([first, second]);
+      await retry.query("UPDATE prices.history_upload SET completed_at = NULL");
+      store.files.set(first, Buffer.from("z"));
+      expect(await resume()).toEqual({ files: 1, bytes: 1 });
+      expect(store.files.get(first)?.toString()).toBe("x");
+      await retry.query("UPDATE prices.history_upload SET completed_at = NULL");
+      store.sizes.set("unrelated", STORAGE_LIMIT_BYTES);
+      expect(await resume()).toEqual({ files: 0, bytes: 0 });
       await expect(resume()).rejects.toThrow("already loaded");
-    } finally {
-      retry.release();
-    }
+    });
   });
 });

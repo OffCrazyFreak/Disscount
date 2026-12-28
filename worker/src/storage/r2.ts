@@ -17,13 +17,20 @@ import type { StorageConfig } from "../config.js";
 export const STORAGE_LIMIT_BYTES = 8 * 1024 ** 3;
 
 export interface IObjectStore {
-  putFile(key: string, path: string, contentType: string): Promise<void>;
+  putFile(
+    key: string,
+    path: string,
+    contentType: string,
+    signal?: AbortSignal,
+  ): Promise<string | void>;
   totalBytes(): Promise<number>;
 }
 
 /** A store whose files can also be read back and dropped, which only the history backup needs. */
 export interface IBackupStore extends IObjectStore {
-  listFiles(prefix: string): Promise<{ key: string; size: number }[]>;
+  listFiles(
+    prefix: string,
+  ): Promise<{ key: string; size: number; etag?: string }[]>;
   getFile(key: string, path: string): Promise<void>;
   remove(key: string): Promise<void>;
 }
@@ -64,13 +71,13 @@ export function createR2Store(config: StorageConfig): IBackupStore {
 
   return {
     // Every file is far under R2's single-upload limit, so no multipart upload.
-    async putFile(key, path, contentType) {
+    async putFile(key, path, contentType, signal) {
       const { size } = await stat(path);
       // Streamed, because a first day's history is hundreds of MB next to DuckDB in the worker's memory limit.
       const body = createReadStream(path);
 
       try {
-        await client.send(
+        const result = await client.send(
           new PutObjectCommand({
             Bucket: config.bucket,
             Key: key,
@@ -78,17 +85,23 @@ export function createR2Store(config: StorageConfig): IBackupStore {
             ContentLength: size,
             ContentType: contentType,
           }),
+          { abortSignal: signal },
         );
+        return result.ETag;
       } finally {
         body.destroy();
       }
     },
 
     async listFiles(prefix) {
-      const files: { key: string; size: number }[] = [];
+      const files: { key: string; size: number; etag?: string }[] = [];
 
       for await (const object of objects(prefix)) {
-        files.push({ key: object.Key!, size: object.Size ?? 0 });
+        files.push({
+          key: object.Key!,
+          size: object.Size ?? 0,
+          etag: object.ETag,
+        });
       }
 
       return files;

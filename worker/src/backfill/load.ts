@@ -69,20 +69,20 @@ async function refuseRepeat(client: pg.PoolClient) {
 
   if (rows[0]?.loaded) {
     throw new Error(
-      "a backfill is already loaded here; delete its rows first (docs/PRICE-WORKER.md, History from before the first import)",
+      "a backfill is already loaded here; restore the pre-load backup first (docs/PRICE-WORKER.md, History from before the first import)",
     );
   }
 }
 
 async function refuseEmpty(client: pg.PoolClient) {
   const { rows } = await client.query<{ earlier: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM stage_day
-       WHERE data_date < (SELECT min(data_date) FROM prices.archive_version)) AS earlier`,
+    `SELECT EXISTS (SELECT 1 FROM stage_day s JOIN prices.chain c ON c.code = s.chain
+       WHERE s.data_date < (SELECT min(data_date) FROM prices.archive_version)) AS earlier`,
   );
 
   if (!rows[0]?.earlier) {
     throw new Error(
-      "the backfill holds no day before this database's first import",
+      "the backfill holds no day before this database's first import for a known chain",
     );
   }
 }

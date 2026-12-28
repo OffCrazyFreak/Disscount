@@ -1,13 +1,7 @@
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readdir,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 import type pg from "pg";
@@ -53,23 +47,13 @@ export async function resumeBackfill(
   dir: string,
   store: IBackupStore,
   destination: [string, string],
+  signal?: AbortSignal,
 ) {
-  // The run lock excludes another loader. Only reclaim private copies marked by this job.
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (
-      !entry.isDirectory() ||
-      !/^\.history-load-[a-zA-Z0-9]{6}$/.test(entry.name)
-    )
-      continue;
-    const path = join(dir, entry.name);
-    if ((await readdir(path)).includes(".pingai-history-copy"))
-      await rm(path, { recursive: true, force: true });
-  }
-  const staging = await mkdtemp(join(dir, ".history-load-"));
+  // The export may be read-only or shared with loaders holding locks in other databases.
+  const staging = await mkdtemp(join(tmpdir(), "pingai-history-load-"));
   try {
-    await writeFile(join(staging, ".pingai-history-copy"), "");
-    await stageInputs(client, dir, staging);
-    return await loadStaged(client, staging, store, destination);
+    await stageInputs(client, dir, staging, signal);
+    return await loadStaged(client, staging, store, destination, signal);
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
@@ -80,11 +64,13 @@ async function stageInputs(
   client: pg.PoolClient,
   dir: string,
   staging: string,
+  signal?: AbortSignal,
 ) {
   const [before] = await importedDates(client);
   if (!before) throw new Error("let the import write a day first");
   await mkdir(join(staging, "history"));
   for (const { file } of Object.values(EXPORTS)) {
+    signal?.throwIfAborted();
     await copyFile(
       join(dir, "history", file),
       join(staging, "history", file),
@@ -94,6 +80,7 @@ async function stageInputs(
   for (const { key, path } of await dayFiles(join(dir, "r2"), before)) {
     const target = join(staging, "r2", key);
     await mkdir(dirname(target), { recursive: true });
+    signal?.throwIfAborted();
     await copyFile(path, target, constants.COPYFILE_FICLONE);
   }
 }
@@ -103,6 +90,7 @@ async function loadStaged(
   dir: string,
   store: IBackupStore,
   destination: [string, string],
+  signal?: AbortSignal,
 ) {
   const { files, history, fingerprint } = await uploadPlan(
     client,
@@ -138,6 +126,7 @@ async function loadStaged(
         [key],
       );
     },
+    signal,
   );
   await client.query(
     "UPDATE prices.history_upload SET completed_at = now() WHERE singleton",
