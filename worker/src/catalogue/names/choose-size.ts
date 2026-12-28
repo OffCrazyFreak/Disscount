@@ -5,7 +5,7 @@ import {
 } from "./column-size.js";
 import {
   packCount,
-  sizeFromName,
+  readPackSize,
   sizeFromQuantity,
   sizeInBase,
   type ISize,
@@ -22,7 +22,7 @@ export interface IChainProductText extends IColumns {
 // Name and unit price sizes agree within 3% for 91.7% of products (issue #871 research, 2026-12-13).
 const AGREEMENT = 0.03;
 
-function agrees(size: ISize, implied: number): boolean {
+export function agrees(size: ISize, implied: number): boolean {
   return Math.abs(size.amount - implied) / implied <= AGREEMENT;
 }
 
@@ -32,6 +32,11 @@ export function chooseSize(product: IChainProductText): {
   source: SizeSource;
 } {
   const result = selectSize(product);
+  if (
+    result.size?.unit === "kom" &&
+    /\b\d+\s*(?:PARI|PARA|PAR)\b/iu.test(product.name)
+  )
+    return { size: null, source: "none" };
   if (result.size?.unit === "kg") {
     const name = product.name.toLocaleUpperCase("hr");
     if (
@@ -57,7 +62,8 @@ function selectSize(product: IChainProductText): {
     return { size: { amount: 0.195, unit: "kg" }, source: "name" };
   if (product.chain === "zabac" && name === "COCA COLA ZERO 0,33ML LIM")
     return { size: { amount: 0.33, unit: "l" }, source: "name" };
-  const stated = sizeFromName(product.name);
+  const stated = readPackSize(product.name);
+  if (stated === "ambiguous") return { size: null, source: "none" };
   const quantity = sizeFromColumns(product);
   const unknown = { size: null, source: "none" } as const;
 

@@ -96,11 +96,17 @@ export function packCount(name: string): number {
 
 /** The pack size a chain's product name states, or null when it states none or several. */
 export function sizeFromName(name: string): ISize | null {
+  const size = readPackSize(name);
+  return size === "ambiguous" ? null : size;
+}
+
+/** A missing size allows a retailer fallback. Several different sizes do not. */
+export function readPackSize(name: string): ISize | null | "ambiguous" {
   const text = name
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text)) return null;
+  if (GIFT_SET.test(text)) return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -112,9 +118,9 @@ export function sizeFromName(name: string): ISize | null {
       text,
     );
   if (reverse) {
-    if (reverse[4] && reverse[4] !== reverse[3]) return null;
+    if (reverse[4] && reverse[4] !== reverse[3]) return "ambiguous";
     const rest = text.replace(reverse[0], " ");
-    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
+    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return "ambiguous";
     return sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!);
   }
 
@@ -126,7 +132,7 @@ export function sizeFromName(name: string): ISize | null {
       text.slice(0, multi.index) +
       " " +
       text.slice(multi.index + multi[0].length);
-    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
+    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return "ambiguous";
 
     const [, packs, number, unit] = multi;
     const isPack = !isOtherMeasure({
@@ -152,7 +158,7 @@ export function sizeFromName(name: string): ISize | null {
   );
 
   if (found.length === 0) return pieces;
-  if (distinct.size !== 1 || !found[0]) return null;
+  if (distinct.size !== 1 || !found[0]) return "ambiguous";
   if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.

@@ -2,6 +2,10 @@ import { createHash } from "node:crypto";
 
 import type pg from "pg";
 
+import { agrees } from "../catalogue/names/choose-size.js";
+import { sizeFromColumns } from "../catalogue/names/column-size.js";
+import { sizeFromName } from "../catalogue/names/size.js";
+import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
@@ -54,7 +58,7 @@ const HITS = `
     JOIN prices.product p ON p.id = cp.product_id
     LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
   summaries AS MATERIALIZED (
-    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code,
+    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
            min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
     FROM codes c JOIN per_code a ON a.chain_product_id = c.id
     GROUP BY c.key, c.chain_id),
@@ -105,9 +109,12 @@ const REBUILD = `
   priced AS (
     SELECT cp.product_id, cp.chain_id, cp.name, cp.brand, coalesce(cp.display_name, cp.name) AS shown_name,
            length(cp.name) >= coalesce(cut.length, 'infinity'::numeric) AS name_cut, cp.size_amount, cp.size_unit,
+           -- The previous size can survive a failed recalculation after an import.
+           bool_or(cp.sized_version IS DISTINCT FROM $5 OR ambiguous.id IS NOT NULL) AS uncertain,
            min(a.min_cents) AS cents, sum(a.stores)::bigint AS stores
     FROM prices.chain_product cp
     JOIN per_code a ON a.chain_product_id = cp.id
+    LEFT JOIN unnest($4::integer[]) ambiguous(id) ON ambiguous.id = cp.id
     LEFT JOIN cut ON cut.chain_id = cp.chain_id
     WHERE cp.replaced_on IS NULL
     GROUP BY cp.product_id, cp.chain_id, cp.name, cp.brand, cp.display_name, cut.length, cp.size_amount, cp.size_unit),
@@ -121,7 +128,11 @@ const REBUILD = `
            -- The longest uncut cleaned name with diacritics, since some chains cut names and Plodine drops diacritics.
            (array_agg(shown_name ORDER BY name_cut, shown_name ~ '[čćđšžČĆĐŠŽ]' DESC, length(shown_name) DESC, shown_name)
              FILTER (WHERE shown_name IS NOT NULL))[1] AS name,
-           mode() WITHIN GROUP (ORDER BY ARRAY[size_unit, size_amount::text]) FILTER (WHERE size_amount IS NOT NULL) AS size,
+           -- The card divides all shelf prices by one size, including a price from a linked code.
+           CASE WHEN count(size_amount) = count(*) AND count(size_unit) = count(*)
+                  AND min(size_amount) > 0 AND min(size_amount) = max(size_amount) AND min(size_unit) = max(size_unit)
+                  AND NOT bool_or(uncertain)
+             THEN ARRAY[min(size_unit), min(size_amount)::text] END AS size,
 
            mode() WITHIN GROUP (ORDER BY brand) AS brand,
            array_agg(DISTINCT chain_id ORDER BY chain_id) AS chain_ids,
@@ -129,6 +140,8 @@ const REBUILD = `
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
   ${HITS},
+  -- Retired codes still contribute to the card's prices until their last offers clear.
+  retired_prices AS (SELECT DISTINCT key FROM summaries WHERE retired),
   stores AS (
     SELECT key, sum(stores)::integer AS stores FROM chain_prices GROUP BY key),
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
@@ -144,11 +157,12 @@ const REBUILD = `
            ${SHOWN_BRAND} AS brand, bl.brand IS NOT NULL AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
            n.original_name AS store_name,
-           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL THEN p.brand END AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL THEN p.brand END AS store_brand, n.name AS approved_name, CASE WHEN retired.key IS NULL THEN p.size END AS size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, tv.variants AS titled_variants,
            ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
+    LEFT JOIN retired_prices retired ON retired.key = p.key
     LEFT JOIN titled tv ON tv.key = p.key
     LEFT JOIN catalogue.current_product_name n ON n.product_key = p.key
       AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
@@ -201,6 +215,55 @@ const WORDS = `
   SELECT word, ndoc FROM ts_stat('SELECT document FROM prices.search_product')
   WHERE word ~ '^[a-z]{3,}$'`;
 
+interface IQuotedSize {
+  name: string | null;
+  size_source: string | null;
+  id: number;
+  chain: string;
+  size_unit: string;
+  size_amount: number;
+  quantity: string | null;
+  unit: string | null;
+}
+
+async function conflictingQuotes(client: pg.PoolClient) {
+  const conflicts: number[] = [];
+  let last = 0;
+  // Limit memory while checking the same quantity formats and retailer exceptions as the pack parser.
+  for (;;) {
+    const { rows } = await client.query<IQuotedSize>(
+      `SELECT cp.id, c.code AS chain, cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
+       FROM prices.chain_product cp JOIN prices.chain c ON c.id=cp.chain_id
+       WHERE cp.id > $1 AND cp.replaced_on IS NULL AND cp.size_amount > 0
+         AND (cp.quantity IS NOT NULL OR c.code='lidl' OR cp.size_source IN ('quantity','unit_price'))
+       ORDER BY cp.id LIMIT 20000`,
+      [last],
+    );
+    if (!rows.length) return conflicts;
+    for (const row of rows) {
+      const stated =
+        row.name &&
+        (row.size_source === "quantity" || row.size_source === "unit_price")
+          ? sizeFromName(row.name)
+          : null;
+      // A piece count can describe the packaging as well as a weight or volume.
+      if (
+        [sizeFromColumns(row), stated].some(
+          (size) =>
+            size &&
+            (size.unit === row.size_unit ||
+              size.unit === "kg" ||
+              size.unit === "l") &&
+            (size.unit !== row.size_unit || !agrees(size, row.size_amount)),
+        )
+      ) {
+        conflicts.push(row.id);
+      }
+      last = row.id;
+    }
+  }
+}
+
 /**
  * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
  * transaction, so searches read the old rows until it commits.
@@ -235,6 +298,8 @@ export async function rebuildSearch(
       TAXONOMY.version,
       types,
       patterns,
+      await conflictingQuotes(client),
+      SIZE_VERSION,
     ]);
     const words = await client.query(WORDS);
     await client.query(VARIANTS);

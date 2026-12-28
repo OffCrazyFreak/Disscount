@@ -12,6 +12,7 @@ import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
+import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { namesFile } from "../offline/names.js";
 import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
@@ -312,9 +313,17 @@ describe("the search table", { timeout: 120_000 }, () => {
       JOIN prices.chain_product cp ON cp.code = v.code
       JOIN (SELECT id, chain_id, row_number() OVER (PARTITION BY chain_id ORDER BY id) AS n FROM prices.store) s
         ON s.chain_id = cp.chain_id AND s.n = v.store`);
+    await pool.query(
+      "UPDATE prices.chain_product SET size_amount=1, size_unit='l', sized_version=$1 WHERE code='NEW'",
+      [SIZE_VERSION],
+    );
     await groupPrices(pool);
     await refreshSearch(pool);
 
+    const basis = await pool.query(
+      "SELECT size_amount, min_unit_cents FROM prices.search_product WHERE key='M1'",
+    );
+    expect(basis.rows).toEqual([{ size_amount: null, min_unit_cents: null }]);
     const result = await pool.query<{ chains: unknown; stores: number }>(
       "SELECT chains, stores FROM prices.search_hit JOIN prices.search_product USING (key) WHERE key = 'M1'",
     );
@@ -382,18 +391,74 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(await sureAt(0.7)).toBe(true);
   });
 
-  it("prices a unit as the card does, the lowest price over the shown size, whatever one chain's own size", async () => {
+  it("only shares a unit price across comparable offers, including linked codes", async () => {
+    async function offer(
+      amount: number | null,
+      unit: string | null,
+      quantity: string | null,
+    ) {
+      await pool.query(
+        `UPDATE prices.chain_product cp SET size_amount = $1, size_unit = $2, unit = $2, quantity = $3
+         FROM prices.product p WHERE p.id = cp.product_id AND p.key = 'alpha:P2'`,
+        [amount, unit, quantity],
+      );
+      await refreshSearch(pool);
+      const result = await pool.query(
+        `SELECT size_amount::float8 AS amount, size_unit AS unit, min_cents, min_unit_cents
+         FROM prices.search_product WHERE key = '3850000000001'`,
+      );
+      return result.rows[0];
+    }
+
     await pool.query(`
-      UPDATE prices.chain_product cp SET size_amount = s.amount, size_unit = 'l'
-      FROM prices.product p, (VALUES ('3850000000001', 1), ('alpha:P2', 5)) AS s(key, amount)
-      WHERE p.id = cp.product_id AND p.key = s.key`);
-    await refreshSearch(pool);
-
-    const result = await pool.query<{ row: string }>(`
-      SELECT concat_ws(' ', size_amount::float8, size_unit, min_cents, min_unit_cents) AS row
-      FROM prices.search_product WHERE key = '3850000000001'`);
-
-    expect(result.rows.map(({ row }) => row)).toEqual(["1 l 99 99"]);
+      UPDATE prices.chain_product cp SET size_amount = 25, size_unit = 'kg', unit = 'kg', quantity = '25'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+    const hidden = {
+      amount: null,
+      unit: null,
+      min_cents: 99,
+      min_unit_cents: null,
+    };
+    expect(await offer(1, "kg", "1")).toEqual(hidden);
+    expect(await offer(25, "kom", "25")).toEqual(hidden);
+    expect(await offer(null, null, null)).toEqual(hidden);
+    for (const unit of ["kom", "m"]) {
+      await pool.query(
+        "UPDATE prices.chain_product SET size_unit=$1, unit=$1 WHERE code='P1'",
+        [unit],
+      );
+      expect(await offer(25, unit, "10")).toEqual(hidden);
+      expect((await offer(25, unit, "25")).amount).toBe(25);
+    }
+    await pool.query(
+      "UPDATE prices.chain_product SET size_unit='kg', unit='kg' WHERE code='P1'",
+    );
+    // Bakmaz lists a 25 kg bag but quotes one kilogram.
+    for (const quote of [
+      "1",
+      "1,000 kg",
+      "1000 g",
+      "1000 GR",
+      "2 kg",
+      "500 g",
+      "25 l",
+    ]) {
+      expect(await offer(25, "kg", quote)).toEqual(hidden);
+    }
+    expect(await offer(25, "kg", "25000 g")).toEqual({
+      amount: 25,
+      unit: "kg",
+      min_cents: 99,
+      min_unit_cents: 4,
+    });
+    await pool.query(
+      "UPDATE prices.chain_product SET name='Sugar 500 g', size_source='unit_price' WHERE code='P2'",
+    );
+    expect(await offer(25, "kg", null)).toEqual(hidden);
+    await pool.query(
+      "UPDATE prices.chain_product SET name='Mlijeko', sized_version=NULL WHERE code='P2'",
+    );
+    expect(await offer(25, "kg", "25")).toEqual(hidden);
   });
 
   it("keeps a product's prepared text until its names change", async () => {
