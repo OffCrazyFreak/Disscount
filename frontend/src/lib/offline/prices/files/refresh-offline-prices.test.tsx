@@ -46,7 +46,7 @@ function refresh(wanted: string[], force = false) {
 
 const requested: string[] = [];
 
-function serve(day: string, squares: string[], damaged?: string) {
+function serve(day: string, squares: string[], damaged?: string, bytes = 10) {
   const files = new Map(
     ["shared", ...squares].map((name) => [named(`${name} ${day}`), name]),
   );
@@ -65,7 +65,7 @@ function serve(day: string, squares: string[], damaged?: string) {
               squares.map((square) => [
                 square,
                 {
-                  prices: [named(`${square} ${day}`), 10],
+                  prices: [named(`${square} ${day}`), bytes],
                   names: null,
                 },
               ]),
@@ -247,6 +247,26 @@ describe("keeping prices on the phone", () => {
     expect(held()?.prices).toEqual([named("1_1 monday")]);
     expect(held()?.leftOut).toEqual(["2_2"]);
     expect(db.has(named("2_2 monday"))).toBe(false);
+  });
+
+  it("frees rejected files before fetching another area but keeps the published copy", async () => {
+    serve("sunday", ["1_1"]);
+    await refresh(["1_1"]);
+    serve("monday", ["1_1", "2_2", "3_3"], undefined, 16_000_000);
+    const stored = await import("./price-files-store");
+    vi.spyOn(stored, "storedSizes").mockResolvedValueOnce(
+      new Map([
+        [named("shared monday"), 10],
+        [named("1_1 monday"), 12_000_000],
+        [named("2_2 monday"), 32_000_000],
+      ]),
+    );
+    refuses = (key) =>
+      key === named("3_3 monday") &&
+      (db.has(named("2_2 monday")) || !db.has(named("1_1 sunday")));
+    await refresh(["1_1", "2_2", "3_3"], true);
+    expect(held()?.prices).toEqual([named("1_1 monday"), named("3_3 monday")]);
+    expect(held()?.leftOut).toEqual(["2_2"]);
   });
 
   it("gives its room back when the phone is full, and does not try again at once", async () => {

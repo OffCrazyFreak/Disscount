@@ -114,6 +114,31 @@ function filesOf({ names, prices }: IFilePlan): string[] {
   return [...names, ...prices];
 }
 
+async function fitAreas(
+  manifest: Parameters<typeof planFiles>[0],
+  squares: string[],
+  isOff: () => boolean,
+) {
+  const held = await readHeld();
+  const published = held ? [...held.names, ...held.prices] : [];
+  const sizes = new Map<string, number>();
+  let plan = planFiles(manifest, squares);
+  let staged = new Set<string>();
+
+  // Keep measured sizes even for evicted files so later passes cannot repeat the same estimate.
+  while (filesOf(plan).some((name) => !staged.has(name))) {
+    const files = filesOf(plan);
+    await dropFilesExcept([...published, ...files]);
+    await fetchMissing(plan, isOff);
+    if (isOff()) return;
+    const added = files.filter((name) => !staged.has(name));
+    for (const [name, size] of await storedSizes(added)) sizes.set(name, size);
+    staged = new Set(files);
+    plan = planFiles(manifest, squares, sizes);
+  }
+  return plan;
+}
+
 async function switchTo(
   next: IHeldPrices,
   squares: string[],
@@ -128,17 +153,8 @@ async function switchTo(
       return;
     }
 
-    const sizes = new Map<string, number>();
-    let kept = planFiles(manifest, squares);
-    // Reconsider skipped areas if compression changes which complete areas fit.
-    while (filesOf(kept).some((name) => !sizes.has(name))) {
-      await fetchMissing(kept, isOff);
-      if (isOff()) return;
-      const missing = filesOf(kept).filter((name) => !sizes.has(name));
-      for (const [name, size] of await storedSizes(missing))
-        sizes.set(name, size);
-      kept = planFiles(manifest, squares, sizes);
-    }
+    const kept = await fitAreas(manifest, squares, isOff);
+    if (!kept || isOff()) return;
     const { leftOut } = kept;
     if (!kept.prices.length && leftOut.length) {
       await recordFullPhone(next);
