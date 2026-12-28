@@ -11,6 +11,7 @@ import { canonicalProductId } from "@/utils/links/product-id";
 
 // As the backend shows (pingai.price.basket.BasketProperties).
 const SHOWN_STORES = 10;
+const MAX_STORES = 300;
 
 function euro(amountCents: number) {
   return { amountCents, currency: "EUR" };
@@ -41,7 +42,10 @@ function unitCentsByStore(found: INearbyProduct[]) {
       const store = `${price.chain} ${price.store}`;
       const units = stores.get(store) ?? new Map<string, number>();
 
-      units.set(askedKey, shelfCents(price));
+      units.set(
+        askedKey,
+        Math.min(units.get(askedKey) ?? Infinity, shelfCents(price)),
+      );
       stores.set(store, units);
     }
   }
@@ -107,8 +111,26 @@ export function planFromPhone(
 
   return {
     itemCount: amounts.size,
-    stores: stores.sort(compareStores).slice(0, SHOWN_STORES),
+    stores: stores
+      .sort((a, b) => a.store.distanceKm - b.store.distanceKm)
+      .slice(0, MAX_STORES)
+      .sort(compareStores)
+      .slice(0, SHOWN_STORES),
     split: null,
     meta: { version: "phone" },
   };
+}
+
+// Both stores come from a single plan, which assigns one combined quantity to each product key.
+export function basketDifference(
+  first: BasketStore,
+  other: BasketStore,
+): number | null {
+  const keys = new Set(first.lines.map((line) => line.key));
+  if (
+    keys.size !== other.lines.length ||
+    !other.lines.every((line) => keys.delete(line.key))
+  )
+    return null;
+  return other.total.amountCents - first.total.amountCents;
 }

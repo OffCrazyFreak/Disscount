@@ -23,6 +23,7 @@ import {
   NEARBY_RADII_KM,
   type NearbyRadiusKm,
 } from "@/features/shopping-lists/detail/utils/stores/basket-plan-request";
+import { basketDifference } from "@/features/shopping-lists/detail/utils/stores/nearby-basket-plan";
 import BasketSplitCard from "@/features/shopping-lists/detail/components/stores/nearby/basket-split-card";
 import NearbyStoreCard from "@/features/shopping-lists/detail/components/stores/nearby/nearby-store-card";
 
@@ -64,6 +65,9 @@ export default function NearbyStoresPlan({
   const radius = formatDistance(radiusKm, locale);
   const stores = plan.data?.stores ?? [];
   const first = stores[0];
+  const hasExcludedItems =
+    items.length > MAX_PLANNED_ITEMS ||
+    Boolean(shoppingList.items?.some((item) => !item.isChecked && !item.ean));
   const isUpdating = plan.isPlaceholderData;
 
   const hasFailed = plan.isError && plan.data === undefined;
@@ -156,13 +160,9 @@ export default function NearbyStoresPlan({
               store={store}
               items={items}
               itemCount={plan.data?.itemCount ?? items.length}
-              // Only a basket with as many items is a fair price comparison.
-              cheaperBy={
-                store.itemsFound === first.itemsFound
-                  ? store.total.amountCents - first.total.amountCents
-                  : null
-              }
-              isFirst={index === 0}
+              hasExcludedItems={isUpdating ? null : hasExcludedItems}
+              cheaperBy={isUpdating ? null : basketDifference(first, store)}
+              isFirst={!isUpdating && index === 0}
             />
           ))}
       </div>
