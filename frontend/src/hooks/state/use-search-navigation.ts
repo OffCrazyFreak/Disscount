@@ -19,7 +19,7 @@ export interface IUseSearchNavigationResult {
 export interface IUseSearchNavigationOptions {
   /** Rewrites `q` through the History API: no server render, and the hash (the map's view) survives. */
   shallow?: boolean;
-  /** Hears of a submitted search as its page starts opening, with the address it opens at */
+  /** Hears of a submitted search once it is on its way, with the address it goes to */
   onSearch?: (address: URLSearchParams) => void;
 }
 
@@ -73,8 +73,8 @@ export function useSearchNavigation(
     (query: string) => {
       const params = buildSearchParams(query);
 
-      onSearch?.(params);
       navigate(params, "push");
+      onSearch?.(params);
     },
     [navigate, buildSearchParams, onSearch],
   );

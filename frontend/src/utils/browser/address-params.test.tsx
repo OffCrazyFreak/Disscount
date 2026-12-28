@@ -22,6 +22,15 @@ describe("writeAddressParams", () => {
     expect(window.history).toHaveLength(entries + 1);
   });
 
+  it("adds no entry for the address it already has", () => {
+    const entries = window.history.length;
+
+    writeAddressParams(new URLSearchParams({ q: "lidl" }), "push");
+
+    expect(address()).toBe("/en/map?q=lidl#map=12/45.8/15.9");
+    expect(window.history).toHaveLength(entries);
+  });
+
   it("drops the question mark with the last param, in the same entry", () => {
     const entries = window.history.length;
 

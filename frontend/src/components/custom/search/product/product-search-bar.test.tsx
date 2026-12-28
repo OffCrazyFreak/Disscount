@@ -94,7 +94,10 @@ describe("ProductSearchBar", () => {
     await user.type(field("Header"), "kruh{Enter}");
 
     expect(router.written).toHaveBeenCalledExactlyOnceWith("/products?q=kruh");
-    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0 });
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      top: 0,
+      behavior: "instant",
+    });
 
     moveUrlToPage("/watchlist");
     await user.clear(field("Header"));

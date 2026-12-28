@@ -48,7 +48,7 @@ export default function ProductSearchBar({
       onSearch={(address) => {
         startSearch(queryClient, searchInAddress(address));
         // No page opens, so nothing else brings the new results' first rows into view.
-        if (isOnProducts) window.scrollTo({ top: 0 });
+        if (isOnProducts) window.scrollTo({ top: 0, behavior: "instant" });
       }}
       onSubmitted={(query) => {
         markProductSearchSubmitted(query);
