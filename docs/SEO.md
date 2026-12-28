@@ -290,7 +290,7 @@ pnpm start -p 3311
 scripts/seo-check.sh http://localhost:3311
 ```
 
-For a local build with a different configured origin, pass the expected origin as the third argument, for example `bash frontend/scripts/seo-check.sh http://localhost:3311 full https://dev.pingai.eu`. Empty product shards are valid if at least one shard contains an offer. Preview responses must carry the exclusion header. Production must allow indexing of the sampled public pages. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
+For a local build with a different configured origin, pass the expected origin as the third argument, for example `bash frontend/scripts/seo-check.sh http://localhost:3311 full https://dev.pingai.eu`. Every file must meet the 50 MB limit, including empty product shards. At least one shard must contain an offer. Preview responses must carry the exclusion header. Production must allow indexing of the sampled public pages. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
 
 ---
 

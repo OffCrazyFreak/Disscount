@@ -151,11 +151,11 @@ for sitemap in "${sitemaps[@]}"; do
   [[ "$sitemap" == "$ORIGIN/"* ]] || { fail "wrong sitemap host"; continue; }
   if [[ "$MODE" == deploy && "$sitemap" != */products/sitemap/* ]]; then continue; fi
   expect_status "$(path_of "$sitemap")" 200 || continue
+  (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
   grep -q '</urlset>' "$body_file" || fail "$sitemap lacks a complete URL set"
   count="$(grep -o '<loc>' "$body_file" | wc -l)"
   if [[ "$sitemap" == */products/sitemap/* && "$count" -eq 0 ]]; then continue; fi
   (( count > 0 && count <= MAX_SITEMAP_URLS )) || fail "$sitemap has $count entries"
-  (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
   if [[ "$MODE" == full ]]; then first_loc "$MAX_SITEMAP_URLS" >> "$locations"; fi
   if [[ "$sitemap" == */products/sitemap/* ]]; then
     check_product_file
