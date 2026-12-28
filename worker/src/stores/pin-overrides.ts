@@ -2452,7 +2452,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.5717978,
     },
   ],
-  // Korčula: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Korčula: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "902230"),
     {
@@ -2462,7 +2462,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 17.1351746,
     },
   ],
-  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "902250"),
     {
@@ -2472,7 +2472,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.7162109,
     },
   ],
-  // Križevci: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Križevci: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "902770"),
     {
@@ -2482,7 +2482,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.5456982,
     },
   ],
-  // Duga Resa: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Duga Resa: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "903510"),
     {
@@ -2492,7 +2492,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.499654,
     },
   ],
-  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "904890"),
     {
@@ -2502,7 +2502,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.09243,
     },
   ],
-  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "904910"),
     {
@@ -2512,7 +2512,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.09402,
     },
   ],
-  // Našice: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Našice: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "904960"),
     {
@@ -2522,7 +2522,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.09798,
     },
   ],
-  // Čepin: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Čepin: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "905730"),
     {
@@ -2532,7 +2532,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.576869,
     },
   ],
-  // Belišće: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Belišće: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "905790"),
     {
@@ -2542,7 +2542,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.4081039,
     },
   ],
-  // Rijeka: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Rijeka: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "906730"),
     {
@@ -2552,7 +2552,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 14.434345,
     },
   ],
-  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "907640"),
     {
@@ -2562,7 +2562,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.276123,
     },
   ],
-  // Trogir: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Trogir: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "908750"),
     {
@@ -2572,7 +2572,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.250325,
     },
   ],
-  // Vinkovci: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vinkovci: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "910170"),
     {
@@ -2582,7 +2582,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.802896,
     },
   ],
-  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "910980"),
     {
@@ -2592,7 +2592,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.2108126,
     },
   ],
-  // Kneževi Vinogradi: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Kneževi Vinogradi: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "911810"),
     {
@@ -2602,7 +2602,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.733192,
     },
   ],
-  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "913090"),
     {
@@ -2612,7 +2612,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.957854,
     },
   ],
-  // Cavtat: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Cavtat: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "913400"),
     {
@@ -2622,7 +2622,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.2387777,
     },
   ],
-  // Gospić: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Gospić: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "915260"),
     {
@@ -2632,7 +2632,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.368598,
     },
   ],
-  // Žminj: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Žminj: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "916990"),
     {
@@ -2642,7 +2642,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.909891,
     },
   ],
-  // Mlini: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Mlini: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "917150"),
     {
@@ -2652,7 +2652,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.1652771,
     },
   ],
-  // Đakovo: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Đakovo: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "917480"),
     {
@@ -2662,7 +2662,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.410218,
     },
   ],
-  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "920280"),
     {
@@ -2672,7 +2672,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.977479,
     },
   ],
-  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zagreb: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "920290"),
     {
@@ -2682,7 +2682,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.9774189,
     },
   ],
-  // Zabok: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zabok: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "920540"),
     {
@@ -2692,7 +2692,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.9389324,
     },
   ],
-  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vukovar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "920720"),
     {
@@ -2702,7 +2702,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.995045,
     },
   ],
-  // Gospić: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Gospić: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "921930"),
     {
@@ -2712,7 +2712,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.378285,
     },
   ],
-  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vela Luka: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "924590"),
     {
@@ -2722,7 +2722,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.7174418,
     },
   ],
-  // Supetar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Supetar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "925740"),
     {
@@ -2732,7 +2732,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.556677,
     },
   ],
-  // Milna: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Milna: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "925780"),
     {
@@ -2742,7 +2742,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.449091,
     },
   ],
-  // Jelsa: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Jelsa: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "925930"),
     {
@@ -2752,7 +2752,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.6910115,
     },
   ],
-  // Vodice: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vodice: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "926190"),
     {
@@ -2762,7 +2762,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.776492,
     },
   ],
-  // Rovinj: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Rovinj: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "926770"),
     {
@@ -2772,7 +2772,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.638082,
     },
   ],
-  // Velika Gorica: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Velika Gorica: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "926880"),
     {
@@ -2782,7 +2782,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.076802,
     },
   ],
-  // Umag: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Umag: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "927880"),
     {
@@ -2792,7 +2792,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.527187,
     },
   ],
-  // Fažana: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Fažana: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "927910"),
     {
@@ -2802,7 +2802,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.804729,
     },
   ],
-  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928380"),
     {
@@ -2812,7 +2812,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.848182,
     },
   ],
-  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928440"),
     {
@@ -2822,7 +2822,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.858234,
     },
   ],
-  // Pula: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Pula: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928460"),
     {
@@ -2832,7 +2832,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.848355,
     },
   ],
-  // Ivankovo: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Ivankovo: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928680"),
     {
@@ -2842,7 +2842,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 18.68434,
     },
   ],
-  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928830"),
     {
@@ -2852,7 +2852,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.243905,
     },
   ],
-  // Zadar: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Zadar: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "928930"),
     {
@@ -2862,7 +2862,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.22575,
     },
   ],
-  // Kastav: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Kastav: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "929210"),
     {
@@ -2872,7 +2872,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 14.351201,
     },
   ],
-  // Čakovec: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Čakovec: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "929920"),
     {
@@ -2882,7 +2882,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 16.444957,
     },
   ],
-  // Vodice: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Vodice: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "930490"),
     {
@@ -2892,7 +2892,7 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 15.774291,
     },
   ],
-  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-29.
+  // Petrinja: Tisak's own finder, read from a home connection; 2026-12-28.
   [
     storeKey("tisak", "930820"),
     {
