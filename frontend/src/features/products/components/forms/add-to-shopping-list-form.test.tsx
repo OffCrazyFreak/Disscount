@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AddToShoppingListForm from "@/features/products/components/forms/add-to-shopping-list-form";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
-import { server } from "@/test/msw-server";
+import { currentSearchVersion, server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
 import { setFormDraft } from "@/utils/browser/local-storage";
 
@@ -54,6 +54,7 @@ describe("AddToShoppingListForm", () => {
     // jsdom has no scrollIntoView; cmdk calls it on the highlighted list option.
     Element.prototype.scrollIntoView ??= vi.fn();
     server.use(
+      currentSearchVersion,
       http.get("*/api/shopping-lists/me", () => HttpResponse.json([WEEKLY])),
       http.get("*/api/shopping-lists/:id", () => HttpResponse.json(WEEKLY)),
       http.get("*/api/products/images/thumbnails", () =>

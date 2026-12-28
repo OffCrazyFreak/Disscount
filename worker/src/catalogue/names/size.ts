@@ -96,11 +96,17 @@ export function packCount(name: string): number {
 
 /** The pack size a chain's product name states, or null when it states none or several. */
 export function sizeFromName(name: string): ISize | null {
+  const size = readPackSize(name);
+  return size === "ambiguous" ? null : size;
+}
+
+/** A missing size allows a retailer fallback. Several different sizes do not. */
+export function readPackSize(name: string): ISize | null | "ambiguous" {
   const text = name
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text)) return null;
+  if (GIFT_SET.test(text)) return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -112,33 +118,75 @@ export function sizeFromName(name: string): ISize | null {
       text,
     );
   if (reverse) {
-    if (reverse[4] && reverse[4] !== reverse[3]) return null;
+    if (reverse[4] && reverse[4] !== reverse[3]) return "ambiguous";
     const rest = text.replace(reverse[0], " ");
-    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
-    return sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!);
+    return checkedTotal(
+      rest,
+      sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!),
+    );
   }
 
   const multi = MULTIPACK.exec(text);
 
-  if (multi) {
-    // "2x125g + 2x100g" holds two packs, so any other size besides the multipack's own leaves it unknown.
-    const rest =
-      text.slice(0, multi.index) +
-      " " +
-      text.slice(multi.index + multi[0].length);
-    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
+  if (multi) return multipliedSize(text, multi);
+  return singleMeasure(text, pieces);
+}
 
-    const [, packs, number, unit] = multi;
-    const isPack = !isOtherMeasure({
-      number: number!,
-      unit: unit!,
-      before: text.slice(0, multi.index),
-      after: text.slice(multi.index + multi[0].length),
-    });
+function multipliedSize(
+  text: string,
+  multi: RegExpExecArray,
+): ISize | null | "ambiguous" {
+  // "2x125g + 2x100g" holds two packs, so any other size besides the multipack's own leaves it unknown.
+  const rest =
+    text.slice(0, multi.index) +
+    " " +
+    text.slice(multi.index + multi[0].length);
 
-    return isPack ? sized(Number(packs) * toNumber(number!), unit!) : null;
+  const [, packs, number, unit] = multi;
+  const isPack = !isOtherMeasure({
+    number: number!,
+    unit: unit!,
+    before: text.slice(0, multi.index),
+    after: text.slice(multi.index + multi[0].length),
+  });
+
+  return isPack
+    ? checkedTotal(rest, sized(Number(packs) * toNumber(number!), unit!))
+    : null;
+}
+
+// Equal amounts joined by "i" can be separate items.
+function isMarkedTotal(rest: string, match: RegExpExecArray) {
+  const before = rest.slice(0, match.index).trimEnd();
+  const after = rest.slice(match.index + match[0].length).trimStart();
+  return (
+    (before.endsWith("(") && after.startsWith(")")) ||
+    /\b(?:UKUPNO|TOTAL)\s*:?$/.test(before)
+  );
+}
+
+function checkedTotal(
+  rest: string,
+  total: ISize | null,
+): ISize | null | "ambiguous" {
+  if (MULTIPACK.test(rest)) return "ambiguous";
+  for (const match of rest.matchAll(SINGLE)) {
+    if (!isMarkedTotal(rest, match)) return "ambiguous";
+    const repeated = sized(toNumber(match[1]!), match[2]!);
+    if (
+      !total ||
+      repeated?.unit !== total.unit ||
+      repeated.amount !== total.amount
+    )
+      return "ambiguous";
   }
+  return total;
+}
 
+function singleMeasure(
+  text: string,
+  pieces: ISize | null,
+): ISize | null | "ambiguous" {
   const packs = /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text);
   const measures = [...text.matchAll(SINGLE)];
   const sizes = measures.filter((match) => isPackSize(text, match));
@@ -152,7 +200,7 @@ export function sizeFromName(name: string): ISize | null {
   );
 
   if (found.length === 0) return pieces;
-  if (distinct.size !== 1 || !found[0]) return null;
+  if (distinct.size !== 1 || !found[0]) return "ambiguous";
   if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.

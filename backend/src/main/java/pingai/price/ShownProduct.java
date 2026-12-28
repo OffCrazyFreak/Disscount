@@ -27,9 +27,11 @@ public record ShownProduct(String name, String brand, boolean brandDecided, Stri
     static Map<String, ShownProduct> byKey(JdbcTemplate jdbc, Collection<String> mainKeys) {
         Map<String, ShownProduct> shown = new HashMap<>();
 
+        boolean current = SearchRebuild.read(jdbc).current();
         jdbc.query(SHOWN, rs -> {
             shown.put(rs.getString("key"), new ShownProduct(rs.getString("name"), rs.getString("brand"), rs.getBoolean("brand_decided"),
-                    amount(rs.getBigDecimal("size_amount")), rs.getString("size_unit"), rs.getString("aisle_id"), rs.getString("type_id")));
+                    current ? amount(rs.getBigDecimal("size_amount")) : null, current ? rs.getString("size_unit") : null,
+                    rs.getString("aisle_id"), rs.getString("type_id")));
         }, (Object) mainKeys.toArray(String[]::new));
 
         return shown;

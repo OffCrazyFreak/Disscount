@@ -268,6 +268,41 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void distinguishesDiaperSizesFromTheLowerEndOfAWeightRange() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{901}', 1, 150, regexp_replace(lower(title), '[^a-z0-9]+', ' ', 'g'),
+                       to_tsvector('prices.hr', lower(title))
+                from (values ('three', 'Pelene double care 3 midi 4-9 kg 66 kom'),
+                             ('unicode', 'Pelene 3 midi 4\u20139 kg'),
+                             ('four', 'Pelene Maxi 4 8-14 kg'), ('plus', 'Pelene Maxi 4+ 9-15 kg')) as listing(id, title);
+                """);
+        var expected = java.util.Map.of("3", List.of("three", "unicode"), "4", List.of("four"), "4+", List.of("plus"));
+        for (var entry : expected.entrySet()) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "pelene veličina " + entry.getKey()))
+                    .andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactlyInAnyOrderElementsOf(entry.getValue());
+        }
+    }
+
+    @Test
+    void doesNotUseTheSharedSauceCategoryAsProofOfMustard() throws Exception {
+        runAsWorker("""
+                insert into prices.search_variant values ('@claims-v1');
+                insert into prices.search_product
+                    (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, 'mayonnaise-ketchup-mustard', '{"bez dodanog secer"}', '{901}', 1, 150,
+                       lower(title), to_tsvector('prices.hr', lower(title) || ' majoneza kecap i senf senfa')
+                from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'))
+                     as listing(id, title);
+                """);
+        for (String query : List.of("senf bez dodanog šećera", "senfa bez dodanog šećera")) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly("mustard");
+        }
+    }
+
+    @Test
     void usesTheDeclaredSizeEvenWhenTheTitleIsIncomplete() throws Exception {
         for (String query : List.of("mlijeko 0,5 l", "mlijeko 0 5 l", "mlijeko 500ml")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
@@ -327,6 +362,7 @@ class ProductSearchApiTest extends FullStackTest {
 
     @Test
     void sortsByUnitPriceInsideTheTiersAndNamesEachPackSize() throws Exception {
+        runAsWorker("insert into prices.search_state values (now(), true)");
         JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
                 .andExpect(status().isOk()));
 
@@ -335,6 +371,14 @@ class ProductSearchApiTest extends FullStackTest {
         assertThat(byUnit.at("/items/2/quantity").asText()).isEqualTo("0.5");
         assertThat(byUnit.at("/items/2/unit").asText()).isEqualTo("l");
         assertThat(byUnit.at("/items/3/quantity").isNull()).isTrue();
+
+        // A rebuild can become stale between pages. Keep the snapshot order but withhold its sizes.
+        runAsWorker("update prices.search_state set results_prepared = false");
+        JsonNode stale = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
+                .andExpect(status().isOk()));
+        assertThat(keys(stale)).containsExactly("3850000000004", "3850000000001", "3850000000003", "3850000000002");
+        assertThat(stale.at("/items/0/quantity").isNull()).isTrue();
+        runAsWorker("update prices.search_state set results_prepared = true");
 
         // As a 2 l pack the long-life milk costs more but less a litre, so unit price and lowest price part ways.
         runAsWorker("update prices.search_product set size_amount = 2, min_unit_cents = 65 where key = '3850000000001'");
@@ -451,6 +495,7 @@ class ProductSearchApiTest extends FullStackTest {
 
         // The long-life milk was not prepared, so it is looked up live.
         JsonNode prepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(prepared.at("/items/0/quantity").asText()).isEqualTo("1");
         assertThat(prepared.at("/items/0/chains")).hasSize(2);
         assertThat(prepared.at("/items/1/chains/0/chain").asString()).isEqualTo("spar");
         assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
@@ -473,7 +518,13 @@ class ProductSearchApiTest extends FullStackTest {
         // An import after the rebuild makes the prepared prices a day old.
         runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");
 
+        runAsWorker("update prices.chain_product set size_amount=25, size_unit='l' where id=932");
+        JsonNode detail = body(mvc.perform(get("/v1/products/3850000000001")).andExpect(status().isOk()));
+        assertThat(detail.path("quantity").isNull()).isTrue();
+        assertThat(detail.path("unit").isNull()).isTrue();
         JsonNode due = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(due.at("/items/0/quantity").isNull()).isTrue();
+        assertThat(due.at("/items/0/unit").isNull()).isTrue();
         assertThat(due.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
         assertThat(due.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(89);
     }
