@@ -12,6 +12,12 @@ function m(amount: number): ISize {
 
 // Real chain names from dev, 2026-12-21 and 2026-12-28.
 const NAMES: [string, ISize | null][] = [
+  ["JUHA 60GX3 3PACK", kg(0.18)],
+  ["SOK 500MLX4 PACK", l(2)],
+  ["JUHA 65GX3 4PACK", null],
+  ["ŠEĆER SMEĐI 250G 25/1", kg(0.25)],
+  ["SLAMKE 25/1", kom(25)],
+  ["RUKAVICE 5/1 L", kom(5)],
   ["MLIJEKO 2,8% 1L", l(1)],
   ["Nivea micelarna vod. Purifying 400ml", l(0.4)],
   ["KITEKAT GOVEDINA/POVRĆE 1,8kg", kg(1.8)],

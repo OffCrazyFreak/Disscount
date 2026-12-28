@@ -1,6 +1,6 @@
 import type pg from "pg";
 
-import { isChainScopedBarcode, productKey } from "./product-key.js";
+import { BOSO_BEER, isChainScopedBarcode, productKey } from "./product-key.js";
 
 interface ICurrentRow {
   id: number;
@@ -15,6 +15,41 @@ const CANDIDATES = `
   WHERE c.chain_id = $1 AND c.replaced_on IS NULL AND p.key ~ '^[0-9]{8,}$'
     AND (p.key ~ '^[029]' OR p.key ~ '^4[0-9]{11}$' OR length(p.key) >= 14)`;
 
+// Keep the row ID used by price history. If the beer already has a row, link its earlier history to the same chart.
+async function moveBosoBeer(client: pg.PoolClient, chainId: number) {
+  const { code, listed, actual } = BOSO_BEER;
+  const collision = await client.query<{ id: number; taken: boolean }>(
+    `
+ SELECT cp.id, EXISTS (
+   SELECT 1 FROM prices.chain_product other JOIN prices.product target ON target.id=other.product_id
+   WHERE other.chain_id=$1 AND other.code=$2 AND target.key=$4
+ ) AS taken
+ FROM prices.chain_product cp JOIN prices.product p ON p.id=cp.product_id
+ WHERE cp.chain_id=$1 AND cp.code=$2 AND p.key=$3`,
+    [chainId, code, listed, actual],
+  );
+  const row = collision.rows[0];
+  if (!row) return 0;
+  const key = row.taken ? `boso:${code}-history-${row.id}` : actual;
+  await client.query(
+    "INSERT INTO prices.product (key) VALUES ($1) ON CONFLICT (key) DO NOTHING",
+    [key],
+  );
+  await client.query(
+    `UPDATE prices.chain_product SET product_id=(SELECT id FROM prices.product WHERE key=$1) WHERE id=$2`,
+    [key, row.id],
+  );
+  if (row.taken) {
+    await client.query(
+      `INSERT INTO catalogue.product_link (member_key, product_key, method, from_day, note)
+       SELECT $1, $2, 'rule', first_seen, 'Boso Ožujsko 2 l, earlier prices'
+       FROM prices.chain_product WHERE id=$3`,
+      [key, actual, row.id],
+    );
+  }
+  return 1;
+}
+
 /**
  * Moves the chain's codes still on an in-store or placeholder barcode onto their `chain:code` product, once, when the
  * key rule changes: the code keeps its row, so its prices and history move with it. A code that already had a row on
@@ -26,6 +61,7 @@ export async function moveChainScopedCodes(
   chainId: number,
   dataDate: string,
 ): Promise<number> {
+  const corrected = chain === "boso" ? await moveBosoBeer(client, chainId) : 0;
   const current = await client.query<ICurrentRow>(CANDIDATES, [chainId]);
   const moves = current.rows.flatMap((row) => {
     const key = productKey(chain, row.code, null);
@@ -34,7 +70,7 @@ export async function moveChainScopedCodes(
   });
 
   if (moves.length === 0) {
-    return 0;
+    return corrected;
   }
 
   await client.query(
@@ -73,5 +109,5 @@ export async function moveChainScopedCodes(
   );
   await client.query("DROP TABLE stage_move, stage_earlier");
 
-  return moves.length;
+  return moves.length + corrected;
 }
