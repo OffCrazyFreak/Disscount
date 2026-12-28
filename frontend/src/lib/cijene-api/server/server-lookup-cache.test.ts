@@ -297,6 +297,49 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
+  it.each([200, 404])(
+    "limits hosted %i lookups until the first rebuild",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      vi.setSystemTime(0);
+      const hosted = vi.fn(() =>
+        status === 404
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json({ ...product, chains: [] }),
+      );
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "none", current: false }),
+        ),
+        http.get(
+          `http://localhost:8080/v1/products/${EAN}`,
+          () => new HttpResponse(null, { status: 503 }),
+        ),
+        http.get(`https://api.cijene.dev/v1/products/${EAN}`, hosted),
+      );
+      const expected = status === 404 ? "missing" : "found";
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(ONE_MINUTE_MS);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({
+        status: "found",
+        product,
+      });
+      expect(hosted).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("asks cijene.dev while this environment's backend has no imported prices yet", async () => {
     const { getServerProduct } = await lookups();
     server.use(

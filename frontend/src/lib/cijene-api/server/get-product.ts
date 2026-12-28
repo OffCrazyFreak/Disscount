@@ -60,6 +60,20 @@ const lookUpCachedProduct = unstable_cache(
 );
 
 const searchVersion = cache(fetchOwnSearchVersion);
+const FIRST_REBUILD_WAIT_MS = 60 * 1000;
+
+async function productCacheKey() {
+  const version = await searchVersion().catch(() => null);
+  if (!version) return null;
+  if (version.data.current) return version.data.rebuiltAt;
+
+  // Bound repeat calls to the hosted API until the first local rebuild supplies its own key.
+  if (version.data.rebuiltAt === "none") {
+    return `before-first-rebuild:${Math.floor(Date.now() / FIRST_REBUILD_WAIT_MS)}`;
+  }
+
+  return null;
+}
 
 async function lookUpCurrentProduct(
   ean: string,
@@ -76,8 +90,7 @@ async function lookUpCurrentProduct(
 /** An outage is kept apart from a 404, so a blip never turns a real product into a not-found page. */
 export const getServerProductData = cache(
   async (ean: string): Promise<ServerLookup<UpstreamProductResponse>> => {
-    const version = await searchVersion().catch(() => null);
-    const rebuiltAt = version?.data.current ? version.data.rebuiltAt : null;
+    const rebuiltAt = await productCacheKey();
     if (rebuiltAt && missingProducts.rebuiltAt !== rebuiltAt) {
       missingProducts = missedProducts(rebuiltAt);
     }
