@@ -17,7 +17,9 @@ const MIN_FUZZY_QUERY_LENGTH = 3;
 const searchResultCountSchema = z.object({ products: z.array(z.unknown()) });
 
 function fetchProducts(params: SearchProductsParams) {
-  return cijeneApiV1Client.get(`/products?${buildQueryString(params)}`);
+  const hosted = { ...params };
+  delete hosted.city;
+  return cijeneApiV1Client.get(`/products?${buildQueryString(hosted)}`);
 }
 
 function countProducts(data: unknown): number | null {

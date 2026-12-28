@@ -17,6 +17,8 @@ import { getChainLabel } from "@/utils/format/labels";
 import { compareHr } from "@/utils/format/strings";
 import {
   canonicalizeSelection,
+  chainScope,
+  priceScope,
   normalizeChainCode,
 } from "@/features/products/utils/product-filters";
 import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
@@ -47,9 +49,6 @@ interface IUseProductFacetsResult {
   /** Some options did not load, whatever became of the results */
   hasFailed: boolean;
 }
-
-// The filters share no chain, which an empty list would tell the backend as "every chain".
-const NO_CHAIN = "none";
 
 /** Selected values stay visible/removable even when no longer in the options */
 function toFacetSelect(
@@ -100,20 +99,17 @@ export default function useProductFacets(
   );
   const facetsQuery = useSearchFacets({
     q: query.trim(),
-    chains: filters.allowedChains
-      ? [...filters.allowedChains].sort().join(",") || NO_CHAIN
-      : undefined,
+    ...chainScope(filters.allowedChains),
     ...narrowing,
     locale,
   });
   const { data: searchFacets } = facetsQuery;
 
   // Same pages as the results list, so both derive from one cache entry.
+  const params = { q: query, limit: PRODUCT_SEARCH_LIMIT, sort, ...narrowing };
   const { data: pagesData } = useSearchProductPages({
-    q: query,
-    limit: PRODUCT_SEARCH_LIMIT,
-    sort,
-    ...narrowing,
+    ...params,
+    ...priceScope(params, filters.allowedChains, filters.selectedSourceCities),
   });
   const facetData = useMemo(
     () =>

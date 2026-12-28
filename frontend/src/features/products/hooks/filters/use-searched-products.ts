@@ -1,3 +1,7 @@
+import {
+  chainScope,
+  priceScope,
+} from "@/features/products/utils/product-filters";
 import { useMemo } from "react";
 
 import { useSearchProductPages } from "@/lib/cijene-api";
@@ -11,22 +15,41 @@ interface ISearchedProductsOptions {
   sort: ProductSort;
   selectedCategories: string[];
   selectedBrands: string[];
+  allowedChains?: string[] | null;
+  cities?: string[];
+  outsideChains?: string[];
 }
 
 /** The products the online search found, or a scanned barcode's product as this phone knows it. */
 export default function useSearchedProducts(
   q: string,
-  { sort, selectedCategories, selectedBrands }: ISearchedProductsOptions,
-) {
-  // Chains and places are filtered here, so their facet counts match the results; the backend caps a page at 100.
-  const narrowing = searchNarrowing(selectedCategories, selectedBrands);
-  const search = useSearchProductPages({
-    q,
-    limit: PRODUCT_SEARCH_LIMIT,
+  {
     sort,
+    selectedCategories,
+    selectedBrands,
+    allowedChains,
+    cities,
+    outsideChains,
+  }: ISearchedProductsOptions,
+) {
+  const narrowing = searchNarrowing(selectedCategories, selectedBrands);
+  const params = { q, limit: PRODUCT_SEARCH_LIMIT, sort, ...narrowing };
+  const scope = priceScope(params, allowedChains, cities);
+  const search = useSearchProductPages({ ...params, ...scope });
+  const { data: onlineData, fetchStatus, dataUpdatedAt, error } = search;
+  const checkOtherTowns =
+    ("city" in scope || scope.chains === "none") &&
+    outsideChains !== undefined &&
+    !search.isPlaceholderData &&
+    !error &&
+    onlineData?.pages[0]?.products.length === 0;
+  const elsewhere = useSearchProductPages({
+    q: checkOtherTowns ? q : "",
+    limit: 1,
+    sort,
+    ...chainScope(outsideChains?.length ? outsideChains : null),
     ...narrowing,
   });
-  const { data: onlineData, fetchStatus, dataUpdatedAt, error } = search;
   const nearbyMatch = useNearbyMatch(
     { q, ...narrowing },
     {
@@ -59,6 +82,10 @@ export default function useSearchedProducts(
 
   return {
     ...search,
+    foundElsewhere:
+      checkOtherTowns &&
+      !elsewhere.isPlaceholderData &&
+      !!elsewhere.data?.pages[0]?.products.length,
     data,
     allProducts,
     pageOf,

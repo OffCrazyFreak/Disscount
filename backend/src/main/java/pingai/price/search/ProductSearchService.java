@@ -105,7 +105,7 @@ class ProductSearchService {
     }
 
     public SearchResultDto search(String text, Collection<String> chains, SearchNarrowing narrowing, SearchSort sort,
-                                  int page, int size) {
+                                  int page, int size, List<String> cities) {
         PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
         Map<String, List<String>> lemmas = new HashMap<>();
@@ -115,7 +115,9 @@ class ProductSearchService {
 
         if (matchesNothing(query, chains, chainIds)) return new SearchResultDto(List.of(), 0, meta);
 
-        Matches match = matches(query, requirements, chainIds);
+        boolean local = ScopedSearchPrices.applies(sort, chainIds.length > 0, cities);
+        // Only the live offers include every published price for retired and newly linked codes.
+        Matches match = matches(query, requirements, local ? new Short[0] : chainIds);
         List<String> typeWords = new ArrayList<>(query.words());
 
         for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
@@ -130,6 +132,12 @@ class ProductSearchService {
         List<Object> filtered = new ArrayList<>(List.of(match.arguments()));
         filtered.addAll(narrowing.arguments());
 
+        String prefix = match.sql();
+        String source = "hits where " + SearchNarrowing.FITS;
+        if (local) {
+            prefix += ScopedSearchPrices.from(chainIds, cities, filtered);
+            source = "scoped";
+        }
         List<Object> arguments = new ArrayList<>(filtered);
         String order = "tier = 4, folded_name, key";
 
@@ -148,16 +156,23 @@ class ProductSearchService {
                 arguments.add(unasked.toArray(String[]::new));
             }
 
-            order += sort.order + ", key";
+            SearchSort ranking = local && sort == SearchSort.UNIT_PRICE && !SearchRebuild.read(jdbc).current()
+                    ? SearchSort.PRICE_ASC : sort;
+            order += (local ? ScopedSearchPrices.order(ranking) : sort.order) + ", key";
         }
 
         arguments.add(size);
         arguments.add((long) page * size);
 
-        List<String> keys = jdbc.queryForList(match.sql() + "select key from hits where " + SearchNarrowing.FITS
-                + " order by " + order + " limit ? offset ?", String.class, arguments.toArray());
-        Long total = jdbc.queryForObject(match.sql() + "select count(*) from hits where " + SearchNarrowing.FITS, Long.class,
-                filtered.toArray());
+        record Hit(String key, long total) {}
+        List<Hit> hits = jdbc.query(prefix + "select key, count(*) over () from " + source
+                + " order by " + order + " limit ? offset ?",
+                (row, index) -> new Hit(row.getString(1), row.getLong(2)), arguments.toArray());
+        List<String> keys = hits.stream().map(Hit::key).toList();
+        long total = hits.isEmpty() ? 0 : hits.getFirst().total();
+        if (hits.isEmpty() && page > 0) {
+            total = jdbc.queryForObject(prefix + "select count(*) from " + source, Long.class, filtered.toArray());
+        }
 
         return new SearchResultDto(SearchHits.read(jdbc, keys), total, meta);
     }

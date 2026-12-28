@@ -73,7 +73,7 @@ describe("the price API from the browser", () => {
         category: ["bakery", "dairy-eggs/milk"],
         brand: ["Dukat, d.d."],
       },
-      { v: "v1", f: "3" },
+      { v: "v1", f: "4" },
     );
 
     expect(products[0]).toMatchObject({
@@ -89,8 +89,29 @@ describe("the price API from the browser", () => {
       size: "100",
       page: "1",
       v: "v1",
-      f: "3",
+      f: "4",
     });
+  });
+
+  it("does not substitute a national barcode answer for an explicit town search", async () => {
+    const { getProductByName } = await queries();
+    const search = answer("/v1/search", { items: [], total: 0, meta });
+    const direct = answer("/v1/products/:key", {
+      ...HIT,
+      canonicalKey: HIT.key,
+      meta,
+    });
+    expect(
+      (
+        await getProductByName({
+          q: HIT.key,
+          city: ["Split"],
+          sort: "price_asc",
+        })
+      ).products,
+    ).toEqual([]);
+    expect(direct).toHaveLength(0);
+    expect(search[0].searchParams.get("city")).toBe("Split");
   });
 
   it("looks a typed barcode up first and searches when nobody knows it", async () => {

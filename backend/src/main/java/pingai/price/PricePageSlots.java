@@ -1,6 +1,7 @@
 package pingai.price;
 
 import java.time.Duration;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,13 @@ public class PricePageSlots {
     final CallSlots firstPages = new CallSlots(3, WAIT);
     final CallSlots deepPages = new CallSlots(1, WAIT);
     public final CallSlots searches = new CallSlots(2, WAIT);
+
+    private final CallSlots localPrices = new CallSlots(1, WAIT);
+
+    /** Wait for a turn to rank live offers before occupying one of the two shared search slots. */
+    public <T> T search(boolean needsLocalPrices, Supplier<T> call) {
+        return needsLocalPrices ? localPrices.run(() -> searches.run(call)) : searches.run(call);
+    }
 
     // Taken before a search slot, so counting the filters never fills both.
     public final CallSlots searchFacets = new CallSlots(1, WAIT);

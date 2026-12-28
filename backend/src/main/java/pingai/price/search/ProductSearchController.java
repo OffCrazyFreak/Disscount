@@ -12,6 +12,9 @@ import pingai.price.KeptAnswers;
 import pingai.price.PricePageSlots;
 import pingai.shared.errors.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,6 +52,8 @@ class ProductSearchController {
     }
 
     @Operation(summary = "Products matching a text, best match first")
+    @Parameter(name = "city", in = ParameterIn.QUERY, description = "Exact town for price sorting, repeated for each town",
+            array = @ArraySchema(schema = @Schema(type = "string")))
     @GetMapping("/search")
     public ResponseEntity<SearchResultDto> search(
             @Parameter(description = "Words of a product name, a brand or a type, or a barcode") @RequestParam String q,
@@ -64,9 +69,15 @@ class ProductSearchController {
         if (page < 0 || page > MAX_PAGE || size < 1 || size > MAX_PAGE_SIZE) throw new BadRequestException("error.search.page");
 
         ProductSearchService.SearchSort order = sort(sort);
+        List<String> cities = parameters.getOrDefault("city", List.of());
+        if (cities.size() > 1000 || cities.stream().anyMatch(city -> city.isBlank() || city.length() > 50)) {
+            throw new BadRequestException("error.search.page");
+        }
 
-        return slots.searches.run(() -> kept.of(request, search.search(q, commaList(chains),
-                narrowing(aisles, types, parameters), order, page, size)));
+        List<String> selected = commaList(chains);
+        boolean local = ScopedSearchPrices.applies(order, !selected.isEmpty(), cities);
+        return slots.search(local, () -> kept.of(request, search.search(q, selected,
+                narrowing(aisles, types, parameters), order, page, size, cities)));
     }
 
     @Operation(summary = "The aisles, types and brands of a search's matches, each counted under the other filters")

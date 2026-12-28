@@ -68,6 +68,27 @@ class CallSlotsTest {
     }
 
     @Test
+    void aSecondLocalRankingCannotOccupyTheRemainingSearchSlot() throws Exception {
+        PricePageSlots slots = new PricePageSlots();
+        CountDownLatch holding = new CountDownLatch(1);
+        CountDownLatch finish = new CountDownLatch(1);
+        Future<String> first = callers.submit(() -> slots.search(true, () -> {
+            holding.countDown();
+            await(finish);
+            return "first";
+        }));
+        try {
+            assertThat(holding.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(slots.search(false, () -> "plain")).isEqualTo("plain");
+            assertThatThrownBy(() -> slots.search(true, () -> "second"))
+                    .isInstanceOf(TooManyRequestsException.class);
+        } finally {
+            finish.countDown();
+        }
+        assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo("first");
+    }
+
+    @Test
     void aFailingCallGivesItsSlotBack() {
         CallSlots slots = new CallSlots(1, Duration.ofMillis(50));
 

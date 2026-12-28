@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
     sort: searchParams.get("sort") || undefined,
     // Number, not parseInt, so "1.5" or "1junk" fails the schema instead of reading as 1.
     page: page ? Number(page) : undefined,
+    city: searchParams.getAll("city"),
     category: searchParams.getAll("category"),
     brand: searchParams.getAll("brand"),
   });
