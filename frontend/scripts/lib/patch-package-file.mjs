@@ -16,7 +16,10 @@ export function patchPackageFile({ file, from, to, done, onMissing }) {
 
   // Swapped in whole, because pnpm hard links the file to a store that every checkout shares.
   const replacement = `${file}.new`;
-  writeFileSync(replacement, source.replace(from, () => to));
+  writeFileSync(
+    replacement,
+    source.replace(from, () => to),
+  );
   renameSync(replacement, file);
 
   console.log(done);

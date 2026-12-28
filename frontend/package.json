@@ -6,7 +6,7 @@
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "node scripts/copy-zxing-wasm.mjs && next dev",
-    "build": "node scripts/copy-zxing-wasm.mjs && node scripts/show-finished-pages.mjs && next build && serwist build serwist.config.mjs",
+    "build": "node scripts/copy-zxing-wasm.mjs && node scripts/show-finished-pages.mjs && node scripts/skip-replay-measuring.mjs && next build && serwist build serwist.config.mjs",
     "start": "next start",
     "lint": "eslint src --max-warnings 0",
     "i18n:check": "node scripts/check-i18n.mjs",
