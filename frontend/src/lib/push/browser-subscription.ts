@@ -108,9 +108,14 @@ async function endSubscription() {
     await subscription?.unsubscribe();
   } finally {
     // Last, so a message that arrives meanwhile goes too.
-    const shown = await current?.getNotifications?.();
-    shown?.forEach((notification) => notification.close());
+    await closeShownMessages(current);
   }
+}
+
+export async function closeShownMessages(current?: ServiceWorkerRegistration) {
+  const active = current ?? (await registration());
+  const shown = await active?.getNotifications?.();
+  shown?.forEach((notification) => notification.close());
 }
 
 /** The tags of the messages the device still shows; a tapped or swiped one is gone. */

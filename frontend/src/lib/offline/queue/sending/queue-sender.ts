@@ -1,5 +1,10 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
+import {
+  canWriteAfterPurges,
+  currentPurgeGeneration,
+} from "@/lib/offline/cache/purge-gate";
+import { getPendingSignOut } from "@/utils/browser/storage/auth";
 import { hasOldCardWrites } from "../migrate-card-mutations";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
@@ -142,7 +147,12 @@ async function stopBeforeSend(
 ): Promise<ISendResult | undefined> {
   // Looked up first, so an account switch during the lookup is still caught below.
   const isDiscarded = !(await isStillQueued(entry.id));
-  if (run.halted || getCacheIdentity() !== run.identity) return { done: false };
+  if (
+    run.halted ||
+    getCacheIdentity() !== run.identity ||
+    getPendingSignOut()?.userId === run.identity
+  )
+    return { done: false };
   if (areaOf(entry.change) === "cards" && migrationPending(run.identity))
     return { done: false };
   return isDiscarded ? { done: true } : undefined;
@@ -235,6 +245,10 @@ async function drainOnce(identity: string) {
     return;
   }
 
+  if (!(await canWriteAfterPurges(currentPurgeGeneration()))) {
+    drainRequested = true;
+    return;
+  }
   const migrating = migrationPending(identity);
   const changes = await readQueuedChanges(identity);
   // An older pin still in the snapshot must reach the server before a newer unpin.

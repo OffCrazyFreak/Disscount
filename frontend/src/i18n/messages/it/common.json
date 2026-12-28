@@ -23,6 +23,7 @@
     },
     "retry": "Riprova",
     "notSaved": "Questa pagina non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
+    "signOutLocal": "Disconnessione effettuata su questo dispositivo. Connettiti per verificare la sessione.",
     "signOutUnsent": {
       "title": "{count, plural, one {Hai # modifica non salvata} other {Hai # modifiche non salvate}}",
       "description": "Se esci ora, queste modifiche vengono cancellate da questo dispositivo.",

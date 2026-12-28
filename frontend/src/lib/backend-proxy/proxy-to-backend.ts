@@ -2,6 +2,7 @@ import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
 
+import { TARGET_SESSION } from "@/lib/auth/account/session-target";
 import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import { backendUrl, docsUrl } from "@/lib/backend-proxy/request/backend-path";
 import {
@@ -56,7 +57,11 @@ async function authorize(
     identityPin(request),
     session?.userId ?? null,
   );
-  if (identity.action === "refuse")
+  const expected = request.headers.get(TARGET_SESSION);
+  if (
+    identity.action === "refuse" ||
+    (expected && expected !== session?.sessionId)
+  )
     return proxyProblem("session_changed", request);
   return { token: session?.token ?? null };
 }

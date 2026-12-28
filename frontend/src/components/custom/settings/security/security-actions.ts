@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { forgetOtherPushDevices } from "@/lib/api/push/queries";
+import { sessionTargetHeaders } from "@/lib/auth/account/session-target";
 import { authClient } from "@/lib/auth/client";
 import { useUser } from "@/context/user-context";
 import {
@@ -36,7 +37,7 @@ async function endsOtherSessions() {
 export function useSecurityActions() {
   const t = useTranslations("settings");
   const router = useRouter();
-  const { logout } = useUser();
+  const { logout, user, sessionId } = useUser();
   const [revoking, setRevoking] = useState(false);
   const [isPushLeftOn, setIsPushLeftOn] = useState(false);
 
@@ -62,6 +63,7 @@ export function useSecurityActions() {
     const { error } = await authClient.$fetch("/delete-user", {
       method: "POST",
       body: proof,
+      headers: sessionTargetHeaders({ userId: user?.id ?? "anon", sessionId }),
     });
     if (error) return proofFailureFrom(error);
 
