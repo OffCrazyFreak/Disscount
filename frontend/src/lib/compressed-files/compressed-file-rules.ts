@@ -1,4 +1,4 @@
-/** Inside the build's static folder, so the Docker image, the cache headers and a plain 404 come along on their own. */
+/** Inside the build's static folder, so the Docker image and the long cache headers come along on their own. */
 export const COPIES_FOLDER = "br";
 
 /** Every file of these folders and types has a copy, because the rules below never check that one exists. */
