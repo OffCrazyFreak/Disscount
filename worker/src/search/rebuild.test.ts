@@ -391,20 +391,45 @@ describe("the search table", { timeout: 120_000 }, () => {
     await refreshSearch(pool);
 
     const { rows } = await pool.query(`
-      SELECT key, brand, brand_labelled, document @@ to_tsquery('simple', 'gavrilovic | petrokov') AS searchable
+      SELECT key, brand, store_brand, brand_labelled, document @@ to_tsquery('simple', 'gavrilovic | petrokov') AS searchable
       FROM prices.search_product WHERE key IN ('B1', 'B2', 'B3', 'B4', 'B5') ORDER BY key`);
 
     expect(rows).toEqual([
-      { key: "B1", brand: null, brand_labelled: true, searchable: false },
+      {
+        key: "B1",
+        brand: null,
+        store_brand: "ČARAPE",
+        brand_labelled: true,
+        searchable: false,
+      },
       {
         key: "B2",
         brand: "Gavrilović",
+        store_brand: "GAVRILOVIĆ D.O.O.",
         brand_labelled: true,
         searchable: true,
       },
-      { key: "B3", brand: null, brand_labelled: true, searchable: true },
-      { key: "B4", brand: "Dukat", brand_labelled: false, searchable: false },
-      { key: "B5", brand: "Petrokov", brand_labelled: true, searchable: true },
+      {
+        key: "B3",
+        brand: null,
+        store_brand: "GAVRILOVIĆ D.O.O.",
+        brand_labelled: true,
+        searchable: true,
+      },
+      {
+        key: "B4",
+        brand: "Dukat",
+        store_brand: null,
+        brand_labelled: false,
+        searchable: false,
+      },
+      {
+        key: "B5",
+        brand: "Petrokov",
+        store_brand: "PPK",
+        brand_labelled: true,
+        searchable: true,
+      },
     ]);
 
     const products = await pool.query<{ id: number }>(

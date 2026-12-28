@@ -118,7 +118,8 @@ const REBUILD = `
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
            ${SHOWN_BRAND} AS brand, bl.brand IS NOT NULL AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
-           n.original_name AS store_name, n.original_brand AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           n.original_name AS store_name,
+           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL THEN p.brand END AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
