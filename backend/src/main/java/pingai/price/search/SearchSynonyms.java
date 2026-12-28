@@ -16,11 +16,11 @@ import java.util.function.Predicate;
 /** Reviewed query rewrites, literals and full-text alternatives from resources/search/synonyms.tsv. */
 final class SearchSynonyms {
 
-    private enum Mode { REPLACE, STANDALONE, LITERAL }
+    private enum SynonymMode { REPLACE, STANDALONE, LITERAL }
 
     record QueryWord(String text, boolean reviewed, boolean literal) {}
 
-    private record Rule(List<String> from, List<String> to, Mode mode) {
+    private record Rule(List<String> from, List<String> to, SynonymMode mode) {
         boolean matches(List<String> query, int at) {
             int end = at + from.size();
             return end <= query.size() && query.subList(at, end).equals(from);
@@ -57,7 +57,7 @@ final class SearchSynonyms {
             return;
         }
 
-        Rule rule = new Rule(from, foldedWords(parts[1]), Mode.valueOf(parts[2]));
+        Rule rule = new Rule(from, foldedWords(parts[1]), SynonymMode.valueOf(parts[2]));
         rules.computeIfAbsent(from.getFirst(), word -> new ArrayList<>()).add(rule);
     }
 
@@ -81,8 +81,8 @@ final class SearchSynonyms {
                 continue;
             }
 
-            boolean literal = rule.mode() == Mode.LITERAL
-                    || (rule.mode() == Mode.STANDALONE && nonSizeWords > rule.from().size());
+            boolean literal = rule.mode() == SynonymMode.LITERAL
+                    || (rule.mode() == SynonymMode.STANDALONE && nonSizeWords > rule.from().size());
 
             for (String matched : literal ? rule.from() : rule.to()) {
                 result.add(new QueryWord(matched, true, literal));
