@@ -109,10 +109,8 @@ async function nextPerson(
   now: Date,
   passedOver: string[],
 ) {
-  const waiting = [...passedOver];
-
   for (;;) {
-    const due = await client.query<IDueRow>(NEXT_DUE, [now, waiting]);
+    const due = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
     const person = due.rows[0];
 
     if (!person) return null;
@@ -130,7 +128,8 @@ async function nextPerson(
       if (rows.length > 0) return { ...person, news: rows };
     }
 
-    waiting.push(userId);
+    // Into the run's own list, so later claims do not ask about this person again.
+    passedOver.push(userId);
   }
 }
 
