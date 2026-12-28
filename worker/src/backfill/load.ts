@@ -107,6 +107,7 @@ async function firstHistoryDay(client: pg.PoolClient) {
 export async function loadBackfill(
   client: pg.PoolClient,
   dir: string,
+  fingerprint: string,
 ): Promise<BackfillCounts> {
   await refuseRepeat(client);
 
@@ -143,6 +144,10 @@ export async function loadBackfill(
     const ended = (await client.query(STATEMENTS.ended, [before])).rowCount;
     const days = (await client.query(STATEMENTS.days, [before])).rowCount;
 
+    await client.query(
+      "INSERT INTO prices.history_upload (fingerprint) VALUES ($1)",
+      [fingerprint],
+    );
     await client.query("COMMIT");
 
     return {

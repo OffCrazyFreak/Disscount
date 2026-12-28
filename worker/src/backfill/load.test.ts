@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,7 +13,7 @@ import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
 
 import { loadBackfill } from "./load.js";
-import { uploadBackfill } from "./upload.js";
+import { resumeBackfill, uploadPlan } from "./resume.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -68,9 +68,9 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     const client = await pool.connect();
 
     try {
-      await expect(loadBackfill(client, join(dir, "history"))).rejects.toThrow(
-        "no history of its own yet",
-      );
+      await expect(
+        loadBackfill(client, join(dir, "history"), "empty"),
+      ).rejects.toThrow("no history of its own yet");
     } finally {
       client.release();
     }
@@ -100,8 +100,20 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     const loader = await pool.connect();
 
     try {
-      await expect(loadBackfill(loader, late)).rejects.toThrow("no day before");
-      expect(await loadBackfill(loader, join(dir, "history"))).toEqual({
+      await expect(loadBackfill(loader, late, "late")).rejects.toThrow(
+        "no day before",
+      );
+      await writeFile(
+        join(dir, "r2", "changes", "v1", "2026-11-20", "b.parquet"),
+        "y",
+      );
+      const { fingerprint } = await uploadPlan(loader, dir, [
+        "endpoint",
+        "bucket",
+      ]);
+      expect(
+        await loadBackfill(loader, join(dir, "history"), fingerprint),
+      ).toEqual({
         before: "2026-12-01",
         products: 2,
         chainProducts: 2,
@@ -110,9 +122,9 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
         ended: 2,
         days: 2,
       });
-      await expect(loadBackfill(loader, join(dir, "history"))).rejects.toThrow(
-        "already loaded",
-      );
+      await expect(
+        loadBackfill(loader, join(dir, "history"), fingerprint),
+      ).rejects.toThrow("already loaded");
     } finally {
       loader.release();
     }
@@ -140,12 +152,38 @@ describe("loading a history backfill", { timeout: 60_000 }, () => {
     ]);
 
     const store = createMemoryStore();
-    expect(await uploadBackfill(store, join(dir, "r2"), "2026-12-01")).toEqual({
-      files: 1,
-      bytes: 1,
-    });
-    expect([...store.sizes.keys()]).toEqual([
-      "changes/v1/2026-11-20/a.parquet",
-    ]);
+    const put = store.putFile;
+    const attempts: string[] = [];
+    store.putFile = async (key, path, type) => {
+      attempts.push(key);
+      if (attempts.length === 2) throw new Error("upload interrupted");
+      await put(key, path, type);
+    };
+    const retry = await pool.connect();
+    try {
+      function resume() {
+        return resumeBackfill(retry, dir, store, ["endpoint", "bucket"]);
+      }
+      const first = "changes/v1/2026-11-20/a.parquet";
+      const second = "changes/v1/2026-11-20/b.parquet";
+      const abandoned = join(dir, ".history-load-aBC123");
+      await mkdir(abandoned);
+      await writeFile(join(abandoned, ".pingai-history-copy"), "");
+      await expect(resume()).rejects.toThrow("upload interrupted");
+      expect(await readdir(dir)).not.toContain(".history-load-aBC123");
+      expect([...store.sizes.keys()]).toEqual([first]);
+      await expect(
+        resumeBackfill(retry, dir, store, ["endpoint", "other"]),
+      ).rejects.toThrow("original history folder");
+      await writeFile(join(dir, "r2", second), "z");
+      await expect(resume()).rejects.toThrow("original history folder");
+      await writeFile(join(dir, "r2", second), "y");
+      expect(await resume()).toEqual({ files: 1, bytes: 1 });
+      expect(attempts).toEqual([first, second, second]);
+      expect([...store.sizes.keys()]).toEqual([first, second]);
+      await expect(resume()).rejects.toThrow("already loaded");
+    } finally {
+      retry.release();
+    }
   });
 });

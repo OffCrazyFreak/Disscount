@@ -1,11 +1,8 @@
-import { join } from "node:path";
-
-import { loadBackfill } from "./backfill/load.js";
-import { uploadBackfill } from "./backfill/upload.js";
+import { resumeBackfill } from "./backfill/resume.js";
+import { withClient } from "./db/with-client.js";
 import { loadConfig } from "./config.js";
 import { createPool } from "./db/pool.js";
 import { waitForRunLock } from "./db/run-lock.js";
-import { importedDates } from "./ledger.js";
 import { log } from "./log.js";
 import { createR2Store } from "./storage/r2.js";
 
@@ -25,24 +22,12 @@ async function main() {
   const lock = await waitForRunLock(pool);
 
   try {
-    const client = await pool.connect();
-
-    try {
-      log.info(
-        "history loaded",
-        await loadBackfill(client, join(dir, "history")),
-      );
-    } finally {
-      client.release();
-    }
-
-    const [firstImported] = await importedDates(pool);
-    const uploaded = await uploadBackfill(
-      createR2Store(storage),
-      join(dir, "r2"),
-      firstImported!,
+    const uploaded = await withClient(pool, (client) =>
+      resumeBackfill(client, dir, createR2Store(storage), [
+        storage.endpoint,
+        storage.bucket,
+      ]),
     );
-
     log.info("history files uploaded", uploaded);
   } finally {
     await lock.release();
