@@ -155,12 +155,23 @@ function multipliedSize(
     : null;
 }
 
+// Equal amounts joined by "i" can be separate items.
+function isMarkedTotal(rest: string, match: RegExpExecArray) {
+  const before = rest.slice(0, match.index).trimEnd();
+  const after = rest.slice(match.index + match[0].length).trimStart();
+  return (
+    (before.endsWith("(") && after.startsWith(")")) ||
+    /\b(?:UKUPNO|TOTAL)\s*:?$/.test(before)
+  );
+}
+
 function checkedTotal(
   rest: string,
   total: ISize | null,
 ): ISize | null | "ambiguous" {
   if (MULTIPACK.test(rest)) return "ambiguous";
   for (const match of rest.matchAll(SINGLE)) {
+    if (!isMarkedTotal(rest, match)) return "ambiguous";
     const repeated = sized(toNumber(match[1]!), match[2]!);
     if (
       !total ||

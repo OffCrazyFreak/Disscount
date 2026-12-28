@@ -162,6 +162,11 @@ it("accepts a repeated pack total only when the amounts and units agree", () => 
     amount: 1.98,
     unit: "l",
   });
+  expect(sizeFromName("SOK 6x330 ml I 1,98 L")).toBeNull();
+  expect(sizeFromName("SOK 6x330 ml ukupno: 1,98 L")).toEqual({
+    amount: 1.98,
+    unit: "l",
+  });
   expect(sizeFromName("6x330 ml (2 L)")).toBeNull();
   expect(sizeFromName("6x330 ml (1.98 kg)")).toBeNull();
 });
