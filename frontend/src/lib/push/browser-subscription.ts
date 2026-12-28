@@ -75,7 +75,7 @@ export async function subscribeBrowser(
     await subscription.unsubscribe();
     subscription = null;
     // Another account may have signed in here directly, so its predecessor's messages must go.
-    if (!isTrusted) await closeShownMessages(current);
+    if (!isTrusted) await closeShownMessages(current).catch(() => undefined);
   }
 
   subscription ??= await current.pushManager.subscribe({
