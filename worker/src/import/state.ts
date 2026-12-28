@@ -1,6 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 
+import type pg from "pg";
+import { importedVersions, versionId, type ILedgerEntry } from "../ledger.js";
 import { DuckDBInstance, type DuckDBConnection } from "@duckdb/node-api";
 
 // The last known value of every store price, on the worker's disk. Postgres keeps only what the app reads, so the
@@ -96,4 +98,46 @@ export async function appliedVersion(
   const rows = (await duck.runAndReadAll("SELECT applied FROM meta")).getRows();
 
   return (rows[0]?.[0] as string | undefined) ?? null;
+}
+
+// A rejected archive or a crash can leave these two small tables ahead of Postgres.
+// Keep their previous contents until the ledger proves the corresponding import committed.
+export async function checkpointCodeHolds(
+  client: pg.PoolClient,
+  duck: DuckDBConnection,
+  entry: ILedgerEntry,
+) {
+  await duck.run("CREATE TABLE IF NOT EXISTS hold_version (version VARCHAR)");
+  await duck.run(
+    "CREATE TABLE IF NOT EXISTS held_store (chain VARCHAR, since DATE, data_date DATE, code VARCHAR)",
+  );
+  await duck.run(
+    "CREATE TABLE IF NOT EXISTS stripped_file (chain VARCHAR, data_date DATE)",
+  );
+  const version = (
+    await duck.runAndReadAll("SELECT version FROM hold_version")
+  ).getRows()[0]?.[0];
+  const restore =
+    typeof version === "string" &&
+    !(await importedVersions(client, [version.slice(0, 10)])).has(version);
+
+  await duck.run("BEGIN");
+  try {
+    for (const table of ["held_store", "stripped_file"]) {
+      if (restore)
+        await duck.run(
+          `CREATE OR REPLACE TABLE ${table} AS SELECT * FROM previous_${table}`,
+        );
+      else
+        await duck.run(
+          `CREATE OR REPLACE TABLE previous_${table} AS SELECT * FROM ${table}`,
+        );
+    }
+    await duck.run("DELETE FROM hold_version");
+    await duck.run("INSERT INTO hold_version VALUES ($1)", [versionId(entry)]);
+    await duck.run("COMMIT");
+  } catch (error) {
+    await duck.run("ROLLBACK");
+    throw error;
+  }
 }

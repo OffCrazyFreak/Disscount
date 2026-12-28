@@ -2,8 +2,6 @@ import { join } from "node:path";
 
 import type { DuckDBConnection } from "@duckdb/node-api";
 
-import type { IObjectStore } from "../storage/r2.js";
-
 import { quote } from "./sql.js";
 
 // The chain codes the R2 files name rows by.
@@ -22,12 +20,10 @@ export async function defineChains(
 
 // The day's changes with every price column and the codes that name them, sorted by product and store, as zstd
 // Parquet in R2: the per-store history past Postgres's 90 days (price platform plan, Storage).
-export async function uploadDayHistory(
+export async function writeDayHistory(
   duck: DuckDBConnection,
-  store: IObjectStore,
   tmpDir: string,
   dataDate: string,
-  key: string,
 ) {
   const path = join(tmpDir, "changes.parquet");
 
@@ -42,17 +38,15 @@ export async function uploadDayHistory(
       ORDER BY pr.key, st.code
     ) TO ${quote(path)} (FORMAT parquet, COMPRESSION zstd)`);
 
-  await store.putFile(key, path, "application/vnd.apache.parquet");
+  return path;
 }
 
 // Rows left out of the day or hidden as suspect, with the reason and the median they were held against: a record of
 // each chain's publishing errors (board 8 idea for DZS and the State Inspectorate).
-export async function uploadDayRejects(
+export async function writeDayRejects(
   duck: DuckDBConnection,
-  store: IObjectStore,
   tmpDir: string,
   dataDate: string,
-  key: string,
 ) {
   const path = join(tmpDir, "rejects.parquet");
 
@@ -64,5 +58,5 @@ export async function uploadDayRejects(
       ORDER BY ch.code, r.product_code, r.store_code
     ) TO ${quote(path)} (FORMAT parquet, COMPRESSION zstd)`);
 
-  await store.putFile(key, path, "application/vnd.apache.parquet");
+  return path;
 }

@@ -46,6 +46,8 @@ The route is on the public web app, so it answers 404 without `INTERNAL_API_SECR
 
 ## 3. The email
 
+Weekly messages set `Reply-To` to the published contact address (`CONTACT_EMAIL`). Replies reach the existing forwarding rule even though the sending subdomain has no inbox. Account emails keep their existing reply behavior.
+
 `weekly-email-copy.ts` turns the news into texts, `emails/components/weekly-email.tsx` draws it.
 
 Every email, account mail included, has the same frame (`email-layout.tsx`): a green header with the logo and the heading, white rounded cards (`email-card.tsx`), a full-width green button (`email-button.tsx`) and a grey footer. The owner chose it from three drawings on 2026-12-24 ("B: app cards", "everything should be consistent"), and lets mail apps recolour it in dark mode. What mail apps cannot do decided the rest: Gmail shows no web font, so the wordmark is a picture (`public/email/logo-white.png`) whose alt text looks like it; Outlook on Windows draws square corners and no shadow, and ignores margins and block links, so space is padding and the button's cell is green too.

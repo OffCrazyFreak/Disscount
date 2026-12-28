@@ -24,6 +24,7 @@ import type { ArchiveVersion } from "./archive/list.js";
 import { availabilityDrops } from "./availability-drops.js";
 import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
 import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
+import { STORAGE_LIMIT_BYTES } from "./storage/r2.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -286,6 +287,27 @@ describe("runOnce", { timeout: 30_000 }, () => {
 
       expect(asked).toBe(0);
     });
+  });
+
+  it("checks both files before uploading either and can retry the same day", async () => {
+    const store = createMemoryStore();
+    const day = "2026-12-01";
+    const zip = await fixtureArchive("day1");
+
+    store.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(importDay(day, zip, store)).rejects.toThrow("no room");
+    expect(store.files.size).toBe(0);
+    expect(await prices()).toEqual([]);
+    const catalog = await pool.query("SELECT id FROM prices.chain_product");
+    expect(catalog.rows).toEqual([]);
+    const run = await pool.query("SELECT failures FROM prices.import_run");
+    expect(run.rows[0].failures).toEqual([
+      expect.stringMatching(/^price storage holds/),
+    ]);
+
+    store.sizes.clear();
+    await expect(importDay(day, zip, store)).resolves.toBe("imported");
+    expect(store.files.size).toBe(2);
   });
 
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
@@ -967,6 +989,13 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await importDay("2026-12-02", renumbered);
     expect(await prices()).toEqual(before);
 
+    const blocked = createMemoryStore();
+    blocked.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(importDay("2026-12-03", renumbered, blocked)).rejects.toThrow(
+      "no room",
+    );
+    expect(await prices()).toEqual(before);
+
     await importDay("2026-12-03", renumbered);
     expect(await prices()).toEqual([
       "N1 P1 120 t 12-01",
@@ -1166,6 +1195,22 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
     expect(await importedDays()).toEqual(["2026-12-01", "2026-12-03"]);
   }, 60_000);
+
+  it("allows a smaller new day past a republish with no room", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const store = createMemoryStore();
+    let listings = 0;
+    store.listFiles = async () =>
+      ++listings === 1 ? [{ key: "other", size: STORAGE_LIMIT_BYTES - 1 }] : [];
+    const archives = [version("2026-12-01", "20:07"), version("2026-12-02")];
+
+    await expect(
+      runOnce(deps("2026-12-02", archives, zip, store)),
+    ).rejects.toThrow("no room");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(store.files.size).toBe(2);
+  }, 30000);
 
   it("does not hold the next day back for a failing republish of a day already imported", async () => {
     const zip = await fixtureArchive("day1");

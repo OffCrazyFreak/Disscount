@@ -21,6 +21,7 @@ export class ResendProvider implements IEmailProvider {
 
   async send({
     to,
+    replyTo,
     subject,
     react,
     text,
@@ -33,6 +34,7 @@ export class ResendProvider implements IEmailProvider {
         {
           from: this.from,
           to: [to],
+          replyTo,
           subject,
           react,
           text,
