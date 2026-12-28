@@ -210,7 +210,15 @@ The photo buckets from before the move are retired: `disscount-card-photos`, `di
 
 **HTTP to HTTPS** redirect is automatic (Cloudflare). No config needed.
 
-**Visitor location headers** (Rules, Settings, Managed Transforms, "Add visitor location headers") must be on for the stores map to open near the visitor without GPS. Cloudflare then adds `cf-iplatitude`, `cf-iplongitude` and `cf-ipcity` to requests that reach the origin. It works on this zone; with it off, the map simply opens on all of Croatia. Details in [MAP.md](MAP.md).
+**The visitor's rough place** (Rules, Response Header Transform Rules, "Visitor's rough place (dev)") lets the stores map open near the visitor without GPS. Cloudflare adds it to each visitor's own answer after it takes the page from its store, so kept pages carry it too and one visitor's place never reaches another. It is on for `dev.pingai.eu` only; `pingai.eu` needs its own host in the filter with the release. Filter, header (operation Add, dynamic) and value:
+
+```txt
+http.host eq "dev.pingai.eu" and not http.request.uri.path contains "." and not starts_with(http.request.uri.path, "/api/")
+Server-Timing
+concat("place;desc=\"", substring(ip.src.lat, 0, 5), " ", substring(ip.src.lon, 0, 5), "\"")
+```
+
+The cut leaves two decimals, about a kilometre. Pages the service worker keeps on the device carry the header too. With it off the map opens on all of Croatia. Check it with `curl -sI https://dev.pingai.eu/map | grep -i server-timing`. The older managed transform "Add visitor location headers" is what the live site reads until that release; nothing on dev reads it any more. Details in [MAP.md](MAP.md).
 
 **Cache rules.** The zone has two on the whole zone, both only in Cloudflare (Caching, Cache Rules), besides the ones for the [price API](#price-api-address) and the [page copies](#page-copies-at-cloudflare):
 
@@ -231,7 +239,7 @@ To remove it, delete the rule under Cache Response Rules in the dashboard, or wi
 
 Cloudflare keeps ready-made copies of the pages that look the same for everyone, so a page opens from the nearest Cloudflare city instead of from Helsinki. It is on for `dev.pingai.eu` only; production needs the owner's yes first. Two parts decide together, and a page is copied only when both allow it:
 
-- **The app names the pages.** `COPIED_PAGES` (`frontend/src/lib/edge-copies/copied-pages.ts`) is the whole list: home, `/products`, a product, the category and chain pages, statistics, the legal pages and the empty frames of `/shopping-lists`, `/watchlist` and `/digital-cards`, in every language. The three frames hold the sign-in screen and no account data, which the browser adds later ([AUTH.md](AUTH.md)); `pnpm check:account-frames` fails the build when one stops being built once for everyone. One list (`/shopping-lists/:id`) has a private link and is never copied. `next.config.ts` sends them `CDN-Cache-Control: public, max-age=300, stale-while-revalidate=...`; every other page gets `CDN-Cache-Control: no-store`. A copy is fresh for 5 minutes. After that it still opens at once while Cloudflare fetches a new one behind it, for an hour on pages that print prices and for a day on the rest. The browser then refreshes prices as it always did. A page whose HTML reads a cookie, a request header or an account must never join the list; `/map` is off it because it opens near the visitor, and suggestions and updates are off it so that a deleted one is gone at once.
+- **The app names the pages.** `COPIED_PAGES` (`frontend/src/lib/edge-copies/copied-pages.ts`) is the whole list: home, `/products`, a product, the category and chain pages, the stores map, statistics, the legal pages and the empty frames of `/shopping-lists`, `/watchlist` and `/digital-cards`, in every language. The three frames hold the sign-in screen and no account data, which the browser adds later ([AUTH.md](AUTH.md)); `pnpm check:account-frames` fails the build when one stops being built once for everyone. One list (`/shopping-lists/:id`) has a private link and is never copied. `next.config.ts` sends them `CDN-Cache-Control: public, max-age=300, stale-while-revalidate=...`; every other page gets `CDN-Cache-Control: no-store`. A copy is fresh for 5 minutes. After that it still opens at once while Cloudflare fetches a new one behind it, for an hour on pages that print prices and for a day on the rest. The browser then refreshes prices as it always did. A page whose HTML reads a cookie, a request header or an account must never join the list; suggestions and updates are off it so that a deleted one is gone at once.
 - **A Cache Rule lets them in** (Caching, Cache Rules, "Page copies (dev)"): eligible for cache, edge lifetime from our headers, browser lifetime from our headers, only for an ordinary page load of an address with nothing after the path:
 
 ```txt

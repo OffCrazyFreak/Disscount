@@ -129,6 +129,21 @@ describe("useGeolocation", () => {
     expect(hook.result.current.status).toBe("located");
   });
 
+  it("falls back to a guess that came after the first render", async () => {
+    const geo = fakeGeolocation("granted");
+    const hook = renderHook(
+      ({ place }) => useGeolocation(place, { watchWhenAllowed: true }),
+      { initialProps: { place: null as typeof ZAGREB | null } },
+    );
+    await act(async () => {});
+    hook.rerender({ place: ZAGREB });
+
+    act(() => hook.result.current.locate());
+    geo.fail(ERROR_CODES.POSITION_UNAVAILABLE);
+
+    expect(hook.result.current.guess).toEqual(ZAGREB);
+  });
+
   it("gives up on an unanswered prompt without blaming the device", async () => {
     fakeGeolocation();
     const hook = await mount(null);

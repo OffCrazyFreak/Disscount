@@ -7,19 +7,15 @@ import MapLayout from "@/features/map/components/map-layout";
 import StoreMapLoader from "@/features/map/components/canvas/loading/store-map-loader";
 import { useMapViewModel } from "@/features/map/hooks/use-map-view-model";
 
-import type { IIpLocation } from "@/features/map/utils/view/ip-location";
+import { useIpLocation } from "@/features/map/hooks/use-ip-location";
 import {
   IMapCover,
   IViewArea,
   NO_COVER,
 } from "@/features/map/utils/view/view-area";
 
-interface IMapClientProps {
-  /** Cloudflare's guess from the IP, read on the server for this request. */
-  ipLocation: IIpLocation | null;
-}
-
-export default function MapClient({ ipLocation }: IMapClientProps) {
+export default function MapClient() {
+  const ipLocation = useIpLocation();
   const model = useMapViewModel(ipLocation);
   const [viewArea, setViewArea] = useState<IViewArea | null>(null);
   const [cover, setCover] = useState<IMapCover>(NO_COVER);

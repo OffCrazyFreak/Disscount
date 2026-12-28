@@ -16,6 +16,7 @@ export const COPIED_PAGES: ICopiedPage[] = [
   { path: "/products", staleSeconds: DAY_SECONDS },
   { path: "/categories", staleSeconds: DAY_SECONDS },
   { path: "/chains", staleSeconds: DAY_SECONDS },
+  { path: "/map", staleSeconds: DAY_SECONDS },
   // Only the exact address: a list, /shopping-lists/:id, has its own private link.
   { path: "/shopping-lists", staleSeconds: DAY_SECONDS },
   { path: "/watchlist", staleSeconds: DAY_SECONDS },

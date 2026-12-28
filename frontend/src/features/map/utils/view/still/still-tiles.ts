@@ -3,8 +3,8 @@ import type { ILatLon } from "@/utils/geo/distance";
 export const STILL_FOLDER = "/map-still/v1";
 
 const TILE_ZOOM = 11;
-const TILE_SIZE = 512;
-const TILES_ACROSS = 2 ** TILE_ZOOM;
+export const TILE_SIZE = 512;
+export const TILES_ACROSS = 2 ** TILE_ZOOM;
 
 // Half of the largest screen the still fills.
 const REACH = { x: 1280, y: 720 };

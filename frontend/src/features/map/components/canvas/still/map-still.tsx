@@ -1,9 +1,11 @@
+import PlaceStill from "@/features/map/components/canvas/still/place-still";
 import { useOnceInBrowser } from "@/features/map/hooks/canvas/use-once-in-browser";
 import { MAP_DATA_CREDIT } from "@/features/map/utils/canvas/map-attribution";
 import {
   CROATIA_ASPECT,
   CROATIA_STILL_SCALE,
 } from "@/features/map/utils/view/still/croatia-still";
+import { ipLocationOfThisVisit } from "@/features/map/utils/view/ip-location";
 import {
   STILL_FOLDER,
   stillTilesAround,
@@ -21,9 +23,6 @@ interface IMapStillProps {
   view: (ILatLon & { zoom: number }) | null;
 }
 
-// Runs before the first paint of a loaded page: a #map= address opens elsewhere, and the server never sees it.
-const HIDE_FOR_SHARED_VIEW = `if(location.hash.startsWith("#map="))document.currentScript.parentElement.hidden=true`;
-
 function hasSharedView() {
   return window.location.hash.startsWith("#map=");
 }
@@ -32,6 +31,7 @@ function hasSharedView() {
 export default function MapStill({ view }: IMapStillProps) {
   // Once, because the map writes its own view into the address later.
   const opensElsewhere = useOnceInBrowser(hasSharedView, false);
+  const drawnPlace = useOnceInBrowser(ipLocationOfThisVisit, null);
   const isFromServer = useOnceInBrowser(() => false, true);
 
   return (
@@ -41,9 +41,14 @@ export default function MapStill({ view }: IMapStillProps) {
       suppressHydrationWarning
       className="pointer-events-none absolute inset-0 overflow-hidden bg-[#f2f3f0] [container-type:size]"
     >
-      {isFromServer && (
-        <script dangerouslySetInnerHTML={{ __html: HIDE_FOR_SHARED_VIEW }} />
-      )}
+      {/* Under the picture below, so nothing blinks when React draws the same squares again. */}
+      <PlaceStill
+        hasScript={isFromServer}
+        isHidden={
+          view !== null &&
+          (view.lat !== drawnPlace?.lat || view.lon !== drawnPlace.lon)
+        }
+      />
 
       {view ? (
         <div className="absolute top-1/2 left-1/2">
@@ -74,7 +79,7 @@ export default function MapStill({ view }: IMapStillProps) {
         </div>
       ) : (
         <div
-          className="absolute top-1/2 left-1/2 -translate-1/2 bg-cover"
+          className="absolute top-1/2 left-1/2 -translate-1/2 bg-cover in-data-placed:hidden"
           style={{
             width: `calc(min(100cqw, 100cqh * ${CROATIA_ASPECT}) * ${CROATIA_STILL_SCALE})`,
             aspectRatio: CROATIA_ASPECT,
