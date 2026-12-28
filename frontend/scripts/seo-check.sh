@@ -3,11 +3,12 @@
 # Usage: scripts/seo-check.sh http://localhost:3311
 set -uo pipefail
 
-BASE="${1:?Usage: scripts/seo-check.sh <base-url>}"
+BASE="${1:?Usage: scripts/seo-check.sh <base-url> [full|deploy] [expected-origin]}"
 BASE="${BASE%/}"
 
 MODE="${2:-full}"
-ORIGIN="${SEO_ORIGIN:-$BASE}"
+ORIGIN="${3:-$BASE}"
+ORIGIN="${ORIGIN%/}"
 
 if [[ "$MODE" != full && "$MODE" != deploy ]]; then
   echo "Expected deploy or full" >&2
@@ -57,7 +58,11 @@ head_has() {
 
 expect_status() {
   local path="$1" expected="$2" status
-  status="$(fetch "$path")"
+  if ! status="$(fetch "$path")"; then
+    fail "$path transfer failed (HTTP $status)"
+    : > "$body_file"
+    return 1
+  fi
 
   if [[ "$status" == "$expected" ]]; then
     pass "$path answers $status"
@@ -141,22 +146,28 @@ check_product_file() {
   grep -Fq '€' "$body_file" || fail "$product_path lacks a euro price"
 }
 
+sampled=false
+for sitemap in "${sitemaps[@]}"; do
+  [[ "$sitemap" == "$ORIGIN/"* ]] || { fail "wrong sitemap host"; continue; }
+  if [[ "$MODE" == deploy && "$sitemap" != */products/sitemap/* ]]; then continue; fi
+  expect_status "$(path_of "$sitemap")" 200 || continue
+  grep -q '</urlset>' "$body_file" || fail "$sitemap lacks a complete URL set"
+  count="$(grep -o '<loc>' "$body_file" | wc -l)"
+  if [[ "$sitemap" == */products/sitemap/* && "$count" -eq 0 ]]; then continue; fi
+  (( count > 0 && count <= MAX_SITEMAP_URLS )) || fail "$sitemap has $count entries"
+  (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
+  if [[ "$MODE" == full ]]; then first_loc "$MAX_SITEMAP_URLS" >> "$locations"; fi
+  if [[ "$sitemap" == */products/sitemap/* ]]; then
+    check_product_file
+    sampled=true
+    if [[ "$MODE" == deploy ]]; then break; fi
+  fi
+done
+[[ "$sampled" == true ]] || fail "no offered product in any sitemap"
+
 if [[ "$MODE" == full ]]; then
-  for sitemap in "${sitemaps[@]}"; do
-    [[ "$sitemap" == "$ORIGIN/"* ]] || { fail "wrong sitemap host"; continue; }
-    expect_status "$(path_of "$sitemap")" 200
-    count="$(grep -o '<loc>' "$body_file" | wc -l)"
-    (( count > 0 && count <= MAX_SITEMAP_URLS )) || fail "$sitemap has $count entries"
-    (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
-    first_loc "$MAX_SITEMAP_URLS" >> "$locations"
-    if [[ "$sitemap" == */products/sitemap/* && "$count" -gt 0 ]]; then
-      check_product_file
-    fi
-  done
   awk -v prefix="$ORIGIN/" 'index($0,prefix)!=1 || seen[$0]++ { exit 1 }' "$locations" || fail "wrong origin or repeated URL"
 else
-  expect_status /products/sitemap/0.xml 200
-  check_product_file
   # The production category challenge can block unverified requests from a hosted runner.
   if [[ "$ORIGIN" != https://pingai.eu ]]; then expect_indexable /categories; fi
 fi

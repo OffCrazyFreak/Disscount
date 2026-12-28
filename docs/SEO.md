@@ -248,7 +248,7 @@ The upstream archive for one day holds only the chains that published that day (
 
 [IndexNow](https://www.indexnow.org/) tells Bing, Yandex and the other participating engines about changed URLs. Google does not take part.
 
-1. After a catalogue import or a change to offer flags, `CatalogStore` compares the preferred URLs before and after. Losing one offer does not drop a page while another linked barcode still qualifies. The price refresh reads the group version and prices in one database snapshot. If the groups lag the newest archive it defers the update, then retries even if the worker repairs that same archive.
+1. After a catalogue import or a change to offer flags, `CatalogStore` compares the preferred URLs before and after. Losing one offer does not drop a page while another linked barcode still qualifies. Search and catalogue refreshes both require a group marker matching the latest archive. The price refresh reads the group version and prices in one read-only snapshot, then writes only the offer flags in a separate transaction so photo edits can proceed. If the groups lag the newest archive it defers the update, then retries even if the worker repairs that same archive.
 2. Once the run is recorded, `CatalogImportService.announce` sends both to `IndexNowClient`. Dropped products are included: their pages are now `noindex` or answer 404, which the engines should read soon.
 3. When IndexNow is enabled, the price job also checks barcode link history since the last recorded link change. It sends the member, previous main page and new main page even if no price changed. The first run includes existing links. The marker records the scan, so a failed submission relies on sitemap discovery.
 4. The client deduplicates keys, encodes each as a URL segment using the same punctuation rules as the sitemap and POSTs to `https://api.indexnow.org/indexnow` in batches of up to 10,000 URLs (`https://<INDEXNOW_HOST>/products/<ean>`), with the key and its file location.
@@ -274,9 +274,9 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 14. Checking it: `seo-check.sh`
 
-The deploy job checks the branch origin before building and runs `frontend/scripts/seo-check.sh <base-url> deploy` after the cache purge. This checks the sitemap index, the first product file and a real product with a euro price and structured offer, the dev category directory, chain page, missing products and routes, exact canonicals and robots headers. A failure reports a problem on the deployed version. It does not roll back the release. On an empty installation this check stays red until the first catalogue and price import. Rerun it after the import.
+The deploy job checks the branch origin before building and runs `frontend/scripts/seo-check.sh <base-url> deploy` after the cache purge. This checks the sitemap index, the first nonempty product file and a real product with a euro price and structured offer, the dev category directory, chain page, missing products and routes, exact canonicals and robots headers. A failure reports a problem on the deployed version. It does not roll back the release. On an empty installation this check stays red until the first catalogue and price import. Rerun it after the import.
 
-After the first import run the full check without `deploy`. It reads all 22 child files, checks origins, duplicates, empty files, size and entry limits, and samples a product from each shard for a heading, Product markup and lowest price. It checks every linked aisle against the full category list, a translated aisle for exclusion and an impossible page for a 404.
+After the first import run the full check without `deploy`. It reads all 22 child files, rejects failed transfers, checks origins, duplicates, size and entry limits, and samples a product from each nonempty shard for a heading, Product markup and lowest price. It checks every linked aisle against the full category list, a translated aisle for exclusion and an impossible page for a 404.
 
 The full check also covers the production category directory. Run it from a location that can access categories, because the production challenge can block unverified requests from a hosted runner. The script uses a Googlebot user agent. Next.js 16.5.3 permits streaming to Googlebot by default. The [override](https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots) extends the installed list for Googlebot, OAI-SearchBot and Claude-SearchBot. [Google requires the canonical in the head](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls). Browser streaming remains enabled. A simulated user agent cannot prove access for a real crawler.
 
@@ -290,7 +290,7 @@ pnpm start -p 3311
 scripts/seo-check.sh http://localhost:3311
 ```
 
-For a local build with a different configured origin, set `SEO_ORIGIN` to that exact origin when checking localhost. Preview responses must carry the exclusion header. Production must allow indexing of the sampled public pages. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
+For a local build with a different configured origin, pass the expected origin as the third argument, for example `bash frontend/scripts/seo-check.sh http://localhost:3311 full https://dev.pingai.eu`. Empty product shards are valid if at least one shard contains an offer. Preview responses must carry the exclusion header. Production must allow indexing of the sampled public pages. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
 
 ---
 
