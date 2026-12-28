@@ -1,4 +1,4 @@
-import { NetworkFirst, StaleWhileRevalidate } from "serwist";
+import { CacheExpiration, NetworkFirst, StaleWhileRevalidate } from "serwist";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { priceApiCaching } from "@/lib/pwa/caching/price-caching";
@@ -28,6 +28,9 @@ function pluginsOf(path: string) {
 
 describe("the saved copy of a price read", () => {
   beforeEach(() => {
+    vi.spyOn(CacheExpiration.prototype, "isURLExpired").mockResolvedValue(
+      false,
+    );
     const saved = new Map([
       [`${HOST}/v1/products/1?v=monday&f=2`, "monday"],
       [`${HOST}/v1/products/1?v=tuesday&f=2`, "tuesday"],
@@ -40,6 +43,31 @@ describe("the saved copy of a price read", () => {
       }),
     });
   });
+
+  it.each(["/v1/products/1", "/v1/products/1?v=today&f=2"])(
+    "skips expired rebuilds for %s and gives up when none is fresh",
+    async (path) => {
+      const expired = vi.mocked(CacheExpiration.prototype.isURLExpired);
+      expired.mockImplementation(async (url) => url.includes("tuesday"));
+      const plugins = pluginsOf(path);
+      const plugin = plugins.at(-1)!;
+      const request = new Request(HOST + path);
+      async function fallback() {
+        const input = {
+          request,
+          event: {} as ExtendableEvent,
+          cacheName: "cijene-api",
+          error: new Error("offline"),
+        };
+        return plugin.handlerDidError
+          ? plugin.handlerDidError(input)
+          : plugin.cachedResponseWillBeUsed?.(input);
+      }
+      expect(await (await fallback())?.text()).toBe("monday");
+      expired.mockResolvedValue(true);
+      expect(await fallback()).toBeFalsy();
+    },
+  );
 
   it("goes to the network first unless the address names a current rebuild", () => {
     expect(handlerFor("/v1/products/1")).toBeInstanceOf(NetworkFirst);
