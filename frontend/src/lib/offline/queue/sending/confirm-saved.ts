@@ -19,11 +19,11 @@ export async function confirmSaved(
 
   try {
     for (const entry of entries) {
-      const outcome = await sendNow(entry.id);
+      const outcome = await sendNow(entry.id, entry.identity);
       if (outcome.kind === "waiting") result = "waiting";
       if (outcome.kind !== "refused") continue;
 
-      await discardQueuedChange(queryClient, entry);
+      if (!outcome.discarded) await discardQueuedChange(queryClient, entry);
       throw outcome.error;
     }
   } catch (error) {

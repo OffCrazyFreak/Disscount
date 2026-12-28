@@ -17,7 +17,7 @@ import {
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
 import {
-  deleteQueuedChange,
+  finishQueuedChange,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
 import {
@@ -137,7 +137,7 @@ export async function discardQueuedChange(
 
   for (const change of dropped) {
     markDiscarded(change.id);
-    await deleteQueuedChange(change.id);
+    await finishQueuedChange(change, "refused");
     removeFromQueueState(change.id);
   }
 

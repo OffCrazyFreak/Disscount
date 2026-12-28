@@ -5,7 +5,11 @@ import {
   canWriteAfterPurges,
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
-import { updateIfPresent } from "@/lib/offline/card-photos/idb-transactions";
+import {
+  replaceIf,
+  updateIfPresent,
+} from "@/lib/offline/card-photos/idb-transactions";
+import { QUEUED_WRITE_MAX_AGE_MS } from "@/lib/offline/writes/queued-write-expiry";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 let store: ReturnType<typeof createStore> | undefined;
@@ -17,7 +21,17 @@ function queueStore() {
 }
 
 // Without IndexedDB, when the browser refuses it, or after one failed write, the queue still works while the tab lives.
-const memoryOnly = new Map<string, IQueuedChange>();
+interface IReceipt {
+  // Older tabs delete foreign entries by id. Reserve a non-queue id so they cannot erase a receipt.
+  id: "receipt";
+  changeId: string;
+  owner: string;
+  outcome: "sent" | "refused";
+  expiresAt: number;
+}
+
+type StoredRecord = IQueuedChange | IReceipt;
+const memoryOnly = new Map<string, StoredRecord>();
 // Sent or discarded while the disk delete failed, so a disk copy left behind is not sent again.
 const deletedIds = new Set<string>();
 // Status changes the disk refused, applied to its copy on every read, so a refused change stays refused.
@@ -67,9 +81,17 @@ function byOrder(a: IQueuedChange, b: IQueuedChange) {
 export async function readQueuedChanges(
   identity = getCacheIdentity(),
 ): Promise<IQueuedChange[]> {
-  const all = await readAllQueuedChanges();
-
-  return all.filter((entry) => entry.identity === identity).sort(byOrder);
+  const all = await readAllRecords();
+  const expired = all.filter(
+    (entry) => "outcome" in entry && entry.expiresAt <= Date.now(),
+  );
+  if (expired.length) await removeRecords(expired);
+  return all
+    .filter(
+      (entry): entry is IQueuedChange =>
+        "change" in entry && entry.identity === identity,
+    )
+    .sort(byOrder);
 }
 
 /** False when a purge ran meanwhile, so a change made before sign-out never lands in the next account's queue. */
@@ -86,17 +108,143 @@ export async function writeQueuedChange(
   return true;
 }
 
+// Keep the old snapshot on a storage failure. Memory alone cannot survive the next restart.
+export async function insertLegacyChange(
+  entry: IQueuedChange,
+  generation: number,
+) {
+  if (
+    !(await canWriteAfterPurges(generation)) ||
+    getCacheIdentity() !== entry.identity
+  ) {
+    throw new Error("The account changed during migration");
+  }
+  await replaceIf<StoredRecord>(
+    entry.id,
+    queueStore(),
+    (stored) => stored === undefined,
+    entry,
+  );
+}
+
 /** A change discarded while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
   if (deletedIds.has(id)) return false;
-  if (memoryOnly.has(id) || !hasIndexedDb()) return memoryOnly.has(id);
+  const local = memoryOnly.get(id);
+  if (local) return "change" in local;
+  if (!hasIndexedDb()) return false;
 
   try {
-    return (await get(id, queueStore())) !== undefined;
+    const record = await get<StoredRecord>(id, queueStore());
+    return !!record && "change" in record && !recoveredOutcome(record);
   } catch {
     // Unreadable storage must not make the sender skip changes nobody discarded.
     return true;
   }
+}
+
+// Replace the payload atomically. A tab that missed the response can still tell how the send ended.
+export async function finishQueuedChange(
+  entry: IQueuedChange,
+  outcome: IReceipt["outcome"],
+) {
+  const receipt: IReceipt = {
+    id: "receipt",
+    changeId: entry.id,
+    owner: entry.identity,
+    outcome,
+    expiresAt:
+      Date.now() +
+      (entry.id.startsWith("legacy:")
+        ? QUEUED_WRITE_MAX_AGE_MS
+        : 10 * 60 * 1000),
+  };
+  pendingUpdates.delete(entry.id);
+  if (memoryOnly.has(entry.id)) {
+    memoryOnly.set(entry.id, receipt);
+    return;
+  }
+  await durably(
+    async () => {
+      try {
+        await saveReceipt(receipt);
+      } catch (error) {
+        if (isStorageRefused(error)) throw error;
+        await saveReceipt(receipt);
+      }
+    },
+    () => {
+      memoryOnly.set(entry.id, receipt);
+      rememberOutcome(entry.id, receipt);
+    },
+  );
+}
+
+// A second storage mechanism can survive repeated IndexedDB aborts. No account or payload goes into localStorage.
+function rememberOutcome(id: string, receipt?: IReceipt) {
+  try {
+    const key = "pingai-queue-result:" + id;
+    if (receipt)
+      localStorage.setItem(
+        key,
+        JSON.stringify([receipt.outcome, receipt.expiresAt]),
+      );
+    else localStorage.removeItem(key);
+  } catch {
+    // When both stores are unavailable only the current tab knows the outcome.
+  }
+}
+
+function recoveredOutcome(entry: IQueuedChange): IReceipt | undefined {
+  try {
+    const raw = localStorage.getItem("pingai-queue-result:" + entry.id);
+    if (!raw) return;
+    const value: unknown = JSON.parse(raw);
+    if (!Array.isArray(value)) return;
+    const [outcome, expiresAt] = value;
+    if (
+      (outcome === "sent" || outcome === "refused") &&
+      typeof expiresAt === "number"
+    ) {
+      return {
+        id: "receipt",
+        changeId: entry.id,
+        owner: entry.identity,
+        outcome,
+        expiresAt,
+      };
+    }
+  } catch {
+    return;
+  }
+}
+
+function saveReceipt(receipt: IReceipt) {
+  return updateIfPresent<StoredRecord>(
+    receipt.changeId,
+    queueStore(),
+    (stored) =>
+      "change" in stored && stored.identity === receipt.owner
+        ? receipt
+        : stored,
+  );
+}
+
+export async function readOutcome(id: string, identity: string) {
+  const record =
+    memoryOnly.get(id) ??
+    (await durably(
+      () => get<StoredRecord>(id, queueStore()),
+      () => undefined,
+    ));
+  if (
+    !record ||
+    !("outcome" in record) ||
+    record.owner !== identity ||
+    record.expiresAt <= Date.now()
+  )
+    return;
+  return record.outcome;
 }
 
 export async function deleteQueuedChange(id: string): Promise<void> {
@@ -114,12 +262,13 @@ export async function updateQueuedChange(
   updater: (entry: IQueuedChange) => IQueuedChange,
 ): Promise<void> {
   const inMemory = memoryOnly.get(id);
-  if (inMemory) memoryOnly.set(id, updater(inMemory));
+  if (inMemory && "change" in inMemory) memoryOnly.set(id, updater(inMemory));
 
   // A failed disk update keeps the new state beside the disk, or a refused change would be sent again.
   await durably(
     async () => {
-      await updateIfPresent<IQueuedChange>(id, queueStore(), (entry) => {
+      await updateIfPresent<StoredRecord>(id, queueStore(), (entry) => {
+        if ("outcome" in entry) return entry;
         const earlier = pendingUpdates.get(id);
         return updater(earlier ? earlier(entry) : entry);
       });
@@ -140,15 +289,29 @@ async function deleteFromDisk(ids: string[]) {
   const retried = [...deletedIds];
   await durably(
     async () => {
-      await delMany([...ids, ...retried], queueStore());
+      const removing = [...ids, ...retried];
+      await delMany(removing, queueStore());
+      for (const id of removing) rememberOutcome(id);
       for (const id of retried) deletedIds.delete(id);
     },
     () => ids.forEach((id) => deletedIds.add(id)),
   );
 }
 
+function ownerOf(record: StoredRecord) {
+  return "outcome" in record ? record.owner : record.identity;
+}
+
 export async function deleteQueueForIdentity(identity: string) {
-  const ids = (await readQueuedChanges(identity)).map((entry) => entry.id);
+  await removeRecords(
+    (await readAllRecords()).filter((record) => ownerOf(record) === identity),
+  );
+}
+
+async function removeRecords(records: StoredRecord[]) {
+  const ids = records.map((entry) =>
+    "outcome" in entry ? entry.changeId : entry.id,
+  );
   for (const id of ids) {
     memoryOnly.delete(id);
     pendingUpdates.delete(id);
@@ -158,24 +321,43 @@ export async function deleteQueueForIdentity(identity: string) {
 
 async function readDisk() {
   try {
-    return await entries<string, IQueuedChange>(queueStore());
+    return await entries<string, StoredRecord>(queueStore());
   } catch (error) {
     // One retry, because a read that fails once would make the queue look empty, sign-out question included.
     if (isStorageRefused(error)) throw error;
-    return entries<string, IQueuedChange>(queueStore());
+    return entries<string, StoredRecord>(queueStore());
   }
 }
 
-async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
+async function readAllRecords(): Promise<StoredRecord[]> {
   return durably(
     async () => {
       const byId = new Map(await readDisk());
       for (const id of deletedIds) byId.delete(id);
       for (const [id, update] of pendingUpdates) {
         const onDisk = byId.get(id);
-        if (onDisk) byId.set(id, update(onDisk));
+        if (onDisk && "change" in onDisk) byId.set(id, update(onDisk));
       }
-      for (const [id, entry] of memoryOnly) byId.set(id, entry);
+      for (const [id, record] of byId) {
+        if (!("change" in record) || memoryOnly.has(id)) continue;
+        const recovered = recoveredOutcome(record);
+        if (recovered) memoryOnly.set(id, recovered);
+      }
+      for (const [id, entry] of memoryOnly) {
+        const stored = byId.get(id);
+        // Deleting the payload alone would let an old snapshot replay it.
+        if ("outcome" in entry && stored && "change" in stored) {
+          await durably(
+            async () => {
+              await saveReceipt(entry);
+              rememberOutcome(id);
+              if (memoryOnly.get(id) === entry) memoryOnly.delete(id);
+            },
+            () => undefined,
+          );
+        }
+        byId.set(id, entry);
+      }
       return [...byId.values()];
     },
     () => [...memoryOnly.values()],
@@ -184,16 +366,10 @@ async function readAllQueuedChanges(): Promise<IQueuedChange[]> {
 
 /** Another account signing in on this device drops what earlier accounts left unsent. */
 export async function deleteQueueExceptFor(identity: string) {
-  const ids = (await readAllQueuedChanges())
-    .filter((entry) => entry.identity !== identity)
-    .map((entry) => entry.id);
-  if (ids.length === 0 && deletedIds.size === 0) return;
-
-  for (const id of ids) {
-    memoryOnly.delete(id);
-    pendingUpdates.delete(id);
-  }
-  await deleteFromDisk(ids);
+  const others = (await readAllRecords()).filter(
+    (record) => ownerOf(record) !== identity,
+  );
+  if (others.length || deletedIds.size) await removeRecords(others);
 }
 
 export function resetQueueStoreForTests() {

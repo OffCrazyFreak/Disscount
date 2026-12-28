@@ -14,7 +14,8 @@ import {
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
 import {
-  deleteQueuedChange,
+  finishQueuedChange,
+  readOutcome,
   isStillQueued,
   readQueuedChanges,
   updateQueuedChange,
@@ -101,7 +102,7 @@ async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
 }
 
 async function markSent(entry: IQueuedChange, run: IRun) {
-  await deleteQueuedChange(entry.id);
+  await finishQueuedChange(entry, "sent");
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
   // The next star tap sends the whole list, so an older read must not land while other lanes still run.
@@ -327,10 +328,15 @@ export function holdForForm(entryIds: string[]) {
 }
 
 type SendNowOutcome =
-  { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
+  | { kind: "sent" }
+  | { kind: "waiting" }
+  | { kind: "refused"; error: unknown; discarded?: true };
 
 /** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
-export async function sendNow(entryId: string): Promise<SendNowOutcome> {
+export async function sendNow(
+  entryId: string,
+  identity = getCacheIdentity(),
+): Promise<SendNowOutcome> {
   const release = holdForForm([entryId]);
   try {
     await sendQueuedChanges();
@@ -339,7 +345,16 @@ export async function sendNow(entryId: string): Promise<SendNowOutcome> {
   }
 
   const entry = getQueuedChanges().find((queued) => queued.id === entryId);
-  if (!entry) return { kind: "sent" };
+  if (identity !== getCacheIdentity())
+    throw new Error("The account changed during confirmation");
+  if (!entry) {
+    const outcome = await readOutcome(entryId, identity);
+    if (identity !== getCacheIdentity())
+      throw new Error("The account changed during confirmation");
+    if (outcome === "sent") return { kind: "sent" };
+    if (!outcome) throw new Error("The change could not be confirmed");
+    return { kind: "refused", error: new Error("Refused"), discarded: true };
+  }
   if (entry.status === "pending") return { kind: "waiting" };
 
   // Refused in another tab, which kept the reason to itself.
