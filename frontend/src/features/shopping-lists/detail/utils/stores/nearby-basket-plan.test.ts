@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { planFromPhone } from "@/features/shopping-lists/detail/utils/stores/nearby-basket-plan";
+import {
+  basketDifference,
+  planFromPhone,
+} from "@/features/shopping-lists/detail/utils/stores/nearby-basket-plan";
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
 import type { INearbyProduct } from "@/lib/offline/prices/lookup/find-nearby";
 
@@ -92,6 +95,42 @@ describe("a list planned from the prices on this phone", () => {
     expect(stores.map(({ chain }) => chain)).toEqual(["b", "d", "a", "c"]);
     expect(stores[0].total.amountCents).toBe(2 * 90 + 150);
     expect(stores[3].missingKeys).toEqual([BREAD]);
+  });
+
+  it("compares the same product quantities even with different missing items at another store", () => {
+    const { stores } = plan(
+      [
+        { key: MILK, amount: 2 },
+        { key: BREAD, amount: 1 },
+      ],
+      [
+        product(MILK, [
+          ["a", "1", 100],
+          ["b", "1", 150],
+        ]),
+        product(BREAD, [["c", "1", 400]]),
+      ],
+      ["a", "b", "c"].map((chain) => store(chain, "1", HERE.lat)),
+    );
+    expect(basketDifference(stores[0], stores[1])).toBe(100);
+    expect(basketDifference(stores[0], stores[2])).toBeNull();
+  });
+
+  it("ranks only the nearest 300 eligible shops, as online", () => {
+    const directory = Array.from({ length: 301 }, (_, i) =>
+      store("a", String(i), HERE.lat + i / 100000),
+    );
+    const { stores } = plan(
+      [{ key: MILK, amount: 1 }],
+      [
+        product(
+          MILK,
+          directory.map(({ code }) => ["a", code, code === "300" ? 1 : 100]),
+        ),
+      ],
+      directory.reverse(),
+    );
+    expect(stores[0].total.amountCents).toBe(100);
   });
 
   it("leaves out stores beyond the distance and those without a place on the map", () => {

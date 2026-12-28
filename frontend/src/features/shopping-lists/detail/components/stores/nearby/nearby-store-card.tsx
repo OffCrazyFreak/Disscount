@@ -21,9 +21,10 @@ interface INearbyStoreCardProps {
   items: CatalogItem[];
   /** How many products the plan priced, the backend's count after merging repeated ones. */
   itemCount: number;
-  /** Cents above the first store, null when the baskets hold different numbers of items. */
+  /** Cents above the first store, null when the products differ. */
   cheaperBy: number | null;
   isFirst: boolean;
+  hasExcludedItems: boolean | null;
 }
 
 export default function NearbyStoreCard({
@@ -32,6 +33,7 @@ export default function NearbyStoreCard({
   itemCount,
   cheaperBy,
   isFirst,
+  hasExcludedItems,
 }: INearbyStoreCardProps) {
   const t = useTranslations("shoppingListDetail.stores.nearby");
   const locale = useLocale();
@@ -69,7 +71,9 @@ export default function NearbyStoreCard({
                       aria-hidden="true"
                     />
                     <span id={`${id}-cheapest`} className="sr-only">
-                      {t("cheapest")}
+                      {missing > 0 || hasExcludedItems
+                        ? t("mostFound")
+                        : t("cheapest")}
                     </span>
                   </span>
                 )}
@@ -101,9 +105,9 @@ export default function NearbyStoreCard({
                       price: formatPrice(store.total.amountCents / 100, locale),
                     })}
                   </span>
-                  {missing === 0 && (
+                  {missing === 0 && hasExcludedItems !== null && (
                     <span className="text-gray-700 whitespace-nowrap">
-                      {t("allItems")}
+                      {hasExcludedItems ? t("allCompared") : t("allItems")}
                     </span>
                   )}
                   {cheaperBy !== null && cheaperBy > 0 && (
