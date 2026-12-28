@@ -76,7 +76,7 @@ class PriceApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link;
+                delete from catalogue.product_link; delete from catalogue.brand_label;
                 delete from prices.search_product where key = '3850000000001';
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
@@ -314,6 +314,64 @@ class PriceApiTest extends FullStackTest {
 
         runAsWorker("update prices.search_product set name_batch = null where key = '3850000000001'");
         assertThat(body(mvc.perform(get("/v1/products/" + MILK))).path("brand").asString()).isEqualTo("Dukat");
+    }
+
+    @Test
+    void productDetailShowsNoBrandWhenItsLabelHidesIt() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document, brand_labelled)
+                values ('3850000000001', 'Trajno mlijeko', null, '{901,902}', 3, 99, 'trajno mlijeko', '', true);
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").isNull()).isTrue();
+    }
+
+    @Test
+    void productDetailNeverFallsBackToALabelledBrand() throws Exception {
+        runAsWorker("insert into catalogue.brand_label (brand) values ('#')");
+        runAsWorker("update prices.chain_product set brand = '#' where id = 933");
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat");
+    }
+
+    @Test
+    void aProductNoStoreOffersShowsNoLabelledBrand() throws Exception {
+        runAsWorker("""
+                insert into catalogue.brand_label (brand) values ('DUKAT'), ('Dukat d.d.');
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).isEmpty();
+        assertThat(product.path("brand").isNull()).isTrue();
+    }
+
+    @Test
+    void aProductNoStoreOffersShowsTheBrandsNewName() throws Exception {
+        runAsWorker("""
+                insert into catalogue.brand_label (brand, label) values ('DUKAT', 'DUKAT Nova'), ('Dukat d.d.', 'DUKAT Nova');
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").asString()).isEqualTo("DUKAT Nova");
+    }
+
+    @Test
+    void aProductNoStoreOffersKeepsTheBrandItsLabelChose() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document, brand_labelled)
+                values ('3850000000001', 'Trajno mlijeko', 'Dukat nova', '{901,902}', 3, 99, 'trajno mlijeko', '', true);
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).isEmpty();
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat nova");
     }
 
     @Test

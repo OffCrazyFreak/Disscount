@@ -2,6 +2,7 @@ package pingai.price;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.MoneyDto;
@@ -23,12 +24,12 @@ class ProductTitleTest {
                 chain(null, ""));
 
         assertThat(ProductTitle.name(chains)).isEqualTo("Šlag dukat za kuhanje 200 ml");
-        assertThat(ProductTitle.brand(chains)).isEqualTo("Dukat");
+        assertThat(ProductTitle.brand(chains, Set.of())).isEqualTo("Dukat");
     }
 
     @Test
     void keepsTheFirstChainOnATieAndGivesNullWithoutNames() {
         assertThat(ProductTitle.name(List.of(chain("AB", null), chain("CD", null)))).isEqualTo("Ab");
-        assertThat(ProductTitle.brand(List.of(chain("AB", null)))).isNull();
+        assertThat(ProductTitle.brand(List.of(chain("AB", null)), Set.of())).isNull();
     }
 }
