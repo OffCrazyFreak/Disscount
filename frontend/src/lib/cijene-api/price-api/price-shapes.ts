@@ -9,9 +9,12 @@ import type {
 import type { storePlaces } from "@/lib/cijene-api/price-api/store-places";
 import type {
   LocationPricesResponse,
+  ProductResponse,
+  StorePricesResponse,
   UpstreamProductResponse,
   UpstreamStorePricesResponse,
 } from "@/lib/cijene-api/schemas";
+import { toProductResponse, toShownPrice } from "@/lib/cijene-api/schemas";
 
 // cijene.dev sends prices as decimal text, which the browser's schemas expect.
 function priceText(money: Money): string {
@@ -52,29 +55,28 @@ export function toHostedStorePrices(
 export function toStorePrices(
   { productKey, prices }: StoresByPrice,
   placeOf: ReturnType<typeof storePlaces>,
-): UpstreamStorePricesResponse {
+): StorePricesResponse {
   return {
-    store_prices: prices.flatMap((price) =>
-      price.stores.flatMap((code) => {
-        const store = placeOf(price.chain, code);
-        if (!store) return [];
+    store_prices: prices.flatMap((price) => {
+      const row = {
+        chain: price.chain,
+        ean: productKey,
+        price_date: price.priceDate,
+        regular_price: toShownPrice(price.regularPrice.amountCents),
+        special_price:
+          price.specialPrice && toShownPrice(price.specialPrice.amountCents),
+        unit_price: null,
+        best_price_30: null,
+        anchor_price: null,
+      };
 
-        return [
-          {
-            chain: price.chain,
-            ean: productKey,
-            price_date: price.priceDate,
-            regular_price: priceText(price.regularPrice),
-            special_price: price.specialPrice && priceText(price.specialPrice),
-            unit_price: null,
-            best_price_30: null,
-            anchor_price: null,
-            // No screen reads a phone from a price, and saved copies stay smaller without it.
-            store: { ...store, phone: null },
-          },
-        ];
-      }),
-    ),
+      return price.stores.flatMap((code) => {
+        const store = placeOf(price.chain, code);
+
+        // No screen reads a phone from a price, and saved copies stay smaller without it.
+        return store ? [{ ...row, store: { ...store, phone: null } }] : [];
+      });
+    }),
   };
 }
 
@@ -109,6 +111,13 @@ export function toHostedProduct(
       price_date: chain.priceDate,
     })),
   };
+}
+
+/** The same product with its prices as numbers, the way screens and saved data have it. */
+export function toShownProduct(
+  product: PriceProduct | SearchHit,
+): ProductResponse {
+  return toProductResponse(toHostedProduct(product));
 }
 
 /** Each product's lowest and highest price in the chosen towns, by its key. */

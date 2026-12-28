@@ -41,7 +41,7 @@ import {
   toChainStores,
 } from "@/lib/cijene-api/price-api/chain-shapes";
 import {
-  toHostedProduct,
+  toShownProduct,
   toLocationPrices,
 } from "@/lib/cijene-api/price-api/price-shapes";
 import type { IKeptAddress } from "@/lib/cijene-api/price-api/kept-address";
@@ -154,7 +154,7 @@ export async function getProductByName(
     priceApi: {
       path: `/v1/search?${query}`,
       toOurForm: converted(searchResultSchema, ({ items }) => ({
-        products: items.map(toHostedProduct),
+        products: items.map(toShownProduct),
       })),
     },
     ourRoute: { path: ourPath },

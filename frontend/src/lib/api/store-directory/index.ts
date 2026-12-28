@@ -18,8 +18,9 @@ async function getStoreDirectory(
       path: importVersion
         ? `/v1/stores?${buildQueryString({ v: importVersion })}`
         : "/v1/stores",
-      toOurForm: converted(storeDirectoryDtoSchema, (directory) => ({
-        ...directory,
+      toOurForm: converted(storeDirectoryDtoSchema, ({ stores, dguDate }) => ({
+        stores,
+        dguDate,
         generatedAt: new Date().toISOString(),
       })),
     },

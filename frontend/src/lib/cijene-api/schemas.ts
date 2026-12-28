@@ -62,6 +62,17 @@ const upstreamChainProductResponseSchema = z.object({
   price_date: z.iso.date(),
 });
 
+function withReadablePrices(
+  chains: z.output<typeof upstreamChainProductResponseSchema>[],
+) {
+  return chains.filter(
+    (chain) =>
+      [chain.min_price, chain.max_price, chain.avg_price].every(
+        isReadablePrice,
+      ) && isPositivePrice(Number.parseFloat(chain.avg_price)),
+  );
+}
+
 /** Prices stay text, as on the wire, so the routes and the service worker cache keep upstream's shape. */
 export const upstreamProductResponseSchema = z.object({
   ean: z.string(),
@@ -76,14 +87,7 @@ export const upstreamProductResponseSchema = z.object({
   // An unreadable price is dropped, because it would be NaN in every total and sort; a shape change still fails loudly.
   chains: z
     .array(upstreamChainProductResponseSchema)
-    .transform((chains) =>
-      chains.filter(
-        (chain) =>
-          [chain.min_price, chain.max_price, chain.avg_price].every(
-            isReadablePrice,
-          ) && isPositivePrice(Number.parseFloat(chain.avg_price)),
-      ),
-    ),
+    .transform(withReadablePrices),
 });
 
 export const upstreamProductSearchResponseSchema = z.object({
@@ -101,8 +105,8 @@ function toChainPrice(text: string, average: number): number {
   return isPositivePrice(price) ? price : average;
 }
 
-export const productResponseSchema = upstreamProductResponseSchema.transform(
-  (product) => ({
+function withNumericPrices(product: UpstreamProductResponse) {
+  return {
     ...product,
     chains: product.chains.map((chain) => {
       const average = Number.parseFloat(chain.avg_price);
@@ -114,8 +118,21 @@ export const productResponseSchema = upstreamProductResponseSchema.transform(
         avg_price: average,
       };
     }),
-  }),
-);
+  };
+}
+
+export const productResponseSchema =
+  upstreamProductResponseSchema.transform(withNumericPrices);
+
+/** The same as productResponseSchema, for a product whose fields were already checked. */
+export function toProductResponse(
+  product: UpstreamProductResponse,
+): ProductResponse {
+  return withNumericPrices({
+    ...product,
+    chains: withReadablePrices(product.chains),
+  });
+}
 
 export const productSearchResponseSchema = z.object({
   products: z.array(productResponseSchema),
@@ -126,6 +143,13 @@ export type ChainProductResponse = ProductResponse["chains"][number];
 export type ProductSearchResponse = z.output<
   typeof productSearchResponseSchema
 >;
+
+/** A price under a cent is an upstream error, so it counts as unknown. */
+export function toShownPrice(amountCents: number): number | null {
+  const price = amountCents / 100;
+
+  return isPositivePrice(price) ? price : null;
+}
 
 const upstreamStorePriceSchema = z.object({
   chain: z.string(),
