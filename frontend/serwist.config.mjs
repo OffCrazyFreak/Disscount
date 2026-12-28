@@ -11,6 +11,8 @@ export default await serwist(
     globPatterns: [".next/static/**/*.{js,mjs,css,woff2,ttf,json,webmanifest}"],
     // Turbopack also emits MapLibre's dev builds and the library as files of its own; the map loads only the worker.
     globIgnores: [
+      // The same files again, compressed; the server sends them under the normal addresses.
+      ".next/static/br/**",
       ".next/static/media/*-dev.*",
       ".next/static/media/maplibre-gl.*",
       ".next/static/media/maplibre-gl-shared.*",

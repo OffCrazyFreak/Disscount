@@ -8,11 +8,13 @@ const KEY_ROUTE = "/indexnow-key/:key";
 async function keyFileRewrite() {
   const rewrites = await nextConfig.rewrites?.();
 
-  if (!Array.isArray(rewrites)) {
-    throw new Error("next.config.ts rewrites() no longer returns a list");
+  if (!rewrites || Array.isArray(rewrites)) {
+    throw new Error("next.config.ts rewrites() no longer returns groups");
   }
 
-  const rule = rewrites.find((rewrite) => rewrite.destination === KEY_ROUTE);
+  const rule = rewrites.afterFiles?.find(
+    (rewrite) => rewrite.destination === KEY_ROUTE,
+  );
   if (!rule) throw new Error(`No rewrite points at ${KEY_ROUTE}`);
 
   // Next's own matcher, so the test reads the source the way the router does.
