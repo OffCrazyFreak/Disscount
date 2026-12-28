@@ -13,6 +13,8 @@ export const router = {
   search: "",
   push: vi.fn(),
   replace: vi.fn(),
+  /** Hears only of the entries written without asking the server for a page. */
+  written: vi.fn(),
 };
 
 // A product field sends its search itself, before the page that shows it opens.
@@ -58,6 +60,17 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () =>
     useSyncExternalStore(subscribeToUrl, () => router.pathname),
   useRouter: () => ({ push: router.push, replace: router.replace }),
+}));
+
+// Counted as pushes and replaces too, since both add the same history entry.
+vi.mock("@/utils/browser/address-params", () => ({
+  writeAddressParams: (params: URLSearchParams, mode: "push" | "replace") => {
+    const queryString = params.toString();
+    const url = `${router.pathname}${queryString && `?${queryString}`}`;
+
+    router.written(url);
+    router[mode](url);
+  },
 }));
 
 export function searchBarShell(children: ReactNode) {

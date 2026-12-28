@@ -1,5 +1,6 @@
 import {
   moveUrlTo,
+  moveUrlToPage,
   router,
   searchBarShell,
 } from "@/test/harness/search-bar-harness";
@@ -8,7 +9,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
 import SearchBar from "@/components/custom/search/search-bar";
@@ -58,10 +59,12 @@ describe("ProductSearchBar", () => {
     router.search = "";
     router.push.mockClear();
     router.replace.mockClear();
+    router.written.mockClear();
   });
 
   // The store outlives a test, so hand the next one an empty draft on an empty URL.
   afterEach(() => {
+    vi.restoreAllMocks();
     act(() => {
       productSearchDraft.followRoute("");
       productSearchDraft.clear();
@@ -81,6 +84,25 @@ describe("ProductSearchBar", () => {
     await user.click(pageButton());
 
     expect(router.push).toHaveBeenCalledExactlyOnceWith("/products?q=kruh");
+  });
+
+  it("asks the server for a page only from elsewhere", async () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockReturnValue();
+    const user = userEvent.setup();
+    await renderShell(<ProductBoxes />);
+
+    await user.type(field("Header"), "kruh{Enter}");
+
+    expect(router.written).toHaveBeenCalledExactlyOnceWith("/products?q=kruh");
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0 });
+
+    moveUrlToPage("/watchlist");
+    await user.clear(field("Header"));
+    await user.type(field("Header"), "sir{Enter}");
+
+    expect(router.push).toHaveBeenLastCalledWith("/products?q=sir");
+    expect(router.written).toHaveBeenCalledOnce();
+    expect(scrollTo).toHaveBeenCalledOnce();
   });
 
   it("sends the search before its page opens, with the filters already chosen", async () => {
