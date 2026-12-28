@@ -3,6 +3,7 @@ import Script from "next/script";
 import "@/app/globals.css";
 
 import AppSidebar from "@/components/custom/sidebar/app-sidebar";
+import PageBackground from "@/components/custom/common/shell/page-background";
 import BottomNav from "@/components/custom/bottom-nav/bottom-nav";
 import PriceDropStatus from "@/features/watchlist/components/price/price-drop-status";
 import ProductsSheet from "@/features/products/components/products-sheet/lazy-products-sheet";
@@ -178,9 +179,7 @@ export default async function RootLayout({
 
             {/* Here, not on <main>, because the footer after main is what the bar would cover. */}
             <div className="min-h-svh flex flex-col w-full pb-[calc(var(--bottom-nav-total)+0.5rem)] md:pb-0">
-              <div className="absolute inset-0 z-[-15] bg-[url('/pattern.webp')] bg-repeat opacity-100" />
-              <div className="absolute inset-0 -z-10 [background:radial-gradient(100%_100%_at_50%_50%,transparent_0%,#ffffff_60%)]" />
-              <div className="absolute inset-0 -z-10 size-full [background:linear-gradient(90deg,rgba(255,255,255,0.9)_0%,rgba(255,255,255,0.0)_30%,rgba(255,255,255,0.0)_70%,rgba(255,255,255,0.9)_100%)]" />
+              <PageBackground />
 
               <Header />
 
