@@ -162,9 +162,9 @@ describe("sendWeeklyEmail", () => {
     ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
     ["invalid_idempotent_request", 409, "skipped", true],
-    ["concurrent_idempotent_requests", 409, null, false],
-    ["application_error", null, null, false],
-    ["internal_server_error", 500, null, false],
+    ["concurrent_idempotent_requests", 409, null, true],
+    ["application_error", null, null, true],
+    ["internal_server_error", 500, null, true],
   ])(
     "after %s (%s) answers %s",
     async (errorName, errorStatus, outcome, isGivenBack) => {

@@ -176,7 +176,8 @@ export async function sendWeeklyEmail(
   if (outcome === null || outcome === "skipped" || outcome === "refused") {
     reportError(result);
   }
-  if (outcome !== "sent" && outcome !== null) {
+  // Unclear too: the worker asks again, and a kept slot would make its own retry hit the limit.
+  if (outcome !== "sent") {
     await recipientSendLog.release(account.email).catch(() => undefined);
   }
 
