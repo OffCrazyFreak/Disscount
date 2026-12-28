@@ -5,6 +5,7 @@ import {
   currentPurgeGeneration,
 } from "@/lib/offline/cache/purge-gate";
 import { getPendingSignOut } from "@/utils/browser/storage/auth";
+import { hasOldCardWrites } from "../migrate-card-mutations";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -19,7 +20,10 @@ import {
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
 import {
-  deleteQueuedChange,
+  finishQueuedChange,
+  withQueueLock,
+  migrationPending,
+  readOutcome,
   isStillQueued,
   readQueuedChanges,
   updateQueuedChange,
@@ -106,7 +110,7 @@ async function markRefused(entry: IQueuedChange, run: IRun, error: unknown) {
 }
 
 async function markSent(entry: IQueuedChange, run: IRun) {
-  await deleteQueuedChange(entry.id);
+  await finishQueuedChange(entry, "sent");
   removeFromQueueState(entry.id, entry.lane);
   run.settledAreas.add(areaOf(entry.change));
   // The next star tap sends the whole list, so an older read must not land while other lanes still run.
@@ -148,6 +152,8 @@ async function stopBeforeSend(
     getCacheIdentity() !== run.identity ||
     getPendingSignOut()?.userId === run.identity
   )
+    return { done: false };
+  if (areaOf(entry.change) === "cards" && migrationPending(run.identity))
     return { done: false };
   return isDiscarded ? { done: true } : undefined;
 }
@@ -243,8 +249,16 @@ async function drainOnce(identity: string) {
     drainRequested = true;
     return;
   }
+  const migrating = migrationPending(identity);
   const changes = await readQueuedChanges(identity);
-  const pendingLanes = lanesOf(changes);
+  // An older pin still in the snapshot must reach the server before a newer unpin.
+  const pendingLanes = lanesOf(
+    migrating ||
+      hasOldCardWrites(bound.queryClient) ||
+      migrationPending(identity)
+      ? changes.filter(({ change }) => areaOf(change) !== "cards")
+      : changes,
+  );
   if (pendingLanes.length === 0) {
     // Another tab may have sent what this one still shows as waiting.
     await refreshQueuedChanges();
@@ -295,17 +309,6 @@ function retryLaterOnFlakySignal() {
   }, FLAKY_SIGNAL_RETRY_MS);
 }
 
-/** One tab sends at a time: two tabs replaying the same queue could land an older amount after a newer one. */
-function withQueueLock(
-  identity: string,
-  run: (identity: string) => Promise<void>,
-) {
-  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks
-    ? locks.request(`pingai-list-queue:${identity}`, () => run(identity))
-    : run(identity);
-}
-
 async function drainUntilSettled() {
   try {
     do {
@@ -341,10 +344,15 @@ export function holdForForm(entryIds: string[]) {
 }
 
 type SendNowOutcome =
-  { kind: "sent" } | { kind: "waiting" } | { kind: "refused"; error: unknown };
+  | { kind: "sent" }
+  | { kind: "waiting" }
+  | { kind: "refused"; error: unknown; discarded?: true };
 
 /** For a form: sends what waits and tells how its own change ended, so a refusal can reopen the form. */
-export async function sendNow(entryId: string): Promise<SendNowOutcome> {
+export async function sendNow(
+  entryId: string,
+  identity = getCacheIdentity(),
+): Promise<SendNowOutcome> {
   const release = holdForForm([entryId]);
   try {
     await sendQueuedChanges();
@@ -353,7 +361,16 @@ export async function sendNow(entryId: string): Promise<SendNowOutcome> {
   }
 
   const entry = getQueuedChanges().find((queued) => queued.id === entryId);
-  if (!entry) return { kind: "sent" };
+  if (identity !== getCacheIdentity())
+    throw new Error("The account changed during confirmation");
+  if (!entry) {
+    const outcome = await readOutcome(entryId, identity);
+    if (identity !== getCacheIdentity())
+      throw new Error("The account changed during confirmation");
+    if (outcome === "sent") return { kind: "sent" };
+    if (!outcome) throw new Error("The change could not be confirmed");
+    return { kind: "refused", error: new Error("Refused"), discarded: true };
+  }
   if (entry.status === "pending") return { kind: "waiting" };
 
   // Refused in another tab, which kept the reason to itself.

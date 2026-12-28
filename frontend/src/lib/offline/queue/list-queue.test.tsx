@@ -30,6 +30,7 @@ import {
 } from "@/lib/offline/queue/queue-state";
 import {
   deleteQueueForIdentity,
+  resetQueueStoreForTests,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
 import { SEND_TIMEOUT_MS } from "@/lib/api/send-signal";
@@ -75,7 +76,13 @@ vi.mock("idb-keyval", () => ({
     }
     disk.delete(key);
   },
-  delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
+  delMany: async (keys: string[]) => {
+    if (browser.failedDeletes > 0) {
+      browser.failedDeletes -= 1;
+      throw new DOMException("aborted", "AbortError");
+    }
+    keys.forEach((key) => disk.delete(key));
+  },
   entries: async () => [...disk.entries()],
 }));
 vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
@@ -912,18 +919,43 @@ describe("the list queue", () => {
     expect(await readQueuedChanges()).toEqual([]);
   });
 
-  it("does not send a change again when deleting it after the send failed", async () => {
+  it.each([1, 2, 20])(
+    "does not resend after a restart with %i failed receipt writes",
+    async (failures) => {
+      record();
+      onlineManager.setOnline(false);
+      await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
+
+      browser.failedUpdates = failures;
+      onlineManager.setOnline(true);
+      await sendQueuedChanges();
+      resetQueueStoreForTests();
+      resetQueueStateForTests();
+      await sendQueuedChanges();
+
+      expect(sent).toHaveLength(1);
+      expect(await readQueuedChanges()).toEqual([]);
+    },
+  );
+
+  it("keeps the result until an expired change is gone from disk", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
     record();
     onlineManager.setOnline(false);
     await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
-
-    browser.failedDeletes = 1;
+    browser.failedUpdates = 20;
     onlineManager.setOnline(true);
     await sendQueuedChanges();
-    await sendQueuedChanges();
-
-    expect(sent).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 11 * 60 * 1000);
+    browser.failedDeletes = 1;
     expect(await readQueuedChanges()).toEqual([]);
+    expect(disk.size).toBe(1);
+    resetQueueStoreForTests();
+    resetQueueStateForTests();
+    await sendQueuedChanges();
+    expect(sent).toHaveLength(1);
+    expect(disk.size).toBe(0);
+    vi.useRealTimers();
   });
 
   it("keeps a refused change as not saved when marking it on disk failed", async () => {
@@ -940,12 +972,12 @@ describe("the list queue", () => {
     expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
   });
 
-  it("deletes a sent change whose delete failed once the queue is emptied", async () => {
+  it("deletes a sent change whose receipt failed once the queue is emptied", async () => {
     record();
     onlineManager.setOnline(false);
     await listChanges(newClient()).updateList(LIST_ID, { title: "Popis" });
 
-    browser.failedDeletes = 1;
+    browser.failedUpdates = 1;
     onlineManager.setOnline(true);
     await sendQueuedChanges();
     expect(disk.size).toBe(1);

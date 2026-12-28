@@ -1,6 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 
-import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
+import {
+  discardQueuedChange,
+  rollbackLocalChange,
+} from "@/lib/offline/queue/discard-change";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import {
   holdForForm,
@@ -19,11 +22,12 @@ export async function confirmSaved(
 
   try {
     for (const entry of entries) {
-      const outcome = await sendNow(entry.id);
+      const outcome = await sendNow(entry.id, entry.identity);
       if (outcome.kind === "waiting") result = "waiting";
       if (outcome.kind !== "refused") continue;
 
-      await discardQueuedChange(queryClient, entry);
+      if (outcome.discarded) rollbackLocalChange(queryClient, entry);
+      else await discardQueuedChange(queryClient, entry);
       throw outcome.error;
     }
   } catch (error) {

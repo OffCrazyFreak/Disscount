@@ -159,3 +159,8 @@ export function isDelete(change: OfflineChange) {
     change.kind === "cardDelete"
   );
 }
+
+/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
+export function orderAt(millis: number, counter: number) {
+  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
+}
