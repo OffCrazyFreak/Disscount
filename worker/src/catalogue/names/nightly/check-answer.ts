@@ -1,0 +1,110 @@
+import { hasUnsupportedClaim } from "./dietary-claims.js";
+import type { IAnswer } from "./parse-answers.js";
+import type { IStoreRow } from "./prompt.js";
+import { normalizeSize, tidyName } from "./tidy-name.js";
+
+const STRANGE_LETTER = /[^A-Za-zÀ-žǄ-ǌ0-9 .,'’&%°"/()+\-–!:×®™½²]/;
+const COMPANY = /\bd\.\s?o\.\s?o|\bd\.\s?d\./i;
+
+function fold(text: string) {
+  return text
+    .toLowerCase()
+    .replaceAll("đ", "d")
+    .normalize("NFD")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+const digits = (text: string) => text.match(/\d+/g) ?? [];
+
+// Case counts, article codes, years and sizes are no fact a cleaned name has to keep.
+function keptNumbers(name: string) {
+  const text = name
+    .replace(/-?\s*\d+\s*\/\s*1\s*-?|\(\d+\)|#\d+|\b\d{5,}\b/g, " ")
+    .replace(
+      /-\s?\d+\s?%|\(PAL[^)]*\)|(?:SERIE )?20[23]\d|\b9999\b|\b\d{4}-\d{4}\b|\*?OS\d+|\bSK\d+|(?<=\d)\/1\b/g,
+      " ",
+    )
+    .replace(/\d+(?:[.,]\d+)?\s*(?:kg|g|gr|ml|l|dl|kom)\b/gi, "");
+
+  return new Set(digits(text));
+}
+
+// Numbers every store's name states, and the answer says nowhere.
+function losesNumber(variants: IStoreRow[], answer: IAnswer, shown: string) {
+  const sets = variants.map(({ name }) => keptNumbers(name ?? ""));
+  const [first, ...rest] = sets;
+  const shared = [...(first ?? [])].filter((number) =>
+    rest.every((set) => set.has(number)),
+  );
+  const grams = /^([\d.]+) (kg|l)$/.exec(answer.size);
+  const said = new Set(
+    digits(
+      `${shown} ${answer.size.replaceAll(".", " ")} ${answer.packs} ${grams ? Number(grams[1]) * 1000 : ""}`,
+    ),
+  );
+
+  return shared.some(
+    (number) => !said.has(number) && number !== "1" && number !== "25",
+  );
+}
+
+// Within 3%, the tolerance the size rules use.
+function sameSize(size: string, rule: string) {
+  const [amount, unit] = size.split(" ");
+  const [ruleAmount, ruleUnit] = rule.split(" ");
+
+  return (
+    unit === ruleUnit &&
+    Math.abs(Number(amount) - Number(ruleAmount)) <= 0.03 * Number(ruleAmount)
+  );
+}
+
+/**
+ * The automatic checks of the one-time cleanup (#920). Returns why the answer is held, or the name and brand to show.
+ * `ruleSize` is our own rules' pack size, "" when they found none.
+ */
+export function checkAnswer(
+  variants: IStoreRow[],
+  answer: IAnswer,
+  ruleSize: string,
+) {
+  const size = normalizeSize(answer.size);
+  const name = tidyName(answer.name, size);
+  const brand = answer.brand.trim();
+  const source = variants.flatMap((row) => Object.values(row)).join(" ");
+  const sourceNumbers = new Set(digits(source));
+  const folded = fold(source);
+  const held = (why: string) => ({ held: why }) as const;
+
+  if (answer.sure === 1) return held("unsure");
+  if (name.length < 3 || name.length > 120) return held("length");
+  if (STRANGE_LETTER.test(name + brand)) return held("letters");
+  if (digits(name).some((number) => !sourceNumbers.has(number)))
+    return held("invented number");
+  if (losesNumber(variants, answer, `${name} ${brand}`))
+    return held("lost number");
+  if (
+    brand &&
+    !folded.includes(fold(brand)) &&
+    !(brand.match(/[\p{L}\p{N}_]+/gu) ?? []).some(
+      (word) => word.length > 3 && folded.includes(fold(word)),
+    )
+  )
+    return held("brand not in text");
+  if (COMPANY.test(brand)) return held("brand is a company");
+  if (size === "w") {
+    if (!variants.some(({ unit }) => /^(kg|kilogram)/i.test(unit ?? "")))
+      return held("weighed without kg");
+  } else if (size && ruleSize && !sameSize(size, ruleSize)) {
+    return held("size differs");
+  }
+  if (
+    hasUnsupportedClaim(
+      name,
+      variants.map((row) => row.name ?? ""),
+    )
+  )
+    return held("dietary claim");
+
+  return { held: null, name, brand: brand || null } as const;
+}

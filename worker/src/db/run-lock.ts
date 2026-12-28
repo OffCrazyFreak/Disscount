@@ -26,6 +26,9 @@ const HISTORY_BACKUP_LOCK = 7748;
 // A manual run and cron share one search preparation file and request budget.
 const SEARCH_PREPARATION_LOCK = 7749;
 
+// A naming run takes minutes, and only one may spend the day's requests at a time.
+const NAMING_LOCK = 7750;
+
 export interface IRunLock {
   client: pg.PoolClient;
   signal: AbortSignal;
@@ -154,6 +157,15 @@ export function trySearchPreparationLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     SEARCH_PREPARATION_LOCK,
+  );
+}
+
+// Null while another run still cleans names.
+export function tryNamingLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    NAMING_LOCK,
   );
 }
 

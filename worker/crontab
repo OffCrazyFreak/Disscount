@@ -1,6 +1,8 @@
 # Upstream republishes the day's archive after each crawl at about 9, 11, 15 and 20 o'clock (senko/cijene-api#126).
 CRON_TZ=Europe/Zagreb
 */30 9-23 * * * node /app/dist/main.js
+# Clean names for new and renamed products (docs/PRICE-WORKER.md): a minute after the import, from Google's 9:00 reset.
+1,31 9-23 * * * node /app/dist/catalogue/names/nightly/main.js
 # Price alerts for the watchlist: its own job, so a long import or the opening hours crawl cannot hold it up.
 */10 8-23 * * * node /app/dist/alerts/main.js
 # Prices for phones without signal: once a day, after the import that is running.
