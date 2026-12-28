@@ -30,6 +30,7 @@ beforeAll(async () => {
     "V45__push_choice_in_the_watch_window.sql",
     "V46__weekly_email_switch.sql",
     "V47__weekly_email_sent.sql",
+    "V58__weekly_email_window.sql",
   ]) {
     const migration = new URL(
       `../../../backend/src/main/resources/db/migration/${file}`,
@@ -228,6 +229,37 @@ describe("sendDue", () => {
 
     expect((await run("2026-12-29T09:08")).people).toEqual([]);
     expect((await run("2027-01-02T09:08")).people).toEqual([ANA]);
+  });
+
+  it("excludes the exact seven-day limit and a legacy claim timestamp", async () => {
+    await pool.query(
+      "UPDATE app.notification SET news_at = '2026-12-19 08:08'",
+    );
+    expect((await run("2026-12-26T09:08")).people).toEqual([]);
+
+    await pool.query(`
+      INSERT INTO app.email_message (user_id, week_start, claimed_at)
+      VALUES ('${ANA}', '2026-12-14', '2026-12-20 11:00');
+      UPDATE app.notification SET news_at = '2026-12-20 11:00'`);
+    expect((await run("2026-12-26T09:08")).people).toEqual([]);
+  });
+
+  it("keeps the Zagreb cutoff for a mixed late email and the next week", async () => {
+    await offer(ANA, "Kruh", "2026-12-26 19:59:59.999999");
+    await offer(ANA, "Ulje", "2026-12-26 20:00");
+    await offer(ANA, "Sir", "2026-12-26 20:01");
+
+    const late = await run("2026-12-27T09:08");
+    expect(late.handed[0]?.offers.map((offer) => offer.name)).toEqual([
+      "Kruh",
+      "Maslac",
+    ]);
+
+    const next = await run("2027-01-02T09:08");
+    expect(next.handed[0]?.offers.map((offer) => offer.name)).toEqual([
+      "Sir",
+      "Ulje",
+    ]);
   });
 
   it("leaves news of the late evening for the next week", async () => {
