@@ -34,25 +34,23 @@ export const recipientSendLog: IRecipientSendGate = {
 
     const outcome = await db.transaction(
       async (tx): Promise<ReserveOutcome> => {
+        // An earlier try's slot under another address moves here, and still counts as that try's.
+        let isMoving = false;
+
         if (id !== undefined) {
           await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
 
           const [held] = await tx
-            .select({ id: emailSend.id })
+            .select({ recipientHash: emailSend.recipientHash })
             .from(emailSend)
-            .where(
-              and(
-                eq(emailSend.id, id),
-                eq(emailSend.recipientHash, recipientHash),
-                gt(emailSend.sentAt, dayAgo),
-              ),
-            );
+            .where(and(eq(emailSend.id, id), gt(emailSend.sentAt, dayAgo)));
 
           // Ahead of the limits: they already count it.
-          if (held) return "held";
+          if (held?.recipientHash === recipientHash) return "held";
+          isMoving = held !== undefined;
         }
 
-        if (dailyCap !== undefined) {
+        if (dailyCap !== undefined && !isMoving) {
           // Only capped mail takes it, before the address lock: links cannot share the last slot, notices never wait.
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtext(${DAILY_CAP_LOCK}))`,
@@ -96,7 +94,7 @@ export const recipientSendLog: IRecipientSendGate = {
             target: emailSend.id,
             set: { recipientHash, sentAt: sql`now()` },
           });
-        return "reserved";
+        return isMoving ? "held" : "reserved";
       },
     );
 
