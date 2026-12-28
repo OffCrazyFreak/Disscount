@@ -12,7 +12,7 @@ Account mail, such as sign-up links and new passwords, is described in [AUTH.md]
 - An email that did not fit the daily limit goes out on one of the next six days, the longest wait first. A day that had no news is not made up for, or an email would come on any day.
 - Turning it on, or changing the day, after this week's day has passed waits for the next one (`email_since`).
 - It waits for the day's prices, until noon at the latest, so an offer that ended overnight is not in it.
-- News after 21:00 on their day waits for the next week, and two emails never come within four days: after a late one or a new day, the next waits until the fourth day.
+- News at or after 21:00 on their day waits for the next week, and two emails never come within four days: after a late one or a new day, the next waits until the fourth day.
 - News in an email still counts as new in the bell and may still come as a push.
 
 ## 2. How one goes out
@@ -85,7 +85,7 @@ Resend stops sending to an address after a permanent bounce or a spam report, fo
 | Table                     | Key             | Holds                                                                                                                                                       |
 | ------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app.alert_settings`      | person          | `email_on` (empty until they choose), `email_day` (1 for Monday to 7 for Sunday), `email_since`, beside push's switch and hour                              |
-| `app.email_message`       | person and week | the week's Monday and when it was claimed; deleted after 90 days                                                                                            |
+| `app.email_message`       | person and week | week, claim time and exclusive news cutoff (earlier of claim or 21:00 Zagreb on the scheduled day). Older rows use claim time. Deleted after 90 days                                                                                            |
 | `app.notification_choice` | change          | every change with the channel `EMAIL`: when, which text was on screen, and from where; a signed-in request cannot name the link or the bounce as its source |
 
 `app_user.notifications_email_enabled_at` is an older column that nothing reads for this. V37 emptied it for everyone.

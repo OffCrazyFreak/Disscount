@@ -26,8 +26,8 @@ export interface IWeeklyEmail {
   cards: ICard[];
 }
 
-function isMailable(day: string, since: string) {
-  return `n.ended_at IS NULL AND n.seen_at IS NULL AND n.news_at > ${since} AND ${isStillTrue(day)}`;
+function isMailable(day: string, since: string, until: string) {
+  return `n.ended_at IS NULL AND n.seen_at IS NULL AND n.news_at >= ${since} AND n.news_at < ${until} AND ${isStillTrue(day)}`;
 }
 
 // The last date that was the person's weekday, today included, so a day over the daily cap is made up for within six;
@@ -47,10 +47,15 @@ const NEXT_DUE = `
     JOIN prices ON prices.are_ready
     JOIN app.alert_settings s ON s.email_on AND extract(hour FROM c.local) BETWEEN 9 AND 20
     JOIN app.app_user u ON u.id = s.user_id AND u.deleted_at IS NULL)
-  SELECT p.user_id AS "userId", p.today::text, date_trunc('week', p.due_on)::date::text AS "weekStart", w.since::text
+  SELECT p.user_id AS "userId", p.today::text, date_trunc('week', p.due_on)::date::text AS "weekStart", w.since::text,
+         w.until_at::text AS "until"
   FROM people p
   CROSS JOIN LATERAL (
-    SELECT greatest(max(m.claimed_at), p.utc - interval '7 days') AS since, max(m.claimed_at) AS last
+    -- Start at a saved exclusive cutoff, but strictly after a legacy claim and the seven-day limit.
+    SELECT greatest(max(coalesce(m.news_until, m.claimed_at + interval '1 microsecond')),
+                    p.utc - interval '7 days' + interval '1 microsecond') AS since,
+           least(p.utc, (p.due_on + time '21:00') AT TIME ZONE 'Europe/Zagreb' AT TIME ZONE 'UTC') AS until_at,
+           max(m.claimed_at) AS last
     FROM app.email_message m WHERE m.user_id = p.user_id) w
   WHERE p.due_on >= p.email_since
     AND (w.last IS NULL OR p.today - (w.last AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb')::date >= 4)
@@ -59,19 +64,18 @@ const NEXT_DUE = `
       SELECT 1 FROM app.email_message m
       WHERE m.user_id = p.user_id AND m.week_start = date_trunc('week', p.due_on)::date)
     AND EXISTS (
-      SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since")}
-        AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' < p.due_on + interval '21 hours')
+      SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since", "w.until_at")})
   ORDER BY p.due_on, w.last NULLS FIRST, p.user_id
   LIMIT 1`;
 
 const CLAIM = `
-  INSERT INTO app.email_message (user_id, week_start, claimed_at)
-  VALUES ($1, $2, $3::timestamptz AT TIME ZONE 'UTC')`;
+  INSERT INTO app.email_message (user_id, week_start, claimed_at, news_until)
+  VALUES ($1, $2, $3::timestamptz AT TIME ZONE 'UTC', $4::timestamp)`;
 
 const NEWS = `
   SELECT n.kind, n.data || jsonb_build_object('productKey', n.subject) AS data
   FROM app.notification n
-  WHERE n.user_id = $1 AND ${isMailable("$2::date", "$3::timestamp")}
+  WHERE n.user_id = $1 AND ${isMailable("$2::date", "$3::timestamp", "$4::timestamp")}
   ORDER BY n.news_at DESC, n.id`;
 
 interface IDueRow {
@@ -79,6 +83,7 @@ interface IDueRow {
   weekStart: string;
   today: string;
   since: string;
+  until: string;
 }
 
 interface INewsRow {
@@ -104,9 +109,14 @@ export async function claimNext(
       return null;
     }
 
-    const { userId, weekStart, today, since } = person;
-    await client.query(CLAIM, [userId, weekStart, now]);
-    const { rows } = await client.query<INewsRow>(NEWS, [userId, today, since]);
+    const { userId, weekStart, today, since, until } = person;
+    await client.query(CLAIM, [userId, weekStart, now, until]);
+    const { rows } = await client.query<INewsRow>(NEWS, [
+      userId,
+      today,
+      since,
+      until,
+    ]);
     await client.query("COMMIT");
 
     return {
