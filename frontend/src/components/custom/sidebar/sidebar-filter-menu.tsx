@@ -16,6 +16,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import ScrollFade from "@/components/custom/common/scroll-fade/scroll-fade";
 import { SIDEBAR_ICON_CLASS } from "@/components/custom/sidebar/sidebar-styles";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ interface ISidebarFilterMenuProps {
   item: INavigationItem;
   filterKey: "chain" | "location";
   options: ISidebarFilterOption[];
+  hasFailed: boolean;
   selected: string[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -40,6 +42,7 @@ export default function SidebarFilterMenu({
   item,
   filterKey,
   options,
+  hasFailed,
   selected,
   isOpen,
   onOpenChange,
@@ -81,6 +84,8 @@ export default function SidebarFilterMenu({
         </CollapsibleTrigger>
 
         <CollapsibleContent>
+          {hasFailed && <LoadFailedLine />}
+
           <div className="relative">
             <ScrollFade
               targetRef={listRef}

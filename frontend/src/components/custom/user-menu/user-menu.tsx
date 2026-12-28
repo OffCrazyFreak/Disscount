@@ -20,7 +20,7 @@ interface IUserMenuProps {
 
 export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
   const t = useTranslations("shell");
-  const { accountUser: user, logout } = useUser();
+  const { accountUser: user, hasRememberedAccount, logout } = useUser();
   const requestSignOut = useGuardedSignOut(logout);
 
   const avatarUser = {
@@ -51,7 +51,11 @@ export default function UserMenu({ trigger, side }: IUserMenuProps = {}) {
 
         <DropdownMenuSeparator />
 
-        <UserMenuItems onLogout={() => void requestSignOut()} />
+        <UserMenuItems
+          // Until the first check ends, the session could be another account's than the one shown.
+          isLogoutDisabled={hasRememberedAccount}
+          onLogout={() => void requestSignOut()}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   );

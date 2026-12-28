@@ -124,9 +124,9 @@ describe("ShoppingListItems price states", () => {
     // Rows sort by name, so the selects come back as a, b, c.
     const [failed, offline, noPrices] = screen.getAllByRole("combobox");
 
-    expect(failed).toHaveAccessibleName("Trgovina Cijene nisu dostupne");
+    expect(failed).toHaveAccessibleName("Trgovina Cijene se nisu učitale");
     expect(failed).toHaveAccessibleDescription(
-      "Cijene za 1 stavku nisu dostupne.",
+      "Cijene za 1 stavku nisu se učitale.",
     );
 
     expect(offline).toHaveAccessibleName(
@@ -168,7 +168,7 @@ describe("ShoppingListItems price states", () => {
     );
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Cijene za 2 stavke nisu dostupne.",
+      "Cijene za 2 stavke nisu se učitale.",
     );
 
     await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));

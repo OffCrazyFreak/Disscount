@@ -23,16 +23,23 @@
     },
     "retry": "Erneut versuchen",
     "notSaved": "Diese Seite ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
-    "changeRefused": "Nicht gespeichert",
-    "syncSheet": {
-      "title": "Änderungen auf diesem Gerät",
-      "description": "Änderungen, die wir noch nicht gespeichert haben.",
-      "refused": "nicht gespeichert",
-      "discard": "Änderung verwerfen",
-      "watchlist": "Beobachtete Produkte",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
+      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
+      "syncFirst": "Erst speichern, dann abmelden",
+      "discard": "Abmelden und Änderungen verwerfen",
+      "cancel": "Abbrechen",
+      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
+      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+    },
+    "refusedChange": {
+      "title": "Nicht gespeichert",
+      "more": "{count, plural, one {und # weitere Änderung} other {und # weitere Änderungen}}",
+      "fix": "Korrigieren",
       "unknownItem": "Artikel",
       "unknownList": "Liste",
       "unknownProduct": "Produkt",
+      "unknownCard": "Karte",
       "action": {
         "listCreated": "Neue Liste: {name}",
         "listRenamed": "Liste umbenannt: {name}",
@@ -54,20 +61,22 @@
         "cardArchived": "Karte archiviert: {name}",
         "cardUnarchived": "Karte aus dem Archiv geholt: {name}",
         "cardPhotoAdded": "Kartenfoto: {name}",
-        "cardPhotoRemoved": "Kartenfoto entfernt: {name}"
-      },
-      "cards": "Karten",
-      "unknownCard": "Karte"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Du hast # ungespeicherte Änderung} other {Du hast # ungespeicherte Änderungen}}",
-      "description": "Wenn du dich jetzt abmeldest, werden diese Änderungen von diesem Gerät gelöscht.",
-      "syncFirst": "Erst speichern, dann abmelden",
-      "discard": "Abmelden und Änderungen verwerfen",
-      "cancel": "Abbrechen",
-      "offlineHint": "Verbinde dich mit dem Internet, um sie zu speichern.",
-      "stillUnsent": "Einige Änderungen sind noch nicht gespeichert. Versuch es noch einmal oder verwirf sie."
+        "cardPhotoRemoved": "Kartenfoto entfernt: {name}",
+        "favoritesChanged": "Lieblingsgeschäfte geändert",
+        "profileChanged": "Profil geändert",
+        "storesChanged": "Geschäfte geändert",
+        "placesChanged": "Standorte geändert",
+        "pushHourChanged": "Uhrzeit der Benachrichtigungen geändert",
+        "emailDayChanged": "Tag der wöchentlichen E-Mail geändert"
+      }
     }
+  },
+  "loadFailed": {
+    "title": "Laden fehlgeschlagen",
+    "description": "Prüfe deine Verbindung und versuche es erneut.",
+    "ownDataDescription": "Prüfe deine Verbindung und versuche es erneut. Deine Daten sind weiterhin gespeichert.",
+    "short": "Laden fehlgeschlagen.",
+    "retry": "Erneut versuchen"
   },
   "lastSynced": {
     "refreshed": "{time} aktualisiert"
@@ -168,11 +177,24 @@
     "label": "Benachrichtigungen",
     "labelWithCount": "Benachrichtigungen ({count})",
     "loading": "Wird geladen...",
-    "emptyWatching": "Heute ist nichts auf deiner Merkliste reduziert.",
-    "emptyNotWatching": "Füge Produkte deiner Merkliste hinzu, wir sagen dir Bescheid, sobald sie bei deinen Händlern reduziert sind.",
-    "addProducts": "Produkte hinzufügen",
-    "totalSavings": "Heute gespart:",
-    "savingsDetail": "(≥ {amount} bei {count, plural, one {# Produkt} other {# Produkten}})"
+    "new": "neu",
+    "title": "Günstiger bei deinen Händlern",
+    "titleAllShops": "Günstiger bei Händlern",
+    "productCount": "{count, plural, one {# Produkt} other {# Produkte}}",
+    "more": "und {count} weitere",
+    "allShops": "Alle Händler zeigen",
+    "pinStores": "Wähle deine Händler",
+    "allWatched": "Alle beobachteten Produkte",
+    "loadError": "Die Benachrichtigungen wurden nicht geladen.",
+    "emptyWatching": "Heute ist nichts günstiger",
+    "emptyWatchingHint": "Du beobachtest {count, plural, one {# Produkt} other {# Produkte}}. Wird eines bei deinen Händlern günstiger, siehst du es hier.",
+    "openWatchlist": "Merkliste",
+    "emptyNotWatching": "Du beobachtest noch kein Produkt",
+    "emptyNotWatchingHint": "Füge hinzu, was du oft kaufst, und sieh hier, wo es günstiger ist.",
+    "findProduct": "Produkt finden",
+    "cardsTitle": "Bald ablaufende Karten",
+    "cardUntil": "{days, plural, =0 {Nur noch heute gültig} one {Noch # Tag gültig, bis {date}} other {Noch # Tage gültig, bis {date}}}",
+    "noOffers": "Heute ist bei deinen Händlern nichts günstiger."
   },
   "install": {
     "actionDesktop": "App installieren",
@@ -220,6 +242,7 @@
     "unavailable": "Dein Standort ist gerade nicht verfügbar, daher bleibt die Standardreihenfolge. Wähle die Entfernung erneut, um es nochmal zu versuchen.",
     "timeout": "Wir finden deinen Standort nicht, daher bleibt die Standardreihenfolge. Prüfe, ob die Ortung auf deinem Gerät an ist, und wähle die Entfernung erneut.",
     "noStores": "Die Standorte der Märkte sind gerade nicht verfügbar, daher bleibt die Standardreihenfolge.",
+    "noPrices": "Die Preise wurden nicht geladen, daher bleibt die Standardreihenfolge. Wähle erneut die Entfernung, um es noch einmal zu versuchen.",
     "nearestName": "Nächster Markt, {distance}: {store}",
     "pickTown": "Ort wählen",
     "changeTown": "Ändern",
@@ -262,5 +285,12 @@
   },
   "aisleGroups": {
     "other": "Sonstiges"
+  },
+  "shopPrice": {
+    "from": "ab {price}",
+    "usual": "sonst {price}"
+  },
+  "nearbyPrices": {
+    "note": "Wir zeigen gespeicherte Preise vom {date} aus Läden rund um deine Orte."
   }
 }

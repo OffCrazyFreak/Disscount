@@ -1,6 +1,8 @@
 import type pg from "pg";
 import { z } from "zod";
 
+import { LinkGroups, pairKey } from "./link-groups.js";
+import olderSwitches from "./older-barcode-switches.json" with { type: "json" };
 import linkFile from "./product-links.json" with { type: "json" };
 
 const productKey = z.string().min(1).max(50);
@@ -18,7 +20,18 @@ const verdictSchema = z.object({
 
 const linkFileSchema = z.object({ verdicts: z.array(verdictSchema) });
 
-type Verdict = z.infer<typeof verdictSchema>;
+export type Verdict = z.infer<typeof verdictSchema>;
+
+// Switches from before the worker kept a retired code's name, checked once against saved files (issue #873).
+const olderSwitchesSchema = z.object({
+  groups: z.array(
+    z.object({
+      fromDay: z.iso.date(),
+      note: z.string(),
+      pairs: z.array(z.tuple([productKey, productKey])),
+    }),
+  ),
+});
 
 interface ISynced {
   linked: number;
@@ -27,10 +40,39 @@ interface ISynced {
 }
 
 // The reviewed verdicts the worker ships with (price platform plan, step 5 A), one line each so a PR shows every link.
-export const VERDICTS: Verdict[] = linkFileSchema.parse(linkFile).verdicts;
+export const VERDICTS: Verdict[] = withOlderSwitches(
+  linkFileSchema.parse(linkFile).verdicts,
+);
 
-export function pairKey(a: string, b: string): string {
-  return [a, b].sort().join("\t");
+/** The reviewed file wins over the older list, so correcting an older switch takes one verdict and no other edit. */
+function withOlderSwitches(reviewed: Verdict[]): Verdict[] {
+  const apart = apartPairs(reviewed);
+  const linked = new Set(
+    reviewed.filter((v) => v.verdict === "same").map((v) => v.member),
+  );
+
+  return [
+    ...reviewed,
+    ...olderVerdicts().filter(
+      (v) => !linked.has(v.member) && !apart.has(pairKey(v.member, v.product)),
+    ),
+  ];
+}
+
+function olderVerdicts(): Verdict[] {
+  return olderSwitchesSchema
+    .parse(olderSwitches)
+    .groups.flatMap(({ fromDay, note, pairs }) =>
+      pairs.map(([member, product]) => ({
+        member,
+        product,
+        verdict: "same" as const,
+        method: "builder" as const,
+        score: null,
+        fromDay,
+        note,
+      })),
+    );
 }
 
 /** Pairs the report must never offer again: every reviewed pair, whichever way it went. */
@@ -38,20 +80,27 @@ export function reviewedPairs(verdicts: Verdict[] = VERDICTS): Set<string> {
   return new Set(verdicts.map((v) => pairKey(v.member, v.product)));
 }
 
-function desiredLinks(verdicts: Verdict[]): Map<string, Verdict> {
-  const same = verdicts.filter((v) => v.verdict === "same");
-  const apart = new Set(
+/** Pairs nothing may join, neither the file nor the barcode rule. */
+export function apartPairs(verdicts: Verdict[]): Set<string> {
+  return new Set(
     verdicts
       .filter((v) => v.verdict === "apart")
       .map((v) => pairKey(v.member, v.product)),
   );
+}
+
+function desiredLinks(verdicts: Verdict[]): Map<string, Verdict> {
+  const self = verdicts.find((v) => v.member === v.product);
+
+  if (self) {
+    throw new Error(`verdict pairs ${self.member} with itself`);
+  }
+
+  const same = verdicts.filter((v) => v.verdict === "same");
+  const apart = apartPairs(verdicts);
   const links = new Map<string, Verdict>();
 
   for (const v of same) {
-    if (v.member === v.product) {
-      throw new Error(`verdict links ${v.member} to itself`);
-    }
-
     if (apart.has(pairKey(v.member, v.product))) {
       throw new Error(`${v.member} and ${v.product} are both same and apart`);
     }
@@ -74,99 +123,47 @@ function desiredLinks(verdicts: Verdict[]): Map<string, Verdict> {
   return links;
 }
 
-/**
- * Puts the links in an order the chain trigger accepts, applying each to a copy of the current links: a link waits
- * while its main key is a member or its member is a main key, and goes in once an earlier move frees it.
- */
-function orderLinks(
-  changes: Verdict[],
-  current: Map<string, string>,
-): { links: Verdict[]; blocked: string[] } {
-  const state = new Map(current);
-  const links: Verdict[] = [];
-  let pending = changes;
-  let progressed = true;
-
-  while (progressed) {
-    progressed = false;
-
-    const waiting: Verdict[] = [];
-
-    for (const v of pending) {
-      const isMain = [...state].some(
-        ([member, main]) => main === v.member && member !== v.member,
-      );
-
-      if (state.has(v.product) || isMain) {
-        waiting.push(v);
-        continue;
-      }
-
-      state.set(v.member, v.product);
-      links.push(v);
-      progressed = true;
-    }
-
-    pending = waiting;
-  }
-
-  return {
-    links,
-    blocked: pending.map((v) => `${v.member} -> ${v.product}`),
-  };
-}
-
 /** Writes the links the verdict file adds and ends those it calls apart; a link it never named stays. */
 export async function syncLinks(
   client: pg.PoolClient,
   verdicts: Verdict[] = VERDICTS,
 ): Promise<ISynced> {
   const desired = desiredLinks(verdicts);
-  const apart = verdicts.filter((v) => v.verdict === "apart");
+  const synced: ISynced = { linked: 0, ended: 0, blocked: [] };
 
   await client.query("BEGIN");
 
   try {
-    const current = await client.query<{
-      member_key: string;
-      product_key: string;
-    }>("SELECT member_key, product_key FROM catalogue.current_link");
-    const now = new Map(
-      current.rows.map((row) => [row.member_key, row.product_key]),
-    );
-    const ends = apart.flatMap((v) =>
-      [v.member, v.product].filter(
-        (key) => now.get(key) === (key === v.member ? v.product : v.member),
-      ),
-    );
+    const groups = await LinkGroups.load(client, apartPairs(verdicts));
 
-    for (const member of ends) {
-      now.delete(member);
+    // By group, because the barcode rule may since have moved both keys on to a newer main key.
+    for (const v of verdicts.filter((v) => v.verdict === "apart")) {
+      if (groups.mainOf(v.member) !== groups.mainOf(v.product)) continue;
+
+      const leaving = groups.isMember(v.member) ? v.member : v.product;
+
+      await groups.end(leaving, "verdict file calls this pair apart");
+      synced.ended += 1;
     }
 
-    const { links, blocked } = orderLinks(
-      [...desired.values()].filter((v) => now.get(v.member) !== v.product),
-      now,
-    );
+    for (const v of desired.values()) {
+      if (groups.mainOf(v.member) === groups.mainOf(v.product)) continue;
 
-    if (ends.length > 0) {
-      await client.query(
-        `INSERT INTO catalogue.product_link (member_key, product_key, method, from_day, note)
-         SELECT m, m, 'builder', current_date, 'verdict file calls this pair apart' FROM unnest($1::text[]) AS m`,
-        [ends],
-      );
-    }
+      // A member moves alone; a main key takes its members along, since a link may not chain.
+      const moving = groups.isMember(v.member)
+        ? [v.member]
+        : groups.groupOf(v.member);
+      const linked = await groups.join(moving, v.product, v);
 
-    for (const v of links) {
-      await client.query(
-        `INSERT INTO catalogue.product_link (member_key, product_key, method, score, from_day, note)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [v.member, v.product, v.method, v.score, v.fromDay, v.note],
-      );
+      if (linked === null) {
+        synced.blocked.push(`${v.member} -> ${v.product}`);
+      } else {
+        synced.linked += linked;
+      }
     }
 
     // Search merges linked keys when it rebuilds, so a changed link must rebuild it even on a run with no new archive.
-    if (links.length + ends.length > 0) {
+    if (synced.linked + synced.ended > 0) {
       await client.query(
         "UPDATE prices.search_state SET rebuilt_at = '-infinity'",
       );
@@ -174,11 +171,7 @@ export async function syncLinks(
 
     await client.query("COMMIT");
 
-    return {
-      linked: links.length,
-      ended: ends.length,
-      blocked,
-    };
+    return synced;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

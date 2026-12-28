@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { Search, SlidersHorizontal } from "lucide-react";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import AddPlainItemButton from "@/features/products/components/results/add-plain-item-button";
 import ProductsGrid from "@/features/products/components/results/products-grid";
 import ProductsListEnd from "@/features/products/components/results/products-list-end";
 import ProductsStatusMessage from "@/features/products/components/results/products-status-message";
@@ -51,11 +53,13 @@ export default function ProductsResults({
 
   if (hasError) {
     return (
-      <ProductsStatusMessage
-        icon={<Search className="size-12 text-red-700 mx-auto mb-4" />}
-        title={t("list.errorTitle")}
-        text={t("list.errorText")}
-      />
+      <div>
+        <LoadFailed />
+
+        <div className="flex justify-center">
+          <AddPlainItemButton query={query} variant="outline" />
+        </div>
+      </div>
     );
   }
 

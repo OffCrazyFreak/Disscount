@@ -11,12 +11,13 @@ export default function useSeedPreferredFilters(enabled = true): void {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
-  const { accountUser } = useUser();
+  const { accountUser, hasRememberedAccount } = useUser();
   const hasSeeded = useRef(false);
 
   useEffect(() => {
-    // The profile arrives after first render, so this waits for it.
-    if (!enabled || hasSeeded.current || !accountUser) return;
+    // Seeds once, so it waits for the first check to confirm whose pins these are.
+    if (!enabled || hasSeeded.current || !accountUser || hasRememberedAccount)
+      return;
 
     hasSeeded.current = true;
 
@@ -37,5 +38,12 @@ export default function useSeedPreferredFilters(enabled = true): void {
     pinnedPlaces.forEach((place) => params.append("location", place));
 
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [enabled, accountUser, searchParams, pathname, router]);
+  }, [
+    enabled,
+    accountUser,
+    hasRememberedAccount,
+    searchParams,
+    pathname,
+    router,
+  ]);
 }

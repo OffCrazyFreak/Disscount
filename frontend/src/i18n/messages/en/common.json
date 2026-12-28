@@ -23,16 +23,23 @@
     },
     "retry": "Try again",
     "notSaved": "This page isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too.",
-    "changeRefused": "Not saved",
-    "syncSheet": {
-      "title": "Changes on this device",
-      "description": "Changes we have not saved yet.",
-      "refused": "not saved",
-      "discard": "Discard change",
-      "watchlist": "Watchlist",
+    "signOutUnsent": {
+      "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",
+      "description": "If you sign out now, these changes are deleted from this device.",
+      "syncFirst": "Save first, then sign out",
+      "discard": "Sign out and discard changes",
+      "cancel": "Cancel",
+      "offlineHint": "Connect to the internet to save them.",
+      "stillUnsent": "Some changes are not saved yet. Try again or discard them."
+    },
+    "refusedChange": {
+      "title": "Not saved",
+      "more": "{count, plural, one {and # more change} other {and # more changes}}",
+      "fix": "Fix",
       "unknownItem": "item",
       "unknownList": "list",
       "unknownProduct": "product",
+      "unknownCard": "card",
       "action": {
         "listCreated": "New list: {name}",
         "listRenamed": "List renamed: {name}",
@@ -54,20 +61,22 @@
         "cardArchived": "Card archived: {name}",
         "cardUnarchived": "Card restored from archive: {name}",
         "cardPhotoAdded": "Card photo: {name}",
-        "cardPhotoRemoved": "Card photo removed: {name}"
-      },
-      "cards": "Cards",
-      "unknownCard": "card"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",
-      "description": "If you sign out now, these changes are deleted from this device.",
-      "syncFirst": "Save first, then sign out",
-      "discard": "Sign out and discard changes",
-      "cancel": "Cancel",
-      "offlineHint": "Connect to the internet to save them.",
-      "stillUnsent": "Some changes are not saved yet. Try again or discard them."
+        "cardPhotoRemoved": "Card photo removed: {name}",
+        "favoritesChanged": "Changed favourite stores",
+        "profileChanged": "Changed profile",
+        "storesChanged": "Changed stores",
+        "placesChanged": "Changed locations",
+        "pushHourChanged": "Changed notification time",
+        "emailDayChanged": "Changed weekly email day"
+      }
     }
+  },
+  "loadFailed": {
+    "title": "This did not load",
+    "description": "Check your connection and try again.",
+    "ownDataDescription": "Check your connection and try again. Your data is still saved.",
+    "short": "This did not load.",
+    "retry": "Try again"
   },
   "lastSynced": {
     "refreshed": "Refreshed {time}"
@@ -168,11 +177,24 @@
     "label": "Notifications",
     "labelWithCount": "Notifications ({count})",
     "loading": "Loading...",
-    "emptyWatching": "None of the products you watch are discounted today.",
-    "emptyNotWatching": "Add products to your watchlist and we'll let you know when they're discounted in your stores.",
-    "addProducts": "Add products",
-    "totalSavings": "Total saved today:",
-    "savingsDetail": "(≥ {amount} on {count, plural, one {# product} other {# products}})"
+    "new": "new",
+    "title": "Cheaper in your stores",
+    "titleAllShops": "Cheaper in stores",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "more": "and {count} more",
+    "allShops": "Show all stores",
+    "pinStores": "Choose your stores",
+    "allWatched": "All watched products",
+    "loadError": "Notifications didn't load.",
+    "emptyWatching": "Nothing is cheaper today",
+    "emptyWatchingHint": "You watch {count, plural, one {# product} other {# products}}. When one gets cheaper in your stores, you'll see it here.",
+    "openWatchlist": "Watchlist",
+    "emptyNotWatching": "You're not watching any products yet",
+    "emptyNotWatchingHint": "Add what you often buy and you'll see here where it's cheaper.",
+    "findProduct": "Find a product",
+    "cardsTitle": "Cards about to expire",
+    "cardUntil": "{days, plural, =0 {Valid only today} one {Valid for # more day, until {date}} other {Valid for # more days, until {date}}}",
+    "noOffers": "Nothing is cheaper in your stores today."
   },
   "install": {
     "actionDesktop": "Install app",
@@ -220,6 +242,7 @@
     "unavailable": "Your location isn't available right now, so the default order stays. Choose distance again to retry.",
     "timeout": "We can't find your location, so the default order stays. Check that location is on for your device and choose distance again.",
     "noStores": "Store locations aren't available right now, so the default order stays.",
+    "noPrices": "Prices did not load, so the default order stays. Pick distance again to retry.",
     "nearestName": "Nearest store, {distance}: {store}",
     "pickTown": "Pick a town",
     "changeTown": "Change",
@@ -262,5 +285,12 @@
   },
   "aisleGroups": {
     "other": "Other"
+  },
+  "shopPrice": {
+    "from": "from {price}",
+    "usual": "usually {price}"
+  },
+  "nearbyPrices": {
+    "note": "Showing saved prices from {date} in stores around your locations."
   }
 }

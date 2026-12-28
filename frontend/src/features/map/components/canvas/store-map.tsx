@@ -6,11 +6,13 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
+import MapUnavailable from "@/features/map/components/canvas/loading/map-unavailable";
 import StoreMapView, {
   IStoreMapViewProps,
 } from "@/features/map/components/canvas/store-map-view";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { loadMapStyle } from "@/features/map/utils/canvas/map-style";
+import { useOnceInBrowser } from "@/features/map/hooks/canvas/use-once-in-browser";
 import {
   canUseWebGL2,
   isGpuError,
@@ -24,6 +26,9 @@ maplibregl.setWorkerUrl(
   ).toString(),
 );
 
+// Starts the workers now, because the map itself waits for its style first.
+if (typeof window !== "undefined") maplibregl.prewarm();
+
 type IStoreMapProps = Omit<
   IStoreMapViewProps,
   "mapStyle" | "onContextLost" | "onMapError"
@@ -31,10 +36,13 @@ type IStoreMapProps = Omit<
 
 export default function StoreMap(props: IStoreMapProps) {
   const t = useTranslations("map.unavailable");
+  const retryLabel = useTranslations("map.load")("retry");
   // Checked before mounting, because react-map-gl swallows the constructor error from any boundary.
-  const [failure, setFailure] = useState<"noGpu" | "contextLost" | null>(() =>
-    canUseWebGL2() ? null : "noGpu",
+  const isSupported = useOnceInBrowser(canUseWebGL2, true);
+  const [reported, setReported] = useState<"noGpu" | "contextLost" | null>(
+    null,
   );
+  const failure = isSupported ? reported : "noGpu";
 
   const style = useQuery({
     queryKey: ["map-style"],
@@ -56,25 +64,24 @@ export default function StoreMap(props: IStoreMapProps) {
     );
   }
 
-  if (style.isError) {
-    return <MapUnavailable message={t("style")} />;
-  }
-
-  if (!style.data)
+  if (hasLoadFailed(style)) {
     return (
-      <div
-        className="h-full animate-pulse bg-muted motion-reduce:animate-none"
-        aria-hidden="true"
+      <MapUnavailable
+        message={t("style")}
+        action={{ label: retryLabel, onClick: () => void style.refetch() }}
       />
     );
+  }
+
+  if (!style.data) return null;
 
   return (
     <StoreMapView
       {...props}
       mapStyle={style.data}
-      onContextLost={() => setFailure("contextLost")}
+      onContextLost={() => setReported("contextLost")}
       onMapError={(event) => {
-        if (isGpuError(event.error)) setFailure("noGpu");
+        if (isGpuError(event.error)) setReported("noGpu");
         // Passing onError replaces react-map-gl's own logging of tile, style and image errors.
         else console.error(event.error);
       }}

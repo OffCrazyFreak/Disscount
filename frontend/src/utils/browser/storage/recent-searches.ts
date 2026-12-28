@@ -8,9 +8,10 @@ const EMPTY: string[] = [];
 type RecentSearchField = "mapRecentSearches" | "productRecentSearches";
 
 /** One list of a surface's last searches on this device, newest first. */
-export function createRecentSearchStore(field: RecentSearchField) {
+function createRecentSearchStore(field: RecentSearchField) {
   const listeners = new Set<() => void>();
   let snapshot: string[] | null = null;
+  let timesCleared = 0;
 
   function read(): string[] {
     return getAppStorage()[field] ?? EMPTY;
@@ -37,20 +38,32 @@ export function createRecentSearchStore(field: RecentSearchField) {
     return snapshot;
   }
 
+  /** Moves a search to the front, dropping duplicates and the oldest past the cap. */
+  function add(query: string) {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    const rest = read().filter(
+      (previous) => previous.toLowerCase() !== trimmed.toLowerCase(),
+    );
+
+    setAppStorage({
+      [field]: [trimmed, ...rest].slice(0, MAX_RECENT_SEARCHES),
+    });
+    refresh();
+  }
+
   return {
-    /** Moves a search to the front, dropping duplicates and the oldest past the cap. */
-    add(query: string) {
-      const trimmed = query.trim();
-      if (!trimmed) return;
+    add,
 
-      const rest = read().filter(
-        (previous) => previous.toLowerCase() !== trimmed.toLowerCase(),
-      );
+    /** Saves the search after a delay, unless the list is cleared meanwhile; returns the cancel. */
+    addAfter(query: string, delayMs: number) {
+      const clearedBefore = timesCleared;
+      const timer = setTimeout(() => {
+        if (timesCleared === clearedBefore) add(query);
+      }, delayMs);
 
-      setAppStorage({
-        [field]: [trimmed, ...rest].slice(0, MAX_RECENT_SEARCHES),
-      });
-      refresh();
+      return () => clearTimeout(timer);
     },
 
     remove(query: string) {
@@ -61,6 +74,7 @@ export function createRecentSearchStore(field: RecentSearchField) {
     },
 
     clear() {
+      timesCleared += 1;
       setAppStorage({ [field]: undefined });
       refresh();
     },
@@ -70,6 +84,8 @@ export function createRecentSearchStore(field: RecentSearchField) {
     },
   };
 }
+
+export const mapRecentSearches = createRecentSearchStore("mapRecentSearches");
 
 export const productRecentSearches = createRecentSearchStore(
   "productRecentSearches",

@@ -23,7 +23,11 @@ const BETTER_AUTH_URL = serverEnv.BETTER_AUTH_URL;
 // An unverified owner gets a set-password link, as the password on file may be a squatter's.
 export async function notifyExistingAccount(user: User) {
   const noticeId = randomUUID();
-  const release = await claimSignUpNotice(user.id, noticeId);
+  const release = await claimSignUpNotice(
+    user.id,
+    noticeId,
+    !user.emailVerified,
+  );
   if (!release) return;
 
   const locale = userLocale(user);

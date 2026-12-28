@@ -1,3 +1,5 @@
+import { isOtherMeasure } from "./other-measure.js";
+
 export type SizeUnit = "kg" | "l" | "kom" | "m";
 
 export interface ISize {
@@ -42,14 +44,14 @@ const SINGLE = new RegExp(
 );
 // Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
 const GIFT_SET =
-  /\d\s*(?:ML|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|G|KG|L)(?![A-Z])/;
+  /\d\s*(?:ML|M|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|M|G|KG|L)(?![A-Z])/;
 
-// "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops.
+// "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops; "GN2/1" is a kitchen tray format.
 const COUNT =
-  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(?<!\bGN\s?)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
-  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|TEGL|KRIGL|TANJUR)/u;
+  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;
 // Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
 const THOUSANDS =
   /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
@@ -70,6 +72,17 @@ function sized(amount: number, unit: string): ISize | null {
   return base === "kom" && !Number.isInteger(value)
     ? null
     : { amount: value, unit: base };
+}
+
+function isPackSize(text: string, match: RegExpExecArray): boolean {
+  const [whole, number, unit] = match;
+
+  return !isOtherMeasure({
+    number: number!,
+    unit: unit!,
+    before: text.slice(0, match.index),
+    after: text.slice(match.index + whole.length),
+  });
 }
 
 /** The pack size a chain's product name states, or null when it states none or several. */
@@ -94,13 +107,25 @@ export function sizeFromName(name: string): ISize | null {
       text.slice(multi.index + multi[0].length);
     if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
 
-    return sized(Number(multi[1]) * toNumber(multi[2]!), multi[3]!);
+    const [, packs, number, unit] = multi;
+    const isPack = !isOtherMeasure({
+      number: number!,
+      unit: unit!,
+      before: text.slice(0, multi.index),
+      after: text.slice(multi.index + multi[0].length),
+    });
+
+    return isPack ? sized(Number(packs) * toNumber(number!), unit!) : null;
   }
 
   const packs = /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text);
-  const found = [...text.matchAll(SINGLE)].map((match) =>
-    sized(toNumber(match[1]!), match[2]!),
-  );
+  const measures = [...text.matchAll(SINGLE)];
+  const sizes = measures.filter((match) => isPackSize(text, match));
+  const found = sizes.map((match) => sized(toNumber(match[1]!), match[2]!));
+  // Beside a width or code in metres, the other number is often a leash's load or an article code.
+  if (measures.some((match) => match[2] === "M" && !sizes.includes(match)))
+    return pieces;
+
   const distinct = new Set(
     found.map((size) => size && `${size.amount} ${size.unit}`),
   );

@@ -26,7 +26,7 @@ interface AvatarCleanupRepository extends JpaRepository<AvatarCleanup, UUID> {
             """)
     List<AvatarCleanup> findOldestAfter(LocalDateTime createdAt, UUID id, Pageable pageable);
 
-    // REQUIRES_NEW because an afterCommit callback joining the finished transaction would never commit.
+    // REQUIRES_NEW because with no background threads it runs in an afterCommit callback, whose own transaction is over.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     @Modifying
     @Query("DELETE FROM AvatarCleanup c WHERE c.id = :id")

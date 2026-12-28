@@ -1,6 +1,7 @@
 import type {
   GetPricesParams,
   GetProductParams,
+  SearchFacetsParams,
   SearchProductsParams,
 } from "@/lib/cijene-api/schemas";
 import type { PeriodOption } from "@/typings/history-period-options";
@@ -54,6 +55,9 @@ export const CIJENE_QUERY_KEYS = {
   productSearchPages: (params: SearchProductsParams) =>
     ["cijene", "products", "search-pages", JSON.stringify(params)] as const,
   productSearchPagesRoot: ["cijene", "products", "search-pages"] as const,
+  searchFacets: (params: SearchFacetsParams) =>
+    ["cijene", "products", "search-facets", JSON.stringify(params)] as const,
+  searchFacetsRoot: ["cijene", "products", "search-facets"] as const,
   searchVersion: ["cijene", "search-version"] as const,
   // One entry per period and sorted set of products; the range moves with the day inside the query.
   priceHistory: (eans: string[], period: PeriodOption) =>

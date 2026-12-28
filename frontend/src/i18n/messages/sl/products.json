@@ -41,7 +41,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Cene niso na voljo",
-    "pricesUnavailableText": "Vsa dejanja še vedno delujejo. Za cenovni razpon poskusi znova.",
     "partialPricesTitle": "Nekatere cene niso na voljo",
     "partialPricesText": "Razpon vključuje lokacije, katerih cene smo uspeli pridobiti."
   },
@@ -55,7 +54,8 @@
     "existingLists": "Obstoječi seznami",
     "newList": "Nov nakupovalni seznam",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Seznami se niso naložili."
   },
   "listTrigger": {
     "loading": "Nalaganje...",
@@ -68,7 +68,7 @@
   },
   "watchlistModal": {
     "title": "Spremljaj izdelek",
-    "description": "Nastavi najmanjši popust in javimo ti, ko ga izdelek doseže.",
+    "description": "Javimo ti, ko bo v tvojih trgovinah vsaj toliko ceneje kot v zadnjem mesecu.",
     "save": "Shrani",
     "track": "Spremljaj",
     "cancel": "Prekliči",
@@ -85,7 +85,8 @@
       "removedPercentage": "Popusta v odstotkih ne spremljaš več",
       "removedAbsolute": "Padca cene v evrih ne spremljaš več",
       "removeFailed": "Odstranitev ni uspela. Poskusi znova."
-    }
+    },
+    "watchLoadFailed": "Tvoje spremljanje tega izdelka se ni naložilo."
   },
   "threshold": {
     "labelAbsolute": "Najmanjši popust (€):",
@@ -132,7 +133,9 @@
       "label": "Kategorije",
       "placeholder": "Izberi kategorije",
       "search": "Išči kategorije",
-      "empty": "Ni kategorij"
+      "empty": "Ni kategorij",
+      "showTypes": "Prikaži vrste: {aisle}",
+      "pickedType": "{aisle}: izbrana vrsta"
     },
     "brands": {
       "label": "Znamka",
@@ -170,7 +173,8 @@
     "listTitleMax": "Ime sme imeti največ 100 znakov",
     "thresholdInvalid": "Vpiši število, npr. 15",
     "percentageRange": "Vpiši odstotek od 1 do 99",
-    "absoluteRange": "Vpiši znesek od 0,10 € do 999 €"
+    "absoluteRange": "Vpiši znesek od 0,10 € do 999 €",
+    "savingOverPrice": "Popust mora biti manjši od cene izdelka"
   },
   "list": {
     "searchPlaceholder": "Išči izdelke",
@@ -179,8 +183,6 @@
     "resultsStatus": "{count, plural, =0 {Ni rezultatov} one {# rezultat} two {# rezultata} few {# rezultati} other {# rezultatov}}{truncated, select, yes { ali več} other {}} za \"{query}\"",
     "partialPricesTitle": "Nekatere cene niso na voljo",
     "partialPricesText": "Za nekatere izbrane lokacije trenutno nimamo cen, zato prikazujemo ostale.",
-    "errorTitle": "Iskanje ni uspelo",
-    "errorText": "Izdelkov ni bilo mogoče naložiti. Poskusi znova.",
     "noResultsForFilters": "Ni rezultatov za izbrane filtre",
     "noPriceInLocationsTitle": "{count, plural, one {V izbranem kraju ni cen} two {V izbranih krajih ni cen} few {V izbranih krajih ni cen} other {V izbranih krajih ni cen}}",
     "noPriceInLocationsText": "{count, plural, one {Našli smo izdelke, vendar nobena trgovina v kraju {locations} zanje nima objavljene cene.} two {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.} few {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.} other {Našli smo izdelke, vendar nobena trgovina v krajih {locations} zanje nima objavljene cene.}}",
@@ -200,8 +202,7 @@
     "list": "Prikaz v seznamu"
   },
   "storePrice": {
-    "empty": "Ni popustov",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage} %)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage} %)"
   },
   "quickActions": {
     "titleFallback": "Dejanja za izdelek",

@@ -1,13 +1,15 @@
 "use client";
 
-import { Languages, Store, MapPin } from "lucide-react";
+import { Languages, Store, MapPin, WifiOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { StaggerChildren } from "@/components/custom/animation/stagger-children";
 import SettingsSection from "@/components/custom/settings/ui/settings-section";
 import PinnedStoresGrid from "@/components/custom/settings/components/pinned-stores-grid";
 import PinnedPlacesSelect from "@/components/custom/settings/components/pinned-places-select";
+import OfflinePricesSettings from "@/components/custom/settings/components/offline-prices-settings";
 import LanguageSelect from "@/components/custom/settings/components/language-select";
+import { HAS_PRICE_API } from "@/lib/cijene-api/price-api/read-prices";
 
 interface IPreferencesTabProps {
   // Onboarding reuses this tab outside the security provider the picker reads.
@@ -36,6 +38,17 @@ export default function PreferencesTab({
       >
         <PinnedPlacesSelect />
       </SettingsSection>
+
+      {/* Kept on this device at once, not with the form, so onboarding leaves it out as well. */}
+      {showLanguage && HAS_PRICE_API && (
+        <SettingsSection
+          icon={WifiOff}
+          label={t("preferences.offlinePrices.label")}
+          hint={t("preferences.offlinePrices.hint")}
+        >
+          <OfflinePricesSettings />
+        </SettingsSection>
+      )}
 
       {showLanguage && (
         <SettingsSection

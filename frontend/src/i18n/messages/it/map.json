@@ -66,9 +66,11 @@
     "distance": "a {distance} da te"
   },
   "details": {
+    "hoursFailed": "Gli orari non si sono caricati.",
     "notPlaced": "Non abbiamo ancora una posizione esatta per questo negozio, quindi non è sulla mappa."
   },
   "favorites": {
+    "loadFailed": "I negozi preferiti non si sono caricati.",
     "add": "Aggiungi ai preferiti",
     "remove": "Rimuovi dai preferiti",
     "limit": "Puoi avere al massimo {max, number} negozi preferiti.",

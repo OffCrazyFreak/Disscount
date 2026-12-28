@@ -2,6 +2,7 @@ import { authClient } from "@/lib/auth/client";
 import {
   CODE_EXPIRED,
   CODE_RESEND_TOO_SOON,
+  DAILY_EMAIL_LIMIT,
   INVALID_CODE,
   LAST_ADMIN_DELETE,
   REAUTH_REQUIRED,
@@ -67,7 +68,8 @@ export async function prove(proof: ReauthProof) {
   return proofFailureFrom(error);
 }
 
-export type CodeDelivery = "sending" | "sent" | "too-many" | "failed";
+export type CodeDelivery =
+  "sending" | "sent" | "too-many" | "none-today" | "failed";
 
 export async function sendReauthCode(): Promise<{
   delivery: CodeDelivery;
@@ -85,6 +87,8 @@ export async function sendReauthCode(): Promise<{
         typeof retryAfter === "number" ? retryAfter : undefined,
     };
   }
+
+  if (error.code === DAILY_EMAIL_LIMIT) return { delivery: "none-today" };
 
   return { delivery: error.status === 429 ? "too-many" : "failed" };
 }

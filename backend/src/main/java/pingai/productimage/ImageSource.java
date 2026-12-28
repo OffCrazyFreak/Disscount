@@ -5,6 +5,7 @@ import jakarta.persistence.Converter;
 
 public enum ImageSource {
     OPEN_FOOD_FACTS,
+    OPEN_ICECAT,
     USER,
     ADMIN;
 

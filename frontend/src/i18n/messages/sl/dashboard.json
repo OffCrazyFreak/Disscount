@@ -41,7 +41,11 @@
     "photoCount": "{uploaded} · {deleted, plural, one {# izbrisana} two {# izbrisani} few {# izbrisane} other {# izbrisanih}}",
     "deleteTitle": "Brisanje računa",
     "deleteDescription": "Želiš res izbrisati račun {name}? Tega ni mogoče razveljaviti.",
-    "deleteConfirm": "Izbriši račun"
+    "deleteConfirm": "Izbriši račun",
+    "deleteReauth": "Potrdi, da si to ti, nato izbrišemo račun {name}. Tega ni mogoče razveljaviti.",
+    "typeReauthTitle": "Sprememba vrste računa",
+    "typeReauth": "Potrdi, da si to ti, nato spremenimo vrsto računa {name}.",
+    "typeReauthConfirm": "Spremeni vrsto"
   },
   "userRow": {
     "you": "Ti",

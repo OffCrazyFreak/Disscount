@@ -87,10 +87,11 @@
     },
     {
       "customType": "regex",
-      "description": "BuildKit image that setup-buildx-action starts in CI",
+      "description": "Images named in a workflow's env: BuildKit for setup-buildx-action, and OSV-Scanner",
       "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": [
-        "(?<depName>moby/buildkit):(?<currentValue>v\\d+\\.\\d+\\.\\d+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+        "(?<depName>moby/buildkit):(?<currentValue>v\\d+\\.\\d+\\.\\d+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?",
+        "(?<depName>ghcr\\.io/google/osv-scanner):(?<currentValue>v\\d+\\.\\d+\\.\\d+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
       ],
       "datasourceTemplate": "docker"
     }

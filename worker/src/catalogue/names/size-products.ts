@@ -4,7 +4,7 @@ import { chooseSize } from "./choose-size.js";
 import { cleanName } from "./clean-name.js";
 
 // Raise it when the parser or the name rules change, so every chain product is sized again.
-const SIZE_VERSION = 2;
+const SIZE_VERSION = 3;
 
 const BATCH = 20_000;
 

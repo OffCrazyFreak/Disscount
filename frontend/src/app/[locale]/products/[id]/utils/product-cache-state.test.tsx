@@ -7,10 +7,7 @@ import { productCacheState } from "@/app/[locale]/products/[id]/utils/product-ca
 import { useProductImages } from "@/lib/api/product-images/hooks";
 import type { ProductImagesResponse } from "@/lib/api/types";
 import cijeneService from "@/lib/cijene-api";
-import type {
-  ProductResponse,
-  StorePricesResponse,
-} from "@/lib/cijene-api/schemas";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -42,9 +39,6 @@ const product: ProductResponse = {
   ],
 };
 
-// Empty is enough: the test checks the key lines up, not the rows.
-const prices: StorePricesResponse = { store_prices: [] };
-
 const photos: ProductImagesResponse = {
   ean: EAN,
   images: [
@@ -60,7 +54,7 @@ const photos: ProductImagesResponse = {
   ],
 };
 
-// Past the six hour staleTime both queries keep in the browser.
+// Past the six hour staleTime the query keeps in the browser.
 const PAST_CLIENT_STALE_TIME_MS = 7 * 60 * 60 * 1000;
 
 function fetchedNow<T>(data: T) {
@@ -74,33 +68,23 @@ function hydratedClient(state: ReturnType<typeof productCacheState>) {
 }
 
 describe("productCacheState", () => {
-  it("seeds the exact keys the product page queries, so it fetches nothing", () => {
+  it("seeds the exact key the product page queries, so it fetches nothing", () => {
     const queryClient = hydratedClient(
-      productCacheState(EAN, fetchedNow(product), fetchedNow(prices)),
+      productCacheState(EAN, fetchedNow(product)),
     );
 
     const { result } = renderHookWithProviders(
-      () => ({
-        product: cijeneService.useGetProductByEan({ ean: EAN }),
-        prices: cijeneService.useGetPrices({ eans: EAN }),
-      }),
+      () => cijeneService.useGetProductByEan({ ean: EAN }),
       { queryClient },
     );
 
-    expect(result.current.product.data).toEqual(product);
-    expect(result.current.product.isFetching).toBe(false);
-    expect(result.current.prices.data).toEqual(prices);
-    expect(result.current.prices.isFetching).toBe(false);
+    expect(result.current.data).toEqual(product);
+    expect(result.current.isFetching).toBe(false);
   });
 
   it("seeds the gallery's photos, so the server HTML already shows the main photo", () => {
     const queryClient = hydratedClient(
-      productCacheState(
-        EAN,
-        fetchedNow(product),
-        fetchedNow(prices),
-        fetchedNow(photos),
-      ),
+      productCacheState(EAN, fetchedNow(product), fetchedNow(photos)),
     );
 
     const { result } = renderHookWithProviders(() => useProductImages(EAN), {
@@ -111,9 +95,9 @@ describe("productCacheState", () => {
     expect(result.current.isFetching).toBe(false);
   });
 
-  it("leaves the prices to the browser when the server could not load them", () => {
+  it("leaves the store prices out, since the page shows them only once a chain is opened", () => {
     const queryClient = hydratedClient(
-      productCacheState(EAN, fetchedNow(product), null),
+      productCacheState(EAN, fetchedNow(product)),
     );
 
     expect(
@@ -130,11 +114,7 @@ describe("productCacheState", () => {
   it("dates a copy by when upstream answered, so a stale one is fetched again", async () => {
     const fetchedAt = Date.now() - PAST_CLIENT_STALE_TIME_MS;
     const queryClient = hydratedClient(
-      productCacheState(
-        EAN,
-        { data: product, fetchedAt },
-        { data: prices, fetchedAt },
-      ),
+      productCacheState(EAN, { data: product, fetchedAt }),
     );
     const requests: string[] = [];
 
@@ -143,25 +123,15 @@ describe("productCacheState", () => {
         requests.push(new URL(request.url).pathname);
         return HttpResponse.json(product);
       }),
-      http.get("*/api/cijene/prices", ({ request }) => {
-        requests.push(new URL(request.url).pathname);
-        return HttpResponse.json(prices);
-      }),
     );
 
     renderHookWithProviders(
-      () => ({
-        product: cijeneService.useGetProductByEan({ ean: EAN }),
-        prices: cijeneService.useGetPrices({ eans: EAN }),
-      }),
+      () => cijeneService.useGetProductByEan({ ean: EAN }),
       { queryClient },
     );
 
     await waitFor(() =>
-      expect(requests.sort()).toEqual([
-        "/api/cijene/prices",
-        `/api/cijene/products/${EAN}`,
-      ]),
+      expect(requests).toEqual([`/api/cijene/products/${EAN}`]),
     );
   });
 });

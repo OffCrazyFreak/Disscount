@@ -1,4 +1,10 @@
+import { pushSchema } from "@/lib/api/schemas/push/push";
+import { weeklyEmailSettingsSchema } from "@/lib/api/schemas/push/weekly-email";
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { PRICE_FORM } from "@/lib/cijene-api/price-api/kept-address";
 import type { z } from "zod";
 
 import {
@@ -14,6 +20,8 @@ import {
   adminPhotoQueuePageSchema,
   adminProductImageSchema,
   adminProductPhotosSchema,
+  bellSchema,
+  expiringCardSchema,
   bulkFavoriteStoreRequestSchema,
   contributorPhotoCountSchema,
   bulkPinnedPlaceRequestSchema,
@@ -23,16 +31,28 @@ import {
   categoryAisleSchema,
   categoryProductsSchema,
   categoryTypeSchema,
+  aisleFirstProductsSchema,
+  askedProductSchema,
+  firstProductsSchema,
+  productsSchema,
   productTaxonomySchema,
   chainCoverageSchema,
   chainHistorySchema,
   chainPriceSchema,
+  chainsSchema,
+  freshnessSchema,
+  chainSummarySchema,
   historyPointSchema,
   moneySchema,
   offerSchema,
   offerStoreSchema,
   offersSchema,
+  storesAtPriceSchema,
+  storesByPriceSchema,
   nearbyOffersRequestSchema,
+  priceRangesRequestSchema,
+  priceRangesSchema,
+  productPriceRangeSchema,
   directoryStoreDtoSchema,
   storeDirectoryDtoSchema,
   storeHoursRowsDtoSchema,
@@ -43,7 +63,10 @@ import {
   priceHistorySchema,
   priceMetaSchema,
   priceProductSchema,
-  searchFacetSchema,
+  searchAisleFacetSchema,
+  searchBrandFacetSchema,
+  searchFacetsSchema,
+  searchTypeFacetSchema,
   searchHitSchema,
   searchResultSchema,
   searchVersionSchema,
@@ -59,12 +82,16 @@ import {
   photoQueueFilterSchema,
   pinnedPlaceDtoSchema,
   pinnedStoreDtoSchema,
+  priceDropSchema,
   productImageCropSchema,
   productImageSchema,
   productImageSourceSchema,
   productImagesResponseSchema,
   productImageStatusSchema,
   productThumbnailsResponseSchema,
+  seenRequestSchema,
+  shownNewsSchema,
+  shopPriceSchema,
   shoppingListCopyRequestSchema,
   shoppingListDtoSchema,
   shoppingListItemDtoSchema,
@@ -76,6 +103,7 @@ import {
   userDtoSchema,
   userLimitSchema,
   userRequestSchema,
+  watchedPriceSchema,
   watchlistItemDtoSchema,
   watchlistItemRequestSchema,
 } from "@/lib/api/schemas";
@@ -99,12 +127,17 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   AdminProductDto: adminProductPhotosSchema,
   AdminQueueItemDto: adminPhotoQueueItemSchema,
   AdminQueuePageDto: adminPhotoQueuePageSchema,
+  BellDto: bellSchema,
   BulkFavoriteStoreRequest: bulkFavoriteStoreRequestSchema,
   ContributorPhotoCountDto: contributorPhotoCountSchema,
   BulkPinnedPlaceRequest: bulkPinnedPlaceRequestSchema,
   BulkPinnedStoreRequest: bulkPinnedStoreRequestSchema,
   CardPhotoDto: cardPhotoDtoSchema,
   ChainPriceDto: chainPriceSchema,
+  ChainSummaryDto: chainSummarySchema,
+  ChainsDto: chainsSchema,
+  ChainFreshnessDto: freshnessSchema.shape.chains.element,
+  FreshnessDto: freshnessSchema,
   CategoriesDto: categoriesSchema,
   CategoryAisleDto: categoryAisleSchema,
   CategoryProductsDto: categoryProductsSchema,
@@ -125,7 +158,16 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   OfferDto: offerSchema,
   OfferStoreDto: offerStoreSchema,
   OffersDto: offersSchema,
+  AskedProductDto: askedProductSchema,
+  ProductsDto: productsSchema,
+  AisleFirstProductsDto: aisleFirstProductsSchema,
+  FirstProductsDto: firstProductsSchema,
+  StoresAtPriceDto: storesAtPriceSchema,
+  StoresByPriceDto: storesByPriceSchema,
   NearbyOffersRequest: nearbyOffersRequestSchema,
+  PriceRangeDto: productPriceRangeSchema,
+  PriceRangesDto: priceRangesSchema,
+  PriceRangesRequest: priceRangesRequestSchema,
   DirectoryStoreDto: directoryStoreDtoSchema,
   StoreDirectoryDto: storeDirectoryDtoSchema,
   StoreHoursRowsDto: storeHoursRowsDtoSchema,
@@ -133,10 +175,15 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   HoursOverlayDto: hoursOverlayDtoSchema,
   DatedRangesDto: datedRangesWireSchema,
   TimeRangeDto: timeRangeWireSchema,
+  ExpiringCardDto: expiringCardSchema,
+  PriceDropDto: priceDropSchema,
   PriceHistoryDto: priceHistorySchema,
   PriceMetaDto: priceMetaSchema,
   PriceProductDto: priceProductSchema,
-  SearchFacetDto: searchFacetSchema,
+  SearchAisleFacetDto: searchAisleFacetSchema,
+  SearchBrandFacetDto: searchBrandFacetSchema,
+  SearchFacetsDto: searchFacetsSchema,
+  SearchTypeFacetDto: searchTypeFacetSchema,
   SearchHitDto: searchHitSchema,
   SearchResultDto: searchResultSchema,
   SearchVersionDto: searchVersionSchema,
@@ -145,8 +192,13 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   PinnedPlaceDto: pinnedPlaceDtoSchema,
   PinnedStoreDto: pinnedStoreDtoSchema,
   ProductImageDto: productImageSchema,
+  EmailDto: weeklyEmailSettingsSchema,
+  PushDto: pushSchema,
   ProductImagesDto: productImagesResponseSchema,
   ProductThumbnailsDto: productThumbnailsResponseSchema,
+  SeenRequest: seenRequestSchema,
+  ShownNews: shownNewsSchema,
+  ShopPriceDto: shopPriceSchema,
   ShoppingListCopyRequest: shoppingListCopyRequestSchema,
   ShoppingListDto: shoppingListDtoSchema,
   ShoppingListItemDto: shoppingListItemDtoSchema,
@@ -157,21 +209,32 @@ const MIRRORED_DTOS: Record<string, z.ZodType> = {
   StoreNameSuggestionDto: storeNameSuggestionDtoSchema,
   UserDto: userDtoSchema,
   UserRequest: userRequestSchema,
+  WatchedPriceDto: watchedPriceSchema,
   WatchlistItemDto: watchlistItemDtoSchema,
   WatchlistItemRequest: watchlistItemRequestSchema,
 };
 
-// Sent as an inline object by the query functions, or nested in a Bulk request above.
+// Sent as an inline object by the query functions, nested in a Bulk request above, or read only by the status page.
 const DTOS_WITHOUT_A_ZOD_SCHEMA = [
   "CardArchiveRequest",
   "CardPinRequest",
   "CardUsedEntry",
+  "ChoiceRequest",
+  // compactStoreHoursResponse checks its nested shapes, which Java only passes on.
+  "CompactStoreHoursDto",
   "CropRequest",
   "FavoriteStoreRequest",
   "ImageStatusRequest",
   "PinnedPlaceRequest",
   "PinnedStoreRequest",
+  "EmailDayRequest",
+  "EmailLinkRequest",
+  "EmailLinkResponse",
+  "EmailSwitchRequest",
+  "PushHourRequest",
   "SetMainRequest",
+  "SubscriptionRequest",
+  "TurnOffRequest",
   "UpdateAccountTypeRequest",
 ];
 
@@ -186,6 +249,9 @@ const ACCEPTED_DRIFT: Record<string, string> = {
   // Typed ListAccess in Java, but resolvedLinkAccess() never answers OWNER.
   "ShoppingListDto.linkAccess":
     "backend [NONE,VIEW,SHOP,EDIT,OWNER], zod [NONE,VIEW,SHOP,EDIT]",
+  // Read as false from a backend that is still the older one during a deploy.
+  "SearchVersionDto.current (null)":
+    "zod lets the key go missing, backend always sends it",
   // Rules, not shapes: the backend validates both with its own pattern or format.
   "UserRequest.onboardingOutcome": "zod union, not compared",
   "ContactMessageRequest.email": "zod union, not compared",
@@ -223,12 +289,18 @@ const MIRRORED_ENUMS: Record<string, string[]> = {
   WatchType: enumValues(watchlistItemDtoSchema.shape.watchType),
 };
 
-// Never in a response: hidden photo reasons, audit actions, file visibility and the lowercase search sort parameter.
+// Never in a response: photo reasons, audit actions, notification kinds, file visibility and the search sort.
 const BACKEND_ONLY_ENUMS = [
   "AdminAction",
   "HiddenReason",
   "SearchSort",
   "Visibility",
+  "NotificationKind",
+  "ChoiceChannel",
+  "ChoiceSource",
+  "ScreenSource",
+  "LinkReason",
+  "OffDatabase",
 ];
 
 function enumValues(schema: z.ZodType): string[] {
@@ -259,6 +331,17 @@ describe("backend contract", () => {
     );
 
     expect(drift).toEqual(ACCEPTED_DRIFT);
+  });
+
+  it("asks for the form of price answers the backend sends", () => {
+    const api = JSON.parse(
+      readFileSync(
+        new URL("../../../../../contracts/openapi-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { info: { version: string } };
+
+    expect(PRICE_FORM).toBe(api.info.version);
   });
 
   it("files every backend enum as mirrored by zod or as backend only", () => {

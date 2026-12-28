@@ -2,7 +2,7 @@
 
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -10,12 +10,16 @@ import { toast } from "sonner";
 import {
   deleteOrphanedSnapshots,
   persistOptions,
+  saveCacheNow,
 } from "@/lib/offline/cache/persister";
+import {
+  dismissRefusedChanges,
+  showRefusedChanges,
+} from "@/components/custom/offline/show-refused-changes";
 import { createQueryClientConfig } from "@/lib/api/query-client-defaults";
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
 import { bindLastUsedQueryClient } from "@/lib/api/digital-cards/last-used";
 import {
-  refreshRefusedPhotos,
   replayCardPhotoOutbox,
   type PhotoToastTranslator,
 } from "@/lib/offline/card-photos/card-photo-outbox";
@@ -23,10 +27,14 @@ import {
   bindListQueue,
   sendQueuedChanges,
   setAfterCardSaved,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import { refreshQueuedChanges } from "@/lib/offline/queue/queue-state";
-import { layerQueueOnCache } from "@/lib/offline/queue/queue-cache";
-import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
+import { layerQueueOnCache } from "@/lib/offline/queue/cache/queue-cache";
+import {
+  hasOldCardWrites,
+  migrateCardMutations,
+} from "@/lib/offline/queue/migrate-card-mutations";
 import { seedGuestLists } from "@/lib/offline/guest-lists/seed-guest-lists";
 import { clientEnv } from "@/lib/env";
 import {
@@ -35,17 +43,35 @@ import {
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 
+const ReactQueryDevtools = dynamic(
+  () =>
+    import("@tanstack/react-query-devtools").then(
+      (module) => module.ReactQueryDevtools,
+    ),
+  { ssr: false },
+);
+
+async function moveOldCardWrites(queryClient: QueryClient) {
+  if (!hasOldCardWrites(queryClient)) return;
+
+  try {
+    await migrateCardMutations(queryClient);
+  } finally {
+    // At once, or a reload would find a moved change on disk again and send an old edit twice.
+    await saveCacheNow(queryClient);
+  }
+}
+
 // Photos go after the queued card saves, or an upload for a card the server has not seen answers 404 and is dropped.
 function replayQueuedWrites(
   queryClient: QueryClient,
   tCards: PhotoToastTranslator,
 ) {
   // A move of older card writes that failed at start is tried again before each send.
-  void migrateCardMutations(queryClient)
+  void moveOldCardWrites(queryClient)
     .catch(() => undefined)
     .then(sendQueuedChanges)
     .then(() => replayCardPhotoOutbox(queryClient, tCards))
-    .then(refreshRefusedPhotos)
     .catch(() => undefined);
 }
 
@@ -57,6 +83,7 @@ export default function ReactQueryProviderWrapper({
   children,
 }: IReactQueryProviderWrapperProps) {
   const t = useTranslations("ui");
+  const tRefused = useTranslations("common.offline.refusedChange");
   const tCards = useTranslations("digitalCards");
 
   const [queryClient] = useState(() => {
@@ -69,15 +96,18 @@ export default function ReactQueryProviderWrapper({
     // Cards and the snapshot stay however long the app runs without visiting the wallet, restored ones too.
     client.setQueryDefaults(DIGITAL_CARD_QUERY_KEYS.all, { gcTime: Infinity });
 
-    bindListQueue(client, t);
+    bindListQueue(client);
 
     return client;
   });
 
-  // A language switch keeps this provider mounted, so rebind the queue to give its toasts the new language.
   useEffect(() => {
-    bindListQueue(queryClient, t);
-  }, [queryClient, t]);
+    // Bound again on a language switch, which keeps this provider mounted.
+    setOnRefused((refused) =>
+      showRefusedChanges(queryClient, refused, tRefused),
+    );
+    return () => setOnRefused(undefined);
+  }, [queryClient, tRefused]);
 
   useEffect(() => {
     // Blocked storage just leaves the old keys where they are.
@@ -104,14 +134,15 @@ export default function ReactQueryProviderWrapper({
     }
 
     setAfterCardSaved(() => {
-      void replayCardPhotoOutbox(queryClient, tCards)
-        .then(refreshRefusedPhotos)
-        .catch(() => undefined);
+      void replayCardPhotoOutbox(queryClient, tCards).catch(() => undefined);
     });
 
     window.addEventListener("online", replayWrites);
     document.addEventListener("visibilitychange", sendOnReturn);
-    const stopIdentity = subscribeToCacheIdentity(sendAfterSignIn);
+    const stopIdentity = subscribeToCacheIdentity(() => {
+      dismissRefusedChanges();
+      sendAfterSignIn();
+    });
     return () => {
       window.removeEventListener("online", replayWrites);
       document.removeEventListener("visibilitychange", sendOnReturn);
@@ -130,7 +161,7 @@ export default function ReactQueryProviderWrapper({
         // Layered after the guest copies too, which carry no queued change of their own.
         void Promise.all([
           seeded,
-          migrateCardMutations(queryClient).catch(() => undefined),
+          moveOldCardWrites(queryClient).catch(() => undefined),
         ])
           .then(() => layerQueueOnCache(queryClient))
           .then(() => replayQueuedWrites(queryClient, tCards));

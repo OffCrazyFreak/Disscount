@@ -1,6 +1,7 @@
 import type pg from "pg";
 
-import { pairKey, reviewedPairs, VERDICTS } from "./links.js";
+import { pairKey } from "./link-groups.js";
+import { reviewedPairs, VERDICTS } from "./links.js";
 
 // A chain code that moved to a new barcode while no chain lists the old one any more: the likeliest same product.
 const SWITCHES = `

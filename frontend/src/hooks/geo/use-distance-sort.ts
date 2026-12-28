@@ -17,6 +17,7 @@ import {
   useDistanceOrigin,
   type IDistanceOrigin,
 } from "@/hooks/geo/use-distance-origin";
+import { listStoreTowns, type IStoreTown } from "@/utils/geo/store-towns";
 
 export type DistanceSortState =
   | "idle"
@@ -25,9 +26,11 @@ export type DistanceSortState =
   | "denied"
   | "unavailable"
   | "timeout"
-  | "noStores";
+  | "noStores"
+  | "noPrices";
 
-type DistanceSortFailure = "denied" | "unavailable" | "timeout" | "noStores";
+type DistanceSortFailure =
+  "denied" | "unavailable" | "timeout" | "noStores" | "noPrices";
 
 export function isFailure(
   state: DistanceSortState,
@@ -36,7 +39,8 @@ export function isFailure(
     state === "denied" ||
     state === "unavailable" ||
     state === "timeout" ||
-    state === "noStores"
+    state === "noStores" ||
+    state === "noPrices"
   );
 }
 
@@ -47,33 +51,49 @@ interface IDirectoryQuery {
   isPaused: boolean;
 }
 
-function readState(
-  locationStatus: GeolocationStatus,
-  hasOrigin: boolean,
-  directory: IDirectoryQuery,
-  measured: IMeasuredChains | null,
-): DistanceSortState {
+function readLocationFailure(status: GeolocationStatus) {
+  // "approximate" needs an IP guess, which this hook never passes.
+  return status === "denied" || status === "timeout" ? status : "unavailable";
+}
+
+// Paused means offline with nothing saved: waiting would never end.
+function isDirectoryOnItsWay(directory: IDirectoryQuery) {
+  return directory.isFetching || (!directory.isError && !directory.isPaused);
+}
+
+interface ISortStateInput {
+  locationStatus: GeolocationStatus;
+  isFromTown: boolean;
+  hasOrigin: boolean;
+  directory: IDirectoryQuery;
+  havePricesFailed: boolean;
+  measured: IMeasuredChains | null;
+}
+
+function readState({
+  locationStatus,
+  isFromTown,
+  hasOrigin,
+  directory,
+  havePricesFailed,
+  measured,
+}: ISortStateInput): DistanceSortState {
   if (locationStatus === "idle" || locationStatus === "locating") {
     return locationStatus;
   }
 
   const isLocated = locationStatus === "located";
-  // "approximate" needs an IP guess, which this hook never passes.
-  const locationFailure =
-    locationStatus === "denied" || locationStatus === "timeout"
-      ? locationStatus
-      : "unavailable";
+  const locationFailure = readLocationFailure(locationStatus);
 
   if (!directory.data) {
-    // Paused means offline with nothing saved: waiting would never end.
-    if (directory.isFetching || (!directory.isError && !directory.isPaused)) {
-      return "locating";
-    }
+    if (isDirectoryOnItsWay(directory)) return "locating";
 
-    return isLocated ? "noStores" : locationFailure;
+    // With a town chosen the location was never asked for, so it is not what failed.
+    return isLocated || isFromTown ? "noStores" : locationFailure;
   }
   // A town's centre stands in without a fix; a revoked fix leaves "located" with no position.
   if (!hasOrigin) return locationFailure;
+  if (havePricesFailed) return "noPrices";
   if (!measured) return "locating";
 
   return measured.nearest.size > 0 ? "ready" : "noStores";
@@ -152,16 +172,20 @@ function useStopLocating(isDone: boolean, clear: () => void) {
   }, [isDone]);
 }
 
+const NO_TOWNS: IStoreTown[] = [];
+
 interface IDistanceSortOptions {
   /** Null while the prices load; left out, every store in the directory counts. */
   pricedStores?: StorePrice[] | null;
+  /** The prices will not arrive, so waiting for them would never end. */
+  havePricesFailed?: boolean;
 }
 
 /** Fetched only once picked; a failure keeps its reason, and picking again retries. */
 export function useDistanceSort<TMode extends string>(
   initial: TMode,
   fallback: TMode,
-  { pricedStores }: IDistanceSortOptions = {},
+  { pricedStores, havePricesFailed = false }: IDistanceSortOptions = {},
 ) {
   const [chosen, setChosen] = useState(initial);
   const [failure, setFailure] = useState<DistanceSortFailure | null>(null);
@@ -175,8 +199,9 @@ export function useDistanceSort<TMode extends string>(
   const gps = isFromTown
     ? { status: "unavailable" as const, position: null }
     : location;
-  const { origin, towns, pickTown, hasKnownTown } = useDistanceOrigin(
-    stores,
+  // Grouping every store by town takes a phone a tenth of a second, so it waits until distance orders the list.
+  const { origin, pickTown, hasKnownTown } = useDistanceOrigin(
+    selected ? stores : undefined,
     gps.position,
   );
 
@@ -188,8 +213,16 @@ export function useDistanceSort<TMode extends string>(
   );
 
   const state = selected
-    ? readState(gps.status, origin != null, directory, measured)
+    ? readState({
+        locationStatus: gps.status,
+        isFromTown,
+        hasOrigin: origin != null,
+        directory,
+        havePricesFailed,
+        measured,
+      })
     : (failure ?? "idle");
+  const towns = state === "idle" ? NO_TOWNS : listStoreTowns(stores ?? []);
 
   // Adjusted while rendering, as React documents, so the select never shows "distance" for an order it is not using.
   if (selected && isFailure(state)) {

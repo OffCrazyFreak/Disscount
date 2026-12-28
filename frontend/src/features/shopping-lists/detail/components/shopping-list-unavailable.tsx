@@ -2,9 +2,10 @@
 
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Lock, WifiOff } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import NoResults from "@/components/custom/common/feedback/no-results";
 import { isDeadListLink } from "@/lib/api/shopping-lists/is-dead-list-link";
 
@@ -50,24 +51,6 @@ export default function ShoppingListUnavailable({
     );
   }
 
-  return (
-    <div className="mx-auto">
-      <NoResults
-        icon={
-          <WifiOff
-            aria-hidden="true"
-            className="mx-auto mb-4 size-12 text-muted-foreground"
-          />
-        }
-        title={t("unavailable.loadFailedTitle")}
-        description={t("unavailable.loadFailedDescription")}
-      />
-
-      <div className="text-center">
-        <Button variant="primary" onClick={onRetry}>
-          {t("unavailable.retry")}
-        </Button>
-      </div>
-    </div>
-  );
+  // It may be someone else's shared list, so nothing is promised about saved data.
+  return <LoadFailed onRetry={onRetry} />;
 }

@@ -32,6 +32,7 @@ function thresholdSteps(watchType: WatchType, minPrice: number) {
 
 interface IWatchlistThresholdInputProps {
   minPrice: number;
+  avgPrice: number;
   existingItemForType?: WatchlistItemDto;
   // A number shown during the fetch would be a guess that changes under the user a moment later.
   loading?: boolean;
@@ -39,6 +40,7 @@ interface IWatchlistThresholdInputProps {
 
 export default function WatchlistThresholdInput({
   minPrice,
+  avgPrice,
   existingItemForType,
   loading = false,
 }: IWatchlistThresholdInputProps) {
@@ -49,7 +51,7 @@ export default function WatchlistThresholdInput({
   const name = thresholdField(watchType);
   const rawValue = useWatch({ control: form.control, name });
 
-  const { min, max } = watchlistLimits(watchType);
+  const { min, max } = watchlistLimits(watchType, avgPrice);
   const steps = thresholdSteps(watchType, minPrice);
   const current = parseThreshold(rawValue);
 

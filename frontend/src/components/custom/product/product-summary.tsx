@@ -22,6 +22,8 @@ interface IProductSummaryProps extends IProductSummaryAsideProps {
   /** When set, the product name carries the card's link. */
   href?: string;
   onNavigate?: (viaKeyboard: boolean) => boolean | void;
+  /** Moves the prices and actions under the photo on a narrow card, for an aside too wide to leave the name room. */
+  wrapsAside?: boolean;
   className?: string;
 }
 
@@ -35,6 +37,7 @@ export default function ProductSummary({
   isLoading = false,
   href,
   onNavigate,
+  wrapsAside = false,
   className,
   ...aside
 }: IProductSummaryProps) {
@@ -45,7 +48,7 @@ export default function ProductSummary({
     <div className="@container">
       <MediaRow
         // Even padding, so the photo sits as far from the card's edges as from its top and bottom.
-        className={cn("p-3 @md:p-4", className)}
+        className={cn("p-3 @md:p-4", wrapsAside && "gap-y-3", className)}
         mediaClassName="size-23 @md:size-20"
         media={
           ean !== undefined && (
@@ -59,7 +62,14 @@ export default function ProductSummary({
           )
         }
       >
-        <div className="flex min-w-0 flex-col justify-between gap-3 @min-[300px]:flex-row @min-[300px]:items-center @md:gap-4">
+        <div
+          className={cn(
+            "min-w-0 justify-between gap-3 @md:gap-4",
+            wrapsAside
+              ? "contents @min-[560px]:flex @min-[560px]:items-center"
+              : "flex flex-col @min-[300px]:flex-row @min-[300px]:items-center",
+          )}
+        >
           {isLoading ? (
             <div className="min-w-0 flex-1 space-y-2">
               <Skeleton className="h-3.5 w-24" />
@@ -78,7 +88,10 @@ export default function ProductSummary({
             </div>
           )}
 
-          <ProductSummaryAside {...aside} />
+          <ProductSummaryAside
+            {...aside}
+            className={wrapsAside ? "col-span-full" : undefined}
+          />
         </div>
       </MediaRow>
     </div>

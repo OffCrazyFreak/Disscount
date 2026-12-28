@@ -62,6 +62,9 @@ export function StepperNumberInput({
   const current = Number.isFinite(parsed) ? parsed : 0;
 
   function step(delta: number) {
+    // A number typed or saved above the limit must not fall when more is asked for.
+    if (delta > 0 && current >= max) return;
+
     const next = Math.min(max, Math.max(min, current + delta));
     onChange(integer ? `${Math.round(next)}` : `${Number(next.toFixed(2))}`);
   }

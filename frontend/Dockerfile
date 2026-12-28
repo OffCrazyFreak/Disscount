@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
 
 # ---- Base: Node + pinned pnpm ----
-FROM node:24-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS base
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS base
 RUN npm install -g pnpm@11.9.0
 WORKDIR /app
 
@@ -26,6 +26,7 @@ COPY . .
 # Public build args: REAL values, inlined into the client bundle at build time.
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_PRICE_API_URL
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
 ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ARG NEXT_PUBLIC_SENTRY_DSN
@@ -34,6 +35,7 @@ ARG SENTRY_ENVIRONMENT
 ARG GIT_SHA
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
     NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL \
+    NEXT_PUBLIC_PRICE_API_URL=$NEXT_PUBLIC_PRICE_API_URL \
     NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID \
     NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID \
     NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
@@ -69,15 +71,17 @@ RUN ./node_modules/.bin/esbuild scripts/migrate.mjs --bundle --platform=node --f
     --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 
 # ---- migrator: one-shot job that applies drizzle/ and exits, no app source ----
-FROM node:24-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS migrator
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS migrator
 WORKDIR /app
+# The job runs on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=migrator-bundle /app/dist/migrate.mjs ./
 COPY drizzle ./drizzle
 USER node
 CMD ["node", "migrate.mjs"]
 
 # ---- runner: minimal runtime image with the standalone server ----
-FROM base AS runner
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS runner
 ARG GIT_SHA
 ENV GIT_SHA=$GIT_SHA
 ENV NODE_ENV=production \
@@ -86,6 +90,8 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0
 WORKDIR /app
 
+# The server runs on node alone, so the package managers go; they carry most of the image's known vulnerabilities.
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 RUN useradd -r -u 1001 -m nextjs
 
 # Standalone server bundle + static assets + public dir (the three pieces a

@@ -5,13 +5,15 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toStoreKey } from "@/utils/geo/store-key";
-import { StorePrice } from "@/lib/cijene-api/schemas";
+import { ProductResponse, StorePrice } from "@/lib/cijene-api/schemas";
 import { getLocationLabel } from "@/utils/format/labels";
 import StoreOpeningBadge from "@/components/custom/store-hours/store-opening-badge";
 import StorePriceCell from "@/features/products/detail/components/store-item/store-price-cell";
+import StorePriceReportButton from "@/features/products/detail/components/store-item/store-price-report-button";
 
 interface IStorePriceRowProps {
   price: StorePrice;
+  product: ProductResponse;
   isLocationPreferred: boolean;
   productMinPrice: number | null;
   productMaxPrice: number | null;
@@ -19,6 +21,7 @@ interface IStorePriceRowProps {
 
 export default function StorePriceRow({
   price,
+  product,
   isLocationPreferred,
   productMinPrice,
   productMaxPrice,
@@ -58,17 +61,21 @@ export default function StorePriceRow({
 
           <StoreOpeningBadge
             storeKey={toStoreKey(price.chain, price.store.code)}
+            hidesUnconfirmed
           />
         </div>
       </TableCell>
 
-      <TableCell className="text-center">
-        <StorePriceCell
-          price={price}
-          isLocationPreferred={isLocationPreferred}
-          productMinPrice={productMinPrice}
-          productMaxPrice={productMaxPrice}
-        />
+      <TableCell>
+        <div className="flex items-center justify-center gap-2 max-sm:gap-1">
+          <StorePriceCell
+            price={price}
+            isLocationPreferred={isLocationPreferred}
+            productMinPrice={productMinPrice}
+            productMaxPrice={productMaxPrice}
+          />
+          <StorePriceReportButton price={price} product={product} />
+        </div>
       </TableCell>
     </TableRow>
   );

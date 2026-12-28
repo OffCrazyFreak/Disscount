@@ -7,7 +7,7 @@ interface IStoreCardBadgesProps {
   hasAllItems: boolean;
   itemCount: number;
   totalItemsInList: number;
-  isDataFromToday: boolean;
+  showsPriceDate: boolean;
   priceDate: string;
 }
 
@@ -15,7 +15,7 @@ export default function StoreCardBadges({
   hasAllItems,
   itemCount,
   totalItemsInList,
-  isDataFromToday,
+  showsPriceDate,
   priceDate,
 }: IStoreCardBadgesProps) {
   const t = useTranslations("shoppingListDetail");
@@ -34,7 +34,7 @@ export default function StoreCardBadges({
         </Badge>
       )}
 
-      {!isDataFromToday && (
+      {showsPriceDate && (
         <Badge variant="warningSoft">
           <TriangleAlert className="size-4 mr-1" />
           {t("stores.dataFrom", { date: formatDate(priceDate, locale) })}

@@ -31,11 +31,12 @@ export default function useCameraDevices() {
     const mediaDevices = navigator.mediaDevices;
 
     refreshDevices();
-    mediaDevices?.addEventListener("devicechange", refreshDevices);
+    // Some locked-down browsers hand over a mediaDevices without events, and a throw here closes the page.
+    mediaDevices?.addEventListener?.("devicechange", refreshDevices);
 
     return () => {
       requestIdRef.current += 1;
-      mediaDevices?.removeEventListener("devicechange", refreshDevices);
+      mediaDevices?.removeEventListener?.("devicechange", refreshDevices);
     };
   }, [refreshDevices]);
 

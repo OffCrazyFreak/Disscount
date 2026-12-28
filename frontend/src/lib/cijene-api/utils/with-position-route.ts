@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 import { proxyProblem } from "@/lib/backend-proxy/contract/proxy-problem";
-import { withCijeneRoute } from "@/lib/cijene-api/utils/with-cijene-route";
+import {
+  readJsonBody,
+  TOO_LARGE,
+} from "@/lib/backend-proxy/request/request-body";
+import {
+  answerCijeneRoute,
+  refuseOverCijeneLimit,
+} from "@/lib/cijene-api/utils/with-cijene-route";
 import { roundPosition } from "@/utils/geo/round-position";
 
 /** A POST route whose body carries the shopper's position, which goes on rounded and is never logged or stored. */
@@ -14,7 +21,15 @@ export async function withPositionRoute<
   responseSchema: z.ZodType,
   fetcher: (body: TBody) => Promise<unknown>,
 ) {
-  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  // Counted before the body is read, so refused and unreadable bodies spend the visitor's budget too.
+  const refusal = await refuseOverCijeneLimit(request);
+  if (refusal) return refusal;
+
+  // Unreadable JSON reads as null, which no body schema accepts.
+  const json = await readJsonBody(request).catch(() => null);
+  if (json === TOO_LARGE) return proxyProblem("payload_too_large", request);
+
+  const parsed = bodySchema.safeParse(json);
 
   if (!parsed.success) {
     return proxyProblem("bad_request", request);
@@ -27,7 +42,7 @@ export async function withPositionRoute<
     lon: roundPosition(body.lon),
   };
 
-  const response = await withCijeneRoute(
+  const response = await answerCijeneRoute(
     request,
     resource,
     responseSchema,

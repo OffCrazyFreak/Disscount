@@ -6,6 +6,7 @@ import { createExpiringKeySet } from "@/lib/expiring-key-set";
 import {
   categoriesSchema,
   categoryProductsSchema,
+  firstProductsSchema,
   productTaxonomySchema,
   type CategoryAisle,
   type ProductTaxonomy,
@@ -14,7 +15,7 @@ import {
   productResponseSchema,
   type ProductResponse,
 } from "@/lib/cijene-api/schemas";
-import { toHostedProduct } from "@/lib/cijene-api/server/own-price-shapes";
+import { toHostedProduct } from "@/lib/cijene-api/price-api/price-shapes";
 
 // Listings carry prices and counts bound the pages, so both catch up with a day's import within minutes.
 const CATALOG_REVALIDATE_SECONDS = 10 * 60;
@@ -137,6 +138,32 @@ export const getCategoryProducts = cache(
     );
   },
 );
+
+/** Every aisle's first products by aisle id, in one request. */
+export async function getFirstProducts(
+  perAisle: number,
+  timeoutMs = CATALOG_TIMEOUT_MS,
+): Promise<Map<string, ProductResponse[]>> {
+  return catalogFetchUnlessEmpty(
+    `/v1/categories/first-products?size=${perAisle}`,
+    { timeoutMs },
+    async (response) => {
+      if (!response.ok) {
+        throw new Error(`First products answered ${response.status}`);
+      }
+
+      const { aisles } = firstProductsSchema.parse(await response.json());
+
+      return new Map(
+        aisles.map(({ aisleId, items }) => [
+          aisleId,
+          items.map((hit) => productResponseSchema.parse(toHostedProduct(hit))),
+        ]),
+      );
+    },
+    (byAisle) => [...byAisle.values()].every((items) => items.length === 0),
+  );
+}
 
 // Crawlers ask for many products we never classified, so a 404 is remembered instead of asked again.
 const unclassifiedProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);

@@ -15,6 +15,7 @@ export interface IProductSummaryAsideProps {
     ComponentProps<"div">,
     "onClick" | "onPointerDown" | "onPointerUp"
   >;
+  className?: string;
 }
 
 export default function ProductSummaryAside({
@@ -22,11 +23,17 @@ export default function ProductSummaryAside({
   actions,
   actionsClassName,
   actionProps,
+  className,
 }: IProductSummaryAsideProps) {
   if (!trailing && !actions) return null;
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-4">
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-between gap-4",
+        className,
+      )}
+    >
       {/* Above the name's stretched pseudo-element so prices stay selectable; actions go higher. */}
       {trailing && <div className="relative z-10">{trailing}</div>}
 

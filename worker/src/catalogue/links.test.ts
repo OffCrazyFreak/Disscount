@@ -96,15 +96,22 @@ describe("the verdict file", () => {
     expect(await links()).toEqual(["3850000000001 3850000000003"]);
   });
 
-  it("lets a verdict that would chain with a link already in the database wait, and writes the others", async () => {
+  it("follows a main key the database already moved to a newer one, and leaves the pair alone afterwards", async () => {
     await withClient((c) => syncLinks(c, [same("b:1", "d:1")]));
 
-    expect(
-      await withClient((c) =>
-        syncLinks(c, [same("a:1", "b:1"), same("e:1", "f:1")]),
-      ),
-    ).toEqual({ linked: 1, ended: 0, blocked: ["a:1 -> b:1"] });
-    expect(await links()).toEqual(["b:1 d:1", "e:1 f:1"]);
+    const file = [same("a:1", "b:1"), same("e:1", "f:1")];
+
+    expect(await withClient((c) => syncLinks(c, file))).toEqual({
+      linked: 2,
+      ended: 0,
+      blocked: [],
+    });
+    expect(await links()).toEqual(["a:1 d:1", "b:1 d:1", "e:1 f:1"]);
+    expect(await withClient((c) => syncLinks(c, file))).toEqual({
+      linked: 0,
+      ended: 0,
+      blocked: [],
+    });
   });
 
   it("orders moves so a member leaves before its old main key becomes a member", async () => {
@@ -114,25 +121,62 @@ describe("the verdict file", () => {
       await withClient((c) =>
         syncLinks(c, [same("b:1", "d:1"), same("a:1", "c:1")]),
       ),
-    ).toEqual({ linked: 2, ended: 0, blocked: [] });
+    ).toEqual({ linked: 3, ended: 0, blocked: [] });
     expect(await links()).toEqual(["a:1 c:1", "b:1 d:1"]);
   });
 
-  it("keeps a blocked move's old link in mind, so a verdict that depends on it waits too", async () => {
+  it("takes a main key's members along when the main key is linked onwards", async () => {
+    await withClient((c) => syncLinks(c, [same("x:1", "a:1")]));
+
+    expect(await withClient((c) => syncLinks(c, [same("a:1", "c:1")]))).toEqual(
+      { linked: 2, ended: 0, blocked: [] },
+    );
+    expect(await links()).toEqual(["a:1 c:1", "x:1 c:1"]);
+  });
+
+  it("ends an apart pair that later moved to one newer main key, and keeps it ended", async () => {
     await withClient((c) =>
-      syncLinks(c, [same("x:1", "a:1"), same("b:1", "d:1")]),
+      syncLinks(c, [same("a:1", "d:1"), same("b:1", "d:1")]),
     );
 
-    expect(
-      await withClient((c) =>
-        syncLinks(c, [
-          same("x:1", "b:1"),
-          same("a:1", "c:1"),
-          same("e:1", "f:1"),
-        ]),
-      ),
-    ).toEqual({ linked: 1, ended: 0, blocked: ["x:1 -> b:1", "a:1 -> c:1"] });
-    expect(await links()).toEqual(["b:1 d:1", "e:1 f:1", "x:1 a:1"]);
+    const file = [
+      { ...same("a:1", "b:1"), verdict: "apart" as const },
+      same("a:1", "d:1"),
+    ];
+
+    expect(await withClient((c) => syncLinks(c, file))).toEqual({
+      linked: 0,
+      ended: 1,
+      blocked: ["a:1 -> d:1"],
+    });
+    expect(await withClient((c) => syncLinks(c, file))).toEqual({
+      linked: 0,
+      ended: 0,
+      blocked: ["a:1 -> d:1"],
+    });
+    expect(await links()).toEqual(["b:1 d:1"]);
+  });
+
+  it("swaps two members of apart groups once their old pairs are called apart too", async () => {
+    await withClient((c) =>
+      syncLinks(c, [same("a:1", "b:1"), same("c:1", "d:1")]),
+    );
+
+    const apart = (member: string, product: string) => ({
+      ...same(member, product),
+      verdict: "apart" as const,
+    });
+    const swapped = [
+      apart("a:1", "c:1"),
+      apart("a:1", "b:1"),
+      apart("c:1", "d:1"),
+      same("a:1", "d:1"),
+      same("c:1", "b:1"),
+    ];
+
+    await withClient((c) => syncLinks(c, swapped));
+
+    expect(await links()).toEqual(["a:1 d:1", "c:1 b:1"]);
   });
 
   it("marks the search stale when a link changes, so an idle run rebuilds it", async () => {

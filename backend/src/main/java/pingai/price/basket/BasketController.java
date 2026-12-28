@@ -1,5 +1,6 @@
 package pingai.price.basket;
 
+import pingai.price.PricePageSlots;
 import pingai.price.basket.BasketDtos.BasketPlanDto;
 import pingai.price.basket.BasketDtos.BasketPlanRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,14 +20,18 @@ class BasketController {
 
     private final BasketService baskets;
 
-    BasketController(BasketService baskets) {
+    private final PricePageSlots slots;
+
+    BasketController(BasketService baskets, PricePageSlots slots) {
         this.baskets = baskets;
+        this.slots = slots;
     }
 
     @Operation(summary = "Where a whole list costs least near a position, in one store or, when it pays, two")
     @PostMapping("/basket-plans")
     public ResponseEntity<BasketPlanDto> plan(@Valid @RequestBody BasketPlanRequest request) {
         // A position is personal, so neither a shared cache nor the browser keeps the answer.
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(baskets.plan(request));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(slots.nearby.run(() -> baskets.plan(request)));
     }
 }

@@ -16,6 +16,8 @@ interface ISearchActionButtonProps {
   disabled?: boolean;
   /** True when submitting this query would leave the page exactly as it is */
   isUnchanged: boolean;
+  /** Only looks disabled, because a really disabled one also stops Enter before scripts run */
+  isAlwaysPressable?: boolean;
   /** An owning `form` attribute makes it the default button, so Enter works wherever it sits. */
   form?: string;
 }
@@ -26,6 +28,7 @@ export default function SearchActionButton({
   block = false,
   disabled = false,
   isUnchanged,
+  isAlwaysPressable = false,
   form,
 }: ISearchActionButtonProps) {
   const t = useTranslations("shell");
@@ -52,8 +55,12 @@ export default function SearchActionButton({
       form={form}
       size="lg"
       effect="shineHover"
-      disabled={disabled || isUnchanged}
-      className={cn(BASE_CLASS, block && "w-full")}
+      disabled={disabled || (isUnchanged && !isAlwaysPressable)}
+      className={cn(
+        BASE_CLASS,
+        block && "w-full",
+        isAlwaysPressable && "opacity-50 shadow-none",
+      )}
     >
       <Search className="size-5" />
       {label}

@@ -9,6 +9,7 @@ import StoreChainMultiSelect from "@/components/custom/store-chain/store-chain-m
 import PriceHistoryPeriodSelect from "@/components/custom/price/price-history-period-select";
 import PriceChangeDisplay from "@/components/custom/price/price-change-display";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ShoppingListDto } from "@/lib/api/types";
 import { PeriodOption } from "@/typings/history-period-options";
 import { toPeriodOption } from "@/constants/price-history";
@@ -56,7 +57,7 @@ export default function ShoppingListPriceHistory({
     chartConfig,
     yAxisTicks,
     isLoading,
-    hasError,
+    hasFailed,
     priceChange,
   } = useShoppingListPriceHistory(shoppingList, period);
 
@@ -90,7 +91,9 @@ export default function ShoppingListPriceHistory({
               <div className="grid place-items-center">
                 <BlockLoadingSpinner />
               </div>
-            ) : chartData.length === 0 || hasError ? (
+            ) : hasFailed ? (
+              <LoadFailedLine className="py-8" />
+            ) : chartData.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-gray-600">{t("priceHistory.noData")}</p>
               </div>

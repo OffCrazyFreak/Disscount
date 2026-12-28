@@ -20,8 +20,15 @@ import {
   dispatchVerificationEmail,
   hasLinkedSocialAccount,
   logEmailFailure,
-  claimUnverifiedAccountOnReset,
+  secureAccountAfterReset,
 } from "@/lib/auth/email/callbacks";
+import {
+  cancelledEmailChange,
+  endOldEmailAccess,
+  openedEmailChange,
+} from "@/lib/auth/email/pending-email-change";
+import { isForeignIdentity } from "@/lib/auth/account/foreign-identity";
+import { markEmailChangeRequested } from "@/lib/auth/email/email-link-marker";
 import { notifyExistingAccount } from "@/lib/auth/email/existing-account-notice";
 import {
   BACKEND_TOKEN_TTL_MINUTES,
@@ -76,10 +83,12 @@ const NEW_PASSWORD_FIELDS: Record<string, string> = {
 };
 
 // Signed with better-auth's own JWKS keys, which the backend already trusts.
-const signAccountErasureToken: SignJwt = async (payload) => {
+export async function signServerToken(
+  ...[payload]: Parameters<SignJwt>
+): Promise<string> {
   const { token } = await auth.api.signJWT({ body: { payload } });
   return token;
-};
+}
 
 const JWKS_PATH = "/jwks";
 const SIGNING_KEYS_CACHE_MS = 5 * 60 * 1000;
@@ -164,6 +173,7 @@ export const auth = betterAuth({
       "/reauth/verify-code": PROOF_RATE_LIMIT,
       // Carries the password or code itself, so it is a guessing surface too.
       "/delete-user": PROOF_RATE_LIMIT,
+      "/change-password": PROOF_RATE_LIMIT,
     },
   },
 
@@ -189,7 +199,7 @@ export const auth = betterAuth({
     resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
     revokeSessionsOnPasswordReset: true,
     onPasswordReset: async ({ user }, request) => {
-      await claimUnverifiedAccountOnReset(user);
+      await secureAccountAfterReset(user);
       notifyPasswordChanged(user);
       await recordSecurityEvent("authn_password_reset", {
         userId: user.id,
@@ -234,6 +244,8 @@ export const auth = betterAuth({
     google: {
       clientId: GOOGLE_CLIENT_ID,
       clientSecret: GOOGLE_CLIENT_SECRET,
+      // Sign-in goes through Google's page; an accepted id token would let a stolen one make a fresh session.
+      disableIdTokenSignIn: true,
     },
     facebook: {
       // The server must refuse it too, because email-match linking is unsafe for Facebook until #43 is resolved.
@@ -265,6 +277,8 @@ export const auth = betterAuth({
 
       if (typeof password === "string")
         await assertPasswordAcceptable(password);
+
+      return cancelledEmailChange(ctx);
     }),
     after: createAuthMiddleware(async (ctx) => {
       const returned = ctx.context.returned;
@@ -306,6 +320,9 @@ export const auth = betterAuth({
     },
     account: {
       create: {
+        // False makes better-auth answer that it could not link the account.
+        before: async (account, ctx) =>
+          (await isForeignIdentity(account, ctx)) ? false : undefined,
         after: recordIdentityLinked,
       },
       delete: {
@@ -320,7 +337,9 @@ export const auth = betterAuth({
         // Re-checks at apply time, closing the link-during-confirmation race the request-time guard leaves open.
         before: async (userData, ctx) => {
           const changingEmail = typeof userData.email === "string";
-          const userId = ctx?.context.session?.user.id;
+          // The link also works signed out, where only its token names the account.
+          const userId =
+            ctx?.context.session?.user.id ?? openedEmailChange(ctx)?.userId;
 
           if (
             changingEmail &&
@@ -345,6 +364,10 @@ export const auth = betterAuth({
           notifyEmailChanged(updatedUser, ctx);
 
           if (confirmedEmailChange(updatedUser, ctx)) {
+            await endOldEmailAccess(
+              updatedUser.id,
+              ctx?.context.session?.session.id,
+            );
             await recordSecurityEvent("user_email_changed", {
               userId: updatedUser.id,
               headers: ctx?.headers ?? ctx?.request?.headers,
@@ -368,12 +391,15 @@ export const auth = betterAuth({
     deleteUser: {
       enabled: true,
       beforeDelete: (deletedUser) =>
-        eraseBackendAccount(deletedUser.id, signAccountErasureToken),
+        eraseBackendAccount(deletedUser.id, signServerToken),
     },
     changeEmail: {
       enabled: true,
       // Sent to the CURRENT address to approve the change before it applies.
       sendChangeEmailConfirmation: async ({ user, newEmail, url, token }) => {
+        // Awaited, so a password reset right after this request finds the marker and cancels the change.
+        await markEmailChangeRequested(token);
+
         void emailService
           .sendChangeEmailConfirmation({
             to: user.email,
@@ -387,8 +413,17 @@ export const auth = betterAuth({
     },
   },
 
-  // Only the HTTP router reads these, so the proxy's token mint and the register route's sign-up still run in process.
-  disabledPaths: ["/token", "/sign-up/email"],
+  // Only the HTTP router reads these, so our own routes, which carry the limits and checks, still call them in process.
+  disabledPaths: [
+    "/token",
+    "/sign-up/email",
+    "/change-email",
+    // Nothing of ours calls these: one guesses passwords past the proof limit, the others hand out Google's tokens.
+    "/verify-password",
+    "/get-access-token",
+    "/refresh-token",
+    "/account-info",
+  ],
 
   plugins: [
     jwt({
@@ -403,7 +438,9 @@ export const auth = betterAuth({
       jwt: {
         // Spring never asks whether the session still exists, so a revoked one keeps working until exp.
         expirationTime: `${BACKEND_TOKEN_TTL_MINUTES}m`,
-        definePayload: ({ user }) => ({
+        definePayload: ({ user, session }) => ({
+          // The backend ties a push device to its session (PushController), so both end together.
+          sid: session.id,
           email: user.email,
           name: user.name,
           image: user.image,

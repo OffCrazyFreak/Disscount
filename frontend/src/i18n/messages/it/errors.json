@@ -10,6 +10,7 @@
     "badRequest": "Richiesta non valida",
     "tooManyRequests": "Troppi tentativi, aspetta un attimo",
     "tooLarge": "La richiesta è troppo grande",
-    "signInRequired": "Accedi e riprova"
+    "signInRequired": "Accedi e riprova",
+    "reauthRequired": "Conferma che sei tu e riprova"
   }
 }

@@ -32,6 +32,7 @@ export default function ShoppingListQuickAdd({
     lastAdded,
     isSearching,
     hasSearched,
+    hasFailed,
     addTypedText,
     pickSuggestion,
   } = useQuickAddItem(listId);
@@ -81,10 +82,11 @@ export default function ShoppingListQuickAdd({
 
           <AutocompleteContent className="motion-reduce:transition-none">
             <AutocompleteStatus>
-              {isSearching
-                ? t("searching")
-                : hasSearched &&
-                  t("suggestions", { count: suggestions.length })}
+              {isSearching && t("searching")}
+              {!isSearching && hasFailed && t("loadFailed")}
+              {!isSearching &&
+                hasSearched &&
+                t("suggestions", { count: suggestions.length })}
             </AutocompleteStatus>
 
             <AutocompleteList>

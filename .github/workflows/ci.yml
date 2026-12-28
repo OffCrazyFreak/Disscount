@@ -53,6 +53,8 @@ jobs:
               - *setup
               - frontend/**
               - contracts/**
+              # backend-path.test.ts compares the forwarded addresses with the controllers.
+              - backend/src/main/java/**/*Controller.java
             markdown:
               - *workflow
               - *setup
@@ -66,27 +68,31 @@ jobs:
               - *workflow
               - backend/**
               - contracts/**
+              - api/**
               - db/**
               - frontend/drizzle/**
             backup:
               - *workflow
               - backup/**
-              - db/Dockerfile
+              - db/**
             # The worker's tests read the shared barcode cases, the chain names and the prices schema migration.
             worker:
               - *workflow
               - worker/**
-              - db/Dockerfile
+              - db/**
               - contracts/barcode-vectors.json
               - contracts/chain-names.json
+              - contracts/pinned-chain-cases.json
+              - contracts/weekly-email.json
               - backend/src/main/resources/db/migration/**
-            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the photo server's config and the compose files.
+            # What the boot test builds or boots: the backend, flyway, migrator, backup and database images, the nginx configs and the compose files.
             smoke:
               - *workflow
               - backend/**
               - backup/**
               - db/**
               - images/**
+              - api/**
               - worker/Dockerfile
               - docker-compose*.yml
               - .env.example
@@ -103,6 +109,22 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result == 'failure' || needs.changes.outputs.frontend == 'true') }}
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-dummy-secret-not-used-at-runtime
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-dummy
+      GOOGLE_CLIENT_SECRET: ci-dummy
+      FACEBOOK_CLIENT_ID: ci-dummy
+      FACEBOOK_CLIENT_SECRET: ci-dummy
+      RESEND_API_KEY: re_ci_dummy
+      EMAIL_FROM: ci@example.com
+      CIJENE_API_URL: http://localhost:9999
+      CIJENE_API_TOKEN: ci-dummy
+      # Leads nowhere; the offline test below answers for it.
+      NEXT_PUBLIC_PRICE_API_URL: https://prices-test.pingai.eu
     defaults:
       run:
         working-directory: frontend
@@ -122,20 +144,13 @@ jobs:
 
       - name: Production build
         run: pnpm build
-        env:
-          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
-          BETTER_AUTH_URL: http://localhost:3000
-          BETTER_AUTH_SECRET: ci-dummy-secret-not-used-at-runtime
-          NEXT_PUBLIC_APP_URL: http://localhost:3000
-          NEXT_PUBLIC_API_URL: http://localhost:8080
-          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-dummy
-          GOOGLE_CLIENT_SECRET: ci-dummy
-          FACEBOOK_CLIENT_ID: ci-dummy
-          FACEBOOK_CLIENT_SECRET: ci-dummy
-          RESEND_API_KEY: re_ci_dummy
-          EMAIL_FROM: ci@example.com
-          CIJENE_API_URL: http://localhost:9999
-          CIJENE_API_TOKEN: ci-dummy
+
+      # Raise the limit only for something the first screen itself needs.
+      - name: Check the home page shows at once and starts light
+        run: pnpm check:first-screen
+
+      - name: Check the shared account pages hold no account
+        run: pnpm check:account-frames
 
       # A missing or empty service worker does not fail the build, and the PWA would die silently.
       # The offline page and the wallet are matched as manifest entries, because sw.ts holds their paths as strings too.
@@ -146,6 +161,12 @@ jobs:
           grep -q 'stored-pages-' public/sw.js
           grep -q '/manifest.webmanifest' public/sw.js
           grep -q 'zxing_reader.wasm' public/sw.js
+
+      # Some faults show only in a built app that already holds its service worker, with the connection gone.
+      - name: Use the built app without a connection
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          pnpm test:offline
 
       # A push is what seeds the cache: a pull request reads its base branch's copy but cannot write one
       # that anything else reads. This is why the build also runs on dev pushes.
@@ -340,6 +361,20 @@ jobs:
 
       - run: mvn -B verify
 
+      # Phones keep an old version of the app for weeks, so what the released price API promises must stay (docs/API-CONTRACT.md).
+      - name: Compare the price API with the released one
+        working-directory: .
+        run: |
+          git fetch --quiet --depth=1 origin main
+          if ! git show FETCH_HEAD:contracts/openapi-v1.json > "$RUNNER_TEMP/released.json" 2>/dev/null; then
+            echo "::notice::main has no price API description yet, so there is nothing to compare with."
+            exit 0
+          fi
+          docker run --rm --network none -v "$RUNNER_TEMP/released.json:/released.json:ro" -v "$PWD/contracts:/contracts:ro" \
+            tufin/oasdiff:v1.46.0@sha256:67581554d27e2ea46d16723da327be473d4d5480541f57dabb91fee8a7ae06cf \
+            breaking /released.json /contracts/openapi-v1.json --severity-levels /contracts/oasdiff-levels.txt \
+            --err-ignore /contracts/oasdiff-accepted.txt --fail-on ERR
+
       # Pull requests only read: their caches are private to their merge ref, so nothing else could use them.
       - if: github.event_name == 'push' && steps.maven-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -376,7 +411,7 @@ jobs:
           docker build --check --target flyway backend
           docker build --check --target migrator frontend
           docker build --check frontend
-          docker build --check backup
+          docker build --check -f backup/Dockerfile .
           docker build --check db
           docker build --check worker
 
@@ -412,7 +447,8 @@ jobs:
       # flyway waits for predeploy-dump, which runs this image and exits at once with backups off.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: backup
+          context: .
+          file: backup/Dockerfile
           load: true
           tags: ghcr.io/offcrazyfreak/pingai-backup:smoke
           cache-from: type=registry,ref=ghcr.io/offcrazyfreak/pingai-backup:buildcache
@@ -421,7 +457,29 @@ jobs:
       - name: Boot the stack and wait for healthy
         run: |
           docker network create dokploy-network
-          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images
+          docker compose --env-file .env.example -f docker-compose.images.yml up --detach --wait --wait-timeout 180 --pull missing backend images api
+
+      # An empty database answers 503, which only the backend can say, so that proves the way through.
+      - name: Check what the price API address lets through
+        run: |
+          answers() {
+            local status
+            status="$(docker compose --env-file .env.example -f docker-compose.images.yml exec -T api curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1$2")"
+            echo "$2 answered $status"
+            [[ "$status" == "$1" ]]
+          }
+          answers 200 /
+          answers 503 /v1/chains
+          answers 503 /v1/products/3850102127252/stores
+          answers 404 /actuator/health
+          answers 404 /api/products/catalog/eans
+          answers 404 /api/v3/api-docs
+          # The worker, which fills this volume, does not run here.
+          docker run --rm --volume "$(docker volume ls --quiet --filter name=prices-offline):/offline" alpine:3.22 \
+            sh -c 'echo {} > /offline/manifest-1.json; echo {} > /offline/private.json'
+          answers 200 /v1/offline/manifest-1.json
+          answers 404 /v1/offline/private.json
+          answers 404 '/v1/offline/manifest-1.json?x=1'
 
       - name: Show container logs
         if: failure()
@@ -489,9 +547,22 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Build and smoke test
+      - name: Check that the database and restore use the same local dictionary
         run: |
-          docker build -t backup-check backup
+          for build in 1 2; do
+            docker build --network=none --no-cache --provenance=false --build-arg SOURCE_DATE_EPOCH=0 -t db-check db
+            docker image inspect db-check --format '{{.Id}}' > "db-$build.id"
+          done
+          diff -u db-1.id db-2.id
+          docker build -t backup-check -f backup/Dockerfile .
+          for image in db-check backup-check; do
+            docker run --rm --network none --entrypoint sh "$image" -c \
+              'cd /usr/local/share/postgresql/tsearch_data && sha256sum hr_folded.dict hr_folded.affix hr_folded.README' > "$image.sha256"
+          done
+          diff -u db-check.sha256 backup-check.sha256
+
+      - name: Smoke test the backup tools
+        run: |
           docker run --rm --entrypoint sh backup-check -c 'rclone version && age --version && supercronic -version && pg_dump --version && bash -n /usr/local/bin/backup-job'
 
       # The entrypoint is what fails first on a bad production setting, so run it the way Compose does.
@@ -577,7 +648,8 @@ jobs:
             context: backend
             target: flyway
           - image: backup
-            context: backup
+            context: .
+            file: backup/Dockerfile
             target: ""
           - image: worker
             context: worker
@@ -609,6 +681,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           target: ${{ matrix.target }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
@@ -619,6 +692,7 @@ jobs:
             GIT_SHA=${{ github.sha }}
             NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}
+            NEXT_PUBLIC_PRICE_API_URL=${{ vars.NEXT_PUBLIC_PRICE_API_URL }}
             NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
             NEXT_PUBLIC_UMAMI_WEBSITE_ID=${{ vars.NEXT_PUBLIC_UMAMI_WEBSITE_ID }}
             NEXT_PUBLIC_SENTRY_DSN=${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
@@ -686,3 +760,5 @@ jobs:
           api-key: ${{ secrets.DOKPLOY_API_KEY }}
           compose-id: ${{ secrets.DOKPLOY_COMPOSE_ID }}
           app-url: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          cloudflare-zone-id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          cloudflare-purge-token: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}

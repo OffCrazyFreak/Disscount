@@ -13,6 +13,8 @@ interface IProductQuickActionsProps {
   /** The product as the list draws it; injected, since it is feature code */
   summary?: ReactNode;
   isLoading?: boolean;
+  /** The product did not load, which is not the same as not existing */
+  hasFailed?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -22,6 +24,7 @@ export default function ProductQuickActions({
   product,
   summary,
   isLoading = false,
+  hasFailed = false,
   open,
   onOpenChange,
 }: IProductQuickActionsProps) {
@@ -36,6 +39,7 @@ export default function ProductQuickActions({
       summary={summary}
       hasEntity={!!product}
       isLoading={isLoading}
+      hasFailed={hasFailed}
       emptyMessage={t("quickActions.notFound")}
     >
       {product && (

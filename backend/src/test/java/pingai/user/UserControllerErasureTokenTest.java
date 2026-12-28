@@ -26,6 +26,7 @@ class UserControllerErasureTokenTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean UserService userService;
+    @MockitoBean UserProvisioning provisioning;
     @MockitoBean ActiveUsers activeUsers;
     @MockitoBean AccountErasureService accountErasureService;
 
@@ -80,7 +81,7 @@ class UserControllerErasureTokenTest {
                         .claim("email", "a@example.com").claim("purpose", "account-erasure"))))
                 .andExpect(status().isOk());
 
-        verify(userService, never()).ensureActiveProfile(any(), any(), any(), any());
+        verify(provisioning, never()).ensureActiveProfile(any(), any(), any(), any());
     }
 
     @Test

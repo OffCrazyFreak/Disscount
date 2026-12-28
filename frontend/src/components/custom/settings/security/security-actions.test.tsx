@@ -1,3 +1,4 @@
+import { act } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it, vi } from "vitest";
 
@@ -6,7 +7,7 @@ import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
 const { auth, logout, toastError } = vi.hoisted(() => ({
-  auth: { deleteUser: vi.fn() },
+  auth: { deleteUser: vi.fn(), revokeOtherSessions: vi.fn() },
   logout: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -16,6 +17,7 @@ vi.mock("@/lib/auth/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth/client")>();
   return {
     authClient: {
+      revokeOtherSessions: auth.revokeOtherSessions,
       $fetch: (path: string, options: { body?: unknown }) =>
         path === "/delete-user"
           ? auth.deleteUser(options.body)
@@ -45,6 +47,52 @@ function recordClientCalls() {
   );
   return calls;
 }
+
+describe("useSecurityActions revokeOtherSessions", () => {
+  it.each([
+    [204, false, 0],
+    [500, true, 1],
+  ])(
+    "also stops push on the other devices, answered with %i",
+    async (status, isPushLeftOn, errorsShown) => {
+      toastError.mockClear();
+      auth.revokeOtherSessions.mockResolvedValue({ error: null });
+      let calls = 0;
+      server.use(
+        http.delete("*/api/push/me/other-devices", () => {
+          calls += 1;
+          return new HttpResponse(null, { status });
+        }),
+      );
+
+      const { result } = renderHookWithProviders(() => useSecurityActions());
+
+      await act(async () => {
+        expect(await result.current.revokeOtherSessions()).toBe(true);
+      });
+      expect(result.current.isPushLeftOn).toBe(isPushLeftOn);
+      expect(calls).toBe(1);
+      expect(toastError).toHaveBeenCalledTimes(errorsShown);
+    },
+  );
+});
+
+describe("useSecurityActions revokeOtherSessions with no connection", () => {
+  it("says it failed and stops waiting, so the dialog can close", async () => {
+    toastError.mockClear();
+    auth.revokeOtherSessions.mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+
+    const { result } = renderHookWithProviders(() => useSecurityActions());
+
+    await act(async () => {
+      expect(await result.current.revokeOtherSessions()).toBe(false);
+    });
+    expect(result.current.revoking).toBe(false);
+    expect(toastError).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("useSecurityActions deleteAccount", () => {
   it("leaves this tab signed in when the server refuses the deletion", async () => {

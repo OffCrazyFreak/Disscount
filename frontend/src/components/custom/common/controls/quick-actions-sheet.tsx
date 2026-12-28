@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
 import SheetDivider from "@/components/custom/modal/sheet/sheet-divider";
 
@@ -16,6 +17,9 @@ interface IQuickActionsSheetProps {
   /** False while the entity is still resolving, or for good if it never does. */
   hasEntity: boolean;
   isLoading?: boolean;
+  /** The entity did not load, which is not the same as not existing. */
+  hasFailed?: boolean;
+  isOwnData?: boolean;
   emptyMessage: string;
   children?: ReactNode;
 }
@@ -29,6 +33,8 @@ export default function QuickActionsSheet({
   summary,
   hasEntity,
   isLoading = false,
+  hasFailed = false,
+  isOwnData = false,
   emptyMessage,
   children,
 }: IQuickActionsSheetProps) {
@@ -44,7 +50,8 @@ export default function QuickActionsSheet({
       showCloseButton={!hasEntity}
       bodyClassName="gap-2"
     >
-      {summary}
+      {/* A summary of an entity that did not load would call it unknown. */}
+      {!hasFailed && summary}
 
       {hasEntity ? (
         <>
@@ -52,6 +59,8 @@ export default function QuickActionsSheet({
 
           {children}
         </>
+      ) : hasFailed ? (
+        <LoadFailed isOwnData={isOwnData} />
       ) : (
         !isLoading && (
           <p className="text-sm text-muted-foreground">{emptyMessage}</p>

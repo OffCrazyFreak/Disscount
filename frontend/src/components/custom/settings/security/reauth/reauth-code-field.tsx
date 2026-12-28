@@ -49,6 +49,7 @@ export default function ReauthCodeField({
         {delivery === "sent" && sentTo}
         {delivery === "failed" && t("security.reauth.codeSendFailed")}
         {delivery === "too-many" && t("security.reauth.codeEmailLimit")}
+        {delivery === "none-today" && t("security.reauth.codeDailyLimit")}
       </p>
 
       <Label htmlFor="reauth-code">{t("security.reauth.codeLabel")}</Label>

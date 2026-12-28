@@ -25,7 +25,8 @@ export default function SidebarProductNav() {
   const pathname = usePathname();
   const searchParams = useClientSearchParams();
   const { user } = useUser();
-  const { chains, cities } = useSidebarFilterOptions();
+  const { chains, cities, haveChainsFailed, haveCitiesFailed } =
+    useSidebarFilterOptions();
 
   const isOnProducts = pathname.startsWith("/products");
 
@@ -49,6 +50,7 @@ export default function SidebarProductNav() {
         item={child}
         filterKey={isStores ? "chain" : "location"}
         options={isStores ? chains : cities}
+        hasFailed={isStores ? haveChainsFailed : haveCitiesFailed}
         selected={
           isOnProducts && searchParams
             ? readListParam(searchParams, isStores ? "chain" : "location", {

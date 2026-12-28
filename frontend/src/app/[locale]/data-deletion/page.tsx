@@ -26,7 +26,7 @@ export default function DataDeletionPage() {
     <LegalPage
       title="Brisanje podataka"
       intro="Upute za brisanje tvog računa i povezanih podataka iz aplikacije PingAI."
-      lastUpdated="11. studenoga 2026."
+      lastUpdated="23. prosinca 2026."
     >
       <LegalSection heading="Brisanje unutar aplikacije">
         <p>
@@ -53,9 +53,10 @@ export default function DataDeletionPage() {
         <p>
           Trajno brišemo prijavu i sve sesije, zajedno s imenom, emailom i
           profilnom slikom. Brišemo i kartice vjernosti s fotografijama i
-          nazivima trgovina, omiljene trgovine na karti i fotografije proizvoda
-          koje još nisu odobrene. Iz poruka za kontakt poslanih uz prijavu ili s
-          emailom tvog računa brišemo ime i email pošiljatelja.
+          nazivima trgovina, omiljene trgovine na karti, zabilježena sniženja
+          praćenih proizvoda i fotografije proizvoda koje još nisu odobrene. Iz
+          poruka za kontakt poslanih uz prijavu ili s emailom tvog računa
+          brišemo ime i email pošiljatelja.
         </p>
         <p>
           Poveznice za dijeljenje tvojih popisa prestaju raditi. Tko otvori

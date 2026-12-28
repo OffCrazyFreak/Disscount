@@ -72,7 +72,7 @@ flowchart TB
 
 Each non-centre cell stacks, from back to front:
 
-1. the **active disc**, a `motion.span` with a shared `layoutId` so it slides between cells rather than reappearing,
+1. the **active disc**, which slides from where the last cell drew it (`element.animate` in `bottom-nav-indicator.tsx`) rather than reappearing,
 2. the **completion ring** and the **long-press ring**, both circles sharing the disc's geometry so they stay concentric,
 3. the **icon** at 24px, with the price-drop **badge** and the re-tap **chevron** hung off it,
 4. the **label**, bold when the cell is active,
@@ -286,7 +286,7 @@ flowchart TB
     drag["Drag up 40px"] --> open["areFiltersOpen"]
     tap["Tap Filteri"] --> open
     open --> body["Collapsible → ProductFacetSelects layout='stack'"]
-    body -->|on /products| amend["filters.setFilter → router.replace, list updates behind"]
+    body -->|on /products| amend["filters.setFilter → writeAddressParams, list updates behind"]
     body -->|elsewhere| go["push /products?q=typed&key=value"]
 ```
 
@@ -377,6 +377,7 @@ The whole ladder lives in `globals.css` as `--z-*` tokens, in descending order, 
 | 39  | `--z-bottom-nav-covered` | what `--z-bottom-nav` becomes while a modal sheet is open   |
 | 30  | `--z-doodle`             | landing page cart chaser                                    |
 | 20  | `--z-header`             | header                                                      |
+| 15  | `--z-opening-product`    | first look at a tapped product, over the list               |
 
 `--z-overlay` is consumed only by a nested sheet: dialogs and the desktop sidebar still carry shadcn's own `z-50` and `z-10`.
 
@@ -502,7 +503,7 @@ The timer lives outside React because the bar and the product cards own very dif
 
 | Indicator                     | Source                                                                            | Behaviour                                                             |
 | ----------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Badge on **Praćenje**         | `useWatchlistPriceDropCount()`, the same count the sidebar and header show        | only above zero, shown as `9+` from ten, cleared on `/watchlist`      |
+| Badge on **Praćenje**         | `useNewPriceDrops()`, the same count the sidebar and header show                  | only above zero, shown as `9+` from ten, cleared on `/watchlist`      |
 | Completion ring on **Popisi** | `useGetShoppingListById`, keyed off the pathname                                  | only on `/shopping-lists/[id]`, and only for a list that has items    |
 | Active disc                   | `isRouteActive(pathname, item.href)`, the scrubbed cell, or a settling navigation | slides between cells via `layoutId`, and fades out on the search cell |
 | Chevron on the active icon    | `useTabReentry`                                                                   | only while a return position is held                                  |
@@ -537,15 +538,11 @@ return { from: wasSearchActive ? 0 : 1, to: isSearchActive ? 0 : 1 };
 
 The completion ring is scoped to a list's own page on purpose: it tracks the list you are actually shopping, so you can glance at the bar in a store and see how far through you are without opening anything. It is the fainter of the two rings on Popisi, ticked items over all items, and stays while you are on the list; the brighter one is the long-press ring, which fills only during a hold. The ring is drawn only, so the count goes into the cell's name ("Popisi, 5 od 17 stavki kupljeno").
 
-The badge counts watched products whose best price fell since you last opened `/watchlist` on this device. "Best price" is the cheapest chain inside your scope: your pinned stores' chains if you have any, otherwise every chain. It is computed in the browser from the product prices the app already fetches for the watchlist, so it adds no price requests and needs no endpoint (each surface does observe the watchlist query, so opening the mobile drawer refetches `/api/watchlist/me` when it is stale):
+The badge counts the watched products on offer that the person has not looked at yet, the same number as on the header bell and the same on every device (`lib/notifications/use-new-price-drops.ts`). The price worker finds the offers, see [WATCHLIST.md](WATCHLIST.md#6-where-alerts-show-up):
 
-- `lib/watchlist/use-watchlist-price-drop-count.ts` compares today's prices with a per-account snapshot in localStorage (`watchlistPriceSnapshots`, see [STATE-PERSISTENCE.md](STATE-PERSISTENCE.md#4b-device-preferences)).
-- Opening `/watchlist` resets the snapshot to today's prices, which clears the badge. Only a visible tab counts as a visit, so a background tab left on the page that refetches on reconnect does not clear drops nobody saw. Elsewhere, a product seen for the first time only gets its baseline, so it never counts on the day you add it. A product whose price failed to load keeps its old baseline, so it can still count after a visit. Unwatched products leave the snapshot, so re-watching one starts fresh.
-- The snapshot records the store scope (the sorted pinned chain codes) its prices were read in. Pinning or unpinning a store rebases it silently instead of reporting every product that is cheaper at another chain.
-- A tab writes the snapshot only when its own prices, watchlist, scope or route change, and merges against a fresh read when it does, so a visit in one tab survives and two tabs that disagree never overwrite each other in a loop. Other tabs pick the write up through the `storage` event. Nothing is written while the pinned stores failed to load, since that would read as "every chain" and rebase away unseen drops. The sign-out purge deletes the departing account's snapshot, because it lists every watched EAN, and a write only happens while the cache identity matches the account, so a profile that has not caught up with a switch cannot recreate it.
-- The visual badge stops at `9+` (`utils/ui/badge-count.ts`) and is `aria-hidden`. The cell's accessible name carries the exact count instead (`Praćenje, 12 novih popusta`), and one polite `role="status"` region in the layout (`features/watchlist/components/price-drop-status.tsx`) announces a change, since a changed `aria-label` is never read out. It stays quiet about the first count each account settles on (no fetch in flight, and no product still waiting for its first price), so a cold start or a sign-in does not talk over the page.
-- The header bell still shows threshold alerts from `useNotifications()`. The two numbers answer different questions: "what is on sale for me now" and "what got cheaper since I last looked".
-- It is per device: a visit on the phone does not clear the laptop. The server-side inbox (#222) is meant to replace the hook's body with an unseen count shared across devices, and the app icon badge (#133) should read that same source.
+- Opening the bell or `/watchlist` clears it. Only a visible tab counts as a visit, so a background tab left on the page does not clear offers nobody saw.
+- The visual badge stops at `9+` (`utils/ui/badge-count.ts`) and is `aria-hidden`. The cell's accessible name carries the exact count instead (`Praćenje, 12 novih popusta`), and one polite `role="status"` region in the layout (`features/watchlist/components/price/price-drop-status.tsx`) announces a change, since a changed `aria-label` is never read out. It stays quiet about the first count each account settles on (no fetch in flight, and no product still waiting for its first price), so a cold start or a sign-in does not talk over the page.
+- The app icon badge (#133) should read the same number.
 
 ---
 
@@ -626,7 +623,6 @@ Recorded so the next person does not re-litigate them. Each of these was an expl
 | Karta holds the store preferences                         | Nothing map-specific, since the map loads pinned stores and centres on the first pinned place by itself. A "nearby stores" hold was considered and dropped as redundant for the same reason                                                                                             |
 | Compaction on scroll, never hiding                        | iOS 26's full minimize behaviour, which trades away the discoverability this feature exists to buy                                                                                                                                                                                      |
 | Completion ring on Popisi                                 | A full "active list" accessory strip above the bar (iOS 26's `tabViewBottomAccessory`), which is higher value but needs a product answer for what "active" means                                                                                                                        |
-| A client-side price-drop count for the badge              | A last-seen timestamp on the user (a backend column, plus one extra historical price fetch per watched product to know what the price was), or a snapshot column on each watchlist row (half of the server-side inbox, in a shape it would not keep)                                    |
 | No haptics                                                | Android-only `navigator.vibrate`, which is inconsistent across platforms for no gain                                                                                                                                                                                                    |
 | Sheet runs behind the bar                                 | Ending the sheet at the bar's top edge (a visible gap), or covering the bar like a normal modal sheet                                                                                                                                                                                   |
 | Only the products and map store sheets are non-modal      | All non-modal, which was shipped first and made the modal sheets pay for a property they do not need; or all modal, which contradicts what the products sheet is for. Cost paid: two modes to remember, keyed on one question, does the page behind change                              |
@@ -670,14 +666,14 @@ The mobile FAB's jobs moved into the bar: the per-page create action became a lo
 
 ### The bar
 
-| File                                                           | Role                                                           |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
-| `lib/watchlist/use-watchlist-price-drop-count.ts`              | The Praćenje badge count, shared with the sidebar and header   |
-| `components/custom/common/controls/hold-progress-ring.tsx`     | One ring, shared by long-press feedback and list completion    |
-| `components/custom/bottom-nav/bottom-nav-items.ts`             | The five-cell order and the long-press mapping                 |
-| `components/custom/bottom-nav/hooks/use-bottom-nav-pointer.ts` | One pointer stream for tap, scrub and long press               |
-| `hooks/gestures/use-long-press-timer.ts`                       | Hold timing, and the ring progress written to the pressed cell |
-| `components/custom/bottom-nav/resolve-hold-target.ts`          | What a hold does, or null if the cell has none                 |
+| File                                                           | Role                                                                       |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `lib/notifications/use-new-price-drops.ts`                     | The Praćenje badge count, shared with the sidebar, the header and the bell |
+| `components/custom/common/controls/hold-progress-ring.tsx`     | One ring, shared by long-press feedback and list completion                |
+| `components/custom/bottom-nav/bottom-nav-items.ts`             | The five-cell order and the long-press mapping                             |
+| `components/custom/bottom-nav/hooks/use-bottom-nav-pointer.ts` | One pointer stream for tap, scrub and long press                           |
+| `hooks/gestures/use-long-press-timer.ts`                       | Hold timing, and the ring progress written to the pressed cell             |
+| `components/custom/bottom-nav/resolve-hold-target.ts`          | What a hold does, or null if the cell has none                             |
 
 ### Shared primitives
 
@@ -785,7 +781,7 @@ There is **no shadcn bottom-navigation component** and no suitable Radix primiti
 | Swapping a hold's target on a product page    | ✅ auto    | `productPageTarget` is resolved from the path at press time                                 |
 | **Adding or reordering a cell**               | ❌ manual  | Edit `bottom-nav-items.ts`, and remember a shipped tab set should not change                |
 | **Enabling a long press on a new cell**       | ❌ manual  | Flip `longPressEnabled` in `bottom-nav-items.ts`, and drop `comingSoon` so the cell unlocks |
-| Clearing the price-drop badge on a visit      | ✅ auto    | `useWatchlistPriceDropCount` resets the snapshot while `/watchlist` is open                 |
+| Clearing the price-drop badge on a visit      | ✅ auto    | `useMarkNewsSeen` marks the offers seen on the server while `/watchlist` is open            |
 | **Turning the React Query devtools back on**  | ❌ manual  | `NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS=true`, then restart the dev server                 |
 | **Verifying the iOS keyboard and safe areas** | ❌ manual  | Needs a real iPhone; DevTools emulation cannot show either                                  |
 
@@ -848,7 +844,7 @@ Two smaller things made those holes worse under vaul: `touch-action: none` was s
 
 **Comparing the field against the URL flashes on a clear.** `handleClear` resets the field and _then_ navigates, so for one render an empty field sits over the old `q`, which reads as a change and lights the button up before the URL catches up. `isUnchanged` therefore treats an empty field as unchanged whatever the URL holds, which costs nothing because the clear button already drops the query and does it instantly. Chasing the pending navigation instead would need state shared across two `useSearchNavigation` instances, since the sheet's footer reads its own.
 
-**Filters never wait on a submit, so there is nothing to compare them against.** Every pick writes itself to the URL as you make it, `router.replace` on `/products` and `router.push` to it from anywhere else, and `search()` preserves existing params when submitting from the route. A "filters changed" clause on the Pretraži button could therefore never fire. Making it the apply gate would first mean holding the picks in local state, which costs the live filtering the non-modal sheet exists for.
+**Filters never wait on a submit, so there is nothing to compare them against.** Every pick writes itself to the URL as you make it, `writeAddressParams` on `/products` and `router.push` to it from anywhere else, and `search()` preserves existing params when submitting from the route. A "filters changed" clause on the Pretraži button could therefore never fire. Making it the apply gate would first mean holding the picks in local state, which costs the live filtering the non-modal sheet exists for.
 
 **A disabled trigger cannot open a tooltip.** `Button` sets `disabled:pointer-events-none`, so a tooltip-named icon button says nothing while disabled. That is fine for "Očisti filtere", which is disabled exactly when there is nothing to explain, but it rules out tooltips as the only label for a control that is disabled for a reason the user needs to know.
 
@@ -860,7 +856,7 @@ Two smaller things made those holes worse under vaul: `touch-action: none` was s
 
 **A list anchored to a trigger cannot be rescued from the keyboard by collision handling.** The pinned-places select in the settings dialog slid under the keyboard because its trigger sits in a scroll container that shrinks to a couple of hundred pixels when the keyboard opens, while `CommandList` asks for a flat 300px. Radix was positioning it correctly the whole time; there was simply no room. `MultiSelect` now picks by viewport: a popover from `md` up, and below `md` the list expands **in flow** under the trigger, where the browser's own scroll-focused-input-into-view does the work and there is no anchor left to get wrong. The popover path separately gained a `collisionPadding`, which neither of those sets explicitly, and a cap on `--radix-popover-content-available-height`, which `ui/select.tsx` and `ui/dropdown-menu.tsx` already had and Popover alone never did.
 
-**A Radix menu on a touchscreen opens on `pointerdown`, so a finger that was only starting to scroll springs it open** ([radix-ui/primitives#1912](https://github.com/radix-ui/primitives/issues/1912)). The fix is to swallow touch presses on the trigger, `preventDefault` so Radix skips its own handler, and resolve on release, abandoning any press that travelled past `HOLD_CANCEL_PX`; mouse and keyboard keep Radix's behaviour. Only the pointer that began the press may resolve it, or a second finger can toggle the menu out from under the first. This lived in `use-tap-to-open.ts`, deleted along with its one consumer, the shopping list's dropdown. **Radix menus still mount on touch unguarded**, in two files: `header-actions.tsx` and `sidebar-user.tsx` each render `NotificationsDropdown` and `UserMenu` with no pointer gate (the sidebar's is inside a `md:hidden` block, so it is the explicitly mobile one). Neither ever used the hook, so the bug above is live on both. The note is here so whoever fixes them starts from the answer rather than rediscovering it.
+**A Radix menu on a touchscreen opens on `pointerdown`, so a finger that was only starting to scroll springs it open** ([radix-ui/primitives#1912](https://github.com/radix-ui/primitives/issues/1912)). The fix is to swallow touch presses on the trigger, `preventDefault` so Radix skips its own handler, and resolve on release, abandoning any press that travelled past `HOLD_CANCEL_PX`; mouse and keyboard keep Radix's behaviour. Only the pointer that began the press may resolve it, or a second finger can toggle the menu out from under the first. This lived in `use-tap-to-open.ts`, deleted along with its one consumer, the shopping list's dropdown. **A Radix menu still mounts on touch unguarded**, in two files: `header-actions.tsx` and `sidebar-user.tsx` each render `UserMenu` with no pointer gate (the sidebar's is inside a `md:hidden` block, so it is the explicitly mobile one). Neither ever used the hook, so the bug above is live on both. The bell beside it is a Radix popover, which opens on `click` and does not have the bug. The note is here so whoever fixes them starts from the answer rather than rediscovering it.
 
 **`ModalShell` gives the body the only flexible track, except when there is no body.** Header and footer are `shrink-0` so a long list or a large font size scrolls instead of squeezing the title and the buttons out of shape. A modal with no `children` (confirm, donation, auth-status) has no such track, and pinning both inside `overflow-hidden` clipped the buttons away with nothing to scroll, which is a reflow failure rather than a cosmetic one. There the header takes the flexible role instead. The cap is `dvh`, not `vh`, so a mobile URL bar does not push the footer off screen.
 
@@ -884,7 +880,7 @@ Together those are the general rule: a measured-overflow container can only meas
 
 **The iOS keyboard will not always open by itself.** iOS raises it only when `.focus()` runs inside the same task as the gesture, and a sheet that mounts on open, a router transition and Next's history sync are all async. The cursor lands in the field, but on iOS the user may need one tap. Android and desktop open it directly. Avoiding this needs an always-mounted field or a decoy-input hack, both traded away for one consistent sheet shell.
 
-**The keyboard does not close by itself after a search either.** react-hook-form's `handleSubmit` prevents the native submit and `router.push` never unmounts the field in the persistent header or sidebar, so nothing moved focus and the keyboard covered the results. `SearchBar` now calls `dismissTouchKeyboard()` (`utils/browser/touch-keyboard.ts`) on a submit by Enter or the button and on a scan result, which blurs the focused input only under `(pointer: coarse)`; a mouse or hardware keyboard keeps focus in the field. Live typing on `autoSearch` surfaces never blurs. Enter over an unchanged or empty query is the exception to the submit path on a bar with a search button: the button is disabled then, which blocks Enter's implicit submit, or once scrolled it is back to top, which leaves the form with no submit button so Enter would search again. On a touch pointer `SearchBar`'s `onKeyDown` prevents that Enter and blurs the field itself, without running the search. Because focus no longer follows the search, the products page reads the settled count out through `ProductsResultsStatus`, a polite `role="status"` region that stays mounted and empties while a search loads. A search React Query answers from cache never loads, so if its announcement matches the previous one word for word, nothing is read out.
+**The keyboard does not close by itself after a search either.** react-hook-form's `handleSubmit` prevents the native submit and a search never unmounts the field in the persistent header or sidebar, so nothing moved focus and the keyboard covered the results. `SearchBar` now calls `dismissTouchKeyboard()` (`utils/browser/touch-keyboard.ts`) on a submit by Enter or the button and on a scan result, which blurs the focused input only under `(pointer: coarse)`; a mouse or hardware keyboard keeps focus in the field. Live typing on `autoSearch` surfaces never blurs. Enter over an unchanged or empty query is the exception to the submit path on a bar with a search button: the button is disabled then, which blocks Enter's implicit submit, or once scrolled it is back to top, which leaves the form with no submit button so Enter would search again. On a touch pointer `SearchBar`'s `onKeyDown` prevents that Enter and blurs the field itself, without running the search. Because focus no longer follows the search, the products page reads the settled count out through `ProductsResultsStatus`, a polite `role="status"` region that stays mounted and empties while a search loads. A search React Query answers from cache never loads, so if its announcement matches the previous one word for word, nothing is read out.
 
 **`scrollToTop` never honoured reduced motion.** Its comment claimed it did, but browsers apply `prefers-reduced-motion` to the CSS `scroll-behavior` property and never to the JS `behavior` option. `scrollWindowTo` now chooses explicitly.
 
@@ -929,12 +925,12 @@ Together those are the general rule: a measured-overflow container can only meas
 - **An accessory strip above the bar**, the iOS 26 `tabViewBottomAccessory` pattern: the active list's name, its ticked count and a running total, which expands into the list. The highest-value idea from the research, and nothing in this category has it. It needs a product answer for what makes a list "active", which is why the completion ring shipped instead.
 - **Let `ModalShell` present as a sheet below `md`.** Its `TODO(responsive-drawer)` predates `SheetShell`, and now that the shell owns its geometry the remaining gap is the prop shapes: `ModalShell` composes a footer from flat slot props (`submitLabel`, `onSubmit`, ...) while `SheetShell` takes only a `footer` node, and it also has `size`, `preventClose`, `hero`, `dirty` and a staggered body reveal that the sheet has no equivalent for.
 - **Finish the layer scale.** `--z-overlay` is consumed only by a nested sheet: dialogs, popovers and the desktop sidebar still carry shadcn's own `z-50` and `z-10`. Either migrate them or drop the token, because a declared rung nothing stands on is worse than no rung.
-- **Finish the off-route filters guard.** A facet pick from the sheet is routed to `/products` (`product-search-filters.tsx`), but `clearFilters` in `use-filter-params.ts` still does a `router.replace(pathname)` on whatever route the sheet is open over, and the displayed selections and the active count read that route's own search params. No shipped route carries `chain`, `location`, `category` or `brand`, so nothing misbehaves today, but the guard is one-sided and the next route that takes any of those params would expose it.
+- **Finish the off-route filters guard.** A facet pick from the sheet is routed to `/products` (`product-search-filters.tsx`), but `clearFilters` in `use-filter-params.ts` still clears the address of whatever route the sheet is open over, and the displayed selections and the active count read that route's own search params. No shipped route carries `chain`, `location`, `category` or `brand`, so nothing misbehaves today, but the guard is one-sided and the next route that takes any of those params would expose it.
 - **Consider deriving the products sheet's close rule** instead of running it in an effect on `pathname`. Today the sheet paints one frame on the new route before closing, which is cosmetic. The obvious derived alternative reopens the sheet on a Back navigation, so it needs the open flag cleared as well as derived, not simply swapped.
 
 ### Still open
 
-- **Filters count only the loaded pages.** Search pages through every match 100 at a time (#871), but the chain, place, category and brand filters still filter and count in the browser over the pages loaded so far; a place filter prices each page in its own request.
+- **Store and place filters count only the loaded pages.** Search pages through every match 100 at a time (#871), but the chain and place filters still filter and count in the browser over the pages loaded so far, while categories and brands are filtered and counted on the backend over every match (#911); a place filter prices each page in its own request.
 - **`viewportFit: "cover"` beyond the bottom inset.** The bar now consumes the horizontal insets, which are 0 except on a notched device in landscape, but the fixed header and side controls have not been checked on real hardware.
 
 ---

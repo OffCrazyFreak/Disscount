@@ -57,7 +57,7 @@ flowchart TD
 | Bottom nav scan action (`components/custom/bottom-nav/bottom-nav.tsx`)                                       | product, no confirm | `useProductNavigation` to the product page                                                                                          |
 | Landing hero and the scanner feature card (`app/[locale]/(root)/components/sections/`)                       | product, no confirm | Product page                                                                                                                        |
 | PWA shortcut (`components/custom/pwa/scan-shortcut.tsx`)                                                     | product, no confirm | Product page. The `scan=1` flag is removed from the URL before the camera opens, so a refresh or back navigation does not reopen it |
-| Card form code field (`features/digital-cards/components/forms/code-value-field.tsx`)                        | `all`, confirm      | Fills the card's code and format                                                                                                    |
+| Card form code field (`features/digital-cards/components/forms/fields/code-value-field.tsx`)                 | `all`, confirm      | Fills the card's code and format                                                                                                    |
 
 A scanned EAN is not checked against the product catalogue before navigating; an unknown EAN lands on the product page's not found state ([PRODUCTS.md](PRODUCTS.md#5-the-product-page)).
 
@@ -102,7 +102,7 @@ Manual entry is offered only when `confirm` is on (`canType={confirm}` in `Scann
 
 1. The file is decoded with `createImageBitmap` and scaled down so its longest side is at most 2048 px.
 2. `barcode-detector/ponyfill` is imported dynamically, so its WebAssembly cost is paid only when someone uses it. The `.wasm` file comes from our own origin (see §10). It is the ponyfill rather than the browser's native `BarcodeDetector`, so the result is the same on every browser.
-3. Every code found is filtered to the preset's formats, normalized (cards only), checked for a valid check digit and de-duplicated. Each failure has its own toast: no code, not a product barcode, unsupported format, unreadable, or the file failed to load.
+3. Every code found is filtered to the preset's formats, normalized (cards only), checked for a valid check digit and de-duplicated. Each failure has its own toast: no code, not a product barcode, unsupported format, unreadable, the file failed to load, or the reader itself did not download.
 4. All surviving codes go to the same path as a camera read, so the confirm step can offer several.
 
 The image never leaves the device ([IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) lists the uploads that do).
@@ -158,6 +158,7 @@ No environment variables or feature flags.
 1. `scripts/copy-zxing-wasm.mjs` runs before `next dev` and `next build` (see `package.json`). It resolves `zxing-wasm` through barcode-detector (pnpm does not expose it to the app, and it is not our dependency), checks the file's SHA-256 against the `ZXING_WASM_SHA256` barcode-detector exports, and copies it to `public/zxing/<version>/zxing_reader.wasm`. The folder is gitignored, so no binary is committed and the file never drifts from the installed version; a mismatch fails the build. A bare `next dev` or `next build` skips this step, and photo scanning then fails with the generic load error, so start through `pnpm dev` or `pnpm build`.
 2. `utils/barcode/zxing-wasm.ts` points barcode-detector's `locateFile` at `/zxing/<ZXING_WASM_VERSION>/` through `setZXingModuleOverrides`. `scanner-camera.tsx` calls it when its module loads, so the camera and the photo picker both use it from their first scan. The overrides object is a single shared constant, because barcode-detector drops its loaded module whenever the overrides compare unequal.
 3. The service worker precaches the file on install (`serwist.config.mjs`, see [PWA.md](PWA.md)), so photo scanning works offline from the first scan. The version in the path means a deploy downloads it again only when the zxing-wasm version changes. Installs from before 2026-12-07 kept it in a `zxing-wasm` runtime cache, which the next change of account (a sign-in or sign-out) deletes.
+4. `loadZXingReader` downloads the reader before a picture is read. The library keeps a failed download until the page is reloaded, so after a failure it forgets the reader and points at our origin again, and the next picture asks for it anew.
 
 Turbopack's import-as-URL was not an option: it resolves only packages the app depends on, and adding `zxing-wasm` as a direct dependency would let it drift from the version barcode-detector pins.
 

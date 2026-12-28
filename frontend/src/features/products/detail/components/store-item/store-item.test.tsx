@@ -39,9 +39,11 @@ const product = { ean: "1", chains: [store] } as unknown as ProductResponse;
 function Card({
   nearest,
   today = store.price_date,
+  notedDay,
 }: {
   nearest?: INearestStore;
   today?: string;
+  notedDay?: string;
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -52,6 +54,7 @@ function Card({
       pricesStatus="success"
       product={product}
       today={today}
+      notedDay={notedDay}
       isExpanded={isExpanded}
       onToggle={() => setIsExpanded((open) => !open)}
       nearest={nearest}
@@ -64,6 +67,17 @@ describeChainCard("Product", (nearest) => <Card nearest={nearest} />);
 describe("StoreItem price date", () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("shows no date the note already names, nor today's beside an older note", () => {
+    renderWithProviders(
+      <>
+        <Card today="2026-11-05" notedDay="2026-11-04" />
+        <Card today="2026-11-04" notedDay="2026-11-03" />
+      </>,
+    );
+
+    expect(screen.queryByText(/Podaci od/)).not.toBeInTheDocument();
   });
 
   it("judges the price date by the rendered day, not the device clock", () => {

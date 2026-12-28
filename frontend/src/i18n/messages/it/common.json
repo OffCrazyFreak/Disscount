@@ -23,16 +23,23 @@
     },
     "retry": "Riprova",
     "notSaved": "Questa pagina non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
-    "changeRefused": "Non salvato",
-    "syncSheet": {
-      "title": "Modifiche su questo dispositivo",
-      "description": "Modifiche che non abbiamo ancora salvato.",
-      "refused": "non salvata",
-      "discard": "Scarta modifica",
-      "watchlist": "Prodotti seguiti",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Hai # modifica non salvata} other {Hai # modifiche non salvate}}",
+      "description": "Se esci ora, queste modifiche vengono cancellate da questo dispositivo.",
+      "syncFirst": "Prima salva, poi esci",
+      "discard": "Esci e scarta le modifiche",
+      "cancel": "Annulla",
+      "offlineHint": "Connettiti a internet per salvarle.",
+      "stillUnsent": "Alcune modifiche non sono ancora salvate. Riprova o scartale."
+    },
+    "refusedChange": {
+      "title": "Non salvato",
+      "more": "{count, plural, one {e un'altra modifica} other {e altre # modifiche}}",
+      "fix": "Correggi",
       "unknownItem": "articolo",
       "unknownList": "lista",
       "unknownProduct": "prodotto",
+      "unknownCard": "carta",
       "action": {
         "listCreated": "Nuova lista: {name}",
         "listRenamed": "Lista rinominata: {name}",
@@ -54,20 +61,22 @@
         "cardArchived": "Carta archiviata: {name}",
         "cardUnarchived": "Carta ripristinata dall'archivio: {name}",
         "cardPhotoAdded": "Foto della carta: {name}",
-        "cardPhotoRemoved": "Foto della carta rimossa: {name}"
-      },
-      "cards": "Carte",
-      "unknownCard": "carta"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Hai # modifica non salvata} other {Hai # modifiche non salvate}}",
-      "description": "Se esci ora, queste modifiche vengono cancellate da questo dispositivo.",
-      "syncFirst": "Prima salva, poi esci",
-      "discard": "Esci e scarta le modifiche",
-      "cancel": "Annulla",
-      "offlineHint": "Connettiti a internet per salvarle.",
-      "stillUnsent": "Alcune modifiche non sono ancora salvate. Riprova o scartale."
+        "cardPhotoRemoved": "Foto della carta rimossa: {name}",
+        "favoritesChanged": "Negozi preferiti modificati",
+        "profileChanged": "Profilo modificato",
+        "storesChanged": "Negozi modificati",
+        "placesChanged": "Posizioni modificate",
+        "pushHourChanged": "Orario delle notifiche modificato",
+        "emailDayChanged": "Giorno dell'email settimanale modificato"
+      }
     }
+  },
+  "loadFailed": {
+    "title": "Caricamento non riuscito",
+    "description": "Controlla la connessione e riprova.",
+    "ownDataDescription": "Controlla la connessione e riprova. I tuoi dati sono ancora salvati.",
+    "short": "Caricamento non riuscito.",
+    "retry": "Riprova"
   },
   "lastSynced": {
     "refreshed": "Aggiornato {time}"
@@ -168,11 +177,24 @@
     "label": "Notifiche",
     "labelWithCount": "Notifiche ({count})",
     "loading": "Caricamento...",
-    "emptyWatching": "Oggi nessuno sconto sui prodotti che segui.",
-    "emptyNotWatching": "Segui dei prodotti e ti avvisiamo quando vanno in offerta nei tuoi negozi.",
-    "addProducts": "Aggiungi prodotti",
-    "totalSavings": "Risparmio totale oggi:",
-    "savingsDetail": "(≥ {amount} su {count, plural, one {# prodotto} other {# prodotti}})"
+    "new": "novità",
+    "title": "Più economici nei tuoi negozi",
+    "titleAllShops": "Più economici nei negozi",
+    "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
+    "more": "e altri {count}",
+    "allShops": "Mostra tutti i negozi",
+    "pinStores": "Scegli i tuoi negozi",
+    "allWatched": "Tutti i prodotti che segui",
+    "loadError": "Le notifiche non si sono caricate.",
+    "emptyWatching": "Oggi niente costa meno",
+    "emptyWatchingHint": "Segui {count, plural, one {# prodotto} other {# prodotti}}. Quando uno costa meno nei tuoi negozi, lo vedi qui.",
+    "openWatchlist": "Prodotti che segui",
+    "emptyNotWatching": "Non segui ancora nessun prodotto",
+    "emptyNotWatchingHint": "Aggiungi quello che compri spesso e qui vedi dove costa meno.",
+    "findProduct": "Trova un prodotto",
+    "cardsTitle": "Carte in scadenza",
+    "cardUntil": "{days, plural, =0 {Valida solo oggi} one {Valida ancora # giorno, fino al {date}} other {Valida ancora # giorni, fino al {date}}}",
+    "noOffers": "Oggi niente costa meno nei tuoi negozi."
   },
   "install": {
     "actionDesktop": "Installa l'app",
@@ -220,6 +242,7 @@
     "unavailable": "La tua posizione non è disponibile al momento, quindi resta l'ordine predefinito. Scegli di nuovo la distanza per riprovare.",
     "timeout": "Non riusciamo a determinare la tua posizione, quindi resta l'ordine predefinito. Controlla che la localizzazione sia attiva sul dispositivo e scegli di nuovo la distanza.",
     "noStores": "Le posizioni dei negozi non sono disponibili al momento, quindi resta l'ordine predefinito.",
+    "noPrices": "I prezzi non si sono caricati, quindi resta l'ordine predefinito. Scegli di nuovo la distanza per riprovare.",
     "nearestName": "Negozio più vicino, {distance}: {store}",
     "pickTown": "Scegli una località",
     "changeTown": "Cambia",
@@ -262,5 +285,12 @@
   },
   "aisleGroups": {
     "other": "Altro"
+  },
+  "shopPrice": {
+    "from": "da {price}",
+    "usual": "di solito {price}"
+  },
+  "nearbyPrices": {
+    "note": "Mostriamo i prezzi salvati del {date} dei negozi intorno alle tue località."
   }
 }

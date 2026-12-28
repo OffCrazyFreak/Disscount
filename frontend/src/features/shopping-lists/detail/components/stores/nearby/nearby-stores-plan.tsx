@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import BlockLoadingSpinner from "@/components/custom/common/feedback/block-loading-spinner";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import LabeledSelect from "@/components/custom/common/controls/labeled-select";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 import TownPicker from "@/components/custom/distance-sort/town-picker";
-import { useBasketPlan } from "@/lib/api/basket-plans";
+import { useBasketPlanOrPhone } from "@/features/shopping-lists/detail/hooks/use-basket-plan-or-phone";
 import type { ShoppingListDto } from "@/lib/api/types";
 import type { IDistanceOrigin } from "@/hooks/geo/use-distance-origin";
 import { useTownLabel } from "@/hooks/geo/use-town-label";
@@ -30,6 +31,8 @@ interface INearbyStoresPlanProps {
   origin: IDistanceOrigin;
   towns: IStoreTown[];
   onPickTown: (town: string) => void;
+  /** The list already says that it shows saved prices */
+  isNoted: boolean;
 }
 
 /** Real stores near the shopper, cheapest whole list first, replacing the chain ranking (owner, #277). */
@@ -38,6 +41,7 @@ export default function NearbyStoresPlan({
   origin,
   towns,
   onPickTown,
+  isNoted,
 }: INearbyStoresPlanProps) {
   const t = useTranslations("shoppingListDetail.stores.nearby");
   const tStores = useTranslations("shoppingListDetail.stores");
@@ -55,18 +59,20 @@ export default function NearbyStoresPlan({
     () => basketPlanRequest(shoppingList.items, origin, radiusKm),
     [shoppingList.items, origin, radiusKm],
   );
-  const plan = useBasketPlan(request);
+  const plan = useBasketPlanOrPhone(request);
 
   const radius = formatDistance(radiusKm, locale);
   const stores = plan.data?.stores ?? [];
   const first = stores[0];
   const isUpdating = plan.isPlaceholderData;
 
+  const hasFailed = plan.isError && plan.data === undefined;
+
   function stateMessage() {
     if (request === null) return tStores("noPrices");
-    if (plan.isPending && plan.isPaused) return t("offline");
+    if (plan.isPending && plan.isPaused && !plan.isLooking) return t("offline");
     if (plan.isPending) return t("loading");
-    if (plan.isError && plan.data === undefined) return t("error");
+    if (hasFailed) return null;
     if (isUpdating) return null;
     if (plan.data === null) return t("unknownProducts");
     if (stores.length === 0) return t("empty", { radius });
@@ -109,6 +115,8 @@ export default function NearbyStoresPlan({
         />
       </div>
 
+      {plan.phoneDay && !isNoted && <NearbyPricesNote day={plan.phoneDay} />}
+
       {items.length > MAX_PLANNED_ITEMS && (
         <p className="text-sm text-gray-600">
           {t("truncated", { count: MAX_PLANNED_ITEMS })}
@@ -116,18 +124,17 @@ export default function NearbyStoresPlan({
       )}
 
       <div role="status" className="text-center text-gray-600">
-        {plan.isPending && !plan.isPaused && request !== null && (
-          <BlockLoadingSpinner />
-        )}
+        {plan.isPending &&
+          (!plan.isPaused || plan.isLooking) &&
+          request !== null && <BlockLoadingSpinner />}
         {message && <p className="p-2 text-pretty">{message}</p>}
       </div>
 
-      {plan.isError && plan.data === undefined && (
-        <div className="flex justify-center">
-          <Button variant="outline" onClick={() => void plan.refetch()}>
-            {t("retry")}
-          </Button>
-        </div>
+      {hasFailed && (
+        <LoadFailedLine
+          message={t("error")}
+          onRetry={() => void plan.refetch()}
+        />
       )}
 
       {/* A new distance or list keeps the last answer dimmed until its own lands. */}

@@ -36,6 +36,7 @@ export default function ProductChainsSection({
   });
 
   function toggleChain(chainCode: string) {
+    detail.loadStores();
     setExpandedChain((previous) => (previous === chainCode ? null : chainCode));
   }
 
@@ -51,7 +52,7 @@ export default function ProductChainsSection({
   return (
     <StoreHoursProvider hours={hours}>
       <div className="space-y-2">
-        {detail.pricesUpdatedAt > 0 && (
+        {detail.pricesUpdatedAt > 0 && !detail.nearbyPricesFrom && (
           <LastSyncedLabel
             updatedAt={detail.pricesUpdatedAt}
             label={(time) => t("refreshed", { time })}
@@ -63,7 +64,9 @@ export default function ProductChainsSection({
           <p className="p-2 text-gray-600 text-center">{t("empty")}</p>
         ) : (
           <div className="space-y-4">
-            <PricesPublishedOn product={product} />
+            {!detail.nearbyPricesFrom && (
+              <PricesPublishedOn product={product} />
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <ProductChainSortSelect
@@ -99,6 +102,7 @@ export default function ProductChainsSection({
                 pricesStatus={pricesStatus}
                 product={product}
                 today={today}
+                notedDay={detail.nearbyPricesFrom}
                 nearest={detail.shownNearestStores?.get(chain.chain)}
               />
             ))}

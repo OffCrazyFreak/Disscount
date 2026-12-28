@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Nastavitve se niso naložile.",
     "title": "Nastavitve",
     "description": "Upravljaj profil, obvestila, prilagoditve in varnost.",
     "cancel": "Prekliči",
@@ -47,15 +48,8 @@
     }
   },
   "notifications": {
-    "hint": "Izberi, kako, o čem in kdaj želiš prejemati obvestila o popustih in novicah.",
-    "push": {
-      "label": "Dovoli obvestila aplikacije",
-      "description": "Javimo ti samo popuste za izdelke, ki jih spremljaš, brez spama."
-    },
-    "email": {
-      "label": "Dovoli obvestila po e-pošti",
-      "description": "Po e-pošti ti javimo samo popuste za izdelke, ki jih spremljaš, brez spama."
-    },
+    "emailSection": "E-pošta in stik",
+    "hint": "Občasna e-poštna sporočila o sami aplikaciji.",
     "newsletter": {
       "label": "Novice in posodobitve",
       "description": "Občasne novice o aplikaciji PingAI na tvoj e-naslov, brez spama."
@@ -67,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "Trgovine se niso naložile.",
       "label": "Trgovine",
       "hint": "Izberi trgovine v svoji bližini."
     },
     "places": {
+      "loadFailed": "Lokacije se niso naložile.",
       "label": "Lokacije",
       "hint": "Izberi lokacije v svoji bližini.",
       "placeholder": "Izberi lokacije"
@@ -80,16 +76,31 @@
       "label": "Jezik",
       "hint": "Jezik aplikacije in e-poštnih sporočil, ki ti jih pošiljamo.",
       "locked": "Najprej shrani ali ponastavi spremembe, nato zamenjaj jezik."
+    },
+    "offlinePrices": {
+      "label": "Cene brez signala",
+      "hint": "Cene iz trgovin okoli tvojih lokacij hranimo na tej napravi, zato jih vidiš tudi, ko v trgovini ni signala. Prenesemo jih enkrat na dan, tudi prek mobilnih podatkov.",
+      "keep": "Hrani cene na tej napravi",
+      "radius": "Trgovine v krogu",
+      "radiusOption": "{km, number} km",
+      "held": "Zasede {size} MB. Cene so z dne {date}",
+      "empty": "Nič še ni preneseno. Cene se prenesejo v ozadju, ko izbereš lokacijo.",
+      "off": "Cene se ne hranijo na tej napravi.",
+      "leftOut": "Nekatere lokacije ne gredo v 40 MB. Zmanjšaj krog ali odstrani kakšno lokacijo.",
+      "update": "Posodobi",
+      "updating": "Prenašanje",
+      "failed": "Cene niso prenesene. Poskusi znova.",
+      "notDeleted": "Cene niso izbrisane z naprave. Vklopi in znova izklopi."
     }
   },
   "save": {
-    "offline": "Brez povezave si, zato sprememb nismo shranili. Poveži se in shrani znova.",
     "onboardingDone": "Vse je pripravljeno!",
     "settingsSaved": "Nastavitve so shranjene!",
     "errors": {
       "user": "Profila ni bilo mogoče shraniti. Poskusi znova.",
       "stores": "Trgovin ni bilo mogoče shraniti. Poskusi znova.",
-      "places": "Lokacij ni bilo mogoče shraniti. Poskusi znova."
+      "places": "Lokacij ni bilo mogoče shraniti. Poskusi znova.",
+      "avatar": "Profilna slika ni shranjena. Preveri povezavo in poskusi znova."
     }
   },
   "validation": {
@@ -174,7 +185,8 @@
       "passwordChangedConfirmEmail": "Geslo je spremenjeno. Spremembo e-naslova potrdi s povezavo, poslano na tvoj trenutni naslov.",
       "emailConfirmationSent": "Povezavo smo poslali na tvoj trenutni naslov. E-naslov zamenjamo, ko jo potrdiš.",
       "generic": "Nekaj je šlo narobe. Poskusi znova.",
-      "tooManyAttempts": "Preveč napačnih poskusov. Poskusi znova čez 15 minut."
+      "tooManyAttempts": "Preveč napačnih poskusov. Poskusi znova čez 15 minut.",
+      "tooManyEmailChanges": "Preveč zahtev za spremembo e-naslova. Poskusi znova čez 15 minut."
     },
     "recovery": {
       "title": "Preveri svojo e-pošto",
@@ -182,6 +194,7 @@
       "sendFailed": "Povezave ni bilo mogoče poslati. Poskusi znova."
     },
     "linked": {
+      "loadFailed": "Načini prijave se niso naložili.",
       "label": "Povezani računi",
       "hint": "Poveži račun Google ali Facebook za hitrejšo prijavo.",
       "link": "Poveži",
@@ -200,7 +213,7 @@
       "revokeDialogTitle": "Odjaviti z drugih naprav?",
       "revokeDialogDescription": "Odjavimo te z vseh naprav razen te.",
       "deleteDialogTitle": "Izbrisati račun?",
-      "deleteDialogDescription": "Trajno izbrišemo prijavo, kartice s fotografijami in imeni trgovin, priljubljene trgovine na zemljevidu, fotografije izdelkov, ki še niso odobrene, ter ime in e-pošto iz sporočil za stik, poslanih s prijavo ali z e-pošto tvojega računa. Povezave do tvojih seznamov prenehajo delovati. Seznami, spremljani izdelki ter trgovine in lokacije iz nastavitev ostanejo brez imena in e-pošte, besedilo sporočil pa ostane takšno, kot je bilo poslano. Tega ne moreš razveljaviti.",
+      "deleteDialogDescription": "Trajno izbrišemo prijavo, kartice s fotografijami in imeni trgovin, priljubljene trgovine na zemljevidu, zabeležena znižanja spremljanih izdelkov, fotografije izdelkov, ki še niso odobrene, ter ime in e-pošto iz sporočil za stik, poslanih s prijavo ali z e-pošto tvojega računa. Povezave do tvojih seznamov prenehajo delovati. Seznami, spremljani izdelki ter trgovine in lokacije iz nastavitev ostanejo brez imena in e-pošte, besedilo sporočil pa ostane takšno, kot je bilo poslano. Tega ne moreš razveljaviti.",
       "revokeFailed": "Drugih naprav ni bilo mogoče odjaviti. Poskusi znova.",
       "revoked": "Druge naprave so odjavljene.",
       "deleted": "Tvoj račun je izbrisan.",
@@ -213,6 +226,7 @@
       "codeSent": "Kodo smo poslali na <strong>{email}</strong>.",
       "codeSendFailed": "Kode nismo uspeli poslati. Poskusi znova.",
       "codeEmailLimit": "Na tvoj naslov smo poslali preveč emailov. Poskusi znova čez eno uro.",
+      "codeDailyLimit": "Danes ne moremo več pošiljati emailov. Poskusi znova jutri.",
       "codeLabel": "Koda iz emaila",
       "codeMissing": "Ni prispela?",
       "resend": "Pošlji znova",

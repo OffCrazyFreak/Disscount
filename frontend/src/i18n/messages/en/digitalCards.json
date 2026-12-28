@@ -1,16 +1,14 @@
 {
   "form": {
+    "storesLoadFailed": "The list of stores did not load.",
     "newTitle": "New card",
     "editTitle": "Edit card",
     "description": "Save a loyalty card and keep it handy.",
     "save": "Save card",
     "cancel": "Cancel",
     "reset": "Reset",
-    "loadErrorOffline": "You're offline and this card isn't on your device yet. Connect and try again.",
-    "loadError": "Couldn't load the card. Try again.",
     "notFound": "Card not found. It may have been deleted.",
     "saveFailed": "Couldn't save the card. Check the details you entered.",
-    "savedOffline": "You're offline. We'll save the change as soon as you're back online.",
     "saved": "Card saved.",
     "storeLabel": "Store",
     "storePlaceholder": "Choose or type a store",
@@ -41,6 +39,7 @@
     "moreDetails": "More details",
     "validFrom": "Valid from",
     "validUntil": "Valid until",
+    "validUntilHint": "We'll let you know in your notifications 7 days before.",
     "balanceLabel": "Balance",
     "unitLabel": "Unit",
     "unitPoints": "Points"
@@ -116,7 +115,6 @@
       "removed": "We'll remove the photo when you save",
       "added": "We'll save the photo with the card",
       "uploading": "Uploading...",
-      "queued": "Waiting to upload",
       "error": "Upload failed",
       "saved": "Saved",
       "empty": "No photo"
@@ -206,7 +204,6 @@
     "newTab": "(opens in a new tab)",
     "modal": {
       "loading": "Loading card...",
-      "loadError": "Couldn't load the cards. Check your connection.",
       "notFound": "This card no longer exists or isn't on your account.",
       "fallbackTitle": "Card",
       "fallbackDescription": "Loyalty card"

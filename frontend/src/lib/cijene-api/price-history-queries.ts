@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { periodStart } from "@/constants/price-history";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
+import { keptAddress } from "@/lib/cijene-api/price-rebuild";
 import { getPriceHistory } from "@/lib/cijene-api/queries";
 import { zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { PeriodOption } from "@/typings/history-period-options";
@@ -15,10 +16,11 @@ export function priceHistoryQuery(eans: string[], period: PeriodOption) {
 
   return queryOptions({
     queryKey: CIJENE_QUERY_KEYS.priceHistory(sorted, period),
-    queryFn: () =>
+    queryFn: ({ client }) =>
       getPriceHistory(
         sorted,
         periodStart(period, zagrebClock(new Date()).date),
+        keptAddress(client),
       ),
     enabled: eans.length > 0,
     staleTime: HISTORY_STALE_MS,

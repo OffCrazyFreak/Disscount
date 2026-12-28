@@ -42,7 +42,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
+    "TRUNCATE prices.price_change, prices.price_group, prices.price_group_state, prices.price_group_check, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
   );
 });
 
@@ -437,6 +437,18 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "Kruh 1 kom 100",
       "Mlijeko 0.5 l 240",
     ]);
+
+    // As a rolled back worker leaves it: newer than the import, but without prepared results.
+    await pool.query(
+      "UPDATE prices.search_state SET rebuilt_at = now() + interval '1 day', results_prepared = false",
+    );
+    await importDay("2026-12-01", await alphaPrices(["S1,P2,1.20,,,,,1,,"]));
+
+    const state = await pool.query<{ results_prepared: boolean }>(
+      "SELECT results_prepared FROM prices.search_state",
+    );
+
+    expect(state.rows).toEqual([{ results_prepared: true }]);
   });
 
   it("names a chain that stops flagging availability for a week, catch-up days included", async () => {
@@ -620,6 +632,67 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await rejects(store)).toContain(
       "delta delta1 X1 median_ratio 30 125",
     );
+  });
+
+  it("hides a store price 10 times the chain's own median, unless the others are clearing the product out", async () => {
+    const store = createMemoryStore();
+    const hidden = async (files: typeof store) =>
+      (await rejects(files)).filter((row) => row.includes("chain_ratio"));
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,4.49,,,,,1,,",
+        "S2,P1,4.49,,,,,1,,",
+        "S9,P1,89.75,,,,,1,,",
+        "S1,P2,0.50,,,,0.50,1,,",
+        "S2,P2,0.50,,,,0.50,1,,",
+        "S9,P2,9.99,,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(await hidden(store)).toEqual(["alpha S9 P1 chain_ratio 8975 449"]);
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P2 999 t 12-01",
+    ]);
+  });
+
+  it("shows a regular price that returns after a sale in a file too small for its own medians", async () => {
+    const stores = ["S1", "S2", "S9"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        ...stores.map((code) => `${code},P1,10.00,,,,0.50,1,,`),
+        ...stores.map((code) => `${code},P2,0.99,,,,,1,,`),
+      ]),
+    );
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(stores.map((code) => `${code},P1,10.00,,,,,1,,`)),
+    );
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+      "S9 P1 1000 t 12-02",
+    ]);
+  });
+
+  it("judges no price by a chain median that is a placeholder", async () => {
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,0.01,,,,,1,,",
+        "S2,P1,0.01,,,,,1,,",
+        "S9,P1,2.59,,,,,1,,",
+      ]),
+    );
+
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P1 259 t 12-01",
+    ]);
   });
 
   it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {

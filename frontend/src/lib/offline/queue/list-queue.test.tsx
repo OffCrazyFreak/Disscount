@@ -3,19 +3,25 @@ import { http, HttpResponse } from "msw/http";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NOTIFICATION_QUERY_KEYS } from "@/lib/api/notifications/keys";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import { WATCHLIST_QUERY_KEYS } from "@/lib/api/watchlist/keys";
 import {
   WatchType,
+  type BellDto,
   type ShoppingListDto,
   type WatchlistItemDto,
 } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
+import { cardChanges } from "@/lib/offline/queue/card-changes";
 import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   sendQueuedChanges,
   bindListQueue,
-} from "@/lib/offline/queue/queue-sender";
+  holdForForm,
+} from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
+import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -25,12 +31,19 @@ import {
   deleteQueueForIdentity,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
-import { SEND_TIMEOUT_MS } from "@/lib/offline/queue/send-change";
+import { SEND_TIMEOUT_MS } from "@/lib/api/send-signal";
 import {
-  layerQueueOnCache,
   withQueuedList,
   withQueuedLists,
-} from "@/lib/offline/queue/queue-cache";
+  withQueuedCardsInBell,
+} from "@/lib/offline/queue/cache/queue-cache";
+import {
+  expiringCard,
+  priceDrop,
+  shopPrice,
+  watchedItem,
+} from "@/test/fixtures/bell-fixtures";
+import { addDays, zagrebClock } from "@/lib/store-hours/zagreb-clock";
 import { server } from "@/test/msw-server";
 
 // Named .tsx only for the jsdom project: the API client sends the proxy headers only with a document.
@@ -179,11 +192,7 @@ function seedList(queryClient: QueryClient) {
 
 function newClient() {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   return queryClient;
 }
 
@@ -204,6 +213,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  setOnRefused(undefined);
   vi.useRealTimers();
   onlineManager.setOnline(true);
 });
@@ -249,6 +259,95 @@ describe("the list queue", () => {
     expect(
       queryClient.getQueryState(WATCHLIST_QUERY_KEYS.me)?.dataUpdatedAt,
     ).toBe(fetchedAt);
+  });
+
+  it("takes a product's offer out of the bell with its last rule, keeping one watched under another barcode", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const [oldMilk, milk, coffee] = ["old-milk", "milk", "coffee"].map(
+      (ean) => watchedItem(ean).watchlistItems[0],
+    );
+    const milkOffer = priceDrop("milk", [shopPrice("lidl", 240)], {
+      productApiIds: ["old-milk", "milk"],
+    });
+    queryClient.setQueryData(WATCHLIST_QUERY_KEYS.me, [oldMilk, milk, coffee]);
+    queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
+      priceDrops: [milkOffer, priceDrop("coffee", [shopPrice("lidl", 240)])],
+      expiringCards: [],
+      watchedPrices: [],
+    });
+
+    function offered() {
+      return queryClient
+        .getQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell)
+        ?.priceDrops.map((drop) => drop.name);
+    }
+
+    const changes = listChanges(queryClient);
+    await changes.removeWatch(oldMilk.id);
+    expect(offered()).toEqual(["milk", "coffee"]);
+
+    await changes.removeWatch(milk.id);
+    expect(offered()).toEqual(["coffee"]);
+  });
+
+  it("renames an ending card in the bell offline, and drops it once its date changes or it is archived", async () => {
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const [gift, voucher] = ["Poklon", "Bon"].map((name) =>
+      expiringCard(name, "2026-12-31"),
+    );
+    queryClient.setQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell, {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    });
+    const changes = cardChanges(queryClient);
+
+    function shown() {
+      return queryClient
+        .getQueryData<BellDto>(NOTIFICATION_QUERY_KEYS.bell)
+        ?.expiringCards.map((card) => card.cardName);
+    }
+
+    function save(cardName: string, expiresOn: string) {
+      return changes.saveCard({
+        cardId: gift.cardId,
+        isNew: false,
+        data: {
+          cardName,
+          cardType: "gift",
+          storeName: "dm",
+          codeValue: "123",
+          codeType: "unknown",
+          cardColor: "#3F51B5",
+          expiresOn,
+        },
+      });
+    }
+
+    await save("Za mamu", "2026-12-31");
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await changes.pinCard(voucher.cardId, true);
+    await changes.archiveCard(voucher.cardId, false);
+    const inThreeDays = addDays(zagrebClock(new Date()).date, 3);
+    await save("Za mamu", inThreeDays);
+    expect(shown()).toEqual(["Za mamu", "Bon"]);
+
+    await save("Za mamu", addDays(inThreeDays, 5));
+    expect(shown()).toEqual(["Bon"]);
+
+    await changes.archiveCard(voucher.cardId, true);
+    expect(shown()).toEqual([]);
+
+    // The server answers before it has heard of either change.
+    const answer = {
+      priceDrops: [],
+      expiringCards: [gift, voucher],
+      watchedPrices: [],
+    };
+    expect(withQueuedCardsInBell(answer).expiringCards).toEqual([]);
   });
 
   it("sends a list's changes one at a time, in the order they were made", async () => {
@@ -381,8 +480,10 @@ describe("the list queue", () => {
     expect(await readQueuedChanges()).toMatchObject([{ status: "pending" }]);
   });
 
-  it("keeps a refused change as not saved and still sends the ones after it", async () => {
+  it("tells a refused change once, drops it and sends the ones after it", async () => {
     record(({ method }) => (method === "PUT" ? problem(422) : undefined));
+    const told = vi.fn();
+    setOnRefused(told);
     onlineManager.setOnline(false);
     const changes = listChanges(newClient());
     await changes.updateList(LIST_ID, { title: "Popis" });
@@ -392,19 +493,31 @@ describe("the list queue", () => {
     await sendQueuedChanges();
 
     expect(sent.map(({ method }) => method)).toEqual(["PUT", "DELETE"]);
-    expect(await readQueuedChanges()).toMatchObject([
-      { status: "failed", change: { kind: "listPut" } },
+    expect(told).toHaveBeenCalledOnce();
+    expect(told.mock.calls[0][0]).toMatchObject([
+      { entry: { change: { kind: "listPut" } } },
     ]);
-    expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
-    expect(toast.error).toHaveBeenCalledWith("offline.writeFailed");
-
-    // Sent again on the next trigger? No: a refused change waits for the user.
-    sent = [];
-    await sendQueuedChanges();
-    expect(sent).toEqual([]);
+    expect(await readQueuedChanges()).toEqual([]);
+    expect(getQueuedChanges()).toEqual([]);
   });
 
-  it("keeps a change waiting over a week as not saved, so the user decides", async () => {
+  it("tells a change refused before this start on the next send", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(await readQueuedChanges()).toMatchObject([{ status: "failed" }]);
+
+    const told = vi.fn();
+    setOnRefused(told);
+    await sendQueuedChanges();
+
+    expect(told).toHaveBeenCalledOnce();
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("refuses a change waiting over a week without sending it", async () => {
     vi.useFakeTimers({
       toFake: ["Date"],
       now: new Date("2026-12-01T10:00:00Z"),
@@ -423,49 +536,11 @@ describe("the list queue", () => {
     ]);
   });
 
-  it("refetches a list whose edit was refused, so the screen drops the refused value", async () => {
-    record(() => problem(422));
-    onlineManager.setOnline(false);
-    const queryClient = newClient();
-    seedList(queryClient);
-    await listChanges(queryClient).updateList(LIST_ID, { title: "Odbijeno" });
-
-    onlineManager.setOnline(true);
-    await sendQueuedChanges();
-
-    expect(
-      queryClient.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
-        ?.isInvalidated,
-    ).toBe(true);
-  });
-
-  it("refetches at start when a refused edit may still be in the saved snapshot", async () => {
-    record(() => problem(422));
-    onlineManager.setOnline(false);
-    await listChanges(newClient()).updateList(LIST_ID, { title: "Odbijeno" });
-    onlineManager.setOnline(true);
-    await sendQueuedChanges();
-
-    // The next start restores a snapshot saved while the edit was still waiting.
-    const restarted = newClient();
-    seedList(restarted);
-    await layerQueueOnCache(restarted);
-
-    expect(
-      restarted.getQueryState(SHOPPING_LIST_QUERY_KEYS.byId(LIST_ID))
-        ?.isInvalidated,
-    ).toBe(true);
-  });
-
   it("holds the queue while the session has ended, and sends nothing as a guest", async () => {
     record();
     onlineManager.setOnline(false);
     const queryClient = new QueryClient();
-    bindListQueue(
-      queryClient,
-      (key) => key,
-      async () => "other",
-    );
+    bindListQueue(queryClient, async () => "other");
     await listChanges(queryClient).deleteList(LIST_ID);
 
     onlineManager.setOnline(true);
@@ -678,6 +753,54 @@ describe("the list queue", () => {
     };
     expect(getQueuedChanges()).toMatchObject([{ status: "failed" }]);
     expect(withQueuedLists([serverList])).toEqual([serverList]);
+  });
+
+  it("drops a refused delete once told, so nothing keeps hiding the row", async () => {
+    record(() => problem(403));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    await listChanges(newClient()).deleteList(LIST_ID);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+
+    expect(told).toHaveBeenCalledOnce();
+    expect(getQueuedChanges()).toEqual([]);
+    expect(await readQueuedChanges()).toEqual([]);
+  });
+
+  it("keeps a later save that can still create a refused new card or list", async () => {
+    record(() => problem(422));
+    onlineManager.setOnline(false);
+    const queryClient = newClient();
+    const changes = listChanges(queryClient);
+    const created = await changes.createList({ title: "Prvi" });
+    await changes.updateList(created.listId, { title: "Drugi" });
+
+    await discardQueuedChange(queryClient, created.entry);
+
+    expect(await readQueuedChanges()).toMatchObject([
+      { change: { kind: "listPut", data: { title: "Drugi" } } },
+    ]);
+  });
+
+  it("leaves a refused new list in place while a form waits on a later edit of it", async () => {
+    record(() => problem(422));
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(false);
+    const changes = listChanges(newClient());
+    const created = await changes.createList({ title: "Prvi" });
+    const edit = await changes.updateList(created.listId, { title: "Drugi" });
+    const release = holdForForm([edit.id]);
+
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    release();
+
+    expect(told).not.toHaveBeenCalled();
+    expect(await readQueuedChanges()).toHaveLength(2);
   });
 
   it("links a plain row to the product added onto it, as the server's old merge did", async () => {

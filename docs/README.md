@@ -2,6 +2,7 @@
 
 Reference documentation for PingAI. Each file is a standalone deep-dive into one part of the system. A "Key files" section lists only the files whose role is not obvious from the name or that sit outside the feature folder.
 
+- [Project skills](../.agents/README.md) - worktree setup, visual checks and subsystem guides.
 - [INFRASTRUCTURE.md](INFRASTRUCTURE.md) - infrastructure, env vars, DNS/SSL, backups, monitoring.
 - [BACKEND.md](BACKEND.md) - the Spring backend: feature packages and their dependency rules, transactions, the admin URL rule and the ownership guards, soft delete, problem responses, backend tests.
 - [BACKUPS.md](BACKUPS.md) - production backups: the sidecar, its schedule and buckets, the dump before each deploy, erasure markers, restoring.
@@ -25,7 +26,9 @@ Reference documentation for PingAI. Each file is a standalone deep-dive into one
 - [IMAGE-UPLOADS.md](IMAGE-UPLOADS.md) - how avatars, card photos and product photos are resized, stripped of metadata and checked on the server.
 - [API-CONTRACT.md](API-CONTRACT.md) - the committed contract that holds the zod schemas and the backend DTOs and enums to each other in CI, and how to refresh it.
 - [TESTING.md](TESTING.md) - the Vitest setup: Node and jsdom projects, shared helpers, MSW, what to test and what is left to a browser.
-- [WATCHLIST.md](WATCHLIST.md) - the watchlist: stored rules, browser-side price alerts, the bell and the price drop badge, suggestions, offline.
+- [WATCHLIST.md](WATCHLIST.md) - the watchlist: stored rules, price alerts found on the server, the bell and the price drop badge, suggestions, offline.
+- [PUSH.md](PUSH.md) - push notifications: who gets one and when, saved devices and when they are forgotten, the sender in the price worker, the keys.
+- [EMAIL.md](EMAIL.md) - the weekly email: its switch and day, turning it off from an email without signing in, addresses that take no more mail.
 - [SCANNER.md](SCANNER.md) - the barcode scanner: callers and presets, camera picking, photo scanning, feedback, CSP and the WebAssembly decoder.
 - [SETTINGS.md](SETTINGS.md) - Postavke: the four tabs, the long-lived form and its parallel saves, Sigurnost, and what account deletion erases and keeps.
 - [ADMIN.md](ADMIN.md) - the admin dashboard: who sees it, how `/api/admin/**` is checked, the users, contact and photo tabs.

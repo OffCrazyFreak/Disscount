@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface IProductPhotoDialogsProps {
+export interface IProductPhotoDialogsProps {
   ean: string;
   productName: string;
   isAdmin: boolean;

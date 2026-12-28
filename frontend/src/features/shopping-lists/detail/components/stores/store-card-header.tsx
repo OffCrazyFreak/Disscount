@@ -37,7 +37,7 @@ export default function StoreCardHeader({
 
   const {
     isPreferred,
-    isDataFromToday,
+    showsPriceDate,
     storeMinPrice,
     storeAvgPrice,
     storeMaxPrice,
@@ -105,7 +105,7 @@ export default function StoreCardHeader({
                 hasAllItems={hasAllItems}
                 itemCount={chain.itemCount}
                 totalItemsInList={totalItemsInList}
-                isDataFromToday={isDataFromToday}
+                showsPriceDate={showsPriceDate}
                 priceDate={chain.price_date}
               />
             </div>

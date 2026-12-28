@@ -40,6 +40,34 @@ public final class TestImages {
         }
     }
 
+    /** A progressive JPEG whose last scan is repeated, each of which makes the decoder redraw the whole picture. */
+    public static byte[] jpegWithRepeatedScans(int side, int repeats) {
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        ImageWriteParam progressive = writer.getDefaultWriteParam();
+        progressive.setProgressiveMode(ImageWriteParam.MODE_DEFAULT);
+
+        try (MemoryCacheImageOutputStream output = new MemoryCacheImageOutputStream(encoded)) {
+            writer.setOutput(output);
+            writer.write(null, new IIOImage(new BufferedImage(side, side, BufferedImage.TYPE_INT_RGB), null, null), progressive);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            writer.dispose();
+        }
+
+        byte[] jpeg = encoded.toByteArray();
+        int end = jpeg.length - 2;
+        int lastScan = end;
+        while ((jpeg[lastScan] & 0xFF) != 0xFF || (jpeg[lastScan + 1] & 0xFF) != 0xDA) lastScan--;
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(jpeg, 0, end);
+        for (int i = 0; i < repeats; i++) out.write(jpeg, lastScan, end - lastScan);
+        out.write(jpeg, end, 2);
+        return out.toByteArray();
+    }
+
     /** Inserts an APP1 (EXIF style) segment straight after the SOI marker. */
     public static byte[] jpegWithApp1(byte[] jpeg, String marker) {
         byte[] payload = ("Exif\0\0" + marker).getBytes(StandardCharsets.ISO_8859_1);

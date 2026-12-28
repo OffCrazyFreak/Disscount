@@ -12,12 +12,14 @@ export function readSearchParam(
 }
 
 export function buildQueryString(
-  params: Record<string, string | number | boolean | undefined>,
+  params: Record<string, string | string[] | number | boolean | undefined>,
 ): string {
   const queryParams = new URLSearchParams();
 
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined) {
+    if (Array.isArray(value)) {
+      value.forEach((entry) => queryParams.append(key, entry));
+    } else if (value !== undefined) {
       queryParams.set(key, String(value));
     }
   });
@@ -26,7 +28,8 @@ export function buildQueryString(
 }
 
 /** Structural shape of both URLSearchParams and Next's read-only version */
-interface IReadableParams {
+export interface IReadableParams {
+  get(name: string): string | null;
   getAll(name: string): string[];
 }
 
@@ -54,7 +57,7 @@ export interface IRankedItem<T> {
 }
 
 /** Scores are coarse, a tier ladder, so equally good matches tie and a caller's own tie-breakers still decide. */
-export function rankByFields<T extends Record<string, unknown>>(
+export function rankByFields<T extends object>(
   items: T[],
   query: string | null,
   fields: Array<keyof T>,
@@ -77,7 +80,7 @@ export function rankByFields<T extends Record<string, unknown>>(
 }
 
 /** A stable sort with coarse scores, so the caller's order survives among equal matches. */
-export function filterByFields<T extends Record<string, unknown>>(
+export function filterByFields<T extends object>(
   items: T[],
   query: string | null,
   fields: Array<keyof T>,

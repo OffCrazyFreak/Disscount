@@ -40,9 +40,27 @@ export async function getVerifiedMainPhotoUrl(
   return images?.data.images[0]?.fullUrl ?? null;
 }
 
+// Next caches no answer over 2 MB and this one is about 8, so without a copy here every sitemap file would load it.
+const LISTED_EANS_KEPT_MS = 10 * 60 * 1000;
+
+let listed: { eans: string[]; at: number } | null = null;
+let pending: Promise<string[]> | null = null;
+
 export async function getListedEans(): Promise<string[]> {
+  if (listed && Date.now() - listed.at < LISTED_EANS_KEPT_MS)
+    return listed.eans;
+
+  // Sitemap files asked for together share one read.
+  pending ??= fetchListedEans().finally(() => {
+    pending = null;
+  });
+
+  return pending;
+}
+
+async function fetchListedEans(): Promise<string[]> {
   const response = await fetch(`${BACKEND_ORIGIN}/api/products/catalog/eans`, {
-    next: { revalidate: 60 * 60 },
+    cache: "no-store",
     signal: AbortSignal.timeout(LISTED_EANS_TIMEOUT_MS),
   });
 
@@ -51,5 +69,8 @@ export async function getListedEans(): Promise<string[]> {
     throw new Error(`Listed EANs answered ${response.status}`);
   }
 
-  return listedEansResponseSchema.parse(await response.json()).eans;
+  const { eans } = listedEansResponseSchema.parse(await response.json());
+  listed = { eans, at: Date.now() };
+
+  return eans;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import type { MouseEvent, ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -21,13 +21,17 @@ export default function StretchedLink({
   children,
 }: IStretchedLinkProps) {
   function handleNavigate(event: MouseEvent<HTMLAnchorElement>) {
+    // Those open a new tab or window, or download, and this page stays.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+
     if (onNavigate?.(event.detail === 0) === false) {
       event.preventDefault();
     }
   }
 
   return (
-    <Link
+    <IntentLink
       href={href}
       onClick={handleNavigate}
       className={cn(
@@ -36,6 +40,6 @@ export default function StretchedLink({
       )}
     >
       {children}
-    </Link>
+    </IntentLink>
   );
 }

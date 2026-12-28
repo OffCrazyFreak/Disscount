@@ -36,9 +36,6 @@
     "deadLinkTitle": "Povezava ne velja več",
     "deadLinkDescription": "Lastnik je prenehal deliti ta seznam ali pa je povezava napačna.",
     "exploreProducts": "Razišči izdelke",
-    "loadFailedTitle": "Seznama ni mogoče naložiti",
-    "loadFailedDescription": "Preveri internetno povezavo in poskusi znova.",
-    "retry": "Poskusi znova",
     "notSavedOffline": "Ta seznam še ni shranjen za uporabo brez povezave. Odpri ga enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
     "openSavedLists": "Odpri shranjene sezname"
   },
@@ -77,10 +74,10 @@
     "renameRequired": "Vpiši ime izdelka."
   },
   "prices": {
-    "failed": "Cene niso na voljo",
+    "failed": "Cene se niso naložile",
     "offline": "Cene niso shranjene za uporabo brez povezave",
     "noPrices": "Ni cen v trgovinah",
-    "failedCount": "{count, plural, one {Cene za # izdelek niso na voljo.} two {Cene za # izdelka niso na voljo.} few {Cene za # izdelke niso na voljo.} other {Cene za # izdelkov niso na voljo.}}",
+    "failedCount": "{count, plural, one {Cene za # izdelek se niso naložile.} two {Cene za # izdelka se niso naložile.} few {Cene za # izdelke se niso naložile.} other {Cene za # izdelkov se niso naložile.}}",
     "retry": "Poskusi znova",
     "retrySucceeded": "Cene so naložene.",
     "withStore": "{store}: {reason}"
@@ -91,7 +88,7 @@
   "stores": {
     "noItems": "Seznam je še prazen. Poišči izdelke in jih dodaj sem.",
     "allChecked": "Vse je kupljeno!",
-    "loadError": "Cen ni bilo mogoče naložiti. Poskusi znova.",
+    "loadError": "Cene se niso naložile.",
     "noPrices": "Za izdelke na seznamu ni na voljo nobene cene.",
     "optimizeBy": "Razvrsti glede na:",
     "optimize": {
@@ -129,7 +126,6 @@
       "radiusOption": "do {km, number} km",
       "loading": "Iščemo najcenejše trgovine v bližini…",
       "error": "Trgovine v bližini se niso naložile.",
-      "retry": "Poskusi znova",
       "empty": "Do {radius} nobena trgovina nima izdelkov s tvojega seznama. Izberi večjo razdaljo.",
       "cheapest": "Najcenejša košarica",
       "total": "Skupaj: {price}",
@@ -166,7 +162,8 @@
     "label": "Dodaj izdelek ali postavko",
     "add": "Dodaj",
     "searching": "Iščemo izdelke…",
-    "suggestions": "{count, plural, =0 {Ni izdelkov s tem imenom. Pritisni Enter, da ga dodaš kot postavko.} one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}}"
+    "suggestions": "{count, plural, =0 {Ni izdelkov s tem imenom. Pritisni Enter, da ga dodaš kot postavko.} one {# izdelek} two {# izdelka} few {# izdelki} other {# izdelkov}}",
+    "loadFailed": "Izdelki se niso naložili. Pritisni Enter, da to dodaš kot postavko."
   },
   "sectionNav": {
     "label": "Razdelki seznama",

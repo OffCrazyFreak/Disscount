@@ -59,6 +59,6 @@ describe("getStoreCardMetrics", () => {
       pinnedStores: [],
     });
 
-    expect(metrics.isDataFromToday).toBe(true);
+    expect(metrics.showsPriceDate).toBe(false);
   });
 });

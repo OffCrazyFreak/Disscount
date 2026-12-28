@@ -1,11 +1,13 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import ProductThumbnail from "@/components/custom/product-photos/product-thumbnail";
 import { server } from "@/test/msw-server";
 import { renderWithProviders } from "@/test/render";
+
+vi.mock("@/context/user-context", () => ({ useUser: () => ({ user: null }) }));
 
 const PASTA = "8076800195057";
 const CHIPS = "3856021300547";
@@ -102,6 +104,23 @@ describe("ProductThumbnail", () => {
 
     act(() => onlineManager.setOnline(true));
     expect(container.querySelector("img")?.getAttribute("src")).toBe(PASTA_URL);
+  });
+
+  it("offers another try when the opened photos do not load", async () => {
+    answerThumbnails();
+    server.use(
+      http.get(
+        "*/api/products/:ean/images",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderWithProviders(<ProductThumbnail ean={PASTA} productName="Pasta" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /Pasta/ }));
+
+    expect(
+      await screen.findByRole("button", { name: "Pokušaj ponovno" }),
+    ).toBeInTheDocument();
   });
 
   it("shows the placeholder for a typed item without asking", () => {

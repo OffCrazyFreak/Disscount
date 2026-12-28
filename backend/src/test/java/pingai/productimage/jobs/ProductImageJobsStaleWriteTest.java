@@ -2,6 +2,9 @@ package pingai.productimage.jobs;
 
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.HiddenReason;
 import pingai.productimage.ImageSource;
 import pingai.productimage.ImageStatus;
@@ -30,12 +33,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /** An admin may act on a photo while the job is still downloading it; the job must not write its stale copy back. */
 @DataJpaTest(showSql = false, properties = "product-images.jobs.enabled=true")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageJobs.class, ProductImageRendering.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
+@Import({ProductImageJobs.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, PhotoDecodeLimiter.class, ProductImageJobsRenderTest.StoreConfig.class})
 class ProductImageJobsStaleWriteTest {
 
     static final String EAN = "8076800195057";
@@ -47,6 +52,7 @@ class ProductImageJobsStaleWriteTest {
     @MockitoBean OpenFoodFactsClient off;
     @MockitoBean CatalogImportService catalog;
     @MockitoBean OffSeedService seed;
+    @MockitoBean IcecatSeedService icecat;
 
     UUID photoId;
 
@@ -113,6 +119,60 @@ class ProductImageJobsStaleWriteTest {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.VERIFIED);
             assertThat(i.getRenderAttempts()).isNull();
         });
+    }
+
+    @Test
+    void aCopyFromOneDatabaseIsDroppedWhenTheRowMovedToAnother() {
+        when(off.download(anyString())).thenAnswer(call -> {
+            ProductImage image = images.findById(photoId).orElseThrow();
+            image.setOffDatabase(OffDatabase.BEAUTY);
+            images.save(image);
+            return TestImages.jpeg(300, 200);
+        });
+
+        jobs.renderMainPhotos();
+
+        assertThat(images.findById(photoId)).get().extracting(ProductImage::isRendered).isEqualTo(false);
+        assertThat(publicStore.objects).isEmpty();
+    }
+
+    @Test
+    void aSisterHostThatIsDownStepsAsideWithoutCostingThePhotoAnAttempt() {
+        ProductImage image = images.findById(photoId).orElseThrow();
+        image.setOffDatabase(OffDatabase.BEAUTY);
+        images.save(image);
+        when(off.download(anyString())).thenThrow(new OffImageUnavailableException("url", 503));
+
+        UUID other = images.save(ProductImage.builder().ean("4008429000000").source(ImageSource.OPEN_FOOD_FACTS)
+                .offDatabase(OffDatabase.BEAUTY).status(ImageStatus.CANDIDATE).externalKey("front_hr").externalRev("1")
+                .build()).getId();
+        sets.save(ProductImageSet.builder().ean("4008429000000").storeListings(1).mainImageId(other).build());
+
+        jobs.renderMainPhotos();
+
+        // One request for the whole database, whose other photos wait less long than the one that failed.
+        verify(off).download(anyString());
+        assertThat(images.findById(other).orElseThrow().getRenderRetryAt())
+                .isBefore(images.findById(photoId).orElseThrow().getRenderRetryAt());
+        assertThat(images.findById(photoId)).get().satisfies(i -> {
+            assertThat(i.getRenderRetryAt()).isNotNull();
+            assertThat(i.getRenderAttempts()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void anOpenIcecatHostThatIsDownDoesNotHoldBackOpenFoodFacts() {
+        String url = "https://images.icecat.biz/img/gallery/abc.jpg";
+        UUID icecatId = images.save(ProductImage.builder().ean("4008429000000").source(ImageSource.OPEN_ICECAT)
+                .status(ImageStatus.CANDIDATE).externalKey("1").sourceUrl(url).build()).getId();
+        sets.save(ProductImageSet.builder().ean("4008429000000").storeListings(1_000_000).mainImageId(icecatId).build());
+        when(off.download(anyString())).thenThrow(new OffImageUnavailableException("url", 503));
+
+        jobs.renderMainPhotos();
+
+        verify(off).download(url);
+        verify(off, times(2)).download(anyString());
+        assertThat(images.findById(icecatId).orElseThrow().getRenderRetryAt()).isNotNull();
     }
 
     private void adminHides() {

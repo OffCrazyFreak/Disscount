@@ -40,6 +40,7 @@ describeChainCard("Shopping list", (nearest) => (
     productsData={[]}
     hasLowestPriceItem={false}
     hasHighestPriceItem={false}
+    notedDay={null}
     nearest={nearest}
   />
 ));

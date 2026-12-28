@@ -28,10 +28,21 @@ export const STORED_PAGES: IStoredPage[] = [
   { path: MAP_PAGE_PATH, serves: /^\/map\/?$/ },
 ];
 
+// Under /products, because the navigation is drawn for the address and React compares it with the product's.
+export const SAVED_PRODUCT_ID = "saved";
+
 /** Product pages stay server-rendered for search engines, so this page only stands in when they fail to load. */
 export const SAVED_PRODUCT_PAGE: IStoredPage = {
-  path: "/offline/product",
+  path: `/products/${SAVED_PRODUCT_ID}`,
   serves: /^\/products\/[^/]+\/?$/,
+};
+
+export const SAVED_SEARCH_ID = "search-saved";
+
+/** Search results are server-rendered for their query, so offline this page takes the query from the address. */
+export const SAVED_SEARCH_PAGE: IStoredPage = {
+  path: `/products/${SAVED_SEARCH_ID}`,
+  serves: /^\/products\/?$/,
 };
 
 export function storedPageFor(pathname: string): IStoredPage | undefined {
@@ -43,7 +54,7 @@ export function storedPageUrls(localePrefix: string): string[] {
   return [
     localePrefix || "/",
     `${localePrefix}${OFFLINE_PAGE_PATH}`,
-    ...[...STORED_PAGES, SAVED_PRODUCT_PAGE].map(
+    ...[...STORED_PAGES, SAVED_PRODUCT_PAGE, SAVED_SEARCH_PAGE].map(
       (page) => `${localePrefix}${page.path}`,
     ),
   ];

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ALL_SCAN_FORMATS, SCAN_FORMATS_BY_PRESET } from "@/constants/scanner";
 import { IScannedCode, ScanPreset } from "@/typings/scanned-code";
 import { hasValidCheckDigit } from "@/utils/barcode/check-digits";
+import { loadZXingReader } from "@/utils/barcode/zxing-wasm";
 import { normalizeScannedCode } from "@/utils/barcode/normalize-code";
 
 const MAX_SCAN_IMAGE_DIMENSION = 2048;
@@ -50,6 +51,12 @@ export default function ScanImageButton({
 
     try {
       bitmap = await createScanBitmap(file);
+
+      if (!(await loadZXingReader())) {
+        toast.error(t("image.readerFailed"));
+        return;
+      }
+
       const { BarcodeDetector } = await import("barcode-detector/ponyfill");
       const detector = new BarcodeDetector({ formats: ALL_SCAN_FORMATS });
       const detected = await detector.detect(bitmap);

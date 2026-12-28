@@ -52,6 +52,13 @@ describe("proxy product ids", () => {
     expect(rewrittenPath(response)).toBeNull();
   });
 
+  it.each(["/products/saved", "/products/search-saved"])(
+    "lets %s through, which the service worker stores",
+    (path) => {
+      expect(run(path).status).toBe(200);
+    },
+  );
+
   it.each([
     ["/products/not-a-barcode", "/hr/404"],
     ["/en/products/123", "/en/404"],
@@ -86,6 +93,17 @@ describe("proxy saved locale", () => {
     expect(new URL(response.headers.get("location") ?? "").pathname).toBe(
       "/en",
     );
+  });
+
+  it("never lets Cloudflare store the redirect, even for a forged pair of cookies", () => {
+    const response = run(
+      "/",
+      `${LOCALE_COOKIE}=hr; ${LOCALE_COOKIE}=en`,
+      "navigate",
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("CDN-Cache-Control")).toBe("no-store");
   });
 
   it.each([

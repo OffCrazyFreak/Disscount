@@ -71,8 +71,6 @@
     "save": "Shrani",
     "create": "Ustvari",
     "reset": "Ponastavi",
-    "loadError": "Seznama ni bilo mogoče naložiti. Poskusi znova.",
-    "offlineToast": "Brez povezave si. Sprememba bo sinhronizirana, ko se vrneš na splet.",
     "updatedToast": "Seznam je shranjen!",
     "createdToast": "Seznam je pripravljen!"
   },
@@ -103,7 +101,6 @@
     "title": "Deli seznam",
     "description": "Pošlji povezavo in naj ti kdo pomaga pri nakupu.",
     "saving": "Shranjevanje nastavitev deljenja...",
-    "offline": "Brez povezave si. Sprememba bo shranjena, ko se povezava vrne.",
     "shareLink": "Deli povezavo",
     "shareText": "Deli besedilo",
     "accessLabel": "Kdo ima dostop do seznama",

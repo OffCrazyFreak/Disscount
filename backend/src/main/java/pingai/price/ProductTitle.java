@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 import pingai.price.PriceDtos.ChainPriceDto;
 
@@ -20,8 +21,9 @@ final class ProductTitle {
         return longestName(chains.stream().map(ChainPriceDto::name).toList());
     }
 
-    static String brand(List<ChainPriceDto> chains) {
-        return shortestBrand(chains.stream().map(ChainPriceDto::brand).toList());
+    static String brand(List<ChainPriceDto> chains, Set<String> labelledBrands) {
+        return shortestBrand(chains.stream().map(ChainPriceDto::brand)
+                .filter(brand -> brand == null || !labelledBrands.contains(brand)).toList());
     }
 
     static String longestName(List<String> names) {

@@ -41,6 +41,17 @@ describe("StepperNumberInput", () => {
     expect(onChange).toHaveBeenCalledWith("1.5");
   });
 
+  it("does not lower a number above the range when more is asked for", async () => {
+    const user = userEvent.setup();
+    const onChange = renderStepper("12");
+
+    await user.click(screen.getByRole("button", { name: "Povećaj za 0,5" }));
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Smanji za 0,5" }));
+    expect(onChange).toHaveBeenCalledWith("10");
+  });
+
   it("clamps to the range instead of overshooting", async () => {
     const user = userEvent.setup();
     const onChange = renderStepper("8");

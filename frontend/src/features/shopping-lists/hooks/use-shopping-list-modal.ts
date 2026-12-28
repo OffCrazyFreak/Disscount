@@ -1,10 +1,10 @@
 import { useRef } from "react";
-import { onlineManager, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { shoppingListService } from "@/lib/api";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import type { ShoppingListDto, ShoppingListRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
@@ -34,11 +34,6 @@ export function useShoppingListModal({
     isSubmittingRef.current = true;
     closeModalUrl();
 
-    // The change is sent when the signal is back, so say so now.
-    if (!onlineManager.isOnline()) {
-      toast.info(t("listModal.offlineToast"));
-    }
-
     try {
       if (shoppingList) {
         const entry = await changes.updateList(shoppingList.id, data);
@@ -55,7 +50,7 @@ export function useShoppingListModal({
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 
-      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
+      // Refused at once, or not stored on the device; a refusal while waiting is told later by a message.
       stashModalError(draftKey, error);
       openModalUrl(
         shoppingList

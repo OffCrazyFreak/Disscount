@@ -18,7 +18,10 @@ public final class MainPicker {
                 || (image.getStatus() == ImageStatus.PENDING && image.getId().equals(mainId));
     }
 
-    /** Croatian front first, then English, then any front; user photos only when no front exists. */
+    /**
+     * Croatian front first, then English, then any front; user photos only when no front exists, and Open Icecat's
+     * maker photos after those. A verified copied photo beats one not copied yet.
+     */
     public static Optional<ProductImage> pick(List<ProductImage> images) {
         return images.stream()
                 .filter(i -> rank(i) < Integer.MAX_VALUE)
@@ -37,9 +40,12 @@ public final class MainPicker {
         if (image.getSource() == ImageSource.ADMIN && image.isRendered()) return 0;
         if (front && status == ImageStatus.VERIFIED && image.isRendered()) return 1 + lang;
         if (image.getSource() == ImageSource.USER && status == ImageStatus.VERIFIED && image.isRendered()) return 4;
+        boolean icecat = image.getSource() == ImageSource.OPEN_ICECAT;
+        if (icecat && status == ImageStatus.VERIFIED && image.isRendered()) return 5;
         // Not copied yet: the background job renders a main photo in this state.
-        if (front && status == ImageStatus.CANDIDATE) return 5 + lang;
-        if (image.getSource() == ImageSource.USER && status == ImageStatus.PENDING && image.isRendered()) return 8;
+        if (front && status == ImageStatus.CANDIDATE) return 6 + lang;
+        if (icecat && status == ImageStatus.CANDIDATE) return 9;
+        if (image.getSource() == ImageSource.USER && status == ImageStatus.PENDING && image.isRendered()) return 10;
         return Integer.MAX_VALUE;
     }
 }

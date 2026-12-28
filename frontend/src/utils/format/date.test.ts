@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { formatRelativeTime, parseServerDate } from "@/utils/format/date";
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe("parseServerDate", () => {
   it("reads a zone-less backend timestamp as UTC", () => {
@@ -29,14 +25,18 @@ describe("parseServerDate", () => {
 });
 
 describe("formatRelativeTime", () => {
-  it("picks the largest whole unit in the reader's language", () => {
-    vi.useFakeTimers({ now: new Date("2026-10-13T12:00:00Z") });
+  const now = new Date("2026-10-13T12:00:00Z");
 
-    expect(formatRelativeTime(new Date("2026-10-12T12:00:00Z"), "hr")).toBe(
-      "jučer",
-    );
-    expect(formatRelativeTime(Date.now() - 3 * 3_600_000, "en")).toBe(
+  it("picks the largest whole unit in the reader's language", () => {
+    expect(
+      formatRelativeTime(new Date("2026-10-12T12:00:00Z"), now, "hr"),
+    ).toBe("jučer");
+    expect(formatRelativeTime(now.getTime() - 3 * 3_600_000, now, "en")).toBe(
       "3 hours ago",
     );
+  });
+
+  it("never calls a moment after the last tick the future", () => {
+    expect(formatRelativeTime(now.getTime() + 40_000, now, "en")).toBe("now");
   });
 });

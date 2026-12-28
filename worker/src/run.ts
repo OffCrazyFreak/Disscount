@@ -1,5 +1,10 @@
+import type pg from "pg";
+
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { fillStaleGroups } from "./import/price-groups/fill-groups.js";
+import { linkSwitches } from "./catalogue/link-switches.js";
+import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
 import { sizeChainProducts } from "./catalogue/names/size-products.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
@@ -148,12 +153,12 @@ async function importAll(
   return { imported, failures };
 }
 
-// Older than the newest imported archive version, or never built: read from the database, so a version that committed
-// in a run that then failed, a restore and a new environment all get a rebuild.
+// Read from the database, so a failed run, a restore, a new environment and a rolled back worker all get a rebuild.
 async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
   const result = await pool.query<{ stale: boolean }>(
-    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state) <
-                     (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
+    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared) <
+                     greatest((SELECT max(imported_at) FROM prices.archive_version),
+                              (SELECT filled_at FROM prices.price_group_state)), true) AS stale`,
   );
 
   return result.rows[0]!.stale;
@@ -173,13 +178,38 @@ function sharedModel() {
 }
 
 // New products and unit prices only arrive with an import, and a failed sizing must never fail it.
-async function sizeNew(deps: IRunDependencies) {
+async function sizeNew(deps: IRunDependencies): Promise<boolean> {
   try {
     const sized = await sizeChainProducts(deps.pool);
 
     if (sized > 0) log.info("chain products sized", { sized });
+
+    return true;
   } catch (error) {
     log.warn("chain products not sized", { error: String(error) });
+
+    return false;
+  }
+}
+
+// Codes only change barcode with an import, and a failed rule must fail neither it nor the other rule.
+async function linkByRule(
+  deps: IRunDependencies,
+  name: string,
+  rule: (client: pg.PoolClient) => Promise<number>,
+) {
+  let client: pg.PoolClient | undefined;
+
+  try {
+    client = await deps.pool.connect();
+
+    const linked = await rule(client);
+
+    if (linked > 0) log.info(`${name} linked`, { linked });
+  } catch (error) {
+    log.warn(`${name} not linked`, { error: String(error) });
+  } finally {
+    client?.release();
   }
 }
 
@@ -232,6 +262,9 @@ async function importPending(
 
   const { pending, ...history } = await findPending(deps, today);
 
+  // Before an import too, so the day's prices and their groups reach readers in one transaction.
+  await fillStaleGroups(deps.pool, deps.workDir);
+
   if (pending.length === 0) {
     log.info("no new archive version", { today });
 
@@ -242,9 +275,16 @@ async function importPending(
 
   const { imported, failures } = await importAll(pending, history, deps);
 
-  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
+  await fillStaleGroups(deps.pool, deps.workDir);
+
+  // Before the search refresh, so one rebuild shows the new prices, links and product types.
   if (imported.length > 0) {
-    await sizeNew(deps);
+    // The rules compare sizes, so without them the barcodes wait for the next import.
+    if (await sizeNew(deps)) {
+      await linkByRule(deps, "barcode switches", linkSwitches);
+      await linkByRule(deps, "barcodes sold side by side", linkTwins);
+    }
+
     await labelNew(deps, today, model);
   }
   await refreshStaleSearch(deps.pool);
@@ -296,7 +336,7 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       }
 
       if (links.blocked.length > 0) {
-        log.warn("product links waiting on a chain", {
+        log.warn("product links held back by an apart verdict", {
           blocked: links.blocked,
         });
       }

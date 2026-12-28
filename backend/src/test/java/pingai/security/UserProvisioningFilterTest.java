@@ -1,7 +1,7 @@
 package pingai.security;
 
 import pingai.user.AccountErasedException;
-import pingai.user.UserService;
+import pingai.user.UserProvisioning;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
@@ -22,8 +22,8 @@ import static org.mockito.Mockito.mock;
 
 class UserProvisioningFilterTest {
 
-    private final UserService userService = mock(UserService.class);
-    private final UserProvisioningFilter filter = new UserProvisioningFilter(userService);
+    private final UserProvisioning provisioning = mock(UserProvisioning.class);
+    private final UserProvisioningFilter filter = new UserProvisioningFilter(provisioning);
     private final UUID userId = UUID.randomUUID();
 
     @AfterEach
@@ -37,7 +37,7 @@ class UserProvisioningFilterTest {
                 .claim("email", "a@example.com")
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(jwt));
-        doThrow(new AccountErasedException()).when(userService)
+        doThrow(new AccountErasedException()).when(provisioning)
                 .ensureActiveProfile(eq(userId), any(), any(), any());
         MockHttpServletResponse response = new MockHttpServletResponse();
         MockFilterChain chain = new MockFilterChain();

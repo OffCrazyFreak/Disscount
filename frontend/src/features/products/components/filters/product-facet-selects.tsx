@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import FacetMultiSelect from "@/features/products/components/filters/facet-multi-select";
 import { getChainLabel } from "@/utils/format/labels";
-import { selectsEveryOption } from "@/features/products/utils/facets/selects-every-option";
+import { storedFilterValues } from "@/features/products/utils/facets/stored-filter-values";
 import type { IProductFacetSelects } from "@/features/products/hooks/filters/use-product-facets";
 import type {
   IUseProductFiltersResult,
@@ -26,8 +26,18 @@ const FACETS: IFacetConfig[] = [
     messageKey: "locations",
     allMeansNone: true,
   },
-  { key: "categories", filterKey: "category", messageKey: "categories" },
-  { key: "brands", filterKey: "brand", messageKey: "brands" },
+  {
+    key: "categories",
+    filterKey: "category",
+    messageKey: "categories",
+    allMeansNone: true,
+  },
+  {
+    key: "brands",
+    filterKey: "brand",
+    messageKey: "brands",
+    allMeansNone: true,
+  },
 ];
 
 interface IProductFacetSelectsProps {
@@ -67,10 +77,11 @@ export default function ProductFacetSelects({
             onValuesChange={(values) =>
               filters.setFilter(
                 facet.filterKey,
-                facet.allMeansNone &&
-                  selectsEveryOption(facets[facet.key], values)
-                  ? []
-                  : values,
+                storedFilterValues(
+                  facets[facet.key],
+                  values,
+                  facet.allMeansNone,
+                ),
               )
             }
             getLabel={facet.key === "chains" ? getChainLabel : undefined}

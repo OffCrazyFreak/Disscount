@@ -4,6 +4,7 @@ export interface IVerificationTokenClaims {
   email: string;
   exp: number;
   updateTo?: string;
+  userId?: string;
   requestType?: string;
 }
 

@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Product keys linked into one product (catalogue.product_link, plan step 5): a key answers with the prices of every
  * key of its product, and names the product's main key.
  */
-final class ProductLinks {
+public final class ProductLinks {
 
     private static final String RESOLVE = """
             select asked.key, coalesce(l.product_key, asked.key) as canonical_key,
@@ -25,14 +25,14 @@ final class ProductLinks {
             """;
 
     /** A requested key, its product's main key and every key of that product, the main key included. */
-    record Linked(String key, String canonicalKey, List<String> members) {}
+    public record Linked(String key, String canonicalKey, List<String> members) {}
 
     /** Asked and member keys side by side, for a query that joins prices on the member and answers per asked key. */
-    record Pairs(String[] asked, String[] members) {}
+    public record Pairs(String[] asked, String[] members) {}
 
     private ProductLinks() {}
 
-    static Map<String, Linked> resolve(JdbcTemplate jdbc, String[] keys) {
+    public static Map<String, Linked> resolve(JdbcTemplate jdbc, String[] keys) {
         Map<String, Linked> linked = new LinkedHashMap<>();
 
         jdbc.query(RESOLVE, rs -> {
@@ -45,7 +45,7 @@ final class ProductLinks {
         return linked;
     }
 
-    static Pairs pairs(Map<String, Linked> linked) {
+    public static Pairs pairs(Map<String, Linked> linked) {
         List<String> asked = new ArrayList<>();
         List<String> members = new ArrayList<>();
 

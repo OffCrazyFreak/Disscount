@@ -2,13 +2,18 @@
 
 import dynamic from "next/dynamic";
 
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import useLingeringTarget, {
   SHEET_EXIT_MS,
 } from "@/app/[locale]/components/modal-router/use-lingering-target";
 import type { ModalTarget } from "@/lib/modal/modal-registry";
 
 const ProductActionsSheet = dynamic(
-  () => import("@/features/products/components/forms/product-actions-sheet"),
+  () =>
+    loadWindow(
+      () =>
+        import("@/features/products/components/forms/product-actions-sheet"),
+    ),
   { ssr: false },
 );
 

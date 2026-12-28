@@ -11,11 +11,13 @@ interface IStoreCardMetricsParams {
   absoluteMinPrice: number;
   absoluteMaxPrice: number;
   pinnedStores: PinnedStoreDto[] | null | undefined;
+  /** The day the note above the list already names, null without one */
+  notedDay?: string | null;
 }
 
 export interface IStoreCardMetrics {
   isPreferred: boolean;
-  isDataFromToday: boolean;
+  showsPriceDate: boolean;
   storeMinPrice: number;
   storeAvgPrice: number;
   storeMaxPrice: number;
@@ -32,11 +34,13 @@ export function getStoreCardMetrics({
   absoluteMinPrice,
   absoluteMaxPrice,
   pinnedStores,
+  notedDay = null,
 }: IStoreCardMetricsParams): IStoreCardMetrics {
   const isPreferred =
     pinnedStores?.some((s) => s.storeApiId === chain.chain) || false;
 
-  const isDataFromToday = isPriceDateToday(chain.price_date);
+  const showsPriceDate =
+    chain.price_date !== notedDay && !isPriceDateToday(chain.price_date);
 
   const storeMinPrice = chain.min_price;
   const storeAvgPrice = chain.avg_price;
@@ -58,7 +62,7 @@ export function getStoreCardMetrics({
 
   return {
     isPreferred,
-    isDataFromToday,
+    showsPriceDate,
     storeMinPrice,
     storeAvgPrice,
     storeMaxPrice,

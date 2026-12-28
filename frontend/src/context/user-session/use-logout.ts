@@ -1,9 +1,10 @@
 import { RefObject } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isProtectedRoute } from "@/constants/auth/protected-routes";
+import { stopPushHere } from "@/lib/push/stop-push-here";
 import { signOutOrDefer } from "@/lib/auth/account/pending-sign-out";
 import {
   getCacheIdentity,
@@ -24,9 +25,12 @@ export function useLogout(
   return async function logout() {
     // Read before the request: its answer can move the identity to anonymous first.
     const leavingIdentity = getCacheIdentity();
+    // Side by side, so a sign-in in another tab meanwhile is never the session that ends.
+    const stoppingPush = stopPushHere();
     await signOutOrDefer();
+    await stoppingPush;
 
-    Sentry.setUser(null);
+    withBrowserSentry((sentry) => sentry.setUser(null));
     forgetAccount();
     await purgeOfflineCache(queryClient, leavingIdentity);
     // A sign-out the person chose: the dialog before it already offered to send these first.

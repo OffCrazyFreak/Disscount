@@ -25,7 +25,7 @@ export default function ShoppingListModal({
   const t = useTranslations("shoppingLists");
   const isEdit = action === "edit" && !!id;
 
-  const { shoppingList, loading, loadError, notFound } =
+  const { shoppingList, loading, hasFailed, notFound } =
     useShoppingListEditTarget(isEdit, id);
 
   const {
@@ -61,7 +61,7 @@ export default function ShoppingListModal({
       submitLabel={isEdit ? t("listModal.save") : t("listModal.create")}
       submitIcon={Save}
       // An untouched rename has nothing to save; isValid alone is stale after the prefill.
-      submitDisabled={notFound || loadError || (isEdit && !isDirty)}
+      submitDisabled={notFound || hasFailed || (isEdit && !isDirty)}
       submitIncomplete={!isValid}
       cancelLabel={t("modal.cancel")}
       resetLabel={t("listModal.reset")}
@@ -73,7 +73,7 @@ export default function ShoppingListModal({
     >
       <ShoppingListModalBody
         loading={loading}
-        loadError={loadError}
+        hasFailed={hasFailed}
         notFound={notFound}
         form={form}
         rootError={errors.root}

@@ -13,6 +13,18 @@ vi.mock(
 const product = { ean: "1", chains: [] } as unknown as ProductResponse;
 
 describe("StorePricesDetails", () => {
+  it("offers another try when the prices did not load", () => {
+    renderWithProviders(
+      <StorePricesDetails storePrices={[]} status="error" product={product} />,
+    );
+
+    expect(screen.getByText("Cijene se nisu učitale.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   it("offline with no saved prices, shows one line instead of an empty table", () => {
     renderWithProviders(
       <StorePricesDetails

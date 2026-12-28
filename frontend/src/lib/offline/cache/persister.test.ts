@@ -6,6 +6,7 @@ import { trackPurge } from "@/lib/offline/cache/purge-gate";
 
 const db = new Map<string, unknown>();
 let identity = "alice";
+let idleWait = Promise.resolve();
 
 vi.mock("idb-keyval", () => ({
   get: async (key: string) => db.get(key),
@@ -13,6 +14,9 @@ vi.mock("idb-keyval", () => ({
   del: async (key: string) => void db.delete(key),
   keys: async () => [...db.keys()],
   delMany: async (keys: string[]) => keys.forEach((key) => db.delete(key)),
+}));
+vi.mock("@/utils/browser/when-idle", () => ({
+  untilIdleOrHidden: () => idleWait,
 }));
 vi.mock("@/lib/offline/cache/cache-identity", () => ({
   ANONYMOUS_IDENTITY: "anon",
@@ -26,15 +30,22 @@ const { deleteOrphanedSnapshots, persistOptions, saveCacheNow } =
 
 const CACHE_KEY = "pingai-react-query-cache";
 
+function keepBusy() {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  idleWait = promise;
+  onTestFinished(() => void (idleWait = Promise.resolve()));
+  return resolve;
+}
+
 function startPurge() {
   let release = () => undefined as void;
   trackPurge(new Promise<void>((resolve) => (release = resolve)));
   return release;
 }
 
-function persistSnapshot() {
+function persistSnapshot(timestamp = 0) {
   void persistOptions.persister.persistClient({
-    timestamp: 0,
+    timestamp,
     buster: "",
     clientState: { queries: [], mutations: [] },
   });
@@ -71,6 +82,32 @@ describe("persisted cache writes", () => {
     await vi.runAllTimersAsync();
 
     expect([...db.keys()]).toEqual([]);
+  });
+
+  it("drops a snapshot purged while it waited for the page to be idle", async () => {
+    const becomeIdle = keepBusy();
+
+    persistSnapshot();
+    await vi.runAllTimersAsync();
+    const release = startPurge();
+    release();
+    becomeIdle();
+    await vi.runAllTimersAsync();
+
+    expect([...db.keys()]).toEqual([]);
+  });
+
+  it("writes the newest data when a save waited for the page to be idle", async () => {
+    const becomeIdle = keepBusy();
+
+    persistSnapshot(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    persistSnapshot(2);
+    becomeIdle();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(String(db.get(`${CACHE_KEY}:alice`))).toContain('"timestamp":2');
+    await vi.runAllTimersAsync();
   });
 
   it("writes a snapshot taken after the purge started once it settles", async () => {
@@ -377,11 +414,20 @@ describe("persistOptions.dehydrateOptions", () => {
       "search-pages",
       "{}",
     ]);
+    const facets = await failRefresh([
+      "cijene",
+      "products",
+      "search-facets",
+      "{}",
+    ]);
     const version = await failRefresh(["cijene", "search-version"]);
 
     expect(persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(pages)).toBe(
       true,
     );
+    expect(
+      persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(facets),
+    ).toBe(true);
     expect(
       persistOptions.dehydrateOptions?.shouldDehydrateQuery?.(version),
     ).toBe(true);

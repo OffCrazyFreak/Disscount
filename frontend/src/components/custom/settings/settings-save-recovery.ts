@@ -19,12 +19,14 @@ const JOB_FIELDS: Record<SaveJobKey, (keyof SettingsFormValues)[]> = {
 };
 
 type JobErrorKey =
-  "save.errors.user" | "save.errors.stores" | "save.errors.places";
+  | "save.errors.user"
+  | "save.errors.avatar"
+  | "save.errors.stores"
+  | "save.errors.places";
 
 const JOB_ERRORS: Record<SaveJobKey, JobErrorKey> = {
-  // The avatar is part of the profile on screen, so its failure reads the same.
   user: "save.errors.user",
-  avatar: "save.errors.user",
+  avatar: "save.errors.avatar",
   stores: "save.errors.stores",
   places: "save.errors.places",
 };

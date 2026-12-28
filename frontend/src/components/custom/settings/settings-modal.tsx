@@ -10,8 +10,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useUser } from "@/context/user-context";
 import { closeModalUrl, swapModalUrl } from "@/lib/modal/modal-navigation";
 import type { SettingsTab } from "@/lib/modal/modal-registry";
 import useSwipeHorizontal from "@/hooks/gestures/use-swipe-horizontal";
@@ -44,9 +46,14 @@ interface ISettingsModalProps {
 export default function SettingsModal({ open, tab }: ISettingsModalProps) {
   const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const { isReady, saving, avatarTouched, save, resetToDefaults } =
+  const { isReady, hasFailed, saving, avatarTouched, save, resetToDefaults } =
     useSettingsUi();
   const security = useSecurity();
+  // Security changes must reach the server at once, so they wait for a checked session.
+  const { user } = useUser();
+  const tabs = user
+    ? TAB_CONFIG
+    : TAB_CONFIG.filter(({ value }) => value !== "sigurnost");
 
   const values = useWatch({ control: form.control });
   const { defaultValues, errors } = useFormState({ control: form.control });
@@ -64,8 +71,8 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
 
   // Clamped at both ends, so a swipe past the last tab is a no-op rather than a wrap.
   function stepTab(offset: number) {
-    const index = TAB_CONFIG.findIndex(({ value }) => value === tab) + offset;
-    const next = TAB_CONFIG[index];
+    const index = tabs.findIndex(({ value }) => value === tab) + offset;
+    const next = tabs[index];
     if (next) swapModalUrl({ name: "settings", tab: next.value });
   }
 
@@ -107,13 +114,15 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
       srOnlyDescription
       cancelLabel={t("modal.cancel")}
       caption={
-        <button
-          type="button"
-          onClick={() => swapModalUrl({ name: "onboarding", mode: "replay" })}
-          className="cursor-pointer underline hover:text-primary"
-        >
-          {t("modal.replayGuide")}
-        </button>
+        user && (
+          <button
+            type="button"
+            onClick={() => swapModalUrl({ name: "onboarding", mode: "replay" })}
+            className="cursor-pointer underline hover:text-primary"
+          >
+            {t("modal.replayGuide")}
+          </button>
+        )
       }
       {...(isSecurityTab ? securityFooter : settingsFooter)}
     >
@@ -132,9 +141,14 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
       >
         <TabsList className="w-full mb-4">
           {TAB_CONFIG.map(({ value, labelKey, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="relative gap-1.5">
+            <TabsTrigger
+              key={value}
+              value={value}
+              disabled={value === "sigurnost" && !user}
+              className="relative gap-1.5"
+            >
               <Icon className="size-5" />
-              <span className="hidden sm:inline">{t(labelKey)}</span>
+              <span className="sr-only sm:not-sr-only">{t(labelKey)}</span>
               {value !== "sigurnost" && dirty.has(value) && (
                 <span
                   aria-label={t("modal.unsavedChanges")}
@@ -145,6 +159,11 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
           ))}
         </TabsList>
 
+        {/* Until the saved values are here, anything typed would be overwritten by them. */}
+        {hasFailed && !isSecurityTab && (
+          <LoadFailedLine message={t("modal.loadFailed")} />
+        )}
+
         <form
           noValidate
           id="settings-form"
@@ -152,21 +171,21 @@ export default function SettingsModal({ open, tab }: ISettingsModalProps) {
             void save();
           })}
         >
-          <TabsContent value="profil">
-            <ProfileTab />
-          </TabsContent>
-          <TabsContent value="obavijesti">
-            <NotificationsTab />
-          </TabsContent>
-          <TabsContent value="preference">
-            <PreferencesTab showLanguage />
-          </TabsContent>
+          <fieldset disabled={!isReady} className="contents">
+            <TabsContent value="profil">
+              <ProfileTab />
+            </TabsContent>
+            <TabsContent value="obavijesti">
+              <NotificationsTab showPush />
+            </TabsContent>
+            <TabsContent value="preference">
+              <PreferencesTab showLanguage />
+            </TabsContent>
+          </fieldset>
         </form>
 
         {/* Submitted by the shared footer through its formId. */}
-        <TabsContent value="sigurnost">
-          <SecurityTab />
-        </TabsContent>
+        <TabsContent value="sigurnost">{user && <SecurityTab />}</TabsContent>
       </Tabs>
     </ModalShell>
   );

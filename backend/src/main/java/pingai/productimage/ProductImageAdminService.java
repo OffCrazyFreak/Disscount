@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import pingai.productimage.ProductImageDtos.AdminProductDto;
 import pingai.productimage.ProductImageDtos.AdminQueueItemDto;
 import pingai.productimage.ProductImageDtos.AdminQueuePageDto;
@@ -85,8 +86,8 @@ class ProductImageAdminService {
         // Open Food Facts knows only barcodes; a chain key would not even form a valid request URL.
         Optional<OffProductPhotos> photos = Barcodes.isEanShape(ean) ? off.fetchPhotos(ean) : Optional.empty();
         photos.ifPresent(found -> {
-            found.fronts().forEach(p -> candidates.upsert(ean, p.externalKey(), p.rev(), p.lang()));
-            found.raws().forEach(p -> candidates.upsert(ean, p.externalKey(), p.rev(), p.lang()));
+            found.fronts().forEach(p -> candidates.upsert(OffDatabase.FOOD, ean, p.externalKey(), p.rev(), p.lang()));
+            found.raws().forEach(p -> candidates.upsert(OffDatabase.FOOD, ean, p.externalKey(), p.rev(), p.lang()));
         });
         set.setOffDetailsFetchedAt(Timestamps.nowUtc());
 
@@ -107,6 +108,7 @@ class ProductImageAdminService {
         set.setMainImageId(image.getId());
         set.setPinned(true);
         markReviewed(set, adminId);
+        sets.pinMain(ean, image.getId());
         return product(adminId, ean);
     }
 

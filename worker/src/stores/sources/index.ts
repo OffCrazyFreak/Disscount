@@ -11,6 +11,7 @@ import { ribolaLocator } from "./locators/ribola-locator.js";
 import { rotoLocator } from "./locators/roto-locator.js";
 import { sparLocator } from "./locators/spar-locator.js";
 import { stanicLocator } from "./locators/stanic-locator.js";
+import { tisakLocator } from "./locators/tisak-locator.js";
 import { tommyLocator } from "./locators/tommy-locator.js";
 import { trgocentarLocator } from "./locators/trgocentar-locator.js";
 import { trgovinaKrkLocator } from "./locators/trgovina-krk-locator.js";
@@ -29,6 +30,7 @@ export const storeLocators: IStoreLocator[] = [
   rotoLocator,
   sparLocator,
   stanicLocator,
+  tisakLocator,
   tommyLocator,
   trgocentarLocator,
   trgovinaKrkLocator,

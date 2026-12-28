@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { TriangleAlert } from "lucide-react";
 import { useViewMode } from "@/features/products/hooks/use-view-mode";
@@ -13,17 +14,16 @@ import ProductsResults from "@/features/products/components/results/products-res
 import ProductsResultsStatus from "@/features/products/components/results/products-results-status";
 import ProductsResultsTitle from "@/features/products/components/results/products-results-title";
 import { Suspense } from "react";
-import ProductSearchBar from "@/components/custom/search/product-search-bar";
-import { useRecordProductSearch } from "@/components/custom/search/use-record-product-search";
-import SearchBarSkeleton from "@/components/custom/search/search-bar-skeleton";
+import ProductSearchBar from "@/components/custom/search/product/product-search-bar";
+import { useRecordProductSearch } from "@/components/custom/search/product/use-record-product-search";
+import ProductSearchBarStandIn from "@/components/custom/search/product/product-search-bar-stand-in";
 import { Banner } from "@/components/custom/common/feedback/banner";
 import ScrollCue from "@/components/custom/fab/scroll-cue";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 
-interface IProductsClientProps {
-  query: string;
-}
-
-export default function ProductsClient({ query }: IProductsClientProps) {
+export default function ProductsClient() {
+  // Read here and not on the server, because a new search on this page changes only the address.
+  const query = useSearchParams().get("q") ?? "";
   const t = useTranslations("products");
   const pathname = usePathname();
   // TODO(#61): take the setter once ViewSwitcher is unparked below; the mode is read-only until then.
@@ -39,7 +39,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     selectedSourceCities,
     allowedChains,
     locationsReady,
-    locationsError,
+    haveLocationsFailed,
     activeFilterCount,
     clearFilters,
     setFilter,
@@ -51,9 +51,10 @@ export default function ProductsClient({ query }: IProductsClientProps) {
     isTruncated,
     isLoading,
     isRefreshing,
-    error,
+    hasFailed,
     hasPartialPriceData,
     hasMatchesOutsideLocations,
+    nearbyDay,
   } = useInfiniteProducts(query, {
     allowedChains,
     selectedChains,
@@ -68,26 +69,37 @@ export default function ProductsClient({ query }: IProductsClientProps) {
   const waitingForLocations = Boolean(query) && !locationsReady;
   const isPending = isLoading || waitingForLocations;
   const isSettled = !isPending && !isRefreshing;
-  const pageError = error || locationsError;
-  useRecordProductSearch(query, isSettled && !pageError && total > 0);
+  const hasError = hasFailed || haveLocationsFailed;
+  useRecordProductSearch(query, isSettled && !hasError && total > 0);
   const showPartialPricesBanner =
-    hasPartialPriceData && !isPending && !pageError;
+    hasPartialPriceData && !isPending && !hasError;
 
   return (
     <div className="space-y-4">
-      <Suspense fallback={<SearchBarSkeleton />}>
+      <Suspense
+        fallback={
+          <ProductSearchBarStandIn
+            placeholder={t("list.searchPlaceholder")}
+            allowScanning={true}
+          />
+        }
+      >
         <ProductSearchBar
           placeholder={t("list.searchPlaceholder")}
           allowScanning={true}
         />
       </Suspense>
 
-      <ProductFiltersBar filters={filters} query={query} />
+      <ProductFiltersBar
+        filters={filters}
+        query={query}
+        haveResultsFailed={!isPending && hasError}
+      />
 
       <div className="flex items-center justify-between gap-4">
         <ProductsResultsTitle
           query={query}
-          isSettled={isSettled}
+          isSettled={isSettled && !hasError}
           total={total}
           isTruncated={isTruncated}
         />
@@ -101,7 +113,7 @@ export default function ProductsClient({ query }: IProductsClientProps) {
       <ProductsResultsStatus
         query={query}
         isPending={!isSettled}
-        hasError={Boolean(pageError)}
+        hasError={hasError}
         total={total}
         isTruncated={isTruncated}
         noPriceLocations={hasMatchesOutsideLocations ? selectedLocations : []}
@@ -118,11 +130,13 @@ export default function ProductsClient({ query }: IProductsClientProps) {
         />
       )}
 
+      <NearbyPricesNote day={query ? nearbyDay : null} />
+
       <ProductsResults
         query={query}
         isPending={isPending}
         isRefreshing={isRefreshing}
-        hasError={Boolean(pageError)}
+        hasError={hasError}
         total={total}
         activeFilterCount={activeFilterCount}
         clearFilters={clearFilters}

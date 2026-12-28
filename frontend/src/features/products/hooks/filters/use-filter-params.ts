@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
+
+import { writeAddressParams } from "@/utils/browser/address-params";
 
 export type ProductFilterKey = "chain" | "location" | "category" | "brand";
 
@@ -21,17 +22,11 @@ export interface IFilterParamsResult {
 
 export default function useFilterParams(): IFilterParamsResult {
   const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
 
   function replaceParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
     mutate(params);
-
-    const queryString = params.toString();
-    router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
-      scroll: false,
-    });
+    writeAddressParams(params, "replace");
   }
 
   function setFilters(updates: Partial<Record<ProductFilterKey, string[]>>) {

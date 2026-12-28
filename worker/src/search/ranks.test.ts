@@ -54,6 +54,10 @@ describe("category order", { timeout: 120_000 }, () => {
     expect(result.rows.map(({ type_rank }) => Number(type_rank))).toEqual([
       1, 1, 2, 3, 4,
     ]);
+    // The backend shows the last aisle rank as the aisle's product count.
+    expect(result.rows.map(({ aisle_rank }) => Number(aisle_rank))).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
   });
 
   it("names no type by a word under 3 letters, and finds a special variant at a word start only", async () => {
@@ -65,14 +69,15 @@ describe("category order", { timeout: 120_000 }, () => {
 
     const result = await pool.query<{ found: string[] }>(
       `SELECT ARRAY(SELECT m[1] FROM regexp_matches(name, $1, 'g') AS m) AS found
-       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski')) AS v(name)`,
+       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski'), ('kruh gluteen free')) AS v(name)`,
       [variantPattern()],
     );
 
     expect(result.rows.map(({ found }) => found)).toEqual([
       ["bez laktoz"],
       ["protein", "vegan"],
-      ["gluten"],
+      ["glute"],
+      ["glute"],
     ]);
   });
 });

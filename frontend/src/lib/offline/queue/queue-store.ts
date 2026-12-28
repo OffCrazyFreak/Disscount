@@ -10,7 +10,7 @@ import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 
 let store: ReturnType<typeof createStore> | undefined;
 
-// Its own database, because the snapshot is rewritten whole once a second and a purge deletes it.
+// Its own database, because the snapshot is rewritten whole, late, and a purge deletes it.
 function queueStore() {
   store ??= createStore("pingai-list-queue", "changes");
   return store;
@@ -86,7 +86,7 @@ export async function writeQueuedChange(
   return true;
 }
 
-/** A change discarded from the sync sheet while a send was running must not go out after all. */
+/** A change discarded while a send was running must not go out after all. */
 export async function isStillQueued(id: string): Promise<boolean> {
   if (deletedIds.has(id)) return false;
   if (memoryOnly.has(id) || !hasIndexedDb()) return memoryOnly.has(id);

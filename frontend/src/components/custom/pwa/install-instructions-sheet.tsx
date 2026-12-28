@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import SheetShell from "@/components/custom/modal/sheet/sheet-shell";
-import type { InstallPlatform } from "@/components/custom/pwa/use-install-prompt";
+import type { InstallPlatform } from "@/lib/pwa/install-platform";
 import {
   installActionLabelKey,
   isDesktopPlatform,

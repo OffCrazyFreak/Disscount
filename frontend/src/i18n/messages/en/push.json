@@ -1,0 +1,37 @@
+{
+  "appliesAtOnce": "Applies at once, no saving needed.",
+  "label": "App notifications",
+  "description": "Price drops on products you watch and cards about to expire. At most one a day.",
+  "offDescription": "They are off. You'll see price drops when you open the app.",
+  "allowHere": "Allow on this device",
+  "showHow": "Show me how",
+  "card": {
+    "title": "Turn on notifications",
+    "text": "We'll let you know when a product you watch gets cheaper or one of your cards is about to expire.",
+    "notNow": "Not now",
+    "turnOn": "Turn on"
+  },
+  "hour": {
+    "label": "Notification time",
+    "description": "Around that hour, on all your devices.",
+    "failed": "The change didn't work. Try again."
+  },
+  "status": {
+    "unsupported": "This browser doesn't support notifications. Open PingAI in Chrome, Safari or Firefox.",
+    "needsHomeScreen": "On an iPhone, notifications work only once PingAI is on the Home Screen. Add it, open it from there, and we'll ask you again.",
+    "missingHere": "They are on, but this device still has to allow them.",
+    "undecided": "The browser didn't get permission. Try again.",
+    "failed": "Turning them on didn't work. Try again.",
+    "offFailed": "Turning them off didn't work. Try again."
+  },
+  "blocked": {
+    "computer": "Notifications for PingAI are blocked. Click the icon to the left of the address, turn on Notifications and come back here.",
+    "android": "Notifications for PingAI are blocked. Tap the icon to the left of the address, open permissions, turn on Notifications and come back here.",
+    "installedApp": "Notifications for PingAI are blocked. Open your device's settings, find PingAI, turn on notifications and come back here.",
+    "other": "Notifications for PingAI are blocked. Allow them in your browser's settings and come back here."
+  },
+  "confirmation": {
+    "title": "Notifications are on",
+    "body": "This is how we tell you about price drops."
+  }
+}

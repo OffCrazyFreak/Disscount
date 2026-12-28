@@ -2,15 +2,18 @@ import type { Query, QueryClient } from "@tanstack/react-query";
 
 import { deleteUsedQueueForIdentity } from "@/lib/api/digital-cards/last-used";
 import { ANONYMOUS_IDENTITY } from "@/lib/offline/cache/cache-identity";
-import { forgetSubmittedProductSearch } from "@/components/custom/search/use-record-product-search";
+import { forgetSubmittedProductSearch } from "@/components/custom/search/product/use-record-product-search";
 import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { deleteForIdentity } from "@/lib/offline/card-photos/card-photo-store";
 import { deleteOutboxForIdentity } from "@/lib/offline/card-photos/card-photo-outbox";
 import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { removeFormDraftsFor } from "@/utils/browser/storage/drafts";
-import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
-import { setWatchlistPriceSnapshot } from "@/utils/browser/storage/watchlist";
-import { MAP_CACHE_NAMES } from "@/lib/pwa/map-cache-keys";
+import {
+  mapRecentSearches,
+  productRecentSearches,
+} from "@/utils/browser/storage/recent-searches";
+import { setAppStorage } from "@/utils/browser/storage/core";
+import { MAP_CACHE_NAMES } from "@/lib/pwa/caching/map-cache-keys";
 import { isStoredPagesCache } from "@/lib/pwa/stored-pages-keys";
 
 // Public data is identical logged in or out, so it survives logout.
@@ -113,12 +116,19 @@ async function runPurge(queryClient: QueryClient, identity: string) {
     deleteOutboxForIdentity(identity),
     deleteUsedQueueForIdentity(identity),
     purgeServiceWorkerCaches(),
-    // The baseline lists every watched EAN, the same leak the buckets above guard against.
-    Promise.resolve().then(() => setWatchlistPriceSnapshot(identity, null)),
+    // Written by the app until 2026-12, and it lists every watched EAN.
+    Promise.resolve().then(() =>
+      setAppStorage({
+        watchlistPriceSnapshots: undefined,
+        lastPushOpenedOn: undefined,
+      }),
+    ),
     Promise.resolve().then(() => removeFormDraftsFor(identity)),
     Promise.resolve().then(() => {
       if (!wasSignedIn) return;
       productRecentSearches.clear();
+      // A map search can be a home address.
+      mapRecentSearches.clear();
       forgetSubmittedProductSearch();
     }),
   ]);

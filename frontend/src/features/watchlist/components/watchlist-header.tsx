@@ -1,22 +1,25 @@
 import { useTranslations } from "next-intl";
 import LastSyncedLabel from "@/components/custom/offline/last-synced-label";
 import CreateDiscountedListButton from "@/features/watchlist/components/create-discounted-list-button";
-import { IWatchlistItemWithProduct } from "@/features/watchlist/utils/watchlist-utils";
+import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
 
 interface IWatchlistHeaderProps {
   query: string;
   itemCount: number;
   pricesUpdatedAt: number;
-  discountedItems: IWatchlistItemWithProduct[];
-  productsLoading: boolean;
+  /** Every watched product, whatever the search shows. */
+  watchedItems: IWatchedItem[];
+  shop: string | null;
+  isLoading: boolean;
 }
 
 export default function WatchlistHeader({
   query,
   itemCount,
   pricesUpdatedAt,
-  discountedItems,
-  productsLoading,
+  watchedItems,
+  shop,
+  isLoading,
 }: IWatchlistHeaderProps) {
   const t = useTranslations("watchlist");
 
@@ -38,8 +41,9 @@ export default function WatchlistHeader({
 
       {/* Stays mounted through a background refetch, which would otherwise pop the button off screen and back. */}
       <CreateDiscountedListButton
-        discountedItems={discountedItems}
-        isLoading={productsLoading}
+        items={watchedItems}
+        tappedShop={shop}
+        isLoading={isLoading}
       />
     </div>
   );

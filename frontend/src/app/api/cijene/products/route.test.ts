@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { server } from "@/test/msw-server";
 
@@ -27,8 +27,6 @@ function searchResult(items: { key: string; name: string }[]) {
       chains: [],
     })),
     total: items.length,
-    aisles: [],
-    types: [],
     meta: META,
   };
 }
@@ -42,6 +40,14 @@ function search(q: string) {
 }
 
 describe("GET /api/cijene/products", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "2026-12-07T14:07:32Z" }),
+      ),
+    );
+  });
+
   it("answers bad parameters with a translated problem", async () => {
     const response = await GET(
       new NextRequest("http://localhost:3000/api/cijene/products", {
@@ -178,6 +184,62 @@ describe("GET /api/cijene/products", () => {
 
     expect(await response.json()).toMatchObject({
       products: [{ name: "Bananko" }],
+    });
+  });
+
+  it("passes the picked aisles, types and brands on, also for a typed barcode", async () => {
+    let asked: URLSearchParams | undefined;
+    server.use(
+      http.get("*/v1/search", ({ request }) => {
+        asked = new URL(request.url).searchParams;
+
+        return HttpResponse.json(searchResult([]));
+      }),
+    );
+
+    await GET(
+      new NextRequest(
+        `http://localhost:3000/api/cijene/products?q=${BARCODE}&category=bakery&category=dairy-eggs/milk&brand=Dukat,%20d.d.`,
+      ),
+    );
+
+    expect(asked?.get("aisles")).toBe("bakery");
+    expect(asked?.get("types")).toBe("milk");
+    expect(asked?.getAll("brand")).toEqual(["Dukat, d.d."]);
+  });
+
+  it("shows only what fits the filters while cijene.dev answers before our first import", async () => {
+    const product = (ean: string, brand: string) => ({
+      ean,
+      brand,
+      name: "Mlijeko",
+      quantity: null,
+      unit: null,
+      aisle_id: null,
+      chains: [],
+    });
+    server.use(
+      http.get("*/v1/search", () =>
+        HttpResponse.json({ detail: "No import yet" }, { status: 503 }),
+      ),
+      http.get("*/v1/products", () =>
+        HttpResponse.json({
+          products: [product("1", "DUKAT"), product("2", "Vindija")],
+        }),
+      ),
+    );
+    const ask = (filter: string) =>
+      GET(
+        new NextRequest(
+          `http://localhost:3000/api/cijene/products?q=mlijeko&${filter}`,
+        ),
+      );
+
+    expect(await (await ask("brand=Dukat")).json()).toMatchObject({
+      products: [{ ean: "1" }],
+    });
+    expect(await (await ask("category=dairy-eggs")).json()).toEqual({
+      products: [],
     });
   });
 });

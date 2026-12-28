@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.config.UploadLimitConfig;
 import pingai.productimage.ProductImageDtos.AdminImageDto;
 import pingai.productimage.ProductImageDtos.AdminProductDto;
@@ -49,8 +52,8 @@ import static org.mockito.Mockito.when;
 
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageQueryService.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
+@Import({ProductImageQueryService.class, ListedEans.class, ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageAdminService.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, OffCandidateWriter.class, UploadLimitConfig.class,
         PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageServiceTest.StoreConfig.class})
 class ProductImageServiceTest {
 
@@ -76,6 +79,7 @@ class ProductImageServiceTest {
     }
 
     @Autowired ProductImageQueryService queries;
+    @Autowired ListedEans listed;
     @Autowired ProductImageWriteService writes;
     @Autowired ProductImageAdminService admin;
     @Autowired ProductImageRepository images;
@@ -418,10 +422,10 @@ class ProductImageServiceTest {
         front.setRenderAttempts(5);
         images.save(front);
 
-        candidates.upsert(EAN, "front_hr", "4", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "4", "hr");
         assertThat(images.findById(front.getId())).get().extracting(ProductImage::getStatus).isEqualTo(ImageStatus.HIDDEN);
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.CANDIDATE);
             assertThat(i.getExternalRev()).isEqualTo("5");
@@ -436,7 +440,7 @@ class ProductImageServiceTest {
         ProductImage front = candidate("front_hr", "4", "hr");
         admin.setStatus(adminId, front.getId(), "HIDDEN");
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.HIDDEN);
@@ -450,7 +454,7 @@ class ProductImageServiceTest {
         front.setStatus(ImageStatus.HIDDEN);
         images.save(front);
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().extracting(ProductImage::getStatus).isEqualTo(ImageStatus.HIDDEN);
     }
@@ -462,7 +466,7 @@ class ProductImageServiceTest {
         admin.setMain(adminId, EAN, front.getId());
         admin.setStatus(adminId, front.getId(), "HIDDEN");
 
-        candidates.upsert(EAN, "front_hr", "5", "hr");
+        candidates.upsert(OffDatabase.FOOD, EAN, "front_hr", "5", "hr");
 
         assertThat(images.findById(front.getId())).get().satisfies(i -> {
             assertThat(i.getStatus()).isEqualTo(ImageStatus.HIDDEN);
@@ -493,7 +497,7 @@ class ProductImageServiceTest {
         sets.save(ProductImageSet.builder().ean("3856021300547").chainCount(1).storeListings(0).build());
         sets.save(ProductImageSet.builder().ean("3856021300554").chainCount(1).storeListings(5).lastSeenOn(newest.minusDays(14)).build());
 
-        assertThat(queries.listedEans().eans()).containsExactly("5449000000996", EAN);
+        assertThat(listed.current().eans()).containsExactly("5449000000996", EAN);
     }
 
     private ProductImage candidate(String key, String rev, String lang) {

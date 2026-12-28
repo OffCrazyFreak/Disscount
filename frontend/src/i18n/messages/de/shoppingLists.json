@@ -71,8 +71,6 @@
     "save": "Speichern",
     "create": "Erstellen",
     "reset": "Zurücksetzen",
-    "loadError": "Die Liste konnte nicht geladen werden. Versuche es erneut.",
-    "offlineToast": "Du bist offline. Die Änderung wird synchronisiert, sobald du wieder online bist.",
     "updatedToast": "Liste gespeichert!",
     "createdToast": "Deine Liste ist fertig!"
   },
@@ -103,7 +101,6 @@
     "title": "Liste teilen",
     "description": "Schick den Link, dann kann dir jemand beim Einkaufen helfen.",
     "saving": "Freigabe-Einstellungen werden gespeichert...",
-    "offline": "Du bist offline. Die Änderung wird gespeichert, sobald wieder eine Verbindung besteht.",
     "shareLink": "Link teilen",
     "shareText": "Text teilen",
     "accessLabel": "Wer Zugriff auf die Liste hat",

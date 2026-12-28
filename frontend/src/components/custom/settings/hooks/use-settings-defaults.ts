@@ -4,11 +4,12 @@ import { useMemo } from "react";
 
 import { preferencesService } from "@/lib/api";
 import { useUser } from "@/context/user-context";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 
 /** Stores map to their chain codes (storeApiId), because that is what a save writes. */
 export function useSettingsDefaults() {
-  const { user } = useUser();
+  const { accountUser: user } = useUser();
 
   const needsPins = !!user && (!user.pinnedStores || !user.pinnedPlaces);
   const storesQuery = preferencesService.useGetPinnedStores({
@@ -25,8 +26,6 @@ export function useSettingsDefaults() {
     () => ({
       username: user?.username ?? "",
       acquisitionChannel: user?.acquisitionChannel ?? null,
-      notificationsPush: !!user?.notificationsPushEnabledAt,
-      notificationsEmail: !!user?.notificationsEmailEnabledAt,
       newsletter: !!user?.newsletterEnabledAt,
       feedbackContact: !!user?.feedbackContactEnabledAt,
       pinnedStores: pinnedStores.map((store) => store.storeApiId),
@@ -36,9 +35,15 @@ export function useSettingsDefaults() {
     [user, storesQuery.data, placesQuery.data],
   );
 
+  // A pin list the device lacks would start empty, and saving one pick would replace the server's.
   const isReady =
     !!user &&
-    (!needsPins || (!storesQuery.isLoading && !placesQuery.isLoading));
+    !!(user.pinnedStores ?? storesQuery.data) &&
+    !!(user.pinnedPlaces ?? placesQuery.data);
 
-  return { defaults, isReady };
+  return {
+    defaults,
+    isReady,
+    hasFailed: !isReady && [storesQuery, placesQuery].some(hasLoadFailed),
+  };
 }

@@ -9,6 +9,7 @@ vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
   captureReactException: vi.fn(),
 }));
+vi.mock("@/lib/sentry/browser/browser-sentry");
 
 class OuterBoundary extends Component<
   { children: ReactNode },

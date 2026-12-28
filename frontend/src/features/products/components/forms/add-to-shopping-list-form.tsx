@@ -37,6 +37,7 @@ export default function AddToShoppingListForm({
     productQuery,
     product,
     isLoadingLists,
+    haveListsFailed,
     sortedShoppingLists,
     selectedList,
     selectList,
@@ -78,6 +79,7 @@ export default function AddToShoppingListForm({
     >
       <ProductModalBody
         isLoading={productQuery.isLoading}
+        hasFailed={productQuery.hasFailed}
         product={product}
         notFoundText={t("addToList.productNotFound")}
       >
@@ -112,6 +114,7 @@ export default function AddToShoppingListForm({
                 <ShoppingListSelector
                   formField={form}
                   isLoadingLists={isLoadingLists}
+                  haveListsFailed={haveListsFailed}
                   sortedShoppingLists={sortedShoppingLists}
                   selectedList={selectedList}
                   onSelectList={selectList}

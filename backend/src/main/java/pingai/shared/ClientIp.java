@@ -3,6 +3,8 @@ package pingai.shared;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -38,6 +40,34 @@ public final class ClientIp {
             return connectingIp;
         }
         return peer;
+    }
+
+    /** Whether a visitor sent this: Traefik always writes the header, and our own web server's calls never carry it. */
+    public static boolean isFromOutside(HttpServletRequest request) {
+        return request.getHeader("X-Forwarded-For") != null;
+    }
+
+    /** IPv6 visitors usually hold a whole /64, so one bucket per /64, or each request could use a fresh address. */
+    public static String network(String clientIp) {
+        if (!clientIp.contains(":")) {
+            return clientIp;
+        }
+        try {
+            // Only literals come from resolve, so this parses without a DNS lookup.
+            InetAddress address = InetAddress.getByName(clientIp);
+            byte[] bytes = address.getAddress();
+            if (bytes.length != 16) {
+                // Java parses ::ffff:a.b.c.d as plain IPv4.
+                return address.getHostAddress();
+            }
+            StringBuilder prefix = new StringBuilder();
+            for (int i = 0; i < 8; i += 2) {
+                prefix.append(String.format("%02x%02x:", bytes[i], bytes[i + 1]));
+            }
+            return prefix.append(":/64").toString();
+        } catch (UnknownHostException malformed) {
+            return clientIp;
+        }
     }
 
     // A repeated header joins the way the frontend's Headers.get does, so both sides pick the same hop.

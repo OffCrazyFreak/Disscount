@@ -12,7 +12,7 @@ import {
 /** Above this one country-wide request is cheaper than many city requests to the price backend. */
 export const MAX_CITY_REQUESTS = 3;
 
-export type FetchStorePrices = (city?: string) => Promise<StorePrice[]>;
+export type FetchStorePrices = (city?: string) => AsyncIterable<StorePrice[]>;
 
 interface ILocationPricesRequest {
   /** Sorted and comma-joined, so equal searches share cache entries */
@@ -56,8 +56,8 @@ function fetchEachCity(
   return new Map(
     cities.map((city) => [
       city,
-      fetchStorePrices(city).then(
-        (rows) => reduceByCity(rows, new Set([city])).get(city) ?? new Map(),
+      reduceByCity(fetchStorePrices(city), new Set([city])).then(
+        (byCity) => byCity.get(city) ?? new Map(),
       ),
     ]),
   );
@@ -69,9 +69,7 @@ function fetchEveryCity(
   remember: (city: string, prices: CityPrices) => void,
 ): Map<string, Promise<CityPrices>> {
   const requested = new Set(cities);
-  const everyCity = fetchStorePrices().then((rows) => {
-    const byCity = reduceByCity(rows);
-
+  const everyCity = reduceByCity(fetchStorePrices()).then((byCity) => {
     // The country-wide answer covers cities nobody has asked for yet, too.
     for (const [city, prices] of byCity)
       if (!requested.has(city)) remember(city, prices);

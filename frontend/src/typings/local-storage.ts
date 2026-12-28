@@ -23,6 +23,11 @@ export interface IShoppingListsPreferences {
   [key: string]: unknown;
 }
 
+export interface IOfflinePricesPreferences {
+  isOff?: boolean;
+  radiusKm?: number;
+}
+
 export type ItemGrouping = "name" | "store" | "aisle";
 
 // Never holds passwords or base64 images; see useFormDraft's exclude.
@@ -31,15 +36,6 @@ export interface IFormDraft {
   // The cache identity that wrote it; drafts written before this field never match one.
   owner: string;
   values: Record<string, unknown>;
-}
-
-// Watched product EAN -> best price in the user's store scope, in cents
-export type WatchlistPriceSnapshot = Record<string, number>;
-
-export interface IWatchlistPriceSnapshot {
-  // The pinned chain codes the prices were read in; a different scope is a rebase, not a drop
-  scope: string;
-  prices: WatchlistPriceSnapshot;
 }
 
 export interface IKnownSession {
@@ -59,11 +55,14 @@ export interface IAppData {
   lastSession?: IKnownSession | null; // The session this device last saw, so an offline sign-out can name it
   pendingSignOut?: IPendingSignOut | null; // A sign-out until a session read shows that session is gone
   installBannerDismissedAt?: number;
+  lastPushOpenedOn?: string; // The day of the last push the lost tap check has dealt with; cleared on sign-out
+  weeklyEmailCardDismissedAt?: number; // The same for the card that offers the weekly email
+  pushCardDismissedAt?: number; // "Ne sada" on this device; the card never comes back by itself
   storeOptimizeMode?: string;
   preferredCameraId?: string; // Manually chosen scanner camera; absent means auto-pick
   formDrafts?: Record<string, IFormDraft>;
   mapRecentSearches?: string[];
+  offlinePrices?: IOfflinePricesPreferences; // Per phone, as each keeps its own files
   productRecentSearches?: string[]; // Cleared when a session ends
-  watchlistPriceSnapshots?: Record<string, IWatchlistPriceSnapshot>; // User id -> prices at the last watchlist visit
   [key: string]: unknown;
 }

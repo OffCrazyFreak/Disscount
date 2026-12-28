@@ -1,5 +1,6 @@
 package pingai.productimage;
 
+import pingai.productimage.openfoodfacts.OffDatabase;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -51,6 +52,16 @@ public class ProductImage {
     @Convert(converter = HiddenReason.Column.class)
     @Column(name = "hidden_reason", length = 12)
     private HiddenReason hiddenReason;
+
+    /** Which Open * Facts database holds an imported photo; unused for uploads. */
+    @Builder.Default
+    @Convert(converter = OffDatabase.Column.class)
+    @Column(name = "off_database", length = 16)
+    private OffDatabase offDatabase = OffDatabase.FOOD;
+
+    /** Where an Open Icecat photo is downloaded from; Open Food Facts addresses are built from the key instead. */
+    @Column(name = "source_url", length = 512)
+    private String sourceUrl;
 
     /** Open Food Facts image name: "front_hr" for a selected front, "raw:100" for an uploaded photo. */
     @Column(name = "external_key", length = 32)

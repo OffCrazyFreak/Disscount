@@ -11,7 +11,7 @@ import {
   ReactNode,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as Sentry from "@sentry/nextjs";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import { authClient, useSession } from "@/lib/auth/client";
 import {
@@ -23,11 +23,19 @@ import {
 import { sessionIdentity } from "@/lib/auth/account/pending-sign-out";
 import { UserDto, PinnedStoreDto, PinnedPlaceDto } from "@/lib/api/types";
 import { USER_QUERY_KEYS } from "@/lib/api/users/keys";
-import { userProfileQueryOptions } from "@/lib/api/users/profile-query";
+import {
+  isPassingFailure,
+  userProfileQueryOptions,
+} from "@/lib/api/users/profile-query";
 import { useProfileUpdaters } from "@/lib/api/users/use-profile-updaters";
 import { deriveAccountState } from "@/context/user-session/derive-account-state";
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
+import {
+  clearAccountExpectation,
+  isSignInReturnExpected,
+} from "@/lib/auth/account/expected-account";
 import { useLogout } from "@/context/user-session/use-logout";
+import { setUnverifiedSession } from "@/lib/offline/queue/sending/unverified-session";
 
 interface IUserContext {
   user: UserDto | null;
@@ -35,12 +43,18 @@ interface IUserContext {
   /** Stays false through refreshes of the same account. */
   isInitializing: boolean;
   isAuthenticated: boolean;
-  /** Offline, with the cache still belonging to an account, screens may show that saved data until the check passes. */
+  /** True before the first check too, on a device that remembers no account. */
+  isSignedOut: boolean;
+  /** The session check or the profile did not load; screens may show the account's saved data until one does. */
   hasUnverifiedAccount: boolean;
-  /** Signed in, or an unverified account: the account's saved data may be shown. */
+  /** The first check is running, and the device remembers the account: its saved data may be shown meanwhile. */
+  hasRememberedAccount: boolean;
+  /** Signed in, or a remembered or unverified account: the account's saved data may be shown. */
   canShowAccountData: boolean;
-  /** For showing the account and its preferences only, never for acting on it. */
+  /** For showing the account, and for changes the queue sends only once the session is checked. */
   accountUser: UserDto | null;
+  /** Asks again for what left the account unverified: its session, or only its profile. */
+  recheckAccount: () => Promise<void>;
   refreshUser: () => Promise<UserDto | undefined>;
   /** Folds because convertToUserDto omits pinnedStores and pinnedPlaces, which a plain replace would drop. */
   mergeUser: (patch: Partial<UserDto>) => void;
@@ -52,6 +66,10 @@ interface IUserContext {
 }
 
 const UserContext = createContext<IUserContext | undefined>(undefined);
+
+function neverChanges() {
+  return () => {};
+}
 
 interface IUserProviderProps {
   children: ReactNode;
@@ -68,12 +86,18 @@ export function UserProvider({ children }: IUserProviderProps) {
     data: session,
     isPending: sessionPending,
     error: sessionError,
+    refetch: recheckSession,
   } = useSession();
 
   const cacheIdentity = useSyncExternalStore(
     subscribeToCacheIdentity,
     getCacheIdentity,
     () => ANONYMOUS_IDENTITY,
+  );
+  const isReturningFromSignIn = useSyncExternalStore(
+    neverChanges,
+    isSignInReturnExpected,
+    () => false,
   );
   // Until the pin moves, a profile request would act as the previous account and be refused.
   const accountId =
@@ -91,6 +115,7 @@ export function UserProvider({ children }: IUserProviderProps) {
   useEffect(() => {
     if (sessionPending) return;
 
+    clearAccountExpectation();
     const identity = sessionIdentity(session, sessionError);
     const previousIdentity = cacheIdentityRef.current;
 
@@ -98,7 +123,9 @@ export function UserProvider({ children }: IUserProviderProps) {
     // A failed lookup leaves the account unknown, as it does for the cache purge.
     if (!sessionError || identity) {
       // The account id only: email and name stay out of Sentry.
-      Sentry.setUser(identity ? { id: identity } : null);
+      withBrowserSentry((sentry) =>
+        sentry.setUser(identity ? { id: identity } : null),
+      );
     }
 
     // sessionIdentity can end a pending sign-out, so the resolved account is a result of this effect, not of render.
@@ -126,6 +153,11 @@ export function UserProvider({ children }: IUserProviderProps) {
     return result.isSuccess ? result.data : undefined;
   }, [refetchProfile]);
 
+  const recheckAccount = useCallback(async () => {
+    if (sessionError || accountId === null) await recheckSession();
+    else await refetchProfile();
+  }, [sessionError, accountId, recheckSession, refetchProfile]);
+
   const handleUserLogin = useCallback(async () => {
     // The proxy refuses a pin differing from the cookie, and useSession may lag, so the pin moves first.
     const { data, error } = await authClient.getSession();
@@ -143,7 +175,11 @@ export function UserProvider({ children }: IUserProviderProps) {
   const { updatePinnedStores, updatePinnedPlaces, mergeUser } =
     useProfileUpdaters();
 
+  // A re-check of a failed lookup reads as pending, which would close what was opened offline.
+  const [wasUnverified, setWasUnverified] = useState(false);
+
   const account = deriveAccountState({
+    wasUnverified,
     session,
     sessionPending,
     sessionError,
@@ -153,13 +189,28 @@ export function UserProvider({ children }: IUserProviderProps) {
     profile: profileQuery.data,
     // Stays failed through a refetch, until one succeeds.
     hasProfileFailed: profileQuery.isError,
+    isProfileRefused:
+      profileQuery.isError && !isPassingFailure(profileQuery.error),
     profileFetchStatus: profileQuery.fetchStatus,
+    isSignInReturnExpected: isReturningFromSignIn,
   });
+
+  if (!sessionPending && wasUnverified !== account.hasUnverifiedAccount) {
+    setWasUnverified(account.hasUnverifiedAccount);
+  }
+
+  const isAccountUnchecked =
+    account.hasUnverifiedAccount || account.hasRememberedAccount;
+
+  useEffect(() => {
+    setUnverifiedSession(isAccountUnchecked);
+  }, [isAccountUnchecked]);
 
   const value: IUserContext = {
     ...account,
     // Background refetches of the same account leave it false, so screens do not flash a loading state on focus.
     isLoading: account.isInitializing,
+    recheckAccount,
     refreshUser,
     mergeUser,
     logout: handleLogout,

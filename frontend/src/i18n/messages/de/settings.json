@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Die Einstellungen wurden nicht geladen.",
     "title": "Einstellungen",
     "description": "Verwalte Profil, Benachrichtigungen, Vorlieben und Sicherheit.",
     "cancel": "Abbrechen",
@@ -47,15 +48,8 @@
     }
   },
   "notifications": {
-    "hint": "Wähle, wie, worüber und wann du Benachrichtigungen zu Angeboten und Neuigkeiten bekommst.",
-    "push": {
-      "label": "App-Benachrichtigungen erlauben",
-      "description": "Wir melden dir nur Angebote zu Produkten auf deiner Merkliste. Kein Spam."
-    },
-    "email": {
-      "label": "E-Mail-Benachrichtigungen erlauben",
-      "description": "Per E-Mail melden wir dir nur Angebote zu Produkten auf deiner Merkliste. Kein Spam."
-    },
+    "emailSection": "E-Mail und Kontakt",
+    "hint": "Gelegentliche E-Mails über die App selbst.",
     "newsletter": {
       "label": "Neuigkeiten und Updates",
       "description": "Gelegentlich Neuigkeiten zu PingAI per E-Mail, ohne Spam."
@@ -67,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "Die Händler wurden nicht geladen.",
       "label": "Händler",
       "hint": "Wähle Händler in deiner Nähe."
     },
     "places": {
+      "loadFailed": "Die Standorte wurden nicht geladen.",
       "label": "Standorte",
       "hint": "Wähle Standorte in deiner Nähe.",
       "placeholder": "Standorte auswählen"
@@ -80,16 +76,31 @@
       "label": "Sprache",
       "hint": "Die Sprache der App und der E-Mails, die wir dir schicken.",
       "locked": "Speichere oder setze deine Änderungen zuerst zurück, dann kannst du die Sprache wechseln."
+    },
+    "offlinePrices": {
+      "label": "Preise ohne Empfang",
+      "hint": "Wir behalten die Preise der Läden rund um deine Orte auf diesem Gerät, damit du sie auch ohne Empfang im Laden siehst. Wir laden sie einmal am Tag herunter, auch über mobile Daten.",
+      "keep": "Preise auf diesem Gerät behalten",
+      "radius": "Läden im Umkreis von",
+      "radiusOption": "{km, number} km",
+      "held": "Belegt {size} MB. Die Preise sind vom {date}",
+      "empty": "Noch nichts heruntergeladen. Die Preise laden im Hintergrund, sobald du einen Ort wählst.",
+      "off": "Auf diesem Gerät werden keine Preise behalten.",
+      "leftOut": "Einige Orte passen nicht in 40 MB. Wähle einen kleineren Umkreis oder entferne einen Ort.",
+      "update": "Aktualisieren",
+      "updating": "Wird geladen",
+      "failed": "Die Preise wurden nicht geladen. Versuch es noch einmal.",
+      "notDeleted": "Die Preise wurden nicht vom Gerät gelöscht. Schalte es ein und wieder aus."
     }
   },
   "save": {
-    "offline": "Du bist offline, deshalb wurden die Änderungen nicht gespeichert. Verbinde dich und speichere erneut.",
     "onboardingDone": "Alles bereit!",
     "settingsSaved": "Einstellungen gespeichert!",
     "errors": {
       "user": "Das Profil konnte nicht gespeichert werden. Versuch es noch mal.",
       "stores": "Die Händler konnten nicht gespeichert werden. Versuch es noch mal.",
-      "places": "Die Standorte konnten nicht gespeichert werden. Versuch es noch mal."
+      "places": "Die Standorte konnten nicht gespeichert werden. Versuch es noch mal.",
+      "avatar": "Dein Profilbild wurde nicht gespeichert. Prüfe deine Verbindung und versuche es noch einmal."
     }
   },
   "validation": {
@@ -174,7 +185,8 @@
       "passwordChangedConfirmEmail": "Passwort geändert. Bestätige den Link, den wir an deine aktuelle Adresse geschickt haben, um die E-Mail-Adresse zu ändern.",
       "emailConfirmationSent": "Wir haben einen Link an deine aktuelle Adresse geschickt. Wir ändern deine E-Mail, sobald du bestätigst.",
       "generic": "Etwas ist schiefgelaufen. Versuche es erneut.",
-      "tooManyAttempts": "Zu viele falsche Versuche. Versuch es in 15 Minuten noch mal."
+      "tooManyAttempts": "Zu viele falsche Versuche. Versuch es in 15 Minuten noch mal.",
+      "tooManyEmailChanges": "Zu viele Anfragen zum Ändern der E-Mail-Adresse. Versuch es in 15 Minuten noch mal."
     },
     "recovery": {
       "title": "Schau in dein Postfach",
@@ -182,6 +194,7 @@
       "sendFailed": "Der Link konnte nicht gesendet werden. Versuche es erneut."
     },
     "linked": {
+      "loadFailed": "Die Anmeldemethoden wurden nicht geladen.",
       "label": "Verknüpfte Konten",
       "hint": "Verknüpfe Google oder Facebook für eine schnellere Anmeldung.",
       "link": "Verknüpfen",
@@ -200,7 +213,7 @@
       "revokeDialogTitle": "Auf anderen Geräten abmelden?",
       "revokeDialogDescription": "Wir melden dich auf allen Geräten außer diesem ab.",
       "deleteDialogTitle": "Konto löschen?",
-      "deleteDialogDescription": "Wir löschen endgültig deinen Login, deine Karten mit Fotos und Geschäftsnamen, deine Lieblingsgeschäfte auf der Karte, noch nicht freigegebene Produktfotos sowie Namen und E-Mail in Kontaktnachrichten, die angemeldet oder mit der E-Mail deines Kontos gesendet wurden. Links zu deinen Listen funktionieren nicht mehr. Deine Listen, deine Merkliste und die Händler und Standorte aus deinen Einstellungen bleiben ohne Namen und E-Mail, der Text deiner Nachrichten bleibt so, wie er gesendet wurde. Das kannst du nicht rückgängig machen.",
+      "deleteDialogDescription": "Wir löschen endgültig deinen Login, deine Karten mit Fotos und Geschäftsnamen, deine Lieblingsgeschäfte auf der Karte, die erfassten Preissenkungen deiner Merkliste, noch nicht freigegebene Produktfotos sowie Namen und E-Mail in Kontaktnachrichten, die angemeldet oder mit der E-Mail deines Kontos gesendet wurden. Links zu deinen Listen funktionieren nicht mehr. Deine Listen, deine Merkliste und die Händler und Standorte aus deinen Einstellungen bleiben ohne Namen und E-Mail, der Text deiner Nachrichten bleibt so, wie er gesendet wurde. Das kannst du nicht rückgängig machen.",
       "revokeFailed": "Das Abmelden auf den anderen Geräten hat nicht geklappt. Versuch es noch mal.",
       "revoked": "Deine anderen Geräte sind abgemeldet.",
       "deleted": "Dein Konto wurde gelöscht.",
@@ -213,6 +226,7 @@
       "codeSent": "Wir haben einen Code an <strong>{email}</strong> geschickt.",
       "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuche es erneut.",
       "codeEmailLimit": "Wir haben zu viele E-Mails an deine Adresse geschickt. Versuche es in einer Stunde erneut.",
+      "codeDailyLimit": "Heute können wir keine E-Mails mehr verschicken. Versuche es morgen erneut.",
       "codeLabel": "Code aus der E-Mail",
       "codeMissing": "Nicht angekommen?",
       "resend": "Erneut senden",

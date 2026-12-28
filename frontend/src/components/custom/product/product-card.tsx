@@ -21,6 +21,8 @@ interface IProductCardProps {
   actions?: ReactNode;
   /** Applied to the actions wrapper, so hiding them hides the row gap too. */
   actionsClassName?: string;
+  /** For prices and actions too wide to share a narrow card's row with the name. */
+  wrapsAside?: boolean;
   className?: string;
   /** Pointer handlers from useCardLongPress, for the quick-actions gesture */
   pressProps?: Pick<
@@ -51,6 +53,7 @@ export default function ProductCard({
   trailing,
   actions,
   actionsClassName,
+  wrapsAside,
   className,
   pressProps,
   actionProps,
@@ -76,6 +79,7 @@ export default function ProductCard({
         trailing={trailing}
         actions={actions}
         actionsClassName={actionsClassName}
+        wrapsAside={wrapsAside}
         actionProps={actionProps}
         href={productPath(ean)}
         onNavigate={onNavigate}

@@ -15,6 +15,9 @@ function capturedSegment(pattern: RegExp, pathname: string): string | null {
 
 /** Read from the path because the chrome that needs these is in the root layout, which has no dynamic segment. */
 export function productEanFromPath(pathname: string): string | null {
+  // The stored search page is not a product, and reading it as one breaks its hydration at /products.
+  if (pathname === "/products/search-saved") return null;
+
   return capturedSegment(PRODUCT_PAGE, pathname);
 }
 

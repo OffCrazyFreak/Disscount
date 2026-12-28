@@ -95,7 +95,7 @@ describe("store code edge cases", () => {
     const page = `<div class="marketsingle__workhours"><h2>Radno vrijeme <small>28.12 - 03.01.2027.</small></h2>
 <ul><li> Ponedjeljak: <strong>07:00-21:00</strong></li></ul></div>`;
 
-    expect(parseStudenacPage(page)?.weekly[0]).toEqual([
+    expect(parseStudenacPage(page, "2026-12-28")?.weekly[0]).toEqual([
       { opens: "07:00", closes: "21:00" },
     ]);
   });

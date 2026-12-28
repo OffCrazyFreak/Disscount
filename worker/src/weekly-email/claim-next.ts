@@ -1,0 +1,146 @@
+import type pg from "pg";
+
+import { isStillTrue } from "../alerts/still-true.js";
+
+export interface IOffer {
+  productKey: string;
+  name: string;
+  sizeAmount: number | null;
+  sizeUnit: string | null;
+  usualCents: number;
+  priceDate: string;
+  shops: { chain: string; avgCents: number; lowestCents: number }[];
+}
+
+export interface ICard {
+  cardName: string;
+  expiresOn: string;
+}
+
+/** What the web app gets; it knows the address and the language, and the worker never does. */
+export interface IWeeklyEmail {
+  userId: string;
+  /** The Monday that names the week. */
+  weekStart: string;
+  offers: IOffer[];
+  cards: ICard[];
+}
+
+function isMailable(day: string, since: string) {
+  return `n.ended_at IS NULL AND n.seen_at IS NULL AND n.news_at > ${since} AND ${isStillTrue(day)}`;
+}
+
+// The last date that was the person's weekday, today included, so a day over the daily cap is made up for within six;
+// a day without news by its last run is not, or an email would come on any day. Two never come within four days, as a
+// late one or a new day would allow. It waits for the day's prices until noon (docs/EMAIL.md).
+const NEXT_DUE = `
+  WITH clock AS (
+    SELECT $1::timestamptz AT TIME ZONE 'Europe/Zagreb' AS local, $1::timestamptz AT TIME ZONE 'UTC' AS utc),
+  prices AS (
+    SELECT extract(hour FROM c.local) >= 12
+      OR EXISTS (SELECT 1 FROM app.alert_run r WHERE r.data_date = c.local::date) AS are_ready
+    FROM clock c),
+  people AS (
+    SELECT s.user_id, s.email_since, c.utc, c.local::date AS today,
+           c.local::date - (extract(isodow FROM c.local)::int - s.email_day + 7) % 7 AS due_on
+    FROM clock c
+    JOIN prices ON prices.are_ready
+    JOIN app.alert_settings s ON s.email_on AND extract(hour FROM c.local) BETWEEN 9 AND 20
+    JOIN app.app_user u ON u.id = s.user_id AND u.deleted_at IS NULL)
+  SELECT p.user_id AS "userId", p.today::text, date_trunc('week', p.due_on)::date::text AS "weekStart", w.since::text
+  FROM people p
+  CROSS JOIN LATERAL (
+    SELECT greatest(max(m.claimed_at), p.utc - interval '7 days') AS since, max(m.claimed_at) AS last
+    FROM app.email_message m WHERE m.user_id = p.user_id) w
+  WHERE p.due_on >= p.email_since
+    AND (w.last IS NULL OR p.today - (w.last AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb')::date >= 4)
+    AND p.user_id <> ALL($2::uuid[])
+    AND NOT EXISTS (
+      SELECT 1 FROM app.email_message m
+      WHERE m.user_id = p.user_id AND m.week_start = date_trunc('week', p.due_on)::date)
+    AND EXISTS (
+      SELECT 1 FROM app.notification n WHERE n.user_id = p.user_id AND ${isMailable("p.today", "w.since")}
+        AND n.news_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Zagreb' < p.due_on + interval '21 hours')
+  ORDER BY p.due_on, w.last NULLS FIRST, p.user_id
+  LIMIT 1`;
+
+const CLAIM = `
+  INSERT INTO app.email_message (user_id, week_start, claimed_at)
+  VALUES ($1, $2, $3::timestamptz AT TIME ZONE 'UTC')`;
+
+const NEWS = `
+  SELECT n.kind, n.data || jsonb_build_object('productKey', n.subject) AS data
+  FROM app.notification n
+  WHERE n.user_id = $1 AND ${isMailable("$2::date", "$3::timestamp")}
+  ORDER BY n.news_at DESC, n.id`;
+
+interface IDueRow {
+  userId: string;
+  weekStart: string;
+  today: string;
+  since: string;
+}
+
+interface INewsRow {
+  kind: "PRICE_DROP" | "CARD_EXPIRY";
+  data: never;
+}
+
+/** Marks the next person's week as sent before anything goes out, so a crash loses an email and never doubles one. */
+export async function claimNext(
+  pool: pg.Pool,
+  { now, passedOver }: { now: Date; passedOver: string[] },
+): Promise<IWeeklyEmail | null> {
+  const client = await pool.connect();
+
+  try {
+    // One view of the data throughout, so whoever is due also has news.
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+    const due = await client.query<IDueRow>(NEXT_DUE, [now, passedOver]);
+    const person = due.rows[0];
+
+    if (!person) {
+      await client.query("COMMIT");
+      return null;
+    }
+
+    const { userId, weekStart, today, since } = person;
+    await client.query(CLAIM, [userId, weekStart, now]);
+    const { rows } = await client.query<INewsRow>(NEWS, [userId, today, since]);
+    await client.query("COMMIT");
+
+    return {
+      userId,
+      weekStart,
+      offers: rows
+        .filter(({ kind }) => kind === "PRICE_DROP")
+        .map(({ data }) => data),
+      cards: rows
+        .filter(({ kind }) => kind === "CARD_EXPIRY")
+        .map(({ data }) => data),
+    };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Gives a person their week back when nothing was sent, so a later run tries again. */
+export async function releaseWeek(
+  pool: pg.Pool,
+  { userId, weekStart }: IWeeklyEmail,
+) {
+  await pool.query(
+    "DELETE FROM app.email_message WHERE user_id = $1 AND week_start = $2",
+    [userId, weekStart],
+  );
+}
+
+export async function forgetOldWeeks(pool: pg.Pool, today: string) {
+  await pool.query(
+    "DELETE FROM app.email_message WHERE week_start < $1::date - 90",
+    [today],
+  );
+}

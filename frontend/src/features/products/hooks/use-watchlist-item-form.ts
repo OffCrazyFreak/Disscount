@@ -8,12 +8,15 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { watchlistService, WatchType } from "@/lib/api";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { useModalError } from "@/hooks/state/use-modal-error";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
+import { sayWatchedOnAskCard } from "@/lib/push/ask-card-state";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import { removeFormDraftField } from "@/utils/browser/local-storage";
+import { isSameProduct } from "@/utils/links/product-id";
 import {
   isSameThreshold,
   parseThreshold,
@@ -35,13 +38,22 @@ export function useWatchlistItemForm(
   const draftKey = `watchlist.${ean}`;
   const openingWatchType = initialWatchType ?? WatchType.percentage;
 
+  const schema = watchlistFormSchema(avgPrice);
   const queryClient = useQueryClient();
   const changes = watchlistService.useWatchlistChanges();
-  const { data: existingItems = [], isLoading: isCheckingWatchlist } =
-    watchlistService.useGetWatchlistItemsByProductApiId(ean);
+  const watchesQuery = watchlistService.useGetWatchlistItemsByProductApiId(ean);
+  const { data: watchlist } = watchlistService.useGetCurrentUserWatchlist({
+    enabled: false,
+  });
+  const { isLoading: isCheckingWatchlist } = watchesQuery;
+  const haveWatchesFailed = hasLoadFailed(watchesQuery) && !watchlist;
+  const existingItems =
+    watchesQuery.data ??
+    watchlist?.filter((item) => isSameProduct(item.productApiId, ean)) ??
+    [];
 
   const form = useForm<WatchlistFormData>({
-    resolver: zodResolver(watchlistFormSchema),
+    resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
       watchType: openingWatchType,
@@ -113,19 +125,22 @@ export function useWatchlistItemForm(
       await confirmSaved(queryClient, [entry]);
 
       removeFormDraftField(draftKey, field);
-      toast.success(
-        saved
-          ? t("watchlistModal.toast.updated", {
-              from: saved.thresholdValue,
-              to: value,
-            })
-          : t("watchlistModal.toast.added"),
-      );
+
+      if (saved) {
+        toast.success(
+          t("watchlistModal.toast.updated", {
+            from: saved.thresholdValue,
+            to: value,
+          }),
+        );
+      } else if (!sayWatchedOnAskCard()) {
+        toast.success(t("watchlistModal.toast.added"));
+      }
     } catch (error) {
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 
-      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
+      // Refused at once, or not stored on the device; a refusal while waiting is told later.
       stashModalError(draftKey, error);
       openModalUrl({
         name: "watchlist",
@@ -159,7 +174,7 @@ export function useWatchlistItemForm(
     watchType === WatchType.absolute ? absoluteValue : percentageValue;
 
   // Parsed, because formState.isValid refreshes only when the resolver runs, which reset skips.
-  const isFormValid = watchlistFormSchema.safeParse({
+  const isFormValid = schema.safeParse({
     watchType,
     percentageValue,
     absoluteValue,
@@ -171,6 +186,7 @@ export function useWatchlistItemForm(
     existingItems,
     existingItemForType,
     isCheckingWatchlist,
+    haveWatchesFailed,
     isFormValid,
     // A dirty flag can outlive its edit; only the on-screen mode, as a hidden draft would stick the marker for 24h.
     isEdited: !isSameThreshold(

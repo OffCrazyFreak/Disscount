@@ -43,25 +43,26 @@ describe("AdminContactTable", () => {
       }),
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      hr.dashboard.contact.loadError,
-    );
+    expect(
+      await screen.findByText(hr.dashboard.contact.loadError),
+    ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("switch"));
 
     expect(await screen.findByText("Stara poruka")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(hr.dashboard.contact.loadError)).toBeNull();
   });
 
-  it("says the inbox is empty while offline with nothing cached", async () => {
+  it("does not call the inbox empty while offline with nothing cached", async () => {
     onlineManager.setOnline(false);
     onTestFinished(() => onlineManager.setOnline(true));
 
     renderWithProviders(<AdminContactTable />);
 
     expect(
-      await screen.findByText(hr.dashboard.contact.empty),
+      await screen.findByText(hr.dashboard.contact.loadError),
     ).toBeInTheDocument();
+    expect(screen.queryByText(hr.dashboard.contact.empty)).toBeNull();
     expect(screen.getByRole("switch")).toBeInTheDocument();
   });
 });

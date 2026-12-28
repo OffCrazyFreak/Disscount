@@ -1,107 +1,105 @@
 import { useMemo } from "react";
+
 import { useUser } from "@/context/user-context";
-import { useWatchedProducts } from "@/lib/watchlist/use-watched-products";
-import { filterByFields } from "@/utils/format/generic";
-import {
-  calculateDiscountInfo,
-  isAnyWatchThresholdReached,
-} from "@/features/watchlist/utils/watchlist-utils";
-import type {
-  IWatchlistItemWithProduct,
-  IWatchlistSearchItem,
-} from "@/lib/watchlist/watchlist-types";
 import { useWatchlistSuggestions } from "@/features/watchlist/hooks/use-watchlist-suggestions";
+import { useBellQuery } from "@/lib/api/notifications/hooks";
+import { useWatchedProducts } from "@/features/watchlist/hooks/use-watched-products";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
+import { hasProductFailed } from "@/features/watchlist/utils/has-product-failed";
+import type { IWatchedItem } from "@/lib/watchlist/watchlist-types";
+import { filterByFields } from "@/utils/format/generic";
 
 export function useWatchlistData(query: string) {
   const {
     accountUser,
     isAuthenticated,
-    canShowAccountData,
-    isLoading: userLoading,
+    hasRememberedAccount,
+    hasUnverifiedAccount,
   } = useUser();
   const {
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     groupedWatchlistItems,
     pinnedStoreChainCodes,
     hasPinnedStores,
     productQueries,
   } = useWatchedProducts(isAuthenticated, accountUser?.pinnedStores);
+  const bell = useBellQuery({ enabled: isAuthenticated });
 
   const hasWatchedProducts = groupedWatchlistItems.length > 0;
 
-  const productsLoading = productQueries.some((query) => query.isLoading);
+  // Nothing is asked for until the session is checked, so what is not saved is still on its way.
+  function isOnItsWay(query: { isLoading: boolean; data: unknown }) {
+    return (
+      query.isLoading || (hasRememberedAccount && query.data === undefined)
+    );
+  }
 
-  const timestamps = productQueries
-    .map((query) => query.dataUpdatedAt)
-    .filter((timestamp) => timestamp > 0);
+  const productsLoading = productQueries.some(isOnItsWay);
 
-  const pricesUpdatedAt = timestamps.length > 0 ? Math.max(...timestamps) : 0;
-
-  const enrichedItems: IWatchlistItemWithProduct[] = groupedWatchlistItems.map(
-    (groupedItem, index) => {
+  const watchedItems: IWatchedItem[] = groupedWatchlistItems.map(
+    ({ productApiId, watchlistItems }, index) => {
       const productQuery = productQueries[index];
-      const isProductLoading = Boolean(productQuery?.isLoading);
+      const isProductLoading = !!productQuery && isOnItsWay(productQuery);
       const product = isProductLoading ? undefined : productQuery?.data;
       const queryError = productQuery?.error;
 
       return {
-        productApiId: groupedItem.productApiId,
-        watchlistItems: groupedItem.watchlistItems,
+        productApiId,
+        watchlistItems,
         product,
-        discountInfo: product
-          ? calculateDiscountInfo(product, pinnedStoreChainCodes)
-          : null,
+        productName: product?.name || "",
+        brand: product?.brand || "",
+        price: bell.data?.watchedPrices.find(
+          (price) => price.productApiId === productApiId,
+        ),
+        offer: bell.data?.priceDrops.find((drop) =>
+          drop.productApiIds.includes(productApiId),
+        ),
         isLoading: isProductLoading,
-        // A failed background refetch keeps the cached prices on screen.
+        // A failed background refetch keeps the cached product on screen.
         error: !product && queryError instanceof Error ? queryError : null,
+        hasFailed: hasProductFailed(productQuery, hasUnverifiedAccount),
       };
     },
   );
 
-  const searchableItems = enrichedItems.map((item) => ({
-    ...item,
-    productName: item.product?.name || "",
-    brand: item.product?.brand || "",
-  }));
-
-  const filteredItems: IWatchlistSearchItem[] = filterByFields(
-    searchableItems,
-    query,
-    ["productName", "brand"],
-  );
-
-  const discountedItems: IWatchlistItemWithProduct[] = productsLoading
-    ? []
-    : enrichedItems.filter((item) =>
-        isAnyWatchThresholdReached(item, hasPinnedStores),
-      );
+  const filteredItems = filterByFields(watchedItems, query, [
+    "productName",
+    "brand",
+  ]);
 
   const watchedProductApiIds = useMemo(() => {
     return new Set(groupedWatchlistItems.map((item) => item.productApiId));
   }, [groupedWatchlistItems]);
 
-  const { shoppingListItemsLoading, filteredSuggestionItems } =
-    useWatchlistSuggestions({
-      query,
-      watchedProductApiIds,
-      pinnedStoreChainCodes,
-      hasPinnedStores,
-      isAuthenticated,
-    });
+  const {
+    shoppingListItemsLoading,
+    filteredSuggestionItems,
+    haveSuggestionsFailed,
+  } = useWatchlistSuggestions({
+    query,
+    watchedProductApiIds,
+    isAuthenticated,
+    hasUnverifiedAccount,
+  });
 
   return {
-    canShowAccountData,
-    userLoading,
-    watchlistLoading,
-    isWatchlistLoaded,
+    watchlistQuery,
     hasWatchedProducts,
     shoppingListItemsLoading,
+    pinnedStoreChainCodes,
     hasPinnedStores,
     productsLoading,
-    pricesUpdatedAt,
+    pricesLoading: isOnItsWay(bell),
+    hasPrices: bell.data !== undefined,
+    haveSomeFailed:
+      hasLoadFailed(bell) ||
+      (hasUnverifiedAccount && bell.data === undefined) ||
+      watchedItems.some((item) => item.hasFailed),
+    pricesUpdatedAt: bell.dataUpdatedAt,
     filteredItems,
-    discountedItems,
+    watchedItems,
     filteredSuggestionItems,
+    haveSuggestionsFailed,
   };
 }

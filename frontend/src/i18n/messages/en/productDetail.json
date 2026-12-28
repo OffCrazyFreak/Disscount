@@ -14,11 +14,6 @@
     "title": "Currently unavailable",
     "description": "No store we track has this product at the moment. Prices will show up here as soon as one offers it again."
   },
-  "newBarcode": {
-    "title": "This barcode is no longer used",
-    "description": "The product is now sold under barcode {code}, so you see the prices and history of both barcodes together here.",
-    "link": "Open the product under its new barcode"
-  },
   "sort": {
     "label": "Sort by:",
     "stores": "Store",
@@ -28,7 +23,7 @@
   "chains": {
     "refreshed": "Prices refreshed {time}",
     "publishedOn": "Prices published {date}",
-    "loadError": "Couldn't load prices. Try again.",
+    "loadError": "Prices did not load.",
     "offline": "Prices not saved for offline use",
     "empty": "No prices available for this product.",
     "whereToBuy": "Where to buy"
@@ -53,6 +48,12 @@
     "unknown": "Unknown",
     "notAvailable": "N/A",
     "showOnMap": ", show on the map"
+  },
+  "priceReport": {
+    "tooltip": "Report a wrong price",
+    "label": "Report a wrong price, {store}",
+    "subject": "Wrong price: {product}",
+    "message": "Product: {product} (barcode {ean})\nStore: {store} ({id})\nPrice shown: {price} ({date})\n\nPrice in the store: "
   },
   "sectionNav": {
     "label": "Product sections"

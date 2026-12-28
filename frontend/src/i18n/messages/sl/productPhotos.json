@@ -6,6 +6,7 @@
     "thumbnail": "Pokaži sliko {index} od {total}",
     "unverified": "Nepotrjena slika",
     "add": "Dodaj sliko",
+    "retry": "Slike se niso naložile. Poskusi znova.",
     "manage": "Uredi slike"
   },
   "viewer": {
@@ -78,6 +79,7 @@
     "photoLabel": "Slika {index}: {source}, {status}",
     "source": {
       "OPEN_FOOD_FACTS": "Open Food Facts",
+      "OPEN_ICECAT": "Open Icecat",
       "USER": "Uporabnik",
       "ADMIN": "Skrbnik"
     },

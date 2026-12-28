@@ -9,7 +9,7 @@
     "heading": "Schön, dass du da bist!",
     "intro": "Bestätige deine E-Mail-Adresse, dann ist dein PingAI-Konto fertig. Danach kannst du Einkaufslisten speichern und Preise deiner Lieblingsprodukte im Blick behalten.",
     "button": "E-Mail-Adresse bestätigen",
-    "footnote": "Du kennst dieses Konto nicht? Dann ignoriere diese E-Mail einfach, es passiert nichts."
+    "footnote": "Du kennst dieses Konto nicht? Dann klicke nicht auf den Button, denn das Passwort hat jemand anderes gewählt. Ignoriere diese E-Mail oder lege über „Passwort vergessen“ bei der Anmeldung dein eigenes Passwort fest."
   },
   "passwordReset": {
     "subject": "Passwort zurücksetzen",
@@ -34,6 +34,14 @@
     "intro": "Jemand möchte die E-Mail-Adresse deines PingAI-Kontos in <email>{newEmail}</email> ändern. Die Änderung gilt erst, wenn du sie bestätigst.",
     "button": "Änderung bestätigen",
     "footnote": "Wenn du das nicht angefordert hast, ändere sofort dein Passwort und melde dich bei uns. Deine Adresse bleibt unverändert, bis du die Änderung bestätigst."
+  },
+  "newAddress": {
+    "subject": "Bestätige die neue E-Mail-Adresse deines Kontos",
+    "preview": "Nur noch ein Klick, dann läuft dein Konto über diese Adresse.",
+    "heading": "Ist das deine neue Adresse?",
+    "intro": "Bestätige sie, dann läuft dein PingAI-Konto über diese E-Mail-Adresse. Ab dann meldest du dich mit ihr an, und auf deinen anderen Geräten melden wir dich ab.",
+    "button": "Neue Adresse bestätigen",
+    "footnote": "Du kennst diese Anfrage nicht? Dann klicke nicht auf den Button und ignoriere diese E-Mail."
   },
   "breachedPassword": {
     "subject": "Dein Passwort ist in einem Datenleck aufgetaucht",
@@ -81,5 +89,19 @@
     "intro": "Dein PingAI-Konto nutzt ab jetzt <email>{newEmail}</email>. An diese Adresse schicken wir keine Konto-E-Mails mehr.",
     "button": "Schreib uns",
     "footnote": "Die Änderung kommt nicht von dir? Schreib uns sofort, dann helfen wir dir, dein Konto zurückzubekommen."
+  },
+  "weekly": {
+    "subjectOffer": "{product}: {price}, {usual}",
+    "subjectOffers": "Diese Woche günstiger: {product} und {count, plural, one {# weiteres} other {# weitere}}",
+    "subjectCard": "Läuft bald ab: {card}",
+    "subjectCards": "Laufen bald ab: {card} und {count, plural, one {# weitere} other {# weitere}}",
+    "preview": "{shop}: {product} {price}, {usual}.",
+    "products": "{count, plural, one {# Produkt, das du beobachtest} other {# Produkte, die du beobachtest}}",
+    "pricesOf": "Preise vom {date}",
+    "more": "und {count, number} weitere in der App",
+    "button": "PingAI öffnen",
+    "reason": "Du bekommst diese E-Mail, weil die wöchentliche E-Mail in deinen Einstellungen an ist.",
+    "links": "<off>Wöchentliche E-Mail abschalten</off> · <day>Tag ändern</day>",
+    "photoCredit": "Fotos: <source>Open Food Facts</source>, <licence>CC BY-SA 3.0</licence>"
   }
 }

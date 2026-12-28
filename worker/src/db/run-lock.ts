@@ -11,6 +11,18 @@ const STORE_PINS_LOCK = 7743;
 // Opening hours write only their own tables, and a weekly crawl runs over an hour.
 const STORE_HOURS_LOCK = 7744;
 
+// Price alerts write only their own tables in the app schema.
+const PRICE_ALERTS_LOCK = 7745;
+
+// Push sends what the alerts found, and a long send may not hold the next search back.
+const PUSH_LOCK = 7746;
+
+// The weekly email waits on the web app, which may not hold push back.
+const WEEKLY_EMAIL_LOCK = 7747;
+
+// A manual backup may not clean up after, or between the uploads of, the scheduled one.
+const HISTORY_BACKUP_LOCK = 7748;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -82,6 +94,49 @@ export function tryHoursLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     STORE_HOURS_LOCK,
+  );
+}
+
+/** Only looks, since taking the lock for a moment could turn away an import that starts in the same second. */
+export async function isRunLockHeld(pool: pg.Pool): Promise<boolean> {
+  const { rowCount } = await pool.query(
+    `SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND classid = 0 AND objid = $1 AND objsubid = 1 AND granted
+       AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`,
+    [PRICES_WRITE_LOCK],
+  );
+
+  return rowCount !== 0;
+}
+
+// Null while another run still finds alerts.
+export function tryAlertLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    PRICE_ALERTS_LOCK,
+  );
+}
+
+// Null while another run still sends push messages.
+export function tryPushLock(pool: pg.Pool) {
+  return acquire(pool, "SELECT pg_try_advisory_lock($1) AS locked", PUSH_LOCK);
+}
+
+// Null while another run still sends weekly emails.
+export function tryWeeklyEmailLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    WEEKLY_EMAIL_LOCK,
+  );
+}
+
+// Null while another run still backs the history up.
+export function tryHistoryBackupLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    HISTORY_BACKUP_LOCK,
   );
 }
 

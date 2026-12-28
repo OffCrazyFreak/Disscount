@@ -8,6 +8,7 @@ const PERSISTED_QUERY_KEY_PREFIXES = [
   "shoppingLists",
   "shoppingListItems",
   "watchlist",
+  "notifications",
   "digitalCards", // metadata only; photo bytes live in card-photo-store.ts
   "pinnedStores",
   "pinnedPlaces",
