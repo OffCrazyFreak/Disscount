@@ -43,6 +43,15 @@ describe("prepareBrowserScripts", () => {
     expect(JSON.parse(await contentOf("other.js.map")).mappings).toBe(";;AAAA");
   });
 
+  it("stops the build when a script's map is missing", async () => {
+    await writeFile(
+      path.join(chunks, "script.js"),
+      "run();\n//# sourceMappingURL=gone.js.map?dpl=1",
+    );
+
+    await expect(prepare()).rejects.toThrow("gone.js.map");
+  });
+
   it("leaves the bundler's runtime as it is", async () => {
     await writeFile(path.join(chunks, "script.js"), "run();");
     await writeFile(path.join(chunks, "turbopack-1.js"), "start();");

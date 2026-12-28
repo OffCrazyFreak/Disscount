@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { LOCALE_PREFIXES } from "./src/i18n/locales";
 import { prepareBrowserScripts } from "./src/lib/browser-scripts/prepare-browser-scripts";
+import { PREPARATION_VERSION } from "./src/lib/browser-scripts/prepare-script";
 import { PAGE_COPY_HEADERS } from "./src/lib/edge-copies/copy-headers";
 import { clientEnv, validateClientEnv } from "./src/lib/env";
 import {
@@ -61,6 +62,7 @@ const nextConfig: NextConfig = {
   },
 
   compiler: { runAfterProductionCompile: prepareBrowserScripts },
+  outputHashSalt: PREPARATION_VERSION,
 
   async rewrites() {
     return [

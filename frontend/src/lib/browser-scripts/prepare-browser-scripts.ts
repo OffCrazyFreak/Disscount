@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -26,12 +25,12 @@ async function prepareFile(file: string) {
   const mapName = sourceMapNameOf(original);
   if (!mapName) return;
 
+  // A missing map stops the build here, because reports from a moved script would point at the wrong lines.
   const map = path.join(path.dirname(file), mapName);
-  if (existsSync(map))
-    await writeFile(
-      map,
-      moveSourceMapDown(await readFile(map, "utf8"), addedLines),
-    );
+  await writeFile(
+    map,
+    moveSourceMapDown(await readFile(map, "utf8"), addedLines),
+  );
 }
 
 /** Runs inside `next build`, before Sentry uploads the source maps. */

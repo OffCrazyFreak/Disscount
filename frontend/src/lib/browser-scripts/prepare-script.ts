@@ -14,6 +14,13 @@ const APPLICATION_TAG = `!function(){try{var e=globalThis;(e._sentryModuleMetada
 // The map library alone is over 1 MB, and compiling all of it would cost a small phone its memory.
 const COMPILE_AHEAD_LIMIT = 300_000;
 
+/** Goes into the file names, so a device never keeps a script that an older version of this step wrote. */
+export const PREPARATION_VERSION = [
+  COMPILE_AHEAD,
+  COMPILE_AHEAD_LIMIT,
+  APPLICATION_TAG,
+].join();
+
 export function prepareScript(code: string): {
   code: string;
   addedLines: number;
@@ -41,5 +48,7 @@ export function moveSourceMapDown(json: string, lines: number): string {
 
 /** The bundler names a script and its map differently, so only the script knows which one is its own. */
 export function sourceMapNameOf(code: string): string | undefined {
-  return /\n\/\/# sourceMappingURL=(\S+)\s*$/.exec(code)?.[1];
+  const name = /\n\/\/# sourceMappingURL=([^\s?]+)\S*\s*$/.exec(code)?.[1];
+
+  return name && decodeURIComponent(name);
 }
