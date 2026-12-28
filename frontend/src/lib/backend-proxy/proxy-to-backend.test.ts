@@ -102,6 +102,19 @@ describe("backend proxy identity pin", () => {
     );
   });
 
+  it("refuses delayed push removal after the same account signs in again", async () => {
+    const received = backend();
+    const response = await call("/api/push/me/device", {
+      method: "DELETE",
+      pin: "user-a",
+      session: "user-a",
+      headers: { "x-pingai-target-session": "previous-session", Origin: APP },
+    });
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: "session_changed" });
+    expect(received).toHaveLength(0);
+  });
+
   it("refuses a pin naming another account than the cookie, forwarding nothing", async () => {
     const response = await call("/api/users/me", {
       pin: "user-a",

@@ -23,6 +23,7 @@
     },
     "retry": "Try again",
     "notSaved": "This page isn't saved for offline use yet. Open it once while you're online, and it will be here without a connection too.",
+    "signOutLocal": "Signed out on this device. Connect to check your session.",
     "signOutUnsent": {
       "title": "{count, plural, one {You have # unsaved change} other {You have # unsaved changes}}",
       "description": "If you sign out now, these changes are deleted from this device.",

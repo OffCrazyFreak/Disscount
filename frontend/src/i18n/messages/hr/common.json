@@ -23,6 +23,7 @@
     },
     "retry": "Pokušaj ponovno",
     "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega.",
+    "signOutLocal": "Odjava na ovom uređaju je gotova. Spoji se na internet za provjeru sesije.",
     "signOutUnsent": {
       "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
       "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",

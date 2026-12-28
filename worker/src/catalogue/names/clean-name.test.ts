@@ -124,3 +124,44 @@ it("requires a weight unit for the reviewed sugar title", () => {
   expect(reviewedTitle("bakmaz", "8594000235132", raw, "kom")).toBeUndefined();
   expect(reviewedTitle("bakmaz", "8594000235132", raw, null)).toBeUndefined();
 });
+
+it.each([
+  [
+    "spar",
+    "3857500147301",
+    "KRUTI ŠAMPON BILJARICA NA.50 g",
+    "Biljarica kruti šampon, 50 g",
+  ],
+  [
+    "bipa",
+    "3850136735843",
+    "LOW WAIST Ž.HUL.ČARAPA 20DEN 2-3 T.DRAP",
+    "Jadran ženske hulahopke Low Waist, 20 DEN, tamni drap, 2-3",
+  ],
+  [
+    "konzum",
+    "8053193434093",
+    "KOFER FIAT 500 S ZELENI L",
+    "Kofer Fiat 500, zeleni, L",
+  ],
+  [
+    "mueller",
+    "4001074120188",
+    "DUPINI SET MIDI 12018",
+    "Dupini, set Midi 12018",
+  ],
+  [
+    "mueller",
+    "4001074128900",
+    "SRCE CORD SET MIDI 12890",
+    "Srce Cord, set Midi 12890",
+  ],
+  [
+    "spar",
+    "8697365213064",
+    "ŽEN.ČARAPE SORT 5 pari",
+    "Ženske čarape, razne vrste, 5 pari",
+  ],
+])("keeps the reviewed details of %s %s", (chain, barcode, raw, title) => {
+  expect(reviewedTitle(chain, barcode, raw)).toBe(title);
+});

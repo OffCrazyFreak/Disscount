@@ -53,14 +53,18 @@ export default function ProductOverview({
     [
       quantity,
       cn(
-        "col-start-2 row-start-3 md:row-start-2 md:border-r md:border-gray-200",
+        "col-start-2 row-start-3 md:row-start-2 md:border-gray-200",
+        prices ? "md:border-r" : "md:col-span-2",
         unitPrices && "md:border-b",
       ),
     ],
     [
       prices,
       cn(
-        "col-span-full row-start-4 md:col-span-1 md:col-start-3 md:row-start-2",
+        "col-span-full row-start-4 md:row-start-2",
+        quantity
+          ? "md:col-span-1 md:col-start-3"
+          : "md:col-span-2 md:col-start-2",
         unitPrices && "border-b border-gray-200",
       ),
     ],

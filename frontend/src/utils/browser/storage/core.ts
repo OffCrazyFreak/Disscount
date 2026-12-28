@@ -6,7 +6,12 @@ const APP_KEY = "pingai_app";
 export function getAppStorage(): IAppData {
   if (typeof window === "undefined") return {};
 
-  const raw = localStorage.getItem(APP_KEY);
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(APP_KEY);
+  } catch {
+    return {};
+  }
   if (!raw) return {};
 
   try {

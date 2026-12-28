@@ -2,10 +2,15 @@ import { QueryClient } from "@tanstack/react-query";
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { closeShownMessages } from "@/lib/push/browser-subscription";
 import { syncCacheIdentity } from "@/context/user-session/sync-cache-identity";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { deleteQueueExceptFor } from "@/lib/offline/queue/queue-store";
 import { peekFormDraft, setFormDraft } from "@/utils/browser/storage/drafts";
+
+vi.mock("@/lib/push/browser-subscription", () => ({
+  closeShownMessages: vi.fn(async () => {}),
+}));
 
 // IndexedDB buckets have their own tests; this one covers the localStorage drafts.
 vi.mock("@/lib/offline/cache/persister", () => ({
@@ -37,6 +42,17 @@ async function switchTo(
 }
 
 describe("syncCacheIdentity", () => {
+  it("clears displayed alerts only after confirming a direct account switch", () => {
+    const client = new QueryClient();
+    const ref = { current: "account-a" };
+    vi.mocked(closeShownMessages).mockClear();
+    syncCacheIdentity(client, ref, "account-a", null);
+    syncCacheIdentity(client, ref, "account-b", new Error("offline"));
+    expect(closeShownMessages).not.toHaveBeenCalled();
+    syncCacheIdentity(client, ref, "account-b", null);
+    expect(closeShownMessages).toHaveBeenCalledOnce();
+  });
+
   it("keeps unsent list changes when a session ends, and drops other accounts' on a sign-in", () => {
     const queryClient = new QueryClient();
     const ref = { current: "account-a" as string | null };

@@ -183,7 +183,7 @@ function sharedModel() {
   return () => (model ??= loadTypeModel());
 }
 
-// New products and unit prices only arrive with an import, and a failed sizing must never fail it.
+// A parser upgrade or interrupted batch needs another pass even on days with no new prices.
 async function sizeNew(deps: IRunDependencies): Promise<boolean> {
   try {
     const sized = await sizeChainProducts(deps.pool);
@@ -274,6 +274,7 @@ async function importPending(
   if (pending.length === 0) {
     log.info("no new archive version", { today });
 
+    await sizeNew(deps);
     await refreshStaleSearch(deps.pool);
 
     return "idle";
@@ -284,9 +285,10 @@ async function importPending(
   await fillStaleGroups(deps.pool, deps.workDir);
 
   // Before the search refresh, so one rebuild shows the new prices, links and product types.
+  const sized = await sizeNew(deps);
   if (imported.length > 0) {
     // The rules compare sizes, so without them the barcodes wait for the next import.
-    if (await sizeNew(deps)) {
+    if (sized) {
       await linkByRule(deps, "barcode switches", linkSwitches);
       await linkByRule(deps, "barcodes sold side by side", linkTwins);
     }

@@ -8,7 +8,7 @@ import { useProductImages } from "@/lib/api/product-images/hooks";
 import type { ProductImagesResponse } from "@/lib/api/types";
 import cijeneService from "@/lib/cijene-api";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
-import { server } from "@/test/msw-server";
+import { currentSearchVersion, server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
 vi.mock("server-only", () => ({}));
@@ -119,6 +119,7 @@ describe("productCacheState", () => {
     const requests: string[] = [];
 
     server.use(
+      currentSearchVersion,
       http.get("*/api/cijene/products/*", ({ request }) => {
         requests.push(new URL(request.url).pathname);
         return HttpResponse.json(product);
