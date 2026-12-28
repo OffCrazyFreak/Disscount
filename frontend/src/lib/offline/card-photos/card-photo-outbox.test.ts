@@ -290,7 +290,9 @@ describe("replayCardPhotoOutbox", () => {
     expect(upload).toHaveBeenCalledOnce();
     upload.mockClear();
     const { readOutcome } = await import("@/lib/offline/queue/queue-store");
-    vi.mocked(readOutcome).mockResolvedValueOnce("sent");
+    vi.mocked(readOutcome)
+      .mockResolvedValueOnce("sent")
+      .mockResolvedValueOnce("sent");
     await replayCardPhotoOutbox(client, (key) => key);
     expect(upload).toHaveBeenCalledOnce();
   });
@@ -425,6 +427,25 @@ describe("a refused card photo", () => {
     upload.mockReset();
     vi.mocked(toast.error).mockClear();
     vi.stubGlobal("indexedDB", {});
+  });
+
+  it("recovers a previous upload after a restart between refusal and cleanup", async () => {
+    const { readOutcome } = await import("@/lib/offline/queue/queue-store");
+    await enqueueCardPhoto("card", "front", photo("a"));
+    await enqueueCardPhoto("card", "front", photo("b"), undefined, "refused");
+    vi.mocked(readOutcome).mockResolvedValueOnce("refused");
+    upload.mockResolvedValueOnce({ slot: "front", sha256: "a" });
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    expect(upload).toHaveBeenCalledOnce();
+    expect(db.size).toBe(0);
+  });
+
+  it("keeps the previous pending upload when the replacement is too large", async () => {
+    const original = await enqueueCardPhoto("card", "front", photo("a"));
+    await enqueueCardPhoto("card", "front", photo("b"));
+    upload.mockRejectedValueOnce(rejectWith(413));
+    await replayCardPhotoOutbox(new QueryClient(), (key) => key);
+    expect(db.get("user:card:front")).toMatchObject({ nonce: original?.nonce });
   });
 
   it("is told once by the replay and dropped", async () => {

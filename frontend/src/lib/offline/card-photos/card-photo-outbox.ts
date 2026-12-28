@@ -289,8 +289,25 @@ function waitsForCardSave(entry: IOutboxEntry, changes = getQueuedChanges()) {
   );
 }
 
+async function restoreAfterRefusal(key: string, identity: string) {
+  let current = await get<IOutboxEntry>(key, outboxStore());
+  while (
+    current?.awaitingCard &&
+    current.submitId &&
+    current.identity === identity &&
+    !liveSubmits.has(current.submitId) &&
+    (await readOutcome(current.submitId, identity)) === "refused"
+  ) {
+    const nonce = current.nonce;
+    await removeChoice(key, (entry) => entry.nonce === nonce);
+    current = await get<IOutboxEntry>(key, outboxStore());
+    if (current?.nonce === nonce) return;
+  }
+  return current;
+}
+
 async function readReplayable(key: string, identity: string) {
-  const entry = await get<IOutboxEntry>(key, outboxStore());
+  const entry = await restoreAfterRefusal(key, identity);
   if (!entry || entry.identity !== identity) return undefined;
   // Refused photos an earlier build kept for a screen that is gone.
   if (entry.status === "failed") {
@@ -464,6 +481,9 @@ async function settleFailedSend(
 
   if (notFound) {
     await removeChoice(key, (current) => current.nonce === nonce, true);
+  } else if (entry.replaced && entry.replaced.op !== "delete") {
+    // A previous upload can still land. Never resurrect a superseded request to delete a photo.
+    await removeChoice(key, (current) => current.nonce === nonce);
   } else {
     await dropEntry(key, entry);
   }
