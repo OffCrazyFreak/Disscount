@@ -326,6 +326,33 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void sortsBySelectedShelfPricesBeforePaging() throws Exception {
+        changeStorePrices("""
+                update prices.store set city = 'Split' where id = 911;
+                update prices.store set city = 'Zagreb' where id = 912;
+                update prices.current_price set price_cents = 189 where chain_product_id = 931;
+                update prices.current_price set price_cents = 65 where chain_product_id = 932;
+                update prices.search_product set min_cents = 65, min_unit_cents = 65 where key = '3850000000001';
+                """);
+        markPriceGroupsCurrent();
+        for (String sort : List.of("price_asc", "unit_price")) {
+            JsonNode national = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", sort)
+                    .param("size", "1")).andExpect(status().isOk()));
+            assertThat(keys(national)).containsExactly("3850000000001");
+            for (String filter : List.of("chains", "city")) {
+                JsonNode local = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", sort)
+                        .param(filter, filter.equals("chains") ? "konzum" : "Split").param("size", "1"))
+                        .andExpect(status().isOk()));
+                assertThat(keys(local)).containsExactly("3850000000004");
+            }
+        }
+        JsonNode city = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("city", "Zagreb")
+                .param("sort", "price_desc")).andExpect(status().isOk()));
+        assertThat(city.path("total").asLong()).isEqualTo(1);
+        assertThat(keys(city)).containsExactly("3850000000001");
+    }
+
+    @Test
     void sortsByUnitPriceInsideTheTiersAndNamesEachPackSize() throws Exception {
         runAsWorker("insert into prices.search_state values (now(), true)");
         JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))

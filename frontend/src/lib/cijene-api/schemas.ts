@@ -241,6 +241,7 @@ export const searchProductsParamsSchema = z.object({
   q: z.string(),
   date: z.iso.date().optional(),
   chains: z.string().optional(),
+  city: z.array(z.string().trim().min(1).max(50)).max(1000).optional(),
   fuzzy: z.boolean().optional(),
   limit: z.number().min(1).max(100).optional(),
   sort: z.enum(PRODUCT_SORTS).optional(),

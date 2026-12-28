@@ -971,7 +971,7 @@
   },
   "info" : {
     "title" : "PingAI prices",
-    "version" : "3"
+    "version" : "4"
   },
   "openapi" : "3.1.0",
   "paths" : {
@@ -1412,6 +1412,16 @@
             "default" : 24,
             "format" : "int32",
             "type" : "integer"
+          }
+        }, {
+          "description" : "Exact town for price sorting, repeated for each town",
+          "in" : "query",
+          "name" : "city",
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         } ],
         "responses" : {

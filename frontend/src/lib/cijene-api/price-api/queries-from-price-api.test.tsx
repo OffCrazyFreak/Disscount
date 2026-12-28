@@ -73,7 +73,7 @@ describe("the price API from the browser", () => {
         category: ["bakery", "dairy-eggs/milk"],
         brand: ["Dukat, d.d."],
       },
-      { v: "v1", f: "3" },
+      { v: "v1", f: "4" },
     );
 
     expect(products[0]).toMatchObject({
@@ -89,7 +89,7 @@ describe("the price API from the browser", () => {
       size: "100",
       page: "1",
       v: "v1",
-      f: "3",
+      f: "4",
     });
   });
 

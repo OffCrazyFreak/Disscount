@@ -64,6 +64,53 @@ describe("useSearchedProducts after a search the field already sent", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("sends the selected chains and exact towns for price ordering", async () => {
+    const asked = serveSearch();
+    const { result } = renderHookWithProviders(() =>
+      useSearchedProducts("mlijeko", {
+        sort: "price_asc",
+        selectedCategories: [],
+        selectedBrands: [],
+        allowedChains: ["Spar", "Konzum"],
+        cities: [" Zagreb ", "Split", "Zagreb"],
+      }),
+    );
+    await waitFor(() => expect(result.current.allProducts).toHaveLength(1));
+    const query = new URLSearchParams(asked[0]);
+    expect(query.get("chains")).toBe("konzum,spar");
+    expect(query.getAll("city")).toEqual(["Split", "Zagreb"]);
+  });
+
+  it("checks other towns only after an empty local price search, keeping the selected chains", async () => {
+    serveSearch();
+    const seen: URLSearchParams[] = [];
+    server.use(
+      http.get("*/api/cijene/products", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        seen.push(params);
+        return HttpResponse.json({
+          products: params.has("city") ? [] : [product([])],
+        });
+      }),
+    );
+    const { result } = renderHookWithProviders(() =>
+      useSearchedProducts("mlijeko", {
+        sort: "price_asc",
+        selectedCategories: [],
+        selectedBrands: [],
+        allowedChains: ["Spar"],
+        cities: ["Split"],
+        outsideChains: ["Spar", "Konzum"],
+      }),
+    );
+    await waitFor(() => expect(result.current.foundElsewhere).toBe(true));
+    expect(result.current.allProducts).toHaveLength(0);
+    expect(seen.map((params) => params.get("chains"))).toEqual([
+      "spar",
+      "konzum,spar",
+    ]);
+  });
+
   it("leaves the search to the page while no rebuild is known", async () => {
     const asked = serveSearch();
 

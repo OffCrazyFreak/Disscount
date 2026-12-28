@@ -40,6 +40,7 @@ export function isSoldInChains(
 }
 
 interface ISelectedFilters {
+  foundElsewhere?: boolean;
   selectedChains: string[];
   selectedLocations: string[];
   isPriceDataPartial: boolean;
@@ -48,11 +49,17 @@ interface ISelectedFilters {
 /** An empty page should mean those places price none, so this tests dropping only the location filter. */
 export function hasMatchOutsideLocations(
   products: ProductResponse[],
-  { selectedChains, selectedLocations, isPriceDataPartial }: ISelectedFilters,
+  {
+    selectedChains,
+    selectedLocations,
+    isPriceDataPartial,
+    foundElsewhere,
+  }: ISelectedFilters,
 ): boolean {
   // A city that failed to answer may price these products, so only a complete answer proves none do
   if (selectedLocations.length === 0 || isPriceDataPartial) return false;
 
+  if (foundElsewhere) return true;
   return selectedChains.length === 0
     ? products.length > 0
     : products.some((product) => isSoldInChains(product, selectedChains));

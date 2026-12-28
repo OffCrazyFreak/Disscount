@@ -51,6 +51,14 @@ function isShowingPreviousEmptyResults(
   return isPlaceholderData && itemCount === 0;
 }
 
+function townScope(
+  locations: string[],
+  cities: string[],
+  selectedChains: string[],
+) {
+  return locations.length ? { cities, outsideChains: selectedChains } : {};
+}
+
 export default function useInfiniteProducts(
   q: string,
   options?: IUseInfiniteProductsOptions,
@@ -67,6 +75,7 @@ export default function useInfiniteProducts(
 
   const {
     allProducts,
+    foundElsewhere,
     pageOf,
     nearbyMatch,
     isLoading,
@@ -79,7 +88,13 @@ export default function useInfiniteProducts(
     hasNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useSearchedProducts(q, { sort, selectedCategories, selectedBrands });
+  } = useSearchedProducts(q, {
+    sort,
+    selectedCategories,
+    selectedBrands,
+    allowedChains,
+    ...townScope(selectedLocations, selectedSourceCities, selectedChains),
+  });
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
 
@@ -155,6 +170,7 @@ export default function useInfiniteProducts(
   );
 
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
+    foundElsewhere,
     selectedChains,
     selectedLocations,
     isPriceDataPartial: hasPartialError,

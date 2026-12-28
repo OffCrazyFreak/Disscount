@@ -142,6 +142,7 @@ export async function getProductByName(
     chains: search.chains,
     ...splitCategoryValues(search.category),
     brand: search.brand,
+    city: search.city,
     size: search.limit,
     sort: search.sort,
     page: search.page,
