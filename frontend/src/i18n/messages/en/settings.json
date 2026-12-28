@@ -86,6 +86,7 @@
       "held": "Takes up {size} MB. Prices are from {date}",
       "empty": "Nothing downloaded yet. Prices download in the background once you choose a location.",
       "off": "Prices are not kept on this device.",
+      "noSpace": "Not enough space for offline prices.",
       "leftOut": "Some locations do not fit into 40 MB. Choose a smaller distance or remove a location.",
       "update": "Update",
       "updating": "Downloading",
