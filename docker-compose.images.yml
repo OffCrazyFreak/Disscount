@@ -518,6 +518,9 @@ services:
       INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-}
       # Optional: store pins skip Geoapify while it is blank.
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
+      # Where browsers ask for prices and from which site; without both, no search is prepared ahead (docs/SEARCH.md).
+      NEXT_PUBLIC_PRICE_API_URL: ${NEXT_PUBLIC_PRICE_API_URL:-}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
       BACKUP_HEALTHCHECKS_PING_KEY: ${BACKUP_HEALTHCHECKS_PING_KEY:-}
       # Its own login, which writes only the prices schema; blank falls back to the owner like the migrator's.
       PGHOST: db

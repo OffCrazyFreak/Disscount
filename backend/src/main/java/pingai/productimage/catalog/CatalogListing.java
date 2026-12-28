@@ -12,7 +12,12 @@ public final class CatalogListing {
     public static final int LISTED_FOR_ARCHIVE_DAYS = 14;
 
     /** Takes the date from {@link #listedSince}. */
-    static final String LISTED = "last_seen_on >= ? and has_price";
+    public static final String MAIN_KEYS = """
+            select distinct coalesce(l.product_key, s.ean) as main_key
+            from app.product_image_set s
+            left join catalogue.current_link l on l.member_key = s.ean
+            where s.has_price and s.last_seen_on >=
+            """;
 
     private CatalogListing() {}
 

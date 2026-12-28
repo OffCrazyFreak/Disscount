@@ -5,6 +5,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriUtils;
 import tools.jackson.databind.ObjectMapper;
 
 /** Tells Bing, Yandex and the other IndexNow engines which product pages appeared or went away (indexnow.org). */
@@ -52,12 +54,17 @@ class IndexNowClient {
         this.nanoTime = nanoTime;
     }
 
+    boolean enabled() {
+        return properties.enabled();
+    }
+
     /** Never throws: a missed ping only means the engines find the change at their next sitemap read. */
     void submit(List<String> eans) {
         if (!properties.enabled() || eans.isEmpty()) return;
 
         String base = "https://" + properties.host();
-        List<String> urls = eans.stream().map(ean -> base + "/products/" + ean).toList();
+        List<String> urls = eans.stream().distinct()
+                .map(ean -> base + "/products/" + productSegment(ean)).toList();
         long deadline = nanoTime.getAsLong() + properties.maxRunTime().toNanos();
         try {
             for (int from = 0; from < urls.size(); from += MAX_URLS) {
@@ -72,6 +79,12 @@ class IndexNowClient {
         } catch (RuntimeException e) {
             log.warn("IndexNow ping failed; the engines find the change at their next sitemap read", e);
         }
+    }
+
+    // Match encodeURIComponent in the sitemap and canonical links.
+    private static String productSegment(String key) {
+        return UriUtils.encode(key, StandardCharsets.UTF_8)
+                .replace("%21", "!").replace("%27", "'").replace("%28", "(").replace("%29", ")").replace("%2A", "*");
     }
 
     /** False when the rest of the run is pointless: a refused key, a second refusal, or no time left in the run. */

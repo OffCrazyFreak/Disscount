@@ -90,6 +90,9 @@ async function syncStores(ctx: IChainContext, id: number) {
      WHERE NOT EXISTS (SELECT 1 FROM prices.store s WHERE s.chain_id = $1 AND s.code = f.code)`,
     [id, ctx.dataDate],
   );
+  await ctx.pg.query(
+    "DROP TABLE pg_temp.stage_store_first, pg_temp.stage_store",
+  );
 }
 
 async function stageProducts(ctx: IChainContext): Promise<string | null> {
@@ -295,6 +298,9 @@ async function syncProducts(ctx: IChainContext, id: number) {
      WHERE NOT EXISTS (SELECT 1 FROM prices.chain_product c WHERE c.chain_id = $1 AND c.code = r.code AND c.product_id = p.id)`,
     [id, ctx.dataDate],
   );
+  await ctx.pg.query(
+    "DROP TABLE pg_temp.stage_row, pg_temp.stage_target, pg_temp.stage_product",
+  );
 }
 
 // The chain's code-to-id maps, which the day's price rows are joined with in DuckDB. Retired rows ('retired' in codes)
@@ -331,33 +337,20 @@ async function loadMaps(ctx: IChainContext, id: number) {
   );
 }
 
-// Upserts the chain's stores and products in their own transaction: an id made for a version that later fails is harmless.
 export async function syncChainCatalog(ctx: IChainContext): Promise<number> {
-  await ctx.pg.query("BEGIN");
+  const id = await chainId(ctx);
 
-  try {
-    const id = await chainId(ctx);
+  await syncStores(ctx, id);
 
-    await syncStores(ctx, id);
+  const moved = await moveChainScopedCodes(ctx.pg, ctx.chain, id, ctx.dataDate);
 
-    const moved = await moveChainScopedCodes(
-      ctx.pg,
-      ctx.chain,
-      id,
-      ctx.dataDate,
-    );
-
-    if (moved > 0) {
-      log.info("codes moved to chain keys", { chain: ctx.chain, moved });
-    }
-
-    await syncProducts(ctx, id);
-    await ctx.pg.query("COMMIT");
-    await loadMaps(ctx, id);
-
-    return id;
-  } catch (error) {
-    await ctx.pg.query("ROLLBACK");
-    throw error;
+  if (moved > 0) {
+    log.info("codes moved to chain keys", { chain: ctx.chain, moved });
   }
+
+  await syncProducts(ctx, id);
+
+  await loadMaps(ctx, id);
+
+  return id;
 }

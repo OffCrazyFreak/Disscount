@@ -23,6 +23,9 @@ const WEEKLY_EMAIL_LOCK = 7747;
 // A manual backup may not clean up after, or between the uploads of, the scheduled one.
 const HISTORY_BACKUP_LOCK = 7748;
 
+// A manual run and cron share one search preparation file and request budget.
+const SEARCH_PREPARATION_LOCK = 7749;
+
 export interface IRunLock {
   release(): Promise<void>;
 }
@@ -137,6 +140,14 @@ export function tryHistoryBackupLock(pool: pg.Pool) {
     pool,
     "SELECT pg_try_advisory_lock($1) AS locked",
     HISTORY_BACKUP_LOCK,
+  );
+}
+
+export function trySearchPreparationLock(pool: pg.Pool) {
+  return acquire(
+    pool,
+    "SELECT pg_try_advisory_lock($1) AS locked",
+    SEARCH_PREPARATION_LOCK,
   );
 }
 

@@ -8,11 +8,12 @@ A complete reference for how PingAI is hosted, deployed, secured, backed up, and
 
 ## 1. Quick reference
 
-> **Domain move in progress (December 2026):** the product is renamed from Disscount to PingAI and moves from `disscount.me` to `pingai.eu`. Until the cutover in the open `dev` into `main` release PR, production still answers on `disscount.me`; the steps are in that PR body. The database name and roles, the Sentry org and projects, and the healthchecks.io check names keep the old `disscount` names until that cutover.
+> **Domain move in progress (December 2026):** the product is renamed from Disscount to PingAI and moves from `disscount.me` to `pingai.eu`. Until the cutover in the open `dev` into `main` release PR, production still answers on `disscount.me`; the steps are in that PR body. The database name and roles, the Sentry org and projects, and the healthchecks.io check names keep their `disscount` names through the move. Rename them separately once production is stable.
 
 | Thing            | Value                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------- |
-| Production site  | `https://pingai.eu` (`www.` and the old `disscount.me` 301-redirect to it)            |
+| Production site  | `https://disscount.me` (`pingai.eu` and `www.pingai.eu` send visitors here with 302)  |
+| Planned move     | `https://pingai.eu` after cutover. Old site redirects with 302, then 301.             |
 | Dev/staging site | `https://dev.pingai.eu`                                                               |
 | Dokploy panel    | `https://dokploy.disscount.me`                                                        |
 | Status page      | `https://stats.uptimerobot.com/ej4ROz2eMo` (public, no account needed)                |
@@ -129,9 +130,12 @@ flowchart LR
   3. Take a manual `pg_dump -Fc` of production as the owner and copy it off the server, because production has no other backup until the sidecar runs ([§8](#8-backups--restore)). Then in Dokploy, production service: set the compose path to `docker-compose.images.yml`, add `IMAGE_TAG=prod`, turn autodeploy off, and add `COMPOSE_PROFILES=backup` once the owner steps in [`BACKUPS.md`](BACKUPS.md) are done. Do not press Deploy, because the `prod` tag does not exist yet. The running containers stay up.
   4. Photos domain: in Cloudflare a Proxied `A` record `images`, same address as the apex; in Dokploy the domain `images.pingai.eu` on the `images` service, port 80, HTTPS with Let's Encrypt. The certificate issues through the proxy ([§6](#6-domains-dns--https)).
   5. In GitHub, environment `prod`: add `DOKPLOY_URL`, `DOKPLOY_API_KEY` and `DOKPLOY_COMPOSE_ID`.
-  6. Merge the release. Its CI run on `main` builds the images, moves `prod`, calls Dokploy and waits until `https://pingai.eu/health` reports the commit.
+  6. **Before merging, baseline only.** Pause user traffic and writes, scheduled delivery and price jobs. Leave the `prices` profile disabled. Check the seven production tables against V1 and run the [legacy recovery drill](BACKUPS.md#before-the-first-production-migration). Use the full approved `dev` head SHA from #303. Wait for the push build for that SHA, then run `docker pull ghcr.io/offcrazyfreak/pingai-flyway:sha-<full-dev-sha>` on the host. Stop if the tag is absent or the head changes. Use that image in the baseline step in #303. The `prod-sha-` image only exists after merging. Run `baseline 1` once as the database owner and verify version 1 before merging.
+
+     **After merging, migrate and verify access.** Keep traffic and jobs paused. The release CI run on `main` builds the images, moves `prod`, calls Dokploy and waits until `https://pingai.eu/health` reports the commit. Let Flyway and Drizzle finish as that owner before running `db/database-roles.sql` with all four passwords. Switch to the restricted logins and verify grants before starting the price worker. Reopen traffic only after the initial import, search rebuild and [domain checks](#the-old-domain-disscountme) pass.
+
   7. Check the rollback path: run **Rollback** with environment `prod` and the same commit. Nothing changes version, and the run proves the secrets, the tag move and a real redeploy, because the job waits for its own Dokploy row to reach `done`.
-  8. If step 6 fails, no earlier prod image exists to roll back to: set the compose path back to `docker-compose.prod.yml`, turn autodeploy on, and redeploy in Dokploy. If the deploy already replaced the containers, the site stays down for the 8 to 11 minute server build.
+  8. If step 6 fails, use the [first release rollback](BACKUPS.md#first-release-rollback). The new branch's source build cannot recreate the old images.
   9. After a clean week: delete `docker-compose.prod.yml`, remove it from the compose check in the **Image smoke test** job, and update this document.
 
 > **After a deploy, open tabs offer the new version** with a "Dostupna je nova verzija aplikacije PingAI." toast and an Osvježi button, instead of needing a hard refresh. A tab that asks for a chunk the new build no longer has reloads itself once, and on images built in CI (`dev`) `deploymentId` turns a navigation from an older build into a full page load. See [`PWA.md`](PWA.md#5-offline-reads-caching-and-persistence). A hard refresh (Ctrl/Cmd+Shift+R) is still the quick way to skip the prompt.
@@ -185,18 +189,18 @@ The photo buckets from before the move are retired: `disscount-card-photos`, `di
 
 **DNS lives in Cloudflare.** Records pointing at the VPS:
 
-| Record                             | Type | Value               | Cloudflare proxy | Purpose                                            |
-| ---------------------------------- | ---- | ------------------- | ---------------- | -------------------------------------------------- |
-| `pingai.eu`                        | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production app                                     |
-| `www` / `app`                      | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | aliases, **301 redirect** to apex (Redirect Rules) |
-| `dev`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | staging                                            |
-| `dokploy`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | Dokploy admin panel                                |
-| `images-dev`                       | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev public product photos (`images` service)       |
-| `images`                           | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production public product photos, added at cutover |
-| `api-dev`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev price API (`api` service)                      |
-| `api`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production price API, added at the release         |
-| `get`/`waitlist`/`zelim`/`želim`   | AAAA | `100::` (no origin) | 🟠 Proxied       | old waitlist, **301 redirect** to apex (see below) |
-| MX / TXT (`_domainkey`, SPF, etc.) | n/a  | Cloudflare/Resend   | n/a              | **email, leave untouched**                         |
+| Record                             | Type | Value               | Cloudflare proxy | Purpose                                                   |
+| ---------------------------------- | ---- | ------------------- | ---------------- | --------------------------------------------------------- |
+| `pingai.eu`                        | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production app                                            |
+| `www` / `app`                      | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | aliases, **301 redirect** to apex (Redirect Rules)        |
+| `dev`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | staging                                                   |
+| `dokploy`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | Dokploy admin panel                                       |
+| `images-dev`                       | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev public product photos (`images` service)              |
+| `images`                           | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production public product photos, added at cutover        |
+| `api-dev`                          | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | dev price API (`api` service)                             |
+| `api`                              | A    | `YOUR_VPS_IP`       | 🟠 Proxied       | production price API, added at the release                |
+| `get`/`waitlist`/`zelim`/`želim`   | AAAA | `100::` (no origin) | 🟠 Proxied       | old waitlist, **301 redirect** to `pingai.eu` (see below) |
+| MX / TXT (`_domainkey`, SPF, etc.) | n/a  | Cloudflare/Resend   | n/a              | **email, leave untouched**                                |
 
 **Two SSL layers** (this confuses people):
 
@@ -262,7 +266,7 @@ A copy can be a little behind: for about an hour after midnight a product page m
 
 A copied page carries the Sentry trace of the visit it was made for. `dropSharedTrace` removes it in the browser, or Sentry would file every visitor of a copy under one visit, and `sampleBrowserTrace` keeps opened product pages at 1%.
 
-**Retired waitlist subdomains (old `disscount.me` zone):** `get` / `waitlist` / `zelim` / `želim` (the last is an IDN stored as an `xn--…` name) pointed at the retired Netlify waitlist site. They are now proxied `AAAA 100::` records (Cloudflare's placeholder for a hostname with no origin), and they **301-redirect to `https://pingai.eu/`** via a Cloudflare **Redirect Rule** (Rules, Redirect Rules) whose expression is:
+**Retired waitlist subdomains (old `disscount.me` zone):** `get` / `waitlist` / `zelim` / `želim` (the last is an IDN stored as an `xn--…` name) pointed at the retired Netlify waitlist site. They are now proxied `AAAA 100::` records (Cloudflare's placeholder for a hostname with no origin), and since 2026-12-22 they **301-redirect to `https://pingai.eu/`**, dropping the path and query, via the Cloudflare **Redirect Rule** "Waitlist -> App" (Rules, Redirect Rules; it pointed at `https://disscount.me/` before) whose expression is:
 
 ```
 (http.host in {"get.disscount.me" "waitlist.disscount.me" "zelim.disscount.me"}) or (starts_with(http.host, "xn--") and ends_with(http.host, ".disscount.me"))
@@ -306,7 +310,7 @@ All scripts and styles together went from 2.52 MB (zstd level 3, close to what C
 - The limits live in the backend ([BACKEND.md](BACKEND.md)): 300 requests a minute per visitor, small product counts per request, and pages of other websites get no CORS header.
 - `/` answers a short plain text note for someone who found the address: what it serves, that bulk copying is not allowed, and the contact form (owner, 2026-12-26).
 - Cloudflare keeps answers until the next import. A read names the search rebuild it belongs to (`v`, from `/v1/search/version`) and the form of the answer (`f`). The backend (`KeptAnswers`) marks an answer `CDN-Cache-Control: public, max-age=86400` only when both are current and no import is newer than the rebuild, and `no-store` otherwise, so a new import means new addresses. The app sends both only when `/v1/search/version` said in the last 5 minutes that the rebuild is current (`current` is false while an import waits for its rebuild), so that is how long an old copy can still be asked for. Search pages also carry an older `v` without `f`, which is never kept. A store's address or pin, which the worker may correct after the rebuild, can be a day old in store prices. This covers search, filters, product, store prices, history and chains. The store list and opening hours carry no `v` and are kept for their own hour; the version, freshness and POST reads are never kept.
-- That needs a Cache Rule per host (Caching, Cache Rules, "Price API: keep what the backend allows"): `http.host eq "api.pingai.eu" and starts_with(http.request.uri.path, "/v1/")`, eligible for cache, edge and browser lifetime from our headers (the zone's 4 hour browser setting would otherwise replace our 5 minutes), query strings in any order counted as one, and both tiered cache switches on for the zone: Tiered Cache itself and its Smart topology. Only the second was on until 2026-12-28, which did nothing; with both, a search first made elsewhere reaches a phone in Croatia in 93 to 125 ms instead of 270 to 398. Switching the rule off undoes it at once. Raise `KeptAnswers.FORM` and `PRICE_FORM` together whenever ranking or an answer's fields change, since a deploy alone changes neither `v` nor the kept copies.
+- That needs a Cache Rule per host (Caching, Cache Rules, "Price API: keep what the backend allows"): `http.host eq "api.pingai.eu" and starts_with(http.request.uri.path, "/v1/")`, eligible for cache, edge and browser lifetime from our headers (the zone's 4 hour browser setting would otherwise replace our 5 minutes), query strings in any order counted as one, and both tiered cache switches on for the zone: Tiered Cache itself and its Smart topology. Only the second was on until 2026-12-28, which did nothing; with both, a search first made elsewhere reaches a phone in Croatia in 93 to 125 ms instead of 270 to 398. Switching the rule off undoes it at once. Raise `KeptAnswers.FORM` and `PRICE_FORM` in the web app and the worker (`prepare-searches.ts`) together whenever ranking or an answer's fields change, since a deploy alone changes neither `v` nor the kept copies.
 - If the address is attacked, add this custom rule by hand (Security, Security rules, action Block): `(http.host eq "api.pingai.eu" and http.request.uri.path ne "/v1/freshness" and not ip.src.country in {"HR" "SI" "BA" "RS" "ME" "HU" "AT" "DE" "IT"})`. The status check reads `/v1/freshness` from abroad, so that stays open. A managed challenge does not work here, because a request made by the app cannot show one. Shoppers abroad then lose nothing but speed, since the app falls back to its own routes.
 - The app uses it when the frontend is built with `NEXT_PUBLIC_PRICE_API_URL` (GitHub environment variable; no trailing slash). Empty the variable and run the whole CI workflow on the branch again (or push) to go back; Dokploy's Redeploy alone keeps the built-in value. That brings the app back to the web app's own routes. The service worker names both hosts in `lib/pwa/caching/price-caching.ts`, since it is built without public variables, and the content security policy allows `*.pingai.eu` and, in development, `localhost:8080`; any other host needs both.
 - `/v1/offline/` serves the files phones keep for shops without signal from the `prices-offline` volume, which the worker fills ([PRICE-WORKER.md](PRICE-WORKER.md#offline-files-workersrcoffline)); only the list (`manifest-<form>.json`) and names made of a hash pass. These answers never reach the backend, so nginx sends their CORS header itself, for `pingai.eu` and `dev.pingai.eu`; that stops other websites, while anyone can still download the files directly, as with every price read. An address with anything after the name is refused, so repeated downloads end at Cloudflare's copy. The files are already packed with Brotli, are kept a year by browsers and Cloudflare, and the list is checked every time. The volume holds at most 1 GB and needs no backup.
@@ -315,10 +319,17 @@ All scripts and styles together went from 2.52 MB (zstd level 3, close to what C
 
 ### The old domain, disscount.me
 
-The product was called Disscount until December 2026 and lived on `disscount.me`. The domain stays registered and on Cloudflare so old links, QR codes, emails and installed apps keep working. Keep it for at least a year after the move; Google asks for redirects to stay at least 180 days after a change of address.
+Until production switches, `disscount.me` serves the live app and `pingai.eu` temporarily redirects to it. The domain stays registered and on Cloudflare so old links, QR codes, emails and installed apps keep working. Keep it for at least a year after the move; Google asks for redirects to stay at least 180 days after a change of address.
 
-- **Redirects:** a Redirect Rule on the `disscount.me` zone sends every request (`www.`, `app.` and the waitlist names included) with a 301 to the same path and query on `pingai.eu`, and `dev.` to `dev.pingai.eu`. `/sw.js` is the one exception.
-- **Service worker kill switch:** browsers refuse a service worker script that answers with a redirect, so a redirected `/sw.js` would leave the old worker serving the cached old app forever. A Worker route on `disscount.me/sw.js` and `dev.disscount.me/sw.js` answers with the script below, which clears the old caches, unregisters itself and reloads open tabs, which then follow the 301. Serwist builds the real `sw.js` and git ignores it, which is why this script lives in Cloudflare and not in `public/`.
+Before changing the public routes:
+
+1. Complete the [recovery rehearsal](BACKUPS.md#before-the-first-production-migration). Give users time to reconnect and sync pending edits on the old site. Drafts must be finished there. Test an installed app on Android and iPhone.
+2. Replace the apex placeholder with the proxied origin. Attach `pingai.eu`, `images.pingai.eu` and `api.pingai.eu` to their respective services. Keep the old admin hostname reachable. Verify certificates, location headers, the price API cache policy and the worker cache bypass. Leave HTML caching off until production purge and crawler checks pass.
+3. Build with the new public URL and matching auth settings. Remove the temporary new-to-old redirect before the deploy checks the new health endpoint. Verify the commit, an authenticated backend read, Google and email login, recovery links, photos, search results, a saved list and the offline manifest. Verify the newsletter [suppression webhook](EMAIL.md) separately before enabling delivery.
+4. Only then enable the old site redirects and the worker route together. Keep redirects temporary with `Cache-Control: no-store` throughout the rollback window. Verify a deep link with a query, the old worker script, both dev routes, the admin panel and the waitlist. Make the redirects permanent only after the rollback window closes and a recovery path built for `pingai.eu` passes login and callback checks. The saved Disscount images can serve the old origin from the start of cutover until the first permanent production redirect. Keep internal database, volume and repository renames separate from this deployment.
+
+- **Redirects:** since 2026-12-06 the Redirect Rule "Dev moved to dev.pingai.eu (except the service worker kill switch)" on the `disscount.me` zone sends `dev.` and `images-dev.` with a 301 to the same path and query on `dev.pingai.eu` and `images-dev.pingai.eu`. For production, preserve the path and query from the apex, `www.` and `app.` to `pingai.eu`. Start with 302 and verify `Cache-Control: no-store` on the response. Switch to 301 only after closing the rollback window. `/sw.js` is the one exception in both. The waitlist names keep their own "Waitlist -> App" rule to the `pingai.eu` root, because a redirect ends rule evaluation, so the first matching rule wins ([Cloudflare: terminating actions](https://developers.cloudflare.com/rules/url-forwarding/)).
+- **Service worker kill switch:** browsers refuse a service worker script that answers with a redirect, so a redirected `/sw.js` would leave the old worker serving the cached old app forever. The Worker `old-domain-sw-kill-switch` (Cloudflare, Workers & Pages) answers on the route `dev.disscount.me/sw.js` today, and gets the route `disscount.me/sw.js` at the production cutover. It serves the script below, which clears the old caches, unregisters itself and reloads open tabs, which then follow the current redirect. Serwist builds the real `sw.js` and git ignores it, which is why this script lives in Cloudflare and not in `public/`.
 
 ```js
 const SW = `self.addEventListener("install", () => self.skipWaiting());
@@ -599,11 +610,14 @@ Traffic is encrypted in transit (Cloudflare to the browser, Traefik's certificat
 Sidecar dumps and the manual cutover dump (`pg_dump -Fc`) restore as in [BACKUPS.md](BACKUPS.md#restore), as the owner and without `--no-owner`. The cutover dump is older than the schema move and the Flyway baseline, so it needs the extra steps there for a dump from before R11. To look inside a dump without touching production, restore it into a throwaway container:
 
 ```bash
-docker run -d --name pg-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=restoretest "$(docker build -q db)"   # db/Dockerfile: the dump needs its search dictionary
-docker exec -i pg-test pg_restore -U postgres -d restoretest --no-owner --no-acl < db.dump
+set -e
+docker run --rm -d --name pg-test --memory 1g --memory-swap 1g --network none --tmpfs /var/lib/postgresql/data:rw,size=768m -e POSTGRES_PASSWORD=test -e POSTGRES_DB=restoretest "$(docker build -q db)"   # db/Dockerfile: the dump needs its search dictionary
+trap 'docker stop pg-test >/dev/null' EXIT
+timeout 60 sh -c 'until docker exec pg-test sh -c "grep -qx postgres /proc/1/comm && pg_isready -q -U postgres"; do sleep 1; done'
+docker exec -i pg-test sh -c 'pg_restore --exit-on-error -U postgres -d restoretest --no-owner --no-acl 2>"$PGDATA/restore.log"' < db.dump
 docker exec pg-test psql -U postgres -d restoretest -c '\dt (app|auth|web|public).*'   # verify; app, auth and web since #429 R11, public in older dumps
 
-# Never restore production this way: --no-owner drops the owners and grants the three logins need (BACKUPS.md, Restore).
+# Never restore production this way: --no-owner drops the owners and grants the four logins need (BACKUPS.md, Restore).
 ```
 
 ---

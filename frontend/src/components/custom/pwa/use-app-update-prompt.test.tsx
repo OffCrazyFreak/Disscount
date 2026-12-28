@@ -9,6 +9,10 @@ function stubServiceWorker({ isWaiting = true } = {}) {
   const waitingWorker = { postMessage: vi.fn() };
   const serviceWorker = {
     getRegistration: vi.fn(async () => ({
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      active: {},
+      installing: null,
       waiting: isWaiting ? waitingWorker : null,
     })),
     addEventListener: vi.fn(),

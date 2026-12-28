@@ -1,5 +1,5 @@
 import { act, waitFor } from "@testing-library/react";
-import type { FetchStatus } from "@tanstack/react-query";
+import { QueryClient, type FetchStatus } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -88,6 +88,30 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("products from the files on this phone", () => {
+  it("ends a failed lookup once and lets the next scan retry", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: 1, retryDelay: 0 } },
+    });
+    const paused = [read("paused")];
+    function scan() {
+      return renderHookWithProviders(() => useNearbyProducts(EANS, paused), {
+        queryClient,
+      });
+    }
+    phone.ask.mockRejectedValueOnce(new Error("worker timed out"));
+    const first = scan();
+    await waitFor(() => expect(phone.ask).toHaveBeenCalled());
+    await waitFor(() => expect(first.result.current.isLooking).toBe(false));
+    expect(phone.ask).toHaveBeenCalledOnce();
+    first.unmount();
+
+    const next = scan();
+    await waitFor(() =>
+      expect(next.result.current.products.has(EAN)).toBe(true),
+    );
+    expect(phone.ask).toHaveBeenCalledTimes(2);
+  });
+
   it("stand in without a connection, with the shelf prices of the kept stores", async () => {
     const { result } = renderNearby(read("paused", online("2026-12-23")));
 

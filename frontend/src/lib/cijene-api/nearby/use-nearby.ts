@@ -64,6 +64,7 @@ export function useNearby(eans: string[], reads: IDatedRead[]): INearbyAnswers {
     enabled: isNeeded,
     networkMode: "always",
     staleTime: STALE_MS,
+    retry: false,
   });
 
   return {

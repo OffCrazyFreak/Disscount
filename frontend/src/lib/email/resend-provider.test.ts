@@ -38,6 +38,23 @@ describe("ResendProvider", () => {
     expect(idempotencyKey).toBe("verify-email/token-1");
   });
 
+  it("forwards the reply address when supplied and omits it otherwise", async () => {
+    const requests: unknown[] = [];
+    server.use(
+      http.post(RESEND_EMAILS_URL, async ({ request }) => {
+        requests.push(await request.json());
+        return HttpResponse.json({ id: "email-1" });
+      }),
+    );
+
+    const provider = new ResendProvider("re_test", "PingAI <news@example.com>");
+    await provider.send({ ...message, replyTo: "info@example.com" });
+    await provider.send(message);
+
+    expect(requests[0]).toHaveProperty("reply_to", "info@example.com");
+    expect(requests[1]).not.toHaveProperty("reply_to");
+  });
+
   it("gives up on a stalled request after ten seconds and reports an error", async () => {
     const timeout = new AbortController();
     const timeoutSpy = vi

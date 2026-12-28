@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { isIndexableOrigin } from "@/utils/indexing";
 import { appUrl } from "@/lib/env";
 import { PROTECTED_ROUTE_PREFIXES } from "@/constants/auth/protected-routes";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
@@ -36,6 +37,8 @@ export default function robots(): MetadataRoute.Robots {
       ],
     },
     // The index names sitemap.xml, the category file and every product file, so they need no lines of their own.
-    sitemap: `${baseUrl}/sitemap-index.xml`,
+    sitemap: isIndexableOrigin(baseUrl)
+      ? `${baseUrl}/sitemap-index.xml`
+      : undefined,
   };
 }
