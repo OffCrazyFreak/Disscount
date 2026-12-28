@@ -2,7 +2,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { LOCALE_PREFIXES } from "./src/i18n/locales";
-import { SENTRY_APPLICATION_KEY } from "./src/lib/sentry/application-key";
+import { prepareBrowserScripts } from "./src/lib/browser-scripts/prepare-browser-scripts";
 import { PAGE_COPY_HEADERS } from "./src/lib/edge-copies/copy-headers";
 import { clientEnv, validateClientEnv } from "./src/lib/env";
 import {
@@ -59,6 +59,8 @@ const nextConfig: NextConfig = {
   reactCompiler: {
     environment: { enablePreserveExistingMemoizationGuarantees: true },
   },
+
+  compiler: { runAfterProductionCompile: prepareBrowserScripts },
 
   async rewrites() {
     return [
@@ -171,8 +173,6 @@ export default withSentryConfig(withNextIntl(nextConfig), {
   org: "disscount",
 
   project: "disscount-frontend",
-
-  applicationKey: SENTRY_APPLICATION_KEY,
 
   // Both are empty outside CI image builds, which skips the upload and auto-detects the release.
   authToken: process.env.SENTRY_AUTH_TOKEN,
