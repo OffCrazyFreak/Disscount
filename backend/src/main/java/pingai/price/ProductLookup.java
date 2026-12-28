@@ -79,7 +79,7 @@ class ProductLookup {
         private final Map<String, ShownProduct> shown;
 
         Reading(Collection<String> keys) {
-            meta = ImportedVersion.read(jdbc);
+            meta = ImportedVersion.readGrouped(jdbc);
             linked = ProductLinks.resolve(jdbc,
                     keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new));
             prices = ChainPrices.live(jdbc, ProductLinks.pairs(linked));

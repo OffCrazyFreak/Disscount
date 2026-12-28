@@ -53,12 +53,23 @@ const HITS = `
     FROM prices.chain_product cp
     JOIN prices.product p ON p.id = cp.product_id
     LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
-  chain_prices AS (
-    SELECT c.key, c.chain_id, min(a.min_cents) AS min_cents, max(a.max_cents) AS max_cents,
-           round(sum(a.avg_cents::numeric * a.stores) / sum(a.stores))::integer AS avg_cents
-    FROM codes c
-    JOIN per_code a ON a.chain_product_id = c.id
+  summaries AS MATERIALIZED (
+    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code,
+           min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
+    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
     GROUP BY c.key, c.chain_id),
+  -- Only overlapping codes need the individual store ids.
+  chain_prices AS MATERIALIZED (
+    SELECT key, chain_id, low AS min_cents, high AS max_cents, mean AS avg_cents, stores
+    FROM summaries WHERE single_code
+    UNION ALL
+    SELECT key, chain_id, min(cents), max(cents), round(avg(cents))::integer, count(*)
+    FROM (SELECT c.key, c.chain_id, u.store_id, min(least(g.price_cents, nullif(g.special_cents, 0))) AS cents
+          FROM summaries s JOIN codes c USING (key, chain_id)
+          JOIN prices.price_group g ON g.chain_product_id = c.id
+          CROSS JOIN LATERAL unnest(g.store_ids) AS u(store_id)
+          WHERE NOT s.single_code GROUP BY c.key, c.chain_id, u.store_id) cheapest
+    GROUP BY key, chain_id),
   named AS (
     SELECT DISTINCT ON (key, chain_id) * FROM codes ORDER BY key, chain_id, replaced_on IS NOT NULL, id),
   shown AS (SELECT chain_id, max(data_date) AS price_date FROM prices.chain_day GROUP BY chain_id),
@@ -82,7 +93,7 @@ const REBUILD = `
     SELECT chain_id, length FROM (
       SELECT DISTINCT ON (chain_id) * FROM lengths ORDER BY chain_id, length DESC) longest
     WHERE length <= ${CUT_NAME_LENGTH} AND names >= ${CUT_NAME_PILE}),
-  -- The one pass over every price; a chain's figures are the ones the import writes to chain_price_history.
+  -- The first pass over every price; a chain's figures are the ones the import writes to chain_price_history.
   per_code AS MATERIALIZED (
     SELECT chain_product_id, min(cents) AS min_cents, max(cents) AS max_cents,
            round(sum(cents::numeric * stores) / sum(stores))::integer AS avg_cents,
@@ -117,11 +128,9 @@ const REBUILD = `
            min(cents) AS min_cents,
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
-  -- A chain's codes and linked keys share stores, so each chain counts its widest code once.
+  ${HITS},
   stores AS (
-    SELECT key, sum(widest)::integer AS stores
-    FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
-    GROUP BY key),
+    SELECT key, sum(stores)::integer AS stores FROM chain_prices GROUP BY key),
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
   titled AS (
     SELECT key, array_agg(variant ORDER BY variant) AS variants
@@ -163,7 +172,6 @@ const REBUILD = `
          coalesce(k.document, ${DOCUMENT}) AS document
     FROM hashed f
     LEFT JOIN kept_text k ON k.key = f.key AND k.text_hash = f.text_hash),
-  ${HITS},
   ${RANKS}
   INSERT INTO prices.search_product
     (key, name, brand, type_id, aisle_id, type_sure, variants, chain_ids, stores, min_cents, folded_name, document,

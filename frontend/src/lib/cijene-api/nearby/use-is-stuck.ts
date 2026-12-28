@@ -22,12 +22,14 @@ function isUnavailable(error: unknown): boolean {
   );
 }
 
+export function isBlockedRead(read: IOnlineRead): boolean {
+  return read.fetchStatus === "paused" || isUnavailable(read.error);
+}
+
 /** Whether any read waits for a connection, failed for lack of one or of a server, or takes too long. */
 export function useIsStuck(reads: IOnlineRead[]): boolean {
   const isFetching = reads.some((read) => read.fetchStatus === "fetching");
-  const isBlocked = reads.some(
-    (read) => read.fetchStatus === "paused" || isUnavailable(read.error),
-  );
+  const isBlocked = reads.some(isBlockedRead);
   const [wasStuck, setWasStuck] = useState(false);
 
   // Kept through the next try, which clears the error, so the prices do not vanish until it answers.

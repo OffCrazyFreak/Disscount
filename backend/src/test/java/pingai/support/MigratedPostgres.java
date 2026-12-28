@@ -71,6 +71,16 @@ public @interface MigratedPostgres {
                     """);
         }
 
+        public static void markPriceGroupsCurrent() throws SQLException {
+            runAsWorker("""
+                    insert into prices.price_group_state (version, filled_at)
+                    select to_char(data_date, 'YYYY-MM-DD') || '|' ||
+                           to_char(updated at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), now()
+                    from prices.archive_version order by data_date desc, updated desc limit 1
+                    on conflict (id) do update set version = excluded.version, filled_at = excluded.filled_at;
+                    """);
+        }
+
         /** Each chain product's history row from its current prices, as the worker writes it in the same import. */
         public static void recordPriceHistory() throws SQLException {
             runAsWorker("""

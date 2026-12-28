@@ -80,24 +80,6 @@ export default function useInfiniteProducts(
     isFetchNextPageError,
     fetchNextPage,
   } = useSearchedProducts(q, { sort, selectedCategories, selectedBrands });
-  const nearby = useNearbySearch(
-    q,
-    {
-      allowedChains,
-      selectedBrands,
-      selectedCategories,
-      selectedLocations,
-      selectedSourceCities,
-      sort,
-    },
-    { fetchStatus, error, isMissing },
-  );
-
-  // A match from this phone is whole, whatever the search before it still shows.
-  const isTruncated = nearby.items
-    ? nearby.isCapped
-    : hasNextPage && !nearbyMatch;
-
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
 
@@ -108,6 +90,7 @@ export default function useInfiniteProducts(
 
   const {
     items: filteredItems,
+    missingRead,
     isLoading: pricesLoading,
     isPricingPage,
     hasFailed: havePricesFailed,
@@ -119,6 +102,25 @@ export default function useInfiniteProducts(
     selectedLocations,
     selectedSourceCities,
   });
+
+  const nearby = useNearbySearch(
+    q,
+    {
+      allowedChains,
+      selectedBrands,
+      selectedCategories,
+      selectedLocations,
+      selectedSourceCities,
+      sort,
+    },
+    { fetchStatus, error, isMissing },
+    missingRead,
+  );
+
+  // A match from this phone is whole, whatever the search before it still shows.
+  const isTruncated = nearby.items
+    ? nearby.isCapped
+    : hasNextPage && !nearbyMatch;
 
   const batchKey = [
     q,

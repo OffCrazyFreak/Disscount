@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { type QueryFunctionContext, useQueries } from "@tanstack/react-query";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
+import { isBlockedRead } from "@/lib/cijene-api/nearby/use-is-stuck";
 import { getLocationPrices } from "@/lib/cijene-api/queries";
 import { CIJENE_QUERY_KEYS } from "@/lib/cijene-api/keys";
 import {
@@ -96,8 +97,17 @@ export default function useFilteredProductPrices({
                 results.some(hasLoadFailed),
             };
 
+      const pending = results.filter(
+        (result) => result.isEnabled && !result.data,
+      );
+      const missing =
+        pending.find(isBlockedRead) ??
+        pending.find((result) => result.isFetching);
       return {
         data,
+        missingRead: missing
+          ? { fetchStatus: missing.fetchStatus, error: missing.error }
+          : undefined,
         isLoading: !data && results.some((result) => result.isLoading),
         isPricingPage: results.some((result) => result.isLoading),
         // A failed page or background refresh keeps the prices already shown.
@@ -144,6 +154,11 @@ export default function useFilteredProductPrices({
 
   return {
     items,
+    missingRead: items.length
+      ? undefined
+      : priceData?.partial
+        ? { fetchStatus: "idle" as const, error: null, partial: true }
+        : priceState.missingRead,
     isLoading: priceState.isLoading,
     isPricingPage: priceState.isPricingPage,
     hasFailed: priceState.hasFailed,

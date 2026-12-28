@@ -53,7 +53,7 @@ class StoresByPrice {
 
     /** 404 for an unknown product; a known one that no store offers now answers without prices. */
     public StoresByPriceDto of(String key) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         String asked = CanonicalBarcode.of(key);
         ProductLinks.Linked linked = ProductLinks.resolve(jdbc, new String[] {asked}).get(asked);
         String[] members = linked.members().toArray(String[]::new);
