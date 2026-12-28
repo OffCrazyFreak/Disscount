@@ -7,7 +7,7 @@ import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { mayHoldVariant, sameVariant, variantPattern } from "./variants.js";
+import { titleVariants } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
@@ -15,22 +15,20 @@ const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")},
 const LABEL_IN_TITLE = `p.name IS NOT NULL AND position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
 const FITTING_LABEL = `CASE WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
 const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
-const FOLDED_TITLE = `regexp_replace(${foldSql("name")}, '[^a-z0-9]+', ' ', 'g')`;
+const TITLE_VARIANTS = titleVariants(foldSql("titles.name"));
 const FOLDED_WORDS = `regexp_replace(${foldSql(`concat_ws(' ', p.words, t.name_hr, n.name, n.brand, ${FITTING_LABEL})`)}, '[^a-z0-9]+', ' ', 'g')`;
 
 // Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
 // Stripped of word positions, which no search reads and which made the table a quarter larger.
 const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
-const NAMED_VARIANTS = `ARRAY(SELECT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m
-  UNION SELECT unnest(f.titled_variants))`;
 
 // One chain's title can be wrong, so a variant the shown name leaves out needs this many chains to name it.
 const VARIANT_CHAINS = 2;
 
 // Part of every text's hash, so a change of these rules prepares all texts again.
 const TEXT_RULES = createHash("md5")
-  .update(DOCUMENT + NAMED_VARIANTS)
+  .update(DOCUMENT + TITLE_VARIANTS + VARIANT_CHAINS)
   .digest("hex");
 
 // A local model's guess this sure lists a product on its type's category page; checked labels always do (owner,
@@ -134,10 +132,13 @@ const REBUILD = `
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
   titled AS (
     SELECT key, array_agg(variant ORDER BY variant) AS variants
-    FROM (SELECT key, ${sameVariant("m[1]")} AS variant
-          FROM keyed CROSS JOIN LATERAL regexp_matches(${FOLDED_TITLE}, '${variantPattern()}', 'g') AS m
-          WHERE ${mayHoldVariant(foldSql("name"))}
-          GROUP BY 1, 2 HAVING count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) named_by_chains
+    FROM (SELECT key, evidence.variant
+          FROM (SELECT key, chain_id, name FROM keyed
+                UNION ALL SELECT key, NULL AS chain_id, name FROM products) titles
+          CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
+          GROUP BY key, evidence.variant
+          HAVING NOT bool_or(evidence.contradicts)
+             AND (bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS})) supported
     GROUP BY key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
@@ -168,7 +169,7 @@ const REBUILD = `
          f.known_type IS NOT NULL
            AND (f.source <> 'local' OR coalesce(f.probability, 0) >= ${SURE_LOCAL_PROBABILITY}::real) AS type_sure,
          f.chain_ids, f.stores, f.min_cents, f.folded_name, f.text_hash,
-         coalesce(k.variants, ${NAMED_VARIANTS}) AS variants,
+         coalesce(k.variants, f.titled_variants, ARRAY[]::text[]) AS variants,
          coalesce(k.document, ${DOCUMENT}) AS document
     FROM hashed f
     LEFT JOIN kept_text k ON k.key = f.key AND k.text_hash = f.text_hash),
@@ -192,7 +193,8 @@ const KEEP_TEXTS = `
 
 const VARIANTS = `
   INSERT INTO prices.search_variant (variant)
-  SELECT DISTINCT unnest(variants) FROM prices.search_product`;
+  SELECT DISTINCT unnest(variants) FROM prices.search_product
+  UNION ALL SELECT '@claims-v1'`;
 
 // Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
 // typo fix never maps a query word onto a size or a code.

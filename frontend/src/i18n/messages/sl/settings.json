@@ -86,6 +86,7 @@
       "held": "Zasede {size} MB. Cene so z dne {date}",
       "empty": "Nič še ni preneseno. Cene se prenesejo v ozadju, ko izbereš lokacijo.",
       "off": "Cene se ne hranijo na tej napravi.",
+      "noSpace": "Ni dovolj prostora za cene brez povezave.",
       "leftOut": "Nekatere lokacije ne gredo v 40 MB. Zmanjšaj krog ali odstrani kakšno lokacijo.",
       "update": "Posodobi",
       "updating": "Prenašanje",

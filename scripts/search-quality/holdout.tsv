@@ -1,0 +1,151 @@
+id	group	query	accept	reject
+1501	everyday	mekani kruh za pohanje od jučer	Day-old bread when explicitly listed, or plain bread suitable for frying	Toast snacks, breaded dishes or a prepared sandwich
+1502	everyday	nešto da riblji file ne zapne za rešetku	Food-safe grill oil, nonstick grill spray or a grilling mat suitable for fish	Fish itself, grill cleaner or a replacement grate
+1503	everyday	nešto za zgusnuti umak	Food thickener suitable for a savory sauce	Ready-made sauce or dessert-only setting mix
+1504	everyday	sir koji se može peći na tavi	Grilling cheese that holds its shape	Cheese intended to melt or breaded cheese bites
+1505	everyday	mješavina za francusku salatu	Diced vegetable mix for French salad	Prepared salad, dressing or leafy greens
+1506	everyday	nešto za namazat palačinke	Sweet spread or jam suitable as a pancake filling	Pancake batter, savory spread or finished pancakes
+1507	everyday	mekane kiflice za doručak	Soft bread rolls or plain soft breakfast pastries	Hard pretzels, breadsticks or savory filled rolls
+1508	everyday	meso za juhu s kosti	Raw soup cuts with meat attached to bone	Stock cubes, bare bones or boneless steaks
+1509	everyday	što ide u tortilje od povrća	Wrap-friendly vegetables or vegetable filling mix	Tortilla bread, meat fillings or tortilla chips
+1510	everyday	crvena pasta za curry	Red curry cooking paste	Tomato purée, curry powder or ready curry meals
+1511	everyday	gotove mrvice za posip po sladoledu	Edible dessert crumb or crunchy sundae topping	Breading, ice cream itself or savory toppings
+1512	everyday	paket za kuhano vino	Spice mix or a kit intended for making mulled wine	Plain wine by itself, tea or unrelated spice mixes
+1513	everyday	nešto za vezati punjenu roladu od mesa	Food-safe cooking twine or ties suitable for roasting	Sewing thread, rubber bands or a finished meat roll
+1514	everyday	oblatne za nadijevanje	Plain wafer sheets for layered sweets	Filled wafers or waffle biscuits
+1515	everyday	ljuto za sendvič	Spicy sandwich spread, relish or condiment	Hot snacks, drinks or a prepared sandwich
+1516	everyday	svijetli kruh s rupama	Airy white bread such as ciabatta	Dense rye bread, crackers or bread with seeds only
+1517	everyday	gotovi preljev za pečenje mesa	Ready savory glaze or marinade for roasting meat	Salad dressing, meat itself or dessert glaze
+1518	everyday	fil za prhku pitu od jabuka	Ready apple pie filling or baking-suitable apple compote	Empty shells, whole raw apples or baked pies
+1519	everyday	sjemenke za posip po kruhu	Edible baking seeds or mixed bread topping	Garden seed or seasoned snack mixes
+1520	everyday	mekani ovčji sir za salatu	Soft sheep-milk cheese suitable for salads	Hard sheep cheese, cow-only cheese or dressing
+1521	everyday	sitno povrće za rižoto	Finely diced vegetables or a risotto vegetable mix	Finished risotto, rice alone or coarse grilling mix
+1522	everyday	tanki listići za puniti mesom	Thin savory wrappers suitable for meat filling	Single-serve wafers, dried lasagna sheets or finished rolls
+1523	everyday	nešto hrskavo za na juhu	Croutons or savory crunchy soup toppings	Soup mix, stock or sweet cereal
+1524	everyday	gotova podloga za cheesecake	Ready crumb crust or premade biscuit base for cheesecake	Whole cheesecake, loose biscuits or cake mix
+1525	everyday	namaz od povrća za tost	Spreadable vegetable pâté or vegetable spread	Fresh vegetables, toast bread or meat pâté
+1526	everyday	zrna za kuhanje variva	Dried legumes or grains commonly cooked in stews	Seed packets, snacks or prepared stew
+1527	everyday	gusti sok za razrijedit s vodom	Fruit cordial or concentrate intended for dilution	Ready-to-drink juice, nectar or bottled water
+1528	everyday	brzi umak za wok	Ready stir-fry sauce or seasoning sauce for a wok	Cookware, dry noodles or a complete frozen meal
+1529	everyday	sitni slani zalogaji za goste	Bite-size savory snacks suitable for serving as-is	Sweets, full meals or baking ingredients
+1530	everyday	bijeli grah za salatu iz konzerve	Canned plain white beans suitable for salads	Dry beans, red beans or beans in a prepared stew
+1531	constraints	haringa u staklenci bez luka	Jarred herring with no onion in the product	Onion-marinated herring or other fish
+1532	constraints	rižini krekeri bez dodane soli	Rice crackers or cakes labelled unsalted or no added salt	Salted rice snacks or corn crackers
+1533	constraints	kukuruzne tortilje bez pšeničnog brašna	Corn tortillas with no wheat flour listed	Wheat or corn-and-wheat wraps
+1534	constraints	gazirana limunada u limenci 330 ml	Sparkling lemonade in a 330 ml can	Still lemonade, concentrate or a different size
+1535	constraints	veganske polpete bez soje	Vegan patties with no soy listed	Soy-based patties or products with animal ingredients
+1536	constraints	pire od jabuke bez dodanog šećera	Apple purée labelled no added sugar	Sweetened apple sauce, juice or whole apples
+1537	constraints	pola kile smrznutih višanja	Frozen sour cherries in a 500 g pack	Sweet cherries, fresh fruit or a different pack weight
+1538	constraints	tahini samo sezam	Tahini whose sole listed ingredient is sesame	Sweetened sesame spread or tahini sauce with additives
+1539	constraints	kruh od heljde bez kvasca	Buckwheat bread with no yeast ingredient listed	Yeasted buckwheat bread or buckwheat flour alone
+1540	constraints	srdele u maslinovu ulju 100 g	100 g tin of sardines in olive oil	Sardines in another oil, different fish or a different size
+1541	constraints	kakao s najmanje 20 % masti	Cocoa powder with at least 20 g fat per 100 g	Low-fat cocoa or sweetened drink powder
+1542	constraints	deterdžent bez mirisa za bebinu robu	Fragrance-free laundry detergent suitable for baby clothes	Scented detergents, softeners or baby wash
+1543	constraints	gazirana voda u malim staklenim bocama	Sparkling water in individual glass bottles of up to 500 ml	Still water, plastic bottles or larger glass bottles
+1544	constraints	bučine sjemenke oljuštene neslane	Shelled pumpkin seeds with no added salt	In-shell or salted seeds and seed mixes
+1545	constraints	senf bez dodanog šećera	Mustard labelled no added sugar or with no sweetener listed	Sweet mustard or sweetened mustard dressing
+1546	constraints	kukuruz šećerac u mini konzervi 150 g	Canned sweetcorn with a labelled net weight of 150 g	Frozen corn, baby corn or another net weight
+1547	constraints	pelati bez soli	Canned peeled tomatoes with no salt added	Salted canned tomatoes or passata
+1548	constraints	kokosovo vrhnje za kuhanje 200 ml	200 ml pack of coconut cooking cream	Coconut drink, whipping cream or another size
+1549	constraints	bezalkoholni pjenušac 0,0 %	Sparkling wine alternative explicitly labelled 0.0% alcohol	Regular sparkling wine or a product labelled only low-alcohol
+1550	constraints	pšenične pahuljice bez meda	Wheat flakes with no honey listed	Honey cereals or flakes made only from another grain
+1551	constraints	suhe marelice bez sulfita	Dried apricots explicitly labelled unsulfured or sulfite-free	Sulfited apricots, fresh apricots or uncertain claims
+1552	constraints	svježi peršin u teglici	Living culinary parsley sold in a pot	Cut bunches, dried parsley or an empty pot
+1553	constraints	kornišoni bez umjetnih sladila	Pickled gherkins with no artificial sweetener listed	Artificially sweetened gherkins or fresh cucumbers
+1554	constraints	crvena leća u pakiranju od 750 g	750 g package of dry red lentils	Other lentil varieties, canned lentils or another weight
+1555	constraints	zrnati sir s najviše 3 % masti	Cottage cheese with up to 3 g fat per 100 g	Higher-fat cottage cheese or smooth cream cheese
+1556	constraints	jesu li kupovne kore za baklavu bez jaja	Packaged baklava-suitable filo with no egg ingredient	Egg-containing pastry, puff pastry or finished baklava
+1557	constraints	sok od cikle bez drugog voća	Pure beetroot juice with no fruit juice blended in	Beetroot-apple blends or whole beetroot
+1558	constraints	kokice u zrnu za lonac pola kile	500 g pack of plain popping corn kernels	Microwave bags, ready popcorn or a different weight
+1559	constraints	filter vrećice čaja od komorača	Fennel tea in individually portioned tea bags	Loose fennel, whole cooking seeds or unrelated tea
+1560	constraints	papir za pečenje u arku 38 x 42 cm	Precut baking parchment sheets measuring 38 by 42 cm	Parchment rolls, waxed paper or other dimensions
+1561	category	pijesak za dječji pješčanik	Play sand sold for children's sandboxes	Cat litter, construction sand or sandbox toys alone
+1562	category	grickalice od lososa za mačke	Salmon treats formulated for cats	Human smoked salmon or dog treats
+1563	category	pašteta od divljači za ljude	Game-meat pâté sold as human food	Game-flavoured pet food, raw game or meat-free pâté
+1564	category	zečje meso za gulaš	Rabbit cuts sold as human food for stewing	Rabbit feed, pet treats or ready-made stew
+1565	category	mlijeko za mačiće zamjena za majčino	Kitten milk replacer suitable for feeding unweaned kittens	Ordinary cow milk, human infant formula or adult cat milk treats
+1566	category	pseće kekse za trening	Small dog biscuits suitable as training treats	Human biscuits, cat snacks or full dog meals
+1567	category	piletina u umaku za mačke	Wet cat food with chicken in gravy	Human chicken stew, dog food or dry kibble
+1568	category	tuna za ljude u vlastitom soku	Human-grade canned tuna in its own juice or brine	Cat food, tuna in oil or tuna spread
+1569	category	proso za papige	Millet sold as bird feed, loose or on the spray	Cooked human cereal, decorative seed or wild bird fat balls
+1570	category	mrkva sušena za kuniće	Dried carrot treats or feed sold for pet rabbits	Human soup mix, fresh carrots or rabbit meat
+1571	category	jetra za jetrene knedle	Raw liver for preparing human-food dumplings	Pet food, liver pâté or finished dumplings
+1572	category	žvakalica od goveđe kože za psa	Dog chew made from bovine hide	Human jerky, dog kibble or plastic chew toys
+1573	category	mokre maramice za pseće šape	Pet wipes intended for wiping dog paws	Human baby wipes, household cleaning wipes or shampoo
+1574	category	sirova kost za temeljac	Raw bones sold as food for making stock	Dog chews, stock cubes or premade broth
+1575	category	pileća srca za ražnjiće	Raw chicken hearts sold as human food	Pet treats, chocolate hearts or other offal
+1576	category	vrećice za pokupit za psom	Dog waste pickup bags	Food storage bags, bin liners or toilet training pads
+1577	category	odstranjivač mirisa mačje mokraće	Cleaner or odor remover intended for cat urine	Air freshener alone, cat litter or personal deodorant
+1578	category	trava za sok od pšenične trave	Food-grade wheatgrass or wheatgrass juice preparation	Cat grass products, lawn seeds or garden fertilizer
+1579	category	boja u gelu za ukrašavanje torte	Edible food colouring gel for cake decorating	Art paint, hair colour or uncoloured decorating gel
+1580	category	sol za posipanje zaleđenog prilaza	De-icing salt sold for paths or driveways	Table salt, bath salt or dishwasher salt
+1581	category	mlijeko za skidanje šminke	Cleansing milk intended for makeup removal	Dairy milk, body lotion or face cream
+1582	category	čepovi za uši za spavanje	Earplugs sold for noise reduction during sleep	Cotton buds, bottle stoppers or earbuds
+1583	category	škrob za štirkanje košulja	Laundry starch for stiffening fabric	Food-grade thickener or ordinary detergent
+1584	category	gel za upaliti roštilj	Firelighter gel suitable for a grill	Hair gel, food glaze or grilling sauce
+1585	category	četkica za premazati pecivo jajem	Kitchen pastry brush for applying egg wash	Toothbrushes, makeup brushes or grill-cleaning brushes
+1586	category	ugljen za filtriranje vode u vrču	Activated carbon filter cartridge for a water pitcher	Barbecue charcoal, charcoal tablets or an empty pitcher
+1587	category	filtar za masnoću u napi	Grease filter suitable for a kitchen extractor hood	Coffee filters, frying oil or water cartridges
+1588	category	granule za odčepljivanje odvoda	Drain-cleaning granules	Pet pellets, laundry scent beads or dishwasher salt
+1589	category	mrežica za pranje grudnjaka	Protective mesh laundry bag suitable for bras	Bra itself, food mesh bags or shower sponges
+1590	category	vosak za zaštitu drvenog poda	Wax formulated for wood floors or parquet	Depilatory wax, food wraps or furniture color polish alone
+1591	language	fažola za paštu	Dry beans suitable for making pasta e fagioli	Pasta alone or prepared soup
+1592	language	broskva	Kale or collard greens sold as produce	Brussels sprouts or root turnips
+1593	language	kapulica za roštilj	Fresh spring onions suitable for grilling	Pickled pearl onions or dried onion
+1594	language	peršina korjena za juhu	Fresh parsley root suitable for soup	Parsley leaves alone, parsnip alone or instant soup
+1595	language	pomidorin za šug	Fresh cherry tomatoes suitable for making a sauce	Tomato sauce, canned tomatoes or full-size tomatoes
+1596	language	balancane za pohat	Fresh eggplants for slicing and breading	Eggplant spread, pickled eggplant or breading alone
+1597	language	cukar u kockama	Cubed table sugar	Loose granulated sugar, stock cubes or sweetener tablets
+1598	language	cvebe za orehnjaču	Raisins suitable for baking into a walnut roll	Walnuts alone or finished walnut roll
+1599	language	oreha mljevenih	Ground walnuts suitable for baking	Whole walnuts, walnut oil or ground hazelnuts
+1600	language	prezli bez začina	Plain breadcrumbs with no added seasoning	Seasoned coatings, croutons or bread flour
+1601	language	kuvane cikle vakumirane	Vacuum-packed cooked beetroot	Raw beetroot, pickled slices or beet juice
+1602	language	šparoge iz škrinje	Frozen asparagus	Fresh asparagus, canned asparagus or frozen mixed vegetables
+1603	language	karfiol za zapeć	Cauliflower heads or florets suitable for baking	Broccoli, cauliflower soup or a finished gratin
+1604	language	korablja za u juhu	Fresh kohlrabi suitable for soup	Turnip, swede or a premade soup
+1605	language	picek za ražanj	Whole chicken suitable for spit roasting	Pizza, chicken cuts or ready-roasted portions
+1606	language	žemlje s makom	Bread rolls topped with poppy seeds	Poppy seed cake, plain rolls or loose seeds
+1607	language	zlevanka kukuruzna	Prepared cornmeal zlevanka or a mix specifically for it	Plain polenta, cornbread alone or unrelated cake mix
+1608	language	mlince za z guskom	Mlinci pasta sheets suitable for serving with goose	Goose meat, lasagna sheets or ready roast meals
+1609	language	kranjske za kuvat	Kranjska-style sausages suitable for boiling	Dry cured sausages, frankfurters or sausages of another named style
+1610	language	dinstano zelje u tegli	Jarred braised cabbage or ready-to-heat cooked cabbage	Fresh cabbage, plain raw sauerkraut or cabbage seeds
+1611	language	žutinice za salatu	Edible wild or cultivated chicory greens intended for salads	Chicory coffee, ordinary lettuce or garden seed
+1612	language	leblebija iz konzerve	Canned chickpeas	Dried chickpeas, roasted chickpea snacks or hummus
+1613	language	orzo za ričetu	Pearled barley for Croatian barley stew	Rice-shaped pasta or a ready stew
+1614	language	spageti od pirovog brasna	Spaghetti made from spelt flour	Regular wheat spaghetti or spelt flour alone
+1615	language	džigerice pileće za dinstanje	Raw chicken livers suitable for cooking	Liver pâté, other species or pet feed
+1616	language	štruklji sa sirom za zakuhat	Cheese-filled štrukli suitable for boiling	Baked-only štrukli, sweet strudel or pasta without filling
+1617	language	marmelade od šipurka	Rosehip jam or preserve	Rosehip tea, mixed berry jam or whole rosehips
+1618	language	ribani emetaler za gratiniranje	Grated Emmental suitable for gratins	Block Emmental, grated Parmesan or a mixed cheese blend
+1619	language	maslenka tikva za štrudlu	Butternut squash suitable for a strudel filling	Zucchini, pumpkin seeds or a finished strudel
+1620	language	smrznuta srca od artičoki	Frozen artichoke hearts	Jarred hearts, whole artichokes or mixed vegetables
+1621	brand	Kraš Griotte s višnjom	Kraš Griotte chocolate pralines with cherry filling	Other Kraš chocolates or generic cherry sweets
+1622	brand	Franck Jubilarna 175 g	175 g pack of Franck Jubilarna ground coffee	Another blend, whole beans or another weight
+1623	brand	Podravka Dolcela puding vanilija	Dolcela vanilla-flavoured pudding mix	Ready chilled pudding, a different flavour or another brand
+1624	brand	Zvijezda Delikates majoneza 165 g	Zvijezda Delikates mayonnaise in a 165 g pack	Light mayo, another brand or another weight
+1625	brand	Dukat Brzo i Fino kiselo 20 %	Dukat Brzo i Fino sour cream with 20% fat	Cooking cream, different fat content or similar brands
+1626	brand	Vindija Vivis sirni namaz natur	Plain Vindija Vivis cream cheese spread	Flavoured Vivis, yogurt or other brands
+1627	brand	Ledo Quattro Stracciatella	Ledo Quattro pack explicitly named Stracciatella	Other Quattro packs or unrelated stracciatella ice cream
+1628	brand	Kandit Rum pločica 30 g	30 g Kandit Rum chocolate bar	Rum drink, different chocolate bar or another size
+1629	brand	Koestlin Speculaas 400 g	400 g Koestlin Speculaas spiced biscuits if listed	Other Koestlin lines or different pack sizes
+1630	brand	Bobi flips s kikirikijem	Bobi peanut flips	Peanuts alone, other Bobi snacks or generic flips
+1631	brand	Kraš Dorina s rižom 80 g	80 g Dorina chocolate with puffed rice	Plain Dorina, rice cakes or another weight
+1632	brand	Mlinar kukuruzni kruh 400 g	Mlinar corn bread in a 400 g loaf	Another bakery, another weight or corn pastry
+1633	brand	Zdenka Classic trokutići	Zdenka Classic processed cheese wedges	Herbed wedges, cheese slices or generic triangles
+1634	brand	K plus pelati 400 g	400 g tin of K Plus whole peeled tomatoes	Chopped tomatoes, another brand or another size
+1635	brand	S Budget riža dugog zrna 1 kg	1 kg pack of S-Budget long-grain rice	Short-grain rice, other brands or another weight
+1636	brand	Nixe skuša u umaku od rajčice	Nixe canned mackerel in tomato sauce	Sardines, mackerel in oil or generic fish
+1637	brand	Ribella hummus s bučinim sjemenkama	Exact Ribella pumpkin-seed hummus if listed	Plain hummus, another flavour or another brand
+1638	brand	Manner limun napolitanke 75 g	75 g Manner lemon wafers	Hazelnut wafers, another brand or another pack size
+1639	brand	Blue Dragon kokosovo mlijeko 400 ml	400 ml Blue Dragon coconut milk for cooking	Coconut drinking beverages, other brands or another volume
+1640	brand	Mutti koncentrat rajčice u tubi 130 g	130 g tube of Mutti tomato concentrate	Canned tomatoes, other brands or another size
+1641	brand	Žito raženi dvopek	Žito rye rusks if the exact brand and grain are listed	Wheat rusks, generic rye bread or other brands
+1642	brand	Dr. Oetker Original Backin 6 vrećica	Dr. Oetker Original Backin baking powder in a six-sachet pack	Vanilla sugar, different brands or another pack count
+1643	brand	Riso Scotti basmati integralna 500 g	500 g Riso Scotti wholegrain basmati rice	White basmati, other rice varieties or another weight
+1644	brand	Rio Mare losos na žaru 125 g	125 g Rio Mare grilled salmon product	Tuna, salmon spread or another weight
+1645	brand	Borges crni balzamični ocat 250 ml	250 ml Borges dark balsamic vinegar	Balsamic glaze, white vinegar or another volume
+1646	brand	punjenje plinske boce na blagajni	No product match for this in-store refill service	New cylinders, camping gas cartridges or unrelated services
+1647	brand	Jana negazirana u limenci 250 ml	Exact 250 ml can of still Jana water if listed, else no match	Plastic or glass bottles, sparkling water or other brands
+1648	brand	jedna vrećica začina iz paketa Maggi rezanaca	Exact separately sold Maggi noodle seasoning sachet if listed, else no match	Whole instant noodle packs or generic seasoning
+1649	brand	zamjenski ključ za ulaz u zgradu	No grocery product match for a duplicated building key	Key rings, locks or blank keys
+1650	brand	povrat novca za duplo naplaćen račun	No product match for a refund request	Retail products, loyalty offers or payment cards

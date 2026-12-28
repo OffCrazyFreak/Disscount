@@ -46,7 +46,7 @@ function refresh(wanted: string[], force = false) {
 
 const requested: string[] = [];
 
-function serve(day: string, squares: string[], damaged?: string) {
+function serve(day: string, squares: string[], damaged?: string, bytes = 10) {
   const files = new Map(
     ["shared", ...squares].map((name) => [named(`${name} ${day}`), name]),
   );
@@ -65,7 +65,7 @@ function serve(day: string, squares: string[], damaged?: string) {
               squares.map((square) => [
                 square,
                 {
-                  prices: [named(`${square} ${day}`), 10],
+                  prices: [named(`${square} ${day}`), bytes],
                   names: null,
                 },
               ]),
@@ -233,6 +233,42 @@ describe("keeping prices on the phone", () => {
     expect(held()?.prices).toEqual([named("1_1 monday")]);
   });
 
+  it("checks stored sizes before publishing a copy", async () => {
+    serve("monday", ["1_1", "2_2"]);
+    const stored = await import("./price-files-store");
+    vi.spyOn(stored, "storedSizes").mockResolvedValueOnce(
+      new Map([
+        [named("shared monday"), 10],
+        [named("1_1 monday"), 10],
+        [named("2_2 monday"), 40_000_000],
+      ]),
+    );
+    await refresh(["1_1", "2_2"]);
+    expect(held()?.prices).toEqual([named("1_1 monday")]);
+    expect(held()?.leftOut).toEqual(["2_2"]);
+    expect(db.has(named("2_2 monday"))).toBe(false);
+  });
+
+  it("frees rejected files before fetching another area but keeps the published copy", async () => {
+    serve("sunday", ["1_1"]);
+    await refresh(["1_1"]);
+    serve("monday", ["1_1", "2_2", "3_3"], undefined, 16_000_000);
+    const stored = await import("./price-files-store");
+    vi.spyOn(stored, "storedSizes").mockResolvedValueOnce(
+      new Map([
+        [named("shared monday"), 10],
+        [named("1_1 monday"), 12_000_000],
+        [named("2_2 monday"), 32_000_000],
+      ]),
+    );
+    refuses = (key) =>
+      key === named("3_3 monday") &&
+      (db.has(named("2_2 monday")) || !db.has(named("1_1 sunday")));
+    await refresh(["1_1", "2_2", "3_3"], true);
+    expect(held()?.prices).toEqual([named("1_1 monday"), named("3_3 monday")]);
+    expect(held()?.leftOut).toEqual(["2_2"]);
+  });
+
   it("gives its room back when the phone is full, and does not try again at once", async () => {
     serve("monday", ["1_1"]);
     refuses = (key) => key === named("1_1 monday");
@@ -240,10 +276,56 @@ describe("keeping prices on the phone", () => {
 
     expect([...db.keys()]).toEqual(["held"]);
     expect(held()?.prices).toEqual([]);
+    expect(held()?.noSpace).toBe(true);
 
     requested.length = 0;
     await refresh(["1_1"]);
     expect(requested).toEqual([]);
+  });
+
+  it("remembers a full phone in this tab when even the warning cannot be stored", async () => {
+    const { readHeld } = await import("./price-files-store");
+    serve("monday", ["1_1"]);
+    refuses = () => true;
+    await refresh(["1_1"]);
+    expect((await readHeld())?.noSpace).toBe(true);
+    requested.length = 0;
+    await refresh(["1_1"]);
+    expect(requested).toEqual([]);
+    refuses = undefined;
+    await refresh(["1_1"], true);
+    expect((await readHeld())?.prices).toHaveLength(1);
+    expect((await readHeld())?.noSpace).toBeUndefined();
+  });
+
+  it("keeps no names or price date for a place without stores", async () => {
+    serve("monday", ["1_1"]);
+    await refresh(["1_1"]);
+    requested.length = 0;
+    await refresh(["2_2"], true);
+    expect(requested).toEqual([]);
+    expect([...db.keys()]).toEqual(["held"]);
+    expect(held()).toMatchObject({ day: "", noSpace: false, prices: [] });
+    const files = await import("./fetch-price-files");
+    const manifest = vi.spyOn(files, "fetchManifest");
+    await refresh(["2_2"]);
+    expect(manifest).not.toHaveBeenCalled();
+  });
+
+  it("uses a copy saved in another tab after the warning did not fit", async () => {
+    const { readHeld } = await import("./price-files-store");
+    serve("monday", ["1_1"]);
+    await refresh(["1_1"]);
+    const copy = new Map(db);
+    serve("tuesday", ["2_2"]);
+    refuses = () => true;
+    await refresh(["2_2"], true);
+    expect((await readHeld())?.noSpace).toBe(true);
+
+    for (const [key, value] of copy) db.set(key, value);
+    expect((await readHeld())?.prices).toHaveLength(1);
+    db.clear();
+    expect(await readHeld()).toBeUndefined();
   });
 
   it("keeps nothing of a download that was switched off on its way", async () => {

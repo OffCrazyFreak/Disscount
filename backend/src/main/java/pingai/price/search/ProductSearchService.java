@@ -57,7 +57,7 @@ class ProductSearchService {
                             else 4 end as tier
                 from prices.search_product s
                 where (s.key = ? or s.document @@ to_tsquery('prices.hr', ?))
-                  and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])
+                  and (cardinality(?::smallint[]) = 0 or s.chain_ids && ?::smallint[])%s
             )
             """;
 
@@ -94,12 +94,14 @@ class ProductSearchService {
     /** The aisles, types and brands a search can be narrowed to, counted over every match in the asked chains. */
     public SearchFacetsDto facets(String text, Collection<String> chains, SearchNarrowing narrowing) {
         ImportedVersion.read(jdbc);
-        SearchQuery query = parse(text, catalogue.current(), new HashMap<>());
+        SearchRequirements requirements = SearchRequirements.parse(text);
+        SearchQuery query = parse(requirements.text(), catalogue.current(), new HashMap<>());
         Short[] chainIds = chainIds(chains);
 
         if (matchesNothing(query, chains, chainIds)) return new SearchFacetsDto(List.of(), List.of());
 
-        return SearchFacets.read(jdbc, MATCHES, matchArguments(query, mainKey(query.key()), chainIds), narrowing);
+        Matches match = matches(query, requirements, chainIds);
+        return SearchFacets.read(jdbc, match.sql(), match.arguments(), narrowing);
     }
 
     public SearchResultDto search(String text, Collection<String> chains, SearchNarrowing narrowing, SearchSort sort,
@@ -107,12 +109,13 @@ class ProductSearchService {
         PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         SearchCatalogue.Snapshot snapshot = catalogue.current();
         Map<String, List<String>> lemmas = new HashMap<>();
-        SearchQuery query = parse(text, snapshot, lemmas);
+        SearchRequirements requirements = SearchRequirements.parse(text);
+        SearchQuery query = parse(requirements.text(), snapshot, lemmas);
         Short[] chainIds = chainIds(chains);
 
         if (matchesNothing(query, chains, chainIds)) return new SearchResultDto(List.of(), 0, meta);
 
-        Object[] match = matchArguments(query, mainKey(query.key()), chainIds);
+        Matches match = matches(query, requirements, chainIds);
         List<String> typeWords = new ArrayList<>(query.words());
 
         for (String word : query.words()) typeWords.addAll(lemmas.getOrDefault(word, List.of()));
@@ -124,19 +127,21 @@ class ProductSearchService {
         // An unlabelled product counts as no fit, never as unknown, which a descending sort would put first.
         // Then the type's aisle, so chocolate milk comes before a milk jug for "mlijeko". A name sort is alphabetical
         // over the products with every word, then over the rest.
-        List<Object> filtered = new ArrayList<>(List.of(match));
+        List<Object> filtered = new ArrayList<>(List.of(match.arguments()));
         filtered.addAll(narrowing.arguments());
 
         List<Object> arguments = new ArrayList<>(filtered);
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = tierOrder(query, typeNames, wanted, snapshot, arguments)
+            order = SearchCompatibility.order(text, query, snapshot.aislesOf(named), narrowing, arguments)
+                    + tierOrder(query, typeNames, wanted, snapshot, arguments)
                     + "coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));
             arguments.add(snapshot.aislesOf(wanted).toArray(String[]::new));
 
-            List<String> unasked = snapshot.variants().unasked(typeWords);
+            List<String> unasked = snapshot.variants().unasked(typeWords).stream()
+                    .filter(variant -> !SearchClaims.requested(variant, requirements)).toList();
 
             if (!unasked.isEmpty()) {
                 order += "variants && ?::text[], ";
@@ -149,9 +154,9 @@ class ProductSearchService {
         arguments.add(size);
         arguments.add((long) page * size);
 
-        List<String> keys = jdbc.queryForList(MATCHES + "select key from hits where " + SearchNarrowing.FITS
+        List<String> keys = jdbc.queryForList(match.sql() + "select key from hits where " + SearchNarrowing.FITS
                 + " order by " + order + " limit ? offset ?", String.class, arguments.toArray());
-        Long total = jdbc.queryForObject(MATCHES + "select count(*) from hits where " + SearchNarrowing.FITS, Long.class,
+        Long total = jdbc.queryForObject(match.sql() + "select count(*) from hits where " + SearchNarrowing.FITS, Long.class,
                 filtered.toArray());
 
         return new SearchResultDto(SearchHits.read(jdbc, keys), total, meta);
@@ -190,14 +195,23 @@ class ProductSearchService {
         return ProductLinks.resolve(jdbc, new String[] {key}).get(key).canonicalKey();
     }
 
-    private Object[] matchArguments(SearchQuery query, String key, Short[] chainIds) {
+    private record Matches(String sql, Object[] arguments) {}
+
+    private Matches matches(SearchQuery query, SearchRequirements requirements, Short[] chainIds) {
+        String key = mainKey(query.key());
+        List<Object> constraints = new ArrayList<>();
+        String predicate = requirements.predicate(constraints);
         String like = query.folded().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + " %";
         String exact = query.words().isEmpty() ? "" : query.allExact();
         String all = query.words().isEmpty() ? "" : query.allWords();
         String any = query.words().isEmpty() ? "" : query.anyWord();
-        String matching = any.equals(all) || hasEnoughFullMatches(key, all, chainIds) ? all : any;
+        // An explicit requirement must never relax the remaining product words to an any-word match.
+        String matching = !predicate.isEmpty() || any.equals(all) || hasEnoughFullMatches(key, all, chainIds)
+                ? all : any;
 
-        return new Object[] {key, query.folded(), like, exact, all, key, matching, chainIds, chainIds};
+        List<Object> args = new ArrayList<>(List.of(key, query.folded(), like, exact, all, key, matching, chainIds, chainIds));
+        args.addAll(constraints);
+        return new Matches(MATCHES.formatted(predicate), args.toArray());
     }
 
     // Before the aisle, type and brand filters, so the results, their total and the filter counts agree.
@@ -208,11 +222,11 @@ class ProductSearchService {
     }
 
     // When no type's own words name the query, the best text matches can: "kava" finds mostly coffee.
-    private Set<String> votedType(Object[] match) {
-        List<String> types = jdbc.queryForList(MATCHES + """
+    private Set<String> votedType(Matches match) {
+        List<String> types = jdbc.queryForList(match.sql() + """
                 select type_id from hits where tier <= 3 and type_id is not null
                 order by tier, cardinality(chain_ids) desc, stores desc, key limit %d
-                """.formatted(VOTE_POOL), String.class, match);
+                """.formatted(VOTE_POOL), String.class, match.arguments());
         Map<String, Integer> votes = new HashMap<>();
 
         for (String type : types) votes.merge(type, 1, Integer::sum);

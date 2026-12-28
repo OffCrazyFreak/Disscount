@@ -22,6 +22,7 @@ export interface IHeldPrices {
   /** The same files by what they hold */
   byContent: Record<string, string>;
   bytes: number;
+  noSpace?: boolean;
   /** When each square was last near a chosen place, so a visited town goes two weeks later */
   wantedAt: Record<string, number>;
   leftOut: string[];
@@ -31,6 +32,7 @@ export interface IHeldPrices {
 }
 
 const HELD = "held";
+let fullPhone: IHeldPrices | undefined;
 
 let store: UseStore | undefined;
 
@@ -61,11 +63,25 @@ async function inStore<T>(run: (files: UseStore) => Promise<T>): Promise<T> {
 export async function readHeld(): Promise<IHeldPrices | undefined> {
   const held = await inStore((files) => get<IHeldPrices>(HELD, files));
 
-  return held?.form === PRICES_FORM ? held : undefined;
+  // Another tab can save a working copy after this tab ran out of space.
+  if (!held) return fullPhone;
+  fullPhone = undefined;
+  return held.form === PRICES_FORM ? held : undefined;
 }
 
-export function writeHeld(held: IHeldPrices): Promise<void> {
-  return inStore((files) => set(HELD, held, files));
+export async function writeHeld(held: IHeldPrices): Promise<void> {
+  try {
+    await inStore((files) => set(HELD, held, files));
+    fullPhone = undefined;
+  } catch (error) {
+    if (
+      !held.noSpace ||
+      !(error instanceof DOMException) ||
+      error.name !== "QuotaExceededError"
+    )
+      throw error;
+    fullPhone = held;
+  }
 }
 
 interface IStoredFile {
@@ -113,12 +129,18 @@ export async function writePriceFile(
 }
 
 /** The room the files take on this phone. */
-export async function storedBytes(names: string[]): Promise<number> {
+export async function storedSizes(names: string[]) {
   const files = await inStore((store) =>
     getMany<IStoredFile | undefined>(names, store),
   );
 
-  return files.reduce((sum, file) => sum + (file?.content.byteLength ?? 0), 0);
+  return new Map(
+    names.map((name, index) => {
+      const file = files[index];
+      if (!file) throw new Error("Missing offline price file");
+      return [name, file.content.byteLength] as const;
+    }),
+  );
 }
 
 export async function storedFileNames(): Promise<Set<string>> {
@@ -140,5 +162,6 @@ export async function dropFilesExcept(kept: string[]): Promise<void> {
 }
 
 export function deleteFiles(): Promise<void> {
+  fullPhone = undefined;
   return inStore((files) => clear(files));
 }

@@ -195,6 +195,125 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void keepsExplicitRequirementsInEverySortAndFacet() throws Exception {
+        runAsWorker("""
+                insert into prices.search_variant values ('@claims-v1');
+                insert into prices.search_product
+                    (key, name, aisle_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                values
+                    ('beer1', 'Pivo bez alkohola', 'dairy', '{"bez alkohol"}', '{901}', 1, 150,
+                     'pivo bez alkohola', to_tsvector('prices.hr', 'pivo bez alkohola')),
+                    ('disputed', 'Pivo bez alkohola', 'kitchen', '{}', '{901}', 1, 150,
+                     'pivo bez alkohola', to_tsvector('prices.hr', 'pivo bez alkohola')),
+                    ('beer2', 'Pivo bez povratne naknade', 'kitchen', '{}', '{901,902}', 8, 90,
+                     'pivo bez povratne naknade', to_tsvector('prices.hr', 'pivo bez povratne naknade 5 alkohola'));
+                """);
+        for (String sort : List.of("best", "price_asc", "name", "unit_price")) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "pivo bez alkohola").param("sort", sort))
+                    .andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly("beer1");
+            assertThat(hits.path("total").asLong()).isOne();
+        }
+        JsonNode facets = body(mvc.perform(get("/v1/search/facets").param("q", "pivo bez alkohola"))
+                .andExpect(status().isOk()));
+        assertThat(facets.path("aisles")).hasSize(1);
+        JsonNode none = body(mvc.perform(get("/v1/search").param("q", "pivo bez alkohola").param("chains", "spar"))
+                .andExpect(status().isOk()));
+        assertThat(keys(none)).isEmpty();
+    }
+
+    @Test
+    void requiresAnExplicitTitleWhileTheOldIndexIsStillServing() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, variants, chain_ids, stores, min_cents, folded_name, document)
+                values ('bread1', 'Kruh bez glutena', '{bez glu}', '{901}', 1, 150,
+                        'kruh bez glutena', to_tsvector('prices.hr', 'kruh bez glutena')),
+                       ('bread2', 'Kruh s glutenom', '{glute}', '{901}', 5, 120,
+                        'kruh s glutenom', to_tsvector('prices.hr', 'kruh s glutenom'));
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "kruh bez glutena")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("bread1");
+    }
+
+    @Test
+    void keepsRetailerWordsAndDistinguishesPackageSizesFromOtherNumbers() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{901}', 1, 150, lower(title), to_tsvector('prices.hr', lower(title))
+                from (values ('regional', 'Paradajz 1 kg'), ('standard', 'Rajcica 1 kg'),
+                             ('scale', 'VAGA KUHINJSKA 5KG'), ('small', 'Vaga kuhinjska 3 kg'),
+                             ('pot', 'Lonac 5l'), ('large', 'Lonac 15 l'),
+                             ('size3', 'PEL KUPANJE PAMPERS 3 6-11kg 12/1'),
+                             ('size2', 'PAMPERS 2 3-6kg 3/1')) as listing(id, title);
+                """);
+        JsonNode tomatoes = body(mvc.perform(get("/v1/search").param("q", "paradajz")).andExpect(status().isOk()));
+        assertThat(keys(tomatoes)).containsExactlyInAnyOrder("regional", "standard");
+        for (var entry : java.util.Map.of("pampers 3", "size3", "vaga kuhinjska 5kg", "scale", "lonac 5l", "pot").entrySet()) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", entry.getKey())).andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly(entry.getValue());
+        }
+    }
+
+    @Test
+    void ignoresOldSugarFreeTagsWhenTheTitleOnlySaysNoAddedSugar() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, variants, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{"bez secer"}', '{901}', 1, 150, lower(title), to_tsvector('prices.hr', lower(title))
+                from (values ('free', 'Cokolada bez secera'), ('added', 'Cokolada bez dodanog secera'),
+                             ('english', 'Cokolada no sugar 80 g added mix nuts')) as listing(id, title);
+                """);
+        JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "čokolada bez šećera")).andExpect(status().isOk()));
+        assertThat(keys(hits)).containsExactly("free");
+    }
+
+    @Test
+    void usesTheDeclaredSizeEvenWhenTheTitleIsIncomplete() throws Exception {
+        for (String query : List.of("mlijeko 0,5 l", "mlijeko 0 5 l", "mlijeko 500ml")) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly("3850000000003");
+        }
+    }
+
+    @Test
+    void ranksUnlabelledGooseBeforePetFoodUnlessPetsAreRequested() throws Exception {
+        runAsWorker("""
+                insert into catalogue.aisle (id, position, name_hr, name_en, taxonomy_version) values
+                    ('meat-poultry', 2, 'Meso', 'Meat', '2'), ('pets', 3, 'Ljubimci', 'Pets', '2');
+                insert into catalogue.product_type (id, aisle_id, position, name_hr, name_en, terms_hr, taxonomy_version)
+                    values ('lamb-game', 'meat-poultry', 1, 'Divljač', 'Game', '{guska}', '2');
+                insert into prices.search_product
+                    (key, name, aisle_id, type_sure, chain_ids, stores, min_cents, folded_name, document)
+                values ('bird', 'Mlada guska', null, false, '{901}', 1, 990, 'mlada guska',
+                        to_tsvector('prices.hr', 'mlada guska')),
+                       ('pet', 'Guska za pse', 'pets', true, '{901,902}', 8, 90, 'guska za pse',
+                        to_tsvector('prices.hr', 'guska za pse'));
+                delete from prices.search_state;
+                insert into prices.search_state values (clock_timestamp());
+                """);
+        JsonNode food = body(mvc.perform(get("/v1/search").param("q", "guska")).andExpect(status().isOk()));
+        assertThat(keys(food)).startsWith("bird");
+        JsonNode pet = body(mvc.perform(get("/v1/search").param("q", "guska za pse")).andExpect(status().isOk()));
+        assertThat(keys(pet)).startsWith("pet");
+
+        runAsWorker("""
+                update prices.search_product set name = 'Guska Junior', folded_name = 'guska junior',
+                    document = to_tsvector('prices.hr', 'guska junior') where key = 'pet';
+                """);
+        JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "guska junior")).andExpect(status().isOk()));
+        assertThat(keys(exact)).startsWith("pet");
+
+        runAsWorker("""
+                update prices.search_product set size_amount = 0.5, size_unit = 'kg',
+                    document = to_tsvector('prices.hr', 'guska junior 500 g') where key in ('pet', 'bird');
+                update prices.search_product set name = 'Guska Junior 500 g', folded_name = 'guska junior 500 g'
+                    where key = 'pet';
+                """);
+        JsonNode pack = body(mvc.perform(get("/v1/search").param("q", "Guska Junior 500 g")).andExpect(status().isOk()));
+        assertThat(keys(pack)).startsWith("pet", "bird");
+    }
+
+    @Test
     void fixesATypoAndSortsByPriceInsideTheTiers() throws Exception {
         JsonNode cheapest = body(mvc.perform(get("/v1/search").param("q", "mlieko").param("sort", "price_asc"))
                 .andExpect(status().isOk()));
