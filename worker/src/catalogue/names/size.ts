@@ -32,7 +32,7 @@ const UNITS: Record<string, [SizeUnit, number]> = {
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
 const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // Metres are left out, since "38x8m" is a roll's width and length.
-const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
+const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
 // "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
 const MULTIPACK = new RegExp(
   String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
@@ -85,6 +85,15 @@ function isPackSize(text: string, match: RegExpExecArray): boolean {
   });
 }
 
+export function packCount(name: string): number {
+  const text = name.toLocaleUpperCase("hr").replaceAll("×", "X");
+  return Number(
+    MULTIPACK.exec(text)?.[1] ??
+      /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text)?.[1] ??
+      1,
+  );
+}
+
 /** The pack size a chain's product name states, or null when it states none or several. */
 export function sizeFromName(name: string): ISize | null {
   const text = name
@@ -96,6 +105,18 @@ export function sizeFromName(name: string): ISize | null {
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
     count > 1 ? { amount: count, unit: "kom" } : null;
+
+  // Reverse multipliers also describe wholesale cases. Require a matching pack label.
+  const reverse =
+    /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(ML|G|KG|L)\s*X\s*(\d+)\s+(?:(\d+)\s*)?PACK\b/.exec(
+      text,
+    );
+  if (reverse) {
+    if (reverse[4] && reverse[4] !== reverse[3]) return null;
+    const rest = text.replace(reverse[0], " ");
+    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return null;
+    return sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!);
+  }
 
   const multi = MULTIPACK.exec(text);
 

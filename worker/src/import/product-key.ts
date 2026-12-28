@@ -57,6 +57,13 @@ function chainScopedKey(chain: string, code: string): string {
   return `${chain}:${code.trim().replace(/[\s/]+/g, "-")}`;
 }
 
+// Only this Boso code has the dog food barcode on a two-litre Ožujsko listing.
+export const BOSO_BEER = {
+  code: "001608",
+  listed: "4003024001608",
+  actual: "3850131001608",
+};
+
 // The app's product key: the canonical barcode, or the chain and its own code for a product without a barcode that is
 // the same product in every chain.
 export function productKey(
@@ -74,6 +81,12 @@ export function productKey(
     key = chainScopedKey(trimmed.slice(0, colon), trimmed.slice(colon + 1));
   } else if (/^[0-9]{8,}$/.test(trimmed) && !isChainScopedBarcode(trimmed)) {
     key = canonicalBarcode(trimmed);
+    if (
+      chain === "boso" &&
+      code.trim() === BOSO_BEER.code &&
+      key === BOSO_BEER.listed
+    )
+      key = BOSO_BEER.actual;
   } else if (code.trim() !== "") {
     key = chainScopedKey(chain, code);
   } else {
