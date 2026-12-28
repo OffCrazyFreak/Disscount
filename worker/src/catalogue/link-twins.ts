@@ -1,5 +1,6 @@
 import type pg from "pg";
 
+import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { namesOneProduct } from "./barcode-switch.js";
 import { VERDICTS, type Verdict } from "./links.js";
 import { writeRuleLinks } from "./rule-links.js";
@@ -70,6 +71,9 @@ export async function linkTwins(
   client: pg.PoolClient,
   verdicts: Verdict[] = VERDICTS,
 ): Promise<number> {
+  // A link stays for good, so old prices must not decide what is still sold; the next import asks again.
+  if (await groupsAreBehind(client)) return 0;
+
   const { rows } = await client.query<ITwin>(TWINS);
   const newer = rows.filter(
     (twin) =>

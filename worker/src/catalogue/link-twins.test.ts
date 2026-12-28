@@ -73,6 +73,20 @@ describe("linkTwins", () => {
     expect(rows).toEqual([{ method: "rule", from_day: "2026-08-01" }]);
   });
 
+  it("waits while the price groups miss the newest import", async () => {
+    await pool.query(
+      "INSERT INTO prices.archive_version (data_date, updated, size, imported_at, chains) VALUES ('2026-12-01', '2026-12-01 09:00Z', 1, now(), '[]')",
+    );
+
+    try {
+      expect(await link()).toEqual([]);
+    } finally {
+      await pool.query("DELETE FROM prices.archive_version");
+    }
+
+    expect(await link()).toEqual([`${OLD} ${NEW}`]);
+  });
+
   it("follows the way more chains moved when some went back", async () => {
     await pool.query(`
       INSERT INTO prices.chain (id, code, first_seen) OVERRIDING SYSTEM VALUE VALUES (4, 'ktc', '2026-01-01'), (5, 'metro', '2026-01-01'), (6, 'bipa', '2026-01-01');
