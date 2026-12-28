@@ -71,21 +71,22 @@ export function useProductInfoFields(
           ),
         }
       : null,
-    prices: hasQuantity
-      ? {
-          label: t("productInfo.prices"),
-          value: (
-            <ProductInfoPriceValue
-              min={getMinPrice(product)}
-              max={getMaxPrice(product)}
-              average={getAveragePrice(product)}
-              format={(price) => formatPrice(price, locale)}
-            />
-          ),
-        }
-      : null,
+    prices:
+      product.chains.length > 0
+        ? {
+            label: t("productInfo.prices"),
+            value: (
+              <ProductInfoPriceValue
+                min={getMinPrice(product)}
+                max={getMaxPrice(product)}
+                average={getAveragePrice(product)}
+                format={(price) => formatPrice(price, locale)}
+              />
+            ),
+          }
+        : null,
     unitPrices:
-      product.chains.length > 0 && product.quantity
+      product.chains.length > 0 && hasQuantity
         ? {
             label: t("productInfo.unitPrices"),
             value: (
