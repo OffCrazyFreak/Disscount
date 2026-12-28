@@ -18,7 +18,7 @@ final class SearchProductModifiers {
 
     private static final Pattern DIAPERS = SearchRequirements.wordPattern("pelen[a-z]+|pampers");
     private static final Pattern DIAPER_SIZE = Pattern.compile(
-            "(?<![a-z0-9])(?:velicina|vel|size|broj|br)\\.?\\s*([0-8])(\\+)?(?![a-z0-9+])|(?<!\\S)([0-8])(\\+)?\\s*$");
+            "(?<![a-z0-9])(?:velicina|vel|size|broj|br)\\.?\\s*([0-8])(\\s*\\+)?(?![a-z0-9+])|(?<!\\S)([0-8])(\\s*\\+)?\\s*$");
     private static final String SIZE_LABEL = "(velicina|vel|size|broj|br) ";
     private static final String DIAPER_GRADE = "(newborn|mini|midi|maxi|junior|extra large|xl)";
 
@@ -59,10 +59,11 @@ final class SearchProductModifiers {
         String size = match.group(1) == null ? match.group(3) : match.group(1);
         boolean plus = match.group(2) != null || match.group(4) != null;
         String label = "(veli[čc]ina|vel[.]?|size|broj|br[.]?)[[:space:]]*";
-        String plusSize = "(^|[^[:alnum:]])(" + label + size + "[+]($|[^[:alnum:]])|" + size
-                + "[+][[:space:]-]+" + DIAPER_GRADE + "($|[^[:alnum:]]))";
+        String larger = size + "[[:space:]]*[+]";
+        String plusSize = "(^|[^[:alnum:]])((" + label + "|" + DIAPER_GRADE + "[[:space:]-]+)" + larger
+                + "($|[^[:alnum:]])|" + larger + "[[:space:]-]+" + DIAPER_GRADE + "($|[^[:alnum:]]))";
         // The size sits before the child's weight range, as in "Pampers 3 6-11kg 12/1".
-        String beforeWeight = "(^|[[:space:]])" + size + (plus ? "[+]" : "")
+        String beforeWeight = "(^|[[:space:]])" + (plus ? larger : size)
                 + "[[:space:]]+[0-9]+[[:space:]]*" + RANGE + "[[:space:]]*[0-9]+[[:space:]]*kg($|[^[:alnum:]])";
         if (plus) return new Condition("s.name ~* ?", plusSize + "|" + beforeWeight);
 

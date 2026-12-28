@@ -7,7 +7,7 @@ const WITH = `(?:s|sa|sadrzi|with|contains)${SEPARATOR}`;
 const FREE_SUFFIX = `(?!${SEPARATOR}free\\M)`;
 const ADDED_SUFFIX = `(?!${SEPARATOR}added\\M)`;
 const SUGAR_SUFFIX = `(?!${SEPARATOR}(?:alcohols?|substitutes?|alternatives?)\\M)`;
-const ADDED_SUGAR = `(?:dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
+const ADDED_SUGAR = `(?:dod[.][[:space:]]*sec|dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
 const WITH_ADDED_SUGAR = `${WITH}(?:${ADDED_SUGAR}|added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})`;
 const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
 
@@ -28,7 +28,7 @@ const CLAIMS = [
   },
   {
     variant: "bez dodanog secer",
-    hints: ["secer", "sugar"],
+    hints: ["secer", "sugar", "dod."],
     positive: NO_ADDED_SUGAR,
     negative: WITH_ADDED_SUGAR,
   },
@@ -46,7 +46,7 @@ const CLAIMS = [
   },
   {
     variant: "bez secer",
-    hints: ["secer", "sugar"],
+    hints: ["secer", "sugar", "dod."],
     positive: `bez${OPTIONAL_SEPARATOR}secera|be[zs]${OPTIONAL_SEPARATOR}secer${ADJECTIVE_ENDING}|(?:sugar${OPTIONAL_SEPARATOR}free|(?:no|zero|without)${SEPARATOR}sugars?${ADDED_SUFFIX})${SUGAR_SUFFIX}`,
     negative: `${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
   },
