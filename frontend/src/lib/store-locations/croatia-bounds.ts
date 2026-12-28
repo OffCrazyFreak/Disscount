@@ -1,5 +1,10 @@
 // Upstream data has stores with latitude and longitude swapped, which this generous box catches.
-const BOUNDS = { minLat: 42.3, maxLat: 46.6, minLon: 13.4, maxLon: 19.5 };
+export const BOUNDS = {
+  minLat: 42.3,
+  maxLat: 46.6,
+  minLon: 13.4,
+  maxLon: 19.5,
+};
 
 export function isInCroatia(lat: number, lon: number): boolean {
   return (

@@ -1,5 +1,3 @@
-import "server-only";
-
 import { isInCroatia } from "@/lib/store-locations/croatia-bounds";
 
 export interface IIpLocation {
@@ -7,22 +5,38 @@ export interface IIpLocation {
   lon: number;
 }
 
+/** The name Cloudflare gives the visitor's own rough place in `Server-Timing` (docs/INFRASTRUCTURE.md). */
+export const PLACE_TIMING = "place";
+
+/** `<latitude> <longitude>`, as the Cloudflare rule writes them. */
+export const PLACE_PATTERN = /^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/;
+
 // About a kilometre: enough to centre and sort, no finer than the guess is.
 function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** Only a guess inside Croatia is used; forging these headers only moves the sender's own map. */
-export function readIpLocation(headers: Headers): IIpLocation | null {
-  const latHeader = headers.get("cf-iplatitude");
-  const lonHeader = headers.get("cf-iplongitude");
+/** Only a guess inside Croatia is used. */
+export function readIpLocation(
+  timings: readonly Pick<PerformanceServerTiming, "name" | "description">[],
+): IIpLocation | null {
+  const place = timings.find(({ name }) => name === PLACE_TIMING);
+  const [, latText, lonText] = place?.description.match(PLACE_PATTERN) ?? [];
 
-  if (!latHeader || !lonHeader) return null;
+  if (!latText || !lonText) return null;
 
-  const lat = Number(latHeader);
-  const lon = Number(lonHeader);
+  const lat = Number(latText);
+  const lon = Number(lonText);
 
-  if (!isInCroatia(lat, lon)) return null;
+  return isInCroatia(lat, lon) ? { lat: round(lat), lon: round(lon) } : null;
+}
 
-  return { lat: round(lat), lon: round(lon) };
+/** From the answer that opened this tab, so a page reached inside the app knows it too. */
+export function ipLocationOfThisVisit(): IIpLocation | null {
+  const [visit] = performance.getEntriesByType(
+    "navigation",
+  ) as PerformanceNavigationTiming[];
+
+  // Safari before 16.4 has no server timings.
+  return readIpLocation(visit?.serverTiming ?? []);
 }
