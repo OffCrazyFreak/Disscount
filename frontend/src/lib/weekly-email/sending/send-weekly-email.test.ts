@@ -21,13 +21,18 @@ vi.mock("@/db", () => ({
   },
 }));
 vi.mock("@/lib/email/recipient-send-log", () => ({ recipientSendLog: log }));
-const { setTags, captureMessage } = vi.hoisted(() => ({
+const { setTags, captureMessage, captureException } = vi.hoisted(() => ({
   setTags: vi.fn(),
   captureMessage: vi.fn(),
+  captureException: vi.fn(),
 }));
 vi.mock("@/lib/sentry/with-private-request", () => ({
   withPrivateRequest: (report: (scope: object) => void) => {
-    const scope = { setTags: setTags.mockReturnThis(), captureMessage };
+    const scope = {
+      setTags: setTags.mockReturnThis(),
+      captureMessage,
+      captureException,
+    };
     report(scope);
   },
 }));
@@ -96,7 +101,7 @@ describe("sendWeeklyEmail", () => {
 
   it("releases the slot without sending if consent cannot be confirmed", async () => {
     accepts.mockRejectedValueOnce(new Error("offline"));
-    await expect(sendWeeklyEmail(EMAIL, { send })).rejects.toThrow("offline");
+    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("refused");
     expect(send).not.toHaveBeenCalled();
     expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
   });

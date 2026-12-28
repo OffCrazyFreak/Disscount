@@ -29,7 +29,7 @@ flowchart LR
 
 The worker reads the news and never an address; the web app knows addresses and may not read the news. So the worker sends the news along, one person at a time.
 
-After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases capacity and lets the worker retry. Once the provider receives a message, a later unsubscribe can only affect future sends.
+After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases capacity and ends the run, so the worker retries later. A watch changed after the claim is not checked again: that window is the few seconds it takes to prepare the email, as is anything changed once the provider has the message.
 
 The week is claimed before anything goes out, so a crash loses an email and never doubles one. What the worker does next depends on the answer:
 
@@ -40,7 +40,7 @@ The week is claimed before anything goes out, so a crash loses an email and neve
 | `later`                             | this one cannot go now                                              | given back        | goes on      |
 | `full`                              | the day's or the month's limit is reached                           | given back        | ends         |
 | `failed`                            | the web app could not read or make this one                         | given back        | goes on, red |
-| `refused`, 401, 404                 | a setting of ours is wrong                                          | given back        | ends, red    |
+| `refused`, 401, 404                 | a setting of ours is wrong, or the last check could not be made     | given back        | ends, red    |
 | nobody answered (deploy)            | nothing was sent                                                    | given back        | ends         |
 | 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red    |
 

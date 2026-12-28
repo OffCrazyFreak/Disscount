@@ -47,7 +47,7 @@ class EmailLinkEndpointTest extends FullStackTest {
         turn(ana.getId(), false, "EMAIL_LINK").andExpect(status().isOk());
         send(get(path), LINK).andExpect(jsonPath("$").value(false));
         mvc.perform(get(path).with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()).claim("purpose", LINK))))
-                .andExpect(status().isUnauthorized());
+                .andExpect(jsonPath("$").value(false));
     }
 
     @Test

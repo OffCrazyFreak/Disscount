@@ -154,7 +154,11 @@ export async function sendWeeklyEmail(
     }
   } catch (error) {
     await recipientSendLog.release(account.email).catch(() => undefined);
-    throw error;
+    withPrivateRequest((scope) =>
+      scope.setTags({ flow: "weekly-email" }).captureException(error),
+    );
+    // The next person would get the same answer, so the worker ends this run and tries again later.
+    return "refused";
   }
 
   const result = await provider.send({
