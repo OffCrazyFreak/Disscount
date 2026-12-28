@@ -195,6 +195,7 @@ class ProductSearchApiTest extends FullStackTest {
     @Test
     void keepsExplicitRequirementsInEverySortAndFacet() throws Exception {
         runAsWorker("""
+                insert into prices.search_variant values ('@claims-v1');
                 insert into prices.search_product
                     (key, name, aisle_id, variants, chain_ids, stores, min_cents, folded_name, document)
                 values
@@ -222,7 +223,6 @@ class ProductSearchApiTest extends FullStackTest {
     @Test
     void requiresAnExplicitTitleWhileTheOldIndexIsStillServing() throws Exception {
         runAsWorker("""
-                insert into prices.search_variant values ('bez glu');
                 insert into prices.search_product
                     (key, name, variants, chain_ids, stores, min_cents, folded_name, document)
                 values ('bread1', 'Kruh bez glutena', '{bez glu}', '{901}', 1, 150,
@@ -269,6 +269,15 @@ class ProductSearchApiTest extends FullStackTest {
                 """);
         JsonNode exact = body(mvc.perform(get("/v1/search").param("q", "guska junior")).andExpect(status().isOk()));
         assertThat(keys(exact)).startsWith("pet");
+
+        runAsWorker("""
+                update prices.search_product set size_amount = 0.5, size_unit = 'kg',
+                    document = to_tsvector('prices.hr', 'guska junior 500 g') where key in ('pet', 'bird');
+                update prices.search_product set name = 'Guska Junior 500 g', folded_name = 'guska junior 500 g'
+                    where key = 'pet';
+                """);
+        JsonNode pack = body(mvc.perform(get("/v1/search").param("q", "Guska Junior 500 g")).andExpect(status().isOk()));
+        assertThat(keys(pack)).startsWith("pet", "bird");
     }
 
     @Test

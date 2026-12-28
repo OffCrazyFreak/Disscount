@@ -13,7 +13,7 @@ final class SearchCompatibility {
 
     private SearchCompatibility() {}
 
-    static String order(SearchQuery query, Set<String> namedAisles, SearchNarrowing narrowing,
+    static String order(String text, SearchQuery query, Set<String> namedAisles, SearchNarrowing narrowing,
                         List<Object> arguments) {
         if (query.key() != null || namedAisles.isEmpty() || !FOOD.containsAll(namedAisles)
                 || query.words().stream().anyMatch(OTHER_INTENT::contains)
@@ -24,8 +24,8 @@ final class SearchCompatibility {
         // Treat uncertain labels like unlabelled groceries. PET on a bottle refers to packaging.
         String exact = "";
         if (query.words().size() > 1) {
-            exact = "when folded_name = ? then 0 ";
-            arguments.add(query.folded());
+            exact = "when folded_name = ? then -1 ";
+            arguments.add(String.join(" ", SearchFolding.words(SearchFolding.fold(text))));
         }
 
         return "case " + exact + "when type_sure and aisle_id in ('pets', 'toys-school-hobby', 'diy-garden-electrical')"

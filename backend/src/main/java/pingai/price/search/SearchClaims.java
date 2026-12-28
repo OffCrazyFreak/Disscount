@@ -20,9 +20,9 @@ enum SearchClaims {
     SearchClaims(String variant, String spellings) {
         this.variant = variant;
         query = SearchRequirements.wordPattern(spellings);
-        // Only the old index has "bez glu". Use the displayed title until the first new rebuild commits.
-        condition = new Condition("(? = any(s.variants) or (exists (select 1 from prices.search_variant"
-                + " where variant = 'bez glu') and s.folded_name ~ ?))", variant, SearchRequirements.words(spellings));
+        // The worker publishes the claim format and its product evidence in the same transaction.
+        condition = new Condition("(? = any(s.variants) or (not exists (select 1 from prices.search_variant"
+                + " where variant = '@claims-v1') and s.folded_name ~ ?))", variant, SearchRequirements.words(spellings));
     }
 
     static boolean requested(String variant, SearchRequirements requirements) {

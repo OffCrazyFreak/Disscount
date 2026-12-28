@@ -185,7 +185,8 @@ const KEEP_TEXTS = `
 
 const VARIANTS = `
   INSERT INTO prices.search_variant (variant)
-  SELECT DISTINCT unnest(variants) FROM prices.search_product`;
+  SELECT DISTINCT unnest(variants) FROM prices.search_product
+  UNION ALL SELECT '@claims-v1'`;
 
 // Every word of every chain's name, as written and as its lemma, all real words. Words of 3 or more letters, so the
 // typo fix never maps a query word onto a size or a code.

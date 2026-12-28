@@ -134,7 +134,7 @@ class ProductSearchService {
         String order = "tier = 4, folded_name, key";
 
         if (sort != SearchSort.NAME) {
-            order = SearchCompatibility.order(query, snapshot.aislesOf(named), narrowing, arguments)
+            order = SearchCompatibility.order(text, query, snapshot.aislesOf(named), narrowing, arguments)
                     + tierOrder(query, typeNames, wanted, snapshot, arguments)
                     + "coalesce(type_id = any(?), false) desc, coalesce(aisle_id = any(?), false) desc, ";
             arguments.add(wanted.toArray(String[]::new));

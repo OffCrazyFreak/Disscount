@@ -90,7 +90,7 @@ class SearchRequirementsTest {
         List<Object> arguments = new ArrayList<>();
 
         assertThat(requirements.text()).isEqualTo(product);
-        assertThat(requirements.predicate(arguments)).startsWith(" and (? = any(s.variants) or (exists");
+        assertThat(requirements.predicate(arguments)).startsWith(" and (? = any(s.variants) or (not exists");
         assertThat(arguments).hasSize(2).startsWith(variant);
     }
 }

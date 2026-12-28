@@ -113,11 +113,14 @@ describe("the search table", { timeout: 120_000 }, () => {
       "SELECT key FROM prices.search_product WHERE key LIKE 'T_' ORDER BY ctid",
     );
     const variants = await pool.query<{ variant: string }>(
-      "SELECT variant FROM prices.search_variant",
+      'SELECT variant FROM prices.search_variant ORDER BY variant COLLATE "C"',
     );
 
     expect(stored.rows.map(({ key }) => key)).toEqual(["T2", "T3", "T1", "T4"]);
-    expect(variants.rows).toEqual([{ variant: "bez laktoz" }]);
+    expect(variants.rows).toEqual([
+      { variant: "@claims-v1" },
+      { variant: "bez laktoz" },
+    ]);
   });
 
   it("marks a variant the shown name leaves out once two chains' titles name it", async () => {
