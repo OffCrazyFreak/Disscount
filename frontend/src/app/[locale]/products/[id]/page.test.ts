@@ -14,7 +14,10 @@ import ProductDetailsPage, {
 } from "@/app/[locale]/products/[id]/page";
 import { productPlacement } from "@/app/[locale]/products/[id]/utils/product-placement";
 import { getCategoryProducts } from "@/lib/api/catalog-categories/server";
-import { getServerProduct } from "@/lib/cijene-api/server/get-product";
+import {
+  getServerProduct,
+  isKnownMissingProduct,
+} from "@/lib/cijene-api/server/get-product";
 import { categoryType } from "@/test/fixtures/category-fixtures";
 import { product } from "@/test/fixtures/price-fixtures";
 
@@ -42,6 +45,7 @@ vi.mock("@/app/[locale]/products/[id]/utils/product-placement", () => ({
 
 vi.mock("@/lib/cijene-api/server/get-product", () => ({
   getServerProduct: vi.fn(),
+  isKnownMissingProduct: vi.fn(() => false),
 }));
 
 const EAN = "5449000000996";
@@ -104,6 +108,47 @@ describe("product page", () => {
     expect(
       similarProductsIn(page)?.props.products.map((item) => item.ean),
     ).toEqual(["385001"]);
+  });
+
+  it("asks for the similar products before the product has answered", async () => {
+    let answer = () => {};
+    vi.mocked(getServerProduct).mockReturnValue(
+      new Promise((resolve) => {
+        answer = () =>
+          resolve({
+            status: "found",
+            product: product([], { ean: EAN }),
+            fetchedAt: 0,
+          });
+      }),
+    );
+
+    const page = ProductDetailsPage(PROPS);
+    await vi.waitFor(() => expect(getCategoryProducts).toHaveBeenCalled());
+    answer();
+
+    expect(similarProductsIn(await page)).toBeDefined();
+  });
+
+  it("asks for nothing around a product known to be missing", async () => {
+    vi.mocked(getServerProduct).mockResolvedValue({ status: "missing" });
+    vi.mocked(isKnownMissingProduct).mockReturnValue(true);
+
+    await expect(ProductDetailsPage(PROPS)).rejects.toThrow();
+
+    expect(productPlacement).not.toHaveBeenCalled();
+  });
+
+  it("looks up the product's own barcode when the address writes it differently", async () => {
+    vi.mocked(getServerProduct).mockResolvedValue({
+      status: "found",
+      product: product([], { ean: "385002" }),
+      fetchedAt: 0,
+    });
+
+    await ProductDetailsPage(PROPS);
+
+    expect(productPlacement).toHaveBeenLastCalledWith("385002");
   });
 
   it("leaves out the main product when the page is a linked barcode's", async () => {

@@ -28,6 +28,11 @@ export type ServerProductResult = ServerLookup<ProductResponse>;
 // A miss may be a product upstream adds soon, so it is trusted for minutes rather than the hour a find is.
 const missingProducts = createExpiringKeySet(10 * 60 * 1000, 10_000);
 
+/** Whether a recent lookup already found no such product, so a page can skip work for it. */
+export function isKnownMissingProduct(ean: string): boolean {
+  return missingProducts.has(ean);
+}
+
 // A product may return to a store within the hour, so the cached news that none offers it is trusted only briefly.
 const NOT_OFFERED_TRUST_MS = 60 * 1000;
 
