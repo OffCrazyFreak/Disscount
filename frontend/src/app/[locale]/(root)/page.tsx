@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { pageMetadata } from "@/i18n/alternates";
 import LandingJsonLd from "@/app/[locale]/(root)/components/json-ld";
 import SavedLocaleRedirect from "@/app/[locale]/(root)/components/saved-locale-redirect";
+import BelowTheFold from "@/app/[locale]/(root)/components/sections/below-the-fold";
 import HeroSection from "@/app/[locale]/(root)/components/sections/hero/hero-section";
 import StatsBand from "@/app/[locale]/(root)/components/sections/stats-band";
 import HowItWorksSection from "@/app/[locale]/(root)/components/sections/how-it-works-section";
@@ -26,15 +27,31 @@ export default function Home() {
 
       <HeroSection />
       <StatsBand />
-      <HowItWorksSection />
-      <FeaturesSection />
-      <PriceHistorySection />
-      <StoresSection />
-      <PwaSection />
-      <PricingSection />
+      <BelowTheFold phoneHeight={800} wideHeight={325}>
+        <HowItWorksSection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={1570} wideHeight={630}>
+        <FeaturesSection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={376} wideHeight={332}>
+        <PriceHistorySection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={250} wideHeight={206}>
+        <StoresSection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={690} wideHeight={434}>
+        <PwaSection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={730} wideHeight={456}>
+        <PricingSection />
+      </BelowTheFold>
       {/* TODO: Add the "Zajedno gradimo PingAI" contributor and opted-in supporter section here. */}
-      <FaqSection />
-      <FinalCtaSection />
+      <BelowTheFold phoneHeight={522} wideHeight={502}>
+        <FaqSection />
+      </BelowTheFold>
+      <BelowTheFold phoneHeight={320} wideHeight={272}>
+        <FinalCtaSection />
+      </BelowTheFold>
 
       <ScrollCue />
     </div>

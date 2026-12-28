@@ -52,6 +52,8 @@ flowchart TD
 
 `SectionHeading` (`section-heading.tsx`) is the shared title + subtitle block used by the How it works, Features, Stores, Pricing, and FAQ sections. It also carries the white `TextGlow` behind the heading, so adding the glow in one place covers every heading. The Stats band and the Final CTA style their own headings instead, and the Stats band's `<h2>` is `sr-only` (visually the numbers are the heading), which keeps the one-`<h2>`-per-section rule intact for crawlers.
 
+Sections 3 to 10 sit in `BelowTheFold` (`below-the-fold.tsx`), which lets the browser skip laying them out until they are near the screen (`content-visibility: auto`). Without it a slow phone worked out a page of almost 7,000 pixels before it showed the top. Each one is given its real height for phones and for wide screens, so the scrollbar and links to `#faq` keep their place; measure again when a section grows a lot. The box is a little larger than its section, because a skippable box cuts off shadows at its edge.
+
 ## Server vs client rendering model
 
 The rule is: sections are Server Components, and interactivity is pushed into the smallest possible client leaf. Text is never trapped inside a client component; it is always passed as `children` so it stays in the server-rendered HTML.
@@ -182,7 +184,7 @@ Landing animation is CSS keyframes in `globals.css`; only the cursor-aware cart 
 | Keyframe / utility                | Used by                                                                                                                                                    |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reveal-in`, `doodle-draw`        | `ScrollReveal` and the doodles, started by `data-reveal="shown"`                                                                                           |
-| `stagger-in`                      | `StaggerChildren`; the hero uses 150 ms, 40 ms apart                                                                                                       |
+| `stagger-in`                      | `StaggerChildren`; the hero uses 150 ms, 40 ms apart; starts at 1 % opacity, as Chrome does not count invisible text as shown                              |
 | `hero-spin`                       | The hero cart's idle spin                                                                                                                                  |
 | `dis-draw`                        | `squiggle-underline` self-drawing stroke                                                                                                                   |
 | `dis-twinkle`                     | `sparkle-doodle`                                                                                                                                           |
