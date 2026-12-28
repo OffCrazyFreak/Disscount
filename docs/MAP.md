@@ -128,6 +128,8 @@ The page is the same for everyone, so a small script in it (`utils/view/still/pl
 
 3. In `frontend/`, run `node scripts/generate-map-still.mjs <path>/area.mbtiles public/map-still/v2`, point `STILL_FOLDER` at the new folder and delete the old one. Browsers keep these pictures for a year, so a folder's content must never change.
 
+The local tile server logs a failed request’s URL and error as separate values so percent signs in the URL stay literal.
+
 ### When something does not load
 
 A map without pins would read as a place without stores. While the search is closed, `map-stores-notice.tsx` says on the map that the stores did not load; the open list says it itself. The map style gets a retry (`store-map.tsx`), and a map whose code did not download gets a reload and does not blame the browser (`store-map-loader.tsx`). The favourites get a line above the list, and the opening hours one on the store's card, through `onRetry` of `StoreHoursProvider`. The rule is in [PWA.md](PWA.md).

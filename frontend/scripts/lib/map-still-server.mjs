@@ -82,7 +82,7 @@ export async function startTileServer(source) {
 
   const server = createServer((request, response) => {
     respond(request, response).catch((error) => {
-      console.error(request.url, error.message);
+      console.error("%s %s", request.url, error.message);
       response.writeHead(500).end();
     });
   });
