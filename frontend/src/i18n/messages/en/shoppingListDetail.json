@@ -127,6 +127,8 @@
       "loading": "Looking for the cheapest stores nearby…",
       "error": "Nearby stores didn't load.",
       "empty": "No store within {radius} has products from your list. Pick a longer distance.",
+      "mostFound": "Most products found",
+      "allCompared": "All compared products",
       "cheapest": "Cheapest basket",
       "total": "Total: {price}",
       "allItems": "Everything on your list",

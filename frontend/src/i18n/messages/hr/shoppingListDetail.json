@@ -127,6 +127,8 @@
       "loading": "Tražimo najjeftinije trgovine u blizini…",
       "error": "Trgovine u blizini se nisu učitale.",
       "empty": "Do {radius} nema trgovine s proizvodima s tvog popisa. Odaberi veću udaljenost.",
+      "mostFound": "Najviše pronađenih proizvoda",
+      "allCompared": "Svi uspoređeni proizvodi",
       "cheapest": "Najjeftinija košarica",
       "total": "Ukupno: {price}",
       "allItems": "Sve s popisa",
