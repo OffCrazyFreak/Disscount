@@ -50,7 +50,7 @@ const CLAIM_DAY = `
   SELECT id, $2::date, $3::timestamptz AT TIME ZONE 'UTC' FROM unnest($1::uuid[]) AS id
   ON CONFLICT (local_date, user_id) DO UPDATE SET claimed_at = excluded.claimed_at, is_held = false
     WHERE ${mayTryAgain("$3")}
-  RETURNING user_id`;
+  RETURNING user_id, m.xmax <> 0 AS "wasHeld"`;
 
 const CLAIM_NEWS = `
   UPDATE app.notification n SET pushed_on = $2::date
@@ -58,6 +58,11 @@ const CLAIM_NEWS = `
   RETURNING n.user_id AS "userId", n.kind, n.data`;
 
 // The bell was opened, or the account deleted, between the first look and the claim.
+// A day already tried stays held, or its failed devices would be forgotten.
+const HOLD_EMPTY_RETRIES = `
+  UPDATE app.push_message SET is_held = true
+  WHERE user_id = ANY($1::uuid[]) AND user_id <> ALL($2::uuid[]) AND local_date = $3::date`;
+
 const GIVE_BACK_EMPTY_DAYS = `
   DELETE FROM app.push_message
   WHERE user_id = ANY($1::uuid[]) AND user_id <> ALL($2::uuid[]) AND local_date = $3::date`;
@@ -84,21 +89,22 @@ async function claimBatch(
     passedOver,
   ]);
   const dueIds = due.rows.map((row) => row.user_id);
-  const claimed = await client.query<{ user_id: string }>(CLAIM_DAY, [
-    dueIds,
-    today,
-    now,
-  ]);
+  const claimed = await client.query<{ user_id: string; wasHeld: boolean }>(
+    CLAIM_DAY,
+    [dueIds, today, now],
+  );
   const claimedIds = claimed.rows.map((row) => row.user_id);
+  const idsWhere = (wasHeld: boolean) =>
+    claimed.rows
+      .filter((row) => row.wasHeld === wasHeld)
+      .map((row) => row.user_id);
   const { rows } = await client.query<INewsRow>(CLAIM_NEWS, [
     claimedIds,
     today,
   ]);
-  await client.query(GIVE_BACK_EMPTY_DAYS, [
-    claimedIds,
-    rows.map((row) => row.userId),
-    today,
-  ]);
+  const toldIds = rows.map((row) => row.userId);
+  await client.query(HOLD_EMPTY_RETRIES, [idsWhere(true), toldIds, today]);
+  await client.query(GIVE_BACK_EMPTY_DAYS, [idsWhere(false), toldIds, today]);
 
   return { dueIds, rows };
 }

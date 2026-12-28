@@ -154,6 +154,19 @@ describe("sendDue", () => {
     expect(await run("21:54")).toEqual(["phone: Maslac"]);
   });
 
+  it("keeps a tried day when its offer waits to be checked", async () => {
+    await hour(ANA, 8);
+    await pool.query(
+      "INSERT INTO app.push_message (user_id, local_date, claimed_at, is_held) VALUES ($1, '2026-12-24', '2026-12-24 06:00', true)",
+      [ANA],
+    );
+    await pool.query("UPDATE app.watchlist_item SET threshold_value = 40");
+
+    expect(await run("09:04")).toEqual([]);
+    const { rows } = await pool.query("SELECT is_held FROM app.push_message");
+    expect(rows).toEqual([{ is_held: true }]);
+  });
+
   it("looks past people whose offers wait to be checked", async () => {
     await hour(ANA, 8);
     await hour(IVO, 8);
