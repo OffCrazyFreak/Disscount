@@ -186,6 +186,36 @@ describe("server product lookups", () => {
     },
   );
 
+  it.each([200, 503])(
+    "briefly remembers new misses while search is stale or unreachable (%i)",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }, { status }),
+        ),
+      );
+      const calls = upstreamProduct(404);
+      const start = Date.now();
+      await getServerProduct(EAN);
+      vi.setSystemTime(start + 14_999);
+      expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+      expect(calls()).toBe(1);
+
+      vi.setSystemTime(start + 15_000);
+      await getServerProduct(EAN);
+      expect(calls()).toBe(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "second", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
+    },
+  );
+
   it("forgets a recent miss when a new catalogue is ready", async () => {
     const { getServerProduct } = await lookups();
     upstreamProduct(404);

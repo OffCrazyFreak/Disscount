@@ -26,11 +26,12 @@ type ServerLookup<TProduct> =
 export type ServerProductResult = ServerLookup<ProductResponse>;
 
 // A miss may be a product upstream adds soon, so it is trusted for minutes rather than the hour a find is.
-function missedProducts(rebuiltAt: string) {
-  return { rebuiltAt, ...createExpiringKeySet(10 * 60 * 1000, 10_000) };
+function missedProducts(rebuiltAt: string | null) {
+  const ttlMs = rebuiltAt === null ? 15_000 : 10 * 60 * 1000;
+  return { rebuiltAt, ...createExpiringKeySet(ttlMs, 10_000) };
 }
 
-let missingProducts = missedProducts("");
+let missingProducts = missedProducts(null);
 
 /** Whether a recent lookup already found no such product, so a page can skip work for it. */
 export function isKnownMissingProduct(ean: string): boolean {
@@ -91,11 +92,11 @@ async function lookUpCurrentProduct(
 export const getServerProductData = cache(
   async (ean: string): Promise<ServerLookup<UpstreamProductResponse>> => {
     const rebuiltAt = await productCacheKey();
-    if (rebuiltAt && missingProducts.rebuiltAt !== rebuiltAt) {
+    if (missingProducts.rebuiltAt !== rebuiltAt) {
       missingProducts = missedProducts(rebuiltAt);
     }
-    const misses = rebuiltAt ? missingProducts : null;
-    if (misses?.has(ean)) return { status: "missing" };
+    const misses = missingProducts;
+    if (misses.has(ean)) return { status: "missing" };
 
     try {
       // During a rebuild the old version can describe both an obsolete price and an obsolete 404.
@@ -106,7 +107,7 @@ export const getServerProductData = cache(
       return { status: "found", product: data, fetchedAt };
     } catch (error) {
       if (error instanceof CijeneApiError && error.status === 404) {
-        misses?.add(ean);
+        misses.add(ean);
         return { status: "missing" };
       }
 
