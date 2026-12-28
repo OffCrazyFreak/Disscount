@@ -110,9 +110,11 @@ class ProductLookup {
                 brands.add(rs.getString("brand"));
             }, (Object) product.members().toArray(String[]::new));
 
+            String brand = shownProduct.brandDecided() ? shownProduct.brand() : ProductTitle.shortestBrand(brands);
+
             return Optional.ofNullable(ProductTitle.longestName(names))
-                    .map(name -> new PriceProductDto(product.key(), product.canonicalKey(), name,
-                            ProductTitle.shortestBrand(brands), shownProduct.aisleId(), shownProduct.typeId(), null, null,
+                    .map(name -> new PriceProductDto(product.key(), product.canonicalKey(), name, brand,
+                            shownProduct.aisleId(), shownProduct.typeId(), null, null,
                             List.of(), meta));
         }
     }

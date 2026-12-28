@@ -35,7 +35,8 @@ export function groupNames(soldIn: Map<string, Int32Array>): INameGroups {
 const NAMES = `
   SELECT * FROM (
     SELECT p.id, p.key, coalesce(s.store_name, s.name, p.key) AS name,
-           CASE WHEN s.store_name IS NULL OR s.brand_labelled THEN s.brand ELSE s.store_brand END AS brand, trim_scale(s.size_amount)::text AS amount,
+           CASE WHEN s.store_name IS NULL OR s.brand_labelled
+                  OR EXISTS (SELECT FROM catalogue.brand_label l WHERE l.brand = s.store_brand) THEN s.brand ELSE s.store_brand END AS brand, trim_scale(s.size_amount)::text AS amount,
            s.size_unit AS unit
     FROM prices.product p LEFT JOIN prices.search_product s ON s.key = p.key
     WHERE p.id = ANY($1::int[])

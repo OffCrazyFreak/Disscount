@@ -338,6 +338,32 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aProductNoStoreOffersShowsNoLabelledBrand() throws Exception {
+        runAsWorker("""
+                insert into catalogue.brand_label (brand) values ('DUKAT'), ('Dukat d.d.');
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).isEmpty();
+        assertThat(product.path("brand").isNull()).isTrue();
+    }
+
+    @Test
+    void aProductNoStoreOffersKeepsTheBrandItsLabelChose() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product
+                    (key, name, brand, chain_ids, stores, min_cents, folded_name, document, brand_labelled)
+                values ('3850000000001', 'Trajno mlijeko', 'Dukat nova', '{901,902}', 3, 99, 'trajno mlijeko', '', true);
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("chains")).isEmpty();
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat nova");
+    }
+
+    @Test
     void leavesOutAChainWhosePricesAreGoneThoughItsNewestHistoryRowHoldsAPrice() throws Exception {
         // A chain whose file stops coming loses its current prices and writes no closing history row.
         runAsWorker("delete from prices.current_price where chain_product_id = 933");

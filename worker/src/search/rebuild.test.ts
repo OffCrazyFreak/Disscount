@@ -406,5 +406,18 @@ describe("the search table", { timeout: 120_000 }, () => {
       { key: "B4", brand: "Dukat", brand_labelled: false, searchable: false },
       { key: "B5", brand: "Petrokov", brand_labelled: true, searchable: true },
     ]);
+
+    const products = await pool.query<{ id: number }>(
+      "SELECT id FROM prices.product WHERE key IN ('B1', 'B2') ORDER BY key",
+    );
+    const offline = new TextDecoder().decode(
+      await namesFile(
+        pool,
+        products.rows.map(({ id }) => id),
+      ),
+    );
+
+    expect(offline).toContain("\tB1\tČARAPE CRNE\n");
+    expect(offline).toContain("B2\tKOBASICA GAVRILOVIC 1kg\tGavrilović");
   });
 });
