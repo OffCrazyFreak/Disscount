@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { hashKey, keepPreviousData, useQuery } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 
 import {
@@ -26,11 +26,20 @@ async function getBasketPlan(
 /** Its root is not in the persisted list on purpose: the answer reveals where the shopper is (#870). */
 export function useBasketPlan(request: BasketPlanRequest | null) {
   return useQuery({
-    queryKey: ["basketPlans", request],
+    queryKey: ["basketPlans", request] as const,
     queryFn: () => getBasketPlan(request as BasketPlanRequest),
     enabled: request !== null,
     // A new distance keeps the old shops on screen until the new answer lands.
-    placeholderData: keepPreviousData,
+    placeholderData: (data, previous) => {
+      const earlier = previous?.queryKey[1];
+      if (
+        !earlier ||
+        !request ||
+        hashKey(earlier.items) !== hashKey(request.items)
+      )
+        return undefined;
+      return keepPreviousData(data);
+    },
     staleTime: 5 * 60 * 1000,
   });
 }
