@@ -295,7 +295,8 @@ class ProductSearchApiTest extends FullStackTest {
                     (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
                 select id, title, 'mayonnaise-ketchup-mustard', '{"bez dodanog secer"}', '{901}', 1, 150,
                        lower(title), to_tsvector('prices.hr', lower(title) || ' majoneza kecap i senf senfa')
-                from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'))
+                from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'),
+                             ('mayo', 'Majoneza bez dodanog secera'))
                      as listing(id, title);
                 """);
         runAsWorker("""
@@ -305,6 +306,11 @@ class ProductSearchApiTest extends FullStackTest {
                         '{901,902}', 2, 150, 'maille moutarde de dijon',
                         to_tsvector('prices.hr', 'maille moutarde de dijon maille dijon senf majoneza kecap i senf'));
                 """);
+        runAsWorker("""
+                insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
+                values ('french', 'Amora moutarde fine', '{901}', 1, 150, 'amora moutarde fine',
+                        to_tsvector('prices.hr', 'amora moutarde fine'));
+                """);
         JsonNode plain = body(mvc.perform(get("/v1/search").param("q", "senf")).andExpect(status().isOk()));
         assertThat(keys(plain)).containsExactlyInAnyOrder("mustard", "linked");
         for (String query : List.of("senf bez dodanog šećera", "senfa bez dodanog šećera")) {
@@ -312,13 +318,13 @@ class ProductSearchApiTest extends FullStackTest {
             assertThat(keys(hits)).containsExactly("mustard");
         }
         JsonNode french = body(mvc.perform(get("/v1/search").param("q", "moutarde")).andExpect(status().isOk()));
-        assertThat(keys(french)).containsExactlyInAnyOrder("mustard", "linked");
+        assertThat(keys(french)).containsExactlyInAnyOrder("mustard", "linked", "french");
         JsonNode dijon = body(mvc.perform(get("/v1/search").param("q", "senf dijon")).andExpect(status().isOk()));
         assertThat(keys(dijon)).containsExactly("linked", "mustard");
         JsonNode either = body(mvc.perform(get("/v1/search").param("q", "senf ili kečap")).andExpect(status().isOk()));
         assertThat(keys(either)).contains("tomato", "mustard");
         JsonNode mayo = body(mvc.perform(get("/v1/search").param("q", "senf ili majonez")).andExpect(status().isOk()));
-        assertThat(keys(mayo)).contains("tomato", "mustard");
+        assertThat(keys(mayo)).contains("mayo", "mustard");
     }
 
     @Test

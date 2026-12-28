@@ -84,7 +84,8 @@ final class SearchSynonyms {
                     .filter(candidate -> candidate.matches(query, start)).findFirst().orElse(null);
 
             if (rule == null) {
-                result.add(new QueryWord(word, false, false, List.of(), 1));
+                // A word listed with alternatives is a real one, so the typo fix leaves it alone.
+                result.add(new QueryWord(word, words.containsKey(word), false, List.of(), 1));
                 at++;
                 continue;
             }
