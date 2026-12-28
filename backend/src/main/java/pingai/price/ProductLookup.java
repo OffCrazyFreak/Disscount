@@ -35,7 +35,8 @@ class ProductLookup {
                 join prices.chain_product cp on cp.product_id = p.id
                 where p.key = any(?) and cp.name is not null
             )
-            select name, brand from codes
+            select name, case when not exists (select 1 from catalogue.brand_label l where l.brand = codes.brand) then brand end as brand
+            from codes
             where (replaced_on is null) = exists (select 1 from codes where replaced_on is null)
             order by id
             """;
@@ -73,6 +74,7 @@ class ProductLookup {
         private final PriceMetaDto meta;
         private final Map<String, ProductLinks.Linked> linked;
         private final Map<String, List<ChainPriceDto>> prices;
+        private final Set<String> labelledBrands;
         private final Map<String, ShownProduct> shown;
 
         Reading(Collection<String> keys) {
@@ -80,6 +82,7 @@ class ProductLookup {
             linked = ProductLinks.resolve(jdbc,
                     keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new));
             prices = ChainPrices.live(jdbc, ProductLinks.pairs(linked));
+            labelledBrands = LabelledBrands.among(jdbc, prices);
             shown = ShownProduct.byKey(jdbc, linked.values().stream().map(ProductLinks.Linked::canonicalKey).toList());
         }
 
@@ -92,7 +95,7 @@ class ProductLookup {
             if (priced.isEmpty()) return askedChains.isEmpty() ? notOffered(product, shownProduct) : Optional.empty();
 
             String name = shownProduct.name() == null ? ProductTitle.name(priced) : shownProduct.name();
-            String brand = shownProduct.brandDecided() ? shownProduct.brand() : ProductTitle.brand(priced);
+            String brand = shownProduct.brandDecided() ? shownProduct.brand() : ProductTitle.brand(priced, labelledBrands);
 
             return Optional.of(new PriceProductDto(product.key(), product.canonicalKey(), name, brand,
                     shownProduct.aisleId(), shownProduct.typeId(), shownProduct.quantity(), shownProduct.unit(), priced, meta));

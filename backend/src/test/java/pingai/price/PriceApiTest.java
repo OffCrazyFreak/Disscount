@@ -76,7 +76,7 @@ class PriceApiTest extends FullStackTest {
     @AfterEach
     void removeTheImport() throws SQLException {
         runAsWorker("""
-                delete from catalogue.product_link;
+                delete from catalogue.product_link; delete from catalogue.brand_label;
                 delete from prices.search_product where key = '3850000000001';
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
@@ -326,6 +326,15 @@ class PriceApiTest extends FullStackTest {
 
         JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
         assertThat(product.path("brand").isNull()).isTrue();
+    }
+
+    @Test
+    void productDetailNeverFallsBackToALabelledBrand() throws Exception {
+        runAsWorker("insert into catalogue.brand_label (brand) values ('#')");
+        runAsWorker("update prices.chain_product set brand = '#' where id = 933");
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat");
     }
 
     @Test

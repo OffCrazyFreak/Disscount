@@ -10,7 +10,7 @@ import { variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
-const FOLDED_WORDS = `regexp_replace(${foldSql("concat_ws(' ', p.words, t.name_hr, n.name, n.brand)")}, '[^a-z0-9]+', ' ', 'g')`;
+const FOLDED_WORDS = `regexp_replace(${foldSql("concat_ws(' ', p.words, t.name_hr, n.name, n.brand, bl.label)")}, '[^a-z0-9]+', ' ', 'g')`;
 
 // Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
