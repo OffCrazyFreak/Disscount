@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Postavke se nisu učitale.",
     "title": "Postavke",
     "description": "Upravljaj profilom, obavijestima, preferencama i sigurnošću.",
     "cancel": "Odustani",
@@ -60,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "Trgovine se nisu učitale.",
       "label": "Trgovine",
       "hint": "Odaberi trgovine u svojoj blizini."
     },
     "places": {
+      "loadFailed": "Lokacije se nisu učitale.",
       "label": "Lokacije",
       "hint": "Odaberi lokacije u svojoj blizini.",
       "placeholder": "Odaberi lokacije"
@@ -191,6 +194,7 @@
       "sendFailed": "Poveznica nije poslana. Pokušaj ponovno."
     },
     "linked": {
+      "loadFailed": "Načini prijave se nisu učitali.",
       "label": "Povezani računi",
       "hint": "Poveži društvene račune za bržu prijavu.",
       "link": "Poveži",

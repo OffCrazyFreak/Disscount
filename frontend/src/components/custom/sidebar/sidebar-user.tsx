@@ -1,6 +1,8 @@
 "use client";
 
 import { ChevronsUpDown } from "lucide-react";
+import { useTranslations } from "next-intl";
+
 import UserAvatar from "@/components/custom/common/display/user-avatar";
 import {
   SidebarMenu,
@@ -14,15 +16,17 @@ import { useUser } from "@/context/user-context";
 
 /** Mobile-only, because the header's menu trigger is not reachable from the sheet. */
 export default function SidebarUser() {
-  const { accountUser: user, canShowAccountData } = useUser();
+  const t = useTranslations("shell");
+  const { accountUser: user, hasUnverifiedAccount } = useUser();
   const { setOpenMobile } = useSidebar();
 
-  if (!canShowAccountData || !user) return null;
+  // Without a profile the menu still has to be there, as the sidebar offers no login then.
+  if (!user && !hasUnverifiedAccount) return null;
 
   const avatarUser = {
-    name: user.username || "",
-    email: user.email || "",
-    image: user.image || null,
+    name: user?.username || "",
+    email: user?.email || "",
+    image: user?.image || null,
   };
 
   return (
@@ -42,9 +46,11 @@ export default function SidebarUser() {
               />
 
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-bold">{user.username}</span>
+                <span className="truncate font-bold">
+                  {user?.username ?? t("userMenu.trigger")}
+                </span>
                 <span className="truncate text-xs text-gray-400">
-                  {user.email}
+                  {user?.email}
                 </span>
               </div>
 

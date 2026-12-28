@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { X, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { usePathname } from "@/i18n/navigation";
+import LazyInstallInstructionsSheet from "@/components/custom/pwa/lazy-install-instructions-sheet";
 import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
 import { useInstallPrompt } from "@/components/custom/pwa/use-install-prompt";
@@ -20,11 +20,6 @@ import {
   isInstallBannerSnoozed,
   snoozeInstallBanner,
 } from "@/utils/browser/local-storage";
-
-const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
-  { ssr: false },
-);
 
 export default function InstallBanner() {
   const t = useTranslations("common");
@@ -104,7 +99,7 @@ export default function InstallBanner() {
       </div>
 
       {isGuideNeeded && (
-        <InstallInstructionsSheet
+        <LazyInstallInstructionsSheet
           open={instructionsOpen}
           onOpenChange={setInstructionsOpen}
           platform={platform}

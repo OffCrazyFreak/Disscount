@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import LabeledSelect from "@/components/custom/common/controls/labeled-select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,7 +20,7 @@ interface IAdminActivityCardProps {
   defaultWindowDays: ActivityWindowDays;
   users: UserDto[] | undefined;
   isLoading: boolean;
-  isError: boolean;
+  hasFailed: boolean;
 }
 
 export default function AdminActivityCard({
@@ -28,7 +29,7 @@ export default function AdminActivityCard({
   defaultWindowDays,
   users,
   isLoading,
-  isError,
+  hasFailed,
 }: IAdminActivityCardProps) {
   const t = useTranslations("dashboard");
   const [windowDays, setWindowDays] = useState(defaultWindowDays);
@@ -54,11 +55,14 @@ export default function AdminActivityCard({
       <CardContent className="space-y-4">
         {isLoading && <Skeleton className="h-10 w-20" />}
 
-        {isError && (
-          <p className="text-destructive text-sm">{t("activity.error")}</p>
+        {hasFailed && (
+          <LoadFailedLine
+            message={t("activity.error")}
+            className="justify-start px-0"
+          />
         )}
 
-        {!isLoading && !isError && (
+        {!isLoading && !hasFailed && (
           <p className="text-primary text-4xl font-bold tabular-nums">
             {countActiveUsers(users, windowDays)}
           </p>

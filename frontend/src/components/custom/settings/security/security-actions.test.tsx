@@ -77,6 +77,23 @@ describe("useSecurityActions revokeOtherSessions", () => {
   );
 });
 
+describe("useSecurityActions revokeOtherSessions with no connection", () => {
+  it("says it failed and stops waiting, so the dialog can close", async () => {
+    toastError.mockClear();
+    auth.revokeOtherSessions.mockRejectedValue(
+      new TypeError("Failed to fetch"),
+    );
+
+    const { result } = renderHookWithProviders(() => useSecurityActions());
+
+    await act(async () => {
+      expect(await result.current.revokeOtherSessions()).toBe(false);
+    });
+    expect(result.current.revoking).toBe(false);
+    expect(toastError).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("useSecurityActions deleteAccount", () => {
   it("leaves this tab signed in when the server refuses the deletion", async () => {
     auth.deleteUser.mockResolvedValue({

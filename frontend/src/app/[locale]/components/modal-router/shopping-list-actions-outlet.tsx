@@ -3,6 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
 import useLingeringTarget, {
   SHEET_EXIT_MS,
 } from "@/app/[locale]/components/modal-router/use-lingering-target";
@@ -11,12 +12,20 @@ import type { ModalTarget } from "@/lib/modal/modal-registry";
 
 const ShoppingListActionsSheet = dynamic(
   () =>
-    import("@/features/shopping-lists/components/shopping-list-actions-sheet"),
+    loadWindow(
+      () =>
+        import("@/features/shopping-lists/components/shopping-list-actions-sheet"),
+    ),
   { ssr: false },
 );
 
 const DeleteListConfirm = dynamic(
-  () => import("@/app/[locale]/components/modal-router/delete-list-confirm"),
+  () =>
+    loadWindow(
+      () =>
+        import("@/app/[locale]/components/modal-router/delete-list-confirm"),
+      { isInAddress: false },
+    ),
   { ssr: false },
 );
 
@@ -47,6 +56,8 @@ export default function ShoppingListActionsOutlet({
 
       {pendingDelete && (
         <DeleteListConfirm
+          open
+          onOpenChange={(open) => !open && setPendingDelete(null)}
           shoppingList={pendingDelete}
           onDone={() => setPendingDelete(null)}
         />

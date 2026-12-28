@@ -1,21 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
+import LazyProductPhotoViewer from "@/components/custom/product-photos/viewer/lazy-product-photo-viewer";
 import { useUser } from "@/context/user-context";
 import { useProductImages } from "@/lib/api/product-images/hooks";
 import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { isAdmin } from "@/lib/api/schemas/user/auth-user";
-
-const ProductPhotoViewer = dynamic(
-  () =>
-    import("@/components/custom/product-photos/viewer/product-photo-viewer"),
-  { ssr: false },
-);
 
 interface IProductThumbnailViewerProps {
   ean: string;
@@ -49,7 +43,7 @@ export default function ProductThumbnailViewer({
   if (images.length === 0) return null;
 
   return (
-    <ProductPhotoViewer
+    <LazyProductPhotoViewer
       ean={ean}
       productName={productName}
       images={images}

@@ -2,6 +2,7 @@
 
 import { useDistanceOrigin } from "@/hooks/geo/use-distance-origin";
 import { useSearchNavigation } from "@/hooks/state/use-search-navigation";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { useStoreDirectory } from "@/lib/api/store-directory";
 import { useGeolocation } from "@/hooks/geo/use-geolocation";
 import { useMapDefaults } from "@/features/map/hooks/use-map-defaults";
@@ -56,6 +57,7 @@ export function useMapViewModel(ipLocation: IIpLocation | null) {
   return {
     // A failed refresh keeps the saved list on screen; only a first load waits or fails.
     status: directory.data ? ("success" as const) : directory.status,
+    haveStoresFailed: hasLoadFailed(directory),
     retry: directory.refetch,
     chainCodes: [...new Set(stores.map((store) => store.chain))],
     chains,

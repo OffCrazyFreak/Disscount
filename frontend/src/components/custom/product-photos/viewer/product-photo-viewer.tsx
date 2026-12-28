@@ -14,7 +14,7 @@ import ViewerFooter from "@/components/custom/product-photos/viewer/viewer-foote
 import { useBackCloses } from "@/components/custom/product-photos/viewer/use-back-closes";
 import type { ProductImage } from "@/lib/api/types";
 
-interface IProductPhotoViewerProps {
+export interface IProductPhotoViewerProps {
   ean: string;
   productName: string;
   images: ProductImage[];

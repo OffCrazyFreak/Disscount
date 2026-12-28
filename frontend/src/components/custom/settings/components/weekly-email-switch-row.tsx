@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import SettingRow from "@/components/custom/settings/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { useWeeklyEmail } from "@/lib/weekly-email/use-weekly-email";
@@ -11,7 +12,7 @@ import { useWeeklyEmail } from "@/lib/weekly-email/use-weekly-email";
 export default function WeeklyEmailSwitchRow() {
   const t = useTranslations("weeklyEmail");
   const id = useId();
-  const { isLoaded, hasLoadFailed, isOn, turn } = useWeeklyEmail();
+  const { isLoaded, hasLoadFailed, retryLoad, isOn, turn } = useWeeklyEmail();
   const [pendingChoice, setPendingChoice] = useState<boolean | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -45,8 +46,15 @@ export default function WeeklyEmailSwitchRow() {
       {/* Stays mounted, so a screen reader hears the line when it appears. */}
       <p id={`${id}-status`} role="status" className="text-xs">
         {hasFailed && t("failed")}
-        {hasLoadFailed && t("loadFailed")}
       </p>
+
+      {hasLoadFailed && (
+        <LoadFailedLine
+          message={t("loadFailed")}
+          onRetry={retryLoad}
+          className="justify-start px-0"
+        />
+      )}
     </div>
   );
 }

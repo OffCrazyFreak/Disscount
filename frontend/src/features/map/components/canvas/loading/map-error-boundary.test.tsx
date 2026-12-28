@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import MapErrorBoundary from "@/features/map/components/canvas/map-error-boundary";
+import MapErrorBoundary from "@/features/map/components/canvas/loading/map-error-boundary";
 
 const { reload } = vi.hoisted(() => ({ reload: vi.fn() }));
 
@@ -24,7 +24,7 @@ function renderThrowing(error: Error) {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.spyOn(console, "warn").mockImplementation(() => {});
   render(
-    <MapErrorBoundary fallback={<p>Karta nije dostupna</p>}>
+    <MapErrorBoundary renderFallback={() => <p>Karta nije dostupna</p>}>
       <Throws error={error} />
     </MapErrorBoundary>,
   );

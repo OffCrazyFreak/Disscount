@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
@@ -13,17 +12,13 @@ import {
   useIsInstallBannerHeld,
 } from "@/components/custom/pwa/install-banner-hold";
 import { Button } from "@/components/ui/button";
+import LazyInstallInstructionsSheet from "@/components/custom/pwa/lazy-install-instructions-sheet";
 import useEverTrue from "@/hooks/state/use-ever-true";
 import { usePathname } from "@/i18n/navigation";
 import { watchlistService } from "@/lib/api";
 import { setAskCardState, useIsAskAfterWatch } from "@/lib/push/ask-card-state";
 import { countEvent } from "@/lib/analytics/count-event";
 import { snoozeInstallBanner } from "@/utils/browser/local-storage";
-
-const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
-  { ssr: false },
-);
 
 const HOLD_KEY = "push-card";
 
@@ -167,7 +162,7 @@ export default function PushAskCard() {
       )}
 
       {isGuideNeeded && (
-        <InstallInstructionsSheet
+        <LazyInstallInstructionsSheet
           open={isGuideOpen}
           onOpenChange={setIsGuideOpen}
           platform="ios"

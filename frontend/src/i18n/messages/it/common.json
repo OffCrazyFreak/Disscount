@@ -185,7 +185,7 @@
     "allShops": "Mostra tutti i negozi",
     "pinStores": "Scegli i tuoi negozi",
     "allWatched": "Tutti i prodotti che segui",
-    "loadError": "Notifiche non caricate. Riprova più tardi.",
+    "loadError": "Le notifiche non si sono caricate.",
     "emptyWatching": "Oggi niente costa meno",
     "emptyWatchingHint": "Segui {count, plural, one {# prodotto} other {# prodotti}}. Quando uno costa meno nei tuoi negozi, lo vedi qui.",
     "openWatchlist": "Prodotti che segui",

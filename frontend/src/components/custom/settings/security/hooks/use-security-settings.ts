@@ -18,7 +18,7 @@ export function useSecuritySettings(active: boolean) {
   const { user } = useUser();
   const currentEmail = user?.email ?? "";
 
-  const { query, accounts, hasPassword, reauthMethod } =
+  const { query, haveAccountsFailed, accounts, hasPassword, reauthMethod } =
     useLinkedAccounts(active);
   const hasLinkedSocial = accounts.some((a) => a.providerId !== "credential");
 
@@ -60,6 +60,7 @@ export function useSecuritySettings(active: boolean) {
 
   return {
     status: query.status,
+    haveAccountsFailed,
     recovery,
     reauth,
     accounts,

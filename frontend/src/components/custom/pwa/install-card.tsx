@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { CircleAlert, Plus } from "lucide-react";
@@ -13,13 +12,9 @@ import {
   installActionLabelKey,
   installPitchKey,
 } from "@/components/custom/pwa/install-copy";
+import LazyInstallInstructionsSheet from "@/components/custom/pwa/lazy-install-instructions-sheet";
 import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
-
-const InstallInstructionsSheet = dynamic(
-  () => import("@/components/custom/pwa/install-instructions-sheet"),
-  { ssr: false },
-);
 
 interface IInstallCardProps {
   /** Always shown once ready, rather than only when the prompt is available. */
@@ -104,7 +99,7 @@ export default function InstallCard({ permanent = false }: IInstallCardProps) {
       </div>
 
       {isGuideNeeded && (
-        <InstallInstructionsSheet
+        <LazyInstallInstructionsSheet
           open={instructionsOpen}
           onOpenChange={setInstructionsOpen}
           platform={platform}

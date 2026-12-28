@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import EmptyPhotoTile from "@/features/products/components/product-photos/empty-photo-tile";
 import PhotoBand from "@/components/custom/product-photos/photo-band";
+import LazyProductPhotoViewer from "@/components/custom/product-photos/viewer/lazy-product-photo-viewer";
 import PhotoTile from "@/components/custom/product-photos/photo-tile";
 import ProductPhotoDialogs from "@/features/products/components/product-photos/product-photo-dialogs";
 import ProductPhotoStrip from "@/features/products/components/product-photos/product-photo-strip";
@@ -19,12 +19,6 @@ import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { cn } from "@/lib/utils";
 
 // The viewer and its plugins only load once someone opens a photo.
-const ProductPhotoViewer = dynamic(
-  () =>
-    import("@/components/custom/product-photos/viewer/product-photo-viewer"),
-  { ssr: false },
-);
-
 interface IProductPhotoGalleryProps {
   ean: string;
   productName: string;
@@ -144,7 +138,7 @@ export default function ProductPhotoGallery({
       />
 
       {viewerIndex !== null && main && (
-        <ProductPhotoViewer
+        <LazyProductPhotoViewer
           ean={ean}
           productName={productName}
           images={images}

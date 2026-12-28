@@ -185,7 +185,7 @@
     "allShops": "Prikaži vse trgovine",
     "pinStores": "Izberi svoje trgovine",
     "allWatched": "Vsi spremljani izdelki",
-    "loadError": "Obvestila se niso naložila. Poskusi znova pozneje.",
+    "loadError": "Obvestila se niso naložila.",
     "emptyWatching": "Danes ni nič ceneje",
     "emptyWatchingHint": "Spremljaš {count, plural, one {# izdelek} two {# izdelka} few {# izdelke} other {# izdelkov}}. Ko se kateri poceni v tvojih trgovinah, se to pokaže tukaj.",
     "openWatchlist": "Spremljani izdelki",

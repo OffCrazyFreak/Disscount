@@ -7,8 +7,9 @@ const FILTERS: PhotoQueueFilter[] = ["todo", "pending", "reported"];
 
 interface IPhotoQueueFiltersProps {
   filter: PhotoQueueFilter;
-  reviewedCount: number;
-  total: number;
+  /** Undefined until the queue has loaded. */
+  reviewedCount?: number;
+  total?: number;
   onChange: (filter: PhotoQueueFilter) => void;
 }
 
@@ -40,8 +41,12 @@ export default function PhotoQueueFilters({
         ))}
       </div>
       <p aria-live="polite" className="font-mono text-xs text-muted-foreground">
-        {t("queue.total", { count: total })} ·{" "}
-        {t("queue.reviewedCount", { count: reviewedCount })}
+        {total !== undefined && reviewedCount !== undefined && (
+          <>
+            {t("queue.total", { count: total })} ·{" "}
+            {t("queue.reviewedCount", { count: reviewedCount })}
+          </>
+        )}
       </p>
     </div>
   );

@@ -9,6 +9,8 @@ export interface IAvatarSelection {
 
 export interface ISettingsUiContextValue {
   isReady: boolean;
+  /** The pinned stores or places did not load, so nothing can be changed yet. */
+  hasFailed: boolean;
   saving: boolean;
   restored: boolean;
   avatarPreview: string | null;

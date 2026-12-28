@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Your settings didn't load.",
     "title": "Settings",
     "description": "Manage your profile, notifications, preferences and security.",
     "cancel": "Cancel",
@@ -60,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "The stores didn't load.",
       "label": "Stores",
       "hint": "Choose the stores near you."
     },
     "places": {
+      "loadFailed": "The locations didn't load.",
       "label": "Locations",
       "hint": "Choose the locations near you.",
       "placeholder": "Choose locations"
@@ -191,6 +194,7 @@
       "sendFailed": "Couldn't send the link. Try again."
     },
     "linked": {
+      "loadFailed": "Your sign-in methods didn't load.",
       "label": "Linked accounts",
       "hint": "Link social accounts to sign in faster.",
       "link": "Link",

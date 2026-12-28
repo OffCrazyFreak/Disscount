@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Le impostazioni non si sono caricate.",
     "title": "Impostazioni",
     "description": "Gestisci profilo, notifiche, preferenze e sicurezza.",
     "cancel": "Annulla",
@@ -60,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "I negozi non si sono caricati.",
       "label": "Negozi",
       "hint": "Scegli i negozi vicino a te."
     },
     "places": {
+      "loadFailed": "Le località non si sono caricate.",
       "label": "Località",
       "hint": "Scegli le località vicino a te.",
       "placeholder": "Scegli le località"
@@ -191,6 +194,7 @@
       "sendFailed": "Non siamo riusciti a inviare il link. Riprova."
     },
     "linked": {
+      "loadFailed": "I metodi di accesso non si sono caricati.",
       "label": "Account collegati",
       "hint": "Collega gli account social per accedere più in fretta.",
       "link": "Collega",

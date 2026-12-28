@@ -4,9 +4,9 @@ import { type ComponentProps, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
-import MapErrorBoundary from "@/features/map/components/canvas/map-error-boundary";
+import MapErrorBoundary from "@/features/map/components/canvas/loading/map-error-boundary";
 import MapStill from "@/features/map/components/canvas/still/map-still";
-import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
+import MapUnavailable from "@/features/map/components/canvas/loading/map-unavailable";
 import { useCreditsBannerHold } from "@/features/map/hooks/layout/use-credits-banner-hold";
 
 // MapLibre weighs about 430 KB gzip, so it loads only on this page, named in its HTML to start at once.
@@ -34,8 +34,22 @@ export default function StoreMapLoader(props: IStoreMapLoaderProps) {
 
   useCreditsBannerHold();
 
+  function renderFallback(isCodeMissing: boolean) {
+    if (!isCodeMissing) return <MapUnavailable message={t("browser")} />;
+
+    return (
+      <MapUnavailable
+        message={t("style")}
+        action={{
+          label: t("reload"),
+          onClick: () => window.location.reload(),
+        }}
+      />
+    );
+  }
+
   return (
-    <MapErrorBoundary fallback={<MapUnavailable message={t("browser")} />}>
+    <MapErrorBoundary renderFallback={renderFallback}>
       <div className="relative h-full">
         <MapStill view={props.initialView} />
 

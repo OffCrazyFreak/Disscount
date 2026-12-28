@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Die Einstellungen wurden nicht geladen.",
     "title": "Einstellungen",
     "description": "Verwalte Profil, Benachrichtigungen, Vorlieben und Sicherheit.",
     "cancel": "Abbrechen",
@@ -60,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "Die Händler wurden nicht geladen.",
       "label": "Händler",
       "hint": "Wähle Händler in deiner Nähe."
     },
     "places": {
+      "loadFailed": "Die Standorte wurden nicht geladen.",
       "label": "Standorte",
       "hint": "Wähle Standorte in deiner Nähe.",
       "placeholder": "Standorte auswählen"
@@ -191,6 +194,7 @@
       "sendFailed": "Der Link konnte nicht gesendet werden. Versuche es erneut."
     },
     "linked": {
+      "loadFailed": "Die Anmeldemethoden wurden nicht geladen.",
       "label": "Verknüpfte Konten",
       "hint": "Verknüpfe Google oder Facebook für eine schnellere Anmeldung.",
       "link": "Verknüpfen",

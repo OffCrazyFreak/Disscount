@@ -24,6 +24,8 @@ interface IAccountInputs {
   accountId: string | null;
   profile: UserDto | undefined;
   hasProfileFailed: boolean;
+  /** The server answered that this account gets no profile, so its saved data stays hidden too. */
+  isProfileRefused?: boolean;
   profileFetchStatus: FetchStatus;
   /** The tab is back from Google or Facebook, with its session not read yet. */
   isSignInReturnExpected?: boolean;
@@ -46,6 +48,7 @@ function profileVisibility({
   accountId,
   profile,
   hasProfileFailed,
+  isProfileRefused,
   profileFetchStatus,
 }: IAccountInputs) {
   // Withheld, with the flags reading as loading and never as signed out.
@@ -69,7 +72,15 @@ function profileVisibility({
     !hasProfileFailed &&
     profileFetchStatus !== "paused";
 
-  return { isSwitchingAccount, user, isAwaitingProfile };
+  // The session names the account, so a profile that did not load is no sign-out.
+  const isProfileMissing =
+    accountId !== null &&
+    !user &&
+    !isSwitchingAccount &&
+    !isAwaitingProfile &&
+    !isProfileRefused;
+
+  return { isSwitchingAccount, user, isAwaitingProfile, isProfileMissing };
 }
 
 /** What the device expects before the first session check ends; the check then corrects it. */
@@ -97,7 +108,7 @@ function expectedAccount({
 
 export function deriveAccountState(inputs: IAccountInputs) {
   const { sessionPending, sessionError, cacheIdentity, profile } = inputs;
-  const { isSwitchingAccount, user, isAwaitingProfile } =
+  const { isSwitchingAccount, user, isAwaitingProfile, isProfileMissing } =
     profileVisibility(inputs);
 
   const { isUnresolved, isRemembered, isExpectedSignedOut } =
@@ -108,8 +119,10 @@ export function deriveAccountState(inputs: IAccountInputs) {
 
   const hasUnverifiedAccount =
     isUnverifiedAccount(!!user, sessionPending, sessionError, cacheIdentity) ||
+    isProfileMissing ||
     (!!inputs.wasUnverified &&
       !user &&
+      !inputs.isProfileRefused &&
       cacheIdentity !== ANONYMOUS_IDENTITY &&
       // Still trying, or back as the same account with its profile a render behind.
       (sessionPending || inputs.session?.user?.id === cacheIdentity));

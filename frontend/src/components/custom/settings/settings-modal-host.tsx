@@ -28,7 +28,7 @@ import SecurityProvider from "@/components/custom/settings/security/security-con
 export default function SettingsModalHost() {
   const { target } = useModalUrl();
   const { user, accountUser } = useUser();
-  const { defaults, isReady } = useSettingsDefaults();
+  const { defaults, isReady, hasFailed } = useSettingsDefaults();
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsFormSchema),
@@ -84,6 +84,7 @@ export default function SettingsModalHost() {
       <SettingsUiProvider
         value={{
           isReady,
+          hasFailed,
           saving,
           restored,
           avatarPreview: avatar.preview,

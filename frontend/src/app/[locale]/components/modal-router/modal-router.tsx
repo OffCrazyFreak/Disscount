@@ -1,7 +1,9 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import dynamic from "next/dynamic";
+import { loadWindow } from "@/components/custom/modal/loading/load-window";
+import WindowLoadFailed from "@/components/custom/modal/loading/window-load-failed";
 import { useIsRestoring } from "@tanstack/react-query";
 
 import EntityModalOutlet, {
@@ -12,15 +14,22 @@ import ProductActionsOutlet from "@/app/[locale]/components/modal-router/product
 import PublicModalsOutlet from "@/app/[locale]/components/modal-router/public-modals-outlet";
 import ShoppingListActionsOutlet from "@/app/[locale]/components/modal-router/shopping-list-actions-outlet";
 import useAuthGate from "@/app/[locale]/components/modal-router/use-auth-gate";
+import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import { useModalUrl } from "@/lib/modal/use-modal-url";
 import { useUser } from "@/context/user-context";
 import useEverTrue from "@/hooks/state/use-ever-true";
 
-const AuthModal = dynamic(() => import("@/components/custom/auth/auth-modal"), {
-  ssr: false,
-});
+const AuthModal = dynamic(
+  () => loadWindow(() => import("@/components/custom/auth/auth-modal")),
+  {
+    ssr: false,
+  },
+);
 const SettingsModalHost = dynamic(
-  () => import("@/components/custom/settings/settings-modal-host"),
+  () =>
+    loadWindow(
+      () => import("@/components/custom/settings/settings-modal-host"),
+    ),
   { ssr: false },
 );
 
@@ -32,6 +41,8 @@ export default function ModalRouter() {
     isAuthenticated,
     canShowAccountData,
     hasRememberedAccount,
+    hasUnverifiedAccount,
+    recheckAccount,
     isSignedOut,
     isLoading,
   } = useUser();
@@ -51,13 +62,21 @@ export default function ModalRouter() {
     canOpenTarget,
     isLoading: isLoading || isRestoring,
     isExpectedSignedOut: isSignedOut,
+    hasUnverifiedAccount: hasUnverifiedAccount && !isRestoring,
   });
 
   const isAuthNeeded = useEverTrue(authGate.showAuthModal);
   // Mounted from the first opening on, so optimistic saves keep running after it closes.
-  const isSettingsNeeded = useEverTrue(
-    target?.name === "settings" || target?.name === "onboarding",
-  );
+  const isSettingsTarget =
+    target?.name === "settings" || target?.name === "onboarding";
+  const isSettingsNeeded = useEverTrue(isSettingsTarget);
+  // The required guide would otherwise open its missing window again on every close.
+  const [isGuideMissing, setIsGuideMissing] = useState(false);
+
+  function closeMissingSettings() {
+    setIsGuideMissing(true);
+    closeModalUrl();
+  }
 
   return (
     <>
@@ -72,6 +91,12 @@ export default function ModalRouter() {
         />
       )}
 
+      <WindowLoadFailed
+        open={authGate.hasAccountFailed}
+        onRetry={() => void recheckAccount()}
+        isOwnData
+      />
+
       <PublicModalsOutlet target={target} />
 
       <ProductActionsOutlet target={target} />
@@ -83,8 +108,13 @@ export default function ModalRouter() {
       {accountUser && (
         // Keyed by account, because a switch without a sign-out must not keep the last account's form values.
         <Fragment key={accountUser.id}>
-          {user && <OnboardingGate />}
-          {isSettingsNeeded && canOpenSettings && <SettingsModalHost />}
+          {user && !isGuideMissing && <OnboardingGate />}
+          {isSettingsNeeded && canOpenSettings && (
+            <SettingsModalHost
+              open={isSettingsTarget}
+              onOpenChange={closeMissingSettings}
+            />
+          )}
           {user && <ShoppingListActionsOutlet target={target} />}
         </Fragment>
       )}

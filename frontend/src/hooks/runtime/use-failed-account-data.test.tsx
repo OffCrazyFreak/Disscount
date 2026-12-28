@@ -6,7 +6,7 @@ import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 const state = vi.hoisted(() => ({
   isRestoring: false,
   hasUnverifiedAccount: false,
-  recheckSession: vi.fn(),
+  recheckAccount: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-query", () => ({
@@ -69,11 +69,11 @@ describe("useFailedAccountData", () => {
   it("asks for the data again, and for the session too when its check failed", () => {
     failedData(FAILED).retry();
     expect(FAILED.refetch).toHaveBeenCalledOnce();
-    expect(state.recheckSession).not.toHaveBeenCalled();
+    expect(state.recheckAccount).not.toHaveBeenCalled();
 
     state.hasUnverifiedAccount = true;
     failedData(NEVER_ASKED).retry();
     expect(FAILED.refetch).toHaveBeenCalledTimes(2);
-    expect(state.recheckSession).toHaveBeenCalledOnce();
+    expect(state.recheckAccount).toHaveBeenCalledOnce();
   });
 });

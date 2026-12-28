@@ -18,6 +18,7 @@ interface IBellPanelProps {
   /** Undefined until the first answer. */
   bell: BellDto | undefined;
   isLoading: boolean;
+  onRetry: () => void;
   onSelect: () => void;
 }
 
@@ -25,6 +26,7 @@ export default function BellPanel({
   titleId,
   bell,
   isLoading,
+  onRetry,
   onSelect,
 }: IBellPanelProps) {
   const t = useTranslations("common.notifications");
@@ -45,9 +47,9 @@ export default function BellPanel({
     return hasPinnedStores ? t("noOffers") : t("emptyWatching");
   }
 
-  if (isLoading) return <BellNotice titleId={titleId} isLoading />;
+  if (isLoading) return <BellNotice titleId={titleId} />;
 
-  if (!bell) return <BellNotice titleId={titleId} />;
+  if (!bell) return <BellNotice titleId={titleId} onRetry={onRetry} />;
 
   if (hasNoOffers && cards.length === 0) {
     return <BellEmptyState titleId={titleId} onSelect={onSelect} />;

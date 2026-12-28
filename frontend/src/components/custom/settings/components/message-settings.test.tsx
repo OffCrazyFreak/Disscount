@@ -80,8 +80,11 @@ describe("MessageSettings", () => {
     renderWithProviders(<MessageSettings showPush />);
 
     expect(
-      await screen.findByText("Postavka se nije učitala. Osvježi stranicu."),
+      await screen.findByText("Postavka se nije učitala."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    ).toBeEnabled();
   });
 
   it("leaves push out of the account's setup", () => {

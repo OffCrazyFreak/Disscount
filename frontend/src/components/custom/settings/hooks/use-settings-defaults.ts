@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { preferencesService } from "@/lib/api";
 import { useUser } from "@/context/user-context";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
 
 /** Stores map to their chain codes (storeApiId), because that is what a save writes. */
@@ -40,5 +41,9 @@ export function useSettingsDefaults() {
     !!(user.pinnedStores ?? storesQuery.data) &&
     !!(user.pinnedPlaces ?? placesQuery.data);
 
-  return { defaults, isReady };
+  return {
+    defaults,
+    isReady,
+    hasFailed: !isReady && [storesQuery, placesQuery].some(hasLoadFailed),
+  };
 }

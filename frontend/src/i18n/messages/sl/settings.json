@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Nastavitve se niso naložile.",
     "title": "Nastavitve",
     "description": "Upravljaj profil, obvestila, prilagoditve in varnost.",
     "cancel": "Prekliči",
@@ -60,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "Trgovine se niso naložile.",
       "label": "Trgovine",
       "hint": "Izberi trgovine v svoji bližini."
     },
     "places": {
+      "loadFailed": "Lokacije se niso naložile.",
       "label": "Lokacije",
       "hint": "Izberi lokacije v svoji bližini.",
       "placeholder": "Izberi lokacije"
@@ -191,6 +194,7 @@
       "sendFailed": "Povezave ni bilo mogoče poslati. Poskusi znova."
     },
     "linked": {
+      "loadFailed": "Načini prijave se niso naložili.",
       "label": "Povezani računi",
       "hint": "Poveži račun Google ali Facebook za hitrejšo prijavo.",
       "link": "Poveži",

@@ -13,6 +13,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useNotifications } from "@/context/notifications/notifications-context";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
 import { useUser } from "@/context/user-context";
 import { countEvent } from "@/lib/analytics/count-event";
 import { useBellQuery } from "@/lib/api/notifications/hooks";
@@ -37,6 +38,7 @@ export default function NotificationsPopover({
   const { openBellSignal } = useNotifications();
   const { isAuthenticated } = useUser();
   const bell = useBellQuery({ enabled: isAuthenticated });
+  const { retry } = useFailedAccountData(bell);
   const { count: newDrops } = useNewPriceDrops();
   const newCards = useExpiringCards().filter((card) => card.isNew).length;
   const count = newDrops + newCards;
@@ -103,6 +105,7 @@ export default function NotificationsPopover({
           titleId={titleId}
           bell={bell.data}
           isLoading={bell.isLoading}
+          onRetry={retry}
           onSelect={handleSelect}
         />
       </PopoverContent>

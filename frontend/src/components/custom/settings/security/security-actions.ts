@@ -23,6 +23,16 @@ async function stopsPushElsewhere() {
   }
 }
 
+async function endsOtherSessions() {
+  try {
+    const { error } = await authClient.revokeOtherSessions();
+    return !error;
+  } catch {
+    // With no connection the call throws, and the dialog that waits for it cannot be closed.
+    return false;
+  }
+}
+
 export function useSecurityActions() {
   const t = useTranslations("settings");
   const router = useRouter();
@@ -32,14 +42,14 @@ export function useSecurityActions() {
 
   async function revokeOtherSessions() {
     setRevoking(true);
-    const { error } = await authClient.revokeOtherSessions();
-    const isPushStopped = !error && (await stopsPushElsewhere());
+    const haveSessionsEnded = await endsOtherSessions();
+    const isPushStopped = haveSessionsEnded && (await stopsPushElsewhere());
     setRevoking(false);
-    setIsPushLeftOn(!error && !isPushStopped);
+    setIsPushLeftOn(haveSessionsEnded && !isPushStopped);
 
     if (!isPushStopped) {
       toast.error(t("security.actions.revokeFailed"));
-      return !error;
+      return haveSessionsEnded;
     }
     toast.success(t("security.actions.revoked"));
     return true;
