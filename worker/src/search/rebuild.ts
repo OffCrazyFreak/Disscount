@@ -2,9 +2,8 @@ import { createHash } from "node:crypto";
 
 import type pg from "pg";
 
-import { agrees } from "../catalogue/names/choose-size.js";
+import { agrees, titleMeasure } from "../catalogue/names/choose-size.js";
 import { sizeFromColumns } from "../catalogue/names/column-size.js";
-import { sizeFromName } from "../catalogue/names/size.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
@@ -18,7 +17,10 @@ const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")},
 // The brand column may name an importer, so a company's label needs the store title's word for it.
 const LABEL_IN_TITLE = `p.name IS NOT NULL AND position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
 const FITTING_LABEL = `CASE WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
-const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
+// The stores list three different suppliers for this reviewed sugar title.
+const REVIEWED_SUGAR =
+  "p.key = '8594000235132' AND p.name IS NOT NULL AND p.name = 'Tereos bijeli kristal šećer, 25 kg' AND n.brand IS NULL";
+const SHOWN_BRAND = `CASE WHEN ${REVIEWED_SUGAR} THEN 'Tereos' WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
 const TITLE_VARIANTS = titleVariants(foldSql("titles.name"));
 const FOLDED_WORDS = `regexp_replace(${foldSql(`concat_ws(' ', p.words, t.name_hr, n.name, n.brand, ${FITTING_LABEL})`)}, '[^a-z0-9]+', ' ', 'g')`;
 
@@ -155,10 +157,10 @@ const REBUILD = `
     GROUP BY key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
-           ${SHOWN_BRAND} AS brand, bl.brand IS NOT NULL AS brand_labelled,
+           ${SHOWN_BRAND} AS brand, (bl.brand IS NOT NULL OR (${REVIEWED_SUGAR})) AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
            n.original_name AS store_name,
-           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL THEN p.brand END AS store_brand, n.name AS approved_name, CASE WHEN retired.key IS NULL THEN p.size END AS size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL OR (${REVIEWED_SUGAR}) THEN p.brand END AS store_brand, n.name AS approved_name, CASE WHEN retired.key IS NULL THEN p.size END AS size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, tv.variants AS titled_variants,
            ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
@@ -218,6 +220,7 @@ const WORDS = `
   WHERE word ~ '^[a-z]{3,}$'`;
 
 interface IQuotedSize {
+  unitPriceSize: number | null;
   name: string | null;
   size_source: string | null;
   id: number;
@@ -228,13 +231,42 @@ interface IQuotedSize {
   unit: string | null;
 }
 
+function columnConflicts(row: IQuotedSize) {
+  const quote = sizeFromColumns(row);
+  if (
+    quote &&
+    (quote.unit === row.size_unit ||
+      quote.unit === "kg" ||
+      quote.unit === "l") &&
+    (quote.unit !== row.size_unit || !agrees(quote, row.size_amount))
+  )
+    return true;
+  return false;
+}
+
+function titleConflicts(row: IQuotedSize) {
+  if (
+    !row.name ||
+    (row.size_source !== "quantity" && row.size_source !== "unit_price")
+  )
+    return false;
+  const stated = titleMeasure({ ...row, name: row.name });
+  if (!stated) return false;
+  // A capsule count and its contents' weight can both be true.
+  if (stated.unit === row.size_unit) return !agrees(stated, row.size_amount);
+  return (
+    (stated.unit === "kg" || stated.unit === "l") &&
+    (row.size_unit === "kg" || row.size_unit === "l")
+  );
+}
+
 async function conflictingQuotes(client: pg.PoolClient) {
   const conflicts: number[] = [];
   let last = 0;
   // Limit memory while checking the same quantity formats and retailer exceptions as the pack parser.
   for (;;) {
     const { rows } = await client.query<IQuotedSize>(
-      `SELECT cp.id, c.code AS chain, cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
+      `SELECT cp.id, c.code AS chain, cp.unit_price_size::float8 AS "unitPriceSize", cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
        FROM prices.chain_product cp JOIN prices.chain c ON c.id=cp.chain_id
        WHERE cp.id > $1 AND cp.replaced_on IS NULL AND cp.size_amount > 0
          AND (cp.quantity IS NOT NULL OR c.code='lidl' OR cp.size_source IN ('quantity','unit_price'))
@@ -243,24 +275,7 @@ async function conflictingQuotes(client: pg.PoolClient) {
     );
     if (!rows.length) return conflicts;
     for (const row of rows) {
-      const stated =
-        row.name &&
-        (row.size_source === "quantity" || row.size_source === "unit_price")
-          ? sizeFromName(row.name)
-          : null;
-      // A piece count can describe the packaging as well as a weight or volume.
-      if (
-        [sizeFromColumns(row), stated].some(
-          (size) =>
-            size &&
-            (size.unit === row.size_unit ||
-              size.unit === "kg" ||
-              size.unit === "l") &&
-            (size.unit !== row.size_unit || !agrees(size, row.size_amount)),
-        )
-      ) {
-        conflicts.push(row.id);
-      }
+      if (columnConflicts(row) || titleConflicts(row)) conflicts.push(row.id);
       last = row.id;
     }
   }
