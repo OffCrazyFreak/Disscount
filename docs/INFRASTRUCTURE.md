@@ -8,11 +8,12 @@ A complete reference for how PingAI is hosted, deployed, secured, backed up, and
 
 ## 1. Quick reference
 
-> **Domain move in progress (December 2026):** the product is renamed from Disscount to PingAI and moves from `disscount.me` to `pingai.eu`. Until the cutover in the open `dev` into `main` release PR, production still answers on `disscount.me`; the steps are in that PR body. The database name and roles, the Sentry org and projects, and the healthchecks.io check names keep the old `disscount` names until that cutover.
+> **Domain move in progress (December 2026):** the product is renamed from Disscount to PingAI and moves from `disscount.me` to `pingai.eu`. Until the cutover in the open `dev` into `main` release PR, production still answers on `disscount.me`; the steps are in that PR body. The database name and roles, the Sentry org and projects, and the healthchecks.io check names keep their `disscount` names through the move. Rename them separately once production is stable.
 
 | Thing            | Value                                                                                 |
 | ---------------- | ------------------------------------------------------------------------------------- |
-| Production site  | `https://pingai.eu` (`www.` and the old `disscount.me` 301-redirect to it)            |
+| Production site  | `https://disscount.me` (`pingai.eu` and `www.pingai.eu` send visitors here with 302)  |
+| Planned move     | `https://pingai.eu` after cutover. Old site redirects with 302, then 301.             |
 | Dev/staging site | `https://dev.pingai.eu`                                                               |
 | Dokploy panel    | `https://dokploy.disscount.me`                                                        |
 | Status page      | `https://stats.uptimerobot.com/ej4ROz2eMo` (public, no account needed)                |
