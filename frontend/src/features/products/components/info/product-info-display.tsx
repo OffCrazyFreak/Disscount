@@ -3,10 +3,11 @@ import { type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { ProductResponse } from "@/lib/cijene-api/schemas";
-import { getMostFrequentCategory } from "@/features/products/utils/product-utils";
 import ProductActionButtons from "@/features/products/components/info/product-action-buttons";
 import ProductInfoTable from "@/features/products/components/info/product-info-table";
+import ProductNameLines from "@/features/products/components/info/product-name-lines";
 import ProductOverview from "@/features/products/components/info/product-overview";
+import ProductPhotoGallery from "@/features/products/components/product-photos/product-photo-gallery";
 import ProductThumbnail from "@/components/custom/product-photos/product-thumbnail";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
@@ -37,7 +38,6 @@ export default function ProductInfoDisplay({
     }
   }
 
-  const category = getMostFrequentCategory(product);
   const displayName = product.name || t("productInfo.unknown");
   // The standalone page is the product's own, so its name is the page heading; a modal sits under another page's.
   const Heading = enableActionButtons ? "h1" : "h3";
@@ -67,19 +67,7 @@ export default function ProductInfoDisplay({
               />
             )}
 
-            <div className="text-pretty">
-              <Heading
-                lang={product.name ? "hr" : undefined}
-                className="font-bold"
-              >
-                {product.name || t("productInfo.unknown")}
-              </Heading>
-              {category && (
-                <p lang="hr" className="text-sm text-gray-500">
-                  {category}
-                </p>
-              )}
-            </div>
+            <ProductNameLines product={product} as={Heading} />
           </div>
 
           {enableActionButtons ? (
@@ -93,7 +81,16 @@ export default function ProductInfoDisplay({
       </div>
 
       {enableActionButtons ? (
-        <ProductOverview product={product} displayName={displayName} />
+        <ProductOverview
+          product={product}
+          photo={(className) => (
+            <ProductPhotoGallery
+              ean={product.ean}
+              productName={displayName}
+              className={className}
+            />
+          )}
+        />
       ) : (
         <ProductInfoTable product={product} />
       )}

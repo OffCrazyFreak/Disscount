@@ -377,6 +377,7 @@ The whole ladder lives in `globals.css` as `--z-*` tokens, in descending order, 
 | 39  | `--z-bottom-nav-covered` | what `--z-bottom-nav` becomes while a modal sheet is open   |
 | 30  | `--z-doodle`             | landing page cart chaser                                    |
 | 20  | `--z-header`             | header                                                      |
+| 15  | `--z-opening-product`    | first look at a tapped product, over the list               |
 
 `--z-overlay` is consumed only by a nested sheet: dialogs and the desktop sidebar still carry shadcn's own `z-50` and `z-10`.
 
