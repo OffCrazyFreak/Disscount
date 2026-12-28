@@ -38,6 +38,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -489,6 +490,12 @@ class ProductImageServiceTest {
     }
 
     @Test
+    // This JPA slice has no worker migrations. The PostgreSQL catalogue tests cover actual link changes.
+    @Sql(statements = {
+            "create schema if not exists catalogue",
+            "create view if not exists catalogue.current_link as select cast(null as varchar) as member_key, "
+                    + "cast(null as varchar) as product_key where false"
+    })
     void listedEansHoldProductsPricedInTheLastFourteenArchives() {
         LocalDate newest = LocalDate.of(2026, 11, 20);
         sets.save(ProductImageSet.builder().ean("5449000000996").chainCount(1).storeListings(1).lastSeenOn(newest).build());
