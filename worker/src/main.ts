@@ -17,6 +17,7 @@ import {
   sendChanges,
   startSentry,
 } from "./sentry.js";
+import { prepareSearches } from "./search/prepare/prepare-searches.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
@@ -156,6 +157,15 @@ async function main() {
         await runChecks(pool, pingKey);
       }
       await pool.end();
+    }
+
+    // Last, and never failing the run: it takes minutes and only saves people a short wait.
+    if (outcome !== "busy" && config.searchAddresses) {
+      await prepareSearches(config.searchAddresses, {
+        workDir: WORK_DIR,
+      }).catch((error: unknown) =>
+        log.warn("likely searches not prepared", { error: String(error) }),
+      );
     }
 
     // No ping while a history load holds the lock: if it never ends, healthchecks.io alerts on the missing pings.
