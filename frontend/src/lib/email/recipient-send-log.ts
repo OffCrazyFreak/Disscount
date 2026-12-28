@@ -40,7 +40,13 @@ export const recipientSendLog: IRecipientSendGate = {
           const [held] = await tx
             .select({ id: emailSend.id })
             .from(emailSend)
-            .where(and(eq(emailSend.id, id), gt(emailSend.sentAt, dayAgo)));
+            .where(
+              and(
+                eq(emailSend.id, id),
+                eq(emailSend.recipientHash, recipientHash),
+                gt(emailSend.sentAt, dayAgo),
+              ),
+            );
 
           // Ahead of the limits: they already count it.
           if (held) return "held";
