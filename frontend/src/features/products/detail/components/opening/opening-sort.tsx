@@ -3,7 +3,6 @@ import { ChevronDownIcon, MapPinned } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 
-/** Looks like the sort select and the map link above the chains. */
 export default function OpeningSort() {
   const t = useTranslations("productDetail");
 

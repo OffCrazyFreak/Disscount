@@ -4,7 +4,6 @@ interface IPageBackgroundProps {
   className?: string;
 }
 
-/** The dotted paper behind every page. */
 export default function PageBackground({ className }: IPageBackgroundProps) {
   return (
     <div aria-hidden="true" className={cn("absolute inset-0 -z-10", className)}>

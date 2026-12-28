@@ -38,6 +38,25 @@ describe("OpeningProduct", () => {
     expect(screen.queryByText("Mlijeko 1 l")).toBeNull();
   });
 
+  it("goes away when the keyboard moves on or searches again", async () => {
+    render(
+      <>
+        <a href="#next">Next</a>
+        <form aria-label="Search" />
+        <OpeningProduct />
+      </>,
+    );
+    act(() => setOpeningProduct(milk));
+    await screen.findByText("Mlijeko 1 l");
+
+    act(() => screen.getByRole("link", { name: "Next" }).focus());
+    expect(screen.queryByText("Mlijeko 1 l")).toBeNull();
+
+    act(() => setOpeningProduct(milk));
+    fireEvent.submit(screen.getByRole("form", { name: "Search" }));
+    expect(screen.queryByText("Mlijeko 1 l")).toBeNull();
+  });
+
   it("does not cover a list opened after a tap somewhere else", async () => {
     setOpeningProduct(milk);
     render(<OpeningProduct />);

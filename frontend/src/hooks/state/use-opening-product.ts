@@ -1,29 +1,25 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 
-let opening: ProductResponse | null = null;
-const listeners = new Set<() => void>();
+let show: ((product: ProductResponse | null) => void) | null = null;
 
-/** The tapped product whose page is on its way, or null once it is in or the tap was given up. */
+/** Shows the tapped product on a page that has a cover for it, or takes it away with null. */
 export function setOpeningProduct(product: ProductResponse | null) {
-  // On a page without the cover it would stay set and cover the next list that opens.
-  opening = listeners.size > 0 ? product : null;
-  listeners.forEach((listener) => listener());
+  show?.(product);
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
+/** The tapped product whose page is on its way, for the one cover a page has. */
 export function useOpeningProduct() {
-  return useSyncExternalStore(
-    subscribe,
-    () => opening,
-    () => null,
-  );
+  const [product, setProduct] = useState<ProductResponse | null>(null);
+
+  useEffect(() => {
+    show = setProduct;
+
+    return () => {
+      show = null;
+    };
+  }, []);
+
+  return product;
 }

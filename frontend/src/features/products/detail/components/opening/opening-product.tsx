@@ -31,8 +31,6 @@ export default function OpeningProduct() {
     [],
   );
 
-  useEffect(() => () => setOpeningProduct(null), []);
-
   useEffect(() => {
     if (!product) return;
 
@@ -46,12 +44,17 @@ export default function OpeningProduct() {
     }
 
     document.addEventListener("click", giveUp, true);
+    // A keyboard reaches the covered list, or a new search, without a click.
+    document.addEventListener("focusin", giveUp);
+    document.addEventListener("submit", giveUp);
     window.addEventListener("popstate", giveUp);
     // A page the browser keeps for Back would otherwise come back covered.
     window.addEventListener("pagehide", giveUp);
 
     return () => {
       document.removeEventListener("click", giveUp, true);
+      document.removeEventListener("focusin", giveUp);
+      document.removeEventListener("submit", giveUp);
       window.removeEventListener("popstate", giveUp);
       window.removeEventListener("pagehide", giveUp);
     };

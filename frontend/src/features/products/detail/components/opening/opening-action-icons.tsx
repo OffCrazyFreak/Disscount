@@ -9,7 +9,6 @@ interface IOpeningActionIconsProps {
   ean: string;
 }
 
-/** Looks like ProductActionButtons. */
 export default function OpeningActionIcons({ ean }: IOpeningActionIconsProps) {
   const { isInWatchlist, isOnList } = useSavedProductState(ean);
 
