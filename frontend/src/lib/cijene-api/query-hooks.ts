@@ -196,6 +196,18 @@ export function useSearchProductPages(
   );
 }
 
+/** Sent as the results page starts opening, because that page needs a server round trip before it can ask itself. */
+export function startSearch(
+  client: QueryClient,
+  params: Omit<SearchProductsParams, "page">,
+) {
+  if (!params.q) return;
+
+  void client.prefetchInfiniteQuery(
+    productSearchPagesOptions(params, knownRebuild(client)),
+  );
+}
+
 /** The search's filter options; the last ones stay while the next load, as the results do. */
 export function useSearchFacets(params: SearchFacetsParams) {
   const hasQuery = params.q.length > 0;

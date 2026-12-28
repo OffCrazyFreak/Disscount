@@ -3,23 +3,23 @@
 import SearchBarForm, {
   type ISearchBarFormProps,
 } from "@/components/custom/search/search-bar-form";
-import { useSearchNavigation } from "@/hooks/state/use-search-navigation";
+import {
+  type IUseSearchNavigationOptions,
+  useSearchNavigation,
+} from "@/hooks/state/use-search-navigation";
 
-export interface ISearchBarProps extends Omit<
-  ISearchBarFormProps,
-  "navigation"
-> {
+export interface ISearchBarProps
+  extends Omit<ISearchBarFormProps, "navigation">, IUseSearchNavigationOptions {
   searchRoute: string;
-  /** Updates `q` in place, without a server render, keeping the hash */
-  shallow?: boolean;
 }
 
 export default function SearchBar({
   searchRoute,
-  shallow = false,
+  shallow,
+  onSearch,
   ...form
 }: ISearchBarProps) {
-  const navigation = useSearchNavigation(searchRoute, { shallow });
+  const navigation = useSearchNavigation(searchRoute, { shallow, onSearch });
 
   return <SearchBarForm {...form} navigation={navigation} />;
 }

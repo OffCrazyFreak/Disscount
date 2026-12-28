@@ -1,9 +1,11 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { act } from "@testing-library/react";
-import { vi } from "vitest";
+import { http, HttpResponse } from "msw/http";
+import { beforeEach, vi } from "vitest";
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CameraScannerProvider } from "@/context/scanner-context";
+import { server } from "@/test/msw-server";
 
 /** What the mocked App Router reports. Import this file before the search bar, so its mocks win. */
 export const router = {
@@ -12,6 +14,15 @@ export const router = {
   push: vi.fn(),
   replace: vi.fn(),
 };
+
+// A product field sends its search itself, before the page that shows it opens.
+beforeEach(() => {
+  server.use(
+    http.get("*/api/cijene/products", () =>
+      HttpResponse.json({ products: [] }),
+    ),
+  );
+});
 
 const urlListeners = new Set<() => void>();
 

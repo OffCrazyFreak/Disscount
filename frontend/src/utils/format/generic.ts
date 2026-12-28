@@ -28,7 +28,8 @@ export function buildQueryString(
 }
 
 /** Structural shape of both URLSearchParams and Next's read-only version */
-interface IReadableParams {
+export interface IReadableParams {
+  get(name: string): string | null;
   getAll(name: string): string[];
 }
 
