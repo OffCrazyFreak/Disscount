@@ -1,4 +1,4 @@
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useIpLocation } from "@/features/map/hooks/use-ip-location";
@@ -56,12 +56,14 @@ describe("useIpLocation", () => {
     );
   });
 
-  it("forgets the old place when the visitor is abroad now", async () => {
+  it("keeps the last Croatian place while the visitor is abroad", async () => {
     openedWith("43.51 16.44", 12);
-    cloudflareAnswers('place;desc="48.2 16.37"');
+    const fetched = cloudflareAnswers('place;desc="48.2 16.37"');
 
     const { container } = renderWithProviders(<Probe />);
 
-    await waitFor(() => expect(shownPlace(container)).toBeNull());
+    await waitFor(() => expect(fetched).toHaveBeenCalled());
+    await act(async () => {});
+    expect(shownPlace(container)).toEqual({ lat: 43.51, lon: 16.44 });
   });
 });

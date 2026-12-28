@@ -215,10 +215,10 @@ The photo buckets from before the move are retired: `disscount-card-photos`, `di
 ```txt
 http.host eq "dev.pingai.eu" and not http.request.uri.path contains "." and not starts_with(http.request.uri.path, "/api/")
 Server-Timing
-concat("place;desc=\"", ip.src.lat, " ", ip.src.lon, "\"")
+concat("place;desc=\"", substring(ip.src.lat, 0, 5), " ", substring(ip.src.lon, 0, 5), "\"")
 ```
 
-With it off the map opens on all of Croatia. Check it with `curl -sI https://dev.pingai.eu/map | grep -i server-timing`. The older managed transform "Add visitor location headers" is what the live site reads until that release; nothing on dev reads it any more. Details in [MAP.md](MAP.md).
+The cut leaves two decimals, about a kilometre. Pages the service worker keeps on the device carry the header too. With it off the map opens on all of Croatia. Check it with `curl -sI https://dev.pingai.eu/map | grep -i server-timing`. The older managed transform "Add visitor location headers" is what the live site reads until that release; nothing on dev reads it any more. Details in [MAP.md](MAP.md).
 
 **Cache rules.** The zone has two on the whole zone, both only in Cloudflare (Caching, Cache Rules), besides the ones for the [price API](#price-api-address) and the [page copies](#page-copies-at-cloudflare):
 

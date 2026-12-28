@@ -16,7 +16,6 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-/** Only a guess inside Croatia is used. */
 export function readIpLocation(
   timings: readonly Pick<PerformanceServerTiming, "name" | "description">[],
 ): IIpLocation | null {

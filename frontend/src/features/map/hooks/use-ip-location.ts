@@ -20,9 +20,12 @@ export function useIpLocation(): IIpLocation | null {
     queryKey: ["ip-location"],
     queryFn: ({ signal }) => ipLocationNow(signal),
     enabled: mayBeOld,
-    staleTime: Infinity,
+    // Asked again each time the map opens, while the last answer shows meanwhile.
+    staleTime: 0,
+    refetchOnWindowFocus: false,
     retry: false,
   });
 
-  return current === undefined ? opened : current;
+  // Abroad the map keeps the last Croatian place.
+  return current ?? opened;
 }
