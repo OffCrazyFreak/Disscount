@@ -21,6 +21,10 @@ export default function StretchedLink({
   children,
 }: IStretchedLinkProps) {
   function handleNavigate(event: MouseEvent<HTMLAnchorElement>) {
+    // Those open a new tab or window, or download, and this page stays.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+
     if (onNavigate?.(event.detail === 0) === false) {
       event.preventDefault();
     }
