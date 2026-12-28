@@ -26,7 +26,14 @@ export default function StorePagesForLocale() {
     reportLocale();
     // A language first opened offline gets its pages once the internet is back.
     window.addEventListener("online", reportLocale);
-    return () => window.removeEventListener("online", reportLocale);
+    navigator.serviceWorker.addEventListener("controllerchange", reportLocale);
+    return () => {
+      window.removeEventListener("online", reportLocale);
+      navigator.serviceWorker.removeEventListener(
+        "controllerchange",
+        reportLocale,
+      );
+    };
   }, [locale]);
 
   return null;

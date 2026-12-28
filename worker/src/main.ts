@@ -2,6 +2,7 @@ import type pg from "pg";
 
 import { fetchArchiveList } from "./archive/list.js";
 import { availabilityDrops } from "./availability-drops.js";
+import { trySearchPreparationLock } from "./db/run-lock.js";
 import { createPool } from "./db/pool.js";
 import { loadConfig } from "./config.js";
 import { pingHealthcheck } from "./healthcheck.js";
@@ -17,6 +18,8 @@ import {
   sendChanges,
   startSentry,
 } from "./sentry.js";
+import { readSearchAddresses } from "./search/prepare/search-addresses.js";
+import { prepareSearches } from "./search/prepare/prepare-searches.js";
 import { syncHours } from "./stores/hours/sync/run-hours-sync.js";
 import { syncPins } from "./stores/sync/run-pin-sync.js";
 import { createR2Store } from "./storage/r2.js";
@@ -113,7 +116,33 @@ async function runChecks(pool: pg.Pool, pingKey: string | undefined) {
   await reportUpstreamChanges();
 }
 
+// After the pings, since it takes minutes, and after a failed run too, whose good days have a new search already.
+async function prepareLikelySearches() {
+  const addresses = readSearchAddresses(process.env);
+
+  if (!addresses) {
+    log.info("no searches prepared: no valid NEXT_PUBLIC_PRICE_API_URL");
+    return;
+  }
+
+  const pool = createPool();
+
+  try {
+    const lock = await trySearchPreparationLock(pool);
+    if (!lock) return;
+
+    try {
+      await prepareSearches(addresses, { workDir: WORK_DIR });
+    } finally {
+      await lock.release();
+    }
+  } finally {
+    await pool.end();
+  }
+}
+
 async function main() {
+  let shouldPrepare = false;
   // Read before the settings are checked, so a refused setting still sends a fail ping.
   const pingKey = process.env.BACKUP_HEALTHCHECKS_PING_KEY || undefined;
 
@@ -130,6 +159,7 @@ async function main() {
     // A statement past an hour is a bad plan (a whole first import takes 47 minutes): failing the run beats hanging.
     const pool = createPool("60min");
     let outcome;
+    shouldPrepare = true;
 
     try {
       outcome = await runOnce({
@@ -149,6 +179,7 @@ async function main() {
           notePriceFileChanges(WORK_DIR, csvDir, chains),
       });
 
+      shouldPrepare = outcome !== "busy";
       log.info("run finished", { outcome });
     } finally {
       // Also after a failed run, which is when a day may just have been skipped.
@@ -168,6 +199,12 @@ async function main() {
     await flushSentry();
     await ping(pingKey, "fail");
     process.exitCode = 1;
+  }
+
+  if (shouldPrepare) {
+    await prepareLikelySearches().catch((error: unknown) =>
+      log.warn("likely searches not prepared", { error: String(error) }),
+    );
   }
 }
 

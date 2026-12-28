@@ -2,15 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { watchServiceWorkerUpdate } from "@/lib/pwa/service-worker-update";
 
-function setup({ isWaitingAtStart = false } = {}) {
+function setup({ isWaitingAtStart = false, delayed = false } = {}) {
   const waitingListeners = new Set<() => void>();
   const controllerListeners: (() => void)[] = [];
   const visibilityListeners = new Set<() => void>();
   const waitingWorker = { postMessage: vi.fn() };
-  const registration = {
+  const registration = Object.assign(new EventTarget(), {
+    active: {},
+    installing: null,
     waiting: isWaitingAtStart ? waitingWorker : null,
     update: vi.fn(async () => undefined),
-  } as unknown as ServiceWorkerRegistration;
+  }) as unknown as ServiceWorkerRegistration;
 
   const serwist = {
     addEventListener: vi.fn((_type: string, listener: () => void) => {
@@ -21,7 +23,8 @@ function setup({ isWaitingAtStart = false } = {}) {
     }),
   };
   const serviceWorker = {
-    getRegistration: vi.fn(async () => registration),
+    ready: Promise.resolve(registration),
+    getRegistration: vi.fn(async () => (delayed ? undefined : registration)),
     addEventListener: vi.fn((_type: string, listener: () => void) => {
       controllerListeners.push(listener);
     }),
@@ -132,6 +135,47 @@ describe("watchServiceWorkerUpdate", () => {
 
     expect(onUpdateReady).not.toHaveBeenCalled();
     expect(registration.update).not.toHaveBeenCalled();
+  });
+
+  it("does not offer a refresh during first activation", async () => {
+    const { registration, onUpdateReady } = setup();
+    const worker = new EventTarget();
+    Object.assign(registration, { active: null, installing: worker });
+    await Promise.resolve();
+    Object.assign(registration, { installing: null, waiting: worker });
+    worker.dispatchEvent(new Event("statechange"));
+    expect(onUpdateReady).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])(
+    "offers two successive installs once each (delayed registration: %s)",
+    async (delayed) => {
+      const { registration, onUpdateReady, stop } = setup({ delayed });
+      await Promise.resolve();
+      await Promise.resolve();
+      function install() {
+        const worker = new EventTarget();
+        Object.assign(registration, { installing: worker, waiting: null });
+        registration.dispatchEvent(new Event("updatefound"));
+        Object.assign(registration, { installing: null, waiting: worker });
+        worker.dispatchEvent(new Event("statechange"));
+        registration.dispatchEvent(new Event("updatefound"));
+      }
+      install();
+      install();
+      stop();
+      install();
+      expect(onUpdateReady).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it("notices a waiting worker from another tab even if checking for updates fails", async () => {
+    const { registration, waitingWorker, showTab, onUpdateReady } = setup();
+    await Promise.resolve();
+    (registration as { waiting: unknown }).waiting = waitingWorker;
+    vi.mocked(registration.update).mockRejectedValue(new Error("offline"));
+    showTab("visible");
+    await vi.waitFor(() => expect(onUpdateReady).toHaveBeenCalledOnce());
   });
 
   it("looks for a new worker each time the tab comes back into view", async () => {
