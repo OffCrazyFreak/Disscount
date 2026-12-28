@@ -4,6 +4,7 @@ import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { WATCH_TABLES, recordOffers } from "../../test/active-offer.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { forgetOldWeeks, type IWeeklyEmail } from "./claim-next.js";
 import type { HandOverOutcome } from "./hand-over.js";
@@ -19,9 +20,7 @@ let pool: pg.Pool;
 
 beforeAll(async () => {
   ({ container, pool } = await startPricesDatabase());
-  await pool.query(
-    "CREATE SCHEMA app; CREATE TABLE app.app_user (id uuid PRIMARY KEY, deleted_at timestamp); CREATE TABLE app.watchlist_item (user_id uuid, product_api_id text, deleted_at timestamp);",
-  );
+  await pool.query(WATCH_TABLES);
 
   for (const file of [
     "V38__price_alerts.sql",
@@ -48,7 +47,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await pool.query(`
-    TRUNCATE app.app_user, app.watchlist_item, app.notification, app.alert_settings, app.email_message, app.alert_run CASCADE;
+    TRUNCATE app.app_user, app.pinned_store, app.watchlist_item, app.notification, app.alert_settings, app.email_message, app.alert_run CASCADE;
     INSERT INTO app.app_user (id) VALUES ('${ANA}'), ('${IVO}');`);
   await wants(ANA);
   await offer(ANA, "Maslac");
@@ -70,6 +69,7 @@ async function offer(userId: string, name: string, newsAt = "2026-12-24") {
     "INSERT INTO app.watchlist_item (user_id, product_api_id) VALUES ($1, $2)",
     [userId, name],
   );
+  await recordOffers(pool);
   await pool.query(
     `INSERT INTO app.notification (user_id, kind, subject, data, created_at, news_at)
      VALUES ($1, 'PRICE_DROP', $2::text, jsonb_build_object('name', $2::text), now(), $3::timestamp)`,
@@ -222,6 +222,16 @@ describe("sendDue", () => {
     const next = await run("2026-12-27T09:08");
     expect(next.people).toEqual([ANA, IVO]);
     expect(next.handed[0]!.weekStart).toBe("2026-12-21");
+  });
+
+  it("holds an offer when pinned chains change until the price is checked again", async () => {
+    await pool.query(
+      "INSERT INTO app.pinned_store VALUES ($1, 'Spar Zagreb')",
+      [ANA],
+    );
+    expect((await run("2026-12-26T09:08")).people).toEqual([]);
+    await recordOffers(pool);
+    expect((await run("2026-12-26T09:18")).people).toEqual([ANA]);
   });
 
   it("waits a week when the person's day had no news", async () => {
