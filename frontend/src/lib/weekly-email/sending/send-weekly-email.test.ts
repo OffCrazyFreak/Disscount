@@ -99,19 +99,6 @@ describe("sendWeeklyEmail", () => {
     },
   );
 
-  it("does not start a send the worker would no longer wait for", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(0);
-    accepts.mockImplementationOnce(async () => {
-      clock.mockReturnValue(20_000);
-      return true;
-    });
-
-    expect(await sendWeeklyEmail(EMAIL, { send })).toBe("failed");
-    expect(send).not.toHaveBeenCalled();
-    expect(log.release).toHaveBeenCalledExactlyOnceWith("ana@example.com");
-    clock.mockRestore();
-  });
-
   it("releases the slot without sending if consent cannot be confirmed", async () => {
     accepts.mockRejectedValueOnce(new Error("offline"));
     expect(await sendWeeklyEmail(EMAIL, { send })).toBe("refused");
@@ -175,6 +162,7 @@ describe("sendWeeklyEmail", () => {
     ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
     ["invalid_idempotent_request", 409, "skipped", true],
+    ["concurrent_idempotent_requests", 409, null, false],
     ["application_error", null, null, false],
     ["internal_server_error", 500, null, false],
   ])(

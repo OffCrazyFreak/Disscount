@@ -43,6 +43,8 @@ function outcomeOf({
   if (errorStatus === 429) return "later";
   if (!errorStatus || errorStatus < 400 || errorStatus >= 500) return null;
 
+  // The first try is still running, so nothing is known yet.
+  if (errorName === "concurrent_idempotent_requests") return null;
   // 409: this week's email was sent before, with other words.
   if (errorStatus === 409) return "skipped";
 
@@ -108,17 +110,11 @@ async function stillEligible(userId: string, address: string) {
   return enabled && account?.emailVerified && account.email === address;
 }
 
-// The worker waits 30 s in all and Resend may take 10; a later start could lose the person their week.
-const SEND_BY_MS = 18_000;
-// Past this the worker has given up and kept the week, so sending late beats not sending.
-const WORKER_WAITS_MS = 30_000;
-
 /** Finds the address and language the worker never learns, and sends. */
 export async function sendWeeklyEmail(
   email: WeeklyEmail,
   provider: IEmailProvider,
 ): Promise<WeeklyEmailOutcome | null> {
-  const startedAt = Date.now();
   // Before the address is read, because these take seconds and the address may change meanwhile.
   const photos = await findPhotos(shownProducts(email));
   const account = await recipient(email.userId);
@@ -166,12 +162,6 @@ export async function sendWeeklyEmail(
     // The next person would get the same answer, so the worker ends this run and tries again later.
     return "refused";
   }
-  const elapsed = Date.now() - startedAt;
-  if (elapsed > SEND_BY_MS && elapsed < WORKER_WAITS_MS) {
-    await recipientSendLog.release(account.email).catch(() => undefined);
-    return "failed";
-  }
-
   const result = await provider.send({
     to: account.email,
     replyTo: CONTACT_EMAIL,

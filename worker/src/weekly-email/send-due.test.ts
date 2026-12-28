@@ -101,6 +101,7 @@ async function run(
   const handed: IWeeklyEmail[] = [];
   const counts = await sendDue(pool, {
     now: new Date(`${time}:00${offset}`),
+    wait: async () => undefined,
     async handOver(email) {
       handed.push(email);
       return typeof answer === "function" ? answer(email.userId) : answer;
@@ -245,6 +246,26 @@ describe("sendDue", () => {
     expect(later.handed[0]!.cards).toHaveLength(1);
   });
 
+  it.each([
+    ["sent", "sent"],
+    ["skipped", "skipped"],
+    ["unreachable", "unclear"],
+    ["failed", "unclear"],
+  ] as const)(
+    "asks again after an unclear answer, then %s counts as %s and the week stays taken",
+    async (second, counted) => {
+      const answers: HandOverOutcome[] = ["unclear"];
+      const { counts, people } = await run(
+        "2026-12-26T09:08",
+        () => answers.shift() ?? second,
+      );
+
+      expect(people.slice(0, 2)).toEqual([ANA, ANA]);
+      expect(counts[counted]).toBe(1);
+      expect((await run("2026-12-26T09:18")).people).toEqual([]);
+    },
+  );
+
   it("waits a week when the person's day had no news", async () => {
     await pool.query("UPDATE app.notification SET news_at = '2026-12-28'");
 
@@ -366,7 +387,11 @@ describe("sendDue", () => {
     expect(later.people).toEqual([ANA, IVO]);
 
     await pool.query("TRUNCATE app.email_message");
-    expect((await run("2026-12-26T09:18", "unclear")).people).toEqual([ANA]);
+    expect((await run("2026-12-26T09:18", "unclear")).people).toEqual([
+      ANA,
+      ANA,
+      ANA,
+    ]);
   });
 
   it("forgets the weeks older than ninety days", async () => {

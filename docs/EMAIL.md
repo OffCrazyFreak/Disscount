@@ -29,20 +29,20 @@ flowchart LR
 
 The worker reads the news and never an address; the web app knows addresses and may not read the news. So the worker sends the news along, one person at a time.
 
-After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases capacity and ends the run, so the worker retries later. A send that could not start within 18 seconds is given back too, because the worker stops waiting at 30. A watch changed after the claim is not checked again: that window is the few seconds it takes to prepare the email, as is anything changed once the provider has the message.
+After rendering and reserving capacity, the sender checks the verified address again and asks the backend for the active account's current email choice without caching it. A changed address or withdrawn choice skips the email. A failed check releases capacity and ends the run, so the worker retries later. A watch changed after the claim is not checked again: that window is the few seconds it takes to prepare the email, as is anything changed once the provider has the message.
 
-The week is claimed before anything goes out, so a crash loses an email and never doubles one. What the worker does next depends on the answer:
+The week is claimed before anything goes out, so a crash loses an email and never doubles one. When the worker cannot tell whether an email went out, it hands the same one over again after 10 and then 60 seconds. Resend takes one email per person and week for 24 hours ([idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)), and the sender checks consent again on each try. Only "sent" or "skipped" settles it; anything else leaves the week taken, so a web app that stays away longer than that costs one person that week's email. What the worker does next depends on the answer:
 
-| Answer                              | Meaning                                                             | The person's week | The run      |
-| ----------------------------------- | ------------------------------------------------------------------- | ----------------- | ------------ |
-| `sent`                              | Resend took it                                                      | done              | goes on      |
-| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done              | goes on      |
-| `later`                             | this one cannot go now                                              | given back        | goes on      |
-| `full`                              | the day's or the month's limit is reached                           | given back        | ends         |
-| `failed`                            | the web app could not read or make this one                         | given back        | goes on, red |
-| `refused`, 401, 404                 | a setting of ours is wrong, or the last check could not be made     | given back        | ends, red    |
-| nobody answered (deploy)            | nothing was sent                                                    | given back        | ends         |
-| 5xx, a timeout, a broken connection | it may have gone out                                                | done              | ends, red    |
+| Answer                              | Meaning                                                             | The person's week          | The run      |
+| ----------------------------------- | ------------------------------------------------------------------- | -------------------------- | ------------ |
+| `sent`                              | Resend took it                                                      | done                       | goes on      |
+| `skipped`                           | no such account, no confirmed address, or Resend refuses this email | done                       | goes on      |
+| `later`                             | this one cannot go now                                              | given back                 | goes on      |
+| `full`                              | the day's or the month's limit is reached                           | given back                 | ends         |
+| `failed`                            | the web app could not read or make this one                         | given back                 | goes on, red |
+| `refused`, 401, 404                 | a setting of ours is wrong, or the last check could not be made     | given back                 | ends, red    |
+| nobody answered (deploy)            | nothing was sent                                                    | given back                 | ends         |
+| 5xx, a timeout, a broken connection | it may have gone out                                                | done, after two more tries | ends, red    |
 
 They stop once 40 emails of any kind went out in the last 24 hours, which leaves at least 60 of Resend's 100 a day for account mail (owner, 2026-12-23): sign-in links stop at 80, and the last 20 are for security notices.
 
