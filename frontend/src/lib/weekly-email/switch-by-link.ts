@@ -31,12 +31,15 @@ async function emailToken(userId: string) {
   });
 }
 
+// Short, so a slow last check does not run past the time the worker waits for the whole send.
+const CHECK_TIMEOUT_MS = 5_000;
+
 export async function acceptsWeeklyEmail(userId: string): Promise<boolean> {
   const token = await emailToken(userId);
   const response = await fetch(`${BACKEND_ORIGIN}/api/email/link/enabled`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
   });
   if (!response.ok)
     throw new Error(`Weekly email check failed: ${response.status}`);
