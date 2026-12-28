@@ -1,5 +1,9 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
+import {
+  canWriteAfterPurges,
+  currentPurgeGeneration,
+} from "@/lib/offline/cache/purge-gate";
 import { getPendingSignOut } from "@/utils/browser/storage/auth";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
@@ -235,6 +239,10 @@ async function drainOnce(identity: string) {
     return;
   }
 
+  if (!(await canWriteAfterPurges(currentPurgeGeneration()))) {
+    drainRequested = true;
+    return;
+  }
   const changes = await readQueuedChanges(identity);
   const pendingLanes = lanesOf(changes);
   if (pendingLanes.length === 0) {

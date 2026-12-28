@@ -1,3 +1,9 @@
+import {
+  ANONYMOUS_IDENTITY,
+  getCacheIdentity,
+  hasExternalIdentityChange,
+  setCacheIdentity,
+} from "@/lib/offline/cache/cache-identity";
 import { authClient } from "@/lib/auth/client";
 import { sessionTargetHeaders } from "./session-target";
 import {
@@ -23,6 +29,27 @@ export function signOutOrDefer(leaving: IKnownSession): Promise<void> {
   return endSession({ ...leaving, isServerEnded: false });
 }
 
+async function confirmReplacement(pending: IPendingSignOut) {
+  const { data, error } = await authClient.getSession({
+    query: { disableCookieCache: true },
+  });
+  const current = getPendingSignOut();
+  if (
+    error ||
+    !data?.session.id ||
+    data.user.id !== pending.userId ||
+    data.session.id === pending.sessionId ||
+    current?.userId !== pending.userId ||
+    current.sessionId !== pending.sessionId ||
+    getCacheIdentity() !== ANONYMOUS_IDENTITY ||
+    hasExternalIdentityChange()
+  )
+    return;
+  setCacheIdentity(data.user.id);
+  sessionIdentity(data, null);
+  authClient.$store.notify("$sessionSignal");
+}
+
 /** better-auth's client throws on a network failure and returns an error for an answer. */
 async function endSession(pending: IPendingSignOut | null) {
   if (!pending) return;
@@ -34,6 +61,10 @@ async function endSession(pending: IPendingSignOut | null) {
     const { error } = await authClient.signOut({
       fetchOptions: { headers: sessionTargetHeaders(pending) },
     });
+    if (error?.code === "SESSION_CHANGED") {
+      await confirmReplacement(pending);
+      return;
+    }
     const isServerEnded =
       !error ||
       (error.status >= 400 &&

@@ -1,11 +1,13 @@
 import { tab } from "@/test/fixtures/user-context-mocks";
 import { act, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UserProvider, useUser } from "@/context/user-context";
 import {
+  IDENTITY_STORAGE_KEY,
   getCacheIdentity,
   setCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
@@ -106,7 +108,63 @@ describe("UserProvider sign-out while offline", () => {
     setLastSession({ userId: "user-a", sessionId: "new" });
     await user.click(screen.getByRole("button", { name: "sign out" }));
     expect(getPendingSignOut()).toBeNull();
-    expect(getCacheIdentity()).toBe("user-a");
+    expect(getCacheIdentity()).toBe("anon");
+    expect(localStorage.getItem(IDENTITY_STORAGE_KEY)).toBe("user-a");
+    expect(screen.getByText("saved data hidden")).toBeInTheDocument();
+  });
+
+  it("restores the pin only after checking a replacement session online", async () => {
+    setCacheIdentity("user-a");
+    tab.userId = "user-a";
+    answerProfile();
+    server.use(
+      http.post("*/api/auth/sign-out", () =>
+        HttpResponse.json(
+          { code: "SESSION_CHANGED", message: "Session changed" },
+          { status: 403 },
+        ),
+      ),
+      http.get("*/api/auth/get-session", () =>
+        HttpResponse.json({
+          user: { id: "user-a" },
+          session: { id: "replacement", userId: "user-a" },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UserProvider>
+        <AccountProbe />
+      </UserProvider>,
+    );
+    await screen.findByText("signed in");
+    await user.click(screen.getByRole("button", { name: "sign out" }));
+    await waitFor(() => expect(getCacheIdentity()).toBe("user-a"));
+    expect(getPendingSignOut()).toBeNull();
+  });
+
+  it("warns when only the local account is known and never sends an unpinned sign-out", async () => {
+    const warning = vi.spyOn(toast, "warning");
+    const revoke = vi.fn();
+    server.use(
+      http.post("*/api/auth/sign-out", () => {
+        revoke();
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    setCacheIdentity("user-a");
+    tab.error = new Error("offline");
+    const user = userEvent.setup();
+    renderWithProviders(
+      <UserProvider>
+        <AccountProbe />
+      </UserProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "sign out" }));
+    expect(warning).toHaveBeenCalledOnce();
+    expect(revoke).not.toHaveBeenCalled();
+    expect(getCacheIdentity()).toBe("anon");
+    warning.mockRestore();
   });
 
   it("leaves the device as nobody's, so pages ask to log in instead of showing an empty account", async () => {

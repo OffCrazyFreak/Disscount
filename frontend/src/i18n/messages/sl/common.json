@@ -23,6 +23,7 @@
     },
     "retry": "Poskusi znova",
     "notSaved": "Ta stran še ni shranjena za uporabo brez povezave. Odpri jo enkrat, ko imaš povezavo, in bo na voljo tudi brez nje.",
+    "signOutLocal": "Odjava v tej napravi je končana. Poveži se z internetom za preverjanje seje.",
     "signOutUnsent": {
       "title": "{count, plural, one {Imaš # neshranjeno spremembo} two {Imaš # neshranjeni spremembi} few {Imaš # neshranjene spremembe} other {Imaš # neshranjenih sprememb}}",
       "description": "Če se zdaj odjaviš, se te spremembe izbrišejo s te naprave.",

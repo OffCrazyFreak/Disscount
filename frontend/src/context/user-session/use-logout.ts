@@ -1,4 +1,7 @@
 import { type RefObject, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { trackPurge } from "@/lib/offline/cache/purge-gate";
 import { useQueryClient } from "@tanstack/react-query";
 import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
@@ -34,6 +37,7 @@ export function useLogout(
   identity: string,
   sessionId: string | null,
 ) {
+  const t = useTranslations("common.offline");
   const [atBoot] = useState(getLastSession);
   const targetSession =
     sessionId ?? (atBoot?.userId === identity ? atBoot.sessionId : null);
@@ -89,16 +93,28 @@ export function useLogout(
   }, [cacheIdentityRef, forgetAccount, queryClient, sessionId]);
 
   return async function logout() {
+    function warnLocal() {
+      toast.warning(t("signOutLocal"), {
+        duration: Infinity,
+        closeButton: true,
+      });
+    }
     const leavingIdentity = identity;
     const known = getLastSession();
-    if (
-      identity === ANONYMOUS_IDENTITY ||
-      identity !== getCacheIdentity() ||
-      (known &&
-        (known.userId !== identity ||
-          (known.sessionId && known.sessionId !== targetSession)))
-    )
+    if (identity === ANONYMOUS_IDENTITY || identity !== getCacheIdentity())
       return;
+    if (
+      known &&
+      (known.userId !== identity ||
+        (!sessionId && known.sessionId && known.sessionId !== targetSession))
+    ) {
+      cacheIdentityRef.current = null;
+      forgetTabIdentity();
+      forgetAccount();
+      withBrowserSentry((sentry) => sentry.setUser(null));
+      warnLocal();
+      return;
+    }
     const stoppingPush = stopPushHere(targetSession);
     const ending = signOutOrDefer({
       userId: identity,
@@ -108,12 +124,14 @@ export function useLogout(
     forgetAccount();
     cacheIdentityRef.current = null;
     setCacheIdentity(null);
+    if (!targetSession) warnLocal();
     const purge = purgeOfflineCache(queryClient, leavingIdentity);
     // A sign-out the person chose: the dialog before it already offered to send these first.
     const discard = deleteQueueForIdentity(leavingIdentity).catch(
       (error: unknown) =>
         console.error("Failed to drop the unsent list changes", error),
     );
+    trackPurge(discard);
     await Promise.all([purge, discard, ending, stoppingPush]);
     if (getCacheIdentity() !== ANONYMOUS_IDENTITY) return;
     // Again after the purge, because a form unmounted by sign-out flushes its draft during it.
