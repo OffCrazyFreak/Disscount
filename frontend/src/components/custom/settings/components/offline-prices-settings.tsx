@@ -44,6 +44,8 @@ export default function OfflinePricesSettings() {
   const places = useKeptPlaces();
   const isOnline = useOnlineStatus();
   const { data: held } = useHeldPrices();
+  const noSpace =
+    held?.noSpace ?? (held?.bytes === 0 && held?.names?.length === 0);
   const [saved, setSaved] = useState<IOfflinePricesPreferences>(
     () => getAppStorage().offlinePrices ?? {},
   );
@@ -131,17 +133,21 @@ export default function OfflinePricesSettings() {
             className="py-2"
             label={
               <span className="font-normal text-muted-foreground" role="status">
-                {held
-                  ? t("held", {
-                      size: format.number(held.bytes / 1e6, {
-                        maximumFractionDigits: 1,
-                      }),
-                      date: formatDate(held.day, locale),
-                    })
-                  : t("empty")}
+                {noSpace
+                  ? t("noSpace")
+                  : held?.prices.length
+                    ? t("held", {
+                        size: format.number(held.bytes / 1e6, {
+                          maximumFractionDigits: 1,
+                        }),
+                        date: formatDate(held.day, locale),
+                      })
+                    : t("empty")}
               </span>
             }
-            description={held?.leftOut.length ? t("leftOut") : undefined}
+            description={
+              !noSpace && held?.leftOut.length ? t("leftOut") : undefined
+            }
             control={
               <Button
                 type="button"
