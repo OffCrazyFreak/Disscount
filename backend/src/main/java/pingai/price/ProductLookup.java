@@ -35,8 +35,8 @@ class ProductLookup {
                 join prices.chain_product cp on cp.product_id = p.id
                 where p.key = any(?) and cp.name is not null
             )
-            select name, case when not exists (select 1 from catalogue.brand_label l where l.brand = codes.brand) then brand end as brand
-            from codes
+            select name, case when l.brand is null then codes.brand when not l.only_in_title then l.label end as brand
+            from codes left join catalogue.brand_label l on l.brand = codes.brand
             where (replaced_on is null) = exists (select 1 from codes where replaced_on is null)
             order by id
             """;

@@ -350,6 +350,17 @@ class PriceApiTest extends FullStackTest {
     }
 
     @Test
+    void aProductNoStoreOffersShowsTheBrandsNewName() throws Exception {
+        runAsWorker("""
+                insert into catalogue.brand_label (brand, label) values ('DUKAT', 'Dukat nova'), ('Dukat d.d.', 'Dukat nova');
+                delete from prices.current_price;
+                """);
+
+        JsonNode product = body(mvc.perform(get("/v1/products/" + MILK)).andExpect(status().isOk()));
+        assertThat(product.path("brand").asString()).isEqualTo("Dukat nova");
+    }
+
+    @Test
     void aProductNoStoreOffersKeepsTheBrandItsLabelChose() throws Exception {
         runAsWorker("""
                 insert into prices.search_product

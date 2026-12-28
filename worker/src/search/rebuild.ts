@@ -10,16 +10,16 @@ import { variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
-const FOLDED_WORDS = `regexp_replace(${foldSql("concat_ws(' ', p.words, t.name_hr, n.name, n.brand, bl.label)")}, '[^a-z0-9]+', ' ', 'g')`;
+// The brand column may name an importer, so a company's label needs the store title's word for it.
+const LABEL_IN_TITLE = `position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
+const FITTING_LABEL = `CASE WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
+const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
+const FOLDED_WORDS = `regexp_replace(${foldSql(`concat_ws(' ', p.words, t.name_hr, n.name, n.brand, ${FITTING_LABEL})`)}, '[^a-z0-9]+', ' ', 'g')`;
 
 // Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
 // Stripped of word positions, which no search reads and which made the table a quarter larger.
 const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
-// The brand column may name an importer, so a company's label needs the store title's word for it.
-const LABEL_IN_TITLE = `position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
-const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand)
-                WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
 const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m)`;
 
 // Part of every text's hash, so a change of these rules prepares all texts again.
