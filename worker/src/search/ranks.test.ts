@@ -69,14 +69,15 @@ describe("category order", { timeout: 120_000 }, () => {
 
     const result = await pool.query<{ found: string[] }>(
       `SELECT ARRAY(SELECT m[1] FROM regexp_matches(name, $1, 'g') AS m) AS found
-       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski')) AS v(name)`,
+       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski'), ('kruh gluteen free')) AS v(name)`,
       [variantPattern()],
     );
 
     expect(result.rows.map(({ found }) => found)).toEqual([
       ["bez laktoz"],
       ["protein", "vegan"],
-      ["gluten"],
+      ["glute"],
+      ["glute"],
     ]);
   });
 });
