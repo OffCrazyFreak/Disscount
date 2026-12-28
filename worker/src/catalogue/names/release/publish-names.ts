@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { createInterface } from "node:readline";
 import type pg from "pg";
 import { z } from "zod";
 
@@ -20,52 +21,83 @@ const brandLine = z.strictObject({
   onlyInTitle: z.boolean(),
 });
 
-/** Reads the whole file and refuses it unless it is the one whose digest the operator gives. */
-export async function readRelease(path: string, sha256: string) {
-  const content = await readFile(path);
+// One line at a time: the whole catalogue's names parsed at once took over 500 MB of the worker's memory.
+async function* releaseRows(path: string) {
+  const lines = createInterface({
+    input: createReadStream(path),
+    crlfDelay: Infinity,
+  });
 
-  if (createHash("sha256").update(content).digest("hex") !== sha256)
-    throw new Error("File differs from the exported one");
-
-  const names: z.infer<typeof nameLine>[] = [];
-  const brands: z.infer<typeof brandLine>[] = [];
-
-  for (const line of content.toString("utf8").split("\n")) {
+  for await (const line of lines) {
     if (!line) continue;
 
     const row = JSON.parse(line) as object;
 
-    if ("labelledBrand" in row) brands.push(brandLine.parse(row));
-    else names.push(nameLine.parse(row));
+    yield "labelledBrand" in row
+      ? { brand: brandLine.parse(row) }
+      : { name: nameLine.parse(row) };
+  }
+}
+
+/** Checks every line, and refuses the file unless it is the one whose digest the operator gives. */
+export async function readRelease(path: string, sha256: string) {
+  const hash = createHash("sha256");
+
+  for await (const chunk of createReadStream(path)) hash.update(chunk);
+
+  if (hash.digest("hex") !== sha256)
+    throw new Error("File differs from the exported one");
+
+  const brands: z.infer<typeof brandLine>[] = [];
+  let names = 0;
+
+  for await (const row of releaseRows(path)) {
+    if (row.brand) brands.push(row.brand);
+    else names += 1;
   }
 
-  return { names, brands };
+  return { path, names, brands };
 }
 
 const BATCH = 5_000;
+
+async function insertNames(
+  client: pg.PoolClient,
+  loadId: string,
+  names: z.infer<typeof nameLine>[],
+) {
+  await client.query(
+    `INSERT INTO catalogue.published_name
+       (load_id, product_key, source_hash, original_name, original_brand, name, brand, model, source_batch)
+     SELECT $1, key, "sourceHash", "originalName", "originalBrand", name, brand, model, "sourceBatch"
+     FROM jsonb_to_recordset($2::jsonb) AS x(key text, "sourceHash" text, "originalName" text,
+       "originalBrand" text, name text, brand text, model text, "sourceBatch" text)
+     WHERE NOT EXISTS (
+       SELECT FROM (SELECT * FROM catalogue.published_name l WHERE l.product_key = x.key
+                    ORDER BY l.published_at DESC LIMIT 1) p
+       WHERE p.source_hash = x."sourceHash" AND p.original_name = x."originalName"
+         AND p.original_brand IS NOT DISTINCT FROM x."originalBrand"
+         AND p.name = x.name AND p.brand IS NOT DISTINCT FROM x.brand)`,
+    [loadId, JSON.stringify(names)],
+  );
+}
 
 /** Only rows that would change something are written, so loading a newer export again stays small. */
 export async function publishNames(
   client: pg.PoolClient,
   loadId: string,
-  { names, brands }: Awaited<ReturnType<typeof readRelease>>,
+  { path, brands }: Awaited<ReturnType<typeof readRelease>>,
 ) {
-  for (let start = 0; start < names.length; start += BATCH) {
-    await client.query(
-      `INSERT INTO catalogue.published_name
-         (load_id, product_key, source_hash, original_name, original_brand, name, brand, model, source_batch)
-       SELECT $1, key, "sourceHash", "originalName", "originalBrand", name, brand, model, "sourceBatch"
-       FROM jsonb_to_recordset($2::jsonb) AS x(key text, "sourceHash" text, "originalName" text,
-         "originalBrand" text, name text, brand text, model text, "sourceBatch" text)
-       WHERE NOT EXISTS (
-         SELECT FROM (SELECT * FROM catalogue.published_name l WHERE l.product_key = x.key
-                      ORDER BY l.published_at DESC LIMIT 1) p
-         WHERE p.source_hash = x."sourceHash" AND p.original_name = x."originalName"
-           AND p.original_brand IS NOT DISTINCT FROM x."originalBrand"
-           AND p.name = x.name AND p.brand IS NOT DISTINCT FROM x.brand)`,
-      [loadId, JSON.stringify(names.slice(start, start + BATCH))],
-    );
+  let batch: z.infer<typeof nameLine>[] = [];
+
+  for await (const { name } of releaseRows(path)) {
+    if (!name || batch.push(name) < BATCH) continue;
+
+    await insertNames(client, loadId, batch);
+    batch = [];
   }
+
+  if (batch.length > 0) await insertNames(client, loadId, batch);
 
   // A label already there stays, so unpublishing takes back exactly what this load added.
   await client.query(

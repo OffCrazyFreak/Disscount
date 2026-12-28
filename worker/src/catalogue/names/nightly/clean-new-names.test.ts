@@ -84,6 +84,11 @@ it(
         },
       }),
     ).rejects.toThrow("billed");
+    expect(
+      await cleanNewNames(pool, "2026-12-29", { geminiKey: "k", ask }),
+    ).toMatchObject({ outcome: "failed" });
+    expect(ask).not.toHaveBeenCalled();
+    await pool.query("UPDATE catalogue.name_night SET requests = 0");
 
     expect(
       await cleanNewNames(pool, "2026-12-29", { geminiKey: "k", ask }),

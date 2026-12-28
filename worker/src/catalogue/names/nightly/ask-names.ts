@@ -4,7 +4,7 @@ import { log } from "../../../log.js";
 
 import { checkAnswer } from "./check-answer.js";
 import { askGemini, KeyRefused } from "./gemini.js";
-import { countRequest, readNight } from "./night.js";
+import { countRequest, readNight, spendNight } from "./night.js";
 import { parseAnswers } from "./parse-answers.js";
 import type { IPendingProduct } from "./pending.js";
 import { buildPrompt } from "./prompt.js";
@@ -65,7 +65,10 @@ async function askChunk(
 
       log.warn("name request brought no usable answer", { model });
     } catch (error) {
-      if (error instanceof KeyRefused) throw error;
+      if (error instanceof KeyRefused) {
+        await spendNight(pool, day, MAX_REQUESTS_PER_DAY);
+        throw error;
+      }
 
       log.warn("name request failed", { model, error: String(error) });
     }

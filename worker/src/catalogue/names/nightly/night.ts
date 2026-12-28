@@ -25,6 +25,14 @@ export async function countRequest(pool: pg.Pool, day: string) {
   );
 }
 
+/** A refused key must not be sent again today. */
+export async function spendNight(pool: pg.Pool, day: string, requests: number) {
+  await pool.query(
+    "UPDATE catalogue.name_night SET requests = $2 WHERE day = $1",
+    [day, requests],
+  );
+}
+
 /** Also takes back what the same day already saved, so a bad morning shows nothing. */
 export async function blockNight(pool: pg.Pool, day: string) {
   // One statement, so a crash cannot leave a blocked day with its names still shown.

@@ -58,7 +58,7 @@ async function main() {
           id: command[1],
           ...counts,
           ...(release && {
-            loaded: release.names.length,
+            loaded: release.names,
             shown: await shownNames(client, command[1]),
           }),
         });

@@ -35,7 +35,8 @@ export async function cleanNewNames(
 
   if (night.requests >= MAX_REQUESTS_PER_DAY)
     return {
-      outcome: night.passed > 0 ? "idle" : "failed",
+      // Answers that were all held are not a failure; only a day without any answer is.
+      outcome: night.passed + night.held > 0 ? "idle" : "failed",
       passed: 0,
       held: 0,
     } as const;

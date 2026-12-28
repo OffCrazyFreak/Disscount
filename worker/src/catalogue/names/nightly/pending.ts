@@ -23,8 +23,17 @@ export async function pendingProducts(
   today: string,
   limit: number,
 ) {
-  const result = await pool.query<IPendingProduct>(
-    `WITH named AS (
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    // It reads the whole catalogue, and at the pool's 64 MB a search rebuild got Postgres killed (PRICE-WORKER.md).
+    await client.query("SET LOCAL work_mem = '16MB'");
+    await client.query("SET LOCAL hash_mem_multiplier = 1");
+
+    const result = await client.query<IPendingProduct>(
+      `WITH named AS (
        SELECT product_key, source_hash, original_name, original_brand FROM catalogue.published_name
        UNION
        SELECT c.product_key, c.source_hash, c.original_name, c.original_brand FROM catalogue.product_name_candidate c
@@ -56,8 +65,16 @@ export async function pendingProducts(
      JOIN prices.chain c ON c.id = cp.chain_id
      GROUP BY k.key, k.source_hash, k.original_name, k.original_brand, k.rule_size, k.chains, k.stores
      ORDER BY k.chains DESC, k.stores DESC, k.key`,
-    [today, limit],
-  );
+      [today, limit],
+    );
 
-  return result.rows;
+    await client.query("COMMIT");
+
+    return result.rows;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
