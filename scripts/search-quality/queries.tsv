@@ -1,0 +1,1501 @@
+id	query	group	audit_issue
+1	mlijeko	everyday	ok
+2	kava	everyday	ok
+3	jaja	everyday	ok
+4	piletina	everyday	wrong-kind
+5	maslac	everyday	ok
+6	kruh	everyday	narrow
+7	sir	everyday	ok
+8	jogurt	everyday	ok
+9	krumpir	everyday	wrong-kind
+10	banane	everyday	ok
+11	brasno	everyday	ok
+12	secer	everyday	narrow
+13	suncokretovo ulje	everyday	ok
+14	svinjetina	everyday	wrong-kind
+15	tjestenina	everyday	ok
+16	riza	everyday	ok
+17	maslinovo ulje	everyday	narrow
+18	cokolada	everyday	wrong-kind
+19	voda	everyday	narrow
+20	jabuke	everyday	ok
+21	pileca prsa	everyday	ok
+22	mljeveno meso	everyday	ok
+23	trajno mlijeko	everyday	ok
+24	svjeze mlijeko	everyday	ok
+25	tuna	everyday	wrong-kind
+26	coca cola	everyday	ok
+27	nutella	everyday	ok
+28	franck	everyday	ok
+29	dukat	everyday	ok
+30	z bregov	everyday	ok
+31	zvijezda	everyday	ok
+32	milka	everyday	ok
+33	vegeta	everyday	ok
+34	rajcica	everyday	ok
+35	mrkva	everyday	wrong-kind
+36	luk	everyday	wrong-kind
+37	narance	everyday	wrong-kind
+38	limun	everyday	ok
+39	vrhnje za kuhanje	everyday	ok
+40	kiselo vrhnje	everyday	ok
+41	svjezi sir	everyday	wrong-kind
+42	gauda	everyday	ok
+43	sunka	everyday	ok
+44	salama	everyday	ok
+45	prsut	everyday	ok
+46	slanina	everyday	ok
+47	kobasice	everyday	ok
+48	cevapi	everyday	wrong-kind
+49	sladoled	everyday	narrow
+50	mineralna voda	everyday	ok
+51	pivo	everyday	ok
+52	sok	everyday	ok
+53	vino	everyday	narrow
+54	mljevena kava	everyday	ok
+55	instant kava	everyday	narrow
+56	barcaffe	everyday	ambiguous
+57	nescafe	everyday	odd-data
+58	jamnica	everyday	ok
+59	cedevita	everyday	wrong-kind
+60	podravka	everyday	ok
+61	kras	everyday	ok
+62	ledo	everyday	narrow
+63	cokolino	everyday	ok
+64	lino lada	everyday	ok
+65	zobene pahuljice	everyday	ok
+66	grcki jogurt	everyday	ok
+67	kefir	everyday	narrow
+68	tekuci jogurt	everyday	ok
+69	cokoladno mlijeko	everyday	narrow
+70	puretina	everyday	narrow
+71	junetina	everyday	wrong-kind
+72	teletina	everyday	wrong-kind
+73	pileci file	everyday	ok
+74	pileci batak	everyday	modifier
+75	svinjski vrat	everyday	ok
+76	svinjski kare	everyday	modifier
+77	hrenovke	everyday	ok
+78	pasteta	everyday	narrow
+79	majoneza	everyday	ok
+80	kecap	everyday	ok
+81	senf	everyday	ok
+82	ajvar	everyday	ok
+83	pasirana rajcica	everyday	ok
+84	pelati	everyday	ok
+85	grah	everyday	ok
+86	grasak	everyday	ok
+87	kukuruz	everyday	wrong-kind
+88	leca	everyday	ok
+89	slanutak	everyday	ok
+90	spageti	everyday	ok
+91	makaroni	everyday	ok
+92	tortilje	everyday	ok
+93	tost	everyday	ok
+94	pecivo	everyday	ok
+95	lisnato tijesto	everyday	ok
+96	kvasac	everyday	ambiguous
+97	prasak za pecivo	everyday	ok
+98	griz	everyday	wrong-kind
+99	palenta	everyday	ok
+100	krusne mrvice	everyday	ok
+101	sol	everyday	other
+102	papar	everyday	wrong-kind
+103	ocat	everyday	ok
+104	med	everyday	narrow
+105	marmelada	everyday	narrow
+106	dzem	everyday	narrow
+107	kakao	everyday	ok
+108	caj	everyday	ok
+109	vrhnje za slag	everyday	ok
+110	margarin	everyday	ok
+111	mozzarella	everyday	ok
+112	parmezan	everyday	ok
+113	feta	everyday	ambiguous
+114	krem sir	everyday	ok
+115	posni sir	everyday	ok
+116	ribani sir	everyday	ok
+117	bezlaktozno mlijeko	everyday	modifier
+118	zobeno mlijeko	everyday	ok
+119	proteinski puding	everyday	ok
+120	ulje	everyday	ok
+121	krastavci	everyday	ok
+122	paprika	everyday	wrong-kind
+123	tikvice	everyday	ok
+124	kupus	everyday	ok
+125	zelena salata	everyday	wrong-kind
+126	spinat	everyday	ambiguous
+127	brokula	everyday	ok
+128	cvjetaca	everyday	wrong-kind
+129	cesnjak	everyday	wrong-kind
+130	crveni luk	everyday	ok
+131	poriluk	everyday	ok
+132	cikla	everyday	narrow
+133	sampinjoni	everyday	ok
+134	batat	everyday	ok
+135	avokado	everyday	ok
+136	mandarine	everyday	ok
+137	jagode	everyday	ok
+138	borovnice	everyday	ok
+139	grozde	everyday	ok
+140	lubenica	everyday	ok
+141	kruske	everyday	ok
+142	kivi	everyday	ok
+143	ananas	everyday	ok
+144	breskve	everyday	wrong-kind
+145	sljive	everyday	ok
+146	orasi	everyday	wrong-kind
+147	bademi	everyday	ok
+148	ljesnjaci	everyday	ok
+149	kikiriki	everyday	ok
+150	grozdice	everyday	ok
+151	cips	everyday	ok
+152	kokice	everyday	ok
+153	krekeri	everyday	ok
+154	keksi	everyday	ok
+155	napolitanke	everyday	ok
+156	cokolada za kuhanje	everyday	ok
+157	kinder bueno	everyday	wrong-kind
+158	kinder jaje	everyday	ok
+159	pringles	everyday	ok
+160	maslac od kikirikija	everyday	ok
+161	losos	everyday	ok
+162	oslic	everyday	ok
+163	sardine	everyday	ok
+164	srdele	everyday	ok
+165	skusa	everyday	narrow
+166	saran	everyday	ok
+167	lignje	everyday	wrong-kind
+168	kozice	everyday	ok
+169	riblji stapici	everyday	ok
+170	smrznuto povrce	everyday	ok
+171	smrznuti pomfrit	everyday	ok
+172	smrznuta pizza	everyday	narrow
+173	njoki	everyday	ok
+174	lazanje	everyday	narrow
+175	gotova juha	everyday	wrong-kind
+176	juha u vrecici	everyday	narrow
+177	podravka juha	everyday	ok
+178	barilla	everyday	ok
+179	gavrilovic	everyday	ok
+180	kinder	everyday	odd-data
+181	ozujsko	everyday	odd-data
+182	karlovacko	everyday	ok
+183	heineken	everyday	odd-data
+184	red bull	everyday	wrong-kind
+185	monster energy	everyday	odd-data
+186	jana	everyday	ok
+187	vocni sok	everyday	ok
+188	sok od narance	everyday	modifier
+189	ledeni caj	everyday	narrow
+190	gazirana voda	everyday	ok
+191	gazirani sok	everyday	ok
+192	bijelo vino	everyday	ok
+193	crno vino	everyday	ok
+194	rakija	everyday	ok
+195	bezalkoholno pivo	everyday	wrong-kind
+196	violeta	everyday	ok
+197	crownfield	everyday	ok
+198	ornel	everyday	ok
+199	cokoladni namaz	everyday	ok
+200	djecja hrana	everyday	ok
+201	toaletni papir	everyday	ok
+202	deterdzent	everyday	odd-data
+203	sampon	everyday	ok
+204	pelene	everyday	narrow
+205	jabuka	extended	ok
+206	kruska	extended	ok
+207	banana	extended	ok
+208	krastavac	extended	ok
+209	salata	extended	ok
+210	gljive	extended	ok
+211	mahune	extended	ok
+212	bosiljak	extended	ok
+213	povrce	extended	narrow
+214	suho voce	extended	ok
+215	tofu	extended	wrong-kind
+216	janjetina	extended	ok
+217	pohano meso	extended	modifier
+218	jetra	extended	narrow
+219	riba	extended	wrong-kind
+220	skampi	extended	ok
+221	bakalar	extended	narrow
+222	biljno mlijeko	extended	ok
+223	mlijeko u prahu	extended	wrong-kind
+224	puding	extended	ok
+225	topljeni sir	extended	ok
+226	camembert	extended	wrong-kind
+227	torta	extended	ok
+228	dvopek	extended	wrong-kind
+229	pizza	extended	wrong-kind
+230	gotovo jelo	extended	ok
+231	sendvic	extended	ok
+232	juha	extended	ok
+233	instant noodles	extended	ok
+234	smrznuto voce	extended	wrong-kind
+235	pomfrit	extended	ok
+236	smrznuto jelo	extended	wrong-kind
+237	smrznuta riba	extended	wrong-kind
+238	smrznuta piletina	extended	narrow
+239	smrznuto tijesto	extended	wrong-kind
+240	smrznuto	extended	narrow
+241	kus kus	extended	ok
+242	stevia	extended	wrong-kind
+243	smjesa za kolace	extended	wrong-kind
+244	prezle	extended	wrong-kind
+245	namirnice	extended	wrong-kind
+246	bucino ulje	extended	ok
+247	soja umak	extended	ok
+248	zacin	extended	ok
+249	kukuruz secerac	extended	ok
+250	masline	extended	ok
+251	kompot	extended	ok
+252	mesni dorucak	extended	ok
+253	pahuljice	extended	ok
+254	bombonijera	extended	ok
+255	bomboni	extended	ok
+256	keks	extended	ok
+257	flips	extended	narrow
+258	proteinska plocica	extended	ok
+259	kolacici	extended	wrong-kind
+260	kava u zrnu	extended	ok
+261	kapsule za kavu	extended	ok
+262	kamilica	extended	ok
+263	voda s okusom	extended	ok
+264	cola	extended	ok
+265	fanta	extended	ok
+266	energetsko pice	extended	ok
+267	sirup	extended	ok
+268	povratna naknada	extended	ok
+269	pice	extended	ok
+270	rose	extended	ok
+271	pjenusac	extended	ok
+272	prosek	extended	ok
+273	vinjak	extended	ok
+274	viski	extended	ok
+275	votka	extended	ok
+276	gin	extended	ok
+277	tekila	extended	ok
+278	liker	extended	narrow
+279	koktel	extended	ok
+280	hrana za pse	extended	ok
+281	konzerva za pse	extended	narrow
+282	poslastice za pse	extended	ok
+283	hrana za macke	extended	narrow
+284	konzerva za macke	extended	ok
+285	poslastice za macke	extended	ok
+286	posip za macke	extended	ok
+287	hrana za ptice	extended	ok
+288	igracka za psa	extended	ok
+289	ogrlica za psa	extended	ok
+290	zdjelica za psa	extended	ok
+291	krevet za psa	extended	ok
+292	sampon za pse	extended	ok
+293	akvarij	extended	ok
+294	ljubimci	extended	narrow
+295	kabanica za psa	extended	ok
+296	pocetno mlijeko	extended	ok
+297	kasice	extended	wrong-kind
+298	djecje maramice	extended	ok
+299	bocica	extended	ok
+300	bebe	extended	ambiguous
+301	vitamini	extended	wrong-kind
+302	omega 3	extended	ok
+303	proteini	extended	brand
+304	paracetamol	extended	ok
+305	biljni pripravak	extended	ambiguous
+306	flasteri	extended	ok
+307	termometar	extended	odd-data
+308	kondomi	extended	ok
+309	naocale za citanje	extended	ok
+310	zdravlje	extended	narrow
+311	pasta za zube	extended	ok
+312	cetkica za zube	extended	ok
+313	gel za tusiranje	extended	ok
+314	sapun	extended	ok
+315	deo	extended	narrow
+316	ulosci	extended	ok
+317	inkontinencija	extended	wrong-kind
+318	britvice	extended	ok
+319	vata	extended	ok
+320	depilacija	extended	ok
+321	cesalj	extended	ok
+322	balzam za kosu	extended	ok
+323	lak za kosu	extended	ok
+324	boja za kosu	extended	ok
+325	gumice za kosu	extended	ok
+326	krema za lice	extended	ok
+327	micelarna voda	extended	ok
+328	losion za tijelo	extended	ok
+329	krema za suncanje	extended	ok
+330	toaletne potrepstine	extended	wrong-kind
+331	poklon set	extended	narrow
+332	parfem	extended	narrow
+333	ruz za usne	extended	ok
+334	maskara	extended	ok
+335	puder	extended	narrow
+336	lak za nokte	extended	ok
+337	kist za sminku	extended	wrong-kind
+338	kuhinjski ubrus	extended	ok
+339	salvete	extended	ok
+340	alu folija	extended	ok
+341	vrece za smece	extended	ok
+342	deterdzent za rublje	extended	ok
+343	omeksivac	extended	ok
+344	deterdzent za sude	extended	ok
+345	univerzalni cistac	extended	modifier
+346	wc	extended	narrow
+347	osvjezivac zraka	extended	ok
+348	insekticid	extended	ok
+349	spuzva	extended	ok
+350	kucne potrepstine	extended	narrow
+351	lonac	extended	ok
+352	kuhaca	extended	ok
+353	tanjur	extended	ok
+354	posuda za hranu	extended	ok
+355	posude	extended	ok
+356	kuhinjska vaga	extended	ok
+357	svijeca	extended	ok
+358	ukras	extended	ok
+359	umjetno cvijece	extended	ok
+360	posteljina	extended	ok
+361	bozic	extended	narrow
+362	ukrasna vrecica	extended	ok
+363	petarde	extended	ok
+364	dom	extended	wrong-kind
+365	baterije	extended	ok
+366	zarulja	extended	ok
+367	lampa	extended	ok
+368	produzni kabel	extended	ok
+369	cekic	extended	ok
+370	busilica	extended	ok
+371	vijci	extended	ok
+372	slavina	extended	ok
+373	ljepilo	extended	ok
+374	sjeme	extended	ok
+375	rostilj	extended	ambiguous
+376	alat	extended	odd-data
+377	punjac	extended	ok
+378	slusalice	extended	ok
+379	blender	extended	ok
+380	aparat za kavu	extended	narrow
+381	glacalo	extended	ok
+382	usisavac	extended	ok
+383	hladnjak	extended	ok
+384	fen	extended	ok
+385	sat	extended	ok
+386	vaga	extended	narrow
+387	elektronika	extended	wrong-kind
+388	lego	extended	ok
+389	lutka	extended	ok
+390	slagalica	extended	ok
+391	olovka	extended	ok
+392	ruksak	extended	ok
+393	knjiga	extended	narrow
+394	lopta	extended	ok
+395	kupaci kostim	extended	ok
+396	igracke	extended	odd-data
+397	carape	extended	narrow
+398	grudnjak	extended	ok
+399	majica	extended	ok
+400	jakna	extended	ok
+401	cipele	extended	narrow
+402	nakit	extended	narrow
+403	tkanina	extended	ok
+404	cigarete	extended	ok
+405	duhan za motanje	extended	ok
+406	cigara	extended	ok
+407	papirici	extended	ok
+408	iqos	extended	narrow
+409	novine	extended	ok
+410	bon	extended	ok
+411	motorno ulje	extended	ok
+412	plin boca	extended	ok
+413	auto	extended	narrow
+414	nektarine	extended	ok
+415	naranca	extended	ok
+416	stolno grozde	extended	wrong-kind
+417	dinja	extended	ok
+418	dunje	extended	wrong-kind
+419	rajcice	extended	ok
+420	babura	extended	ok
+421	rukola	extended	ok
+422	boranija	extended	empty
+423	persin	extended	ok
+424	mjesavina povrca	extended	wrong-kind
+425	tempeh	extended	ok
+426	pureca prsa	extended	ok
+427	janje	extended	odd-data
+428	mljeveno mjesano	extended	ok
+429	pljeskavice	extended	odd-data
+430	nuggets	extended	ok
+431	srca	extended	wrong-kind
+432	orada	extended	ok
+433	dimljeni losos	extended	ok
+434	tuna u ulju	extended	ok
+435	sojino mlijeko	extended	modifier
+436	kondenzirano mlijeko	extended	wrong-kind
+437	vrhnje za salatu	extended	modifier
+438	vocni jogurt	extended	ok
+439	mlacenica	extended	wrong-kind
+440	mlijecni desert	extended	ok
+441	putar	extended	wrong-kind
+442	rama	extended	ok
+443	skuta	extended	wrong-kind
+444	sirni namaz	extended	ok
+445	brie	extended	ok
+446	kokosja jaja	extended	ok
+447	kulen	extended	ok
+448	dimljeni vrat	extended	ok
+449	panceta	extended	ok
+450	argeta	extended	ok
+451	bijeli kruh	extended	ok
+452	tost kruh	extended	duplicate
+453	zemlja	extended	ambiguous
+454	kolac	extended	ok
+455	prepecenac	extended	ok
+456	wrap	extended	ok
+457	kore za pitu	extended	wrong-kind
+458	pica	extended	ambiguous
+459	gulas	extended	odd-data
+460	ruska salata	extended	wrong-kind
+461	instant juha	extended	ok
+462	rezanci	extended	ok
+463	mix povrca	extended	ok
+464	sumsko voce	extended	ok
+465	pire	extended	ok
+466	magnum	extended	ok
+467	pizza smrz	extended	wrong-kind
+468	smrznuti burek	extended	narrow
+469	smrznuti cevapi	extended	modifier
+470	lisnato tijesto smrz	extended	wrong-kind
+471	zamrznuto	extended	narrow
+472	ravioli	extended	ok
+473	basmati	extended	ok
+474	bulgur	extended	ok
+475	glatko brasno	extended	duplicate
+476	smedi secer	extended	duplicate
+477	morska sol	extended	ok
+478	zasladivac	extended	ok
+479	mrvice	extended	ok
+480	hrana	extended	wrong-kind
+481	ekstra djevicansko	extended	duplicate
+482	laneno ulje	extended	wrong-kind
+483	jabucni ocat	extended	ok
+484	tabasco	extended	ok
+485	bujon	extended	wrong-kind
+486	grasak konzerva	extended	ok
+487	kiseli krastavci	extended	duplicate
+488	breskve u sirupu	extended	modifier
+489	gulas konzerva	extended	modifier
+490	musli	extended	wrong-kind
+491	zobena kasa	extended	ok
+492	bagremov med	extended	duplicate
+493	eurokrem	extended	narrow
+494	mlijecna cokolada	extended	ok
+495	praline	extended	ok
+496	zvakace gume	extended	ok
+497	biskvit	extended	narrow
+498	vafli	extended	ambiguous
+499	slani stapici	extended	duplicate
+500	chio	extended	ok
+501	energetska plocica	extended	ok
+502	pistacije	extended	ok
+503	mini kolac	extended	ok
+504	zrna kave	extended	ok
+505	nespresso	extended	brand
+506	crni caj	extended	ok
+507	mentol caj	extended	modifier
+508	nesquik	extended	ok
+509	vitaminska voda	extended	ok
+510	sprite	extended	ok
+511	nektar	extended	ok
+512	nestea	extended	brand
+513	povratna ambalaza	extended	ok
+514	plavac mali	extended	ok
+515	grasevina	extended	ok
+516	ruzica	extended	ambiguous
+517	prosecco	extended	ok
+518	desertno vino	extended	ok
+519	stolno vino	extended	odd-data
+520	sljivovica	extended	ok
+521	konjak	extended	ok
+522	whisky	extended	ok
+523	smirnoff	extended	ok
+524	rum	extended	ok
+525	tequila	extended	narrow
+526	jagermeister	extended	duplicate
+527	gin tonic	extended	odd-data
+528	briketi	extended	odd-data
+529	pseca pasteta	extended	ok
+530	kost za pse	extended	wrong-kind
+531	whiskas vrecica	extended	modifier
+532	dreamies	extended	ok
+533	cat litter	extended	wrong-kind
+534	hrana za ribice	extended	ok
+535	igracka za macku	extended	ok
+536	povodac	extended	narrow
+537	pojilica	extended	ok
+538	kucica za macku	extended	wrong-kind
+539	protiv buha	extended	narrow
+540	filter za akvarij	extended	wrong-kind
+541	odjeca za psa	extended	wrong-kind
+542	aptamil	extended	ok
+543	pampers	extended	ok
+544	krema za pelene	extended	modifier
+545	dudica	extended	ok
+546	djeca	extended	narrow
+547	magnezij	extended	ok
+548	kolagen	extended	ok
+549	whey	extended	ok
+550	ibuprofen	extended	empty
+551	tinktura	extended	wrong-kind
+552	zavoj	extended	ok
+553	tlakomjer	extended	ok
+554	durex	extended	spelling
+555	kontaktne lece	extended	wrong-kind
+556	zubna pasta	extended	ok
+557	zubni konac	extended	ok
+558	tus	extended	ambiguous
+559	tekuci sapun	extended	ok
+560	dezodorans	extended	narrow
+561	tamponi	extended	duplicate
+562	tena	extended	odd-data
+563	pjena za brijanje	extended	ok
+564	stapici za usi	extended	ok
+565	vosak za depilaciju	extended	duplicate
+566	cetka za kosu	extended	ok
+567	shampoo	extended	ok
+568	regenerator	extended	ok
+569	gel za kosu	extended	ok
+570	palette	extended	ok
+571	ukosnice	extended	ok
+572	dnevna krema	extended	ok
+573	tonik za lice	extended	ok
+574	krema za ruke	extended	spelling
+575	spf	extended	ok
+576	poklon paket	extended	narrow
+577	edp	extended	duplicate
+578	sjajilo za usne	extended	ok
+579	olovka za oci	extended	ok
+580	korektor	extended	ambiguous
+581	gel lak	extended	narrow
+582	spuzvica	extended	ambiguous
+583	wc papir	extended	wrong-kind
+584	papirnate maramice	extended	ok
+585	papirnati tanjuri	extended	ok
+586	prozirna folija	extended	ok
+587	vrecice za zamrzavanje	extended	ok
+588	prasak za pranje	extended	ok
+589	lenor	extended	ok
+590	tablete za perilicu	extended	ok
+591	wc gel	extended	ok
+592	wc osvjezivac	extended	ok
+593	osvjezivac za auto	extended	ok
+594	protiv komaraca	extended	ok
+595	krpa	extended	ok
+596	tava	extended	ok
+597	cjedilo	extended	ok
+598	casa	extended	ok
+599	termos	extended	spelling
+600	kuhinja	extended	odd-data
+601	mirisna svijeca	extended	duplicate
+602	vaza	extended	ok
+603	umjetni buket	extended	ok
+604	jastuk	extended	ok
+605	bozicni ukras	extended	ok
+606	poklon vrecica	extended	ok
+607	prskalice	extended	ambiguous
+608	aa	extended	ok
+609	led zarulja	extended	ok
+610	svjetiljka	extended	ok
+611	uticnica	extended	narrow
+612	klijesta	extended	ok
+613	brusilica	extended	ok
+614	cavli	extended	ok
+615	mjesalica	extended	ambiguous
+616	silikon	extended	ok
+617	cvijece	extended	narrow
+618	ugljen	extended	ok
+619	zeljezarija	extended	narrow
+620	power bank	extended	ok
+621	zvucnik	extended	narrow
+622	mikser	extended	ok
+623	espresso aparat	extended	ok
+624	pegla	extended	ambiguous
+625	robotski usisavac	extended	ok
+626	perilica	extended	ok
+627	brijac	extended	ok
+628	kamera	extended	narrow
+629	osobna vaga	extended	ok
+630	kocke	extended	narrow
+631	plisana igracka	extended	ok
+632	drustvena igra	extended	ok
+633	kemijska	extended	ok
+634	skolska torba	extended	ok
+635	slikovnica	extended	narrow
+636	bicikl	extended	ok
+637	kupace gace	extended	ok
+638	hulahopke	extended	ok
+639	gacice	extended	ok
+640	hlace	extended	ok
+641	kaput	extended	ok
+642	tenisice	extended	narrow
+643	ogrlica	extended	ambiguous
+644	konac	extended	ok
+645	marlboro	extended	duplicate
+646	nargila	extended	empty
+647	cigare	extended	ambiguous
+648	filteri	extended	ambiguous
+649	heets	extended	ok
+650	casopis	extended	ok
+651	dopuna	extended	wrong-kind
+652	antifriz	extended	spelling
+653	butan	extended	modifier
+654	jonagold	extended	modifier
+655	williams	extended	ok
+656	marelice	extended	wrong-kind
+657	mango	extended	ok
+658	maline	extended	duplicate
+659	voce	extended	odd-data
+660	paradajz	extended	wrong-kind
+661	cili	extended	wrong-kind
+662	patlidzan	extended	odd-data
+663	matovilac	extended	ok
+664	celer	extended	ok
+665	mirodija	extended	ambiguous
+666	suhe sljive	extended	duplicate
+667	veggie burger	extended	wrong-kind
+668	batak	extended	wrong-kind
+669	kare	extended	ok
+670	biftek	extended	ok
+671	divljac	extended	wrong-kind
+672	mljevena junetina	extended	ok
+673	raznjici	extended	narrow
+674	pileci medaljoni	extended	ok
+675	zeluci	extended	odd-data
+676	brancin	extended	ok
+677	incuni	extended	ok
+678	tuna komadi	extended	spelling
+679	riblji namaz	extended	ok
+680	evaporirano	extended	empty
+681	slatko vrhnje	extended	wrong-kind
+682	kajmak	extended	ok
+683	kiselo mlijeko	extended	ok
+684	becel	extended	brand
+685	cottage	extended	ambiguous
+686	bijeli sir	extended	ok
+687	edamer	extended	ok
+688	philadelphia	extended	ok
+689	gorgonzola	extended	ok
+690	slobodni uzgoj	extended	ok
+691	narezak	extended	ok
+692	cajna kobasica	extended	ok
+693	buncek	extended	duplicate
+694	spek	extended	ok
+695	virsle	extended	spelling
+696	jetrena pasteta	extended	ok
+697	crni kruh	extended	ok
+698	narezani kruh	extended	ok
+699	kifla	extended	ok
+700	krafna	extended	ok
+701	hrskavi kruh	extended	ok
+702	pita kruh	extended	wrong-kind
+703	tijesto za pizzu	extended	ok
+704	sarma	extended	odd-data
+705	gotova salata	extended	ok
+706	krem juha	extended	ok
+707	ramen	extended	ok
+708	grasak smrznuti	extended	modifier
+709	smoothie mix	extended	wrong-kind
+710	kroketi	extended	ok
+711	smrznute lazanje	extended	ok
+712	smrznute lignje	extended	ok
+713	smrznuto meso	extended	narrow
+714	smrznuti kroasan	extended	ok
+715	penne	extended	ok
+716	tortellini	extended	ok
+717	arborio	extended	ok
+718	ostro brasno	extended	ok
+719	secer u prahu	extended	ok
+720	kuhinjska sol	extended	ok
+721	javorov sirup	extended	ok
+722	vanilin secer	extended	ok
+723	fondan	extended	spelling
+724	panko	extended	modifier
+725	olive oil	extended	wrong-kind
+726	repicino ulje	extended	ok
+727	mast	extended	ambiguous
+728	balzamicni ocat	extended	ok
+729	umak za tjesteninu	extended	ok
+730	preljev za salatu	extended	ok
+731	paprika mljevena	extended	ok
+732	kocka za juhu	extended	ok
+733	grah u konzervi	extended	ok
+734	feferoni	extended	ok
+735	ananas u konzervi	extended	ok
+736	konzervirano meso	extended	wrong-kind
+737	corn flakes	extended	ok
+738	porridge	extended	ok
+739	pekmez	extended	narrow
+740	livadni med	extended	modifier
+741	tamna cokolada	extended	ok
+742	ferrero rocher	extended	ok
+743	haribo	extended	ok
+744	petit beurre	extended	ok
+745	wafer	extended	ok
+746	perece	extended	ambiguous
+747	popcorn	extended	ok
+748	musli bar	extended	ok
+749	indijski orasi peceni	extended	ok
+750	jaffa	extended	ok
+751	espresso zrno	extended	modifier
+752	3u1	extended	ok
+753	dolce gusto	extended	ok
+754	zeleni caj	extended	ok
+755	vocni caj	extended	ok
+756	kakao u prahu	extended	ok
+757	izvorska voda	extended	ok
+758	aloe vera drink	extended	modifier
+759	pepsi	extended	ok
+760	tonik	extended	ok
+761	100 sok	extended	ok
+762	ice tea	extended	ok
+763	monster	extended	ok
+764	sirup od bazge	extended	modifier
+765	ambalaza	extended	narrow
+766	merlot	extended	ok
+767	malvazija	extended	ok
+768	opolo	extended	ok
+769	sampanjac	extended	ok
+770	porto	extended	ok
+771	kutija vina	extended	wrong-kind
+772	loza	extended	ok
+773	brandy	extended	ok
+774	jack daniel s	extended	ok
+775	absolut	extended	ok
+776	bacardi	extended	ok
+777	mezcal	extended	odd-data
+778	aperol	extended	ok
+779	spritz	extended	ok
+780	pedigree	extended	ok
+781	vlazna hrana za pse	extended	ok
+782	dentastix	extended	brand
+783	whiskas suha	extended	ok
+784	sheba	extended	ok
+785	macja trava	extended	wrong-kind
+786	bentonit	extended	ok
+787	hrana za glodavce	extended	wrong-kind
+788	kong	extended	ok
+789	naprsnik	extended	spelling
+790	hranilica	extended	narrow
+791	grebalica	extended	ok
+792	ogrlica protiv krpelja	extended	modifier
+793	terarij	extended	narrow
+794	dzemper za psa	extended	wrong-kind
+795	bebimil	extended	ok
+796	hipp	extended	ok
+797	huggies	extended	ok
+798	sampon za bebe	extended	wrong-kind
+799	zvecka	extended	ok
+800	probiotik	extended	wrong-kind
+801	kreatin	extended	ok
+802	pastile za grlo	extended	ok
+803	propolis	extended	ok
+804	gaza	extended	ok
+805	test za trudnocu	extended	ok
+806	lubrikant	extended	ok
+807	tekucina za lece	extended	ok
+808	colgate	extended	ok
+809	vodica za ispiranje usta	extended	ok
+810	pjena za kupanje	extended	ok
+811	dove	extended	narrow
+812	roll on	extended	ok
+813	always	extended	ok
+814	pelene za odrasle	extended	wrong-kind
+815	aftershave	extended	ok
+816	jastucici za sminku	extended	ok
+817	veet	extended	ok
+818	pinceta	extended	ok
+819	head shoulders	extended	ok
+820	kondicioner	extended	ok
+821	pjena za kosu	extended	ok
+822	garnier nutrisse	extended	ok
+823	kopca	extended	ok
+824	nocna krema	extended	narrow
+825	piling	extended	narrow
+826	mlijeko za tijelo	extended	ok
+827	mlijeko za suncanje	extended	ok
+828	edt	extended	ok
+829	lip gloss	extended	ok
+830	sjenila	extended	ok
+831	podloga za lice	extended	ok
+832	aceton	extended	ok
+833	set sminke	extended	narrow
+834	toal pap	extended	ok
+835	rupcici	extended	ok
+836	plasticne case	extended	ok
+837	papir za pecenje	extended	duplicate
+838	vrecice za sendvice	extended	ok
+839	kapsule za pranje	extended	narrow
+840	odstranjivac mrlja	extended	ok
+841	jar	extended	ok
+842	cistac za kupaonicu	extended	wrong-kind
+843	wc blok	extended	ok
+844	glade	extended	ok
+845	repelent	extended	ok
+846	mop	extended	wrong-kind
+847	pekac	extended	ok
+848	naribac	extended	spelling
+849	salica	extended	ok
+850	boca	extended	ok
+851	lampion	extended	ok
+852	okvir za slike	extended	ok
+853	aranzman	extended	ok
+854	deka	extended	ok
+855	kuglice za bor	extended	ok
+856	ukrasni papir	extended	ok
+857	vatromet	extended	wrong-kind
+858	aaa	extended	odd-data
+859	e27	extended	ok
+860	reflektor	extended	ambiguous
+861	adapter	extended	ok
+862	odvijac	extended	ok
+863	akumulatorski alat	extended	ok
+864	tipli	extended	ok
+865	sifon	extended	ok
+866	traka	extended	ok
+867	loncanica	extended	narrow
+868	vrtni alat	extended	wrong-kind
+869	kabel usb	extended	ok
+870	bluetooth	extended	ok
+871	toster	extended	ok
+872	parna postaja	extended	ok
+873	stednjak	extended	ok
+874	epilator	extended	duplicate
+875	pametna kuca	extended	wrong-kind
+876	autici	extended	odd-data
+877	medvjedic	extended	ok
+878	plastelin	extended	ok
+879	biljeznica	extended	ok
+880	torba za kupovinu	extended	ok
+881	strip	extended	narrow
+882	fitnes	extended	ambiguous
+883	japanke	extended	ok
+884	tajice	extended	ok
+885	boksice	extended	spelling
+886	haljina	extended	narrow
+887	prsluk	extended	ok
+888	papuce	extended	narrow
+889	nausnice	extended	narrow
+890	gumbi	extended	wrong-kind
+891	winston	extended	ok
+892	lula	extended	wrong-kind
+893	cigarilos	extended	ok
+894	upaljac	extended	ok
+895	vape	extended	ambiguous
+896	list	extended	ambiguous
+897	marke	extended	wrong-kind
+898	tekucina za brisace	extended	wrong-kind
+899	propan	extended	modifier
+900	idared	extended	ok
+901	grejp	extended	ok
+902	kokos	extended	ok
+903	kupine	extended	ok
+904	cherry	extended	ambiguous
+905	bundeva	extended	wrong-kind
+906	vlasac	extended	wrong-kind
+907	smokve	extended	narrow
+908	seitan	extended	ok
+909	zabatak	extended	odd-data
+910	but	extended	narrow
+911	govedi gulas	extended	ok
+912	patka	extended	odd-data
+913	mesne pripravci	extended	wrong-kind
+914	pohani odrezak	extended	ok
+915	kosti	extended	ok
+916	hobotnica	extended	wrong-kind
+917	susena riba	extended	wrong-kind
+918	konzerva tune	extended	wrong-kind
+919	lososov pasteta	extended	wrong-kind
+920	uht	extended	ok
+921	bademovo mlijeko	extended	modifier
+922	slag	extended	ok
+923	skyr	extended	ok
+924	panna cotta	extended	duplicate
+925	biljni namaz	extended	ok
+926	kvark	extended	wrong-kind
+927	halloumi	extended	ok
+928	trapist	extended	ok
+929	trokutici	extended	ambiguous
+930	plavi sir	extended	ok
+931	jaja m	extended	ok
+932	mortadela	extended	ok
+933	kabanosi	extended	narrow
+934	pecenica	extended	ok
+935	bacon	extended	wrong-kind
+936	parizer	extended	duplicate
+937	mesni namaz	extended	modifier
+938	integralni kruh	extended	ok
+939	bageta	extended	odd-data
+940	muffin	extended	ok
+941	galete	extended	spelling
+942	lepinja	extended	ok
+943	jufka	extended	spelling
+944	maggi juha	extended	ok
+945	yum yum	extended	brand
+946	pommes frites	extended	ok
+947	cornetto	extended	brand
+948	smrznuti oslic	extended	ambiguous
+949	smrznuto pecivo	extended	ok
+950	fusilli	extended	narrow
+951	svjeza tjestenina	extended	modifier
+952	jasmin	extended	duplicate
+953	heljda	extended	ok
+954	integralno brasno	extended	ok
+955	grasak suhi	extended	modifier
+956	kristal	extended	ok
+957	himalajska sol	extended	ok
+958	agava	extended	ok
+959	soda bikarbona	extended	ok
+960	glazura	extended	wrong-kind
+961	biljno ulje	extended	duplicate
+962	kokosovo ulje	extended	duplicate
+963	tatarski umak	extended	wrong-kind
+964	pesto	extended	ok
+965	humus	extended	ambiguous
+966	cimet	extended	ok
+967	dodatak jelima	extended	ok
+968	kapari	extended	modifier
+969	vocna salata	extended	ok
+970	granola	extended	ok
+971	kestenov med	extended	duplicate
+972	merci	extended	ok
+973	gumeni bomboni	extended	duplicate
+974	domacica	extended	ok
+975	manner	extended	ok
+976	grisini	extended	ok
+977	lay s	extended	ok
+978	grickalice	extended	ok
+979	corny	extended	ok
+980	bademi slani	extended	ok
+981	madeleine	extended	ambiguous
+982	cappuccino instant	extended	ok
+983	tassimo	extended	ambiguous
+984	lipton	extended	odd-data
+985	biljni caj	extended	ok
+986	topla cokolada	extended	wrong-kind
+987	kokosova voda	extended	duplicate
+988	cockta	extended	ok
+989	schweppes	extended	ok
+990	cappy	extended	odd-data
+991	fuze	extended	ok
+992	gatorade	extended	ok
+993	koncentrat za pice	extended	narrow
+994	gajba	extended	ambiguous
+995	cabernet	extended	ok
+996	posip	extended	ok
+997	rosato	extended	ambiguous
+998	cava	extended	ok
+999	vermut	extended	ok
+1000	bag in box	extended	ok
+1001	travarica	extended	duplicate
+1002	metaxa	extended	ok
+1003	johnnie walker	extended	ok
+1004	vodka	extended	ok
+1005	bombay sapphire	extended	ok
+1006	ouzo	extended	ok
+1007	campari	extended	brand
+1008	breezer	extended	spelling
+1009	suha hrana	extended	narrow
+1010	grickalice za pse	extended	ok
+1011	friskies	extended	narrow
+1012	felix	extended	ok
+1013	sijeno	extended	ok
+1014	lopta za psa	extended	wrong-kind
+1015	nosiljka	extended	duplicate
+1016	fontana za macke	extended	ok
+1017	kavez	extended	wrong-kind
+1018	vitamini za ljubimce	extended	narrow
+1019	jezerce	extended	empty
+1020	nutrilon	extended	brand
+1021	gerber	extended	ambiguous
+1022	libero	extended	brand
+1023	bepanthen	extended	ok
+1024	sisac	extended	ok
+1025	dodatak prehrani	extended	wrong-kind
+1026	bcaa	extended	ok
+1027	sprej za nos	extended	ok
+1028	cbd	extended	narrow
+1029	prva pomoc	extended	wrong-kind
+1030	inhalator	extended	wrong-kind
+1031	zastitna maska	extended	odd-data
+1032	lupa	extended	spelling
+1033	sensodyne	extended	ok
+1034	listerine	extended	ok
+1035	sol za kupku	extended	modifier
+1036	palmolive	extended	narrow
+1037	antiperspirant	extended	ambiguous
+1038	naturella	extended	ok
+1039	gillette	extended	ok
+1040	krema za depilaciju	extended	ok
+1041	pribor za manikuru	extended	duplicate
+1042	pantene	extended	ok
+1043	maska za kosu	extended	ok
+1044	vosak za kosu	extended	ok
+1045	toner	extended	narrow
+1046	traka za kosu	extended	ok
+1047	serum	extended	ok
+1048	skidanje sminke	extended	ok
+1049	nivea	extended	ok
+1050	nakon suncanja	extended	ok
+1051	toaletna voda	extended	ok
+1052	olovka za usne	extended	narrow
+1053	obrve	extended	wrong-kind
+1054	rumenilo	extended	ok
+1055	nokti	extended	duplicate
+1056	paleta	extended	ambiguous
+1057	vlazne maramice	extended	odd-data
+1058	kleenex	extended	ok
+1059	slamke	extended	odd-data
+1060	ariel	extended	ok
+1061	vanish	extended	ok
+1062	fairy	extended	brand
+1063	sredstvo za pod	extended	modifier
+1064	air wick	extended	ok
+1065	raid	extended	duplicate
+1066	metla	extended	ok
+1067	posuda za pecenje	extended	ok
+1068	kalup	extended	ok
+1069	zdjela	extended	ok
+1070	tegla	extended	ambiguous
+1071	svijecnjak	extended	ok
+1072	ogledalo	extended	ok
+1073	pokrivac	extended	duplicate
+1074	lampice	extended	ok
+1075	cestitka	extended	ok
+1076	pirotehnika	extended	ok
+1077	duracell	extended	ok
+1078	gu10	extended	ok
+1079	lustre	extended	spelling
+1080	kabel	extended	narrow
+1081	kljuc	extended	ok
+1082	kompresor	extended	ok
+1083	matice	extended	ok
+1084	tus rucica	extended	ok
+1085	boja za zid	extended	duplicate
+1086	zemlja za cvijece	extended	duplicate
+1087	crijevo	extended	odd-data
+1088	futrola za mobitel	extended	ok
+1089	tv	extended	wrong-kind
+1090	kuhalo za vodu	extended	ok
+1091	klima	extended	ok
+1092	pegla za kosu	extended	ok
+1093	hot wheels	extended	odd-data
+1094	figurica	extended	ok
+1095	kreativni set	extended	ok
+1096	pernica	extended	ok
+1097	platnena torba	extended	ok
+1098	atlas	extended	ok
+1099	yoga	extended	wrong-kind
+1100	madrac na napuhavanje	extended	narrow
+1101	dokoljenke	extended	ok
+1102	pidzama	extended	wrong-kind
+1103	dzemper	extended	wrong-kind
+1104	kabanica	extended	ambiguous
+1105	natikace	extended	ok
+1106	narukvica	extended	ok
+1107	patent zatvarac	extended	ok
+1108	davidoff	extended	narrow
+1109	sibice	extended	ok
+1110	e cigareta	extended	narrow
+1111	tjednik	extended	ok
+1112	takse	extended	spelling
+1113	auto kozmetika	extended	ambiguous
+1114	gorivo	extended	wrong-kind
+1115	golden	extended	ambiguous
+1116	tresnje	extended	ambiguous
+1117	klementine	extended	ok
+1118	blitva	extended	ambiguous
+1119	svjezi zacini	extended	modifier
+1120	sjemenke	extended	ok
+1121	biljne zamjene	extended	narrow
+1122	krilca	extended	ok
+1123	lungic	extended	wrong-kind
+1124	guska	extended	wrong-kind
+1125	svjeza kobasica	extended	ok
+1126	iznutrice	extended	wrong-kind
+1127	dagnje	extended	ok
+1128	punomasno	extended	modifier
+1129	alpro	extended	ok
+1130	slag u spreju	extended	ok
+1131	jog	extended	ok
+1132	milkshake	extended	wrong-kind
+1133	mascarpone	extended	ok
+1134	sir u salamuri	extended	wrong-kind
+1135	plemeniti sir	extended	ok
+1136	jaja l	extended	ok
+1137	pariski	extended	duplicate
+1138	chorizo	extended	wrong-kind
+1139	kastradina	extended	ok
+1140	krvavice	extended	duplicate
+1141	razeni kruh	extended	ok
+1142	croissant	extended	ok
+1143	rolada	extended	ok
+1144	rizoto	extended	ok
+1145	coleslaw	extended	ok
+1146	led na stapicu	extended	wrong-kind
+1147	strukli	extended	ok
+1148	kvinoja	extended	ok
+1149	tip 400	extended	ok
+1150	socivo	extended	empty
+1151	zelatina	extended	ok
+1152	mak	extended	wrong-kind
+1153	passata	extended	ok
+1154	dip	extended	ok
+1155	origano	extended	duplicate
+1156	marinada	extended	narrow
+1157	ukiseljeno povrce	extended	narrow
+1158	zitarice za dorucak	extended	narrow
+1159	tahini	extended	wrong-kind
+1160	cok	extended	ambiguous
+1161	raffaello	extended	ok
+1162	karamele	extended	ok
+1163	oreo	extended	ok
+1164	lotus	extended	ok
+1165	nachos	extended	ok
+1166	smoki	extended	ok
+1167	suncokret	extended	ok
+1168	rolada pakirana	extended	ok
+1169	jacobs	extended	ok
+1170	senseo	extended	wrong-kind
+1171	pompadour	extended	empty
+1172	sipak	extended	ambiguous
+1173	studena	extended	odd-data
+1174	koka kola	extended	ok
+1175	limunada	extended	ok
+1176	fructal	extended	ok
+1177	arizona	extended	ok
+1178	napitak u prahu	extended	ok
+1179	radler	extended	ok
+1180	teran	extended	ok
+1181	chardonnay	extended	ok
+1182	brut	extended	modifier
+1183	sherry	extended	ok
+1184	kruskovac	extended	ok
+1185	bourbon	extended	ok
+1186	captain morgan	extended	ok
+1187	sake	extended	wrong-kind
+1188	baileys	extended	ok
+1189	alkopop	extended	wrong-kind
+1190	gourmet	extended	ambiguous
+1191	tetra	extended	ok
+1192	formula	extended	odd-data
+1193	djecji keksi	extended	wrong-kind
+1194	pufies	extended	brand
+1195	podbradnjak	extended	ok
+1196	sportska prehrana	extended	ok
+1197	panadol	extended	ok
+1198	homeopatija	extended	narrow
+1199	vata medicinska	extended	wrong-kind
+1200	dezinficijens za ruke	extended	ok
+1201	elmex	extended	ok
+1202	tus gel	extended	ok
+1203	sapun za ruke	extended	ok
+1204	rexona	extended	ok
+1205	ob	extended	ok
+1206	spuzva za tusiranje	extended	ok
+1207	suhi sampon	extended	ok
+1208	kond	extended	ambiguous
+1209	kosa farba	extended	wrong-kind
+1210	scrunchie	extended	duplicate
+1211	anti age	extended	ok
+1212	gel za ciscenje lica	extended	ok
+1213	krema za noge	extended	modifier
+1214	samotamnjenje	extended	ok
+1215	kolonjska voda	extended	narrow
+1216	balzam za usne	extended	ok
+1217	trepavice	extended	ok
+1218	bronzer	extended	ok
+1219	uv lampa	extended	ok
+1220	vlazni toaletni papir	extended	ok
+1221	jednokratni pribor	extended	wrong-kind
+1222	persil	extended	narrow
+1223	varikina	extended	ok
+1224	somat	extended	ok
+1225	odmascivac	extended	ok
+1226	bref	extended	ok
+1227	mirisni stapici	extended	ok
+1228	autan	extended	ok
+1229	rukavice za ciscenje	extended	ok
+1230	wok	extended	ok
+1231	daska za rezanje	extended	ok
+1232	vrc	extended	ok
+1233	lunch box	extended	ok
+1234	cajne svijece	extended	wrong-kind
+1235	rucnik	extended	ok
+1236	adventski	extended	ok
+1237	baloni	extended	ok
+1238	energizer	extended	ok
+1239	halogena	extended	duplicate
+1240	nocno svjetlo	extended	ok
+1241	hdmi	extended	ok
+1242	pila	extended	ok
+1243	kosilica	extended	ok
+1244	sarke	extended	ok
+1245	crijevo za tus	extended	ok
+1246	lak	extended	narrow
+1247	gnojivo	extended	ok
+1248	vrtni namjestaj	extended	wrong-kind
+1249	memorijska kartica	extended	ok
+1250	radio	extended	ok
+1251	fritez	extended	narrow
+1252	bojler	extended	ok
+1253	elektricna cetkica	extended	ok
+1254	playmobil	extended	wrong-kind
+1255	barbie	extended	ok
+1256	bojanka	extended	ok
+1257	papir a4	extended	ok
+1258	kofer	extended	wrong-kind
+1259	sator	extended	narrow
+1260	rucnik za plazu	extended	ok
+1261	donje rublje	extended	wrong-kind
+1262	trenirka	extended	narrow
+1263	kapa	extended	ok
+1264	cizme	extended	narrow
+1265	prsten	extended	duplicate
+1266	galanterija	extended	ambiguous
+1267	camel	extended	ok
+1268	pepeljara	extended	ok
+1269	nikotin	extended	narrow
+1270	loto	extended	spelling
+1271	brisaci	extended	ok
+1272	dizel	extended	wrong-kind
+1273	visnje	extended	wrong-kind
+1274	pile	extended	odd-data
+1275	rebra	extended	ok
+1276	zec	extended	ambiguous
+1277	burger	extended	narrow
+1278	plodovi mora	extended	ok
+1279	polumasno	extended	narrow
+1280	biljno vrhnje za slag	extended	ok
+1281	ricotta	extended	ok
+1282	ementaler	extended	ok
+1283	jaja 10 1	extended	modifier
+1284	sunka nar	extended	wrong-kind
+1285	kob	extended	ok
+1286	kr	extended	ambiguous
+1287	pogacica	extended	narrow
+1288	strudla	extended	ok
+1289	obrok	extended	duplicate
+1290	knedle	extended	ok
+1291	marcipan	extended	ok
+1292	tablica	extended	ambiguous
+1293	lindor	extended	ok
+1294	lizalice	extended	ok
+1295	medenjaci	extended	ok
+1296	turska kava	extended	modifier
+1297	lipa	extended	modifier
+1298	cola zero	extended	duplicate
+1299	gazirano pice	extended	narrow
+1300	pago	extended	ok
+1301	instant napitak	extended	narrow
+1302	orahovac	extended	ok
+1303	sambuca	extended	ok
+1304	macja pasteta	extended	modifier
+1305	pelene jednok	extended	wrong-kind
+1306	autosjedalica	extended	ok
+1307	z pasta	extended	ok
+1308	bella	extended	ok
+1309	samp	extended	ok
+1310	balz	extended	narrow
+1311	hidratantna krema	extended	ok
+1312	sunc	extended	ambiguous
+1313	body mist	extended	ok
+1314	labello	extended	ok
+1315	highlighter	extended	ok
+1316	det za rublje	extended	ok
+1317	calgon	extended	ok
+1318	finish	extended	ok
+1319	kamenac	extended	modifier
+1320	domestos wc	extended	ok
+1321	kanta za smece	extended	ok
+1322	tlacni lonac	extended	wrong-kind
+1323	pribor za jelo	extended	ok
+1324	set za jelo	extended	ok
+1325	kutija za marendu	extended	wrong-kind
+1326	grobna svijeca	extended	wrong-kind
+1327	zidni sat	extended	ok
+1328	zavjese	extended	ok
+1329	uskrs	extended	ok
+1330	party	extended	ok
+1331	gumb baterija	extended	ok
+1332	antena	extended	narrow
+1333	libela	extended	ok
+1334	bosch	extended	ok
+1335	kuke	extended	ok
+1336	gleter	extended	ok
+1337	sadnice	extended	wrong-kind
+1338	bazen	extended	narrow
+1339	mis	extended	ok
+1340	airfryer	extended	wrong-kind
+1341	ventilator	extended	ok
+1342	trimer	extended	narrow
+1343	vlakic	extended	ok
+1344	pokemon	extended	ok
+1345	naljepnice	extended	ok
+1346	flomasteri	extended	ok
+1347	novcanik	extended	ok
+1348	spavaca vreca	extended	wrong-kind
+1349	rukavice za plivanje	extended	ok
+1350	kosulja	extended	ok
+1351	sal	extended	ok
+1352	sandale	extended	narrow
+1353	lancic	extended	ok
+1354	sivanje	extended	ok
+1355	kent	extended	brand
+1356	terea	extended	ok
+1357	sim kartica	extended	wrong-kind
+1358	adblue	extended	ok
+1359	benzin	extended	wrong-kind
+1360	kotlet	extended	wrong-kind
+1361	mlij	extended	wrong-kind
+1362	paski sir	extended	ok
+1363	burek	extended	ok
+1364	tjest	extended	ok
+1365	cokoladica	extended	ok
+1366	zv guma	extended	ok
+1367	kava mljev	extended	duplicate
+1368	smoothie	extended	ok
+1369	cider	extended	ok
+1370	komovica	extended	ok
+1371	absint	extended	ok
+1372	sol za perilicu	extended	ok
+1373	duck	extended	ok
+1374	stipaljke	extended	ok
+1375	noz	extended	narrow
+1376	porculan	extended	ok
+1377	staklenka	extended	ok
+1378	tepih	extended	narrow
+1379	boje za jaja	extended	ok
+1380	set alata	extended	ok
+1381	makita	extended	ok
+1382	kukica	extended	ok
+1383	tapete	extended	wrong-kind
+1384	sokovnik	extended	ok
+1385	susilica	extended	ok
+1386	daljinski auto	extended	ok
+1387	paw patrol	extended	ok
+1388	romobil	extended	narrow
+1389	kalkulator	extended	ok
+1390	torba	extended	ok
+1391	ribolov	extended	ok
+1392	dres	extended	ok
+1393	rukavice	extended	narrow
+1394	obuca	extended	narrow
+1395	bros	extended	wrong-kind
+1396	glo	extended	ok
+1397	karta za prijevoz	extended	wrong-kind
+1398	peleti	extended	ok
+1399	fileti	extended	ok
+1400	pasta	extended	ambiguous
+1401	drazeje	extended	ok
+1402	zamjena za kavu	extended	modifier
+1403	somersby	extended	ok
+1404	det za sude	extended	ok
+1405	kanta	extended	ok
+1406	stolnjak	extended	ok
+1407	samoljepljive kukice	extended	ok
+1408	montazna pjena	extended	ok
+1409	remen	extended	ambiguous
+1410	odjeca	extended	narrow
+1411	vjetrovka	extended	narrow
+1412	krema za cipele	extended	ok
+1413	kravata	extended	narrow
+1414	nikotinske vrecice	extended	ok
+1415	drva	extended	wrong-kind
+1416	kit kat	extended	ok
+1417	m m s	extended	brand
+1418	cikorija	extended	modifier
+1419	strongbow	extended	ok
+1420	za posude	extended	ok
+1421	lopatica	extended	narrow
+1422	madrac	extended	odd-data
+1423	kisobran	extended	ok
+1424	sprej za obucu	extended	ok
+1425	velo	extended	ok
+1426	smarties	extended	ok
+1427	kavovina	extended	duplicate
+1428	stari lisac	extended	duplicate
+1429	suncane naocale	extended	ok
+1430	ulosci za cipele	extended	ok
+1431	zyn	extended	ok
+1432	divka	extended	spelling
+1433	vrhnje	probe	narrow
+1434	macja hrana	probe	ok
+1435	led	probe	ambiguous
+1436	vindija	probe	ok
+1437	mlijko	probe	spelling
+1438	mlieko	probe	ok
+1439	cokolada mlijecna	probe	ok
+1440	sampn	probe	ok
+1441	jogurd	probe	ok
+1442	muesli	probe	duplicate
+1443	prasak za rublje	probe	ok
+1444	kruhovi	probe	narrow
+1445	jogurta	probe	ok
+1446	sireva	probe	ok
+1447	piva	probe	duplicate
+1448	sokovi	probe	wrong-kind
+1449	kobasica	probe	ok
+1450	pelena	probe	wrong-kind
+1451	baterija	probe	odd-data
+1452	tjestenine	probe	ok
+1453	mliko	probe	ok
+1454	cokolda	probe	spelling
+1455	krastavc	probe	ok
+1456	yogurt	probe	wrong-kind
+1457	kafa	probe	ok
+1458	toal papir	probe	ok
+1459	pil prsa	probe	wrong-kind
+1460	mlj meso	probe	wrong-kind
+1461	samp za kosu	probe	ok
+1462	krema	probe	ambiguous
+1463	kocka	probe	ambiguous
+1464	cetkica	probe	ok
+1465	vrecice	probe	ok
+1466	stapici	probe	ok
+1467	gel	probe	narrow
+1468	papir	probe	narrow
+1469	kasa	probe	ambiguous
+1470	kisela voda	probe	modifier
+1471	vrecice za smece	probe	ok
+1472	svinjski kotlet	probe	ok
+1473	coca cola zero	probe	ok
+1474	dukat mlijeko 2 8	probe	ok
+1475	ozujsko pivo 0 5	probe	modifier
+1476	eva tuna	probe	ok
+1477	argeta piletina	probe	modifier
+1478	prsut dalmatinski	probe	ok
+1479	milka cokolada	probe	ok
+1480	ruz	probe	ok
+1481	3017620429484	probe	ok
+1482	5000112552232	probe	ok
+1483	8006540940693	probe	ok
+1484	3850354016830	probe	ok
+1485	38381461	probe	ok
+1486	mlijeko bez laktoze	probe	odd-data
+1487	kruh bez glutena	probe	ok
+1488	bezglutenski kruh	probe	odd-data
+1489	pivo bez alkohola	probe	modifier
+1490	cola bez secera	probe	narrow
+1491	kava bez kofeina	probe	ok
+1492	jogurt bez laktoze	probe	odd-data
+1493	cokolada bez secera	probe	modifier
+1494	mlijeko 2 8	probe	ok
+1495	jaja 10 kom	probe	odd-data
+1496	brasno tip 550	probe	odd-data
+1497	voda 1 5 l	probe	modifier
+1498	maslac 250 g	probe	ok
+1499	coca cola zero 2 l	probe	modifier
+1500	pelene velicina 4	probe	modifier
