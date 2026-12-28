@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
 import { IGNORED_BROWSER_ERRORS } from "@/lib/sentry/browser/ignored-browser-errors";
 import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/browser/ignore-service-worker-noise";
+import { isAutomatedBrowser } from "@/lib/sentry/browser/is-automated-browser";
 import { sampleBrowserTrace } from "@/lib/sentry/browser/browser-trace-sampler";
 import {
   scrubSensitiveData,
@@ -39,7 +40,9 @@ Sentry.init({
   ignoreErrors: IGNORED_BROWSER_ERRORS,
 
   beforeSend: (event) =>
-    isServiceWorkerRegistrationNoise(event) ? null : scrubSensitiveData(event),
+    isAutomatedBrowser() || isServiceWorkerRegistrationNoise(event)
+      ? null
+      : scrubSensitiveData(event),
 
   tracesSampler: sampleBrowserTrace,
 
