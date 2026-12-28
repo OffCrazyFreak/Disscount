@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import pingai.productimage.catalog.CatalogListing;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,7 +21,7 @@ public interface ProductImageSetRepository extends JpaRepository<ProductImageSet
     @Query("select max(s.lastSeenOn) from ProductImageSet s")
     LocalDate findNewestArchiveDate();
 
-    @Query("select s.ean from ProductImageSet s where s.lastSeenOn >= :since and s.hasPrice = true order by s.ean")
+    @Query(value = CatalogListing.MAIN_KEYS + ":since order by main_key", nativeQuery = true)
     List<String> findListedEans(@Param("since") LocalDate since);
 
     @Query("""
