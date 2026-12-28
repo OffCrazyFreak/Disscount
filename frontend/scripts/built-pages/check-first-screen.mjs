@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const HOME_PAGE = join(".next", "server", "app", "hr.html");
+const APPLICATION_TAG = "_sentryBundlerPluginAppKey:";
 const MAX_SCRIPTS_KB = Number(process.argv[2]);
 
 const html = readFileSync(HOME_PAGE, "utf8");
@@ -32,6 +33,18 @@ if (firstHidden !== -1 && firstHidden < heading) {
 }
 
 if (sources.size === 0) problems.push("no scripts found in the home page");
+
+const untagged = [...sources].filter(
+  (path) =>
+    !/\/turbopack-[^/]*$/.test(path) &&
+    !readFileSync(join(".next", path), "utf8").includes(APPLICATION_TAG),
+);
+
+if (untagged.length > 0) {
+  problems.push(
+    `Sentry would drop our own errors from ${untagged.length} scripts without its key, such as ${untagged[0]}; see src/lib/browser-scripts/`,
+  );
+}
 
 if (scriptsKb > MAX_SCRIPTS_KB) {
   problems.push(

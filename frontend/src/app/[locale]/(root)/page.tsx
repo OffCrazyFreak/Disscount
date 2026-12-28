@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { pageMetadata } from "@/i18n/alternates";
 import LandingJsonLd from "@/app/[locale]/(root)/components/json-ld";
 import SavedLocaleRedirect from "@/app/[locale]/(root)/components/saved-locale-redirect";
+import BelowTheFold from "@/app/[locale]/(root)/components/sections/below-the-fold";
 import HeroSection from "@/app/[locale]/(root)/components/sections/hero/hero-section";
 import StatsBand from "@/app/[locale]/(root)/components/sections/stats-band";
 import HowItWorksSection from "@/app/[locale]/(root)/components/sections/how-it-works-section";
@@ -26,15 +27,31 @@ export default function Home() {
 
       <HeroSection />
       <StatsBand />
-      <HowItWorksSection />
-      <FeaturesSection />
-      <PriceHistorySection />
-      <StoresSection />
-      <PwaSection />
-      <PricingSection />
+      <BelowTheFold className="[--skipped-height:800px] md:[--skipped-height:325px]">
+        <HowItWorksSection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:1570px] sm:[--skipped-height:900px] lg:[--skipped-height:630px]">
+        <FeaturesSection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:376px] sm:[--skipped-height:725px] md:[--skipped-height:332px]">
+        <PriceHistorySection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:250px] sm:[--skipped-height:206px]">
+        <StoresSection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:690px] md:[--skipped-height:434px]">
+        <PwaSection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:730px] md:[--skipped-height:456px]">
+        <PricingSection />
+      </BelowTheFold>
       {/* TODO: Add the "Zajedno gradimo PingAI" contributor and opted-in supporter section here. */}
-      <FaqSection />
-      <FinalCtaSection />
+      <BelowTheFold className="[--skipped-height:522px] sm:[--skipped-height:502px]">
+        <FaqSection />
+      </BelowTheFold>
+      <BelowTheFold className="[--skipped-height:320px] sm:[--skipped-height:272px]">
+        <FinalCtaSection />
+      </BelowTheFold>
 
       <ScrollCue />
     </div>
