@@ -1,6 +1,6 @@
 import { onlineManager, type QueryClient } from "@tanstack/react-query";
 
-import { hasOldCardWrites, migrationPending } from "../migrate-card-mutations";
+import { hasOldCardWrites } from "../migrate-card-mutations";
 import { limitReachedOf } from "@/lib/limits/limit-reached";
 import { showLimitReached } from "@/lib/limits/limit-reached-store";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
@@ -17,6 +17,7 @@ import {
 import {
   finishQueuedChange,
   withQueueLock,
+  migrationPending,
   readOutcome,
   isStillQueued,
   readQueuedChanges,

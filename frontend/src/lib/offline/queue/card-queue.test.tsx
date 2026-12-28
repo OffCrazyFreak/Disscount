@@ -18,6 +18,9 @@ import {
 import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
 import {
   readQueuedChanges,
+  markMigration,
+  migrationPending,
+  deleteQueueForIdentity,
   resetQueueStoreForTests,
 } from "@/lib/offline/queue/queue-store";
 import {
@@ -352,6 +355,13 @@ describe("card changes in the offline queue", () => {
     await discardQueuedChange(client, entry);
     expect(cardsOf(client)).toHaveLength(1);
     await expect(sendNow(entry.id)).resolves.toEqual({ kind: "sent" });
+  });
+
+  it("releases a stalled migration on explicit sign-out", async () => {
+    markMigration("user-a", Date.now() + 60000);
+    expect(migrationPending("user-a")).toBe(true);
+    await deleteQueueForIdentity("user-a");
+    expect(migrationPending("user-a")).toBe(false);
   });
 
   it("holds newer card edits in another tab until the earlier migration succeeds", async () => {

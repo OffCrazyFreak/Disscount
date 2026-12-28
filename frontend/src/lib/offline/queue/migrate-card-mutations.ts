@@ -4,7 +4,11 @@ import type { DigitalCardRequest } from "@/lib/api/types";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
 import { QUEUED_WRITE_MAX_AGE_MS } from "../writes/queued-write-expiry";
-import { insertLegacyChange, withQueueLock } from "./queue-store";
+import {
+  insertLegacyChange,
+  withQueueLock,
+  markMigration,
+} from "./queue-store";
 import { refreshQueuedChanges } from "./queue-state";
 import {
   laneOf,
@@ -89,29 +93,6 @@ async function legacyId(
 
 export function hasOldCardWrites(queryClient: QueryClient) {
   return queryClient.getMutationCache().getAll().some(shouldPersistMutation);
-}
-
-// A failed migration can leave the older card write visible only to the restoring tab.
-function migrationKey(identity: string) {
-  return "pingai-card-migration:" + identity;
-}
-
-export function migrationPending(identity: string) {
-  try {
-    return Number(localStorage.getItem(migrationKey(identity))) >= Date.now();
-  } catch {
-    return false;
-  }
-}
-
-function markMigration(identity: string, expiresAt?: number) {
-  try {
-    if (expiresAt !== undefined)
-      localStorage.setItem(migrationKey(identity), String(expiresAt));
-    else localStorage.removeItem(migrationKey(identity));
-  } catch {
-    // When storage is disabled the sender still checks this tab's mutation cache.
-  }
 }
 
 /** Card writes saved by an older version move into the queue once, in the order they were made, so none is lost. */

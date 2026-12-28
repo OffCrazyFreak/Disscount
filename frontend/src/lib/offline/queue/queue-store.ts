@@ -343,7 +343,31 @@ function ownerOf(record: StoredRecord) {
   return "outcome" in record ? record.owner : record.identity;
 }
 
+// A failed migration can leave the older card write visible only to the restoring tab.
+function migrationKey(identity: string) {
+  return "pingai-card-migration:" + identity;
+}
+
+export function migrationPending(identity: string) {
+  try {
+    return Number(localStorage.getItem(migrationKey(identity))) >= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function markMigration(identity: string, expiresAt?: number) {
+  try {
+    if (expiresAt !== undefined)
+      localStorage.setItem(migrationKey(identity), String(expiresAt));
+    else localStorage.removeItem(migrationKey(identity));
+  } catch {
+    // When storage is disabled the sender still checks this tab's mutation cache.
+  }
+}
+
 export async function deleteQueueForIdentity(identity: string) {
+  markMigration(identity);
   await removeRecords(
     (await readAllRecords()).filter((record) => ownerOf(record) === identity),
   );
@@ -370,6 +394,25 @@ async function readDisk() {
   }
 }
 
+async function mergeMemoryRecords(byId: Map<string, StoredRecord>) {
+  for (const [id, entry] of memoryOnly) {
+    const stored = byId.get(id);
+    // Deleting the payload alone would let an old snapshot replay it.
+    if ("outcome" in entry && stored && "change" in stored) {
+      await durably(
+        async () => {
+          byId.set(id, await saveReceipt(entry));
+          rememberOutcome(id);
+          if (memoryOnly.get(id) === entry) memoryOnly.delete(id);
+        },
+        () => undefined,
+      );
+      if (memoryOnly.get(id) !== entry) continue;
+    }
+    byId.set(id, entry);
+  }
+}
+
 async function readAllRecords(): Promise<StoredRecord[]> {
   return durably(
     async () => {
@@ -386,22 +429,7 @@ async function readAllRecords(): Promise<StoredRecord[]> {
         const recovered = recoveredOutcome(record);
         if (recovered) memoryOnly.set(id, recovered);
       }
-      for (const [id, entry] of memoryOnly) {
-        const stored = byId.get(id);
-        // Deleting the payload alone would let an old snapshot replay it.
-        if ("outcome" in entry && stored && "change" in stored) {
-          await durably(
-            async () => {
-              byId.set(id, await saveReceipt(entry));
-              rememberOutcome(id);
-              if (memoryOnly.get(id) === entry) memoryOnly.delete(id);
-            },
-            () => undefined,
-          );
-          if (memoryOnly.get(id) !== entry) continue;
-        }
-        byId.set(id, entry);
-      }
+      await mergeMemoryRecords(byId);
       return [...byId.values()];
     },
     () => [...memoryOnly.values()],
