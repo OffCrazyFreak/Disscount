@@ -30,8 +30,11 @@ record SearchQuantity(BigDecimal amount, String unit) {
         boolean capacity = parser.contains(CAPACITY);
         parser.take(QUANTITY, match -> {
             String unit = match.group("unit");
-            if (load && unit.matches("kg|gr?")) return null;
-            if (capacity && unit.matches("ml|cl|dl|lt|l")) return null;
+            if ((load && unit.matches("kg|gr?")) || (capacity && unit.matches("ml|cl|dl|lt|l"))) {
+                String number = match.group("number");
+                if (number == null || match.group("packs") != null) return null;
+                return Condition.nameMatches(number.replaceAll("[.,]", " ") + " ?" + unit);
+            }
             return condition(match);
         });
     }

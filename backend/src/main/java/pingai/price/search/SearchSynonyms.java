@@ -18,7 +18,11 @@ final class SearchSynonyms {
 
     private enum SynonymMode { REPLACE, STANDALONE, LITERAL }
 
-    record QueryWord(String text, boolean reviewed, boolean literal, boolean alias) {}
+    record QueryWord(String text, boolean reviewed, boolean literal, List<String> retailer, int length) {
+        boolean alias() {
+            return !retailer.isEmpty();
+        }
+    }
 
     private record Rule(List<String> from, List<String> to, SynonymMode mode, boolean keepOriginal) {
         boolean matches(List<String> query, int at) {
@@ -80,7 +84,7 @@ final class SearchSynonyms {
                     .filter(candidate -> candidate.matches(query, start)).findFirst().orElse(null);
 
             if (rule == null) {
-                result.add(new QueryWord(word, false, false, false));
+                result.add(new QueryWord(word, false, false, List.of(), 1));
                 at++;
                 continue;
             }
@@ -88,8 +92,11 @@ final class SearchSynonyms {
             boolean literal = rule.mode() == SynonymMode.LITERAL
                     || (rule.mode() == SynonymMode.STANDALONE && nonSizeWords > rule.from().size());
 
-            for (String matched : literal ? rule.from() : rule.to()) {
-                result.add(new QueryWord(matched, true, literal, rule.mode() == SynonymMode.REPLACE && rule.keepOriginal()));
+            List<String> matched = literal ? rule.from() : rule.to();
+            boolean alias = rule.mode() == SynonymMode.REPLACE && rule.keepOriginal();
+            for (int i = 0; i < matched.size(); i++) {
+                List<String> retailer = alias && i == 0 ? rule.from() : List.of();
+                result.add(new QueryWord(matched.get(i), true, literal, retailer, matched.size()));
             }
             at += rule.from().size();
         }

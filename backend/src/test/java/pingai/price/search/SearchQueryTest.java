@@ -84,6 +84,7 @@ class SearchQueryTest {
         assertThat(SearchQuery.parse("putar", vocabulary, synonyms, words -> Set.of()).words()).containsExactly("maslac");
         assertThat(parse("paradajz").words()).containsExactly("rajcica");
         assertThat(parse("paradajza").words()).containsExactly("rajcica");
+        assertThat(parse("mlijko pomidor").allWords()).contains("mlijeko", "rajcica", "pomidor").doesNotContain("mlijko");
         assertThat(parse("pomidor").words()).containsExactly("rajcica");
         assertThat(parse("boranija").words()).containsExactly("mahune");
         assertThat(parse("boranije").words()).containsExactly("mahune");

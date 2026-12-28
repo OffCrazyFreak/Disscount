@@ -47,14 +47,8 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
                     : vocabulary.correct(word, i == raw.size() - 1));
         }
 
-        String exact = String.join(" & ", terms(words, synonyms, false));
-        String allWords = String.join(" & ", terms(words, synonyms, true));
-        // A store may use the regional name alone, without a category label supplying the standard spelling.
-        if (rewritten.stream().anyMatch(SearchSynonyms.QueryWord::alias)) {
-            String retailer = String.join(" & ", terms(original, synonyms, false));
-            exact = "(" + exact + ") | (" + retailer + ")";
-            allWords = "(" + allWords + ") | (" + retailer + ")";
-        }
+        String exact = allTerms(words, rewritten, synonyms, false);
+        String allWords = allTerms(words, rewritten, synonyms, true);
         String anyWord = rewritten.stream().anyMatch(word -> word.literal() || word.alias()) ? allWords
                 : String.join(" | ", strongTerms(words, synonyms));
 
@@ -64,6 +58,26 @@ record SearchQuery(String key, String folded, List<String> words, String allExac
 
     boolean isEmpty() {
         return key == null && String.join("", words).length() < MIN_LETTERS;
+    }
+
+    // A retailer spelling is an alternative for its phrase only. Keep corrections elsewhere in the query.
+    private static String allTerms(List<String> words, List<SearchSynonyms.QueryWord> rewritten,
+                                   SearchSynonyms synonyms, boolean prefixLast) {
+        List<String> terms = terms(words, synonyms, prefixLast);
+        List<String> groups = new ArrayList<>();
+        for (int i = 0; i < terms.size();) {
+            SearchSynonyms.QueryWord word = rewritten.get(i);
+            if (!word.alias()) {
+                groups.add(terms.get(i++));
+                continue;
+            }
+
+            String standard = String.join(" & ", terms.subList(i, i + word.length()));
+            String retailer = String.join(" & ", terms(word.retailer(), synonyms, false));
+            groups.add("((" + standard + ") | (" + retailer + "))");
+            i += word.length();
+        }
+        return String.join(" & ", groups);
     }
 
     private static List<String> strongTerms(List<String> words, SearchSynonyms synonyms) {

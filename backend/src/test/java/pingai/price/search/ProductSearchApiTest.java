@@ -242,7 +242,8 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
                 select id, title, '{901}', 1, 150, lower(title), to_tsvector('prices.hr', lower(title))
                 from (values ('regional', 'Paradajz 1 kg'), ('standard', 'Rajcica 1 kg'),
-                             ('scale', 'VAGA KUHINJSKA 5KG'), ('pot', 'Lonac 5l'),
+                             ('scale', 'VAGA KUHINJSKA 5KG'), ('small', 'Vaga kuhinjska 3 kg'),
+                             ('pot', 'Lonac 5l'), ('large', 'Lonac 15 l'),
                              ('size3', 'PEL KUPANJE PAMPERS 3 6-11kg 12/1'),
                              ('size2', 'PAMPERS 2 3-6kg 3/1')) as listing(id, title);
                 """);
