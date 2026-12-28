@@ -971,7 +971,7 @@
   },
   "info" : {
     "title" : "PingAI prices",
-    "version" : "1"
+    "version" : "2"
   },
   "openapi" : "3.1.0",
   "paths" : {

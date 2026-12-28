@@ -14,7 +14,7 @@ import pingai.price.PriceDtos.SearchVersionDto;
 public class KeptAnswers {
 
     /** Raise it when ranking or an answer's fields change, since a deploy alone leaves the rebuild as it is; PRICE_FORM in the web app follows. */
-    public static final String FORM = "1";
+    public static final String FORM = "2";
 
     static final String EDGE_HEADER = "CDN-Cache-Control";
 
