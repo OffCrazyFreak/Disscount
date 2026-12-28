@@ -31,6 +31,19 @@ const input = {
 };
 
 describe("productJsonLd", () => {
+  it("identifies the same product as the canonical URL", () => {
+    const linked = product({ canonical_ean: "3850108011814" });
+    expect(productJsonLd({ ...input, product: linked }).gtin).toBe(
+      "3850108011814",
+    );
+  });
+
+  it("omits a store code even with a valid check digit", () => {
+    expect(
+      productJsonLd({ ...input, product: product({ ean: "20000004" }) }),
+    ).not.toHaveProperty("gtin");
+  });
+
   it("spans the lowest and highest chain price with one offer per chain", () => {
     expect(productJsonLd({ product: product({}), ...input })).toMatchObject({
       "@type": "Product",

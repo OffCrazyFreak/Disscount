@@ -1,5 +1,6 @@
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { gs1CheckDigit } from "@/utils/barcode/check-digits";
+import { isRestrictedCirculation } from "@/utils/links/product-id";
 import { getChainLabel } from "@/utils/format/labels";
 import {
   getMaxPrice,
@@ -9,10 +10,10 @@ import {
 
 const GTIN_SHAPE = /^(?:\d{8}|\d{12,14})$/;
 
-// Mirrors the backend's Barcodes.isPublicGtin: prefix 2 marks in-store codes, not GTINs.
+// A valid check digit alone does not make an in-store code a public GTIN.
 function isPublicGtin(ean: string): boolean {
   if (!GTIN_SHAPE.test(ean)) return false;
-  if (ean.length === 13 && ean.startsWith("2")) return false;
+  if (isRestrictedCirculation(ean)) return false;
 
   return gs1CheckDigit(ean.slice(0, -1)) === Number(ean.slice(-1));
 }
@@ -35,6 +36,7 @@ interface IProductJsonLdInput {
 
 /** AggregateOffer because we sell nothing; the numbers match the page, as Google requires. */
 export function productJsonLd({ product, url, image }: IProductJsonLdInput) {
+  const mainKey = product.canonical_ean ?? product.ean;
   const lowPrice = getMinPrice(product);
   const highPrice = getMaxPrice(product);
   const priceDate = getNewestPriceDate(product);
@@ -48,7 +50,7 @@ export function productJsonLd({ product, url, image }: IProductJsonLdInput) {
     // Google wants relevant images, so a product with no confirmed photo says nothing, not our logo.
     ...(image && { image }),
     // cijene also keys products by "chain:code" and by in-store codes, neither a GTIN.
-    ...(isPublicGtin(product.ean) && { gtin: product.ean }),
+    ...(isPublicGtin(mainKey) && { gtin: mainKey }),
     // Bing reads this as the page's freshness; Google ignores it on a Product.
     ...(priceDate && { dateModified: priceDate }),
     ...(product.brand && {

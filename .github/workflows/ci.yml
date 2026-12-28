@@ -618,6 +618,13 @@ jobs:
             exit 1
           fi
 
+          expected=https://dev.pingai.eu
+          if [[ "$GITHUB_REF_NAME" == main ]]; then expected=https://pingai.eu; fi
+          if [[ "${NEXT_PUBLIC_APP_URL%/}" != "$expected" ]]; then
+            echo "::error::Set NEXT_PUBLIC_APP_URL to $expected before building this branch."
+            exit 1
+          fi
+
   images:
     name: Image (${{ matrix.image }})
     needs: [target, frontend, backend, worker, image-smoke]
@@ -740,7 +747,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: .github/actions
+          sparse-checkout: |
+            .github/actions
+            frontend/scripts
 
       # Checked again inside the lock: re-running this job reuses the freshness job's old answer.
       - id: tip
@@ -762,3 +771,10 @@ jobs:
           app-url: ${{ vars.NEXT_PUBLIC_APP_URL }}
           cloudflare-zone-id: ${{ vars.CLOUDFLARE_ZONE_ID }}
           cloudflare-purge-token: ${{ secrets.CLOUDFLARE_PURGE_TOKEN }}
+
+      - name: Check public search pages after the cache purge
+        if: steps.tip.outputs.is-tip == 'true'
+        timeout-minutes: 2
+        env:
+          APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+        run: bash frontend/scripts/seo-check.sh "$APP_URL" deploy

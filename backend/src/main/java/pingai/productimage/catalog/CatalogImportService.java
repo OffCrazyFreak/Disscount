@@ -15,6 +15,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import pingai.price.PricedProducts;
@@ -25,6 +26,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -83,16 +85,32 @@ public class CatalogImportService {
         return Optional.of(result);
     }
 
-    /** Empty while the prices were last imported at the given time (UTC), or never. */
-    public Optional<PriceRefreshResult> refreshPricesNewerThan(LocalDateTime lastRead) {
-        Optional<LocalDateTime> importedAt = prices.lastImportedAt()
-                .filter(imported -> lastRead == null || imported.isAfter(lastRead));
-        if (importedAt.isEmpty()) return Optional.empty();
+    private record PriceSnapshot(LocalDateTime readyAt, Set<String> keys) {}
 
-        PriceRefreshResult result = tx.execute(status -> store.refreshPrices(importedAt.get()));
+    /** Read the marker and the groups from the same snapshot, including a refill of the same archive. */
+    public Optional<PriceRefreshResult> refreshPricesNewerThan(LocalDateTime lastRead) {
+        TransactionTemplate snapshot = new TransactionTemplate(tx.getTransactionManager(), tx);
+        snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        snapshot.setReadOnly(true);
+        PriceSnapshot offers = snapshot.execute(status -> prices.readyForListingAt()
+                .filter(ready -> lastRead == null || ready.isAfter(lastRead))
+                .map(ready -> new PriceSnapshot(ready, prices.keys())).orElse(null));
+        if (offers == null) return Optional.empty();
+
+        // Photo edits can touch the same rows during the scan. Write only the offer flags under read committed.
+        PriceRefreshResult result = tx.execute(status -> store.refreshPrices(offers.readyAt(), offers.keys()));
+        if (result == null) return Optional.empty();
+
         log.info("Listed products follow the prices imported at {}: {} newly listed, {} dropped out",
                 result.pricesImportedAt(), result.newlyListed().size(), result.droppedOut().size());
         return Optional.of(result);
+    }
+
+    public void announceChangedLinks() {
+        if (!indexNow.enabled()) return;
+
+        List<String> changed = tx.execute(status -> store.changedLinkKeys());
+        if (changed != null && !changed.isEmpty()) indexNow.submit(changed);
     }
 
     /** Dropped pages are pinged too, so the engines read their noindex or 404 sooner. Never throws. */

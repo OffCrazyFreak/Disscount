@@ -91,13 +91,15 @@ Crawlers fetch many pages, and the price API (cijene) is one shared token with a
 | Aisles, types and counts (backend) | `lib/api/catalog-categories/server.ts`     | `fetch` revalidate 10 minutes, 10 second timeout           | throws, so the page answers 500                    |
 | Category products (backend)        | same file                                  | `fetch` revalidate 10 minutes                              | throws, or `null` for an unknown aisle or type     |
 | A product's aisle and type         | same file                                  | `fetch` revalidate 10 minutes, 2.5 second timeout          | `null`; the breadcrumb leaves the category out     |
-| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`         | `fetch` revalidate 1 hour, 15 second timeout               | throws, so the sitemap answers 500                 |
+| Listed EANs for sitemaps (backend) | `lib/api/product-images/server.ts`         | shared copy for 10 minutes, 15 second timeout              | throws, so the sitemap answers 500                 |
 
 The rules behind the table:
 
+- **Rebuilds.** Both successful product lookups and remembered misses belong to one search rebuild. Before the first rebuild, a separate key changes every minute to limit calls to the hosted price API. The first local rebuild supersedes that key immediately. While the worker is preparing new results, including after a repair of the same archive, or the version cannot be checked, requests bypass stored prices and earlier misses. New 404s are remembered for 15 seconds during that interval and discarded as soon as the rebuild is current. A known miss can still delay starting optional photo and category work until the product answers.
+
 - **An outage is never cached.** The cached function throws on a 404, an outage or a bad response shape, and `unstable_cache` stores only values that resolve. A one minute blip therefore cannot hide a product for an hour. The wrapper around it turns the error into a result.
-- **A miss is remembered, briefly.** A product upstream does not know is kept in an in-memory set for 10 minutes (`createExpiringKeySet` in `lib/expiring-key-set.ts`, at most 10,000 keys per server process, oldest dropped first), so a crawler walking made-up EANs costs one upstream call per EAN per 10 minutes. The photo and category lookups start with the product, but not for a barcode already remembered as missing. The product's category lookup keeps its 404s the same way. A miss is trusted for minutes, not the hour a find gets, because upstream may add the product soon. The answer that no store offers a product is stored like any find, because a refresh that threw would keep the old prices in the cache for good, but after a minute each request asks the backend again, so engines told about a returned product do not read its old `noindex`.
-- **`fetchedAt` travels with the value.** The data cache serves a stale copy while it refreshes, so each cached product and price carries when upstream actually answered, and the "refreshed" label on the page shows that time. A product nobody opened for days still gets that old copy once, in its HTML, JSON-LD and `dateModified`, while the refresh runs; the browser sees the old `fetchedAt`, refetches, and the page updates after hydration. Barcode search shares the same cached product but sends no `fetchedAt`, so a search result can be up to that age too. This is accepted because prices change about once a day and the next request gets the fresh copy.
+- **A miss is remembered, briefly.** A product upstream does not know is kept in an in-memory set for 10 minutes (`createExpiringKeySet` in `lib/expiring-key-set.ts`, at most 10,000 keys per server process, oldest dropped first), so repeated requests for a missing EAN during a stable rebuild cost one product lookup per 10 minutes. Each request still checks the search version so a newly added product can appear immediately. The photo and category lookups start with the product, but not for a barcode already remembered as missing. The product's category lookup keeps its 404s the same way. A miss is trusted for minutes, not the hour a find gets, because upstream may add the product soon. The answer that no store offers a product is stored like any find, because a refresh that threw would keep the old prices in the cache for good, but after a minute each request asks the backend again, so engines told about a returned product do not read its old `noindex`.
+- **`fetchedAt` travels with the value.** The data cache serves a stale copy while it refreshes, so each cached product and price carries when upstream actually answered, and the "refreshed" label on the page shows that time. Within one unchanged rebuild a product nobody opened for days can get that old copy once, in its HTML, JSON-LD and `dateModified`, while the refresh runs; the browser sees the old `fetchedAt`, refetches, and the page updates after hydration. Barcode search shares the same cached product but sends no `fetchedAt`, so a search result can be up to that age too. This is accepted because prices change about once a day and the next request gets the fresh copy.
 - **React `cache()` around each lookup** means `generateMetadata` and the page share one call per request.
 - `SERVER_LOOKUP_REVALIDATE_SECONDS` (3600) in `server-lookup-cache.ts` is the one TTL for upstream lookups; prices change about once a day.
 
@@ -145,6 +147,7 @@ The tree and its counts are cached in the backend until the worker's next search
 - **Intro facts** come only from the shown products' prices (`category-price-facts.ts`): how many chains price them, the range of per-product average prices (owner decision 2026-11-23), and the chain that is cheapest most often, out of how many priced products.
 - **Names.** Type names are in `categories.json` of every locale under `types`, and aisle names in `aisles.json`, which the browser also gets because lists group by aisle; one the taxonomy adds before its translation ships shows the taxonomy's Croatian or English name.
 - **Pagination** uses plain `?page=N` links with `rel="prev"` and `rel="next"`. Each page has a self canonical (page 2 points at `?page=2`, not at page 1) and a title with the page number. A `page` that is not a plain positive number is a 404. A page far past the known count is a 404 before any backend call (`pageGuard` allows 10% slack, at least 2 pages, because counts can lag the listing for up to 10 minutes after an import); the backend's own total decides the rest. Page 1 always exists.
+- **Deep pages.** Public pagination stops at page 2501, the last page the zero-based category API accepts. Deeper URLs return 404 without a backend request.
 - **Empty hubs.** An aisle or type with no listed products still answers 200 on page 1 with an "empty" line, so a hub never flips to 404 between imports. It is `noindex` and out of the sitemap while empty (`isHubIndexable`), and the index leaves it out.
 - **An empty catalogue is rechecked after 2 minutes.** The listing and the tree are cached for 10 minutes. When the cached answer is empty, which means no import has filled the search table yet, `catalogFetchUnlessEmpty` (`lib/api/catalog-categories/server.ts`) asks again under a separate 2 minute cache entry. Both requests share one deadline, so the recheck never doubles a lookup's time budget.
 - **Names in sentence case.** Most chain archives send names in capitals. `getCatalogNameLabel` (`utils/format/labels.ts`) writes a name that is mostly capitals in sentence case, keeps an L after a number (1L, 0,5L) and a short list of acronyms (UHT, BIO, XL, XXL, PET, WC, BBQ, LED) in capitals, and leaves a name already in mixed case alone. The hub list and the similar products on the product page use it.
@@ -176,7 +179,7 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 ## 9. Sitemaps
 
-`robots.txt` names one file, `/sitemap-index.xml`, a hand-written route because Next writes no index for `generateSitemaps`. It lists:
+Production `robots.txt` names one file, `/sitemap-index.xml`, a hand-written route because Next writes no index for `generateSitemaps`. It lists:
 
 | File                                  | Contents                                                                                                                                                               |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -197,7 +200,7 @@ The old 33 categories (`taxonomy.yaml`, `ProductClassifier`, `GET /api/products/
 
 `app/robots.ts` allows everything except the protected routes (watchlist, digital cards, spending, dashboard), `/reset-password`, `/offline` and `/api/`, each repeated for every locale prefix. Shopping lists are left crawlable on purpose: a disallowed URL is never fetched, so its `X-Robots-Tag: noindex, nofollow` header from `next.config.ts` would never be seen.
 
-On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed. `noindex` does not stop a crawler from downloading pages, so Cloudflare also blocks AI crawlers on dev ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#ai-crawlers-on-dev)).
+Preview deployments omit the sitemap directive but keep pages crawlable so engines can see their exclusions. On any origin other than `https://pingai.eu` (`isIndexableOrigin`), `next.config.ts` sends `X-Robots-Tag: noindex, nofollow` on every response and the layout adds a `noindex` meta, so dev and preview deployments never get indexed. `noindex` does not stop a crawler from downloading pages, so Cloudflare also blocks AI crawlers on dev ([INFRASTRUCTURE.md](INFRASTRUCTURE.md#ai-crawlers-on-dev)).
 
 | Route                                                | Croatian                            | Other languages     | In sitemap          |
 | ---------------------------------------------------- | ----------------------------------- | ------------------- | ------------------- |
@@ -237,7 +240,7 @@ The upstream archive for one day holds only the chains that published that day (
 
 - **Daily.** `ProductImageJobs.importCatalogue` checks every hour (first check 10 minutes after startup) and imports an archive date once; `product_image_import_run.archive_date` (kind `weekly-import`, an old name kept so the existing row is reused) holds the last date imported. After downtime only the newest date is read.
 - **14 archive dates.** `product_image_set.last_seen_on` is the last archive that priced the EAN, and a product counts as listed while it falls within the 14 dates ending at the newest archive (`CatalogListing`, migration `V12`). The window counts back from the newest archive, not from today, so an upstream outage cannot empty the sitemap.
-- **Only products on offer now.** A product in the window may have no store offering it at a price we show. Its page then says so, shows the price history and is `noindex` (or answers 404 when we know no name for it), so the lists leave it out: on dev on 2026-12-12 that was 32,807 of 542,367 listed products (24,332 marked unavailable in every store, 7,551 with no current price, 924 not in the price database). After each price import and each catalogue import `ProductImageJobs` sets `product_image_set.has_price` from `PricedProducts` (the same rule by which `GET /v1/products/{ean}` answers with chains), and the sitemap and the category pages list only rows that have it. The check is hourly, so a product can be off sale for up to about an hour before the lists follow, and the sitemap's own cache adds up to an hour or two. The read takes about 20 seconds on dev, so it runs only after an import (kind `price-refresh` in `product_image_import_run`, whose `finished_at` is the time of the price import it read; a catalogue import deletes the row, so the next refresh runs even without newer prices). Before an environment's first price import the window alone decides, because product pages then come from cijene.dev.
+- **Only products on offer now.** A product in the window may have no store offering it at a price we show. Its page then says so, shows the price history and is `noindex` (or answers 404 when we know no name for it), so the lists leave it out: on dev on 2026-12-12 that was 32,807 of 542,367 listed products (24,332 marked unavailable in every store, 7,551 with no current price, 924 not in the price database). After each price import and each catalogue import `ProductImageJobs` sets `product_image_set.has_price` from `PricedProducts` (the same rule by which `GET /v1/products/{ean}` answers with chains), and the sitemap resolves eligible rows to their main barcode before splitting the files. A linked barcode with an offer can supply the main page even when that main barcode has no catalogue row. Category pages read the search catalogue separately. The check is hourly, so a product can be off sale for up to about an hour before the lists follow, and the backend and frontend copies can add ten minutes each. The read takes about 20 seconds on dev, so it runs only after an import (kind `price-refresh` in `product_image_import_run`, whose `finished_at` is the later of the import and group refill times; a catalogue import deletes the row, so the next refresh runs even without newer prices). Before an environment's first price import the window alone decides, because product pages then come from cijene.dev.
 - **Per-chain window.** `product_chain_listing` keeps each chain's last price per EAN, so chain and store counts cover the whole window and do not jump with which chains published today.
 - **Failed-date backoff.** A date whose import failed is not downloaded again for 6 hours (`RETRY_FAILED_AFTER`); a newer date is tried at once.
 
@@ -245,10 +248,11 @@ The upstream archive for one day holds only the chains that published that day (
 
 [IndexNow](https://www.indexnow.org/) tells Bing, Yandex and the other participating engines about changed URLs. Google does not take part.
 
-1. After each catalogue or price import, `CatalogStore` compares the listed EANs before and after and returns the newly listed and the dropped ones.
+1. After a catalogue import or a change to offer flags, `CatalogStore` compares the preferred URLs before and after. Losing one offer does not drop a page while another linked barcode still qualifies. Search and catalogue refreshes both require a group marker matching the latest archive. The price refresh reads the group version and prices in one read-only snapshot, then writes only the offer flags in a separate transaction so photo edits can proceed. If the groups lag the newest archive it defers the update, then retries even if the worker repairs that same archive.
 2. Once the run is recorded, `CatalogImportService.announce` sends both to `IndexNowClient`. Dropped products are included: their pages are now `noindex` or answer 404, which the engines should read soon.
-3. The client POSTs to `https://api.indexnow.org/indexnow` in batches of up to 10,000 URLs (`https://<INDEXNOW_HOST>/products/<ean>`), with the key and its file location.
-4. A 429 or 5xx is retried once after `Retry-After` (or 1 minute); a 403 or 422 (bad key) stops the run. The whole run stops after 15 minutes. It never throws: a missed ping only means the engines find the change at their next sitemap read.
+3. When IndexNow is enabled, the price job also checks barcode link history since the last recorded link change. It sends the member, previous main page and new main page even if no price changed. The first run includes existing links. The marker records the scan, so a failed submission relies on sitemap discovery.
+4. The client deduplicates keys, encodes each as a URL segment using the same punctuation rules as the sitemap and POSTs to `https://api.indexnow.org/indexnow` in batches of up to 10,000 URLs (`https://<INDEXNOW_HOST>/products/<ean>`), with the key and its file location.
+5. A 429 or 5xx is retried once after `Retry-After` (or 1 minute); a 403 or 422 (bad key) stops the run. The whole run stops after 15 minutes. It never throws: a missed ping only means the engines find the change at their next sitemap read.
 
 The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in `next.config.ts` sends any `/<8 to 128 letters, digits or dashes>.txt` to `app/indexnow-key/[key]/route.ts`, which answers the key as plain text when it matches `INDEXNOW_KEY` and 404 otherwise.
 
@@ -256,23 +260,25 @@ The engines verify the key by fetching `https://<host>/<key>.txt`. A rewrite in 
 
 ## 13. What is automatic vs manual
 
-| Task                                                       | Automatic? | Who and where                                             |
-| ---------------------------------------------------------- | ---------- | --------------------------------------------------------- |
-| Catalogue import, categories, listing window               | Auto       | backend job, daily                                        |
-| Sitemaps and hubs following the catalogue                  | Auto       | per request, cached up to 1 hour                          |
-| IndexNow pings for new and dropped products                | Auto       | backend, after each import, when both env vars are set    |
-| Search Console Domain property and sitemap submission      | Manual     | owner, once: submit `https://pingai.eu/sitemap-index.xml` |
-| Bing Webmaster Tools (import from Search Console)          | Manual     | owner, once                                               |
-| Checking status codes and head tags after a release        | Manual     | `scripts/seo-check.sh https://pingai.eu`                  |
-| Reviewing coverage and queries 60 to 90 days after release | Manual     | owner, Search Console and Bing                            |
+| Task                                                       | Automatic?                  | Who and where                                             |
+| ---------------------------------------------------------- | --------------------------- | --------------------------------------------------------- |
+| Catalogue import, categories, listing window               | Auto                        | backend job, daily                                        |
+| Sitemaps and hubs following the catalogue                  | Auto                        | per request, cached up to 1 hour                          |
+| IndexNow pings for new and dropped products                | Auto                        | backend, after each import, when both env vars are set    |
+| Search Console Domain property and sitemap submission      | Manual                      | owner, once: submit `https://pingai.eu/sitemap-index.xml` |
+| Bing Webmaster Tools (import from Search Console)          | Manual                      | owner, once                                               |
+| Checking status codes and head tags after a release        | Auto plus full manual check | `scripts/seo-check.sh https://pingai.eu`                  |
+| Reviewing coverage and queries 60 to 90 days after release | Manual                      | owner, Search Console and Bing                            |
 
 ---
 
 ## 14. Checking it: `seo-check.sh`
 
-`frontend/scripts/seo-check.sh` fetches pages the way a crawler does and checks status codes and `<head>` tags: robots.txt names the index, every sitemap in the index answers 200 with at most 50,000 URLs, the first product and the first hub are indexable (200, one `<title>`, one canonical, at most one robots tag, no `noindex`), an unknown EAN, an unknown route and an unknown update are 404 with one `noindex` and no canonical, a hub past its last page is 404, a hub outside the sitemap is `noindex`, and the Konzum chain hub is indexable.
+The deploy job checks the branch origin before building and runs `frontend/scripts/seo-check.sh <base-url> deploy` after the cache purge. This checks the sitemap index, the first nonempty product file and a real product with a euro price and structured offer, the dev category directory, chain page, missing products and routes, exact canonicals and robots headers. A failure reports a problem on the deployed version. It does not roll back the release. On an empty installation this check stays red until the first catalogue and price import. Rerun it after the import.
 
-It sends a Googlebot user agent, because Next streams metadata into the body for browsers and keeps it in `<head>` only for known bots.
+After the first import run the full check without `deploy`. It reads all 22 child files, rejects failed transfers, checks origins, duplicates, size and entry limits, and samples a product from each nonempty shard for a heading, Product markup and lowest price. It checks every linked aisle against the full category list, a translated aisle for exclusion and an impossible page for a 404.
+
+The full check also covers the production category directory. Run it from a location that can access categories, because the production challenge can block unverified requests from a hosted runner. The script uses a Googlebot user agent. Next.js 16.5.3 permits streaming to Googlebot by default. The [override](https://nextjs.org/docs/app/api-reference/config/next-config-js/htmlLimitedBots) extends the installed list for Googlebot, OAI-SearchBot and Claude-SearchBot. [Google requires the canonical in the head](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls). Browser streaming remains enabled. A simulated user agent cannot prove access for a real crawler.
 
 Run it against a production build with the backend and the upstream token available:
 
@@ -284,7 +290,7 @@ pnpm start -p 3311
 scripts/seo-check.sh http://localhost:3311
 ```
 
-On a non-production origin every page carries `noindex`, so the "indexable" checks fail locally by design; the status code, canonical and 404 checks still mean what they say. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
+For a local build with a different configured origin, pass the expected origin as the third argument, for example `bash frontend/scripts/seo-check.sh http://localhost:3311 full https://dev.pingai.eu`. Every file must meet the 50 MB limit, including empty product shards. At least one shard must contain an offer. Preview responses must carry the exclusion header. Production must allow indexing of the sampled public pages. Against production run `scripts/seo-check.sh https://pingai.eu`. It exits non-zero when a check fails.
 
 ---
 
