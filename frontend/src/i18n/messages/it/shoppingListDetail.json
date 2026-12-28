@@ -127,6 +127,8 @@
       "loading": "Cerchiamo i negozi più convenienti vicino a te…",
       "error": "I negozi vicini non si sono caricati.",
       "empty": "Entro {radius} nessun negozio ha prodotti della tua lista. Scegli una distanza maggiore.",
+      "mostFound": "Più prodotti trovati",
+      "allCompared": "Tutti i prodotti confrontati",
       "cheapest": "Carrello più conveniente",
       "total": "Totale: {price}",
       "allItems": "Tutto ciò che è in lista",
