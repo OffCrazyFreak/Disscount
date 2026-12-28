@@ -46,7 +46,6 @@ describe("useSearchedProducts after a search the field already sent", () => {
     const asked = serveSearch();
     const address = new URLSearchParams(query);
     const client = new QueryClient();
-    // As on any page before a search; without it the first answer counts as outdated once it arrives.
     client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, REBUILT_AT);
 
     startSearch(client, searchInAddress(address));
@@ -65,10 +64,25 @@ describe("useSearchedProducts after a search the field already sent", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it("leaves the search to the page while no rebuild is known", async () => {
+    const asked = serveSearch();
+
+    startSearch(
+      new QueryClient(),
+      searchInAddress(new URLSearchParams("q=mlijeko")),
+    );
+    await act(async () => {});
+
+    expect(asked).toEqual([]);
+  });
+
   it("sends nothing for an emptied field", async () => {
     const asked = serveSearch();
 
-    startSearch(new QueryClient(), searchInAddress(new URLSearchParams("q=")));
+    const client = new QueryClient();
+    client.setQueryData(CIJENE_QUERY_KEYS.searchVersion, REBUILT_AT);
+
+    startSearch(client, searchInAddress(new URLSearchParams("q=")));
     await act(async () => {});
 
     expect(asked).toEqual([]);

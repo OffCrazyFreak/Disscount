@@ -201,11 +201,11 @@ export function startSearch(
   client: QueryClient,
   params: Omit<SearchProductsParams, "page">,
 ) {
-  if (!params.q) return;
+  const rebuild = knownRebuild(client);
+  // An answer without a known rebuild counts as outdated once one is, so the page would ask a second time.
+  if (!params.q || !rebuild) return;
 
-  void client.prefetchInfiniteQuery(
-    productSearchPagesOptions(params, knownRebuild(client)),
-  );
+  void client.prefetchInfiniteQuery(productSearchPagesOptions(params, rebuild));
 }
 
 /** The search's filter options; the last ones stay while the next load, as the results do. */
