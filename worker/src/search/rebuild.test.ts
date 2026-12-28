@@ -144,9 +144,100 @@ describe("the search table", { timeout: 120_000 }, () => {
     );
 
     expect(found.rows).toEqual([
-      { key: "G1", variants: ["bez glu"] },
+      { key: "G1", variants: ["bez glutena"] },
       { key: "G2", variants: [] },
-      { key: "G3", variants: ["bez glu"] },
+      { key: "G3", variants: ["bez glutena"] },
+    ]);
+  });
+
+  it("indexes explicit title claims and drops a cached claim when a chain contradicts it", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key)
+      VALUES ('CLAIM1'), ('CLAIM2'), ('CLAIM3'), ('CLAIM4'), ('CLAIM5'), ('CLAIM6'), ('CLAIM7'), ('CLAIM8'), ('CLAIM9');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, p.key || '-' || v.slot, p.id, v.name, '2026-12-01'
+      FROM (VALUES
+        ('CLAIM1', 'alpha', 'a', 'Bezalkoholno i beskofeinsko piće bezglutensko, bezlaktozno i besšećerno'),
+        ('CLAIM2', 'alpha', 'a', 'Vegan drink, alcohol-free, caffeine-free, gluten-free, lactosefree, sugarfree'),
+        ('CLAIM3', 'alpha', 'a', 'Sok bez dodanog šećera'),
+        ('CLAIM3', 'beta', 'b', 'Contains sugar'),
+        ('CLAIM4', 'alpha', 'a', 'Brašno s glutenom, kavino zrno bez ljuske'),
+        ('CLAIM4', 'beta', 'b', 'Gluten, laktoza, kofein, alkohol, šećer'),
+        ('CLAIM5', 'alpha', 'a', 'Bez šećera'),
+        ('CLAIM5', 'alpha', 'b', 'Sugar-free'),
+        ('CLAIM5', 'beta', 'c', 'Čokoladni desert s lješnjacima i keksom'),
+        ('CLAIM6', 'alpha', 'a', 'Sok bez šećera'),
+        ('CLAIM6', 'beta', 'b', 'Zero sugar'),
+        ('CLAIM7', 'alpha', 'a', 'Drink without sugar alcohols, decaffeinated'),
+        ('CLAIM7', 'beta', 'b', 'Fruit drink, zero sugar added'),
+        ('CLAIM8', 'alpha', 'a', 'Piće bez kofeina, s kofeinom i bez dodanog šećera, s dodanim šećerom'),
+        ('CLAIM9', 'alpha', 'a', 'Čokoladni desert, bez'),
+        ('CLAIM9', 'beta', 'b', 'Šećera, kakao')
+      ) AS v(key, chain, slot, name)
+      JOIN prices.product p USING (key)
+      JOIN prices.chain c ON c.code = v.chain;
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'CLAIM%'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const found = await pool.query<{ key: string; variants: string[] }>(
+      "SELECT key, variants FROM prices.search_product WHERE key LIKE 'CLAIM%' ORDER BY key",
+    );
+
+    expect(found.rows).toEqual([
+      {
+        key: "CLAIM1",
+        variants: [
+          "bez alkohol",
+          "bez glutena",
+          "bez kofein",
+          "bez laktoz",
+          "bez secer",
+        ],
+      },
+      {
+        key: "CLAIM2",
+        variants: [
+          "bez alkohol",
+          "bez glutena",
+          "bez kofein",
+          "bez laktoz",
+          "bez secer",
+          "vegan",
+        ],
+      },
+      { key: "CLAIM3", variants: ["bez dodanog secer"] },
+      { key: "CLAIM4", variants: [] },
+      { key: "CLAIM5", variants: [] },
+      { key: "CLAIM6", variants: ["bez secer"] },
+      { key: "CLAIM7", variants: ["bez kofein"] },
+      { key: "CLAIM8", variants: [] },
+      { key: "CLAIM9", variants: [] },
+    ]);
+
+    async function sugarClaim() {
+      await refreshSearch(pool);
+      const result = await pool.query<{ name: string; variants: string[] }>(
+        "SELECT name, variants FROM prices.search_product WHERE key = 'CLAIM6'",
+      );
+      return result.rows;
+    }
+
+    // Only the punctuation changes. The shown name and folded search words stay the same.
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'With / added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: ["bez secer"] },
+    ]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'With - added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: [] },
     ]);
   });
 
