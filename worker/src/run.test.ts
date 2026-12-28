@@ -298,6 +298,8 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await expect(importDay(day, zip, store)).rejects.toThrow("no room");
     expect(store.files.size).toBe(0);
     expect(await prices()).toEqual([]);
+    const catalog = await pool.query("SELECT id FROM prices.chain_product");
+    expect(catalog.rows).toEqual([]);
     const run = await pool.query("SELECT failures FROM prices.import_run");
     expect(run.rows[0].failures).toEqual([
       expect.stringMatching(/^price storage holds/),
@@ -987,6 +989,13 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await importDay("2026-12-02", renumbered);
     expect(await prices()).toEqual(before);
 
+    const blocked = createMemoryStore();
+    blocked.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(importDay("2026-12-03", renumbered, blocked)).rejects.toThrow(
+      "no room",
+    );
+    expect(await prices()).toEqual(before);
+
     await importDay("2026-12-03", renumbered);
     expect(await prices()).toEqual([
       "N1 P1 120 t 12-01",
@@ -1186,6 +1195,22 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
     expect(await importedDays()).toEqual(["2026-12-01", "2026-12-03"]);
   }, 60_000);
+
+  it("allows a smaller new day past a republish with no room", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const store = createMemoryStore();
+    let listings = 0;
+    store.listFiles = async () =>
+      ++listings === 1 ? [{ key: "other", size: STORAGE_LIMIT_BYTES - 1 }] : [];
+    const archives = [version("2026-12-01", "20:07"), version("2026-12-02")];
+
+    await expect(
+      runOnce(deps("2026-12-02", archives, zip, store)),
+    ).rejects.toThrow("no room");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(store.files.size).toBe(2);
+  }, 30000);
 
   it("does not hold the next day back for a failing republish of a day already imported", async () => {
     const zip = await fixtureArchive("day1");

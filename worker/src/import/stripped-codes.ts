@@ -72,10 +72,6 @@ export async function hasStrippedCodes(
   chain: string,
   dataDate: string,
 ): Promise<boolean> {
-  await duck.run(
-    "CREATE TABLE IF NOT EXISTS stripped_file (chain VARCHAR, data_date DATE)",
-  );
-
   // A code whose shorter twin the chain sells too is left out, since both then belong in the file.
   const priced = new Set(await pricedCodes(client, duck, chain));
   const known = [...priced].filter(

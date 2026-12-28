@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { STORAGE_LIMIT_BYTES, type IBackupStore } from "./r2.js";
 
 export class StorageLimitError extends Error {}
+export class ArchiveTooLargeError extends StorageLimitError {}
 
 export interface IUploadFile {
   key: string;
@@ -35,7 +36,7 @@ export async function readUploadBudget(store: Pick<IBackupStore, "listFiles">) {
     for (const { key, path } of files) {
       projected += (await stat(path)).size - (sizes.get(key) ?? 0);
       if (projected >= STORAGE_LIMIT_BYTES) {
-        throw new StorageLimitError(
+        throw new ArchiveTooLargeError(
           `price storage holds ${used} bytes, no room for this archive under its ${STORAGE_LIMIT_BYTES} byte limit`,
         );
       }

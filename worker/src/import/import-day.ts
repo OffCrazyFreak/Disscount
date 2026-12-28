@@ -25,7 +25,7 @@ import { groupsMatch } from "./price-groups/group-state.js";
 import { ensureStateMatches } from "./rebuild-state.js";
 import { holdRenumberedStores } from "./store-codes.js";
 import { hasStrippedCodes } from "./stripped-codes.js";
-import { appliedVersion, openState } from "./state.js";
+import { appliedVersion, checkpointCodeHolds, openState } from "./state.js";
 import { rememberPeerMedians } from "./peer-medians.js";
 import { markSuspectPrices } from "./suspect.js";
 
@@ -114,17 +114,12 @@ async function loadChains(
   return { days, codes };
 }
 
-async function importWithState(
+async function stageAndApplyDay(
   input: IImportDayInput,
   client: pg.PoolClient,
   duck: Awaited<ReturnType<typeof openState>>["duck"],
+  updatesGroups: boolean,
 ) {
-  await ensureStateMatches(client, duck, input.tmpDir, input.historyOnly);
-
-  const updatesGroups =
-    !input.historyOnly &&
-    (await groupsMatch(client, await appliedVersion(duck)));
-
   const { days, codes } = await loadChains(input, client, duck);
 
   await markSuspectPrices(duck, input.entry.date);
@@ -170,6 +165,31 @@ async function importWithState(
     })),
     { historyOnly: input.historyOnly, updatesGroups },
   );
+}
+
+async function importWithState(
+  input: IImportDayInput,
+  client: pg.PoolClient,
+  duck: Awaited<ReturnType<typeof openState>>["duck"],
+) {
+  await ensureStateMatches(client, duck, input.tmpDir, input.historyOnly);
+
+  const updatesGroups =
+    !input.historyOnly &&
+    (await groupsMatch(client, await appliedVersion(duck)));
+
+  await checkpointCodeHolds(client, duck, input.entry);
+
+  // Barcode switches must roll back too when an archive cannot be uploaded.
+  await client.query("BEGIN");
+  try {
+    await stageAndApplyDay(input, client, duck, updatesGroups);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  }
+
   // Before the disk copy is marked applied; a crash after the Postgres commit rebuilds the copy and keeps these medians.
   await rememberPeerMedians(duck, input.entry.date);
   await advanceState(duck, versionId(input.entry));

@@ -22,6 +22,7 @@ import { loadTypeModel, type ITypeModel } from "./labelling/model.js";
 import { log } from "./log.js";
 import type { IBackupStore } from "./storage/r2.js";
 import {
+  ArchiveTooLargeError,
   readUploadBudget,
   StorageLimitError,
 } from "./storage/upload-budget.js";
@@ -86,6 +87,21 @@ async function earlierFailures(deps: IRunDependencies, date: string) {
   return Number(result.rows[0]?.attempts ?? 0);
 }
 
+async function shouldHoldNewerDays(
+  deps: IRunDependencies,
+  history: { hasHistory: boolean; importedDays: Set<string> },
+  pending: ArchiveVersion[],
+  index: number,
+) {
+  const { date } = pending[index]!;
+  if (!history.hasHistory || history.importedDays.has(date)) return false;
+  if (!pending.slice(index + 1).some((later) => later.date > date))
+    return false;
+  return (
+    (await earlierFailures(deps, date).catch(() => 0)) < HOLD_BACK_ATTEMPTS
+  );
+}
+
 // A broken version holds the newer ones back only for its first few attempts, then they import and it is skipped.
 // Before the first import there is no history to keep whole, so nothing waits.
 async function importAll(
@@ -122,22 +138,16 @@ async function importAll(
       if (error instanceof StorageLimitError) {
         // Only archive failures count towards skipping a day.
         failures.push(error.message);
+        if (
+          error instanceof ArchiveTooLargeError &&
+          history.importedDays.has(version.date)
+        )
+          continue;
         break;
       }
       failures.push(`${version.date} (${version.updated}): ${String(error)}`);
 
-      const hasNewerDay = pending
-        .slice(index + 1)
-        .some((later) => later.date > version.date);
-      // A republish of a day already imported leaves no gap when it fails, so nothing waits for it.
-      const leavesGap =
-        history.hasHistory && !history.importedDays.has(version.date);
-      if (
-        leavesGap &&
-        hasNewerDay &&
-        (await earlierFailures(deps, version.date).catch(() => 0)) <
-          HOLD_BACK_ATTEMPTS
-      ) {
+      if (await shouldHoldNewerDays(deps, history, pending, index)) {
         log.warn("holding newer days back for a failed day", {
           date: version.date,
         });
