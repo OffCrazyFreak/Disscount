@@ -116,6 +116,26 @@ it("holds the prices shown online, day after day, and names every product", asyn
     );
   }
 
+  // No new import runs after the worker loses its local volume.
+  const emptyWork = join(workDir, "new-volume");
+  const emptyOutput = join(offlineDir, "new-volume");
+  await writeOfflineFiles({
+    pool,
+    workDir: emptyWork,
+    offlineDir: emptyOutput,
+    now: new Date("2026-12-02T10:40:00Z"),
+  });
+  const rebuilt = JSON.parse(
+    await readFile(join(emptyOutput, "manifest-1.json"), "utf8"),
+  ) as IManifest;
+  expect(rebuilt.version).toBe(second.version);
+  const bytes = await readFile(
+    join(emptyOutput, rebuilt.squares[square]!.prices[0]),
+  );
+  expect(decodePrices(brotliDecompressSync(bytes)).sort()).toEqual(
+    await shownOnline(),
+  );
+
   const named = new Set<number>();
 
   for (const file of [second.names, second.squares[square]!.names]) {

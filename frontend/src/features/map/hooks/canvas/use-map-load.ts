@@ -25,7 +25,7 @@ export function useMapLoad({
   const [mapReady, setMapReady] = useState(false);
   const [iconsReady, setIconsReady] = useState(false);
 
-  async function handleLoad() {
+  function handleLoad() {
     const map = mapRef.current?.getMap();
     if (!map) return;
 
@@ -40,7 +40,7 @@ export function useMapLoad({
     );
 
     registerMissingChainIcons(map);
-    await registerChainIcons(map, chains);
+    registerChainIcons(map, chains);
     setIconsReady(true);
   }
 
