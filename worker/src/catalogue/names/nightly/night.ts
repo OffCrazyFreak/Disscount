@@ -27,13 +27,12 @@ export async function countRequest(pool: pg.Pool, day: string) {
 
 /** Also takes back what the same day already saved, so a bad morning shows nothing. */
 export async function blockNight(pool: pg.Pool, day: string) {
+  // One statement, so a crash cannot leave a blocked day with its names still shown.
   await pool.query(
-    "UPDATE catalogue.name_night SET blocked = true WHERE day = $1",
+    `WITH blocked AS (UPDATE catalogue.name_night SET blocked = true WHERE day = $1::date)
+     DELETE FROM catalogue.published_name WHERE load_id = 'nightly-' || $1::text`,
     [day],
   );
-  await pool.query("DELETE FROM catalogue.published_name WHERE load_id = $1", [
-    `nightly-${day}`,
-  ]);
 }
 
 /** The step starts once an environment has had its release load, so it never names a catalogue nobody loaded. */

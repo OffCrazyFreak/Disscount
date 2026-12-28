@@ -4,7 +4,7 @@ const CLAIMS = [
     kind: "gluten",
     claim:
       /bezgluten|glutenfree|glutenfrei|senzaglutine|bezlaktozeiglutena|bezseceraiglutena/,
-    stem: /bezgl(?!av)|bezlak[a-z]*iglu|glutfree/,
+    stem: /bezgl(?!av|utam)|bezlak[a-z]*iglu|glutfree/,
   },
   {
     kind: "lactose",
@@ -22,9 +22,14 @@ const LIST = new RegExp(
   "giu",
 );
 
+// "Gluten & lactose free" claims both too.
+const ENGLISH_PAIR =
+  /\b(gluten|lactose)\s*(?:&|and|,)\s*(?=(?:gluten|lactose)[\s-]*free)/gi;
+
 // "bez glutena i laktoze" claims both.
 function normalized(text: string) {
   return text
+    .replace(ENGLISH_PAIR, "$1 free ")
     .replace(
       LIST,
       (_, items: string) =>

@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { once } from "node:events";
-import { finished } from "node:stream/promises";
+import { writeFile } from "node:fs/promises";
 import type pg from "pg";
 
 // Exactly what search shows: the name matching each product's current store name and brand.
@@ -21,8 +19,7 @@ const BRAND_LABELS = `
 
 /** Writes the file a release load reads; returns the digest the load is checked against. */
 export async function exportNames(client: pg.PoolClient, path: string) {
-  const hash = createHash("sha256");
-  const file = createWriteStream(path, { flags: "wx" });
+  const lines: string[] = [];
   const counts = { names: 0, brands: 0 };
 
   // Names and labels from one moment, so a change in between cannot mix them.
@@ -35,12 +32,7 @@ export async function exportNames(client: pg.PoolClient, path: string) {
     ] as const) {
       const { rows } = await client.query<{ line: object }>(sql);
 
-      for (const { line } of rows) {
-        const text = `${JSON.stringify(line)}\n`;
-
-        hash.update(text);
-        if (!file.write(text)) await once(file, "drain");
-      }
+      for (const { line } of rows) lines.push(`${JSON.stringify(line)}\n`);
 
       counts[kind] = rows.length;
     }
@@ -48,8 +40,11 @@ export async function exportNames(client: pg.PoolClient, path: string) {
     await client.query("COMMIT");
   }
 
-  file.end();
-  await finished(file);
+  const hash = createHash("sha256");
+  for (const line of lines) hash.update(line);
+
+  // Written only after both reads worked, and never over an earlier export.
+  await writeFile(path, lines, { flag: "wx" });
 
   return { ...counts, sha256: hash.digest("hex") };
 }

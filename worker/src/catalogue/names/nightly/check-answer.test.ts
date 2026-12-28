@@ -45,6 +45,13 @@ describe("checkAnswer", () => {
     ).toBeNull();
   });
 
+  it.each([
+    ["JUHA BEZ GLUTAMATA 150 G", "Juha bez glutena"],
+    ["LACTOSE FREE JOG 150 G", "Jogurt Gluten & lactose free"],
+  ])("does not read a gluten claim into %s", (name, cleaned) => {
+    expect(held(name, { name: cleaned })).toBe("dietary claim");
+  });
+
   it("accepts a size our rules did not find", () => {
     expect(held("JOG 150 G DUKAT", {}, "")).toBeNull();
   });

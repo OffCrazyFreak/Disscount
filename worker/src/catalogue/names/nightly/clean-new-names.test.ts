@@ -122,6 +122,10 @@ it(
       await publishNames(client, "release-2", release);
       await refreshSearch(pool);
       expect(await shownNames(client, "release-1")).toBe(1);
+      expect(await shown()).toEqual([
+        "P1 Voćni jogurt jagoda Dukat",
+        "P2 MLIJEKO DUKAT Dukat",
+      ]);
       expect(await hasReleaseLoad(pool)).toBe(true);
       await expect(unpublishNames(client, "release-2")).rejects.toThrow(
         "Nothing",
