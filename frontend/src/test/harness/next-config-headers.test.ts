@@ -196,3 +196,21 @@ describe("next.config.ts page copies at Cloudflare", () => {
     }
   });
 });
+
+describe("crawler metadata", () => {
+  it.each([
+    "Googlebot/2.1",
+    "bingbot",
+    "Twitterbot",
+    "OAI-SearchBot",
+    "Claude-SearchBot",
+  ])("keeps the canonical in the head for %s", (agent) => {
+    expect(nextConfig.htmlLimitedBots?.test(agent)).toBe(true);
+  });
+
+  it("still streams to browsers", () => {
+    expect(nextConfig.htmlLimitedBots?.test("Mozilla/5.0 Chrome/133.0")).toBe(
+      false,
+    );
+  });
+});

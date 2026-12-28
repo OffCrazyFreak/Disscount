@@ -27,7 +27,7 @@ const GTIN_13 = 13;
 const GTIN_14 = 14;
 
 /** GS1 in-store prefixes, judged on the padded form; the backend's CanonicalBarcode.isRestrictedCirculation. */
-function isRestrictedCirculation(digits: string): boolean {
+export function isRestrictedCirculation(digits: string): boolean {
   const code = digits.replace(/^0+/, "");
 
   if (code.length <= GTIN_8) {

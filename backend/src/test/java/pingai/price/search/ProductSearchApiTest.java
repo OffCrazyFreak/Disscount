@@ -81,7 +81,7 @@ class ProductSearchApiTest extends FullStackTest {
                 delete from catalogue.product_link; delete from prices.search_product; delete from prices.search_state; delete from prices.search_word; delete from prices.search_variant; delete from prices.search_hit; delete from catalogue.product_type;
                 delete from catalogue.aisle; delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product;
                 delete from prices.product; delete from prices.store; delete from prices.chain_day;
-                delete from prices.archive_version; delete from prices.chain;
+                delete from prices.price_group_state; delete from prices.archive_version; delete from prices.chain;
                 """);
     }
 
@@ -315,6 +315,8 @@ class ProductSearchApiTest extends FullStackTest {
                 insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",
                     "price_date": "2026-12-06", "min_cents": 77, "max_cents": 79, "avg_cents": 78}]');
                 delete from prices.search_state;
+                insert into prices.price_group_state (version, filled_at)
+                    values ('2026-12-07|2026-12-07T14:07:32.000Z', now());
                 insert into prices.search_state values (now(), true);
                 """);
 

@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import type pg from "pg";
 
+import { withClient } from "../db/with-client.js";
+import { ensureStateMatches } from "../import/rebuild-state.js";
 import { appliedVersion, openState } from "../import/state.js";
 import { latestImportedVersion } from "../ledger.js";
 import { log } from "../log.js";
@@ -42,7 +44,10 @@ async function savePrices(
   const state = await openState(input.workDir);
 
   try {
-    // After a crash the copy may be behind Postgres until the next import; its prices would carry the wrong day.
+    // Publication already holds the import lock, even on a day without a new archive.
+    await withClient(input.pool, (client) =>
+      ensureStateMatches(client, state.duck, tmpDir),
+    );
     const applied = await appliedVersion(state.duck);
 
     if (applied !== version) {

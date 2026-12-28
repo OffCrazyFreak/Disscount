@@ -145,6 +145,23 @@ describe("aisle and type pages", () => {
     );
   });
 
+  it("does not link or request pages beyond the price API limit", async () => {
+    vi.mocked(getCategories).mockResolvedValue([
+      { ...categoryType("bakery", "pekarski-proizvodi", 60025), types: [] },
+    ]);
+    vi.mocked(getCategoryProducts).mockResolvedValue({
+      products: [],
+      total: 60025,
+    });
+    const page = await AislePage(props("pekarski-proizvodi", "2501"));
+    expect(page.props.listing.totalPages).toBe(2501);
+    vi.mocked(getCategoryProducts).mockClear();
+    await expect(
+      AislePage(props("pekarski-proizvodi", "2502")),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(getCategoryProducts).not.toHaveBeenCalled();
+  });
+
   it("asks the backend for no page far past the product count", async () => {
     vi.mocked(getCategoryProducts).mockClear();
 

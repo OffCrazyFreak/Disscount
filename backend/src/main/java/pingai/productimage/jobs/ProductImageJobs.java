@@ -108,6 +108,7 @@ class ProductImageJobs {
 
             try {
                 followNewestPrices();
+                catalog.announceChangedLinks();
             } catch (RuntimeException e) {
                 log.error("Listed products could not follow the newest prices; it is retried at the next check", e);
             }

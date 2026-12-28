@@ -11,6 +11,7 @@ import {
   newestCopyFirst,
   newestCopyOnError,
   PRICE_CACHE,
+  PRICE_CACHE_SECONDS,
 } from "@/lib/pwa/caching/newest-price-copy";
 import { skipNoStore } from "@/lib/pwa/caching/skip-no-store";
 
@@ -52,7 +53,7 @@ function savedPricePlugins() {
     skipNoStore,
     new ExpirationPlugin({
       maxEntries: 200,
-      maxAgeSeconds: 7 * 24 * 60 * 60,
+      maxAgeSeconds: PRICE_CACHE_SECONDS,
     }),
   ];
 }

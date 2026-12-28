@@ -76,6 +76,7 @@ describe("sendWeeklyEmail", () => {
     const [message] = send.mock.calls[0];
     expect(message).toMatchObject({
       to: "ana@example.com",
+      replyTo: "info@pingai.eu",
       subject: expect.stringContaining("Maslac: €2.19, usually €2.89"),
       idempotencyKey: `weekly-email/${ANA}/2026-12-21`,
       headers: { "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },

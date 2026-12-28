@@ -53,25 +53,54 @@ class CatalogStore {
     }
 
     /** Lists the products a store offers now and drops the rest, whose pages are kept out of search engines. */
-    PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt) {
-        LocalDate since = CatalogListing.listedSince(newestArchive());
-        Set<String> priced = prices.keys();
+    PriceRefreshResult refreshPrices(LocalDateTime pricesImportedAt, Set<String> priced) {
         List<Object[]> changes = new ArrayList<>();
-        List<String> newlyListed = new ArrayList<>();
-        List<String> droppedOut = new ArrayList<>();
 
-        jdbc.query("select ean, has_price, last_seen_on from app.product_image_set order by ean", (RowCallbackHandler) row -> {
+        jdbc.query("select ean, has_price from app.product_image_set", (RowCallbackHandler) row -> {
             String ean = row.getString(1);
             boolean hasPrice = priced.contains(ean);
             if (hasPrice == row.getBoolean(2)) return;
 
             changes.add(new Object[] {hasPrice, ean});
-            LocalDate lastSeenOn = row.getObject(3, LocalDate.class);
-            if (lastSeenOn != null && !lastSeenOn.isBefore(since)) (hasPrice ? newlyListed : droppedOut).add(ean);
         });
-        batch("update app.product_image_set set has_price = ? where ean = ?", changes);
+        if (changes.isEmpty()) return new PriceRefreshResult(pricesImportedAt, List.of(), List.of());
 
-        return new PriceRefreshResult(pricesImportedAt, newlyListed, droppedOut);
+        // Losing one barcode does not drop the page while another member still has an offer.
+        Set<String> before = listed();
+        batch("update app.product_image_set set has_price = ? where ean = ?", changes);
+        Set<String> after = listed();
+
+        return new PriceRefreshResult(pricesImportedAt, difference(after, before), difference(before, after));
+    }
+
+    /** A link can move without a new price. Include the old page, the member and the new page. */
+    List<String> changedLinkKeys() {
+        LocalDateTime through = jdbc.queryForObject(
+                "select max(recorded_at) at time zone 'UTC' from catalogue.product_link", LocalDateTime.class);
+        if (through == null) return List.of();
+
+        LocalDateTime previous = jdbc.queryForObject("""
+                select max(finished_at) from app.product_image_import_run where kind = 'barcode-links'
+                """, LocalDateTime.class);
+        if (through.equals(previous)) return List.of();
+
+        List<String> keys = jdbc.queryForList("""
+                with revisions as (
+                    select member_key, product_key, recorded_at,
+                           lag(product_key) over (partition by member_key order by id) as old_key
+                    from catalogue.product_link
+                )
+                select distinct key from revisions
+                cross join lateral unnest(array[member_key, product_key, old_key]) as affected(key)
+                where recorded_at > (?::timestamp at time zone 'UTC')
+                  and recorded_at <= (?::timestamp at time zone 'UTC') and key is not null
+                order by key
+                """, String.class, previous == null ? LocalDateTime.of(1970, 1, 1, 0, 0) : previous, through);
+        jdbc.update("""
+                insert into app.product_image_import_run (kind, finished_at) values ('barcode-links', ?)
+                on conflict (kind) do update set finished_at = excluded.finished_at
+                """, through);
+        return keys;
     }
 
     private record StoredProduct(String name, String brand, LocalDate lastSeenOn) {}
@@ -208,8 +237,7 @@ class CatalogStore {
         LocalDate since = CatalogListing.listedSince(newestArchive());
         if (since == null) return Set.of();
 
-        return new HashSet<>(jdbc.queryForList("select ean from app.product_image_set where " + CatalogListing.LISTED,
-                String.class, since));
+        return new HashSet<>(jdbc.queryForList(CatalogListing.MAIN_KEYS + "?", String.class, since));
     }
 
     private static List<String> difference(Set<String> from, Set<String> minus) {

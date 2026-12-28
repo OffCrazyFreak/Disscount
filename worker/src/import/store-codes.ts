@@ -170,10 +170,6 @@ export async function holdRenumberedStores(
   chain: string,
   dataDate: string,
 ): Promise<"held" | "imported"> {
-  await duck.run(
-    "CREATE TABLE IF NOT EXISTS held_store (chain VARCHAR, since DATE, data_date DATE, code VARCHAR)",
-  );
-
   const { previous, known } = await previousStores(client, duck, chain);
   const listed = await listedStores(duck, csvDir, chain);
   const today = new Set(listed.map((store) => store.code));

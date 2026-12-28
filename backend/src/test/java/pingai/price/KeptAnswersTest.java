@@ -28,7 +28,9 @@ class KeptAnswersTest extends FullStackTest {
     void rebuildAfterAnImport() throws SQLException {
         runAsWorker("""
                 insert into prices.archive_version (data_date, updated, size, etag, imported_at, chains)
-                values (current_date, now(), 1, null, now() - interval '1 hour', '[]');
+                values ('2026-12-07', '2026-12-07T14:07:32Z', 1, null, now() - interval '1 hour', '[]');
+                insert into prices.price_group_state (version, filled_at)
+                values ('2026-12-07|2026-12-07T14:07:32.000Z', now() - interval '1 hour');
                 delete from prices.search_state;
                 insert into prices.search_state (rebuilt_at, results_prepared) values (now() - interval '50 minutes', true);
                 """);
@@ -36,7 +38,7 @@ class KeptAnswersTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("delete from prices.archive_version; delete from prices.search_state;");
+        runAsWorker("delete from prices.archive_version; delete from prices.search_state; delete from prices.price_group_state;");
     }
 
     private String rebuild() {
@@ -76,6 +78,23 @@ class KeptAnswersTest extends FullStackTest {
         assertVersionIsCurrent(true);
 
         runAsWorker("update prices.archive_version set imported_at = now()");
+
+        assertVersionIsCurrent(false);
+        assertKept(ask(rebuild(), KeptAnswers.FORM), false);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"delete from prices.price_group_state", "update prices.price_group_state set version = 'old'"})
+    void keepsNothingWithoutMatchingPriceGroups(String change) throws Exception {
+        runAsWorker(change);
+        assertVersionIsCurrent(false);
+        assertKept(ask(rebuild(), KeptAnswers.FORM), false);
+    }
+
+    @Test
+    void keepsNothingAfterARefillUntilSearchCatchesUp() throws Exception {
+        assertVersionIsCurrent(true);
+        runAsWorker("update prices.price_group_state set filled_at = now()");
 
         assertVersionIsCurrent(false);
         assertKept(ask(rebuild(), KeptAnswers.FORM), false);
