@@ -6,7 +6,15 @@ set -uo pipefail
 BASE="${1:?Usage: scripts/seo-check.sh <base-url>}"
 BASE="${BASE%/}"
 
-# Next streams metadata into the body for browsers and keeps it in <head> only for known bots.
+MODE="${2:-full}"
+ORIGIN="${SEO_ORIGIN:-$BASE}"
+
+if [[ "$MODE" != full && "$MODE" != deploy ]]; then
+  echo "Expected deploy or full" >&2
+  exit 2
+fi
+
+# Next finishes metadata for this crawler before streaming.
 BOT_AGENT="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
 
 # A well-formed GTIN-13 with a valid check digit that no chain sold on 2026-11-23.
@@ -17,14 +25,17 @@ MAX_SITEMAP_URLS=50000
 
 failures=0
 body_file="$(mktemp)"
-trap 'rm -f "$body_file"' EXIT
+headers="$(mktemp)"
+locations="$(mktemp)"
+trap 'rm -f "$body_file" "$headers" "$locations"' EXIT
 
 pass() { printf 'ok    %s\n' "$1"; }
 fail() { printf 'FAIL  %s\n' "$1"; failures=$((failures + 1)); }
 
 # Fetches a path into $body_file and prints the status code.
 fetch() {
-  curl -s -o "$body_file" -w '%{http_code}' -A "$BOT_AGENT" --max-time 60 "$BASE$1"
+  : > "$body_file"
+  curl -sS --compressed -D "$headers" -o "$body_file" -w '%{http_code}' -A "$BOT_AGENT" --max-time 60 "$BASE$1"
 }
 
 # Everything before </head>; read into a variable so grep -q never cuts a pipe short under pipefail.
@@ -63,7 +74,15 @@ expect_indexable() {
   [[ "$(count_in_head '<title>')" == 1 ]] || fail "$path has no single <title> in <head>"
   [[ "$(count_in_head 'rel="canonical"')" == 1 ]] || fail "$path has no single canonical"
   [[ "$(count_in_head 'name="robots"')" -le 1 ]] || fail "$path has more than one robots tag"
-  head_has 'name="robots" content="noindex' && fail "$path says noindex"
+  head_section | grep -F "rel=\"canonical\" href=\"$ORIGIN$path\"" >/dev/null || fail "$path has the wrong canonical"
+  grep -Eq '<h1[ >]' "$body_file" || fail "$path has no heading in the server HTML"
+  if [[ "$ORIGIN" == https://pingai.eu ]]; then
+    head_has 'name="robots" content="noindex' && fail "$path says noindex"
+    grep -Eiq '^x-robots-tag:.*noindex' "$headers" && fail "$path has a noindex header"
+  else
+    head_has 'name="robots" content="noindex' || fail "$path lacks the preview noindex tag"
+    grep -Eiq '^x-robots-tag:.*noindex' "$headers" || fail "$path lacks the preview noindex header"
+  fi
 
   if [[ $failures == "$before" ]]; then pass "$path head tags"; fi
 }
@@ -93,26 +112,44 @@ path_of() {
 
 echo "== robots and sitemaps"
 expect_status /robots.txt 200
-grep -q "^Sitemap: .*/sitemap-index.xml" "$body_file" || fail "robots.txt names no sitemap index"
+if [[ "$ORIGIN" == https://pingai.eu ]]; then
+  grep -Fxq "Sitemap: $ORIGIN/sitemap-index.xml" "$body_file" || fail "robots.txt names the wrong sitemap index"
+elif grep -iq '^sitemap:' "$body_file"; then
+  fail "preview advertises its sitemap"
+fi
 
 expect_status /sitemap-index.xml 200
 mapfile -t sitemaps < <(first_loc 1000)
 [[ ${#sitemaps[@]} -gt 0 ]] || fail "sitemap-index.xml lists no sitemaps"
 
-product_sitemap=""
-category_sitemap=""
-for sitemap in "${sitemaps[@]}"; do
-  expect_status "$(path_of "$sitemap")" 200
-  url_count="$(grep -o '<loc>' "$body_file" | wc -l | tr -d ' ')"
-  [[ "$url_count" -le "$MAX_SITEMAP_URLS" ]] || fail "$(path_of "$sitemap") lists $url_count URLs, over $MAX_SITEMAP_URLS"
-  [[ "$sitemap" == */products/sitemap/* && -z "$product_sitemap" ]] && product_sitemap="$sitemap"
-  [[ "$sitemap" == */categories/sitemap.xml ]] && category_sitemap="$sitemap"
+index_urls="$(printf '%s\n' "${sitemaps[@]}")"
+for path in /sitemap.xml /categories/sitemap.xml /products/sitemap/{0..19}.xml; do
+  grep -Fxq "$ORIGIN$path" <<< "$index_urls" || fail "missing $path"
 done
+[[ ${#sitemaps[@]} == 22 ]] || fail "expected exactly 22 sitemap files"
+
+if [[ "$MODE" == full ]]; then
+  for sitemap in "${sitemaps[@]}"; do
+    [[ "$sitemap" == "$ORIGIN/"* ]] || { fail "wrong sitemap host"; continue; }
+    expect_status "$(path_of "$sitemap")" 200
+    count="$(grep -o '<loc>' "$body_file" | wc -l)"
+    (( count > 0 && count <= MAX_SITEMAP_URLS )) || fail "$sitemap has $count entries"
+    (( $(wc -c < "$body_file") <= 52428800 )) || fail "$sitemap exceeds 50 MB"
+    first_loc "$MAX_SITEMAP_URLS" >> "$locations"
+    if [[ "$sitemap" == */products/sitemap/* && "$count" -gt 0 ]]; then
+      product_path="$(path_of "$(first_loc)")"
+      expect_indexable "$product_path"
+      grep -Fq '"@type":"Product"' "$body_file" || fail "$product_path lacks Product markup"
+      grep -Fq '"lowPrice":' "$body_file" || fail "$product_path lacks its lowest price"
+    fi
+  done
+  awk -v prefix="$ORIGIN/" 'index($0,prefix)!=1 || seen[$0]++ { exit 1 }' "$locations" || fail "wrong origin or repeated URL"
+else
+  # The production category challenge can block unverified requests from a hosted runner.
+  if [[ "$ORIGIN" != https://pingai.eu ]]; then expect_indexable /categories; fi
+fi
 
 echo "== products"
-fetch "$(path_of "$product_sitemap")" > /dev/null
-product_path="$(path_of "$(first_loc)")"
-if [[ -n "$product_path" ]]; then expect_indexable "$product_path"; else fail "no product URL in $product_sitemap"; fi
 expect_unindexed "/products/$UNKNOWN_EAN" 404
 expect_status /products/not-an-ean 404
 
@@ -121,21 +158,21 @@ expect_unindexed /this-page-does-not-exist 404
 expect_unindexed /updates/this-update-does-not-exist 404
 
 echo "== category hubs"
-fetch "$(path_of "$category_sitemap")" > /dev/null
-mapfile -t hub_urls < <(first_loc 100)
-hub_path=""
-for url in "${hub_urls[@]}"; do
-  [[ "$url" == */categories/* ]] && { hub_path="$(path_of "$url")"; break; }
-done
-if [[ -n "$hub_path" ]]; then expect_indexable "$hub_path"; else fail "no hub in the category sitemap"; fi
-expect_status "$hub_path?page=99999" 404
-
-fetch /categories > /dev/null
-hidden_hub=""
-for slug in $(grep -o 'href="/categories/[a-z0-9-]*"' "$body_file" | sed -E 's#.*/categories/([^"]*)"#\1#' | sort -u); do
-  printf '%s\n' "${hub_urls[@]}" | grep -q "/categories/$slug\$" || { hidden_hub="/categories/$slug"; break; }
-done
-if [[ -n "$hidden_hub" ]]; then expect_unindexed "$hidden_hub" 200; else fail "found no hub outside the sitemap"; fi
+if [[ "$MODE" == full ]]; then
+  hub_path="$(grep -F "$ORIGIN/categories/" "$locations" | sed -n '1p')"
+  if [[ -n "$hub_path" ]]; then
+    hub_path="$(path_of "$hub_path")"
+    expect_indexable "$hub_path"
+    expect_status "$hub_path?page=99999" 404
+    expect_unindexed "/en$hub_path" 200
+  else
+    fail "no populated category in the sitemap"
+  fi
+  expect_indexable /categories
+  for slug in $(grep -o 'href="/categories/[a-z0-9-]*"' "$body_file" | cut -d '"' -f2 | sort -u); do
+    grep -Fxq "$ORIGIN$slug" "$locations" || fail "linked aisle missing from sitemap: $slug"
+  done
+fi
 
 echo "== chains"
 expect_indexable /chains/konzum
