@@ -64,7 +64,7 @@ class IndexNowClient {
 
         String base = "https://" + properties.host();
         List<String> urls = eans.stream().distinct()
-                .map(ean -> base + "/products/" + UriUtils.encode(ean, StandardCharsets.UTF_8)).toList();
+                .map(ean -> base + "/products/" + productSegment(ean)).toList();
         long deadline = nanoTime.getAsLong() + properties.maxRunTime().toNanos();
         try {
             for (int from = 0; from < urls.size(); from += MAX_URLS) {
@@ -79,6 +79,12 @@ class IndexNowClient {
         } catch (RuntimeException e) {
             log.warn("IndexNow ping failed; the engines find the change at their next sitemap read", e);
         }
+    }
+
+    // Match encodeURIComponent in the sitemap and canonical links.
+    private static String productSegment(String key) {
+        return UriUtils.encode(key, StandardCharsets.UTF_8)
+                .replace("%21", "!").replace("%27", "'").replace("%28", "(").replace("%29", ")").replace("%2A", "*");
     }
 
     /** False when the rest of the run is pointless: a refused key, a second refusal, or no time left in the run. */
