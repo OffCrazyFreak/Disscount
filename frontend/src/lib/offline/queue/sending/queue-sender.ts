@@ -166,13 +166,12 @@ async function completeSend(
 ): Promise<ISendResult> {
   // Renamed before the delete, so a tab closing in between cannot send a later removal under the old id.
   if (keptWatchId && change.kind === "watchPut") {
-    const kept = await takeOverWatchId(
+    await takeOverWatchId(
       run.queryClient,
       run.identity,
       change.watchId,
       keptWatchId,
     );
-    if (!kept) return { done: false };
   }
   await markSent(entry, run);
   return { done: true, keptWatchId };

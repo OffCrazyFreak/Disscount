@@ -33,11 +33,12 @@ export function renameWatch(
   toId: string,
 ): OfflineChange {
   if (fromId === toId) return change;
-  if (change.kind === "watchDelete" && change.watchId === fromId)
+  if (
+    (change.kind === "watchDelete" || change.kind === "watchPut") &&
+    change.watchId === fromId
+  )
     return { ...change, deviceId: change.deviceId ?? fromId, watchId: toId };
-  return change.kind === "watchPut" && change.watchId === fromId
-    ? { ...change, watchId: toId }
-    : change;
+  return change;
 }
 
 function renameInList(
@@ -60,8 +61,7 @@ export async function takeOverWatchId(
   fromId: string,
   toId: string,
 ) {
-  if (!isCurrentQueueOwner(identity)) return false;
-  rememberWatch(identity, fromId, toId);
+  if (isCurrentQueueOwner(identity)) rememberWatch(identity, fromId, toId);
   const waiting = (await readQueuedChanges(identity)).filter(
     (entry) => renameWatch(entry.change, fromId, toId) !== entry.change,
   );
@@ -73,13 +73,13 @@ export async function takeOverWatchId(
       })),
     ),
   );
+  if (!isCurrentQueueOwner(identity)) return;
   await refreshQueuedChanges();
-  if (!isCurrentQueueOwner(identity)) return false;
+  if (!isCurrentQueueOwner(identity)) return;
 
   queryClient.setQueriesData<WatchlistItemDto[] | undefined>(
     { queryKey: WATCHLIST_QUERY_KEYS.all },
     (watches) =>
       Array.isArray(watches) ? renameInList(watches, fromId, toId) : watches,
   );
-  return true;
 }

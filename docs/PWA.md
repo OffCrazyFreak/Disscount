@@ -547,3 +547,5 @@ Read from `frontend/package.json`.
 - [ ] **Max brightness** while showing a loyalty-card barcode. Screen Wake Lock shipped with the digital cards view modal; the app has no way to raise brightness, so the modal shows a dismissible hint instead.
 - [ ] **Real manifest screenshots** to replace the branded placeholder cards.
 - [ ] Package the PWA for the **Google Play Store** via a Trusted Web Activity (Bubblewrap / PWABuilder), and optionally the iOS App Store. The generated icons and splash/screenshot assets are the same ones a store listing needs.
+
+Settings keep the order in which the shopper made each change, including when a direct request fails after a newer offline edit. Watch edits and removals retain the original device ID alongside the accepted ID so a restored list cannot duplicate the watch.

@@ -3,7 +3,7 @@ import { onlineManager, type QueryClient } from "@tanstack/react-query";
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
 import { withQueueLock } from "../queue-store";
-import { queueChange } from "@/lib/offline/queue/queue-change";
+import { nextOrder, queueChange } from "@/lib/offline/queue/queue-change";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -37,6 +37,8 @@ async function save(
   change: SettingsChange,
   isSameSession: () => boolean,
   send: () => Promise<unknown>,
+  order: string,
+  direct: boolean,
 ) {
   // Read from disk, so a change another tab queued counts too.
   await refreshQueuedChanges();
@@ -48,13 +50,13 @@ async function save(
   );
   // Unchecked, the cookie may be another account's; the queue checks before it sends.
   const canSendNow =
-    onlineManager.isOnline() && !isWaiting && !isUnverifiedSession();
+    direct && onlineManager.isOnline() && !isWaiting && !isUnverifiedSession();
   if (canSendNow && (await wasStored(change, send))) return;
 
   // A sign-out or another account while the request hung dropped this change with the rest.
   if (!isSameSession()) throw new SettingsSaveCanceled();
 
-  await queueChange(queryClient, change);
+  await queueChange(queryClient, change, { order });
 }
 
 /** Sent directly when it can be, so the form still shows what the server refuses; else queued. */
@@ -64,16 +66,18 @@ export function saveOrQueue(
   send: () => Promise<unknown>,
 ): Promise<void> {
   const identity = getCacheIdentity();
+  const order = nextOrder(Date.now());
+  const direct = onlineManager.isOnline() && !isUnverifiedSession();
   const generation = currentPurgeGeneration();
   const isSameSession = () =>
     isCurrentQueueOwner(identity) && currentPurgeGeneration() === generation;
   // Request the cross-tab lock immediately, before a later save in another tab can join the line.
   async function run() {
     if (!isSameSession()) throw new SettingsSaveCanceled();
-    await save(queryClient, change, isSameSession, send);
+    await save(queryClient, change, isSameSession, send, order, direct);
     if (!isSameSession()) throw new SettingsSaveCanceled();
   }
-  if (!onlineManager.isOnline() || isUnverifiedSession()) return run();
+  if (!direct) return run();
   if (typeof navigator !== "undefined" && navigator.locks)
     return withQueueLock(identity, run);
 

@@ -32,7 +32,12 @@ export type OfflineChange =
       data: ShoppingListItemPatchRequest;
     }
   | { kind: "itemDelete"; listId: string; itemId: string }
-  | { kind: "watchPut"; watchId: string; data: WatchlistItemRequest }
+  | {
+      kind: "watchPut";
+      watchId: string;
+      deviceId?: string;
+      data: WatchlistItemRequest;
+    }
   | { kind: "watchDelete"; watchId: string; deviceId?: string }
   | {
       kind: "cardPut";

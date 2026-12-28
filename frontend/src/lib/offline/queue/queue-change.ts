@@ -31,7 +31,7 @@ function millisOf(order: string) {
 }
 
 // Never earlier than the last change, restored ones included, so a clock set back cannot send a newer change first.
-function nextOrder(clock: number) {
+export function nextOrder(clock: number) {
   const restored = getQueuedChanges().at(-1);
   if (restored && restored.order > orderAt(lastMillis, sameMillis)) {
     lastMillis = millisOf(restored.order);
@@ -65,7 +65,7 @@ export async function queueChange(
     order: order ?? nextOrder(Date.now()),
     queuedAt,
     status: "pending",
-    change,
+    change: withKeptWatchId(change, identity),
   };
 
   addToQueueState(entry);

@@ -174,6 +174,39 @@ describe("settings saved without internet", () => {
     ]);
   });
 
+  it("persists an offline choice immediately but orders it after an earlier failed direct save", async () => {
+    const client = setUp();
+    const answer = Promise.withResolvers<void>();
+    const older = vi.fn(() => answer.promise);
+    const first = saveOrQueue(client, { kind: "pushHourPut", hour: 9 }, older);
+    await vi.waitFor(() => expect(older).toHaveBeenCalledOnce());
+    onlineManager.setOnline(false);
+    await saveOrQueue(client, { kind: "pushHourPut", hour: 10 }, vi.fn());
+    expect(getQueuedChanges()).toHaveLength(1);
+    answer.reject(new AxiosError("offline"));
+    await first;
+    expect(getQueuedChanges().map((entry) => entry.change)).toEqual([
+      { kind: "pushHourPut", hour: 9 },
+      { kind: "pushHourPut", hour: 10 },
+    ]);
+  });
+
+  it("does not mistake unreadable storage for another login", async () => {
+    const client = setUp();
+    const direct = vi.fn();
+    const read = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new Error("blocked");
+      });
+    try {
+      await saveOrQueue(client, rename, direct);
+      expect(direct).toHaveBeenCalledOnce();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it("waits behind another tab's replay before making a direct save", async () => {
     const queryClient = setUp();
     const direct = vi.fn(async () => {});

@@ -183,13 +183,22 @@ export function applyToWatchlist(
     return watches;
   }
 
-  const existing = watches.find((watch) => watch.id === change.watchId);
+  const existing =
+    watches.find((watch) => watch.id === change.watchId) ??
+    watches.find((watch) => watch.id === change.deviceId);
   if (existing) {
-    return watches.map((watch) =>
-      watch.id === change.watchId
-        ? { ...watch, ...change.data, updatedAt: stamp(entry) }
-        : watch,
-    );
+    return watches
+      .filter((watch) => watch === existing || watch.id !== change.deviceId)
+      .map((watch) =>
+        watch === existing
+          ? {
+              ...watch,
+              ...change.data,
+              id: change.watchId,
+              updatedAt: stamp(entry),
+            }
+          : watch,
+      );
   }
 
   return [

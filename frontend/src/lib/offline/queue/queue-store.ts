@@ -97,7 +97,7 @@ async function durably<T>(
   }
 }
 
-function byOrder(a: IQueuedChange, b: IQueuedChange) {
+export function byOrder(a: IQueuedChange, b: IQueuedChange) {
   return a.order < b.order ? -1 : a.order > b.order ? 1 : 0;
 }
 
