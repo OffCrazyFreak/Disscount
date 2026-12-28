@@ -187,7 +187,11 @@ export async function sendWeeklyEmail(
   if (outcome === null || outcome === "skipped" || outcome === "refused") {
     reportError(result);
   }
-  if (outcome !== "sent" && outcome !== null) await giveBack(account.email);
+
+  // A 409 says an earlier request under this key was accepted, so its slot stays.
+  const nothingWentOut =
+    outcome !== "sent" && outcome !== null && result.errorStatus !== 409;
+  if (nothingWentOut) await giveBack(account.email);
 
   return outcome;
 }

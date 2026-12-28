@@ -35,6 +35,8 @@ export const recipientSendLog: IRecipientSendGate = {
     const outcome = await db.transaction(
       async (tx): Promise<ReserveOutcome> => {
         if (id !== undefined) {
+          await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${id}))`);
+
           const [held] = await tx
             .select({ id: emailSend.id })
             .from(emailSend)
@@ -86,7 +88,7 @@ export const recipientSendLog: IRecipientSendGate = {
           .values({ id, recipientHash })
           .onConflictDoUpdate({
             target: emailSend.id,
-            set: { sentAt: sql`now()` },
+            set: { recipientHash, sentAt: sql`now()` },
           });
         return "reserved";
       },

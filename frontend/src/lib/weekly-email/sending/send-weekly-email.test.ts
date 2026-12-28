@@ -179,7 +179,7 @@ describe("sendWeeklyEmail", () => {
     ["invalid_from_address", 422, "refused", true],
     ["missing_required_field", 422, "refused", true],
     ["validation_error", 422, "skipped", true],
-    ["invalid_idempotent_request", 409, "skipped", true],
+    ["invalid_idempotent_request", 409, "skipped", false],
     ["concurrent_idempotent_requests", 409, null, false],
     ["application_error", null, null, false],
     ["internal_server_error", 500, null, false],
