@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
-import static pingai.support.MigratedPostgres.Database.runAsWorker;
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -25,7 +25,7 @@ class BasketPlanApiTest extends FullStackTest {
 
     @BeforeEach
     void importTwoZagrebStoresAndOneInSplit() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values
                     (901, 'konzum', '2026-01-01'), (902, 'spar', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
@@ -56,7 +56,7 @@ class BasketPlanApiTest extends FullStackTest {
 
     @AfterEach
     void removeTheImport() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -100,7 +100,7 @@ class BasketPlanApiTest extends FullStackTest {
 
     @Test
     void namesTheItemsAStoreLacksAndLeavesFarStoresOut() throws Exception {
-        runAsWorker("delete from prices.current_price where chain_product_id = 932;");
+        changeStorePrices("delete from prices.current_price where chain_product_id = 932;");
 
         JsonNode plan = plan("""
                 [{"key": "%s", "amount": 1}, {"key": "%s", "amount": 1}]

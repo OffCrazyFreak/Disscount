@@ -1,5 +1,6 @@
 import type pg from "pg";
 
+import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { namesOneProduct } from "./barcode-switch.js";
 import { VERDICTS, type Verdict } from "./links.js";
 import { writeRuleLinks } from "./rule-links.js";
@@ -19,7 +20,7 @@ const LISTINGS = `
                                     'unit', c.size_unit)) AS listings
   FROM prices.chain_product c
   WHERE c.replaced_on IS NULL AND c.name IS NOT NULL
-    AND EXISTS (SELECT 1 FROM prices.current_price x WHERE x.chain_product_id = c.id)`;
+    AND EXISTS (SELECT 1 FROM prices.price_group x WHERE x.chain_product_id = c.id)`;
 
 // Two barcodes that are both sold, where at least 2 chains moved a code from one to the other: a maker's new barcode
 // reaches chains at different times. One chain alone was wrong too often (issue #938).
@@ -70,6 +71,9 @@ export async function linkTwins(
   client: pg.PoolClient,
   verdicts: Verdict[] = VERDICTS,
 ): Promise<number> {
+  // A link stays for good, so old prices must not decide what is still sold; the next import asks again.
+  if (await groupsAreBehind(client)) return 0;
+
   const { rows } = await client.query<ITwin>(TWINS);
   const newer = rows.filter(
     (twin) =>

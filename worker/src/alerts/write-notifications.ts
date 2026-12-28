@@ -14,8 +14,7 @@ const OPEN = `
                SELECT 1 FROM prices.product m
                JOIN prices.chain_product cp ON cp.product_id = m.id
                JOIN prices.chain c ON c.id = cp.chain_id AND c.code = shop->>'chain'
-               JOIN prices.current_price a ON a.chain_product_id = cp.id AND a.special_cents > 0
-                 AND a.available IS DISTINCT FROM false
+               JOIN prices.price_group g ON g.chain_product_id = cp.id AND g.special_cents > 0
                WHERE m.key = ANY(ARRAY(
                  SELECT r.product_key UNION ALL
                  SELECT l.member_key FROM catalogue.current_link l WHERE l.product_key = r.product_key))))

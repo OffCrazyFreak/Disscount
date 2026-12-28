@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import static pingai.support.MigratedPostgres.Database.recordPriceHistory;
-import static pingai.support.MigratedPostgres.Database.runAsWorker;
+import static pingai.support.MigratedPostgres.Database.changeStorePrices;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,7 +38,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
 
     @AfterEach
     void removeThePrices() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 delete from prices.chain_price_history; delete from prices.current_price; delete from prices.chain_product; delete from prices.product;
                 delete from prices.store; delete from prices.chain_day; delete from prices.archive_version; delete from prices.chain;
                 """);
@@ -71,7 +71,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
         importPrices();
         imports.refreshPricesNewerThan(null);
 
-        runAsWorker("update prices.current_price set available = true");
+        changeStorePrices("update prices.current_price set available = true");
 
         assertThat(store.refreshPrices(IMPORTED.plusHours(5)).newlyListed()).containsExactly(UNAVAILABLE);
         assertThat(listedEans()).contains(UNAVAILABLE);
@@ -106,7 +106,7 @@ class CatalogPriceRefreshTest extends FullStackTest {
     }
 
     private static void importPrices() throws SQLException {
-        runAsWorker("""
+        changeStorePrices("""
                 insert into prices.chain (id, code, first_seen) overriding system value values (971, 'konzum', '2026-01-01');
                 insert into prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores) values
                     (971, '2026-12-11', now(), 2, 1);

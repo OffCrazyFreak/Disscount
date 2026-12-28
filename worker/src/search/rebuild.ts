@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type pg from "pg";
 
 import { TAXONOMY } from "../catalogue/taxonomy.js";
+import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
@@ -43,7 +44,7 @@ const CUT_NAME_PILE = 100;
 // The integer column's limit; a size typo such as "0.001G" must not overflow it and stop every rebuild.
 const MAX_UNIT_CENTS = 2_000_000_000;
 
-// What a result shows for each chain, by the rules the backend's live lookup follows (CHAINS in SearchHits.java): codes
+// What a result shows for each chain, by the rules the backend's live lookup follows (LIVE in ChainPrices.java): codes
 // moved to another barcode keep their prices until an import clears them, and a current code names the chain.
 const HITS = `
   codes AS (
@@ -81,12 +82,14 @@ const REBUILD = `
     SELECT chain_id, length FROM (
       SELECT DISTINCT ON (chain_id) * FROM lengths ORDER BY chain_id, length DESC) longest
     WHERE length <= ${CUT_NAME_LENGTH} AND names >= ${CUT_NAME_PILE}),
-  -- The one pass over every store's price; a chain's figures are the ones the import writes to chain_price_history.
+  -- The one pass over every price; a chain's figures are the ones the import writes to chain_price_history.
   per_code AS MATERIALIZED (
-    SELECT chain_product_id, min(cents) AS min_cents, max(cents) AS max_cents, round(avg(cents))::integer AS avg_cents,
-           count(*) AS stores
-    FROM (SELECT chain_product_id, least(price_cents, coalesce(nullif(special_cents, 0), price_cents)) AS cents
-          FROM prices.current_price WHERE available IS DISTINCT FROM false) sold
+    SELECT chain_product_id, min(cents) AS min_cents, max(cents) AS max_cents,
+           round(sum(cents::numeric * stores) / sum(stores))::integer AS avg_cents,
+           sum(stores)::bigint AS stores
+    FROM (SELECT chain_product_id, least(price_cents, coalesce(nullif(special_cents, 0), price_cents)) AS cents,
+                 cardinality(store_ids) AS stores
+          FROM prices.price_group) sold
     GROUP BY chain_product_id),
   priced AS (
     SELECT cp.product_id, cp.chain_id, cp.name, cp.brand, coalesce(cp.display_name, cp.name) AS shown_name,
@@ -201,6 +204,11 @@ export async function rebuildSearch(
   await client.query("BEGIN");
 
   try {
+    // Prices of the wrong day, or an empty table, would replace a search that works.
+    if (await groupsAreBehind(client)) {
+      throw new Error("the price groups miss the newest import");
+    }
+
     await client.query("SET LOCAL statement_timeout = '20min'");
     // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
     await client.query("SET LOCAL work_mem = '16MB'");

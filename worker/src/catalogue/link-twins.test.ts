@@ -2,6 +2,7 @@ import type { StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import type pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 
 import { linkTwins } from "./link-twins.js";
@@ -43,6 +44,8 @@ beforeEach(async () => {
 });
 
 async function link(verdicts: Verdict[] = []): Promise<string[]> {
+  await groupPrices(pool);
+
   const client = await pool.connect();
 
   try {
@@ -68,6 +71,20 @@ describe("linkTwins", () => {
     );
 
     expect(rows).toEqual([{ method: "rule", from_day: "2026-08-01" }]);
+  });
+
+  it("waits while the price groups miss the newest import", async () => {
+    await pool.query(
+      "INSERT INTO prices.archive_version (data_date, updated, size, imported_at, chains) VALUES ('2026-12-01', '2026-12-01 09:00Z', 1, now(), '[]')",
+    );
+
+    try {
+      expect(await link()).toEqual([]);
+    } finally {
+      await pool.query("DELETE FROM prices.archive_version");
+    }
+
+    expect(await link()).toEqual([`${OLD} ${NEW}`]);
   });
 
   it("follows the way more chains moved when some went back", async () => {
@@ -122,6 +139,10 @@ describe("linkTwins", () => {
     [
       "nobody sells the old barcode any more",
       "DELETE FROM prices.current_price WHERE chain_product_id = 105",
+    ],
+    [
+      "no store has the old barcode available",
+      "UPDATE prices.current_price SET available = false WHERE chain_product_id = 105",
     ],
     [
       "the names give another size",

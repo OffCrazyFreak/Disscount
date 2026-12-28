@@ -15,8 +15,8 @@ export async function groupsMatch(
 }
 
 /** Whether the groups miss the newest imported version; one statement, since an import may commit meanwhile. */
-export async function groupsAreBehind(pool: pg.Pool) {
-  const result = await pool.query<{
+export async function groupsAreBehind(db: pg.Pool | pg.PoolClient) {
+  const result = await db.query<{
     data_date: string;
     updated: Date;
     version: string | null;

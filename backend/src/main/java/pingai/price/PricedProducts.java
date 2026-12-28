@@ -27,18 +27,17 @@ public class PricedProducts {
                 "select max(imported_at) at time zone 'UTC' from prices.archive_version", LocalDateTime.class));
     }
 
-    /** Reads every current price, about 20 seconds on dev, so call it from the import job and never from a request. */
+    /** Reads every current price, about 7 seconds on dev (2026-12-28), so call it from the import job and never from a request. */
     public Set<String> keys() {
-        // Longer than the app's 30 s query limit, which this one comes close to; only for this transaction.
+        // Longer than the app's 30 s query limit, which a cold or busy database could reach; only for this transaction.
         jdbc.execute("set local statement_timeout = '5min'");
 
         Set<String> keys = new HashSet<>();
         jdbc.query("""
                 select distinct p.key
-                from prices.current_price a
-                join prices.chain_product cp on cp.id = a.chain_product_id
+                from prices.price_group g
+                join prices.chain_product cp on cp.id = g.chain_product_id
                 join prices.product p on p.id = cp.product_id
-                where a.available is distinct from false
                 """, (RowCallbackHandler) row -> keys.add(row.getString(1)));
         // The caller's transaction goes on to write, which keeps the usual limit.
         jdbc.execute("set local statement_timeout to default");
