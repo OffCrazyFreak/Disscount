@@ -268,6 +268,41 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void distinguishesDiaperSizesFromTheLowerEndOfAWeightRange() throws Exception {
+        runAsWorker("""
+                insert into prices.search_product (key, name, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, '{901}', 1, 150, regexp_replace(lower(title), '[^a-z0-9]+', ' ', 'g'),
+                       to_tsvector('prices.hr', lower(title))
+                from (values ('three', 'Pelene double care 3 midi 4-9 kg 66 kom'),
+                             ('unicode', 'Pelene 3 midi 4\u20139 kg'),
+                             ('four', 'Pelene Maxi 4 8-14 kg'), ('plus', 'Pelene Maxi 4+ 9-15 kg')) as listing(id, title);
+                """);
+        var expected = java.util.Map.of("3", List.of("three", "unicode"), "4", List.of("four"), "4+", List.of("plus"));
+        for (var entry : expected.entrySet()) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", "pelene veličina " + entry.getKey()))
+                    .andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactlyInAnyOrderElementsOf(entry.getValue());
+        }
+    }
+
+    @Test
+    void doesNotUseTheSharedSauceCategoryAsProofOfMustard() throws Exception {
+        runAsWorker("""
+                insert into prices.search_variant values ('@claims-v1');
+                insert into prices.search_product
+                    (key, name, type_id, variants, chain_ids, stores, min_cents, folded_name, document)
+                select id, title, 'mayonnaise-ketchup-mustard', '{"bez dodanog secer"}', '{901}', 1, 150,
+                       lower(title), to_tsvector('prices.hr', lower(title) || ' majoneza kecap i senf senfa')
+                from (values ('mustard', 'Senf bez dodanog secera'), ('tomato', 'Ketchup bez dodanog secera'))
+                     as listing(id, title);
+                """);
+        for (String query : List.of("senf bez dodanog šećera", "senfa bez dodanog šećera")) {
+            JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
+            assertThat(keys(hits)).containsExactly("mustard");
+        }
+    }
+
+    @Test
     void usesTheDeclaredSizeEvenWhenTheTitleIsIncomplete() throws Exception {
         for (String query : List.of("mlijeko 0,5 l", "mlijeko 0 5 l", "mlijeko 500ml")) {
             JsonNode hits = body(mvc.perform(get("/v1/search").param("q", query)).andExpect(status().isOk()));
