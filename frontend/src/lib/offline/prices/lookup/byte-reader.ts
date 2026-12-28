@@ -5,6 +5,10 @@ export class ByteReader {
     private at = 0,
   ) {}
 
+  fork(): ByteReader {
+    return new ByteReader(this.bytes, this.at);
+  }
+
   whole(): number {
     let value = 0;
     let scale = 1;

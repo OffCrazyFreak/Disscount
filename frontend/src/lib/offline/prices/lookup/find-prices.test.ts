@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { findPrices } from "@/lib/offline/prices/lookup/find-prices";
 
@@ -45,6 +45,22 @@ function pricesOf(ids: number[]) {
       ),
   );
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-25T00:00:00Z"));
+});
+
+afterEach(() => vi.useRealTimers());
+
+it("expires each chain independently even in the same file", () => {
+  vi.setSystemTime(new Date("2027-01-06T23:59:59.999Z"));
+  expect(findPrices(file, new Set([7]))).toEqual(
+    pricesOf([7]).filter(({ chain }) => chain === "konzum"),
+  );
+  vi.advanceTimersByTime(1);
+  expect(findPrices(file, new Set([7]))).toEqual([]);
+});
 
 it.each([[[7]], [[130]], [[99999]], [[7, 99999]], [[8]]])(
   "finds what every store asks for products %j",
