@@ -56,40 +56,41 @@ interface IPriceRead {
   path: string;
   /** Sent as JSON, for what must not or cannot stand in an address. */
   body?: unknown;
-  /** Turns an answer into the form our own routes send, which saved data and every screen have. */
-  toOurForm?: (answer: unknown) => unknown;
 }
 
-/** Checked before it is converted, or a missing price could turn into zero and still pass as our own form. */
-export function converted<TWire extends z.ZodType>(
+interface IPriceApiRead<T> extends IPriceRead {
+  /** Checks an answer and turns it into the form every screen and saved data have. */
+  toOurForm: (answer: unknown) => T | Promise<T>;
+}
+
+/** Checked once, before it is converted: a second check of thousands of rows held a slow phone up. */
+export function converted<TWire extends z.ZodType, T>(
   wire: TWire,
-  convert: (answer: z.output<TWire>) => unknown,
+  convert: (answer: z.output<TWire>) => T,
 ) {
   return (answer: unknown) => convert(wire.parse(answer));
 }
 
-async function ask<TSchema extends z.ZodType>(
+async function ask(
   client: AxiosInstance,
-  schema: TSchema,
-  { path, body, toOurForm }: IPriceRead,
-): Promise<z.output<TSchema>> {
+  { path, body }: IPriceRead,
+): Promise<unknown> {
   const { data } =
     body === undefined ? await client.get(path) : await client.post(path, body);
 
-  return schema.parse(toOurForm ? await toOurForm(data) : data);
+  return data;
 }
 
 type PriceApiRead<T> = { answer: T } | { isUnreachable: boolean };
 
 /** Without an answer when our own routes should give it. */
-export async function askPriceApi<TSchema extends z.ZodType>(
-  schema: TSchema,
-  read: IPriceRead,
-): Promise<PriceApiRead<z.output<TSchema>>> {
+export async function askPriceApi<T>(
+  read: IPriceApiRead<T>,
+): Promise<PriceApiRead<T>> {
   if (!priceApi || Date.now() < pausedUntil) return { isUnreachable: false };
 
   try {
-    return { answer: await ask(priceApi, schema, read) };
+    return { answer: await read.toOurForm(await ask(priceApi, read)) };
   } catch (error) {
     // Turning an answer into our form may ask for more, whose failure says nothing about this address.
     const isThisRead = isAxiosError(error) && error.config?.url === read.path;
@@ -107,7 +108,7 @@ export async function askInsteadOfPriceApi<TSchema extends z.ZodType>(
   schema: TSchema,
   ourRoute: IPriceRead,
 ): Promise<z.output<TSchema>> {
-  const answer = await ask(cijeneRouteClient, schema, ourRoute);
+  const answer = schema.parse(await ask(cijeneRouteClient, ourRoute));
   pausePriceApi();
 
   return answer;
@@ -116,13 +117,20 @@ export async function askInsteadOfPriceApi<TSchema extends z.ZodType>(
 /** Our own /api/cijene routes answer when the price API cannot, or answers in a shape this version does not know. */
 export async function readPrices<TSchema extends z.ZodType>(
   schema: TSchema,
-  read: { priceApi: IPriceRead; ourRoute: IPriceRead },
+  read: {
+    /** Without a conversion of its own, the answer already has the schema's form. */
+    priceApi: IPriceRead & Partial<IPriceApiRead<z.output<TSchema>>>;
+    ourRoute: IPriceRead;
+  },
 ): Promise<z.output<TSchema>> {
-  const first = await askPriceApi(schema, read.priceApi);
+  const first = await askPriceApi({
+    toOurForm: (answer) => schema.parse(answer),
+    ...read.priceApi,
+  });
 
   if ("answer" in first) return first.answer;
 
   return first.isUnreachable
     ? askInsteadOfPriceApi(schema, read.ourRoute)
-    : ask(cijeneRouteClient, schema, read.ourRoute);
+    : schema.parse(await ask(cijeneRouteClient, read.ourRoute));
 }

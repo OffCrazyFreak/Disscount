@@ -1,9 +1,8 @@
 import { isAxiosError } from "axios";
-import { z } from "zod";
 
 import { priceProductSchema, productsSchema } from "@/lib/api/schemas";
 import type { IKeptAddress } from "@/lib/cijene-api/price-api/kept-address";
-import { toHostedProduct } from "@/lib/cijene-api/price-api/price-shapes";
+import { toShownProduct } from "@/lib/cijene-api/price-api/price-shapes";
 import {
   askInsteadOfPriceApi,
   askPriceApi,
@@ -32,10 +31,6 @@ interface IWaitingLookup {
 
 const waitingByAddress = new Map<string, IWaitingLookup[]>();
 
-const foundProductsSchema = z.array(
-  z.tuple([z.string(), productResponseSchema.nullable()]),
-);
-
 function ourRoute({ ean, chains }: GetProductParams, address: IKeptAddress) {
   return {
     path: `/api/cijene/products/${ean}?${buildQueryString({ chains, v: address.v })}`,
@@ -51,7 +46,7 @@ async function lookUpAlone(
   return readPrices(productResponseSchema, {
     priceApi: {
       path: `/v1/products/${encodeURIComponent(decodeProductId(ean))}?${buildQueryString({ chains, ...address })}`,
-      toOurForm: converted(priceProductSchema, toHostedProduct),
+      toOurForm: converted(priceProductSchema, toShownProduct),
     },
     ourRoute: ourRoute(lookup, address),
   });
@@ -81,16 +76,20 @@ async function answerTogether(
   const keys = lookups.map(({ ean }) => decodeProductId(ean)).join(",");
 
   try {
-    const read = await askPriceApi(foundProductsSchema, {
+    const read = await askPriceApi({
       path: `/v1/products?${buildQueryString({ keys, ...address })}`,
-      toOurForm: converted(productsSchema, ({ items }) =>
-        items.map(({ askedKey, product }) => [
-          askedKey,
-          product && toHostedProduct(product),
-        ]),
+      toOurForm: converted(
+        productsSchema,
+        ({ items }) =>
+          new Map(
+            items.map(({ askedKey, product }) => [
+              askedKey,
+              product && toShownProduct(product),
+            ]),
+          ),
       ),
     });
-    const products = new Map("answer" in read ? read.answer : []);
+    const products = "answer" in read ? read.answer : undefined;
 
     const lookUp =
       "isUnreachable" in read && read.isUnreachable
@@ -99,7 +98,7 @@ async function answerTogether(
 
     for (const { ean, resolve } of lookups) {
       // An unknown product asks alone, so it fails with the 404 the screens know.
-      resolve(products.get(decodeProductId(ean)) ?? lookUp({ ean }, address));
+      resolve(products?.get(decodeProductId(ean)) ?? lookUp({ ean }, address));
     }
   } catch (error) {
     for (const { reject } of lookups) reject(error);
