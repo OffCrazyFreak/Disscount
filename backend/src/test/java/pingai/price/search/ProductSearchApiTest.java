@@ -208,6 +208,7 @@ class ProductSearchApiTest extends FullStackTest {
 
     @Test
     void sortsByUnitPriceInsideTheTiersAndNamesEachPackSize() throws Exception {
+        runAsWorker("insert into prices.search_state values (now(), true)");
         JsonNode byUnit = body(mvc.perform(get("/v1/search").param("q", "mlijeko").param("sort", "unit_price"))
                 .andExpect(status().isOk()));
 
@@ -332,6 +333,7 @@ class ProductSearchApiTest extends FullStackTest {
 
         // The long-life milk was not prepared, so it is looked up live.
         JsonNode prepared = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(prepared.at("/items/0/quantity").asText()).isEqualTo("1");
         assertThat(prepared.at("/items/0/chains")).hasSize(2);
         assertThat(prepared.at("/items/1/chains/0/chain").asString()).isEqualTo("spar");
         assertThat(prepared.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(78);
@@ -354,7 +356,13 @@ class ProductSearchApiTest extends FullStackTest {
         // An import after the rebuild makes the prepared prices a day old.
         runAsWorker("update prices.archive_version set imported_at = now() + interval '1 minute'");
 
+        runAsWorker("update prices.chain_product set size_amount=25, size_unit='l' where id=932");
+        JsonNode detail = body(mvc.perform(get("/v1/products/3850000000001")).andExpect(status().isOk()));
+        assertThat(detail.path("quantity").isNull()).isTrue();
+        assertThat(detail.path("unit").isNull()).isTrue();
         JsonNode due = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(due.at("/items/0/quantity").isNull()).isTrue();
+        assertThat(due.at("/items/0/unit").isNull()).isTrue();
         assertThat(due.at("/items/1/chains/0/chain").asString()).isEqualTo("konzum");
         assertThat(due.at("/items/1/chains/0/avgPrice/amountCents").asLong()).isEqualTo(89);
     }

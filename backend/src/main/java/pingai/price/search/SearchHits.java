@@ -38,7 +38,8 @@ final class SearchHits {
         if (keys.isEmpty()) return List.of();
 
         Map<String, SearchHitDto> byKey = new HashMap<>();
-        Map<String, List<ChainPriceDto>> chains = chainPrices(jdbc, keys);
+        boolean current = SearchRebuild.read(jdbc).current();
+        Map<String, List<ChainPriceDto>> chains = chainPrices(jdbc, keys, current);
 
         // A guess the labeller is unsure of places no product, as on the category pages.
         jdbc.query("""
@@ -50,17 +51,17 @@ final class SearchHits {
             String key = rs.getString("key");
 
             byKey.put(key, new SearchHitDto(key, rs.getString("name"), rs.getString("brand"), rs.getString("type_id"),
-                    rs.getString("aisle_id"), ShownProduct.amount(rs.getBigDecimal("size_amount")),
-                    rs.getString("size_unit"), chains.getOrDefault(key, List.of())));
+                    rs.getString("aisle_id"), current ? ShownProduct.amount(rs.getBigDecimal("size_amount")) : null,
+                    current ? rs.getString("size_unit") : null, chains.getOrDefault(key, List.of())));
         }, (Object) keys.toArray(String[]::new));
 
         return keys.stream().map(byKey::get).filter(Objects::nonNull).toList();
     }
 
-    private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys) {
+    private static Map<String, List<ChainPriceDto>> chainPrices(JdbcTemplate jdbc, List<String> keys, boolean current) {
         Map<String, List<ChainPriceDto>> chains = new HashMap<>();
 
-        if (SearchRebuild.read(jdbc).current()) {
+        if (current) {
             chains.putAll(ChainPrices.read(jdbc, PREPARED, (Object) keys.toArray(String[]::new)));
         }
 
