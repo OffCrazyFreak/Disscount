@@ -74,6 +74,25 @@ describe("UserProvider sign-out while offline", () => {
     },
   );
 
+  it("opens anonymously when the browser denies storage reads", () => {
+    const read = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("blocked", "SecurityError");
+      });
+    try {
+      setCacheIdentity(null);
+      renderWithProviders(
+        <UserProvider>
+          <AccountProbe />
+        </UserProvider>,
+      );
+      expect(screen.getByText("saved data hidden")).toBeInTheDocument();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it("does not adopt a newer session from another tab when signing out offline", async () => {
     setCacheIdentity("user-a");
     setLastSession({ userId: "user-a", sessionId: "old" });

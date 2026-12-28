@@ -13,11 +13,16 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
+import {
+  getPendingSignOut,
+  setPendingSignOut,
+} from "@/utils/browser/storage/auth";
 import { authClient, useSession } from "@/lib/auth/client";
 import {
   ANONYMOUS_IDENTITY,
   getCacheIdentity,
   persistedCacheIdentity,
+  hasExternalIdentityChange,
   subscribeToCacheIdentity,
 } from "@/lib/offline/cache/cache-identity";
 import { sessionIdentity } from "@/lib/auth/account/pending-sign-out";
@@ -116,6 +121,14 @@ export function UserProvider({ children }: IUserProviderProps) {
   useEffect(() => {
     if (sessionPending) return;
 
+    if (hasExternalIdentityChange() && !isSignInReturnExpected()) return;
+    if (
+      isSignInReturnExpected() &&
+      session &&
+      !sessionError &&
+      getPendingSignOut()?.sessionId === null
+    )
+      setPendingSignOut(null);
     clearAccountExpectation();
     const identity = sessionIdentity(session, sessionError);
     const previousIdentity = cacheIdentityRef.current;
@@ -148,7 +161,16 @@ export function UserProvider({ children }: IUserProviderProps) {
   ]);
 
   const forgetAccount = useCallback(() => setSessionAccount(null), []);
-  const sessionId = session?.session?.id ?? null;
+  const [signedInHere, setSignedInHere] = useState<{
+    userId: string;
+    sessionId: string;
+  } | null>(null);
+  const sessionId =
+    session?.user?.id === cacheIdentity
+      ? (session.session?.id ?? null)
+      : signedInHere?.userId === cacheIdentity
+        ? signedInHere.sessionId
+        : null;
   const handleLogout = useLogout(
     cacheIdentityRef,
     forgetAccount,
@@ -169,6 +191,11 @@ export function UserProvider({ children }: IUserProviderProps) {
   const handleUserLogin = useCallback(async () => {
     // The proxy refuses a pin differing from the cookie, and useSession may lag, so the pin moves first.
     const { data, error } = await authClient.getSession();
+    if (data && !error) {
+      setSignedInHere({ userId: data.user.id, sessionId: data.session.id });
+      if (getPendingSignOut()?.sessionId === null) setPendingSignOut(null);
+      sessionIdentity(data, error);
+    }
     syncCacheIdentity(
       queryClient,
       cacheIdentityRef,

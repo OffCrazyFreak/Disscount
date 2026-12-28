@@ -63,6 +63,24 @@ function sessionTarget(ctx: GenericEndpointContext) {
     : undefined;
 }
 
+function checkSessionTarget(
+  targeted: NonNullable<ReturnType<typeof sessionTarget>>,
+  signedIn: Awaited<ReturnType<typeof getSessionFromCtx>>,
+) {
+  // Better Auth also returns null on a store outage. A retry can distinguish that from an ended session.
+  if (!signedIn) throw new APIError("SERVICE_UNAVAILABLE");
+  if (
+    signedIn.user.id !== targeted.expectedUser ||
+    (targeted.expectedSession &&
+      signedIn.session.id !== targeted.expectedSession)
+  ) {
+    throw new APIError("CONFLICT", {
+      code: "SESSION_CHANGED",
+      message: "The active session changed",
+    });
+  }
+}
+
 /** In hooks.before, which also wraps in-process auth.api calls, so our own routes cannot skip the rule. */
 export async function guardSensitiveAction(ctx: GenericEndpointContext) {
   const requirement = ctx.path ? SENSITIVE_PATHS[ctx.path] : undefined;
@@ -75,17 +93,7 @@ export async function guardSensitiveAction(ctx: GenericEndpointContext) {
   }
 
   const signedIn = await getSessionFromCtx(ctx);
-  if (
-    targeted &&
-    (signedIn?.user.id !== targeted.expectedUser ||
-      (targeted.expectedSession &&
-        signedIn?.session.id !== targeted.expectedSession))
-  ) {
-    throw new APIError("CONFLICT", {
-      code: "SESSION_CHANGED",
-      message: "The active session changed",
-    });
-  }
+  if (targeted) checkSessionTarget(targeted, signedIn);
   if (!requirement) return;
   // The endpoint's own session middleware answers the 401.
   if (!signedIn) return;

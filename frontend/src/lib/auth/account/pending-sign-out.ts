@@ -27,6 +27,8 @@ export function signOutOrDefer(leaving: IKnownSession): Promise<void> {
 async function endSession(pending: IPendingSignOut | null) {
   if (!pending) return;
   setPendingSignOut(pending);
+  // A remembered user alone cannot identify the session to revoke.
+  if (!pending.sessionId) return;
 
   try {
     const { error } = await authClient.signOut({
@@ -79,8 +81,10 @@ function isSameSession(session: ISessionLike, pending: IPendingSignOut) {
 }
 
 /** One request at a time, since every session refetch while it runs asks again. */
-function finishPendingSignOut(): Promise<void> {
-  finishing ??= endSession(getPendingSignOut()).finally(() => {
+export function finishPendingSignOut(): Promise<void> {
+  const pending = getPendingSignOut();
+  if (!pending?.sessionId || pending.isServerEnded) return Promise.resolve();
+  finishing ??= endSession(pending).finally(() => {
     finishing = null;
   });
   return finishing;

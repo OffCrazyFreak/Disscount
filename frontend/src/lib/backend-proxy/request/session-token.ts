@@ -7,6 +7,7 @@ import { auth } from "@/lib/auth";
 export interface ISessionToken {
   token: string;
   userId: string;
+  sessionId?: string;
 }
 
 function subjectOf(token: string): string | null {
@@ -37,12 +38,13 @@ async function readSession(headers: Headers) {
 export async function mintSessionToken(
   headers: Headers,
 ): Promise<ISessionToken | null> {
-  if (!(await readSession(headers))) return null;
+  const session = await readSession(headers);
+  if (!session) return null;
 
   try {
     const { token } = await auth.api.getToken({ headers });
     const userId = subjectOf(token);
-    return userId ? { token, userId } : null;
+    return userId ? { token, userId, sessionId: session.session?.id } : null;
   } catch (error) {
     if (!isSignedOut(error)) throw error;
 

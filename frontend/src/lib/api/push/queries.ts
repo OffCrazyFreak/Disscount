@@ -1,3 +1,4 @@
+import { authClient } from "@/lib/auth/client";
 import apiClient from "@/lib/api/api-base";
 import {
   pushSchema,
@@ -27,6 +28,7 @@ export async function forgetPushDevice(
     method: "DELETE",
     headers,
   });
+  if (response.status === 401) authClient.$store.notify("$sessionSignal");
   if (!response.ok) throw new Error("Could not forget the push device");
 }
 

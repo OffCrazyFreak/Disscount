@@ -4,8 +4,12 @@ import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isProtectedRoute } from "@/constants/auth/protected-routes";
+import { closeShownMessages } from "@/lib/push/browser-subscription";
 import { stopPushHere } from "@/lib/push/stop-push-here";
-import { signOutOrDefer } from "@/lib/auth/account/pending-sign-out";
+import {
+  finishPendingSignOut,
+  signOutOrDefer,
+} from "@/lib/auth/account/pending-sign-out";
 import {
   ANONYMOUS_IDENTITY,
   getCacheIdentity,
@@ -50,18 +54,35 @@ export function useLogout(
         )
       )
         return;
+      if (
+        pending?.userId === current &&
+        pending.sessionId &&
+        sessionId &&
+        pending.sessionId !== sessionId
+      )
+        return;
+      void closeShownMessages().catch(() => undefined);
       cacheIdentityRef.current = null;
       forgetTabIdentity();
       forgetAccount();
       withBrowserSentry((sentry) => sentry.setUser(null));
       void purgeOfflineCache(queryClient, current);
     }
+    function resume() {
+      reconcile();
+      if (navigator.onLine && document.visibilityState !== "hidden")
+        void finishPendingSignOut();
+    }
     const unsubscribe = otherTabs.subscribe(reconcile);
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
     window.addEventListener("pageshow", reconcile);
     document.addEventListener("visibilitychange", reconcile);
     reconcile();
     return () => {
       unsubscribe();
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
       window.removeEventListener("pageshow", reconcile);
       document.removeEventListener("visibilitychange", reconcile);
     };
@@ -78,7 +99,7 @@ export function useLogout(
           (known.sessionId && known.sessionId !== targetSession)))
     )
       return;
-    const stoppingPush = stopPushHere();
+    const stoppingPush = stopPushHere(targetSession);
     const ending = signOutOrDefer({
       userId: identity,
       sessionId: targetSession,
@@ -87,12 +108,13 @@ export function useLogout(
     forgetAccount();
     cacheIdentityRef.current = null;
     setCacheIdentity(null);
-    await purgeOfflineCache(queryClient, leavingIdentity);
+    const purge = purgeOfflineCache(queryClient, leavingIdentity);
     // A sign-out the person chose: the dialog before it already offered to send these first.
-    await deleteQueueForIdentity(leavingIdentity).catch((error: unknown) =>
-      console.error("Failed to drop the unsent list changes", error),
+    const discard = deleteQueueForIdentity(leavingIdentity).catch(
+      (error: unknown) =>
+        console.error("Failed to drop the unsent list changes", error),
     );
-    await Promise.all([ending, stoppingPush]);
+    await Promise.all([purge, discard, ending, stoppingPush]);
     if (getCacheIdentity() !== ANONYMOUS_IDENTITY) return;
     // Again after the purge, because a form unmounted by sign-out flushes its draft during it.
     removeFormDraftsFor(leavingIdentity);
