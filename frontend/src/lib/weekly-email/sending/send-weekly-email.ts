@@ -110,6 +110,8 @@ async function stillEligible(userId: string, address: string) {
 
 // The worker waits 30 s in all and Resend may take 10; a later start could lose the person their week.
 const SEND_BY_MS = 18_000;
+// Past this the worker has given up and kept the week, so sending late beats not sending.
+const WORKER_WAITS_MS = 30_000;
 
 /** Finds the address and language the worker never learns, and sends. */
 export async function sendWeeklyEmail(
@@ -164,7 +166,8 @@ export async function sendWeeklyEmail(
     // The next person would get the same answer, so the worker ends this run and tries again later.
     return "refused";
   }
-  if (Date.now() - startedAt > SEND_BY_MS) {
+  const elapsed = Date.now() - startedAt;
+  if (elapsed > SEND_BY_MS && elapsed < WORKER_WAITS_MS) {
     await recipientSendLog.release(account.email).catch(() => undefined);
     return "failed";
   }
