@@ -31,12 +31,40 @@ export function readIpLocation(
   return isInCroatia(lat, lon) ? { lat: round(lat), lon: round(lon) } : null;
 }
 
-/** From the answer that opened this tab, so a page reached inside the app knows it too. */
-export function ipLocationOfThisVisit(): IIpLocation | null {
+function thisVisit(): PerformanceNavigationTiming | undefined {
   const [visit] = performance.getEntriesByType(
     "navigation",
   ) as PerformanceNavigationTiming[];
 
+  return visit;
+}
+
+/** From the answer that opened this tab, so a page reached inside the app knows it too. */
+export function ipLocationOfThisVisit(): IIpLocation | null {
   // Safari before 16.4 has no server timings.
-  return readIpLocation(visit?.serverTiming ?? []);
+  return readIpLocation(thisVisit()?.serverTiming ?? []);
+}
+
+export function isVisitFromWorker(): boolean {
+  return (thisVisit()?.workerStart ?? 0) > 0;
+}
+
+// Any page answers with the place; this one is ready-made, so asking costs the server nothing.
+const PLACE_ADDRESS = "/offline";
+
+export async function ipLocationNow(
+  signal: AbortSignal,
+): Promise<IIpLocation | null> {
+  // The service worker answers only GET, so this reaches Cloudflare.
+  const answer = await fetch(PLACE_ADDRESS, { method: "HEAD", signal });
+  if (!answer.ok) throw new Error(`Place answered ${answer.status}`);
+
+  const [, description] =
+    answer.headers
+      .get("server-timing")
+      ?.match(new RegExp(`${PLACE_TIMING};desc="([^"]*)"`)) ?? [];
+
+  return readIpLocation(
+    description ? [{ name: PLACE_TIMING, description }] : [],
+  );
 }

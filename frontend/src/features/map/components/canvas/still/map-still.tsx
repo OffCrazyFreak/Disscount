@@ -5,6 +5,7 @@ import {
   CROATIA_ASPECT,
   CROATIA_STILL_SCALE,
 } from "@/features/map/utils/view/still/croatia-still";
+import { ipLocationOfThisVisit } from "@/features/map/utils/view/ip-location";
 import {
   STILL_FOLDER,
   stillTilesAround,
@@ -30,6 +31,7 @@ function hasSharedView() {
 export default function MapStill({ view }: IMapStillProps) {
   // Once, because the map writes its own view into the address later.
   const opensElsewhere = useOnceInBrowser(hasSharedView, false);
+  const drawnPlace = useOnceInBrowser(ipLocationOfThisVisit, null);
   const isFromServer = useOnceInBrowser(() => false, true);
 
   return (
@@ -40,7 +42,13 @@ export default function MapStill({ view }: IMapStillProps) {
       className="pointer-events-none absolute inset-0 overflow-hidden bg-[#f2f3f0] [container-type:size]"
     >
       {/* Under the picture below, so nothing blinks when React draws the same squares again. */}
-      <PlaceStill hasScript={isFromServer} />
+      <PlaceStill
+        hasScript={isFromServer}
+        isHidden={
+          view !== null &&
+          (view.lat !== drawnPlace?.lat || view.lon !== drawnPlace.lon)
+        }
+      />
 
       {view ? (
         <div className="absolute top-1/2 left-1/2">
