@@ -273,7 +273,7 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.BACKEND, "select password from auth.account");
         refused(DatabaseRoles.BACKEND, "select private_key from auth.jwks");
         refused(DatabaseRoles.BACKEND, "select * from auth.verification");
-        refused(DatabaseRoles.BACKEND, "select * from web.store_location");
+        refused(DatabaseRoles.BACKEND, "select * from web.email_send");
     }
 
     @Test
