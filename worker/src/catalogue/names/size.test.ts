@@ -152,3 +152,16 @@ describe("sizeFromQuantity", () => {
     expect(sizeFromQuantity(quantity, unit)).toEqual(size);
   });
 });
+
+it("accepts a repeated pack total only when the amounts and units agree", () => {
+  expect(sizeFromName("COCA COLA 6x330 ml (1.98 L)")).toEqual({
+    amount: 1.98,
+    unit: "l",
+  });
+  expect(sizeFromName("330 ml x 6 PACK (1.98 L)")).toEqual({
+    amount: 1.98,
+    unit: "l",
+  });
+  expect(sizeFromName("6x330 ml (2 L)")).toBeNull();
+  expect(sizeFromName("6x330 ml (1.98 kg)")).toBeNull();
+});

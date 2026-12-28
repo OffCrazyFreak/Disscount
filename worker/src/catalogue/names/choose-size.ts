@@ -65,6 +65,18 @@ function selectSize(product: IChainProductText): {
 
 type Selection = ReturnType<typeof chooseSize>;
 
+/** Compare the store title with a selected quote after applying verified unit corrections. */
+export function titleMeasure(product: IChainProductText): ISize | null {
+  const stated = readPackSize(product.name);
+  if (!stated || stated === "ambiguous") return null;
+  const correction = suspectMeasure(
+    product,
+    product.name.toLocaleUpperCase("hr"),
+    stated,
+  );
+  return correction ? correction.size : stated;
+}
+
 function suspectMeasure(
   product: IChainProductText,
   name: string,

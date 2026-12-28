@@ -120,8 +120,10 @@ export function readPackSize(name: string): ISize | null | "ambiguous" {
   if (reverse) {
     if (reverse[4] && reverse[4] !== reverse[3]) return "ambiguous";
     const rest = text.replace(reverse[0], " ");
-    if (rest.match(SINGLE) || MULTIPACK.test(rest)) return "ambiguous";
-    return sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!);
+    return checkedTotal(
+      rest,
+      sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!),
+    );
   }
 
   const multi = MULTIPACK.exec(text);
@@ -139,7 +141,6 @@ function multipliedSize(
     text.slice(0, multi.index) +
     " " +
     text.slice(multi.index + multi[0].length);
-  if (rest.match(SINGLE) || MULTIPACK.test(rest)) return "ambiguous";
 
   const [, packs, number, unit] = multi;
   const isPack = !isOtherMeasure({
@@ -149,7 +150,26 @@ function multipliedSize(
     after: text.slice(multi.index + multi[0].length),
   });
 
-  return isPack ? sized(Number(packs) * toNumber(number!), unit!) : null;
+  return isPack
+    ? checkedTotal(rest, sized(Number(packs) * toNumber(number!), unit!))
+    : null;
+}
+
+function checkedTotal(
+  rest: string,
+  total: ISize | null,
+): ISize | null | "ambiguous" {
+  if (MULTIPACK.test(rest)) return "ambiguous";
+  for (const match of rest.matchAll(SINGLE)) {
+    const repeated = sized(toNumber(match[1]!), match[2]!);
+    if (
+      !total ||
+      repeated?.unit !== total.unit ||
+      repeated.amount !== total.amount
+    )
+      return "ambiguous";
+  }
+  return total;
 }
 
 function singleMeasure(
