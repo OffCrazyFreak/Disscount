@@ -6,7 +6,7 @@ import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { variantPattern } from "./variants.js";
+import { mayHoldVariant, variantPattern } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
@@ -14,13 +14,18 @@ const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")},
 const LABEL_IN_TITLE = `p.name IS NOT NULL AND position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
 const FITTING_LABEL = `CASE WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
 const SHOWN_BRAND = `CASE WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
+const FOLDED_TITLE = `regexp_replace(${foldSql("name")}, '[^a-z0-9]+', ' ', 'g')`;
 const FOLDED_WORDS = `regexp_replace(${foldSql(`concat_ws(' ', p.words, t.name_hr, n.name, n.brand, ${FITTING_LABEL})`)}, '[^a-z0-9]+', ' ', 'g')`;
 
 // Split the same way, since the parser keeps "1.5" whole while a query reads 1 and 5. Lemmas and the words as
 // written: a word still being typed, "krastavc", is a prefix of KRASTAVCE but not of its lemma krastavac.
 // Stripped of word positions, which no search reads and which made the table a quarter larger.
 const DOCUMENT = `strip(to_tsvector('prices.hr', f.folded_words) || to_tsvector('simple', f.folded_words))`;
-const NAMED_VARIANTS = `ARRAY(SELECT DISTINCT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m)`;
+const NAMED_VARIANTS = `ARRAY(SELECT m[1] FROM regexp_matches(f.original_folded, '${variantPattern()}', 'g') AS m
+  UNION SELECT unnest(f.titled_variants))`;
+
+// One chain's title can be wrong, so a variant the shown name leaves out needs this many chains to name it.
+const VARIANT_CHAINS = 2;
 
 // Part of every text's hash, so a change of these rules prepares all texts again.
 const TEXT_RULES = createHash("md5")
@@ -114,15 +119,25 @@ const REBUILD = `
     SELECT key, sum(widest)::integer AS stores
     FROM (SELECT key, chain_id, max(stores) AS widest FROM keyed GROUP BY key, chain_id) per_chain
     GROUP BY key),
+  -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
+  titled AS (
+    SELECT key, array_agg(variant ORDER BY variant) AS variants
+    FROM (SELECT key, m[1] AS variant
+          FROM keyed CROSS JOIN LATERAL regexp_matches(${FOLDED_TITLE}, '${variantPattern()}', 'g') AS m
+          WHERE ${mayHoldVariant(foldSql("name"))}
+          GROUP BY key, m[1] HAVING count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) named_by_chains
+    GROUP BY key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
            ${SHOWN_BRAND} AS brand, bl.brand IS NOT NULL AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
            n.original_name AS store_name,
            CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL THEN p.brand END AS store_brand, n.name AS approved_name, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
-           l.probability, t.id AS known_type, t.aisle_id, ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
+           l.probability, t.id AS known_type, t.aisle_id, tv.variants AS titled_variants,
+           ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM products p
     JOIN stores s ON s.key = p.key
+    LEFT JOIN titled tv ON tv.key = p.key
     LEFT JOIN catalogue.current_product_name n ON n.product_key = p.key
       AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
     LEFT JOIN catalogue.brand_label bl ON bl.brand = coalesce(n.brand, p.brand)
@@ -131,7 +146,8 @@ const REBUILD = `
   hashed AS (
     SELECT *, CASE WHEN approved_name IS NULL THEN original_folded
       ELSE btrim(regexp_replace(${foldSql("approved_name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
-      md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words))::uuid AS text_hash FROM folded),
+      md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words,
+        array_to_string(titled_variants, ',')))::uuid AS text_hash FROM folded),
   built AS (
     SELECT f.key, f.name, f.brand, f.brand_labelled, f.name_batch, f.store_name, f.store_brand, f.type_id, f.aisle_id, f.size[2]::numeric AS size_amount, f.size[1] AS size_unit,
          -- The card's own sum, the lowest price over the shown size: a chain's wrong size once put milk at a fifth.

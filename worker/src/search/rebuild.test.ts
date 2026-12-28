@@ -118,6 +118,33 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(variants.rows).toEqual([{ variant: "bez laktoz" }]);
   });
 
+  it("marks a variant the shown name leaves out once two chains' titles name it", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('G1'), ('G2');
+      INSERT INTO prices.chain (code, first_seen) VALUES ('third', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'third-1', '2026-12-01' FROM prices.chain WHERE code = 'third';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, first_seen)
+      SELECT c.id, p.key, p.id, p.key,
+             CASE WHEN c.code = 'third' THEN 'Kruh bijeli šnite, dugi naziv 300g'
+                  WHEN p.key = 'G1' OR c.code = 'alpha' THEN 'Kruh bez glutena'
+                  ELSE 'Kruh bijeli' END, '2026-12-01'
+      FROM prices.product p JOIN prices.chain c ON c.code IN ('alpha', 'beta', 'third') WHERE p.key LIKE 'G_';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'G_'`);
+    await refreshSearch(pool);
+
+    const found = await pool.query<{ key: string; variants: string[] }>(
+      "SELECT key, variants FROM prices.search_product WHERE key LIKE 'G_' ORDER BY key",
+    );
+
+    expect(found.rows).toEqual([
+      { key: "G1", variants: ["bez glu"] },
+      { key: "G2", variants: [] },
+    ]);
+  });
+
   it("uses approved names only while the original name and brand still match", async () => {
     await pool.query(`
       INSERT INTO prices.chain (code, first_seen) VALUES ('names', '2026-12-01');

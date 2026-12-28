@@ -3,7 +3,7 @@
 // A change applies at the next search rebuild; set prices.search_state.rebuilt_at to -infinity to force one sooner.
 const SPECIAL_VARIANTS = [
   "bez glu",
-  "gluten",
+  "glute",
   "protein",
   "vegan",
   "bez laktoz",
@@ -14,6 +14,15 @@ const SPECIAL_VARIANTS = [
   "low carb",
   "bez secer",
 ];
+
+/** A quick first test in SQL: the pattern alone took over a minute on every chain's title (dev, 2026-12-28). */
+export function mayHoldVariant(foldedName: string): string {
+  const parts = SPECIAL_VARIANTS.map(
+    (variant) => `'%${variant.replaceAll(" ", "%")}%'`,
+  );
+
+  return `${foldedName} LIKE ANY (ARRAY[${parts.join(", ")}])`;
+}
 
 /** A PostgreSQL pattern catching each variant at a word start of a folded name. */
 export function variantPattern(): string {
