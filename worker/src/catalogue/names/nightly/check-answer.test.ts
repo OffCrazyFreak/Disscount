@@ -214,3 +214,46 @@ it("compares hosiery shorthand with German pairs without rewriting the title", (
     "pair count",
   );
 });
+
+describe("approximate sizes in saved titles", () => {
+  it.each([
+    ["Sir ementaler, cca 300 g", "0.3 kg"],
+    ["Pečeni svinjski but, cca. 1 kg", "1 kg"],
+    ["Kiseli kupus glavica, cca 1 kg", "1 kg"],
+    ["Svježi jadranski oslić s glavom, cca 500 g", "0.5 kg"],
+    ["Sir (cca 300 g)", "0.3 kg"],
+    ["Jogurt oko 0,5 l", "0.5 l"],
+    ["Sir 300 g cca.", "0.3 kg"],
+    ["Sir približno 300 g", "0.3 kg"],
+    ["Sir cca (300 g)", "0.3 kg"],
+    ["Sir ca 300 g", "0.3 kg"],
+    ["Sir prosječno 300 g", "0.3 kg"],
+    ["Škarpina svježa ca. 850g", "0.85 kg"],
+    ["Gumice za kosu cca 50 kom", "50 kom"],
+  ])("keeps the estimate in %s", (name, size) => {
+    expect(
+      checkAnswer(store(name), answer({ name, size }), size),
+    ).toMatchObject({
+      held: null,
+      name,
+    });
+  });
+
+  it.each([
+    ["Sir 300 g", "Sir"],
+    ["Sir (300 g)", "Sir"],
+    ["Sir cca 300 g, 300 g", "Sir cca 300 g"],
+    ["Sir 300 g, cca 300 g", "Sir, cca 300 g"],
+    ["Sir Barocca 300 g", "Sir Barocca"],
+    ["Jogurt Ca 300 g", "Jogurt Ca"],
+    ["Jogurt 300 g Ca", "Jogurt Ca"],
+    ["Krema za oko 300 g", "Krema za oko"],
+  ])("removes only the matching exact amount in %s", (name, expected) => {
+    expect(
+      checkAnswer(store(name), answer({ name, size: "300 g" }), "0.3 kg"),
+    ).toMatchObject({
+      held: null,
+      name: expected,
+    });
+  });
+});
