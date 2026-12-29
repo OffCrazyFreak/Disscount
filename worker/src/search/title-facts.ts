@@ -16,10 +16,23 @@ const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm|m)";
 const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
 const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
+// Names glue words to sizes ("PET0,5L", "JAB.1L") and sizes to counts ("100gx3").
+const UNIT_END = "(?![a-wyz0-9]|x[a-z])";
+const QUANTITY = String.raw`(?:^|[^0-9.,]|[^0-9][.,])([0-9]+(?:[.,][0-9]+)?) *(kilogram|kg|gr|g|ml|cl|dl|litara|litra|lit|lt|l)${UNIT_END}`;
 
 // "4*4,5cm" and "4 x 4.5 cm" must give the same lengths, so the sizes are spaced apart first.
 function spacedSizes(text: string) {
   return String.raw`regexp_replace(${text}, '([0-9]) *[x×*] *(?=[0-9])', '\1 x ', 'g')`;
+}
+
+// In grams or millilitres, so "0,2 l" and "200 ml" match; "1.500 g" is thousands, as when sizing.
+function quantitiesSql(text: string) {
+  const whole = String.raw`regexp_replace(translate(${text}, U&'\00A0\202F', '  '), '(^|[^a-z0-9.,])([1-9][0-9]?)[.,]([0-9]{3})(?= *(gr?|ml)${UNIT_END})', '\1\2\3', 'g')`;
+
+  return String.raw`SELECT replace(m[1], ',', '.')::numeric
+      * CASE WHEN m[2] IN ('g','gr','ml') THEN 1 WHEN m[2] = 'cl' THEN 10 WHEN m[2] = 'dl' THEN 100 ELSE 1000 END,
+      m[2] IN ('ml','cl','dl') OR m[2] LIKE 'l%'
+    FROM regexp_matches(${whole}, '${QUANTITY}', 'g') m`;
 }
 
 function pairPattern(context: string) {
@@ -69,7 +82,10 @@ export function keepsDetails(
     ELSE true END) AND (CASE WHEN ${pairEvidence} ~* '[0-9][^a-z0-9|]*p' OR ${proposed} ~* '[0-9][^a-z0-9|]*p'
     THEN ${tokens(evidence, pattern)} = ${tokens(title, pattern)}
       AND (${title} !~ (${pattern}) OR ${title} !~ '\m${PIECES}\M')
-    ELSE true END) AND NOT EXISTS (
+    ELSE true END)
+    -- A card without a size has only the title to say how much is in the pack.
+    AND (${size} IS NOT NULL OR NOT EXISTS (${quantitiesSql(source)} EXCEPT ${quantitiesSql(target)}))
+    AND NOT EXISTS (
     SELECT 1 FROM (${facts.join(" UNION ALL ")}) AS facts
     WHERE CASE
       WHEN fact[1] ~ '^[a-z]+$' THEN
