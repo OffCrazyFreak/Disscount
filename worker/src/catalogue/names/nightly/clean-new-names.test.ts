@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { appendFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -138,6 +138,13 @@ it(
       await unpublishNames(client, "release-1");
       await refreshSearch(pool);
       expect(await shown()).toEqual(inStoreWords);
+
+      await appendFile(file, "\n");
+      await client.query("BEGIN");
+      await expect(publishNames(client, "release-3", release)).rejects.toThrow(
+        "differs",
+      );
+      await client.query("ROLLBACK");
     } finally {
       client.release();
       await rm(dir, { recursive: true, force: true });

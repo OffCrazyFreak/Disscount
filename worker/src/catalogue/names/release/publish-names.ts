@@ -21,14 +21,18 @@ const brandLine = z.strictObject({
   onlyInTitle: z.boolean(),
 });
 
-// One line at a time: the whole catalogue's names parsed at once took over 500 MB of the worker's memory.
-async function* releaseRows(path: string) {
+// One line at a time: the whole catalogue's names parsed at once took over 500 MB of the worker's memory. The digest
+// is checked on every read, so a file changed while the load waited for the import lock is refused too.
+async function* releaseRows(path: string, sha256: string) {
+  const hash = createHash("sha256");
   const lines = createInterface({
     input: createReadStream(path),
     crlfDelay: Infinity,
   });
 
   for await (const line of lines) {
+    hash.update(`${line}\n`);
+
     if (!line) continue;
 
     const row = JSON.parse(line) as object;
@@ -37,26 +41,22 @@ async function* releaseRows(path: string) {
       ? { brand: brandLine.parse(row) }
       : { name: nameLine.parse(row) };
   }
+
+  if (hash.digest("hex") !== sha256)
+    throw new Error("File differs from the exported one");
 }
 
 /** Checks every line, and refuses the file unless it is the one whose digest the operator gives. */
 export async function readRelease(path: string, sha256: string) {
-  const hash = createHash("sha256");
-
-  for await (const chunk of createReadStream(path)) hash.update(chunk);
-
-  if (hash.digest("hex") !== sha256)
-    throw new Error("File differs from the exported one");
-
   const brands: z.infer<typeof brandLine>[] = [];
   let names = 0;
 
-  for await (const row of releaseRows(path)) {
+  for await (const row of releaseRows(path, sha256)) {
     if (row.brand) brands.push(row.brand);
     else names += 1;
   }
 
-  return { path, names, brands };
+  return { path, sha256, names, brands };
 }
 
 const BATCH = 5_000;
@@ -82,15 +82,15 @@ async function insertNames(
   );
 }
 
-/** Only rows that would change something are written, so loading a newer export again stays small. */
+/** Run it in a transaction: a changed file fails at its end. Only rows that would change something are written. */
 export async function publishNames(
   client: pg.PoolClient,
   loadId: string,
-  { path, brands }: Awaited<ReturnType<typeof readRelease>>,
+  { path, sha256, brands }: Awaited<ReturnType<typeof readRelease>>,
 ) {
   let batch: z.infer<typeof nameLine>[] = [];
 
-  for await (const { name } of releaseRows(path)) {
+  for await (const { name } of releaseRows(path, sha256)) {
     if (!name || batch.push(name) < BATCH) continue;
 
     await insertNames(client, loadId, batch);
