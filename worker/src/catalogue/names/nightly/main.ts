@@ -34,13 +34,14 @@ async function run(pool: pg.Pool, geminiKey: string) {
   if (!lock) return null;
 
   try {
-    const result = await cleanNewNames(pool, toZagrebDate(new Date()), {
-      geminiKey,
-      signal: lock.signal,
+    // Also when the run fails, since a refused key can follow names already saved or hidden.
+    const { outcome, passed, held } = await cleanNewNames(
+      pool,
+      toZagrebDate(new Date()),
+      { geminiKey, signal: lock.signal },
+    ).finally(async () => {
+      if (await isSearchBehind(pool)) await showNames(pool);
     });
-    const { outcome, passed, held } = result;
-
-    if (await isSearchBehind(pool)) await showNames(pool);
 
     if (outcome === "idle") return "success";
 
