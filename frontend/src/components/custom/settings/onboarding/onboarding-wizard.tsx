@@ -2,12 +2,15 @@
 
 import { ArrowLeft, ArrowRight, Check, LogOut } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Button } from "@/components/ui/button";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import { useUser } from "@/context/user-context";
-import useSwipeHorizontal from "@/hooks/use-swipe-horizontal";
+import { useSettingsUi } from "@/components/custom/settings/settings-context";
+import useSwipeHorizontal from "@/hooks/gestures/use-swipe-horizontal";
 import { ONBOARDING_STEPS } from "@/components/custom/settings/onboarding/onboarding-steps";
 import WizardProgressDots from "@/components/custom/settings/onboarding/components/wizard-progress-dots";
 import WizardStepPanel from "@/components/custom/settings/onboarding/components/wizard-step-panel";
@@ -31,6 +34,7 @@ export default function OnboardingWizard({
     direction,
     currentStep,
     title,
+    description,
     isLast,
     isFirst,
     next,
@@ -38,29 +42,31 @@ export default function OnboardingWizard({
     finish,
     rootError,
   } = useOnboarding({ open, save });
+  const t = useTranslations("settings");
   const { logout } = useUser();
 
   const StepComponent = currentStep.component;
-  const busy = saving;
+  const { isReady, hasFailed } = useSettingsUi();
+  // Finishing saves the whole pin lists, and ones that did not load would be saved as empty.
+  const busy = saving || !isReady;
   const required = mode === "required";
 
   const swipe = useSwipeHorizontal({
-    onSwipeLeft: () => void next(),
+    onSwipeLeft: () => {
+      if (!busy) void next();
+    },
     onSwipeRight: back,
-    enabled: !busy,
+    enabled: !saving,
   });
 
-  // Strip the modal param first: the host unmounts with the session, and a
-  // lingering ?modal=onboarding would reopen as the "prijavi se" auth gate.
+  // Strip first, because the host unmounts with the session and the param would open the auth gate.
   async function handleLogout() {
     closeModalUrl();
     try {
       await logout();
     } catch {
-      // The wizard is already gone, so there is nowhere left to surface this.
-      // Swallowed deliberately: the alternative is an unhandled rejection, since
-      // the caller invokes this as void handleLogout().
-      toast.error("Odjava nije uspjela. Pokušaj ponovno.");
+      // The wizard is gone, and the caller's void handleLogout() would make this an unhandled rejection.
+      toast.error(t("onboarding.logoutFailed"));
     }
   }
 
@@ -71,12 +77,9 @@ export default function OnboardingWizard({
         if (!isOpen && !required) closeModalUrl();
       }}
       title={title}
-      description={
-        currentStep.description ??
-        "Kratko postavljanje računa, sve se kasnije može promijeniti."
-      }
-      srOnlyDescription={!currentStep.description}
-      preventClose={required || busy}
+      description={description ?? t("onboarding.fallbackDescription")}
+      srOnlyDescription={!description}
+      preventClose={required || saving}
       onSubmit={() => void (isLast ? finish() : next())}
       submitDisabled={busy}
       headerExtra={
@@ -87,19 +90,18 @@ export default function OnboardingWizard({
       footer={
         // Same left/right split as ModalShellFooter.
         <div className="flex items-center gap-2 px-6 pb-6 pt-4">
-          {/* One slot: Natrag from step 1 on, and on step 0, where it would be
-              empty, the only way out of a wizard that cannot be closed. */}
+          {/* One slot: Natrag from step 1 on, and on step 0 the only way out of a wizard that cannot be closed. */}
           {isFirst ? (
             required && (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => void handleLogout()}
-                disabled={busy}
+                disabled={saving}
                 icon={LogOut}
                 iconPlacement="left"
               >
-                Odjava
+                {t("onboarding.logout")}
               </Button>
             )
           ) : (
@@ -107,11 +109,11 @@ export default function OnboardingWizard({
               type="button"
               variant="outline"
               onClick={back}
-              disabled={busy}
+              disabled={saving}
               icon={ArrowLeft}
               iconPlacement="left"
             >
-              Natrag
+              {t("onboarding.back")}
             </Button>
           )}
 
@@ -125,7 +127,7 @@ export default function OnboardingWizard({
                 icon={Check}
                 iconPlacement="left"
               >
-                Završi
+                {t("onboarding.finish")}
               </Button>
             ) : (
               <Button
@@ -135,7 +137,7 @@ export default function OnboardingWizard({
                 icon={ArrowRight}
                 iconPlacement="right"
               >
-                Dalje
+                {t("onboarding.next")}
               </Button>
             )}
           </div>
@@ -152,8 +154,13 @@ export default function OnboardingWizard({
           </div>
         )}
 
+        {hasFailed && <LoadFailedLine message={t("modal.loadFailed")} />}
+
         <WizardStepPanel stepId={currentStep.id} direction={direction}>
-          <StepComponent />
+          {/* The saved values replace anything typed before they arrive. */}
+          <fieldset disabled={!isReady} className="contents">
+            <StepComponent />
+          </fieldset>
         </WizardStepPanel>
       </div>
     </ModalShell>

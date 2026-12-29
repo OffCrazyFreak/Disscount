@@ -1,26 +1,35 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
+import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { Skeleton } from "@/components/ui/skeleton";
 import StoreChainLogo from "@/components/custom/store-chain/store-chain-logo";
 import cijeneService from "@/lib/cijene-api";
-import { getChainLabel } from "@/utils/labels";
+import { getChainLabel } from "@/utils/format/labels";
 import { cn } from "@/lib/utils";
 import { SettingsFormValues } from "@/components/custom/settings/settings-schema";
-import { compareHr } from "@/utils/strings";
+import { compareHr } from "@/utils/format/strings";
 
 export default function PinnedStoresGrid() {
+  const t = useTranslations("settings");
   const form = useFormContext<SettingsFormValues>();
-  const { data: chainStats, isLoading } = cijeneService.useGetChainStats();
+  const chainsQuery = cijeneService.useGetChainStats();
+  const { data: chainStats, isLoading } = chainsQuery;
 
-  const selected = form.watch("pinnedStores");
+  const selected = useWatch({ control: form.control, name: "pinnedStores" });
 
   function toggleStore(chainCode: string) {
     const updated = selected.includes(chainCode)
       ? selected.filter((code) => code !== chainCode)
       : [...selected, chainCode];
     form.setValue("pinnedStores", updated, { shouldDirty: true });
+  }
+
+  if (hasLoadFailed(chainsQuery)) {
+    return <LoadFailedLine message={t("preferences.stores.loadFailed")} />;
   }
 
   return (
@@ -65,7 +74,12 @@ export default function PinnedStoresGrid() {
                   </div>
                   {isSelected && (
                     <div className="absolute top-1 right-1 size-4 bg-secondary rounded-full flex items-center justify-center">
-                      <span className="text-white text-[10px]">✓</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-white text-[10px]"
+                      >
+                        {t("preferences.selectedMark")}
+                      </span>
                     </div>
                   )}
                 </button>

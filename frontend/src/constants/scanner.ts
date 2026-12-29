@@ -2,7 +2,7 @@ import type { BarcodeFormat } from "barcode-detector";
 import { ScanPreset } from "@/typings/scanned-code";
 
 // The scanner and BarcodeDetector share format names, so one list drives both.
-export const PRODUCT_SCAN_FORMATS: BarcodeFormat[] = [
+const PRODUCT_SCAN_FORMATS: BarcodeFormat[] = [
   "ean_8",
   "ean_13",
   "upc_a",
@@ -21,6 +21,9 @@ export const ALL_SCAN_FORMATS: BarcodeFormat[] = [
   "itf",
   "pdf417",
 ];
+
+// Where scripts/copy-zxing-wasm.mjs puts the decoder inside public/, one folder per zxing-wasm version.
+export const ZXING_WASM_PATH_PREFIX = "/zxing/";
 
 export const SCAN_FORMATS_BY_PRESET: Record<ScanPreset, BarcodeFormat[]> = {
   product: PRODUCT_SCAN_FORMATS,

@@ -3,61 +3,89 @@ import {
   Body,
   Container,
   Head,
-  Hr,
+  Heading,
   Html,
-  Link,
+  Img,
   Preview,
+  Section,
   Tailwind,
   Text,
   pixelBasedPreset,
 } from "react-email";
 
-// Darker than --primary (oklch ~141 hue) so white-on-brand clears WCAG AA at 5.0:1;
-// hex because email clients cannot parse oklch.
-const BRAND = "#15803d";
+import { appUrl } from "@/lib/env";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://disscount.me";
+const COLORS = {
+  // As in the app, the owner accepts white on it below AA; hex, because email clients cannot parse oklch.
+  primary: "#2ec50d",
+  // For green words on white, where it clears WCAG AA at 5.0:1.
+  brand: "#15803d",
+};
 
 interface IEmailLayoutProps {
+  locale: string;
   preview: string;
+  heading: string;
+  subheading?: string | null;
+  footer: ReactNode;
   children: ReactNode;
 }
 
-// Shared shell whose footer links to the app, where email settings can be changed.
-export default function EmailLayout({ preview, children }: IEmailLayoutProps) {
+/** The frame of every email: the green header, the cards the children bring, and a footer with links to the app. */
+export default function EmailLayout({
+  locale,
+  preview,
+  heading,
+  subheading,
+  footer,
+  children,
+}: IEmailLayoutProps) {
   return (
-    <Html lang="hr">
+    <Html lang={locale}>
       <Tailwind
         config={{
           presets: [pixelBasedPreset],
-          theme: { extend: { colors: { brand: BRAND } } },
+          theme: { extend: { colors: COLORS } },
         }}
       >
         <Head />
-        <Body className="bg-gray-100 font-sans">
+        <Body lang={locale} className="bg-gray-100 px-2 font-sans">
           <Preview>{preview}</Preview>
 
-          <Container className="mx-auto my-8 max-w-xl rounded-lg border border-solid border-gray-200 bg-white p-8">
-            <Text className="m-0 mb-6 text-2xl font-bold text-brand">
-              disscount
-            </Text>
+          <Container className="mx-auto my-4 max-w-xl">
+            <Section className="rounded-2xl bg-primary px-5 py-5 text-center">
+              {/* The wordmark's font shows in no Gmail, so it is a picture; its alt text keeps the look without one. */}
+              <Img
+                src={`${appUrl()}/email/logo-white.png`}
+                width="160"
+                height="45"
+                alt="pingai"
+                className="inline-block text-2xl font-bold text-white"
+              />
+
+              <Heading
+                as="h1"
+                className="m-0 mt-3 text-xl leading-7 font-bold text-white"
+              >
+                {heading}
+              </Heading>
+
+              {subheading && (
+                <Text className="m-0 mt-1 text-base text-white">
+                  {subheading}
+                </Text>
+              )}
+            </Section>
 
             {children}
 
-            <Hr className="my-6 border-solid border-gray-200" />
+            <Section className="px-4 py-5 text-center">
+              <Text className="m-0 text-xs text-gray-600">{footer}</Text>
 
-            <Text className="m-0 text-xs text-gray-500">
-              Ovaj email primaš jer postoji račun na Disscountu povezan s ovom
-              adresom. Email postavke možeš promijeniti kada se{" "}
-              <Link href={APP_URL} className="text-brand underline">
-                prijaviš na Disscount
-              </Link>
-              .
-            </Text>
-
-            <Text className="m-0 mt-2 text-xs text-gray-400">
-              © {new Date().getFullYear()} Disscount
-            </Text>
+              <Text className="m-0 mt-2 text-xs text-gray-600">
+                {`© ${new Date().getUTCFullYear()} PingAI`}
+              </Text>
+            </Section>
           </Container>
         </Body>
       </Tailwind>

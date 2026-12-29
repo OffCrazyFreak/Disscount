@@ -1,0 +1,21 @@
+{
+  "title": "Email settimanale",
+  "ask": {
+    "heading": "Disattivare l'email settimanale?",
+    "text": "Non ti invieremo più il riepilogo settimanale. Il resto non cambia.",
+    "button": "Disattiva l'email settimanale"
+  },
+  "off": {
+    "heading": "Fatto, l'email settimanale è disattivata.",
+    "undo": "Riattivala"
+  },
+  "backOn": {
+    "heading": "L'email settimanale è di nuovo attiva."
+  },
+  "invalid": {
+    "heading": "Questo link non funziona.",
+    "text": "Apri il link nell'ultima email o disattiva l'email nelle impostazioni.",
+    "settings": "Apri le impostazioni"
+  },
+  "failed": "Non ha funzionato. Riprova."
+}

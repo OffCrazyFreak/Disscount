@@ -1,125 +1,95 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useModalUrl } from "@/lib/modal/use-modal-url";
-import type { SettingsTab } from "@/lib/modal/modal-registry";
 import { useUser } from "@/context/user-context";
-import { useFormDraft } from "@/hooks/use-form-draft";
+import { useFormDraft } from "@/hooks/state/use-form-draft";
 import {
   SETTINGS_DRAFT_KEY,
   SettingsFormValues,
   settingsFormSchema,
 } from "@/components/custom/settings/settings-schema";
 import { useSettingsDefaults } from "@/components/custom/settings/hooks/use-settings-defaults";
+import { useLastSettingsTarget } from "@/components/custom/settings/hooks/use-last-settings-target";
 import { useSettingsSave } from "@/components/custom/settings/hooks/use-settings-save";
+import { followSavedValues } from "@/components/custom/settings/hooks/follow-saved-values";
+import { useUsernameFix } from "@/components/custom/settings/hooks/use-username-fix";
+import { useAvatarDraft } from "@/components/custom/settings/hooks/use-avatar-draft";
 import SettingsUiProvider from "@/components/custom/settings/settings-context";
 import SettingsModal from "@/components/custom/settings/settings-modal";
 import OnboardingWizard from "@/components/custom/settings/onboarding/onboarding-wizard";
 import { useSecuritySettings } from "@/components/custom/settings/security/hooks/use-security-settings";
 import SecurityProvider from "@/components/custom/settings/security/security-context";
 
-interface IAvatarState {
-  initialized: boolean;
-  preview: string | null;
-  touched: boolean;
-}
-
-/**
- * Permanently mounted (for authenticated users) so the one settings form
- * outlives the closed dialog: optimistic-close saves keep running, and a
- * failed section can reopen the modal with its state and errors intact.
- */
+/** Always mounted so optimistic saves keep running and a failed section reopens with its state. */
 export default function SettingsModalHost() {
   const { target } = useModalUrl();
-  const { user } = useUser();
-  const { defaults, isReady } = useSettingsDefaults();
+  const { user, accountUser } = useUser();
+  const { defaults, isReady, hasFailed } = useSettingsDefaults();
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsFormSchema),
     defaultValues: defaults,
   });
 
-  const [avatar, setAvatar] = useState<IAvatarState>({
-    initialized: false,
-    preview: null,
-    touched: false,
-  });
+  const avatar = useAvatarDraft(isReady, accountUser?.image ?? null);
 
-  // Adjust-during-render: seed the avatar from the loaded user exactly once.
-  if (isReady && !avatar.initialized) {
-    setAvatar({
-      initialized: true,
-      preview: user?.image ?? null,
-      touched: false,
-    });
-  }
+  const open = target?.name === "settings";
 
   const initializedRef = useRef(false);
   useEffect(() => {
-    if (!isReady || initializedRef.current) return;
-    initializedRef.current = true;
-    form.reset(defaults);
-  }, [isReady, defaults, form]);
+    if (!isReady) return;
 
-  const { restored, clearDraft } = useFormDraft({
+    if (!initializedRef.current) form.reset(defaults);
+    // While closed, untouched fields follow the profile, or a save would undo another device's change.
+    else if (!open) followSavedValues(form, defaults);
+    initializedRef.current = true;
+  }, [isReady, defaults, form, open]);
+
+  const { restored, clearDraft, flushDraft } = useFormDraft({
     draftKey: SETTINGS_DRAFT_KEY,
     form,
     enabled: isReady,
   });
 
+  // After the draft, or restoring one would overwrite the name being fixed.
+  useUsernameFix(form, isReady, defaults);
+
   const { saveSettings, saveOnboarding, saving } = useSettingsSave({
     form,
-    avatarPreview: avatar.preview,
-    avatarTouched: avatar.touched,
-    onSaved: () => setAvatar((state) => ({ ...state, touched: false })),
+    avatar: avatar.change,
+    onSaved: avatar.markSaved,
     clearDraft,
+    flushDraft,
   });
 
   function resetToDefaults() {
     clearDraft();
     form.reset(defaults);
-    setAvatar({
-      initialized: true,
-      preview: user?.image ?? null,
-      touched: false,
-    });
+    avatar.reset();
   }
 
-  const open = target?.name === "settings";
-
-  // Keeps the exit animation from flashing a different tab's content.
-  const [lastTab, setLastTab] = useState<SettingsTab>("profil");
-  if (target?.name === "settings" && target.tab !== lastTab) {
-    setLastTab(target.tab);
-  }
-
-  // Same reason: falling back to "required" the moment the param is stripped
-  // made the close button pop out of the header a frame before a replay wizard
-  // finished fading, since ModalShell drives showCloseButton off preventClose.
-  const [lastOnboardingMode, setLastOnboardingMode] = useState<
-    "required" | "replay"
-  >("required");
-  if (target?.name === "onboarding" && target.mode !== lastOnboardingMode) {
-    setLastOnboardingMode(target.mode);
-  }
+  const { lastTab, lastOnboardingMode } = useLastSettingsTarget(target);
 
   // The security tab's form/data lives here so the shared footer can drive it.
-  const security = useSecuritySettings(open && lastTab === "sigurnost");
+  const security = useSecuritySettings(
+    open && !!user && lastTab === "sigurnost",
+  );
 
   return (
     <FormProvider {...form}>
       <SettingsUiProvider
         value={{
           isReady,
+          hasFailed,
           saving,
           restored,
           avatarPreview: avatar.preview,
           avatarTouched: avatar.touched,
-          updateAvatar: (preview) =>
-            setAvatar((state) => ({ ...state, preview, touched: true })),
+          updateAvatar: avatar.select,
           save: () => {
             void saveSettings();
           },
@@ -127,11 +97,14 @@ export default function SettingsModalHost() {
         }}
       >
         <SecurityProvider value={security}>
-          <SettingsModal open={open} tab={lastTab} />
+          <SettingsModal
+            open={open}
+            tab={!user && lastTab === "sigurnost" ? "profil" : lastTab}
+          />
         </SecurityProvider>
 
         <OnboardingWizard
-          open={target?.name === "onboarding"}
+          open={!!user && target?.name === "onboarding"}
           mode={lastOnboardingMode}
           save={saveOnboarding}
           saving={saving}

@@ -1,2 +1,1 @@
-// Shared type for price history periods
-export type PeriodOption = "1W" | "1M" | "1Y" | "ALL";
+export type PeriodOption = "1M" | "3M" | "1Y" | "ALL";

@@ -1,12 +1,17 @@
 // Domain helpers merge specific fields, so unrelated settings survive a normal update.
 import { IAppData } from "@/typings/local-storage";
 
-const APP_KEY = "Disscount_app";
+const APP_KEY = "pingai_app";
 
 export function getAppStorage(): IAppData {
   if (typeof window === "undefined") return {};
 
-  const raw = localStorage.getItem(APP_KEY);
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(APP_KEY);
+  } catch {
+    return {};
+  }
   if (!raw) return {};
 
   try {

@@ -3,10 +3,10 @@
 import { type ComponentProps, type ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
-import HoldProgressRing from "@/components/custom/common/hold-progress-ring";
+import HoldProgressRing from "@/components/custom/common/controls/hold-progress-ring";
 import ProductSummary from "@/components/custom/product/product-summary";
 import { cn } from "@/lib/utils";
-import { productPath } from "@/utils/product-links";
+import { productPath } from "@/utils/links/product-links";
 
 interface IProductCardProps {
   ean: string;
@@ -14,7 +14,6 @@ interface IProductCardProps {
   brand?: string | null;
   category: string | null;
   quantity?: string | null;
-  imageUrl?: string | null;
   /** Returning false cancels navigation, for example after a long press */
   onNavigate?: (viaKeyboard: boolean) => boolean | void;
   isLoading?: boolean;
@@ -22,6 +21,8 @@ interface IProductCardProps {
   actions?: ReactNode;
   /** Applied to the actions wrapper, so hiding them hides the row gap too. */
   actionsClassName?: string;
+  /** For prices and actions too wide to share a narrow card's row with the name. */
+  wrapsAside?: boolean;
   className?: string;
   /** Pointer handlers from useCardLongPress, for the quick-actions gesture */
   pressProps?: Pick<
@@ -40,23 +41,19 @@ interface IProductCardProps {
   >;
 }
 
-/**
- * A product as a tappable row in a list. The row's own contents live in
- * ProductSummary, so a surface that wants the product without the card, such as
- * the quick-actions sheet, takes that instead of restyling this.
- */
+/** Contents live in ProductSummary, so a surface without the card need not restyle this. */
 export default function ProductCard({
   ean,
   name,
   brand,
   category,
   quantity,
-  imageUrl,
   onNavigate,
   isLoading = false,
   trailing,
   actions,
   actionsClassName,
+  wrapsAside,
   className,
   pressProps,
   actionProps,
@@ -65,7 +62,7 @@ export default function ProductCard({
     <Card
       {...pressProps}
       className={cn(
-        "relative shadow-sm hover:shadow-lg transition-shadow",
+        "relative isolate shadow-sm hover:shadow-lg transition-shadow",
         // Suppresses the iOS selection callout a long press would raise on touch.
         pressProps &&
           "[@media(hover:none)]:select-none [-webkit-touch-callout:none]",
@@ -77,19 +74,18 @@ export default function ProductCard({
         brand={brand}
         category={category}
         quantity={quantity}
-        imageUrl={imageUrl}
+        ean={ean}
         isLoading={isLoading}
         trailing={trailing}
         actions={actions}
         actionsClassName={actionsClassName}
+        wrapsAside={wrapsAside}
         actionProps={actionProps}
         href={productPath(ean)}
         onNavigate={onNavigate}
       />
 
-      {/* Draws nothing until a hold starts, so it can stay mounted. This is the
-          only cue that holding the card does anything, since the row shows no
-          inline actions on touch. */}
+      {/* The only cue that holding does anything, since the row shows no inline actions on touch. */}
       {pressProps && (
         <HoldProgressRing
           progress="var(--press-progress, 0)"

@@ -10,7 +10,7 @@ Instead, report them privately using one of these channels:
 - **GitHub private advisory** (preferred): use the
   [Report a vulnerability](https://github.com/OffCrazyFreak/Disscount/security/advisories/new)
   button under the repository's **Security** tab.
-- **Email**: info@disscount.me
+- **Email**: info@pingai.eu
 
 Please include as much detail as you can:
 

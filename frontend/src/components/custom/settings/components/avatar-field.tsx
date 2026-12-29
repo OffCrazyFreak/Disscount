@@ -3,24 +3,27 @@
 import { ChangeEvent } from "react";
 import { Camera } from "lucide-react";
 import { toast } from "sonner";
-import UserAvatar from "@/components/custom/common/user-avatar";
+import { useTranslations } from "next-intl";
+import UserAvatar from "@/components/custom/common/display/user-avatar";
 
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import resizeImageToWebp from "@/utils/browser/image";
+import { prepareAvatar } from "@/utils/browser/avatar-image";
+import { fileToBase64 } from "@/utils/browser/file";
 import { useUser } from "@/context/user-context";
 import { useSettingsUi } from "@/components/custom/settings/settings-context";
 
-// Only guards decoding: the WebP re-encode below sets the stored size.
+// Only guards decoding: the re-encode below sets the stored size.
 const MAX_AVATAR_BYTES = 15 * 1024 * 1024;
 
-// Outside react-hook-form and drafts on purpose: base64 images would blow the
-// localStorage quota and don't belong in dirty tracking.
+// Outside react-hook-form and drafts, because an image would blow the localStorage quota.
 export default function AvatarField() {
-  const { user } = useUser();
+  const t = useTranslations("settings");
+  // A picture cannot wait in the queue, so it changes only on a checked session.
+  const { user: checkedUser, accountUser: user } = useUser();
   const { avatarPreview, updateAvatar } = useSettingsUi();
 
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
@@ -28,14 +31,15 @@ export default function AvatarField() {
     if (!file) return;
 
     if (file.size > MAX_AVATAR_BYTES) {
-      toast.error("Slika je prevelika. Maksimalna veličina je 15 MB.");
+      toast.error(t("profile.avatar.tooLarge"));
       return;
     }
 
     try {
-      updateAvatar(await resizeImageToWebp(file));
+      const upload = await prepareAvatar(file);
+      updateAvatar({ preview: await fileToBase64(upload), upload });
     } catch {
-      toast.error("Sliku nije moguće učitati, probaj JPG ili PNG.");
+      toast.error(t("profile.avatar.loadFailed"));
     }
   }
 
@@ -47,13 +51,14 @@ export default function AvatarField() {
         onChange={handleAvatarChange}
         className="hidden"
         id="avatar-upload"
+        disabled={!checkedUser}
       />
 
       <Tooltip>
         <TooltipTrigger asChild>
           <label
             htmlFor="avatar-upload"
-            aria-label="Promijeni sliku"
+            aria-label={t("profile.avatar.change")}
             className="relative block size-24 cursor-pointer overflow-hidden rounded-full"
           >
             <UserAvatar
@@ -72,22 +77,22 @@ export default function AvatarField() {
           </label>
         </TooltipTrigger>
         <TooltipContent className="px-2 py-1 text-xs">
-          Promijeni sliku
+          {t("profile.avatar.change")}
         </TooltipContent>
       </Tooltip>
 
-      {avatarPreview && (
+      {avatarPreview && checkedUser && (
         <button
           type="button"
           onClick={() => updateAvatar(null)}
           className="cursor-pointer text-xs text-muted-foreground underline underline-offset-2 hover:text-destructive"
         >
-          Ukloni sliku
+          {t("profile.avatar.remove")}
         </button>
       )}
 
       <p className="text-xs text-muted-foreground">
-        PNG, JPG, WebP ili GIF (sprema se kao WebP).
+        {t("profile.avatar.formats")}
       </p>
     </div>
   );

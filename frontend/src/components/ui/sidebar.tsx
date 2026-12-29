@@ -1,23 +1,19 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, VariantProps } from "class-variance-authority";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
+import { useTranslations } from "next-intl";
 
+import useIsPreloaded from "@/hooks/runtime/use-is-preloaded";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -25,6 +21,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+
+function loadSidebarDrawer() {
+  return import("@/components/ui/sidebar-drawer");
+}
+
+const SidebarDrawer = dynamic(loadSidebarDrawer, { ssr: false });
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -54,6 +56,22 @@ function useSidebar() {
   return context;
 }
 
+/** Moves focus to the trigger on screen: others stay in the closed sidebar or are hidden. */
+function focusSidebarTrigger() {
+  const triggers = document.querySelectorAll<HTMLElement>(
+    "[data-slot=sidebar-trigger]",
+  );
+
+  for (const trigger of triggers) {
+    // The drawer's own trigger goes away with it.
+    if (trigger.closest("[inert], [data-mobile]")) continue;
+
+    // The header stays on screen, so there is never a reason to scroll to it.
+    trigger.focus({ preventScroll: true });
+    if (document.activeElement === trigger) return;
+  }
+}
+
 function SidebarProvider({
   defaultOpen = true,
   open: openProp,
@@ -77,6 +95,15 @@ function SidebarProvider({
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value;
+
+      // Closing makes the sidebar inert, which would drop focus inside it to the page's top.
+      if (
+        !openState &&
+        document.activeElement?.closest("[data-slot=sidebar-container]")
+      ) {
+        focusSidebarTrigger();
+      }
+
       if (setOpenProp) {
         setOpenProp(openState);
       } else {
@@ -91,13 +118,9 @@ function SidebarProvider({
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
-    // return isMobile ? setOpenMobile((open) => !open) : setOpen((open) => !open);
-
     setOpen((open) => !open);
     setOpenMobile((open) => !open);
-
-    return;
-  }, [isMobile, setOpen, setOpenMobile]);
+  }, [setOpen, setOpenMobile]);
 
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
@@ -170,6 +193,8 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const isDrawerPreloaded = useIsPreloaded(loadSidebarDrawer, isMobile);
+  const isDrawerNeeded = useEverTrue(isDrawerPreloaded || openMobile);
 
   if (collapsible === "none") {
     return (
@@ -190,28 +215,19 @@ function Sidebar({
   // shows a grab handle. Width comes from the style prop, which beats the
   // drawer's direction-specific width classes.
   if (isMobile) {
+    if (!isDrawerNeeded) return null;
+
     return (
-      <Drawer direction={side} open={openMobile} onOpenChange={setOpenMobile}>
-        <DrawerContent
-          data-sidebar="sidebar"
-          data-slot="sidebar"
-          data-mobile="true"
-          className="bg-sidebar text-sidebar-foreground max-w-8/10 p-0"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-              width: SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
-          {...props}
-        >
-          <DrawerHeader className="sr-only">
-            <DrawerTitle>Sidebar</DrawerTitle>
-            <DrawerDescription>Displays the mobile sidebar.</DrawerDescription>
-          </DrawerHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
-        </DrawerContent>
-      </Drawer>
+      <SidebarDrawer
+        side={side}
+        width={SIDEBAR_WIDTH_MOBILE}
+        open={openMobile}
+        onOpenChange={setOpenMobile}
+        onRestoreFocus={focusSidebarTrigger}
+        {...props}
+      >
+        {children}
+      </SidebarDrawer>
     );
   }
 
@@ -238,6 +254,8 @@ function Sidebar({
       />
       <div
         data-slot="sidebar-container"
+        // Slid off screen, but its fields and links would stay in the tab order.
+        inert={collapsible === "offcanvas" && state === "collapsed"}
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
           side === "left"
@@ -269,8 +287,10 @@ function Sidebar({
 function SidebarTrigger({
   className,
   onClick,
+  onKeyDown,
   ...props
 }: React.ComponentProps<typeof Button>) {
+  const t = useTranslations("ui");
   const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
   const isOpen = isMobile ? openMobile : open;
 
@@ -285,49 +305,44 @@ function SidebarTrigger({
         onClick?.(event);
         toggleSidebar();
       }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+
+        // Closing hands focus here, so an Enter still held from a search would reopen the sidebar.
+        if (event.repeat) event.preventDefault();
+      }}
       {...props}
     >
       <div className="relative inline-flex items-center justify-center">
-        <AnimatePresence mode="wait">
-          {isOpen ? (
-            <motion.div
-              key="close"
-              initial={{ opacity: 0, rotate: -90 }}
-              animate={{ opacity: 1, rotate: 0 }}
-              exit={{ opacity: 0, rotate: 90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <PanelLeftClose className="size-6 sm:size-7" />
-            </motion.div>
-          ) : (
-            <motion.div
-              key="open"
-              initial={{ opacity: 0, rotate: 90 }}
-              animate={{ opacity: 1, rotate: 0 }}
-              exit={{ opacity: 0, rotate: -90 }}
-              transition={{ duration: 0.2 }}
-            >
-              <PanelLeftOpen className="size-6 sm:size-7" />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isOpen ? (
+          <PanelLeftClose
+            key="close"
+            className="size-6 motion-safe:animate-icon-swap [--icon-swap-from:-90deg] sm:size-7"
+          />
+        ) : (
+          <PanelLeftOpen
+            key="open"
+            className="size-6 motion-safe:animate-icon-swap sm:size-7"
+          />
+        )}
       </div>
-      <span className="sr-only">Toggle Sidebar</span>
+      <span className="sr-only">{t("sidebar.toggle")}</span>
     </Button>
   );
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+  const t = useTranslations("ui");
   const { toggleSidebar } = useSidebar();
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={t("sidebar.toggle")}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={t("sidebar.toggle")}
       className={cn(
         "hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -520,7 +535,7 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         primary: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
-          "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
+          "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
       },
       size: {
         default: "h-8 text-sm",
@@ -763,4 +778,5 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+  focusSidebarTrigger,
 };

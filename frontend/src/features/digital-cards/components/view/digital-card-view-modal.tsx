@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+
+import BrightnessHint from "@/features/digital-cards/components/view/brightness-hint";
+import CardCodePanel from "@/features/digital-cards/components/view/card-code-panel";
+import CardDetailRows from "@/features/digital-cards/components/view/card-detail-rows";
+import CardPhotos from "@/features/digital-cards/components/view/card-photos";
+import CardViewActions from "@/features/digital-cards/components/view/card-view-actions";
+import ChainNote from "@/features/digital-cards/components/view/chain-note";
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
+import { ModalShell } from "@/components/custom/modal/modal-shell";
+import { useCardById } from "@/features/digital-cards/hooks/use-card-by-id";
+import { useWakeLock } from "@/features/digital-cards/hooks/use-wake-lock";
+import { recordCardUsed } from "@/lib/api/digital-cards/last-used";
+import { closeModalUrl, swapModalUrl } from "@/lib/modal/modal-navigation";
+
+interface IDigitalCardViewModalProps {
+  open: boolean;
+  id: string;
+}
+
+export default function DigitalCardViewModal({
+  open,
+  id,
+}: IDigitalCardViewModalProps) {
+  const t = useTranslations("digitalCards");
+  const { card, loadState } = useCardById(id);
+  const wakeLock = useWakeLock(open && !!card);
+  const recorded = useRef(false);
+
+  useEffect(() => {
+    if (!open || !card || recorded.current) return;
+
+    recorded.current = true;
+    recordCardUsed(card.id);
+  }, [open, card]);
+
+  function handleOpenChange(next: boolean) {
+    if (!next) closeModalUrl();
+  }
+
+  function renderBody() {
+    if (!card) {
+      if (loadState.hasFailed) return <LoadFailed isOwnData />;
+
+      return (
+        <p role="status" className="text-sm text-muted-foreground">
+          {loadState.loading
+            ? t("view.modal.loading")
+            : t("view.modal.notFound")}
+        </p>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-4">
+        <CardCodePanel key={card.id} card={card} />
+        <BrightnessHint mayDim={!wakeLock.supported || wakeLock.failed} />
+        <ChainNote chainCode={card.chainCode} />
+        <CardPhotos card={card} />
+        <CardDetailRows card={card} />
+        <CardViewActions
+          card={card}
+          onEdit={() =>
+            swapModalUrl({ name: "digital-card", action: "edit", id: card.id })
+          }
+          onDeleted={closeModalUrl}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <ModalShell
+      open={open}
+      onOpenChange={handleOpenChange}
+      title={card?.cardName ?? t("view.modal.fallbackTitle")}
+      description={card?.storeName ?? t("view.modal.fallbackDescription")}
+      srOnlyDescription
+      size="md"
+    >
+      {renderBody()}
+    </ModalShell>
+  );
+}

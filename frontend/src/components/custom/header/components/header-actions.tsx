@@ -1,43 +1,42 @@
-import { LogIn } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { useUser } from "@/context/user-context";
+import SignedOutGuess from "@/components/custom/auth/gate/signed-out-guess";
+import HeaderAccountSkeleton from "@/components/custom/header/components/header-account-skeleton";
+import HeaderLoginButton from "@/components/custom/header/components/header-login-button";
 import UserMenu from "@/components/custom/user-menu/user-menu";
-import NotificationsDropdown from "@/components/custom/notifications/notifications-dropdown";
-import { useIsMobile } from "@/hooks/use-mobile";
+import NotificationsPopover from "@/components/custom/notifications/notifications-popover";
+import LanguageSwitcher from "@/components/custom/locale/language-switcher";
 
-export default function HeaderActions() {
-  // isInitializing, not isLoading: a background session refresh must not
-  // unmount the bell, or it tears down an open notifications menu mid-use.
-  const { isAuthenticated, isInitializing } = useUser();
+interface IHeaderActionsProps {
+  /** The phone map's bar: icon-only login, so the store search keeps its width. */
+  compact?: boolean;
+}
 
-  const isMobile = useIsMobile();
+export default function HeaderActions({
+  compact = false,
+}: IHeaderActionsProps) {
+  const { accountUser, canShowAccountData, isInitializing, isSignedOut } =
+    useUser();
+  // A background refresh leaves isInitializing false, so it never unmounts the bell or an open menu.
+  const isAccountReady =
+    canShowAccountData && (!isInitializing || accountUser !== null);
 
   return (
     <div className="flex items-center justify-between gap-8">
-      {isInitializing ? (
-        <Skeleton
-          className={cn("rounded-full", isMobile ? "h-8 w-24" : "h-10 w-28")}
-        />
-      ) : isAuthenticated ? (
+      {/* Below md the sidebar footer carries the switcher, keeping the bar uncluttered */}
+      <LanguageSwitcher className="hidden md:inline-flex" />
+
+      {isSignedOut ? (
+        <SignedOutGuess loading={<HeaderAccountSkeleton />}>
+          <HeaderLoginButton compact={compact} />
+        </SignedOutGuess>
+      ) : isAccountReady ? (
         <div className="flex items-center gap-4">
-          <NotificationsDropdown openViaContext />
+          {/* The page header stays mounted behind the compact bar, and only one bell may answer open requests. */}
+          <NotificationsPopover openViaContext={!compact} />
           <UserMenu />
         </div>
       ) : (
-        <Button
-          variant="primary"
-          effect="gradientSlideShow"
-          size={isMobile ? "default" : "lg"}
-          icon={LogIn}
-          iconPlacement="left"
-          className="min-w-fit rounded-full"
-          onClick={() => openModalUrl({ name: "login" })}
-        >
-          Prijava
-        </Button>
+        <HeaderAccountSkeleton />
       )}
     </div>
   );

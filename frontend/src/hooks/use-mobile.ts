@@ -1,21 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useMediaQuery } from "@/hooks/viewport/use-media-query";
 
-const MOBILE_BREAKPOINT = 768;
-
-function subscribe(callback: () => void) {
-  const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-  mql.addEventListener("change", callback);
-  return () => mql.removeEventListener("change", callback);
-}
-
-function getSnapshot() {
-  return window.innerWidth < MOBILE_BREAKPOINT;
-}
-
-function getServerSnapshot() {
-  return false;
-}
-
-export function useIsMobile() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+// Tailwind's md breakpoint as Tailwind writes it, so a larger browser font moves the script and the CSS together.
+export function useIsMobile(): boolean {
+  return useMediaQuery("(width < 48rem)");
 }

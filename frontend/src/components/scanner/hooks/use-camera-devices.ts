@@ -19,9 +19,7 @@ export default function useCameraDevices() {
 
         setDevices(
           availableDevices.filter(
-            // Before permission is granted the spec returns one placeholder per
-            // kind with every field blank. Radix Select throws on an empty item
-            // value, so a placeholder reaching CameraSelect takes down the dialog.
+            // Before permission the spec returns blank placeholders, and Radix Select throws on an empty value.
             (device) => device.kind === "videoinput" && device.deviceId,
           ),
         );
@@ -33,11 +31,12 @@ export default function useCameraDevices() {
     const mediaDevices = navigator.mediaDevices;
 
     refreshDevices();
-    mediaDevices?.addEventListener("devicechange", refreshDevices);
+    // Some locked-down browsers hand over a mediaDevices without events, and a throw here closes the page.
+    mediaDevices?.addEventListener?.("devicechange", refreshDevices);
 
     return () => {
       requestIdRef.current += 1;
-      mediaDevices?.removeEventListener("devicechange", refreshDevices);
+      mediaDevices?.removeEventListener?.("devicechange", refreshDevices);
     };
   }, [refreshDevices]);
 

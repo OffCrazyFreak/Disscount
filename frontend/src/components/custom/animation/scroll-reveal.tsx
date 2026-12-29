@@ -1,14 +1,19 @@
 "use client";
 
-import { Children, ReactNode } from "react";
-import { motion } from "motion/react";
-import type { Variants } from "motion/react";
-import { useReducedMotionSafe } from "@/hooks/use-reduced-motion-safe";
+import {
+  Children,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
+
 import {
   itemTagFor,
   type RevealContainerTag,
   type RevealItemTag,
 } from "@/components/custom/animation/reveal-elements";
+import { useRevealOnView } from "@/hooks/viewport/use-reveal-on-view";
 
 type RevealPreset = "rise" | "pop" | "swing";
 
@@ -22,23 +27,6 @@ interface IScrollRevealProps {
   itemAs?: RevealItemTag;
 }
 
-const spring = { type: "spring", stiffness: 300, damping: 18 } as const;
-
-const presets: Record<RevealPreset, Variants> = {
-  rise: {
-    hidden: { opacity: 0, y: 32 },
-    visible: { opacity: 1, y: 0, transition: spring },
-  },
-  pop: {
-    hidden: { opacity: 0, scale: 0.85 },
-    visible: { opacity: 1, scale: 1, transition: spring },
-  },
-  swing: {
-    hidden: { opacity: 0, y: 24, rotate: -3 },
-    visible: { opacity: 1, y: 0, rotate: 0, transition: spring },
-  },
-};
-
 // Children cross the client boundary, so the copy stays server-rendered.
 export function ScrollReveal({
   children,
@@ -46,39 +34,25 @@ export function ScrollReveal({
   preset = "rise",
   stagger = 0.1,
   amount = 0.3,
-  as = "div",
+  as: Container = "div",
   itemAs,
 }: IScrollRevealProps) {
-  const reduceMotion = useReducedMotionSafe();
-  const items = Children.toArray(children);
-  const itemTag = itemTagFor(as, itemAs);
-
-  if (reduceMotion) {
-    const Fallback = as;
-    const FallbackItem = itemTag;
-
-    return (
-      <Fallback className={className}>
-        {items.map((child, index) => (
-          <FallbackItem key={index}>{child}</FallbackItem>
-        ))}
-      </Fallback>
-    );
-  }
-
-  const Container = motion[as] as typeof motion.div;
-  const Item = motion[itemTag] as typeof motion.div;
+  const ref = useRef<HTMLElement>(null);
+  const phase = useRevealOnView(ref, amount);
+  const Item = itemTagFor(Container, itemAs);
 
   return (
     <Container
+      ref={ref as RefObject<never>}
       className={className}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount }}
-      variants={{ visible: { transition: { staggerChildren: stagger } } }}
+      data-reveal={phase}
     >
-      {items.map((child, index) => (
-        <Item key={index} variants={presets[preset]}>
+      {Children.toArray(children).map((child, index) => (
+        <Item
+          key={index}
+          className={`reveal-item reveal-${preset}`}
+          style={{ "--reveal-delay": `${index * stagger}s` } as CSSProperties}
+        >
           {child}
         </Item>
       ))}
