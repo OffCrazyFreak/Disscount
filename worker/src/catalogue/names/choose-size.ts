@@ -34,13 +34,21 @@ export function chooseSize(product: IChainProductText): {
   source: SizeSource;
 } {
   const result = selectSize(product);
+  if (
+    (result.size?.unit === "kg" || result.size?.unit === "l") &&
+    isWeighingScale(product.name)
+  )
+    return { size: null, source: "none" };
   // A glass can be sold in pieces even when both the title and quantity give its capacity.
   if (
     result.size?.unit === "l" &&
     (containerCapacity(product.name) || emptyPackaging(product))
   )
     return { size: null, source: "none" };
-  if (result.size?.unit === "kom" && hasPairCount(product.name))
+  if (
+    result.size?.unit === "kom" &&
+    (hasPairCount(product.name) || partsOfOneVessel(product.name, result.size))
+  )
     return { size: null, source: "none" };
   if (
     result.size?.unit === "kg" &&
@@ -48,6 +56,25 @@ export function chooseSize(product: IChainProductText): {
   )
     return { size: null, source: "none" };
   return result;
+}
+
+// A "3/1" shaker has three parts, and a sprayer's quantity column counts something else.
+function partsOfOneVessel(name: string, size: ISize) {
+  return (
+    size.amount > 1 &&
+    /SHAKER|PRSKALICA/iu.test(name) &&
+    // Without a volume, "prskalica" is a sparkler sold in packs.
+    /\d\s*(?:ML|CL|L)(?!\p{L})/iu.test(name) &&
+    !/\d\s*(?:KOM|[X×*]\s*\d)/iu.test(name)
+  );
+}
+
+// A trailing "vaga" on loose produce means sold by weight.
+function isWeighingScale(name: string) {
+  if (!/(?<!\p{L})VAGA(?!\p{L})/iu.test(name)) return false;
+  return /(?:^GT\s+VAGA|^KUH\.\s*VAGA|VAGA\s+KUH(?:\.|INJ)|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|D[ŽZ]EPNA|MEHANI[ČC]KA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
+    name,
+  );
 }
 
 // A carrier tag on a drink is not enough to identify a deposit.

@@ -61,6 +61,45 @@ function withoutCleaningTargets(text: string) {
   );
 }
 
+// "Za" before the contents names a canister's use; after them it is part of the product.
+function namesContents(title: string) {
+  const contents = title.search(
+    /ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL|SREDSTVO/u,
+  );
+  return (
+    contents >= 0 && !/(?<!\p{L})ZA(?!\p{L})/u.test(title.slice(0, contents))
+  );
+}
+
+// Screenwash, soap and sun cream can name the packaging after the contents.
+function emptyVessel(title: string) {
+  const [lead = "", ...extras] = title.split("+");
+  // An extra with its own volume, or soap, means something in the pack is filled.
+  if (
+    extras.some((extra) =>
+      /\d\s*(?:ML|CL|DL|L|KG|G)(?!\p{L})|SAPUN/u.test(extra),
+    )
+  )
+    return false;
+  title = lead.trim();
+  return (
+    /^(?:(?:FERM|RU[ČC]NA|TLA[ČC]NA|VRTNA|AKU\.?|LE[ĐD]NA|BATERIJSKA|STAKLENA|PA\.|ADK|KOOPMAN|PROSPERPLAST)\s+)*PRSKALICA(?!\p{L})/u.test(
+      title,
+    ) ||
+    /^(?:(?:MINI|D[ŽZ]EPNI|STAKL?\.|RU[ČC]NI|KOOPMAN|PROSPERPLAST|PROGARDEN)\s+)*RASPR[ŠS]IVA[ČC](?!\p{L})/u.test(
+      title,
+    ) ||
+    (/^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER\s+(?:ZA\b|\d)/u.test(
+      title,
+    ) &&
+      !namesContents(title)) ||
+    /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
+    /^DR[ŽZ]A[ČC]\s+(?:ZA\s+)?(?:TEK(?:U[ĆC]EG|\.)?\s*)?SAPUNA?(?!\p{L})/u.test(
+      title,
+    )
+  );
+}
+
 export function containerCapacity(name: string) {
   const upper = withoutCleaningTargets(name.toLocaleUpperCase("hr"));
   // Packaging before the contents is common on refills. "Za" instead names an empty vessel's use.
@@ -73,6 +112,11 @@ export function containerCapacity(name: string) {
     return false;
   return (
     CONTAINER.test(upper) ||
+    emptyVessel(upper.trim()) ||
+    // After a "+" these are usually a free gift with a drink.
+    /(?<!\p{L})(?:[ČC]AJNIK|TERMOFOR|SHAKER[IS]?|[ŠS]EJKERI?)(?!\p{L})/u.test(
+      upper.split("+")[0] ?? "",
+    ) ||
     /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
       upper,
     ) ||
@@ -151,7 +195,8 @@ export function readPackSize(name: string): ISize | null | "ambiguous" {
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
+  if (GIFT_SET.test(text) || specification(text) || toiletrySet(text))
+    return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -228,6 +273,63 @@ function checkedTotal(
   return total;
 }
 
+function toiletries(text: string) {
+  const words = text.match(
+    /(?<!\p{L})(?:GEL|[ŠS]AMPON|BALZAM|KREMA|LOSION|LOS(?=\.))(?!\p{L})/gu,
+  );
+  return words?.map((word) =>
+    word.replace("Š", "S").replace(/^LOS$/, "LOSION"),
+  );
+}
+
+// Cleaning gels share words with body care, but their volumes add up.
+function cleaningProduct(text: string) {
+  return /(?<!\p{L})(?:WC|VODO(?!OTPOR))/u.test(text);
+}
+
+function toiletrySet(text: string) {
+  // Cleaning gels and "shower + lotion" bottles are not sets of toiletries.
+  const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
+  if (cleaningProduct(text)) return false;
+  if (!set && /SHOWER\s*\+\s*LOSION/u.test(text)) return false;
+  if (
+    !set &&
+    (!text.includes("+") ||
+      /\b[23][\s\p{Pd}]*(?:U|IN)[\s\p{Pd}]*1\b/u.test(text))
+  )
+    return false;
+  const parts = text.split(set ? /\+|\s+(?:I|AND|&)\s+/ : "+");
+  if (!set && showerGelAndShampoo(parts)) return false;
+  return parts.filter(toiletries).length > 1;
+}
+
+// Shower gel and shampoo sharing one trailing volume are a single two-in-one bottle.
+function showerGelAndShampoo([first, second, ...rest]: string[]) {
+  if (!first || !second || rest.length || /\d\s*M?L(?!\p{L})/u.test(first))
+    return false;
+  const words = [first, second].flatMap((part) => toiletries(part) ?? []);
+  return (
+    /TU[ŠS]/u.test(first + second) &&
+    [...new Set(words)].sort().join() === "GEL,SAMPON"
+  );
+}
+
+// A bilingual label can repeat both the product and its volume.
+function separateToiletries(text: string, sizes: RegExpExecArray[]) {
+  if (sizes.length < 2 || cleaningProduct(text)) return false;
+
+  let start = 0;
+  let first: string[] | undefined;
+  for (const match of sizes) {
+    const item = toiletries(text.slice(start, match.index));
+    if (first && item && !first.some((word) => item.includes(word)))
+      return true;
+    first ??= item;
+    start = match.index + match[0].length;
+  }
+  return false;
+}
+
 function singleMeasure(
   text: string,
   pieces: ISize | null,
@@ -246,6 +348,7 @@ function singleMeasure(
 
   if (found.length === 0) return pieces;
   if (distinct.size !== 1 || !found[0]) return "ambiguous";
+  if (separateToiletries(text, sizes)) return "ambiguous";
   if (found[0].unit === "l" && containerCapacity(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.
