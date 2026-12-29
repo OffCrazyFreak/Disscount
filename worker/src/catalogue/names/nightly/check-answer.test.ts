@@ -111,3 +111,56 @@ describe("checkAnswer", () => {
     expect(held("JOG 150 G DUKAT", {}, "")).toBeNull();
   });
 });
+
+describe("retailer ranges and German pairs", () => {
+  it.each([
+    ["unit", "ca.3-6,8 kg", "3 kg"],
+    ["quantity", "400 g do 600 g", "0.5 kg"],
+    ["name", "Guska 3 \u2013 6 kg", "3000 g"],
+  ])("holds exact weights from a range in %s", (field, value, size) => {
+    const rows = store("Guska").map((row) => ({ ...row, [field]: value }));
+    expect(checkAnswer(rows, answer({ name: "Guska", size }), "").held).toBe(
+      "weight range",
+    );
+  });
+
+  it.each(["1PAAR", "1 Paar", "2 Paare"])("holds pieces for %s", (pair) => {
+    expect(held("Ulošci " + pair, { name: "Ulošci", size: "2 kom" }, "")).toBe(
+      "pair count",
+    );
+  });
+
+  it("keeps a translated pair and ordinary weights", () => {
+    expect(
+      held("Ulošci 1 Paar", { name: "Ulošci 1 par", size: "" }, ""),
+    ).toBeNull();
+    expect(held("Jogurt 150 g", {})).toBeNull();
+    expect(
+      checkAnswer(
+        store("Guska", "ca.3-6 kg"),
+        answer({ name: "Guska", size: "" }),
+        "",
+      ).held,
+    ).toBeNull();
+  });
+});
+
+it("checks fixed weights in the title and allows the original range", () => {
+  const title = "Guska 3-6,8 kg";
+  expect(held(title, { name: "Guska 3 kg", size: "" }, "")).toBe(
+    "weight range",
+  );
+  expect(held(title, { name: title, size: "" }, "")).toBeNull();
+});
+
+it("allows a separately confirmed pack with a pet weight range", () => {
+  expect(
+    held("Hrana za pse 3-6 kg, 150 g", { name: "Hrana za pse 3-6 kg" }),
+  ).toBeNull();
+});
+
+it("keeps a translated plural pair count", () => {
+  expect(
+    held("Ulošci 7 Paar", { name: "Ulošci 7 pari", size: "" }, ""),
+  ).toBeNull();
+});

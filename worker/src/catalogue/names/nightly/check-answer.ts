@@ -60,6 +60,48 @@ function sameSize(size: string, rule: string) {
   );
 }
 
+const WEIGHT_RANGE =
+  /\b\d+(?:[.,]\d+)?\s*(?:kg|gr?)?\s*(?:[-\u2013\u2014]|do)\s*\d+(?:[.,]\d+)?\s*(?:kg|gr?)\b/i;
+
+function hasWeightRange(row: IStoreRow) {
+  return [row.name, row.unit, row.quantity].some((value) =>
+    WEIGHT_RANGE.test(value ?? ""),
+  );
+}
+
+function fixesWeight(
+  variants: IStoreRow[],
+  name: string,
+  size: string,
+  rule: string,
+) {
+  if (!variants.some(hasWeightRange)) return false;
+  const fixed = /\b\d+(?:[.,]\d+)?\s*(?:kg|gr?)\b/gi;
+  const standalone = (text: string) =>
+    text.replace(new RegExp(WEIGHT_RANGE, "gi"), " ").match(fixed) ?? [];
+  if (standalone(name).length) return true;
+  if (!size.endsWith(" kg")) return false;
+  // A range can describe the pet, with an independent weight for its food.
+  return !(
+    size === rule &&
+    variants.some(
+      (row) =>
+        WEIGHT_RANGE.test(row.name ?? "") &&
+        row.name?.match(WEIGHT_RANGE)?.[0] === name.match(WEIGHT_RANGE)?.[0] &&
+        standalone(row.name ?? "").some(
+          (value) => normalizeSize(value) === size,
+        ),
+    )
+  );
+}
+
+function translatePairs(name: string) {
+  return name.replace(
+    /\b(\d+)[\s.-]*(?:paare?|par(?:a|i|ova)?)\b/gi,
+    (_, count: string) => (count === "1" ? "1 par" : count + " para"),
+  );
+}
+
 function checkNumbers(
   variants: IStoreRow[],
   answer: IAnswer,
@@ -67,10 +109,15 @@ function checkNumbers(
   size: string,
   sourceNumbers: Set<string>,
 ) {
+  const german = variants.some((row) =>
+    /\b\d+[\s.-]*paare?\b/i.test(row.name ?? ""),
+  );
   if (
     changesPairs(
-      variants.map((row) => row.name ?? ""),
-      name,
+      variants.map((row) =>
+        german ? translatePairs(row.name ?? "") : (row.name ?? ""),
+      ),
+      german ? translatePairs(name) : name,
       size || answer.size,
     )
   )
@@ -99,6 +146,7 @@ export function checkAnswer(
   const folded = fold(source);
   const held = (why: string) => ({ held: why }) as const;
 
+  if (fixesWeight(variants, name, size, ruleSize)) return held("weight range");
   if (answer.sure === 1) return held("unsure");
   if (name.length < 3 || name.length > 120) return held("length");
   if (STRANGE_LETTER.test(name + brand)) return held("letters");
