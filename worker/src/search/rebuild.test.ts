@@ -295,7 +295,9 @@ describe("the search table", { timeout: 120_000 }, () => {
       "Drink no sugar added mix nuts",
     ]) {
       await pool.query(
-        "UPDATE prices.chain_product SET name = $1 WHERE code = 'CLAIM6-a'",
+        `UPDATE prices.chain_product SET name = CASE code
+          WHEN 'CLAIM6-a' THEN $1 ELSE 'Contains sugar' END
+          WHERE code IN ('CLAIM6-a','CLAIM6-b')`,
         [title],
       );
       expect(await sugarClaim()).toEqual([
