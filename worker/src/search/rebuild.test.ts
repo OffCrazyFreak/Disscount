@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,6 +14,13 @@ import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { namesFile } from "../offline/names.js";
+import { exportNames } from "../catalogue/names/release/export-names.js";
+import {
+  readRelease,
+  publishNames,
+  shownNames,
+  unpublishNames,
+} from "../catalogue/names/release/publish-names.js";
 import { keepsDetails } from "./title-facts.js";
 import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
@@ -429,7 +436,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.product (key) VALUES ('FA1'), ('FA2'), ('FA3'), ('FA4');
       INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
       SELECT c.id, p.key, p.id, v.title, CASE WHEN p.key='FA4' THEN 'Iso Sport' ELSE 'AWT-HENKEL CD' END, '2026-12-01'
-      FROM prices.product p JOIN (VALUES ('FA1','Pjena FA za kupanje jogurt'),
+      FROM prices.product p JOIN (VALUES ('FA1','Pjena FA za kupanje jogurt 3 kom'),
         ('FA2','Pjena Fantazija za kupanje'), ('FA3','Pjena Fa za kupanje'), ('FA4','Iso Sport mirni Vindi')) v(k,title) ON v.k=p.key
       CROSS JOIN prices.chain c WHERE c.code='names';
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
@@ -447,7 +454,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
                    ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
                    ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'),
-                   ('FA1', 'Pjena FA za kupanje jogurt', 'AWT-HENKEL CD', 'Pjena Magic', 'Fa'),
+                   ('FA1', 'Pjena FA za kupanje jogurt 3 kom', 'AWT-HENKEL CD', 'Pjena za kupanje jogurt Magic', 'Fa'),
                    ('FA2', 'Pjena Fantazija za kupanje', 'AWT-HENKEL CD', 'Pjena Magic', 'Fa'),
                    ('FA3', 'Pjena Fa za kupanje', 'Old supplier', 'Pjena Magic', 'Fa'),
                    ('FA4', 'Iso Sport mirni Vindi', 'Iso Sport', 'Vindi', 'Vindi'))
@@ -475,7 +482,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       FROM prices.search_product WHERE key IN ('FA1','FA2','FA3','FA4') ORDER BY key`);
     expect(brands.rows).toEqual([
       {
-        name: "Pjena FA za kupanje jogurt",
+        name: "Pjena FA za kupanje jogurt 3 kom",
         brand: "Fa",
         name_batch: "pilot",
         store_name: null,
@@ -549,6 +556,58 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(stale.rows).toEqual([
       { name: "Sir bez laktoze N1", name_batch: null },
     ]);
+
+    // Only the supported Fa brand remains eligible after N1's source changed.
+    const dir = await mkdtemp(join(tmpdir(), "brand-release-"));
+    const file = join(dir, "names.jsonl");
+    const client = await pool.connect();
+    try {
+      const exported = await exportNames(client, file);
+      expect(exported.names).toBe(1);
+      expect(JSON.parse(await readFile(file, "utf8"))).toMatchObject({
+        name: brands.rows[0].name,
+        model: "brand-only:test",
+        brand: "Fa",
+      });
+      const release = await readRelease(file, exported.sha256);
+      await client.query(
+        "UPDATE catalogue.product_name_batch SET active=false WHERE batch_id='pilot'",
+      );
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(0);
+      // Here the count is available separately, so the discarded rewrite would pass the detail check.
+      await client.query(
+        "UPDATE prices.chain_product SET size_amount=3, size_unit='kom', sized_version=$1 WHERE code='FA1'",
+        [SIZE_VERSION],
+      );
+      await publishNames(client, "brand-release", release);
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(1);
+      const imported = await client.query(`
+        SELECT name, brand, name_batch, store_name, store_brand, brand_labelled, min_cents, size_amount::int AS pieces,
+               document @@ to_tsquery('simple', 'magic') AS leaked
+        FROM prices.search_product WHERE key='FA1'`);
+      expect(imported.rows).toEqual([
+        { ...brands.rows[0], name_batch: "brand-release", pieces: 3 },
+      ]);
+      await client.query(
+        "UPDATE prices.chain_product SET name='Pjena za kupanje jogurt Magic' WHERE code='FA1'",
+      );
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(0);
+      await client.query(
+        "UPDATE prices.chain_product SET name=$1 WHERE code='FA1'",
+        [brands.rows[0].name],
+      );
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(1);
+      await unpublishNames(client, "brand-release");
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(0);
+    } finally {
+      client.release();
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it("rolls back batch activation if the rebuild fails", async () => {

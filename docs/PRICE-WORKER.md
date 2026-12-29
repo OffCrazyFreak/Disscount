@@ -248,9 +248,9 @@ An answer is held, and the store's name stays, when the model is unsure, the nam
 
 **Release load** (owner, 2026-12-29: copy everything dev shows, including groups that failed a later re-check and names whose brand came from other shops' price lists). Run after the environment's first import and search rebuild:
 
-1. On dev, in the worker container: `node dist/release-names.js export /work/names.jsonl`. It writes exactly the names search shows, with the review batch each came from, and the brand labels, and logs the counts and the file's SHA-256. The export refuses to overwrite a file.
+1. On dev, in the worker container: `node dist/release-names.js export /work/names.jsonl`. It exports the candidates behind displayed titles and brand-only corrections, their source batches and the brand labels. When only the brand passed, the file carries the retailer title and prefixes the model with `brand-only:`. The receiving worker checks the brand again. The rejected title never enters the file, even if the destination has different pack sizes. The worker logs counts and the file's SHA-256. The export refuses to overwrite a file.
 2. Copy the file into the other environment's worker `/work` and run `node dist/release-names.js publish release-2027-01-05 /work/names.jsonl <sha256>`, with a new id each time. It refuses a file with another digest, inserts under the import lock and rebuilds search in the same transaction.
-3. Check the log: `loaded` is the file's names and `shown` those search now shows. The rest met other store text here; if `shown` is far below `loaded`, unpublish and find out why. Then search for a few cleaned names and compare their prices and sizes.
+3. Check the log: `loaded` counts candidate rows and `shown` counts matches on the displayed title or a supported brand with the original retailer title. Different source data or brand labels can prevent a match. If `shown` is far below `loaded`, unpublish and find out why. Then search for a few cleaned names and compare their prices and sizes.
 4. To undo, `node dist/release-names.js unpublish <id>`, which removes that load's names and the brand labels it added.
 5. Delete the file in both containers.
 

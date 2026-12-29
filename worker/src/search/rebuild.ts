@@ -4,6 +4,7 @@ import type pg from "pg";
 
 import { agrees, titleMeasure } from "../catalogue/names/choose-size.js";
 import { sizeFromColumns } from "../catalogue/names/column-size.js";
+import { BRAND_ONLY_PREFIX } from "../catalogue/names/release/brand-only.js";
 import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
@@ -207,6 +208,7 @@ const REBUILD = `
     -- Evaluate the detail check once even though several columns depend on the result.
     LEFT JOIN LATERAL (
       SELECT d.name WHERE d.product_key IS NOT NULL
+        AND NOT starts_with(d.model, '${BRAND_ONLY_PREFIX}')
         AND ${keepsDetails("p.name", "d.name", SHOWN_BRAND.replaceAll("bl.", "candidate.").replaceAll("n.brand", "d.brand"), "p.size")}
       OFFSET 0
     ) accepted ON true

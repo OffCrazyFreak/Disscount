@@ -1,13 +1,18 @@
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import type pg from "pg";
+import { BRAND_ONLY_PREFIX } from "./brand-only.js";
 
-// Exactly what search shows: the name matching each product's current store name and brand.
+// Never send a rejected title to a worker whose pack sizes might let it pass.
 const SHOWN_NAMES = `
   SELECT json_build_object('key', n.product_key, 'sourceHash', n.source_hash, 'originalName', n.original_name,
-           'originalBrand', n.original_brand, 'name', n.name, 'brand', n.brand, 'model', n.model, 'sourceBatch', n.batch_id) AS line
+           'originalBrand', n.original_brand, 'name', s.name, 'brand', n.brand,
+           'model', CASE WHEN s.store_name IS NULL AND NOT starts_with(n.model, '${BRAND_ONLY_PREFIX}')
+                         THEN '${BRAND_ONLY_PREFIX}' || n.model ELSE n.model END, 'sourceBatch', n.batch_id) AS line
   FROM prices.search_product s
-  JOIN catalogue.current_product_name n ON n.product_key = s.key AND n.name = s.name
+  JOIN catalogue.current_product_name n ON n.product_key = s.key
+    AND ((s.store_name IS NOT NULL AND n.name = s.name) OR (s.store_name IS NULL AND s.brand_labelled
+         AND n.batch_id = s.name_batch AND n.brand = s.brand))
     AND n.original_name = coalesce(s.store_name, s.name)
     AND n.original_brand IS NOT DISTINCT FROM
         CASE WHEN s.store_name IS NOT NULL OR s.brand_labelled THEN s.store_brand ELSE s.brand END
