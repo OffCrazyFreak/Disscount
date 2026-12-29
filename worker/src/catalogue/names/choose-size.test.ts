@@ -220,6 +220,8 @@ it.each([
 
 it.each([
   ["VREĆICA TEKUĆEG SAPUNA 500 ML", "500 ml", "ML", 0.5],
+  ["BOCA MLIJEKA 1 L", "1", "L", 1],
+  ["BOCA TEKUĆEG JOGURTA 1 L", "1", "L", 1],
   ["BOCA VODE 1 L", "1", "L", 1],
   ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
 ])("keeps the contents of %s", (name, quantity, unit, amount) => {
@@ -228,6 +230,13 @@ it.each([
     unit: "l",
   });
 });
+
+it.each(["BOCA ZA MLIJEKO 1 L", "BOCA ZA ČUVANJE MLIJEKA 1 L"])(
+  "ignores the capacity of %s even with matching columns",
+  (name) => {
+    expect(chooseSize(product(name, "1", "L", 1)).size).toBeNull();
+  },
+);
 
 it("retains a confirmed container count without pricing the capacity", () => {
   expect(

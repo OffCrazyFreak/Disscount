@@ -66,7 +66,7 @@ export function containerCapacity(name: string) {
   // Packaging before the contents is common on refills. "Za" instead names an empty vessel's use.
   if (
     /^(?:VRE[ĆC]ICA|BOCA|BO[ČC]ICA|KANISTAR)\s+(?!ZA\b)/u.test(upper) &&
-    /(?<!\p{L})(?:SAPUN|DETERD|ŠAMPON|SREDSTV|REFILL|PUNJENJ|VODE\b|SOKA\b|VINA\b|PIVA\b|ULJA\b)/u.test(
+    /(?<!\p{L})(?:SAPUN|DETERD|ŠAMPON|SREDSTV|REFILL|PUNJENJ|(?:VODE|SOKA|VINA|PIVA|ULJA|MLIJEKA|JOGURTA|KEFIRA)(?!\p{L}))/u.test(
       upper,
     )
   )
