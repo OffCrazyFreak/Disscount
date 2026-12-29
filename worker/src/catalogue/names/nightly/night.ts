@@ -1,5 +1,7 @@
 import type pg from "pg";
 
+import { waitForRunLock } from "../../../db/run-lock.js";
+
 import type { IAnswered } from "./ask-names.js";
 
 export async function readNight(pool: pg.Pool, day: string) {
@@ -33,13 +35,29 @@ export async function spendNight(pool: pg.Pool, day: string, requests: number) {
   );
 }
 
+// Every search rebuild runs under this lock, so none reads names halfway through a change, and no save meets a block.
+async function underRunLock(
+  pool: pg.Pool,
+  write: (client: pg.PoolClient) => Promise<unknown>,
+) {
+  const lock = await waitForRunLock(pool);
+
+  try {
+    await write(lock.client);
+  } finally {
+    await lock.release();
+  }
+}
+
 /** Also takes back what the same day already saved, so a bad morning shows nothing. */
 export async function blockNight(pool: pg.Pool, day: string) {
   // One statement, so a crash cannot leave a blocked day with its names still shown.
-  await pool.query(
-    `WITH blocked AS (UPDATE catalogue.name_night SET blocked = true, changed_at = now() WHERE day = $1::date)
+  await underRunLock(pool, (client) =>
+    client.query(
+      `WITH blocked AS (UPDATE catalogue.name_night SET blocked = true, changed_at = now() WHERE day = $1::date)
      DELETE FROM catalogue.published_name WHERE load_id = 'nightly-' || $1::text`,
-    [day],
+      [day],
+    ),
   );
 }
 
@@ -79,8 +97,9 @@ export async function saveNames(
   }));
 
   // A brand no loaded name carries may be a supplier or a plain word, so the store's brand stays.
-  await pool.query(
-    `WITH night AS (
+  await underRunLock(pool, (client) =>
+    client.query(
+      `WITH night AS (
        SELECT day FROM catalogue.name_night WHERE day = $1::date AND NOT blocked FOR UPDATE),
      known AS (
        SELECT lower(brand) AS brand FROM catalogue.published_name WHERE brand IS NOT NULL
@@ -103,6 +122,7 @@ export async function saveNames(
        held = held + (SELECT count(*) - count(name) FROM saved),
        changed_at = CASE WHEN EXISTS (SELECT FROM saved WHERE name IS NOT NULL) THEN now() ELSE changed_at END
      WHERE day = $1::date`,
-    [day, JSON.stringify(rows)],
+      [day, JSON.stringify(rows)],
+    ),
   );
 }

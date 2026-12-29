@@ -18,8 +18,14 @@ import {
 } from "../release/publish-names.js";
 
 import { KeyRefused } from "./gemini.js";
+import { waitForRunLock } from "../../../db/run-lock.js";
 import { cleanNewNames } from "./clean-new-names.js";
-import { hasReleaseLoad, isSearchBehind, saveNames } from "./night.js";
+import {
+  blockNight,
+  hasReleaseLoad,
+  isSearchBehind,
+  saveNames,
+} from "./night.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -195,4 +201,17 @@ it("shows nothing of a morning that passes too few", async () => {
       )
     ).rowCount,
   ).toBe(0);
+});
+
+it("waits for the import lock before it hides a day's names", async () => {
+  const lock = await waitForRunLock(pool);
+  let done = false;
+
+  const blocking = blockNight(pool, "2027-01-03").then(() => (done = true));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(done).toBe(false);
+
+  await lock.release();
+  await blocking;
+  expect(done).toBe(true);
 });
