@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import type pg from "pg";
+import { BRAND_ONLY_PREFIX, conflictingLabel } from "./brand-only.js";
 import { z } from "zod";
 
 const nameLine = z.strictObject({
@@ -85,12 +86,14 @@ async function insertNames(
      SELECT $1, key, "sourceHash", "originalName", "originalBrand", name, brand, model, "sourceBatch"
      FROM jsonb_to_recordset($2::jsonb) AS x(key text, "sourceHash" text, "originalName" text,
        "originalBrand" text, name text, brand text, model text, "sourceBatch" text)
-     WHERE NOT EXISTS (
+     WHERE (NOT starts_with(x.model, '${BRAND_ONLY_PREFIX}') OR NOT ${conflictingLabel('x."originalBrand"', "x.brand")})
+     AND NOT EXISTS (
        SELECT FROM (SELECT * FROM catalogue.published_name l WHERE l.product_key = x.key
                     ORDER BY l.published_at DESC LIMIT 1) p
        WHERE p.source_hash = x."sourceHash" AND p.original_name = x."originalName"
          AND p.original_brand IS NOT DISTINCT FROM x."originalBrand"
-         AND p.name = x.name AND p.brand IS NOT DISTINCT FROM x.brand)`,
+         AND p.name = x.name AND p.brand IS NOT DISTINCT FROM x.brand
+         AND starts_with(p.model, '${BRAND_ONLY_PREFIX}') = starts_with(x.model, '${BRAND_ONLY_PREFIX}'))`,
     [loadId, JSON.stringify(names)],
   );
 }
@@ -101,9 +104,6 @@ export async function publishNames(
   loadId: string,
   { path, sha256, brands }: Awaited<ReturnType<typeof readRelease>>,
 ) {
-  for await (const names of nameBatches(path, sha256))
-    await insertNames(client, loadId, names);
-
   // A label already there stays, so unpublishing takes back exactly what this load added.
   await client.query(
     `INSERT INTO catalogue.brand_label (brand, label, only_in_title, load_id)
@@ -112,9 +112,13 @@ export async function publishNames(
      ON CONFLICT (brand) DO NOTHING`,
     [loadId, JSON.stringify(brands)],
   );
+
+  // Check destination labels first so a rejected brand cannot displace an earlier title.
+  for await (const names of nameBatches(path, sha256))
+    await insertNames(client, loadId, names);
 }
 
-/** How many of the file's names search shows now, whichever load stored them; the rest met other store text here. */
+/** Count displayed titles and brand-only corrections, including those from an earlier identical load. */
 export async function shownNames(
   client: pg.PoolClient,
   { path, sha256 }: Awaited<ReturnType<typeof readRelease>>,
@@ -123,8 +127,14 @@ export async function shownNames(
 
   for await (const names of nameBatches(path, sha256)) {
     const result = await client.query<{ shown: number }>(
-      `SELECT count(*)::integer AS shown FROM jsonb_to_recordset($1::jsonb) AS x(key text, name text)
-       JOIN prices.search_product s ON s.key = x.key AND s.name = x.name`,
+      `SELECT count(*)::integer AS shown FROM jsonb_to_recordset($1::jsonb) AS x(
+         key text, name text, brand text, model text, "originalName" text, "originalBrand" text)
+       JOIN prices.search_product s ON s.key = x.key
+         AND CASE WHEN starts_with(x.model, '${BRAND_ONLY_PREFIX}') THEN
+              s.store_name IS NULL AND s.brand_labelled AND s.name_batch IS NOT NULL
+              AND s.brand = x.brand AND s.name = x."originalName"
+              AND s.store_brand IS NOT DISTINCT FROM x."originalBrand"
+            ELSE s.name = x.name END`,
       [JSON.stringify(names)],
     );
 
