@@ -15,13 +15,21 @@ import { keepsDetails } from "./title-facts.js";
 import { disputedPattern, titleVariants } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
-const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
+function foldedWords(column: string) {
+  return `btrim(regexp_replace(${foldSql(column)}, '[^a-z0-9]+', ' ', 'g'))`;
+}
+const FOLDED_NAME = foldedWords("coalesce(p.name, p.key)");
+
 // The brand column may name an importer, so a company's label needs the store title's word for it.
-const LABEL_IN_TITLE = `p.name IS NOT NULL AND position(' ' || btrim(regexp_replace(${foldSql("bl.label")}, '[^a-z0-9]+', ' ', 'g')) || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
+function inTitle(column: string) {
+  return `p.name IS NOT NULL AND position(' ' || ${foldedWords(column)} || ' ' IN ' ' || ${FOLDED_NAME} || ' ') > 0`;
+}
+const LABEL_IN_TITLE = inTitle("bl.label");
 const FITTING_LABEL = `CASE WHEN NOT bl.only_in_title OR ${LABEL_IN_TITLE} THEN bl.label END`;
 // The stores list three different suppliers for this reviewed sugar title.
-const REVIEWED_SUGAR =
-  "p.key = '8594000235132' AND p.name IS NOT NULL AND p.name = 'Tereos bijeli kristal šećer, 25 kg' AND n.brand IS NULL";
+const SUGAR_TITLE =
+  "p.key = '8594000235132' AND p.name IS NOT NULL AND p.name = 'Tereos bijeli kristal šećer, 25 kg'";
+const REVIEWED_SUGAR = `${SUGAR_TITLE} AND n.brand IS NULL`;
 const SHOWN_BRAND = `CASE WHEN ${REVIEWED_SUGAR} THEN 'Tereos' WHEN bl.brand IS NULL THEN coalesce(n.brand, p.brand) ELSE ${FITTING_LABEL} END`;
 const TITLE_VARIANTS = titleVariants(foldSql("titles.name"));
 const FOLDED_WORDS = `regexp_replace(${foldSql(`concat_ws(' ', p.words, t.name_hr, n.name, n.brand, ${FITTING_LABEL})`)}, '[^a-z0-9]+', ' ', 'g')`;
@@ -184,19 +192,36 @@ const REBUILD = `
     LEFT JOIN titled tv ON tv.key = raw.key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
-           ${SHOWN_BRAND} AS brand, (bl.brand IS NOT NULL OR (${REVIEWED_SUGAR})) AS brand_labelled,
-           CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
-           n.original_name AS store_name,
-           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL OR (${REVIEWED_SUGAR}) THEN p.brand END AS store_brand, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           ${SHOWN_BRAND} AS brand, (bl.brand IS NOT NULL OR n.brand_only OR (${REVIEWED_SUGAR})) AS brand_labelled,
+           CASE WHEN n.brand IS NOT NULL THEN d.batch_id END AS name_batch,
+           CASE WHEN n.name IS NOT NULL THEN d.original_name END AS store_name,
+           CASE WHEN n.name IS NOT NULL OR n.brand_only OR bl.brand IS NOT NULL OR (${REVIEWED_SUGAR}) THEN p.brand END AS store_brand, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
            l.probability, t.id AS known_type, t.aisle_id, p.variants AS titled_variants,
            ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM safe p
     JOIN stores s ON s.key = p.key
-    LEFT JOIN (catalogue.current_product_name n
-               LEFT JOIN catalogue.brand_label candidate ON candidate.brand = coalesce(n.brand, n.original_brand))
-      ON n.product_key = p.key AND (p.disputed IS NULL OR n.name !~* p.disputed)
-      AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
-      AND ${keepsDetails("p.name", "n.name", SHOWN_BRAND.replaceAll("bl.", "candidate."), "p.size")}
+    LEFT JOIN catalogue.current_product_name d
+      ON d.product_key = p.key AND (p.disputed IS NULL OR d.name !~* p.disputed)
+      AND d.original_name = coalesce(p.name, p.key) AND d.original_brand IS NOT DISTINCT FROM p.brand
+    LEFT JOIN catalogue.brand_label candidate ON candidate.brand = coalesce(d.brand, d.original_brand)
+    -- Evaluate the detail check once even though several columns depend on the result.
+    LEFT JOIN LATERAL (
+      SELECT d.name WHERE d.product_key IS NOT NULL
+        AND ${keepsDetails("p.name", "d.name", SHOWN_BRAND.replaceAll("bl.", "candidate.").replaceAll("n.brand", "d.brand"), "p.size")}
+      OFFSET 0
+    ) accepted ON true
+    LEFT JOIN LATERAL (
+      SELECT d.brand WHERE accepted.name IS NULL AND ${foldSql("d.brand")} ~ '[a-z]'
+        AND ${inTitle("d.brand")} AND (candidate.brand IS NULL OR candidate.label = d.brand)
+        AND (p.brand IS NULL OR NOT (${inTitle("p.brand")}) OR ${foldedWords("p.brand")} = ${foldedWords("d.brand")})
+        AND NOT EXISTS (SELECT FROM catalogue.brand_label original WHERE original.brand = p.brand)
+        AND NOT (${SUGAR_TITLE})
+      OFFSET 0
+    ) supported ON true
+    CROSS JOIN LATERAL (
+      SELECT accepted.name, CASE WHEN accepted.name IS NOT NULL THEN d.brand ELSE supported.brand END AS brand,
+             supported.brand IS NOT NULL AS brand_only
+    ) n
     LEFT JOIN catalogue.brand_label bl ON bl.brand = coalesce(n.brand, p.brand)
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),

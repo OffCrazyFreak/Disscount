@@ -426,6 +426,15 @@ describe("the search table", { timeout: 120_000 }, () => {
       SELECT cp.id, s.id, 100, '2026-12-01'
       FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
       WHERE cp.code IN ('N1', 'N2', 'N3');
+      INSERT INTO prices.product (key) VALUES ('FA1'), ('FA2'), ('FA3'), ('FA4');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
+      SELECT c.id, p.key, p.id, v.title, CASE WHEN p.key='FA4' THEN 'Iso Sport' ELSE 'AWT-HENKEL CD' END, '2026-12-01'
+      FROM prices.product p JOIN (VALUES ('FA1','Pjena FA za kupanje jogurt'),
+        ('FA2','Pjena Fantazija za kupanje'), ('FA3','Pjena Fa za kupanje'), ('FA4','Iso Sport mirni Vindi')) v(k,title) ON v.k=p.key
+      CROSS JOIN prices.chain c WHERE c.code='names';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01' FROM prices.chain_product cp
+      JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('FA1','FA2','FA3','FA4');
       INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('a',64));
       INSERT INTO catalogue.product_name_batch
         (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
@@ -437,7 +446,11 @@ describe("the search table", { timeout: 120_000 }, () => {
       FROM catalogue.product_name_inputs i
       JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
                    ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
-                   ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'))
+                   ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'),
+                   ('FA1', 'Pjena FA za kupanje jogurt', 'AWT-HENKEL CD', 'Pjena Magic', 'Fa'),
+                   ('FA2', 'Pjena Fantazija za kupanje', 'AWT-HENKEL CD', 'Pjena Magic', 'Fa'),
+                   ('FA3', 'Pjena Fa za kupanje', 'Old supplier', 'Pjena Magic', 'Fa'),
+                   ('FA4', 'Iso Sport mirni Vindi', 'Iso Sport', 'Vindi', 'Vindi'))
         AS v(product_key, original_name, original_brand, name, brand) USING (product_key);
       INSERT INTO catalogue.approved_name_row
       SELECT repeat('a',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
@@ -455,6 +468,39 @@ describe("the search table", { timeout: 120_000 }, () => {
       FROM catalogue.product_name_candidate c WHERE batch_id='newer'`);
     await groupPrices(pool);
     await refreshSearch(pool);
+
+    const brands = await pool.query(`
+      SELECT name, brand, name_batch, store_name, store_brand, brand_labelled, min_cents,
+             document @@ to_tsquery('simple', 'magic') AS leaked
+      FROM prices.search_product WHERE key IN ('FA1','FA2','FA3','FA4') ORDER BY key`);
+    expect(brands.rows).toEqual([
+      {
+        name: "Pjena FA za kupanje jogurt",
+        brand: "Fa",
+        name_batch: "pilot",
+        store_name: null,
+        store_brand: "AWT-HENKEL CD",
+        brand_labelled: true,
+        min_cents: 100,
+        leaked: false,
+      },
+      ...["Pjena Fantazija za kupanje", "Pjena Fa za kupanje"].map((name) => ({
+        name,
+        brand: "AWT-HENKEL CD",
+        name_batch: null,
+        store_name: null,
+        store_brand: null,
+        brand_labelled: false,
+        min_cents: 100,
+        leaked: false,
+      })),
+      expect.objectContaining({
+        name: "Iso Sport mirni Vindi",
+        brand: "Iso Sport",
+        name_batch: null,
+        brand_labelled: false,
+      }),
+    ]);
 
     const result = await pool.query(`
       SELECT key, name, brand, name_batch, folded_name, variants, min_cents,
