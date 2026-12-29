@@ -40,31 +40,28 @@ async function main() {
     const lock = await waitForRunLock(pool);
 
     try {
-      const client = await pool.connect();
+      // The lock's own connection, so losing the lock also ends the load.
+      const client = lock.client;
 
-      try {
-        if (command[0] === "export") {
-          log.info("names exported", await exportNames(client, command[1]));
-          return;
-        }
-
-        const counts = await rebuildSearch(client, () =>
-          release
-            ? publishNames(client, command[1], release)
-            : unpublishNames(client, command[1]),
-        );
-
-        log.info(`names ${command[0]}ed`, {
-          id: command[1],
-          ...counts,
-          ...(release && {
-            loaded: release.names,
-            shown: await shownNames(client, release),
-          }),
-        });
-      } finally {
-        client.release();
+      if (command[0] === "export") {
+        log.info("names exported", await exportNames(client, command[1]));
+        return;
       }
+
+      const counts = await rebuildSearch(client, () =>
+        release
+          ? publishNames(client, command[1], release)
+          : unpublishNames(client, command[1]),
+      );
+
+      log.info(`names ${command[0]}ed`, {
+        id: command[1],
+        ...counts,
+        ...(release && {
+          loaded: release.names,
+          shown: await shownNames(client, release),
+        }),
+      });
     } finally {
       await lock.release();
     }

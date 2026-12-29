@@ -48,11 +48,13 @@ export async function cleanNewNames(
   if (pending.length === 0)
     return { outcome: "idle", passed: 0, held: 0 } as const;
 
-  const answered = await askNames(pool, today, pending, options);
+  const { answered, refused } = await askNames(pool, today, pending, options);
   const passed = answered.filter(({ verdict }) => verdict.held === null).length;
   const held = answered.length - passed;
 
   if (answered.length === 0) {
+    if (refused) throw refused;
+
     // Said at once: after the day's last request there may be no later run to say it.
     const spent =
       (await readNight(pool, today)).requests >= MAX_REQUESTS_PER_DAY &&
@@ -67,11 +69,13 @@ export async function cleanNewNames(
 
   if (dayAnswers >= ENOUGH_TO_JUDGE && dayPassed < dayAnswers * LEAST_PASSING) {
     await blockNight(pool, today);
+    if (refused) throw refused;
 
     return { outcome: "blocked", passed, held, removed: night.passed } as const;
   }
 
   await saveNames(pool, today, answered);
+  if (refused) throw refused;
 
   return { outcome: "saved", passed, held } as const;
 }

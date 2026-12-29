@@ -47,7 +47,10 @@ function withoutSize(name: string, size: string) {
     );
   }
 
-  return out.replace(/\s+/g, " ").replace(/^[ ,-]+|[ ,-]+$/g, "");
+  return out
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[ ,-]+|[ ,-]+$/g, "");
 }
 
 export function tidyName(name: string, size: string) {

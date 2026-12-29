@@ -19,7 +19,7 @@ import {
 
 import { KeyRefused } from "./gemini.js";
 import { cleanNewNames } from "./clean-new-names.js";
-import { hasReleaseLoad } from "./night.js";
+import { hasReleaseLoad, isSearchBehind, saveNames } from "./night.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -93,7 +93,9 @@ it(
     expect(
       await cleanNewNames(pool, "2026-12-29", { geminiKey: "k", ask }),
     ).toEqual({ outcome: "saved", passed: 1, held: 1 });
+    expect(await isSearchBehind(pool)).toBe(true);
     await refreshSearch(pool);
+    expect(await isSearchBehind(pool)).toBe(false);
 
     // No loaded name carries the brand yet, so the store's own stays.
     const cleaned = ["P1 Voćni jogurt jagoda DUKAT", "P2 MLIJEKO DUKAT DUKAT"];
@@ -170,4 +172,27 @@ it("shows nothing of a morning that passes too few", async () => {
     "SELECT 1 FROM catalogue.published_name WHERE load_id = 'nightly-2027-01-02'",
   );
   expect(saved.rowCount).toBe(0);
+
+  // A run that lost its lock may not bring names back into the blocked day.
+  await saveNames(pool, "2027-01-02", [
+    {
+      product: {
+        key: "P1",
+        source_hash: "a".repeat(64),
+        original_name: "X",
+        original_brand: null,
+        rule_size: "",
+        variants: [],
+      },
+      model: "test",
+      verdict: { held: null, name: "Late", brand: null },
+    },
+  ]);
+  expect(
+    (
+      await pool.query(
+        "SELECT FROM catalogue.published_name WHERE load_id = 'nightly-2027-01-02'",
+      )
+    ).rowCount,
+  ).toBe(0);
 });

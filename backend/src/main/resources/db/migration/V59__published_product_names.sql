@@ -27,7 +27,9 @@ CREATE TABLE catalogue.name_night (
     requests integer NOT NULL DEFAULT 0,
     passed integer NOT NULL DEFAULT 0,
     held integer NOT NULL DEFAULT 0,
-    blocked boolean NOT NULL DEFAULT false
+    blocked boolean NOT NULL DEFAULT false,
+    -- When the day's shown names last changed; search is rebuilt until it is newer.
+    changed_at timestamptz
 );
 
 -- An approved batch still outranks a published name for the same store name and brand.

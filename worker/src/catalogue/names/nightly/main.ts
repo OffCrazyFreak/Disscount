@@ -9,7 +9,7 @@ import { rebuildSearch } from "../../../search/rebuild.js";
 import { toZagrebDate } from "../../../zagreb-date.js";
 
 import { cleanNewNames } from "./clean-new-names.js";
-import { hasReleaseLoad } from "./night.js";
+import { hasReleaseLoad, isSearchBehind } from "./night.js";
 
 const CHECK = "pingai-prices-names";
 
@@ -18,13 +18,8 @@ async function showNames(pool: pg.Pool) {
   const lock = await waitForRunLock(pool);
 
   try {
-    const client = await pool.connect();
-
-    try {
-      await rebuildSearch(client);
-    } finally {
-      client.release();
-    }
+    // On the lock's own connection, so losing the lock also ends the rebuild.
+    await rebuildSearch(lock.client);
   } finally {
     await lock.release();
   }
@@ -45,17 +40,16 @@ async function run(pool: pg.Pool, geminiKey: string) {
     });
     const { outcome, passed, held } = result;
 
+    if (await isSearchBehind(pool)) await showNames(pool);
+
     if (outcome === "idle") return "success";
 
     if (outcome === "saved") {
       log.info("new product names cleaned", { passed, held });
-      if (passed > 0) await showNames(pool);
       return "success";
     }
 
     log.warn("new product names not cleaned", { outcome, passed, held });
-    // Every run of a blocked day, so a rebuild that failed cannot leave its names shown.
-    if (result.outcome === "blocked") await showNames(pool);
 
     return outcome === "retry" ? null : "fail";
   } finally {

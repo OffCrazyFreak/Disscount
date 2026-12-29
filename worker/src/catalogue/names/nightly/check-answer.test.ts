@@ -48,8 +48,19 @@ describe("checkAnswer", () => {
   it.each([
     ["JUHA BEZ GLUTAMATA 150 G", "Juha bez glutena"],
     ["LACTOSE FREE JOG 150 G", "Jogurt Gluten & lactose free"],
+    ["KEKSI BEZ GLUTENA 150 G", "Keksi bez glutena/laktoze"],
   ])("does not read a gluten claim into %s", (name, cleaned) => {
     expect(held(name, { name: cleaned })).toBe("dietary claim");
+  });
+
+  it("leaves no empty brackets where the count was", () => {
+    expect(
+      checkAnswer(
+        store("CASE (6/1)", "kom"),
+        answer({ brand: "", name: "Čaše (6/1)", size: "6 kom" }),
+        "6 kom",
+      ),
+    ).toMatchObject({ name: "Čaše" });
   });
 
   it("accepts a size our rules did not find", () => {

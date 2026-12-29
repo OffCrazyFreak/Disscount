@@ -18,7 +18,7 @@ const CLAIMS = [
 
 const ITEM = "(?:glutena|laktoze|jaja|mlijeka|sezama|šećera)";
 const LIST = new RegExp(
-  `(?<![\\p{L}\\p{N}_])bez\\s+(${ITEM}(?:(?:\\s*,\\s*|\\s+i\\s+)${ITEM})+)(?![\\p{L}\\p{N}_])`,
+  `(?<![\\p{L}\\p{N}_])bez\\s+(${ITEM}(?:(?:\\s*[,/&+]\\s*|\\s+i\\s+)${ITEM})+)(?![\\p{L}\\p{N}_])`,
   "giu",
 );
 
@@ -33,7 +33,7 @@ function normalized(text: string) {
     .replace(
       LIST,
       (_, items: string) =>
-        `bez ${items.replace(/\s*,\s*|\s+i\s+/gi, " bez ")}`,
+        `bez ${items.replace(/\s*[,/&+]\s*|\s+i\s+/gi, " bez ")}`,
     )
     .toLowerCase()
     .normalize("NFD")

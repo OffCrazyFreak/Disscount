@@ -7,7 +7,7 @@ const SHOWN_NAMES = `
   SELECT json_build_object('key', n.product_key, 'sourceHash', n.source_hash, 'originalName', n.original_name,
            'originalBrand', n.original_brand, 'name', n.name, 'brand', n.brand, 'model', n.model, 'sourceBatch', n.batch_id) AS line
   FROM prices.search_product s
-  JOIN catalogue.current_product_name n ON n.product_key = s.key
+  JOIN catalogue.current_product_name n ON n.product_key = s.key AND n.name = s.name
     AND n.original_name = coalesce(s.store_name, s.name)
     AND n.original_brand IS NOT DISTINCT FROM
         CASE WHEN s.store_name IS NOT NULL OR s.brand_labelled THEN s.store_brand ELSE s.brand END

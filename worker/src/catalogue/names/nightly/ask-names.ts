@@ -88,19 +88,28 @@ export async function askNames(
   options: INamingOptions,
 ) {
   const answered: IAnswered[] = [];
+  let refused: KeyRefused | null = null;
 
   for (let start = 0; start < pending.length; start += PRODUCTS_PER_REQUEST) {
-    const chunk = await askChunk(
-      pool,
-      day,
-      pending.slice(start, start + PRODUCTS_PER_REQUEST),
-      options,
-    );
+    try {
+      const chunk = await askChunk(
+        pool,
+        day,
+        pending.slice(start, start + PRODUCTS_PER_REQUEST),
+        options,
+      );
 
-    if (chunk.length === 0) break;
+      if (chunk.length === 0) break;
 
-    answered.push(...chunk);
+      answered.push(...chunk);
+    } catch (error) {
+      if (!(error instanceof KeyRefused)) throw error;
+
+      // Handed back, so the answers that did come are still judged before the run fails.
+      refused = error;
+      break;
+    }
   }
 
-  return answered;
+  return { answered, refused };
 }
