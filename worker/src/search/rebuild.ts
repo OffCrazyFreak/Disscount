@@ -51,7 +51,8 @@ const MAX_UNIT_CENTS = 2_000_000_000;
 
 function safeTitle(name: string, key: string) {
   return `CASE WHEN tv.disputed IS NULL OR ${name} !~* tv.disputed THEN ${name}
-    ELSE coalesce(nullif(btrim(regexp_replace(regexp_replace(${name}, tv.disputed, '', 'gi'), ' +', ' ', 'g'), ' ,;-'), ''), ${key}) END`;
+    ELSE coalesce(nullif(btrim(regexp_replace(regexp_replace(${name}, tv.disputed, '', 'gi'),
+      '^[^[:alnum:]]+$| +', ' ', 'g'), ' ,;-'), ''), ${key}) END`;
 }
 
 // What a result shows for each chain, by the rules the backend's live lookup follows (LIVE in ChainPrices.java): codes

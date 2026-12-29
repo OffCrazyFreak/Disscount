@@ -7,13 +7,14 @@ const SEPARATOR = "[[:space:]-]+";
 const OPTIONAL_SEPARATOR = "[[:space:]-]*";
 const WITH = `(?:s|sa|sadrzi|with|contains)${SEPARATOR}`;
 const FREE_SUFFIX = `(?!${SEPARATOR}free\\M)`;
-const ADDED_SUFFIX = `(?!${SEPARATOR}added\\M)`;
+const SUGAR_ADDED = `${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+const ADDED_SUFFIX = `(?!${SUGAR_ADDED}\\M)`;
 const SUGAR_SUFFIX = `(?!${SEPARATOR}(?:alcohols?|substitutes?|alternatives?)\\M)`;
 const ADDED_SUGAR = `(?:dod[.][[:space:]]*sec|dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
 const WITH_ADDED_SUGAR = `${WITH}(?:${ADDED_SUGAR}|added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})`;
 const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
 
-const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SUGAR_ADDED}`;
 
 // These tags only prove a store named the sauce. They never demote a product in category order.
 const SAUCES = [

@@ -5,7 +5,7 @@ const MODEL =
   "(?:(?:[a-z]+[0-9]+|[0-9]{3,})-[a-z0-9]{2,}|[a-z]{1,5}-[0-9]{3,}|[a-z]{1,5}[0-9]*-[0-9]+(?:-[a-z0-9]+)+|[a-z]{1,5}[0-9]+)";
 const DIMENSION =
   "[0-9]+(?:[.,][0-9]+)?(?: *[x×] *[0-9]+(?:[.,][0-9]+)?){1,2} *(?:mm|cm|m)?";
-const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm)";
+const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm|m)";
 const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
 const COUNT = "[0-9]+ *(?:kom(?:ada)?|par[ai]?|pac?k|/ *1)";
 const WORD = "[a-z]{5,}|rtr";
@@ -22,7 +22,7 @@ export function keepsDetails(
   const facts = [
     [WORD, "true"],
     [MODEL, `${original} ~ '[0-9]'`],
-    [LENGTH, `${original} ~* '[cm]m'`],
+    [LENGTH, `${original} ~* 'm'`],
     [MULTI, `${original} ~ '[xX×*]'`],
     [DIMENSION, `${original} ~ '[xX×]'`],
     [COUNT, `${original} ~ '[0-9]'`],

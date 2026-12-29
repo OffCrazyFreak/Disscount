@@ -275,6 +275,33 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(await sugarClaim()).toEqual([
       { name: "Café premium", variants: [] },
     ]);
+
+    for (const title of ["Bez šećera.", "(Bez šećera)"]) {
+      await pool.query(
+        `UPDATE prices.chain_product SET name = CASE code
+        WHEN 'CLAIM6-a' THEN $1 ELSE 'S šećerom' END
+        WHERE code IN ('CLAIM6-a','CLAIM6-b')`,
+        [title],
+      );
+      expect(await sugarClaim()).toEqual([{ name: "CLAIM6", variants: [] }]);
+      const offer =
+        await pool.query(`SELECT item->>'name' AS name FROM prices.search_hit h
+        CROSS JOIN LATERAL jsonb_array_elements(h.chains) item
+        WHERE h.key = 'CLAIM6' AND item->>'code' = 'CLAIM6-a'`);
+      expect(offer.rows).toEqual([{ name: "CLAIM6" }]);
+    }
+    for (const title of [
+      "Drink no sugar 80 g added mix nuts",
+      "Drink no sugar added mix nuts",
+    ]) {
+      await pool.query(
+        "UPDATE prices.chain_product SET name = $1 WHERE code = 'CLAIM6-a'",
+        [title],
+      );
+      expect(await sugarClaim()).toEqual([
+        { name: title, variants: ["bez dodanog secer"] },
+      ]);
+    }
   });
 
   it("uses approved names only while the original name and brand still match", async () => {
@@ -753,6 +780,10 @@ it.each([
   ["Stalak 25,5x18x20cm", "Stalak 25.5 × 18 × 20 cm", null, true],
   ["Marker 5 kom", "Marker", null, false],
   ["Gel za tuš T-400 SK6", "Gel za tuš T-400", null, false],
+  ["Produžni kabel 5 m", "Produžni kabel", null, false],
+  ["Produžni kabel 10m", "Produžni kabel", null, false],
+  ["Produžni kabel 1,5 m", "Produžni kabel", null, false],
+  ["Produžni kabel 1,5 m", "Produžni kabel 1.5m", null, true],
   ["Kliješta za led 15 cm", "Kliješta za led", null, false],
   ["Juha 3PAK", "Juha", null, false],
   ["Igra memorije Red Point", "Igra memorije Powerpoint", null, false],
