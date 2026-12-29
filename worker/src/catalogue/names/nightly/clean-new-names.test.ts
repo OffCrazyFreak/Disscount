@@ -151,7 +151,7 @@ it("shows nothing of a morning that passes too few", async () => {
     INSERT INTO catalogue.published_name
       (load_id, product_key, source_hash, original_name, name, model)
     VALUES ('nightly-2027-01-02', 'X', repeat('a', 64), 'X', 'Y', 'test');
-    UPDATE catalogue.name_night SET held = 40 WHERE day = '2027-01-02';
+    UPDATE catalogue.name_night SET held = 400 WHERE day = '2027-01-02';
     DELETE FROM catalogue.published_name WHERE load_id NOT LIKE 'nightly-%';
     UPDATE prices.chain_product SET quantity = '2'`);
 

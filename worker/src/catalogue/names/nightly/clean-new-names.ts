@@ -13,8 +13,8 @@ const DAILY_PRODUCTS = 5_000;
 // Owner, 2026-12-29: under this share of passing answers, none of them are shown and the owner is told.
 const LEAST_PASSING = 0.85;
 
-// Fewer answers than this say too little about the day's model to block on.
-const ENOUGH_TO_JUDGE = 20;
+// Owner, 2026-12-29: a day with fewer answers than this is never blocked; each bad name is still held.
+const ENOUGH_TO_JUDGE = 300;
 
 /**
  * Cleans new and renamed products, up to 5,000 a day. "idle" had nothing to do, "retry" got no answer and tries
