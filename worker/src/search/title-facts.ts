@@ -17,6 +17,11 @@ const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
 const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
 
+// "4*4,5cm" and "4 x 4.5 cm" must give the same lengths, so the sizes are spaced apart first.
+function spacedSizes(text: string) {
+  return String.raw`regexp_replace(${text}, '([0-9]) *[x×*] *(?=[0-9])', '\1 x ', 'g')`;
+}
+
 function pairPattern(context: string) {
   return String.raw`CASE WHEN ${foldSql(context)} ~ '\m(?:${HOSIERY})\M'
     THEN '\m(?:${PAIRS}|${SHORT_PAIRS})\M' ELSE '\m${PAIRS}\M' END`;
@@ -33,8 +38,8 @@ export function keepsDetails(
   size: string,
   pairEvidence = original,
 ) {
-  const source = foldSql(original);
-  const target = foldSql(`concat_ws(' ', ${proposed}, ${brand})`);
+  const source = spacedSizes(foldSql(original));
+  const target = spacedSizes(foldSql(`concat_ws(' ', ${proposed}, ${brand})`));
   // Checking separate patterns avoids running the expensive dimension match on every product.
   const facts = [
     [WORD, "true"],
@@ -71,6 +76,9 @@ export function keepsDetails(
       WHEN fact[1] ~ '^${PIECES}$' AND ${size}[1] = 'kom'
         AND ${target} !~ '\m${COUNT}\M'
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
+      -- A code written apart, "PEN68" as "Pen 68", still has the same letters and digits.
+      WHEN fact[1] ~ '^[a-z]+-?[0-9]+$'
+        AND ${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\M') THEN false
       ELSE NOT EXISTS (
         SELECT 1 FROM regexp_matches(${target}, facts.pattern, 'g') AS kept
         WHERE translate(fact[1],'×*, ','xx.') = translate(kept[1],'×*, ','xx.'))
