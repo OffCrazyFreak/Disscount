@@ -73,7 +73,7 @@ export function containerCapacity(name: string) {
     return false;
   return (
     CONTAINER.test(upper) ||
-    /(?<!\p{L})(?:(?:SHAKER|[ŠS]EJKER)I?|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+    /(?<!\p{L})(?:SHAKER[IS]?|[ŠS]EJKERI?|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
       upper,
     ) ||
     (/\bKUTIJ[AEU]\b/u.test(upper) &&
@@ -239,7 +239,10 @@ function toiletry(text: string) {
 
 function toiletrySet(text: string) {
   const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
-  if (!set && (!text.includes("+") || /\b[23]\s*(?:U|IN)\s*1\b/.test(text)))
+  if (
+    !set &&
+    (!text.includes("+") || /\b[23][\s-]*(?:U|IN)[\s-]*1\b/.test(text))
+  )
     return false;
   const parts = text.split(set ? /\+|\s+(?:I|AND|&)\s+/ : "+");
   return parts.filter(toiletry).length > 1;

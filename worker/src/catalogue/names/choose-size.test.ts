@@ -243,6 +243,8 @@ it.each([
   ["SHAKERATO 250ml", null, null, 0.25],
   ["GEL ZA TUŠIRANJE 160 ML / SHOWER GEL 160 ML", null, null, 0.16],
   ["GEL ZA TUŠIRANJE + ŠAMPON 2 U 1 250 ML", null, null, 0.25],
+  ["ŠAMPON + BALZAM 2-U-1 250 ML", null, null, 0.25],
+  ["ŠAMPON + BALZAM 2-IN-1 250 ML", null, null, 0.25],
   ["GEL 160 ml (0,16 L)", null, null, 0.16],
   ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
   ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
@@ -264,6 +266,7 @@ it.each([
   "POLLEO SHAKER GO HARD OR GO HOME 0.6L",
   "Šejker 600 ml",
   "POLLEO SHAKERI 600 ML",
+  "SHAKERS 2 X 600 ML",
 ])("keeps the capacity of %s out of litre prices", (name) => {
   expect(chooseSize(product(name, "0.60 l", "ko", null)).size).toBeNull();
   expect(chooseSize(product(name, "600 ml", "l", 0.6)).size).toBeNull();
