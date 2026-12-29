@@ -52,6 +52,8 @@ export function keepsDetails(
     ([pattern, relevant]) =>
       String.raw`SELECT regexp_matches(${source}, '\m(?:${pattern})\M', 'g') AS fact, '\m(?:${pattern})\M' AS pattern WHERE ${relevant}`,
   );
+  // The whole code only: "ART-015" is not found in "ART-015-999".
+  const apart = String.raw`'(^|[^-a-z0-9])' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '(?![a-z0-9]|[-./][a-z0-9])'`;
   const evidence = foldSql(pairEvidence);
   const title = foldSql(proposed);
   const pattern = pairPattern(`concat_ws(' | ', ${pairEvidence}, ${proposed})`);
@@ -78,10 +80,9 @@ export function keepsDetails(
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
       -- "PEN68" may be written "Pen 68". One letter is too little, since "x5" would match "2 x 5".
       WHEN fact[1] ~ '^[a-z]{2,}-?[0-9]+$'
-        AND ${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\M')
+        AND ${target} ~ (${apart})
         -- "SPF 50+" is a different strength from "SPF50".
-        AND (${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\+'))
-          = (${source} ~ ('\m' || fact[1] || '\+')) THEN false
+        AND (${target} ~ (${apart} || '\+')) = (${source} ~ ('\m' || fact[1] || '\+')) THEN false
       ELSE NOT EXISTS (
         SELECT 1 FROM regexp_matches(${target}, facts.pattern, 'g') AS kept
         WHERE translate(fact[1],'×*, ','xx.') = translate(kept[1],'×*, ','xx.'))

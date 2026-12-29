@@ -1141,6 +1141,8 @@ it.each([
   ["Flomaster PEN68", "Flomaster Pen 86", null, false],
   ["Flomaster PEN68", "Flomaster 68", null, false],
   ["Vodilica G20", "Vodilica G200", null, false],
+  ["Spojnica ART-015", "Spojnica ART-015-999", null, false],
+  ["Spojnica ART015", "Spojnica ART 015-999", null, false],
   ["Valjak 4*4,5cm", "Valjak, 3x4.5 cm", null, false],
   ["Losion SPF50", "Losion SPF 50+", null, false],
   ["Losion SPF50+", "Losion SPF 50+", null, true],
