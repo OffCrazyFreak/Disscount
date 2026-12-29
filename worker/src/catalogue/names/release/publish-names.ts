@@ -61,6 +61,19 @@ export async function readRelease(path: string, sha256: string) {
 
 const BATCH = 5_000;
 
+async function* nameBatches(path: string, sha256: string) {
+  let batch: z.infer<typeof nameLine>[] = [];
+
+  for await (const { name } of releaseRows(path, sha256)) {
+    if (!name || batch.push(name) < BATCH) continue;
+
+    yield batch;
+    batch = [];
+  }
+
+  if (batch.length > 0) yield batch;
+}
+
 async function insertNames(
   client: pg.PoolClient,
   loadId: string,
@@ -88,16 +101,8 @@ export async function publishNames(
   loadId: string,
   { path, sha256, brands }: Awaited<ReturnType<typeof readRelease>>,
 ) {
-  let batch: z.infer<typeof nameLine>[] = [];
-
-  for await (const { name } of releaseRows(path, sha256)) {
-    if (!name || batch.push(name) < BATCH) continue;
-
-    await insertNames(client, loadId, batch);
-    batch = [];
-  }
-
-  if (batch.length > 0) await insertNames(client, loadId, batch);
+  for await (const names of nameBatches(path, sha256))
+    await insertNames(client, loadId, names);
 
   // A label already there stays, so unpublishing takes back exactly what this load added.
   await client.query(
@@ -109,16 +114,24 @@ export async function publishNames(
   );
 }
 
-/** How many of a load's names search shows now; the rest met other store text here. */
-export async function shownNames(client: pg.PoolClient, loadId: string) {
-  const result = await client.query<{ shown: number }>(
-    `SELECT count(*)::integer AS shown FROM catalogue.current_product_name n
-     JOIN prices.search_product s ON s.key = n.product_key AND s.name = n.name
-     WHERE n.batch_id = $1`,
-    [loadId],
-  );
+/** How many of the file's names search shows now, whichever load stored them; the rest met other store text here. */
+export async function shownNames(
+  client: pg.PoolClient,
+  { path, sha256 }: Awaited<ReturnType<typeof readRelease>>,
+) {
+  let shown = 0;
 
-  return result.rows[0]!.shown;
+  for await (const names of nameBatches(path, sha256)) {
+    const result = await client.query<{ shown: number }>(
+      `SELECT count(*)::integer AS shown FROM jsonb_to_recordset($1::jsonb) AS x(key text, name text)
+       JOIN prices.search_product s ON s.key = x.key AND s.name = x.name`,
+      [JSON.stringify(names)],
+    );
+
+    shown += result.rows[0]!.shown;
+  }
+
+  return shown;
 }
 
 export async function unpublishNames(client: pg.PoolClient, loadId: string) {

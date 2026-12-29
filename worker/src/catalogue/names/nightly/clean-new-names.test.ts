@@ -126,7 +126,8 @@ it(
       await publishNames(client, "release-1", release);
       await publishNames(client, "release-2", release);
       await refreshSearch(pool);
-      expect(await shownNames(client, "release-1")).toBe(1);
+      // The second load stored nothing new, and its names still count as shown.
+      expect(await shownNames(client, release)).toBe(1);
       expect(await shown()).toEqual([
         "P1 Voćni jogurt jagoda Dukat",
         "P2 MLIJEKO DUKAT Dukat",

@@ -59,7 +59,7 @@ async function main() {
           ...counts,
           ...(release && {
             loaded: release.names,
-            shown: await shownNames(client, command[1]),
+            shown: await shownNames(client, release),
           }),
         });
       } finally {

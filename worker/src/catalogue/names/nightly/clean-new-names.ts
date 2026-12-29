@@ -52,7 +52,14 @@ export async function cleanNewNames(
   const passed = answered.filter(({ verdict }) => verdict.held === null).length;
   const held = answered.length - passed;
 
-  if (answered.length === 0) return { outcome: "retry", passed, held } as const;
+  if (answered.length === 0) {
+    // Said at once: after the day's last request there may be no later run to say it.
+    const spent =
+      (await readNight(pool, today)).requests >= MAX_REQUESTS_PER_DAY &&
+      night.passed + night.held === 0;
+
+    return { outcome: spent ? "failed" : "retry", passed, held } as const;
+  }
 
   // The whole day is judged, the runs before this one too.
   const dayPassed = night.passed + passed;

@@ -1,5 +1,7 @@
 import type pg from "pg";
 
+import { waitForRunLock } from "../../../db/run-lock.js";
+
 import type { IStoreRow } from "./prompt.js";
 
 export interface IPendingProduct {
@@ -23,9 +25,12 @@ export async function pendingProducts(
   today: string,
   limit: number,
 ) {
-  const client = await pool.connect();
+  // Waits out an import and its rebuild, so a pack size from before the import never meets store text from after it.
+  const lock = await waitForRunLock(pool);
+  let client: pg.PoolClient | undefined;
 
   try {
+    client = await pool.connect();
     await client.query("BEGIN");
 
     // It reads the whole catalogue, and at the pool's 64 MB a search rebuild got Postgres killed (PRICE-WORKER.md).
@@ -72,9 +77,10 @@ export async function pendingProducts(
 
     return result.rows;
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
+    await client?.query("ROLLBACK").catch(() => undefined);
     throw error;
   } finally {
-    client.release();
+    client?.release();
+    await lock.release();
   }
 }

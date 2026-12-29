@@ -41,6 +41,7 @@ async function run(pool: pg.Pool, geminiKey: string) {
   try {
     const result = await cleanNewNames(pool, toZagrebDate(new Date()), {
       geminiKey,
+      signal: lock.signal,
     });
     const { outcome, passed, held } = result;
 
@@ -53,8 +54,8 @@ async function run(pool: pg.Pool, geminiKey: string) {
     }
 
     log.warn("new product names not cleaned", { outcome, passed, held });
-    if (result.outcome === "blocked" && result.removed > 0)
-      await showNames(pool);
+    // Every run of a blocked day, so a rebuild that failed cannot leave its names shown.
+    if (result.outcome === "blocked") await showNames(pool);
 
     return outcome === "retry" ? null : "fail";
   } finally {

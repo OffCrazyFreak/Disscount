@@ -26,19 +26,22 @@ export interface IAnswered {
 export interface INamingOptions {
   geminiKey: string;
   ask?: typeof askGemini;
+  signal?: AbortSignal;
 }
 
 async function askChunk(
   pool: pg.Pool,
   day: string,
   products: IPendingProduct[],
-  { geminiKey, ask = askGemini }: INamingOptions,
+  { geminiKey, ask = askGemini, signal }: INamingOptions,
 ): Promise<IAnswered[]> {
   const prompt = buildPrompt(products.map(({ variants }) => variants));
 
   for (const model of NAME_MODELS) {
     if ((await readNight(pool, day)).requests >= MAX_REQUESTS_PER_DAY) break;
 
+    // Without the naming lock another run may be asking too.
+    signal?.throwIfAborted();
     await countRequest(pool, day);
 
     try {
