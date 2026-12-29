@@ -4,6 +4,7 @@ import type pg from "pg";
 
 import { agrees, titleMeasure } from "../catalogue/names/choose-size.js";
 import { sizeFromColumns } from "../catalogue/names/column-size.js";
+import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
@@ -245,6 +246,7 @@ const WORDS = `
   WHERE word ~ '^[a-z]{3,}$'`;
 
 interface IQuotedSize {
+  barcode: string | null;
   unitPriceSize: number | null;
   name: string | null;
   size_source: string | null;
@@ -256,8 +258,24 @@ interface IQuotedSize {
   unit: string | null;
 }
 
+function verifiedTeaQuote(
+  row: IQuotedSize,
+  quote: ReturnType<typeof sizeFromColumns>,
+) {
+  return (
+    row.chain === "plodine" &&
+    row.unit === "KOM" &&
+    row.size_source === "name" &&
+    row.size_unit === "kg" &&
+    quote?.unit === "kg" &&
+    quote.amount === row.size_amount * 10 &&
+    reviewedTeaWeight(row.barcode, row.name) === row.size_amount
+  );
+}
+
 function columnConflicts(row: IQuotedSize) {
   const quote = sizeFromColumns(row);
+  if (verifiedTeaQuote(row, quote)) return false;
   if (
     quote &&
     (quote.unit === row.size_unit ||
@@ -291,7 +309,7 @@ async function conflictingQuotes(client: pg.PoolClient) {
   // Limit memory while checking the same quantity formats and retailer exceptions as the pack parser.
   for (;;) {
     const { rows } = await client.query<IQuotedSize>(
-      `SELECT cp.id, c.code AS chain, cp.unit_price_size::float8 AS "unitPriceSize", cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
+      `SELECT cp.id, cp.barcode, c.code AS chain, cp.unit_price_size::float8 AS "unitPriceSize", cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
        FROM prices.chain_product cp JOIN prices.chain c ON c.id=cp.chain_id
        WHERE cp.id > $1 AND cp.replaced_on IS NULL AND cp.size_amount > 0
          AND (cp.quantity IS NOT NULL OR c.code='lidl' OR cp.size_source IN ('quantity','unit_price'))

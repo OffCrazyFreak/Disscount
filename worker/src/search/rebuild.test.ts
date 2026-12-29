@@ -356,6 +356,51 @@ describe("the search table", { timeout: 120_000 }, () => {
     ]);
   });
 
+  it("keeps verified tea weights only for the known tenfold quantity error", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('plodine', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'tea', '2026-12-01' FROM prices.chain WHERE code = 'plodine';
+      INSERT INTO prices.product (key) VALUES ('3856025848021'), ('3856025847925'), ('3856025847765'), ('3856025847789'), ('3856025847840'), ('other-tea');
+      INSERT INTO prices.chain_product
+        (chain_id, code, product_id, barcode, name, unit, quantity, size_source, size_unit, size_amount, sized_version, first_seen)
+      SELECT c.id, p.key, p.id, p.key, v.title, 'KOM', v.qty, 'name', 'kg', v.amount, ${SIZE_VERSION}, '2026-12-01'
+      FROM (VALUES
+        ('3856025848021', 'CAJ ZELENI 30 G TEA ADORO', '0,300 KG', 0.03),
+        ('3856025847925', 'CAJ BRUSNICA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847765', 'CAJ BOROVNICA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847789', 'CAJ DIVLJA TRESNJA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847840', 'CAJ JAGODA I VANILIJA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('other-tea', 'CAJ BRUSNICA 40 G TEA ADORO', '0,400 KG', 0.04)
+      ) v(key, title, qty, amount)
+      JOIN prices.product p USING (key)
+      JOIN prices.chain c ON c.code = 'plodine';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 120, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id WHERE s.code = 'tea'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+    const tea = await pool.query(`
+      SELECT key, min_cents, min_unit_cents FROM prices.search_product
+      WHERE key LIKE '385602584%' OR key = 'other-tea' ORDER BY key`);
+    expect(tea.rows).toEqual([
+      { key: "3856025847765", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847789", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847840", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847925", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025848021", min_cents: 120, min_unit_cents: 4000 },
+      { key: "other-tea", min_cents: 120, min_unit_cents: null },
+    ]);
+    await pool.query(
+      "UPDATE prices.chain_product SET quantity = '0,200 KG' WHERE code = '3856025847925'",
+    );
+    await refreshSearch(pool);
+    const changed = await pool.query(
+      "SELECT min_cents, min_unit_cents FROM prices.search_product WHERE key = '3856025847925'",
+    );
+    expect(changed.rows).toEqual([{ min_cents: 120, min_unit_cents: null }]);
+  });
+
   it("uses approved names only while the original name and brand still match", async () => {
     await pool.query(`
       INSERT INTO prices.chain (code, first_seen) VALUES ('names', '2026-12-01');
