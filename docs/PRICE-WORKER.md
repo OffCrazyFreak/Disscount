@@ -215,7 +215,7 @@ Version 4 rechecks active listings after import (#912). An explicit multipack wi
 
 Boso code `001608` lists Ožujsko 2 l under `4003024001608`, the Tomi dog food barcode. Only this combination moves to beer key `3850131001608`. The original barcode and row ID stay on the listing. If Boso already has a row on the beer key, a separate history key links the earlier row to the beer chart. Compare both charts after import.
 
-Size version 9 recalculates existing listings. Shaker capacity and equal volumes on separate toiletries such as shower gel and lotion no longer set a price per litre. Shelf prices stay visible. A repeated volume on one product still counts once.
+Size version 9 recalculates existing listings. The worker ignores a scale's maximum load, empty vessel capacities (including shakers, teapots and sprayers) and individual volumes in mixed toiletry sets when calculating unit prices. Shelf prices stay visible. A repeated volume on one product still counts once.
 
 Size version 8 recalculates existing listings. Plodine deposits, Boso crate charges, three verified KTC and Vrutak carriers and the Müller Flow soap dispenser keep their shelf prices without a price per litre. A carrier tag such as `/NOSILJKA/` on beer alone does not disqualify the drink.
 

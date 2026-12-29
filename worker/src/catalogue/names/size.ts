@@ -61,6 +61,26 @@ function withoutCleaningTargets(text: string) {
   );
 }
 
+// Screenwash, soap and sun cream can name the packaging after the contents.
+function emptyVessel(title: string) {
+  if (title.includes("+")) return false;
+  return (
+    /^(?:(?:FERM|RU[ČC]NA|TLA[ČC]NA|VRTNA|AKU\.?|LE[ĐD]NA|BATERIJSKA|STAKLENA|PA\.|ADK|KOOPMAN|PROSPERPLAST)\s+)*PRSKALICA(?!\p{L})/u.test(
+      title,
+    ) ||
+    /^(?:(?:MINI|D[ŽZ]EPNI|STAKL?\.|RU[ČC]NI|KOOPMAN|PROSPERPLAST|PROGARDEN)\s+)*RASPR[ŠS]IVA[ČC](?!\p{L})/u.test(
+      title,
+    ) ||
+    /^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER(?!\p{L})/u.test(
+      title,
+    ) ||
+    /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
+    /^DR[ŽZ]A[ČC]\s+(?:ZA\s+)?(?:TEK(?:U[ĆC]EG|\.)?\s*)?SAPUNA?(?!\p{L})/u.test(
+      title,
+    )
+  );
+}
+
 export function containerCapacity(name: string) {
   const upper = withoutCleaningTargets(name.toLocaleUpperCase("hr"));
   // Packaging before the contents is common on refills. "Za" instead names an empty vessel's use.
@@ -73,7 +93,8 @@ export function containerCapacity(name: string) {
     return false;
   return (
     CONTAINER.test(upper) ||
-    /(?<!\p{L})(?:SHAKER[IS]?|[ŠS]EJKERI?|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+    emptyVessel(upper.trim()) ||
+    /(?<!\p{L})(?:[ČC]AJNIK|TERMOFOR|SHAKER[IS]?|[ŠS]EJKERI?|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
       upper,
     ) ||
     (/\bKUTIJ[AEU]\b/u.test(upper) &&

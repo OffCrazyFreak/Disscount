@@ -34,6 +34,11 @@ export function chooseSize(product: IChainProductText): {
   source: SizeSource;
 } {
   const result = selectSize(product);
+  if (
+    (result.size?.unit === "kg" || result.size?.unit === "l") &&
+    /(?<!\p{L})VAGA(?!\p{L})/iu.test(product.name)
+  )
+    return { size: null, source: "none" };
   // A glass can be sold in pieces even when both the title and quantity give its capacity.
   if (
     result.size?.unit === "l" &&

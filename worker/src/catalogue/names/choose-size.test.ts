@@ -247,6 +247,10 @@ it.each([
   ["ŠAMPON + BALZAM 2-IN-1 250 ML", null, null, 0.25],
   ["GEL 160 ml (0,16 L)", null, null, 0.16],
   ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
+  ["NIVEA SUN RASPRŠIVAČ 200ml", null, null, 0.2],
+  ["ŠTIRKA METEOR 500ML PRSKALICA", null, null, 0.5],
+  ["TEKUĆI SAPUN U DOZATORU 300 ml", null, null, 0.3],
+  ["ADBLUE KANISTER 5 L", null, null, 5],
   ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
 ])("keeps the contents of %s", (name, quantity, unit, amount) => {
   expect(chooseSize(product(name, quantity, unit, amount)).size).toEqual({
@@ -282,6 +286,28 @@ it.each([
 ])("does not price a toiletry set by one component in %s", (name) => {
   expect(chooseSize(product(name, null, "kom", null)).size).toBeNull();
   expect(chooseSize(product(name, "160 ml", "l", 0.16)).size).toBeNull();
+});
+
+it.each([
+  "CAJNIK MORSKI MOTIV 1L",
+  "TERMOFOR 0,8 L ALABASTER",
+  "FERM DOZATOR ZA SAMOZALIJEVANJE 500 ML",
+  "DRŽAČ TEKUĆEG SAPUNA 500 ml",
+  "FERM TLACNA PRSKALICA 1L",
+  "RASPRŠIVAČ S PUMPICOM PLASTIČNI 100 ml",
+  "SHELL KANISTER 5 l",
+])("ignores the vessel volume in %s", (name) => {
+  expect(chooseSize(product(name, null, null, null)).size).toBeNull();
+  expect(chooseSize(product(name, "1", "l", 1)).size).toBeNull();
+});
+
+it("keeps a scale's piece count but ignores its maximum load", () => {
+  expect(
+    chooseSize(product("VAGA KUHINJSKA 15 kg", "15", "kg", 15)).size,
+  ).toBeNull();
+  expect(
+    chooseSize(product("VAGA KUHINJSKA KS-505R", "1", "kom", 1)).size,
+  ).toEqual({ amount: 1, unit: "kom" });
 });
 
 it("retains a confirmed container count without pricing the capacity", () => {
