@@ -9,15 +9,22 @@ import ShoppingListStoreSummary from "@/features/shopping-lists/detail/component
 import { useListChainAggregates } from "@/features/shopping-lists/detail/hooks/use-list-chain-aggregates";
 import type { ISectionTab } from "@/typings/section-tabs";
 
-type IShoppingListSectionsProps = ComponentProps<typeof ShoppingListItems>;
+interface IShoppingListSectionsProps extends ComponentProps<
+  typeof ShoppingListItems
+> {
+  unloadedItemIds: ReadonlySet<string>;
+  isPhoneLooking: boolean;
+}
 
-export default function ShoppingListSections(
-  itemsProps: IShoppingListSectionsProps,
-) {
+export default function ShoppingListSections({
+  unloadedItemIds,
+  isPhoneLooking,
+  ...itemsProps
+}: IShoppingListSectionsProps) {
   const t = useTranslations("shoppingListDetail.sectionNav");
   const tSections = useTranslations("common.sectionNav");
   const tItems = useTranslations("shoppingListDetail");
-  const { shoppingList, priceStates } = itemsProps;
+  const { shoppingList } = itemsProps;
   const { allChains } = useListChainAggregates(shoppingList);
   // An empty list has no stores to compare and no history to chart.
   const hasItems = shoppingList.items.length > 0;
@@ -54,7 +61,8 @@ export default function ShoppingListSections(
         content: (
           <ShoppingListStoreSummary
             shoppingList={shoppingList}
-            hasFailedPrices={Object.values(priceStates).includes("failed")}
+            unloadedItemIds={unloadedItemIds}
+            isPhoneLooking={isPhoneLooking}
           />
         ),
       },

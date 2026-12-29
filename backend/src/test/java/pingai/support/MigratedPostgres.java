@@ -59,6 +59,42 @@ public @interface MigratedPostgres {
             }
         }
 
+        /** For a statement that touches current_price: price_group follows it, as the worker writes both in one import. */
+        public static void changeStorePrices(String sql) throws SQLException {
+            runAsWorker(sql + """
+                    ;
+                    delete from prices.price_group;
+                    insert into prices.price_group (chain_product_id, price_cents, special_cents, store_ids)
+                    select chain_product_id, price_cents, coalesce(special_cents, 0), array_agg(store_id order by store_id)
+                    from prices.current_price where available is distinct from false
+                    group by 1, 2, 3;
+                    """);
+        }
+
+        public static void markPriceGroupsCurrent() throws SQLException {
+            runAsWorker("""
+                    insert into prices.price_group_state (version, filled_at)
+                    select to_char(data_date, 'YYYY-MM-DD') || '|' ||
+                           to_char(updated at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), now()
+                    from prices.archive_version order by data_date desc, updated desc limit 1
+                    on conflict (id) do update set version = excluded.version, filled_at = excluded.filled_at;
+                    """);
+        }
+
+        /** Each chain product's history row from its current prices, as the worker writes it in the same import. */
+        public static void recordPriceHistory() throws SQLException {
+            runAsWorker("""
+                    delete from prices.chain_price_history;
+                    insert into prices.chain_price_history (chain_product_id, data_date, avg_cents, min_cents, max_cents, stores)
+                    select chain_product_id, '2026-12-07', round(sum(cents::numeric * stores) / sum(stores)), min(cents), max(cents),
+                           sum(stores)
+                    from (select chain_product_id, cardinality(store_ids) as stores,
+                                 least(price_cents, coalesce(nullif(special_cents, 0), price_cents)) as cents
+                          from prices.price_group) priced
+                    group by chain_product_id;
+                    """);
+        }
+
         @DynamicPropertySource
         static void logins(DynamicPropertyRegistry registry) throws Exception {
             prepareOnce();

@@ -3,6 +3,8 @@ package pingai.productimage;
 import java.util.UUID;
 
 import pingai.config.UploadLimitConfig;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.PhotoRenderFailedException;
 import pingai.productimage.render.ProductImageRenderer;
@@ -42,7 +44,7 @@ import static org.mockito.Mockito.mockStatic;
 // Erasure finds a contributor's files through their rows, so a failed upload must leave no file without one.
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class,
+@Import({ProductImageWriteService.class, ProductImageUploadWriter.class, ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class,
         UploadLimitConfig.class, PhotoValidator.class, PhotoDecodeLimiter.class, ProductImageUploadRollbackTest.StoreConfig.class})
 class ProductImageUploadRollbackTest {
 

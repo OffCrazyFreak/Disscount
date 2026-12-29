@@ -3,6 +3,7 @@
 import { Copy, ListChecks, Share2, ShoppingBasket } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import LoadFailed from "@/components/custom/common/feedback/load-failed";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Form } from "@/components/ui/form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +24,7 @@ export default function CopyListModal({ open, id }: ICopyListModalProps) {
   const {
     shoppingList,
     isLoading,
+    hasFailed,
     form,
     isValid,
     options,
@@ -56,6 +58,8 @@ export default function CopyListModal({ open, id }: ICopyListModalProps) {
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
+      ) : hasFailed ? (
+        <LoadFailed />
       ) : !shoppingList ? (
         <p className="text-sm text-muted-foreground">{t("modal.notFound")}</p>
       ) : (

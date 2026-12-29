@@ -216,6 +216,23 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // The frontend image holds only frontend/, so such an import passes the tests and then fails the dev deploy.
+  {
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "(^|/)\\.\\./(\\./)*contracts/",
+              message:
+                "The frontend image has no contracts folder. Read the file in the test instead: readFileSync(new URL(..., import.meta.url)).",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // UI copy lives in src/i18n/messages; a literal in JSX means a string that never
   // gets translated. Data such as product names arrives through props, not literals.
   {

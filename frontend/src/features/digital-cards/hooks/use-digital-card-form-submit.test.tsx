@@ -38,9 +38,15 @@ vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
     if (replacement === undefined) db.delete(key);
     else db.set(key, replacement);
   },
-  swap: async (key: string, _store: unknown, value: unknown) => {
+  swap: async (
+    key: string,
+    _store: unknown,
+    update: (previous: unknown) => unknown,
+  ) => {
     const previous = db.get(key);
-    db.set(key, value);
+    const value = update(previous);
+    if (value === undefined) db.delete(key);
+    else db.set(key, value);
     return previous;
   },
 }));
@@ -120,10 +126,12 @@ beforeEach(() => {
 
 describe("card photos picked with the card", () => {
   it("are queued on the device while the card save still hangs", async () => {
-    let answerSave = () => undefined as void;
+    const save = Promise.withResolvers<void>();
+    const started = vi.fn();
     server.use(
       http.put(`*/api/digital-cards/${CARD_ID}`, async () => {
-        await new Promise<void>((resolve) => (answerSave = resolve));
+        started();
+        await save.promise;
         return HttpResponse.json(SAVED_CARD);
       }),
     );
@@ -134,7 +142,8 @@ describe("card photos picked with the card", () => {
     expect(order).toEqual([]);
 
     // Answered, so the queue is free for the next test.
-    answerSave();
+    await waitFor(() => expect(started).toHaveBeenCalled());
+    save.resolve();
     await act(() => submitting);
   });
 

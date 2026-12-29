@@ -25,14 +25,11 @@ function describe(
   change: File | null | undefined,
   status: ICardPhotoSlotProps["status"],
   hasSaved: boolean,
-): `status.${
-  | "removed"
-  | "added"
-  | NonNullable<ICardPhotoSlotProps["status"]>
-  | "saved"
-  | "empty"}` {
+): `status.${"removed" | "added" | "uploading" | "error" | "saved" | "empty"}` {
   if (change === null) return "status.removed";
   if (change) return "status.added";
+  // A queued photo sends itself, so it reads like any other.
+  if (status === "queued") return "status.added";
   if (status) return `status.${status}`;
   return hasSaved ? "status.saved" : "status.empty";
 }

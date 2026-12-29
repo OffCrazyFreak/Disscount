@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import cijeneService from "@/lib/cijene-api";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { getChainLabel } from "@/utils/format/labels";
 import { compareHr } from "@/utils/format/strings";
 import type { ISidebarFilterOption } from "@/components/custom/sidebar/sidebar-filter-menu";
@@ -12,8 +13,9 @@ function byLabel(a: ISidebarFilterOption, b: ISidebarFilterOption): number {
 }
 
 export function useSidebarFilterOptions() {
-  const { data: chainStats } = cijeneService.useGetChainStats();
-  const { data: locations } = useAllLocations();
+  const statsQuery = cijeneService.useGetChainStats();
+  const { data: chainStats } = statsQuery;
+  const { data: locations, hasFailed: haveCitiesFailed } = useAllLocations();
 
   const chains = useMemo<ISidebarFilterOption[]>(
     () =>
@@ -39,5 +41,10 @@ export function useSidebarFilterOptions() {
     [locations],
   );
 
-  return { chains, cities };
+  return {
+    chains,
+    cities,
+    haveChainsFailed: hasLoadFailed(statsQuery),
+    haveCitiesFailed,
+  };
 }

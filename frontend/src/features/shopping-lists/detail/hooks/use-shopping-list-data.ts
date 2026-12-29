@@ -10,12 +10,17 @@ import {
 import { getAveragePrice } from "@/utils/price/product-price-utils";
 import { catalogEans } from "@/features/shopping-lists/utils/catalog-items";
 import {
+  isNotLoaded,
   isSettledLookupError,
   itemPriceState,
   lookupPriceState,
   type ItemPriceState,
 } from "@/features/shopping-lists/detail/utils/item-price-state";
-import { productLookupQuery } from "@/features/shopping-lists/detail/utils/product-lookup-query";
+import { useNearbyProducts } from "@/lib/cijene-api/nearby/use-nearby-products";
+import {
+  isAnyLookupMissing,
+  productLookupQuery,
+} from "@/features/shopping-lists/detail/utils/product-lookup-query";
 
 /** The endpoint resolves the caller's access from the id, so owners and link visitors share this one read. */
 export function useShoppingListData(listId: string) {
@@ -65,12 +70,12 @@ export function useShoppingListData(listId: string) {
       );
 
       return {
-        // Paired with the requested EAN, because upstream may normalise the one it returns.
-        productsData: results
-          .map((result, index) => [eans[index], result.data] as const)
-          .filter((entry): entry is readonly [string, ProductResponse] => {
-            return entry[1] !== undefined;
-          }),
+        reads: results.map(({ data, fetchStatus, error, dataUpdatedAt }) => ({
+          data,
+          fetchStatus,
+          error,
+          dataUpdatedAt,
+        })),
         lookupStates: lookups,
         /** Resolves true when every retried EAN loaded. */
         retryFailedPrices: async () => {
@@ -90,12 +95,33 @@ export function useShoppingListData(listId: string) {
     },
   });
   const {
-    productsData,
+    reads,
     lookupStates,
     retryFailedPrices,
     isRetryingPrices,
-    isPricesLoading,
+    isPricesLoading: isFirstLoad,
   } = productLookups;
+
+  const nearby = useNearbyProducts(eans, reads);
+  // Paired with the requested EAN, because upstream may normalise the one it returns.
+  const productsData = useMemo(
+    () =>
+      eans
+        .map(
+          (ean, index) =>
+            [ean, nearby.products.get(ean) ?? reads[index]?.data] as const,
+        )
+        .filter((entry): entry is readonly [string, ProductResponse] => {
+          return entry[1] !== undefined;
+        }),
+    [eans, reads, nearby],
+  );
+
+  // What is missing may still be saved on this phone, so nothing is called failed yet.
+  const isPhoneLooking = nearby.isLooking && isAnyLookupMissing(reads);
+  const isPricesLoading =
+    (isFirstLoad && nearby.products.size === 0) ||
+    (isPhoneLooking && productsData.length === 0);
 
   // Stored during render, React's pattern for keeping information from earlier renders.
   const newErrors = lookupStates.filter(
@@ -160,6 +186,20 @@ export function useShoppingListData(listId: string) {
   const { cheapestStores, averagePrices, storePrices, priceStates } =
     itemPrices;
 
+  const unloadedItemIds = useMemo(() => {
+    const loadedEans = new Set(productsData.map(([ean]) => ean));
+    const unloadedEans = new Set(
+      lookupStates
+        .filter(([ean, state]) => isNotLoaded(state) && !loadedEans.has(ean))
+        .map(([ean]) => ean),
+    );
+    const unloadedItems = (shoppingList?.items ?? []).filter(
+      (item) => item.ean && unloadedEans.has(item.ean),
+    );
+
+    return new Set(unloadedItems.map((item) => item.id));
+  }, [productsData, lookupStates, shoppingList?.items]);
+
   // Item id to aisle id, only where a checked label or sure guess places the product.
   const itemAisles = useMemo(() => {
     const aislesByEan = new Map(
@@ -186,7 +226,10 @@ export function useShoppingListData(listId: string) {
     averagePrices,
     storePrices,
     priceStates,
+    unloadedItemIds,
+    isPhoneLooking,
     itemAisles,
+    nearbyPricesFrom: nearby.day,
     retryFailedPrices,
     isRetryingPrices,
     isPricesLoading,

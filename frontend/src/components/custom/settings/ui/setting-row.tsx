@@ -10,6 +10,8 @@ interface ISettingRowProps {
   control: ReactNode;
   destructive?: boolean;
   className?: string;
+  /** Names the control: `${id}-label` and `${id}-description` for its aria attributes. */
+  id?: string;
 }
 
 // Group several under `divide-y` for the occasional-divider look.
@@ -19,11 +21,13 @@ export default function SettingRow({
   control,
   destructive = false,
   className,
+  id,
 }: ISettingRowProps) {
   return (
     <div className={cn("flex items-center justify-between gap-2", className)}>
       <div className="space-y-1">
         <p
+          id={id && `${id}-label`}
           className={cn(
             "text-sm font-medium",
             destructive && "text-destructive",
@@ -32,7 +36,12 @@ export default function SettingRow({
           {label}
         </p>
         {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <p
+            id={id && `${id}-description`}
+            className="text-xs text-muted-foreground"
+          >
+            {description}
+          </p>
         )}
       </div>
 

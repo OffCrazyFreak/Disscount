@@ -3,10 +3,9 @@ package pingai.contact;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import pingai.shared.ClientIp;
 import pingai.shared.errors.TooManyRequestsException;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -38,7 +37,7 @@ class ContactRateLimiter {
         long now = clock.millis();
         long[] retryAfterMillis = {0};
 
-        sends.compute(bucketKey(clientIp), (key, times) -> {
+        sends.compute(ClientIp.network(clientIp), (key, times) -> {
             Deque<Long> recent = times == null ? new ArrayDeque<>() : times;
             dropOlderThanADay(recent, now);
             retryAfterMillis[0] = retryAfterMillis(recent, now);
@@ -51,29 +50,6 @@ class ContactRateLimiter {
         if (retryAfterMillis[0] > 0) {
             long seconds = Math.max(1, (retryAfterMillis[0] + 999) / 1000);
             throw new TooManyRequestsException("error.contactMessage.rateLimited", seconds);
-        }
-    }
-
-    /** IPv6 visitors usually hold a whole /64, so one bucket per /64, or each message could use a fresh address. */
-    static String bucketKey(String clientIp) {
-        if (!clientIp.contains(":")) {
-            return clientIp;
-        }
-        try {
-            // ClientIp only returns literals, so this parses without a DNS lookup.
-            InetAddress address = InetAddress.getByName(clientIp);
-            byte[] bytes = address.getAddress();
-            if (bytes.length != 16) {
-                // Java parses ::ffff:a.b.c.d as plain IPv4.
-                return address.getHostAddress();
-            }
-            StringBuilder prefix = new StringBuilder();
-            for (int i = 0; i < 8; i += 2) {
-                prefix.append(String.format("%02x%02x:", bytes[i], bytes[i + 1]));
-            }
-            return prefix.append(":/64").toString();
-        } catch (UnknownHostException malformed) {
-            return clientIp;
         }
     }
 

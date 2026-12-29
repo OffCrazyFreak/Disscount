@@ -183,6 +183,73 @@ describe("endpoints only server code may call", () => {
     expect(response.status).toBe(404);
   });
 
+  it("names the session in the backend's token, which a push device is tied to", async () => {
+    const jwtPlugin = auth.options.plugins.find(({ id }) => id === "jwt") as {
+      options?: {
+        jwt?: { definePayload?: (session: object) => object | Promise<object> };
+      };
+    };
+
+    const claims = await jwtPlugin.options?.jwt?.definePayload?.({
+      user: { email: "ana@example.com", name: "Ana", image: null },
+      session: { id: "session-1" },
+    });
+
+    expect(claims).toMatchObject({ sid: "session-1", name: "Ana" });
+  });
+
+  // /api/account/change-email holds the per-IP limit and the linked social account check.
+  it("answers 404 to an email change sent straight to the auth API", async () => {
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/change-email", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify({ newEmail: "new@example.com" }),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it.each([
+    ["/verify-password", { password: "a guess" }],
+    ["/get-access-token", { accountId: "1" }],
+    ["/refresh-token", { accountId: "1" }],
+    ["/account-info", {}],
+  ])("answers 404 to %s, which the app never calls", async (path, body) => {
+    const response = await auth.handler(
+      new Request(`http://localhost:3000/api/auth${path}`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://localhost:3000",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it("refuses a sign-in with a Google token instead of Google's page", async () => {
+    await expect(
+      auth.api.signInSocial({
+        body: { provider: "google", idToken: { token: "stolen" } },
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("limits password changes like the other password checks", () => {
+    const rules = auth.options.rateLimit?.customRules;
+
+    expect(rules?.["/change-password"]).toEqual(
+      rules?.["/reauth/verify-password"],
+    );
+  });
+
   it("still mints for server code that calls auth.api directly", async () => {
     await expect(
       auth.api.getToken({ headers: new Headers() }),

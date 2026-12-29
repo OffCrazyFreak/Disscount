@@ -89,7 +89,6 @@ export const compactStoreHoursResponse = z
 export type TimeRangeDto = z.infer<typeof timeRangeDto>;
 export type DatedHoursDto = z.infer<typeof datedHoursDto>;
 export type HoursSource = z.infer<typeof hoursSourceSchema>;
-export type SundayRule = z.infer<typeof sundayRuleSchema>;
 export type StoreHoursDto = z.infer<typeof storeHoursDto>;
 export type CompactStoreHoursResponse = z.infer<
   typeof compactStoreHoursResponse

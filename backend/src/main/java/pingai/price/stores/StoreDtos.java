@@ -3,6 +3,7 @@ package pingai.price.stores;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import pingai.price.PriceDtos.PriceMetaDto;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -45,4 +46,9 @@ public final class StoreDtos {
 
     /** `complete` once a weekly crawl has finished without error, so a partial first fill is never cached long. */
     public record StoreHoursRowsDto(List<StoreHoursRowDto> stores, List<HoursOverlayDto> overlays, boolean complete) {}
+
+    /** What the worker writes and /v1/store-hours/compact sends as it is; here only so the API description names its fields. */
+    record CompactStoreHoursDto(List<Object> weeklyTemplates, LocalDate baseDate, List<Object> datedLists,
+                                List<Instant> verifiedTimes, List<String> checkUrls, Map<String, Object> stores,
+                                List<LocalDate> holidays, Instant generatedAt, boolean complete) {}
 }

@@ -13,7 +13,7 @@ interface IDigitalCardsToolbarProps {
   query: string;
   matchCount: number;
   totalCount: number;
-  isLoading: boolean;
+  hasNoCount: boolean;
   sortMode: CardSortMode;
   onSortChange: (mode: CardSortMode) => void;
 }
@@ -22,19 +22,17 @@ export default function DigitalCardsToolbar({
   query,
   matchCount,
   totalCount,
-  isLoading,
+  hasNoCount,
   sortMode,
   onSortChange,
 }: IDigitalCardsToolbarProps) {
   const t = useTranslations("digitalCards");
 
   function heading() {
-    if (query.length > 0) {
-      return t("list.searchResults", { query, count: matchCount });
-    }
+    if (hasNoCount) return t("list.myCards");
 
-    return isLoading
-      ? t("list.myCards")
+    return query.length > 0
+      ? t("list.searchResults", { query, count: matchCount })
       : t("list.myCardsWithCount", { count: totalCount });
   }
 

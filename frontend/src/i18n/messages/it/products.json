@@ -1,4 +1,5 @@
 {
+  "savedPriceDates": "dal {first} al {last}",
   "browseCategories": "Sfoglia i prodotti per categoria",
   "landing": {
     "intro": "Abbiamo suddiviso {products, plural, one {# prodotto} other {# prodotti}} in {categories, plural, one {# categoria} other {# categorie}}. Scegli una categoria o un prodotto popolare e confronta i prezzi delle catene.",
@@ -41,7 +42,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Prezzi non disponibili",
-    "pricesUnavailableText": "Tutte le azioni funzionano comunque. Riprova per vedere l'intervallo di prezzi.",
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "L'intervallo comprende le località di cui siamo riusciti a ottenere i prezzi."
   },
@@ -55,7 +55,8 @@
     "existingLists": "Liste esistenti",
     "newList": "Nuova lista della spesa",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Le liste non si sono caricate."
   },
   "listTrigger": {
     "loading": "Caricamento...",
@@ -68,7 +69,7 @@
   },
   "watchlistModal": {
     "title": "Segui questo prodotto",
-    "description": "Scegli lo sconto minimo e ti avvisiamo quando il prodotto lo raggiunge.",
+    "description": "Ti avvisiamo quando nei tuoi negozi costa almeno questo in meno rispetto all'ultimo mese.",
     "save": "Salva",
     "track": "Segui",
     "cancel": "Annulla",
@@ -85,7 +86,8 @@
       "removedPercentage": "Non segui più lo sconto in percentuale",
       "removedAbsolute": "Non segui più il calo di prezzo in euro",
       "removeFailed": "Non siamo riusciti a rimuoverlo. Riprova."
-    }
+    },
+    "watchLoadFailed": "Il tuo avviso su questo prodotto non si è caricato."
   },
   "threshold": {
     "labelAbsolute": "Sconto minimo (€):",
@@ -132,7 +134,9 @@
       "label": "Categorie",
       "placeholder": "Scegli le categorie",
       "search": "Cerca categorie",
-      "empty": "Nessuna categoria"
+      "empty": "Nessuna categoria",
+      "showTypes": "Mostra i tipi: {aisle}",
+      "pickedType": "{aisle}: tipo scelto"
     },
     "brands": {
       "label": "Marca",
@@ -170,7 +174,8 @@
     "listTitleMax": "Scrivi un nome di massimo 100 caratteri",
     "thresholdInvalid": "Inserisci un numero, ad es. 15",
     "percentageRange": "Inserisci una percentuale da 1 a 99",
-    "absoluteRange": "Inserisci un importo da 0,10 € a 999 €"
+    "absoluteRange": "Inserisci un importo da 0,10 € a 999 €",
+    "savingOverPrice": "Lo sconto deve essere inferiore al prezzo del prodotto"
   },
   "list": {
     "searchPlaceholder": "Cerca prodotti",
@@ -179,8 +184,6 @@
     "resultsStatus": "{count, plural, =0 {Nessun risultato} one {# risultato} other {# risultati}}{truncated, select, yes { o più} other {}} per \"{query}\"",
     "partialPricesTitle": "Alcuni prezzi non sono disponibili",
     "partialPricesText": "Per alcune località scelte al momento non abbiamo prezzi, quindi mostriamo gli altri.",
-    "errorTitle": "Ricerca non riuscita",
-    "errorText": "Non siamo riusciti a caricare i prodotti. Riprova.",
     "noResultsForFilters": "Nessun risultato per i filtri scelti",
     "noPriceInLocationsTitle": "{count, plural, one {Nessun prezzo nel luogo che hai scelto} other {Nessun prezzo nei luoghi che hai scelto}}",
     "noPriceInLocationsText": "{count, plural, other {Abbiamo trovato dei prodotti, ma nessun negozio a {locations} ha un prezzo pubblicato.}}",
@@ -200,8 +203,7 @@
     "list": "Vista a elenco"
   },
   "storePrice": {
-    "empty": "Nessuno sconto",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage}%)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage}%)"
   },
   "quickActions": {
     "titleFallback": "Azioni del prodotto",
@@ -238,5 +240,19 @@
   },
   "storeChainSelect": {
     "multiPlaceholder": "Scegli le catene"
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "pz",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Ordina:",
+    "best": "Più pertinenti",
+    "priceAsc": "Prezzo più basso",
+    "priceDesc": "Prezzo più alto",
+    "unitPrice": "Prezzo unitario",
+    "name": "Nome"
   }
 }

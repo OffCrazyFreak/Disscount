@@ -9,7 +9,7 @@ export {
   getMinPricePerUnit,
   getMaxPricePerUnit,
   getAveragePricePerUnit,
-} from "@/features/products/utils/product-unit-price-utils";
+} from "@/features/products/utils/prices/product-unit-price-utils";
 
 export {
   getPriceExtreme,

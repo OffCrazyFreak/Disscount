@@ -47,6 +47,41 @@ describe("dated feeds", () => {
     expect(parseKonzumHours("not json", TODAY)).toBeUndefined();
   });
 
+  it("keeps Konzum holiday closures dated and uses a later regular Saturday", () => {
+    const days = [
+      {
+        name: "Četvrtak",
+        from_hour: "2026-12-24T08:00:00",
+        to_hour: "2026-12-24T17:00:00",
+      },
+      { name: "Petak", from_hour: null, to_hour: null },
+      { name: "Subota", from_hour: null, to_hour: null },
+      { name: "Nedjelja", from_hour: null, to_hour: null },
+      { name: "Ponedjeljak", from_hour: null, to_hour: null },
+      { name: "Utorak", from_hour: null, to_hour: null },
+      { name: "Srijeda", from_hour: null, to_hour: null },
+      { name: "Četvrtak", from_hour: null, to_hour: null },
+      {
+        name: "Petak",
+        from_hour: "2027-01-01T08:00:00",
+        to_hour: "2027-01-01T12:00:00",
+      },
+      {
+        name: "Subota",
+        from_hour: "2027-01-02T08:00:00",
+        to_hour: "2027-01-02T21:00:00",
+      },
+    ];
+    const hours = parseKonzumHours(JSON.stringify(days), "2026-12-24");
+    expect(hours?.weekly[4]).toBeNull();
+    expect(hours?.weekly[5]).toEqual(day("08:00", "21:00"));
+    expect(hours?.dated).toContainEqual({ date: "2026-12-25", ranges: [] });
+    expect(hours?.dated).toContainEqual({
+      date: "2027-01-01",
+      ranges: day("08:00", "12:00"),
+    });
+  });
+
   it("reads Spar's 0-indexed months and lets a refit close the store", () => {
     const at = (hourOfDay: number) => ({
       year: 1970,
@@ -108,7 +143,7 @@ describe("dated feeds", () => {
     const page = `<div class="marketsingle__workhours"><h2>Radno vrijeme <small>02.11 - 08.11.2026.</small></h2>
 <ul><li> Ponedjeljak: <strong>07:00-13:00<br>16:00-20:30</strong></li>
 <li> Nedjelja: <strong class="orange">Zatvoreno</strong></li></ul></div>`;
-    const hours = parseStudenacPage(page);
+    const hours = parseStudenacPage(page, TODAY);
 
     expect(hours?.weekly[0]).toEqual([
       { opens: "07:00", closes: "13:00" },
@@ -127,6 +162,22 @@ describe("dated feeds", () => {
         pageUrl: "https://www.studenac.hr/trgovine/1132/t1376-adamovec",
       },
     ]);
+  });
+
+  it("keeps Studenac's holiday closures out of the weekly template and rejects an expired week", () => {
+    const page = `<div class="marketsingle__workhours"><h2>Radno vrijeme <small>21.12 - 27.12.2026.</small></h2>
+      <ul><li> Četvrtak: <strong>07:00-17:00</strong></li>
+      <li> Petak: <strong>Zatvoreno</strong></li>
+      <li> Subota: <strong>Zatvoreno</strong></li></ul></div>`;
+    const hours = parseStudenacPage(page, "2026-12-26");
+    expect(hours?.weekly.slice(3, 6)).toEqual([
+      day("07:00", "17:00"),
+      null,
+      null,
+    ]);
+    expect(hours?.dated).toContainEqual({ date: "2026-12-25", ranges: [] });
+    expect(hours?.dated).toContainEqual({ date: "2026-12-26", ranges: [] });
+    expect(parseStudenacPage(page, "2026-12-28")).toBeUndefined();
   });
 
   it("reads Trgocentar's week and its working Sunday sheet", () => {

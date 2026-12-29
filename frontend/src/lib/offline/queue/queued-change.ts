@@ -4,6 +4,7 @@ import type {
   ShoppingListItemRequest,
   ShoppingListPatchRequest,
   ShoppingListRequest,
+  UserRequest,
   WatchlistItemRequest,
 } from "@/lib/api/types";
 
@@ -31,8 +32,13 @@ export type OfflineChange =
       data: ShoppingListItemPatchRequest;
     }
   | { kind: "itemDelete"; listId: string; itemId: string }
-  | { kind: "watchPut"; watchId: string; data: WatchlistItemRequest }
-  | { kind: "watchDelete"; watchId: string }
+  | {
+      kind: "watchPut";
+      watchId: string;
+      deviceId?: string;
+      data: WatchlistItemRequest;
+    }
+  | { kind: "watchDelete"; watchId: string; deviceId?: string }
   | {
       kind: "cardPut";
       cardId: string;
@@ -43,7 +49,17 @@ export type OfflineChange =
     }
   | { kind: "cardDelete"; cardId: string }
   | { kind: "cardPin"; cardId: string; pinned: boolean }
-  | { kind: "cardArchive"; cardId: string; archived: boolean };
+  | { kind: "cardArchive"; cardId: string; archived: boolean }
+  /** The whole list, as the server replaces it. */
+  | { kind: "favoritesPut"; storeKeys: string[] }
+  | SettingsChange;
+
+export type SettingsChange =
+  | { kind: "profilePatch"; data: UserRequest }
+  | { kind: "pinnedStoresPut"; chainCodes: string[] }
+  | { kind: "pinnedPlacesPut"; placeKeys: string[] }
+  | { kind: "pushHourPut"; hour: number }
+  | { kind: "emailDayPut"; day: number };
 
 export type QueuedChangeStatus = "pending" | "failed";
 
@@ -64,20 +80,43 @@ const WATCHLIST_LANE = "watchlist";
 // One lane for every card, since a pin or archive must follow the save that creates the card.
 const CARDS_LANE = "cards";
 
-export type ChangeArea = "lists" | "watchlist" | "cards";
+const FAVORITES_LANE = "favorites";
+
+export type ChangeArea =
+  "lists" | "watchlist" | "cards" | "favorites" | "settings";
+
+export function isSettingsChange(
+  change: OfflineChange,
+): change is SettingsChange {
+  switch (change.kind) {
+    case "profilePatch":
+    case "pinnedStoresPut":
+    case "pinnedPlacesPut":
+    case "pushHourPut":
+    case "emailDayPut":
+      return true;
+    default:
+      return false;
+  }
+}
 
 /** Which screens and caches a change belongs to. */
 export function areaOf(change: OfflineChange): ChangeArea {
   if ("listId" in change) return "lists";
+  if (change.kind === "favoritesPut") return "favorites";
+  if (isSettingsChange(change)) return "settings";
   return "cardId" in change ? "cards" : "watchlist";
 }
 
 export function laneOf(change: OfflineChange): string {
   if ("listId" in change) return `list:${change.listId}`;
+  if (change.kind === "favoritesPut") return FAVORITES_LANE;
+  // One lane each, so a setting that keeps failing does not hold back the others.
+  if (isSettingsChange(change)) return `settings:${change.kind}`;
   return "cardId" in change ? CARDS_LANE : WATCHLIST_LANE;
 }
 
-/** The list, item or watch whose row shows this change's chip. */
+/** The row a change is about, which its later changes share. */
 export function subjectOf(change: OfflineChange): string {
   switch (change.kind) {
     case "listPut":
@@ -96,10 +135,18 @@ export function subjectOf(change: OfflineChange): string {
     case "cardPin":
     case "cardArchive":
       return change.cardId;
+    case "favoritesPut":
+      return FAVORITES_LANE;
+    case "profilePatch":
+    case "pinnedStoresPut":
+    case "pinnedPlacesPut":
+    case "pushHourPut":
+    case "emailDayPut":
+      return change.kind;
   }
 }
 
-/** A watch PUT counts, as it cannot tell a new watch from a new threshold; a refused threshold stays shown. */
+/** A watch PUT counts, as it cannot tell a new watch from a new threshold. */
 export function isCreate(change: OfflineChange) {
   return (
     (change.kind === "listPut" && change.isNew === true) ||
@@ -116,4 +163,9 @@ export function isDelete(change: OfflineChange) {
     change.kind === "watchDelete" ||
     change.kind === "cardDelete"
   );
+}
+
+/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
+export function orderAt(millis: number, counter: number) {
+  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
 }

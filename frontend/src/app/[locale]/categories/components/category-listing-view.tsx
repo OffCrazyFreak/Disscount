@@ -11,6 +11,7 @@ import {
 } from "@/app/[locale]/categories/utils/category-names";
 import { categoryPriceFacts } from "@/app/[locale]/categories/utils/category-price-facts";
 import PageBreadcrumbs from "@/components/custom/common/display/page-breadcrumbs";
+import WarmProductPage from "@/features/products/detail/components/warm-product-page";
 import { CATEGORIES_PATH, aislePath } from "@/utils/links/category-links";
 
 interface ICategoryListingViewProps {
@@ -55,6 +56,7 @@ export default async function CategoryListingView({
         <p className="text-muted-foreground">{t("empty")}</p>
       )}
 
+      <WarmProductPage />
       <CategoryPagination pathAt={pathAt} page={page} totalPages={totalPages} />
     </div>
   );

@@ -14,6 +14,7 @@
     "notFound": "Wir sehen keinen Code auf dem Bild. Probier ein schärferes Foto.",
     "notProductBarcode": "Der Code auf dem Bild ist kein Produkt-Barcode (EAN).",
     "loadFailed": "Das Bild konnte nicht geladen werden. Probier ein anderes.",
+    "readerFailed": "Der Code-Leser wurde nicht geladen. Prüfe deine Verbindung und versuche es erneut.",
     "unsupportedFormat": "Das Codeformat auf dem Bild wird nicht unterstützt.",
     "unreadable": "Der Code auf dem Bild wurde nicht richtig gelesen. Probiere ein schärferes Bild."
   },

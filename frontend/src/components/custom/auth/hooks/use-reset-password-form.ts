@@ -14,7 +14,7 @@ import { authClient } from "@/lib/auth/client";
 import {
   clearStoredResetToken,
   readStoredResetToken,
-  removeResetTokenFromUrl,
+  removeTokenFromUrl,
   storeResetToken,
 } from "@/lib/auth/account/reset-token-storage";
 import { swapModalUrl } from "@/lib/modal/modal-navigation";
@@ -62,7 +62,7 @@ export function useResetPasswordForm(open: boolean) {
       return;
     }
 
-    removeResetTokenFromUrl();
+    removeTokenFromUrl();
   }, [open]);
 
   async function onSubmit(data: ResetPasswordForm) {

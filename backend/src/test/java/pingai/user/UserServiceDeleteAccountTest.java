@@ -16,6 +16,7 @@ import pingai.preferences.favoritestore.FavoriteStoreRepository;
 import pingai.preferences.favoritestore.FavoriteStoreRequest;
 import pingai.preferences.favoritestore.FavoriteStoreService;
 import pingai.productimage.ProductImageErasure;
+import pingai.shared.BackgroundWork;
 import pingai.shared.errors.BadRequestException;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.photo.PhotoDecodeLimiter;
@@ -70,9 +71,9 @@ import static org.mockito.Mockito.verify;
 // Not transactional on purpose: the bug only shows when the service's own transaction really commits.
 @DataJpaTest(showSql = false)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
-@Import({ActiveUsers.class, UserService.class, AdminAuditLog.class, AccountErasureService.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
+@Import({ActiveUsers.class, UserService.class, UserProvisioning.class, AdminAuditLog.class, AccountErasureService.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
         StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
-        CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class, FavoriteStoreService.class,
+        CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class, BackgroundWork.class, FavoriteStoreService.class,
         UserServiceDeleteAccountTest.StoreConfig.class})
 class UserServiceDeleteAccountTest {
 
@@ -90,6 +91,7 @@ class UserServiceDeleteAccountTest {
     @MockitoBean AvatarService avatarService;
 
     @Autowired UserService userService;
+    @Autowired UserProvisioning provisioning;
     @Autowired AccountErasureService accountErasureService;
     @Autowired DigitalCardService cardService;
     @Autowired DigitalCardPhotoService photoService;
@@ -234,7 +236,7 @@ class UserServiceDeleteAccountTest {
         User user = users.save(User.builder().id(UUID.randomUUID()).username("marko").build());
         userService.deleteAccount(user.getId());
 
-        assertThatThrownBy(() -> userService.ensureActiveProfile(user.getId(), "marko@example.com", "Marko", null))
+        assertThatThrownBy(() -> provisioning.ensureActiveProfile(user.getId(), "marko@example.com", "Marko", null))
                 .isInstanceOf(AccountErasedException.class);
 
         assertThat(IncludingDeleted.find(entityManager, User.class, user.getId()).orElseThrow().getDeletedAt()).isNotNull();
@@ -247,7 +249,7 @@ class UserServiceDeleteAccountTest {
         // The creator is mocked here, so it collides on the hidden row's id the way the database does.
         doThrow(new DataIntegrityViolationException("duplicate id")).when(profileCreator).create(any());
 
-        assertThatThrownBy(() -> userService.ensureActiveProfile(user.getId(), "marko@example.com", "Marko", null))
+        assertThatThrownBy(() -> provisioning.ensureActiveProfile(user.getId(), "marko@example.com", "Marko", null))
                 .isInstanceOf(AccountErasedException.class);
 
         assertThat(IncludingDeleted.find(entityManager, User.class, user.getId()).orElseThrow().getDeletedAt()).isEqualTo(deletedAt);
@@ -258,7 +260,7 @@ class UserServiceDeleteAccountTest {
     void aFailedInsertWithNoDeletedProfileIsNotTakenForAnErasure() {
         doThrow(new DataIntegrityViolationException("not null")).when(profileCreator).create(any());
 
-        assertThatThrownBy(() -> userService.ensureActiveProfile(UUID.randomUUID(), "ana@example.com", "Ana", null))
+        assertThatThrownBy(() -> provisioning.ensureActiveProfile(UUID.randomUUID(), "ana@example.com", "Ana", null))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -267,7 +269,7 @@ class UserServiceDeleteAccountTest {
         UUID neverProvisioned = UUID.randomUUID();
         userService.deleteAccount(neverProvisioned);
 
-        assertThatThrownBy(() -> userService.ensureActiveProfile(neverProvisioned, "ana@example.com", "Ana", null))
+        assertThatThrownBy(() -> provisioning.ensureActiveProfile(neverProvisioned, "ana@example.com", "Ana", null))
                 .isInstanceOf(AccountErasedException.class);
 
         verify(profileCreator, never()).create(any());

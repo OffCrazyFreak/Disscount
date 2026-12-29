@@ -2,13 +2,15 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { currentPurgeGeneration } from "@/lib/offline/cache/purge-gate";
-import { applyChangeToCache } from "@/lib/offline/queue/queue-cache";
+import { applyChangeToCache } from "@/lib/offline/queue/cache/queue-cache";
 import {
   laneOf,
+  orderAt,
   type IQueuedChange,
   type OfflineChange,
 } from "@/lib/offline/queue/queued-change";
-import { sendQueuedChanges } from "@/lib/offline/queue/queue-sender";
+import { withKeptWatchId } from "./watch-id-takeover";
+import { sendQueuedChanges } from "@/lib/offline/queue/sending/queue-sender";
 import {
   addToQueueState,
   getQueuedChanges,
@@ -29,9 +31,9 @@ function millisOf(order: string) {
 }
 
 // Never earlier than the last change, restored ones included, so a clock set back cannot send a newer change first.
-function nextOrder(clock: number) {
+export function nextOrder(clock: number) {
   const restored = getQueuedChanges().at(-1);
-  if (restored && millisOf(restored.order) > lastMillis) {
+  if (restored && restored.order > orderAt(lastMillis, sameMillis)) {
     lastMillis = millisOf(restored.order);
     sameMillis = Number(restored.order.split(":")[1]);
   }
@@ -40,11 +42,6 @@ function nextOrder(clock: number) {
   sameMillis = now === lastMillis ? sameMillis + 1 : 0;
   lastMillis = now;
   return orderAt(now, sameMillis);
-}
-
-/** Sorts as made: zero-padded time, then a counter for changes made in the same millisecond. */
-export function orderAt(millis: number, counter: number) {
-  return `${String(millis).padStart(15, "0")}:${String(counter).padStart(6, "0")}`;
 }
 
 /** Shown at once and on disk before this resolves, so a reload or a closed app keeps it. */
@@ -62,18 +59,24 @@ export async function queueChange(
   }
 
   const entry: IQueuedChange = {
-    id: crypto.randomUUID(),
+    // A photo in another tab can check this exact save without reopening the card.
+    id:
+      change.kind === "cardPut" && change.submitId
+        ? change.submitId
+        : crypto.randomUUID(),
     identity,
     lane: laneOf(change),
     order: order ?? nextOrder(Date.now()),
     queuedAt,
     status: "pending",
-    change,
+    change: withKeptWatchId(change, identity),
   };
 
   addToQueueState(entry);
   await applyChangeToCache(queryClient, entry, identity);
 
+  // The alias can expire before this newly queued removal is sent.
+  entry.change = withKeptWatchId(change, identity);
   const stored = await writeQueuedChange(entry, generation).catch(
     (error: unknown) => {
       removeFromQueueState(entry.id);

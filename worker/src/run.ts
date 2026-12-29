@@ -1,6 +1,12 @@
+import type pg from "pg";
+
 import type { ArchiveVersion } from "./archive/list.js";
 import { importVersion, type IImportDependencies } from "./import-version.js";
+import { fillStaleGroups } from "./import/price-groups/fill-groups.js";
+import { linkSwitches } from "./catalogue/link-switches.js";
+import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
+import { sizeChainProducts } from "./catalogue/names/size-products.js";
 import { TAXONOMY } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
@@ -14,11 +20,17 @@ import type { decide } from "./labelling/decision1.js";
 import { labelNewProducts } from "./labelling/label-new.js";
 import { loadTypeModel, type ITypeModel } from "./labelling/model.js";
 import { log } from "./log.js";
-import { STORAGE_LIMIT_BYTES, type IObjectStore } from "./storage/r2.js";
+import type { IBackupStore } from "./storage/r2.js";
+import {
+  ArchiveTooLargeError,
+  readUploadBudget,
+  StorageLimitError,
+} from "./storage/upload-budget.js";
 import { removeAbandonedDirs } from "./work-dir.js";
 import { previousDate, toZagrebDate } from "./zagreb-date.js";
 
 export type IRunDependencies = IImportDependencies & {
+  store: Pick<IBackupStore, "listFiles" | "totalBytes" | "putFile">;
   // Absent in tests that only import prices; a null key leaves new products with our model's guess.
   labelling?: { geminiKey: string | null; decide?: typeof decide };
   /** Store pins, after the import; left out where a test has no network. */
@@ -75,11 +87,19 @@ async function earlierFailures(deps: IRunDependencies, date: string) {
   return Number(result.rows[0]?.attempts ?? 0);
 }
 
-async function isStorageFull(store: IObjectStore) {
-  const used = await store.totalBytes();
-  if (used < STORAGE_LIMIT_BYTES) return null;
-
-  return `price storage holds ${used} bytes, over its ${STORAGE_LIMIT_BYTES} byte limit`;
+async function shouldHoldNewerDays(
+  deps: IRunDependencies,
+  history: { hasHistory: boolean; importedDays: Set<string> },
+  pending: ArchiveVersion[],
+  index: number,
+) {
+  const { date } = pending[index]!;
+  if (!history.hasHistory || history.importedDays.has(date)) return false;
+  if (!pending.slice(index + 1).some((later) => later.date > date))
+    return false;
+  return (
+    (await earlierFailures(deps, date).catch(() => 0)) < HOLD_BACK_ATTEMPTS
+  );
 }
 
 // A broken version holds the newer ones back only for its first few attempts, then they import and it is skipped.
@@ -94,21 +114,14 @@ async function importAll(
 
   for (const [index, version] of pending.entries()) {
     // Checked per day, because a catch-up of several days can grow the bucket past the limit.
-    const full = await isStorageFull(deps.store).catch(
-      (error: unknown) => `price storage size unknown: ${String(error)}`,
-    );
-    if (full) {
-      failures.push(full);
-      break;
-    }
-
     try {
+      const checkUpload = await readUploadBudget(deps.store);
       log.info("importing archive version", {
         date: version.date,
         updated: version.updated,
       });
 
-      const entry = await importVersion(version, deps);
+      const entry = await importVersion(version, { ...deps, checkUpload });
 
       log.info("archive version imported", {
         date: entry.date,
@@ -122,20 +135,19 @@ async function importAll(
         updated: version.updated,
         error: String(error),
       });
+      if (error instanceof StorageLimitError) {
+        // Only archive failures count towards skipping a day.
+        failures.push(error.message);
+        if (
+          error instanceof ArchiveTooLargeError &&
+          history.importedDays.has(version.date)
+        )
+          continue;
+        break;
+      }
       failures.push(`${version.date} (${version.updated}): ${String(error)}`);
 
-      const hasNewerDay = pending
-        .slice(index + 1)
-        .some((later) => later.date > version.date);
-      // A republish of a day already imported leaves no gap when it fails, so nothing waits for it.
-      const leavesGap =
-        history.hasHistory && !history.importedDays.has(version.date);
-      if (
-        leavesGap &&
-        hasNewerDay &&
-        (await earlierFailures(deps, version.date).catch(() => 0)) <
-          HOLD_BACK_ATTEMPTS
-      ) {
+      if (await shouldHoldNewerDays(deps, history, pending, index)) {
         log.warn("holding newer days back for a failed day", {
           date: version.date,
         });
@@ -147,12 +159,12 @@ async function importAll(
   return { imported, failures };
 }
 
-// Older than the newest imported archive version, or never built: read from the database, so a version that committed
-// in a run that then failed, a restore and a new environment all get a rebuild.
+// Read from the database, so a failed run, a restore, a new environment and a rolled back worker all get a rebuild.
 async function searchIsStale(pool: IRunDependencies["pool"]): Promise<boolean> {
   const result = await pool.query<{ stale: boolean }>(
-    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state) <
-                     (SELECT max(imported_at) FROM prices.archive_version), true) AS stale`,
+    `SELECT coalesce((SELECT max(rebuilt_at) FROM prices.search_state WHERE results_prepared) <
+                     greatest((SELECT max(imported_at) FROM prices.archive_version),
+                              (SELECT filled_at FROM prices.price_group_state)), true) AS stale`,
   );
 
   return result.rows[0]!.stale;
@@ -169,6 +181,42 @@ function sharedModel() {
   let model: ITypeModel | undefined;
 
   return () => (model ??= loadTypeModel());
+}
+
+// A parser upgrade or interrupted batch needs another pass even on days with no new prices.
+async function sizeNew(deps: IRunDependencies): Promise<boolean> {
+  try {
+    const sized = await sizeChainProducts(deps.pool);
+
+    if (sized > 0) log.info("chain products sized", { sized });
+
+    return true;
+  } catch (error) {
+    log.warn("chain products not sized", { error: String(error) });
+
+    return false;
+  }
+}
+
+// Codes only change barcode with an import, and a failed rule must fail neither it nor the other rule.
+async function linkByRule(
+  deps: IRunDependencies,
+  name: string,
+  rule: (client: pg.PoolClient) => Promise<number>,
+) {
+  let client: pg.PoolClient | undefined;
+
+  try {
+    client = await deps.pool.connect();
+
+    const linked = await rule(client);
+
+    if (linked > 0) log.info(`${name} linked`, { linked });
+  } catch (error) {
+    log.warn(`${name} not linked`, { error: String(error) });
+  } finally {
+    client?.release();
+  }
 }
 
 // New products only arrive with an import, and a failed labelling must never fail it.
@@ -220,9 +268,13 @@ async function importPending(
 
   const { pending, ...history } = await findPending(deps, today);
 
+  // Before an import too, so the day's prices and their groups reach readers in one transaction.
+  await fillStaleGroups(deps.pool, deps.workDir);
+
   if (pending.length === 0) {
     log.info("no new archive version", { today });
 
+    await sizeNew(deps);
     await refreshStaleSearch(deps.pool);
 
     return "idle";
@@ -230,8 +282,19 @@ async function importPending(
 
   const { imported, failures } = await importAll(pending, history, deps);
 
-  // Before the search refresh, so one rebuild shows both the new prices and the new products' types.
-  if (imported.length > 0) await labelNew(deps, today, model);
+  await fillStaleGroups(deps.pool, deps.workDir);
+
+  // Before the search refresh, so one rebuild shows the new prices, links and product types.
+  const sized = await sizeNew(deps);
+  if (imported.length > 0) {
+    // The rules compare sizes, so without them the barcodes wait for the next import.
+    if (sized) {
+      await linkByRule(deps, "barcode switches", linkSwitches);
+      await linkByRule(deps, "barcodes sold side by side", linkTwins);
+    }
+
+    await labelNew(deps, today, model);
+  }
   await refreshStaleSearch(deps.pool);
 
   await deps.pool.query(
@@ -292,7 +355,7 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
       }
 
       if (links.blocked.length > 0) {
-        log.warn("product links waiting on a chain", {
+        log.warn("product links held back by an apart verdict", {
           blocked: links.blocked,
         });
       }

@@ -2,17 +2,17 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
-import { cijeneApiV1Client } from "@/lib/cijene-api/client";
 import {
   chainStatsResponseSchema,
   type ChainStats,
 } from "@/lib/cijene-api/schemas";
+import { fetchOwnChainStats } from "@/lib/cijene-api/server/backend/own-chains";
 import { SERVER_LOOKUP_REVALIDATE_SECONDS } from "@/lib/cijene-api/server/server-lookup-cache";
 
 // Throws on an outage, and a rejected lookup is never stored for the hour.
 const lookUpCachedChainStats = unstable_cache(
   async (): Promise<ChainStats[]> => {
-    const response = await cijeneApiV1Client.get("/chain-stats/");
+    const response = await fetchOwnChainStats();
 
     return chainStatsResponseSchema.parse(response.data).chain_stats;
   },

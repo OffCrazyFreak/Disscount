@@ -1,69 +1,43 @@
 // First import, because later ones define Zod schemas at module scope.
 import "@/lib/zod-jitless";
-import * as Sentry from "@sentry/nextjs";
 
 import { moveResetTokenOutOfUrl } from "@/lib/auth/account/reset-token-storage";
-import { SENTRY_APPLICATION_KEY } from "@/lib/sentry/application-key";
-import { isServiceWorkerRegistrationNoise } from "@/lib/sentry/ignore-service-worker-noise";
-import {
-  scrubSensitiveData,
-  sentryScrubbingOptions,
-} from "@/lib/sentry/scrub-sensitive-data";
-import {
-  isShoppingListPath,
-  scrubBreadcrumbOnPage,
-} from "@/lib/sentry/shopping-list-privacy";
-import { clientEnv } from "@/lib/env";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
+import { dropSharedTrace } from "@/lib/sentry/browser/drop-shared-trace";
+import { moveUnsubscribeTokenOutOfUrl } from "@/lib/weekly-email/link-token-storage";
 
 const isResetTokenInUrl = moveResetTokenOutOfUrl();
+moveUnsubscribeTokenOutOfUrl();
 
-Sentry.init({
-  dsn: clientEnv.NEXT_PUBLIC_SENTRY_DSN,
+// Now, because Sentry loads later, when an in-app move may have changed the address.
+dropSharedTrace(window.location);
 
-  environment: clientEnv.SENTRY_ENVIRONMENT,
+// Sentry's own handlers take over once it has loaded, so these cover only the time before.
+function reportEarlyError(event: ErrorEvent) {
+  withBrowserSentry((sentry) =>
+    sentry.captureException(event.error ?? event.message),
+  );
+}
 
-  integrations: [
-    // Errors only from outside code are not ours; production only, as dev bundles may lack the key.
-    ...(process.env.NODE_ENV === "production"
-      ? [
-          Sentry.thirdPartyErrorFilterIntegration({
-            filterKeys: [SENTRY_APPLICATION_KEY],
-            behaviour: "drop-error-if-exclusively-contains-third-party-frames",
-          }),
-        ]
-      : []),
-    // Replay records the URL with no scrub hook, so a token left in it keeps Replay off for this load.
-    ...(isResetTokenInUrl
-      ? []
-      : [
-          Sentry.replayIntegration({
-            // The layout blocks the list DOM; this hook drops breadcrumb and span events on list pages.
-            beforeAddRecordingEvent: (event) =>
-              isShoppingListPath(window.location.pathname)
-                ? null
-                : scrubSensitiveData(event),
-          }),
-        ]),
-  ],
+function reportEarlyRejection(event: PromiseRejectionEvent) {
+  withBrowserSentry((sentry) => sentry.captureException(event.reason));
+}
 
-  ...sentryScrubbingOptions,
+window.addEventListener("error", reportEarlyError);
+window.addEventListener("unhandledrejection", reportEarlyRejection);
 
-  beforeBreadcrumb: (breadcrumb) =>
-    scrubBreadcrumbOnPage(breadcrumb, window.location.pathname),
+let isSentryRunning = false;
 
-  beforeSend: (event) =>
-    isServiceWorkerRegistrationNoise(event) ? null : scrubSensitiveData(event),
-
-  tracesSampleRate: process.env.NODE_ENV === "production" ? 0.1 : 1.0,
-
-  // 1% feeds replay-derived detectors; at 10% the plan's 50 replays ran out, dropping error replays too.
-  replaysSessionSampleRate: 0.01,
-  replaysOnErrorSampleRate: 1.0,
+withBrowserSentry((sentry) => {
+  window.removeEventListener("error", reportEarlyError);
+  window.removeEventListener("unhandledrejection", reportEarlyRejection);
+  isSentryRunning = true;
+  if (!isResetTokenInUrl) sentry.startReplay();
 });
 
-// Replay events carry the visited page URLs, and no before* hook sees them.
-Sentry.addEventProcessor((event) =>
-  event.type === "replay_event" ? scrubSensitiveData(event) : event,
-);
-
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export function onRouterTransitionStart(href: string, navigationType: string) {
+  if (!isSentryRunning) return;
+  withBrowserSentry((sentry) =>
+    sentry.captureRouterTransitionStart(href, navigationType),
+  );
+}

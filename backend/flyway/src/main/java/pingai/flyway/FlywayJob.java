@@ -92,6 +92,8 @@ public final class FlywayJob {
                 .locations(MIGRATIONS)
                 // The history table stayed in public when the tables moved into app (V6), whatever a login's search_path says.
                 .defaultSchema("public")
+                // A migration that waits for a lock fails after 30 seconds, instead of queueing every read behind it.
+                .initSql("SET lock_timeout = '30s'")
                 .validateMigrationNaming(true);
     }
 

@@ -5,6 +5,7 @@ import pingai.digitalcard.CardUserLock;
 import pingai.digitalcard.DigitalCardMapper;
 import pingai.digitalcard.DigitalCardRepository;
 import pingai.digitalcard.DigitalCardService;
+import pingai.shared.BackgroundWork;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.FixedWindowLimiter;
 import pingai.shared.photo.PhotoDecodeLimiter;
@@ -43,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, DigitalCardService.class, DigitalCardPhotoService.class, DigitalCardMapper.class,
         StoreNameService.class, StoreNameUpsert.class, PhotoValidator.class, PhotoDecodeLimiter.class, UploadLimitConfig.class,
-        CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class,
+        CardPhotoWriter.class, CardUserLock.class, PhotoCleanupService.class, BackgroundWork.class,
         PhotoCleanupServiceTest.StoreConfig.class})
 class PhotoCleanupServiceTest {
 

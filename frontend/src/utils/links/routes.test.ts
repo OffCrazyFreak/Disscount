@@ -15,6 +15,7 @@ describe("productEanFromPath", () => {
 
   it("ignores the product index and nested pages", () => {
     expect(productEanFromPath("/products")).toBeNull();
+    expect(productEanFromPath("/products/search-saved")).toBeNull();
     expect(productEanFromPath("/products/123/prices")).toBeNull();
   });
 

@@ -4,13 +4,14 @@ import {
   chainFromIconId,
   chainIconId,
   ICON_PIXEL_RATIO,
+  loadChainIcon,
   renderChainIcon,
   renderSelectedFrame,
   SELECTED_FRAME_ID,
   SELECTED_STACK_FRAME_ID,
 } from "@/features/map/utils/canvas/chain-icon";
 
-export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
+export function registerChainIcons(map: MapLibreMap, chains: string[]) {
   const drawn = [
     [SELECTED_FRAME_ID, () => renderSelectedFrame(false)],
     [SELECTED_STACK_FRAME_ID, () => renderSelectedFrame(true)],
@@ -22,23 +23,26 @@ export async function registerChainIcons(map: MapLibreMap, chains: string[]) {
     }
   }
 
-  await Promise.all(
-    chains.map(async (chain) => {
-      const id = chainIconId(chain);
-      if (map.hasImage(id)) return;
+  const style = map.style;
+  for (const chain of chains) {
+    const id = chainIconId(chain);
+    if (map.hasImage(id)) continue;
 
-      const icon = await renderChainIcon(chain);
-
-      if (!map.hasImage(id))
-        map.addImage(id, icon, { pixelRatio: ICON_PIXEL_RATIO });
-    }),
-  );
+    map.addImage(id, renderChainIcon(chain), { pixelRatio: ICON_PIXEL_RATIO });
+    void loadChainIcon(chain).then((icon) => {
+      // A late logo belongs only to the style that registered the initial.
+      if (icon && map.style && map.style === style && map.hasImage(id)) {
+        map.updateImage(id, icon);
+        map.triggerRepaint();
+      }
+    });
+  }
 }
 
 // Upstream adds chains before we do, and MapLibre draws nothing for a pin with no image.
 export function registerMissingChainIcons(map: MapLibreMap) {
   map.setMissingStyleImageResolver(async (id) => {
     const chain = chainFromIconId(id);
-    if (chain) await registerChainIcons(map, [chain]);
+    if (chain) registerChainIcons(map, [chain]);
   });
 }

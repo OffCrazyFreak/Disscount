@@ -1,15 +1,13 @@
 import { useStoreDirectory } from "@/lib/api/store-directory";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { useMemo } from "react";
 import { getLocationLabel } from "@/utils/format/labels";
 import { IStoreLocation } from "@/typings/store-location";
 
 export function useAllLocations() {
   // The store list saved for offline use, so the same 6,500 stores are not kept a second time.
-  const {
-    data: storesData,
-    isLoading: storesLoading,
-    error: storesError,
-  } = useStoreDirectory();
+  const directory = useStoreDirectory();
+  const { data: storesData, isLoading: storesLoading } = directory;
 
   const locations = useMemo<Array<IStoreLocation>>(() => {
     if (storesLoading || !storesData?.stores) {
@@ -60,7 +58,8 @@ export function useAllLocations() {
   return {
     data: locations,
     isLoading: storesLoading,
-    error: storesError,
+    // A failed refresh keeps the saved stores.
+    hasFailed: hasLoadFailed(directory),
   };
 }
 
@@ -78,11 +77,11 @@ export function usePriceHistory(ean: string, period: PeriodOption) {
     return { data: days, chains: historyChains(days) };
   }, [query.data, ean]);
 
-  // A failed refetch keeps its last answer.
   return {
     data,
     chains,
     isLoading: query.isLoading,
-    isError: query.isError && query.data === undefined,
+    // A failed refetch keeps its last answer.
+    hasFailed: hasLoadFailed(query),
   };
 }

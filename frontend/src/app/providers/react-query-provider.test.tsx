@@ -1,3 +1,4 @@
+import { webcrypto } from "node:crypto";
 import { act, waitFor } from "@testing-library/react";
 import {
   QueryClient,
@@ -21,18 +22,50 @@ import { renderWithProviders } from "@/test/render";
 import { server } from "@/test/msw-server";
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("idb-keyval", () => ({
-  get: async (key: string) => disk.get(key),
-  set: async (key: string, value: unknown) => void disk.set(key, value),
-  del: async (key: string) => void disk.delete(key),
-  keys: async () => [...disk.keys()],
-  entries: async () => [...disk.entries()],
-  createStore: () => "store",
-  delMany: async (keys: string[]) => keys.forEach((key) => disk.delete(key)),
+vi.mock("@/utils/browser/when-idle", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/browser/when-idle")>()),
+  untilIdleOrHidden: () => new Promise<void>(() => undefined),
+}));
+const otherStores = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("idb-keyval", () => {
+  // The queue and the guest lists keep their own databases, which must not see the snapshot.
+  const storeOf = (store?: string) => (store ? otherStores : disk);
+
+  return {
+    get: async (key: string, store?: string) => storeOf(store).get(key),
+    set: async (key: string, value: unknown, store?: string) =>
+      void storeOf(store).set(key, value),
+    del: async (key: string, store?: string) => void storeOf(store).delete(key),
+    keys: async (store?: string) => [...storeOf(store).keys()],
+    entries: async (store?: string) => [...storeOf(store).entries()],
+    createStore: (name: string) => name,
+    delMany: async (keys: string[], store?: string) =>
+      keys.forEach((key) => storeOf(store).delete(key)),
+  };
+});
+
+vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
+  replaceIf: async (
+    key: string,
+    _store: unknown,
+    matches: (value: unknown) => boolean,
+    value: unknown,
+  ) => {
+    if (matches(otherStores.get(key))) otherStores.set(key, value);
+  },
+  updateIfPresent: async (
+    key: string,
+    _store: unknown,
+    update: (value: unknown) => unknown,
+  ) => {
+    if (otherStores.has(key))
+      otherStores.set(key, update(otherStores.get(key)));
+  },
 }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
+vi.mock("@/lib/sentry/browser/browser-sentry");
 
 const CARD_ID = "0f3a9d52-6c1e-4b7a-8e2d-9a4c5b6d7e81";
 const SNAPSHOT_KEY = "pingai-react-query-cache:user-a";
@@ -95,7 +128,9 @@ let sentPins = 0;
 
 beforeEach(() => {
   vi.stubGlobal("indexedDB", {});
+  vi.stubGlobal("crypto", webcrypto);
   disk.clear();
+  otherStores.clear();
   resetQueueStateForTests();
   sentPins = 0;
   setCacheIdentity("user-a");
@@ -124,7 +159,7 @@ describe("a start with the browser offline", () => {
 
     startApp();
     await waitFor(() => expect(getQueuedChanges()).toHaveLength(1));
-    // Past the snapshot's save throttle, so the moved write is gone from the old place on disk too.
+    // Without an idle moment, so a reload before the next regular save cannot send the write again.
     await act(() => vi.advanceTimersByTimeAsync(1500));
 
     expect(getQueuedChanges()[0]?.change).toEqual({

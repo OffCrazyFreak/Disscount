@@ -6,6 +6,7 @@
     "thumbnail": "Mostra la foto {index} di {total}",
     "unverified": "Foto non verificata",
     "add": "Aggiungi foto",
+    "retry": "Le foto non si sono caricate. Riprova.",
     "manage": "Modifica foto"
   },
   "viewer": {
@@ -78,6 +79,7 @@
     "photoLabel": "Foto {index}: {source}, {status}",
     "source": {
       "OPEN_FOOD_FACTS": "Open Food Facts",
+      "OPEN_ICECAT": "Open Icecat",
       "USER": "Utente",
       "ADMIN": "Admin"
     },

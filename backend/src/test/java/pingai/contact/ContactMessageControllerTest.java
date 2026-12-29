@@ -2,7 +2,7 @@ package pingai.contact;
 
 import pingai.security.SecurityConfig;
 import pingai.user.ActiveUsers;
-import pingai.user.UserService;
+import pingai.user.UserProvisioning;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,7 +35,7 @@ class ContactMessageControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean ContactMessageService contactMessageService;
-    @MockitoBean UserService userService;
+    @MockitoBean UserProvisioning provisioning;
     @MockitoBean ActiveUsers activeUsers;
 
     @BeforeEach

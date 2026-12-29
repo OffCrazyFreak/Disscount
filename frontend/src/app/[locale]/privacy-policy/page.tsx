@@ -31,6 +31,26 @@ export default async function PrivacyPolicyPage() {
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.errorTracking",
   });
+  const tPriceAlerts = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.priceAlerts",
+  });
+  const tOfflinePrices = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.offlinePrices",
+  });
+  const tCardReminders = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.cardReminders",
+  });
+  const tPush = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.push",
+  });
+  const tWeeklyEmail = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.weeklyEmail",
+  });
   const tIpAddresses = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.ipAddresses",
@@ -38,6 +58,10 @@ export default async function PrivacyPolicyPage() {
   const tSecurityNotices = await getTranslations({
     locale: DEFAULT_LOCALE,
     namespace: "privacyPolicy.securityNotices",
+  });
+  const tEmailDelivery = await getTranslations({
+    locale: DEFAULT_LOCALE,
+    namespace: "privacyPolicy.emailDelivery",
   });
   const tSecurityLog = await getTranslations({
     locale: DEFAULT_LOCALE,
@@ -52,7 +76,7 @@ export default async function PrivacyPolicyPage() {
     <LegalPage
       title="Pravila privatnosti"
       intro="Ova pravila objašnjavaju koje podatke PingAI prikuplja i kako ih koristi."
-      lastUpdated="11. studenoga 2026."
+      lastUpdated="24. prosinca 2026."
     >
       <LegalSection heading="Koje podatke prikupljamo">
         <p>
@@ -70,7 +94,7 @@ export default async function PrivacyPolicyPage() {
         </p>
       </LegalSection>
 
-      <LegalSection heading="Lokacija na karti trgovina">
+      <LegalSection heading="Lokacija na karti i popisu za kupnju">
         <p>
           Kad otvoriš kartu trgovina, Cloudflare, naš izvršitelj obrade koji
           poslužuje stranicu, iz IP adrese tvog zahtjeva procjenjuje približnu
@@ -81,9 +105,37 @@ export default async function PrivacyPolicyPage() {
         </p>
         <p>
           Ako dopustiš pristup lokaciji u pregledniku, točna lokacija ostaje na
-          tvom uređaju. Njome se trgovine poredaju po udaljenosti, a nama se ne
-          šalje.
+          tvom uređaju. Njome se trgovine na karti poredaju po udaljenosti, a
+          nama se ne šalje.
         </p>
+        <p>
+          Kad na popisu za kupnju otvoriš trgovine u blizini, šalješ nam
+          lokaciju zaokruženu na oko 100 metara, ili središte mjesta koje
+          odabereš, zajedno s proizvodima s popisa, kako bismo izračunali gdje
+          je popis najjeftiniji. Lokaciju ne spremamo i ne zapisujemo, a odgovor
+          ni preglednik ne sprema trajno. Pravna osnova je izvršenje usluge koju
+          tražiš (članak 6. stavak 1. točka (b) GDPR-a).
+        </p>
+      </LegalSection>
+
+      <LegalSection heading={tOfflinePrices("heading")}>
+        <p>{tOfflinePrices("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tPriceAlerts("heading")}>
+        <p>{tPriceAlerts("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tCardReminders("heading")}>
+        <p>{tCardReminders("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tPush("heading")}>
+        <p>{tPush("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tWeeklyEmail("heading")}>
+        <p>{tWeeklyEmail("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tIpAddresses("heading")}>
@@ -92,6 +144,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading={tSecurityNotices("heading")}>
         <p>{tSecurityNotices("body")}</p>
+      </LegalSection>
+
+      <LegalSection heading={tEmailDelivery("heading")}>
+        <p>{tEmailDelivery("body")}</p>
       </LegalSection>
 
       <LegalSection heading={tSecurityLog("heading")}>
@@ -123,8 +179,10 @@ export default async function PrivacyPolicyPage() {
 
       <LegalSection heading="Dijeljenje podataka">
         <p>
-          Ne prodajemo tvoje podatke. Koristimo Google i Facebook isključivo za
-          prijavu putem tvojih postojećih računa.
+          Ne prodajemo tvoje podatke. Google i Facebook koristimo za prijavu
+          putem tvojih postojećih računa. Ako uključiš obavijesti aplikacije,
+          šifrirane poruke dostavlja proizvođač tvog preglednika, a to može biti
+          i Google.
         </p>
       </LegalSection>
 

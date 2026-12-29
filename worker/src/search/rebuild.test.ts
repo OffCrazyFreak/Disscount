@@ -8,13 +8,16 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { fixtureArchive } from "../../test/archive.js";
 import { createMemoryStore } from "../../test/memory-store.js";
+import { groupPrices } from "../../test/group-prices.js";
 import { startPricesDatabase } from "../../test/postgres.js";
 import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
 import { publishCatalogue } from "../catalogue/publish.js";
+import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { PREVIOUS_TAXONOMY, TAXONOMY } from "../catalogue/taxonomy.js";
+import { namesFile } from "../offline/names.js";
 import { writeFile } from "node:fs/promises";
-import { refreshSearch } from "./rebuild.js";
+import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -66,7 +69,25 @@ describe("the search table", { timeout: 120_000 }, () => {
 
     // The linked milk joins the bread's row, whose label gives the type and aisle.
     expect(searched).toEqual([
-      "3850000000001 | MLIJEKO | bread | bakery | t | 1 | 99 | 'kruh':1,5,6,10 'mlijeko':3,8 'x':2,7 'y':4,9",
+      "3850000000001 | Mlijeko | bread | bakery | t | 1 | 99 | 'kruh' 'mlijeko' 'x' 'y'",
+    ]);
+
+    const hits = await pool.query<{ key: string; chains: unknown }>(
+      "SELECT key, chains FROM prices.search_hit",
+    );
+
+    // One entry for the chain, over both of its linked codes.
+    expect(hits.rows).toEqual([
+      {
+        key: "3850000000001",
+        chains: [
+          expect.objectContaining({
+            chain: "alpha",
+            min_cents: 99,
+            price_date: "2026-12-01",
+          }),
+        ],
+      },
     ]);
 
     const words = await pool.query<{ word: string }>(
@@ -74,6 +95,393 @@ describe("the search table", { timeout: 120_000 }, () => {
     );
 
     expect(words.rows.map(({ word }) => word)).toContain("mlijeko");
+  });
+
+  it("keeps products of one type together, those in most chains first, and lists the variants apart", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('T1'), ('T2'), ('T3'), ('T4');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, first_seen)
+      SELECT c.id, p.key, p.id, p.key, 'Sir bez laktoze ' || p.key, '2026-12-01'
+      FROM prices.product p JOIN prices.chain c ON c.code = 'alpha' OR p.key = 'T3' WHERE p.key LIKE 'T_';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'T_';
+      INSERT INTO catalogue.product_label (product_key, taxonomy_version, type_id, source, model, labelled_on)
+      SELECT key, '3', type, 'haiku', 'test', '2026-12-11'
+      FROM (VALUES ('T1', 'milk'), ('T2', 'bread'), ('T3', 'milk')) AS label(key, type)`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const stored = await pool.query<{ key: string }>(
+      "SELECT key FROM prices.search_product WHERE key LIKE 'T_' ORDER BY ctid",
+    );
+    const variants = await pool.query<{ variant: string }>(
+      'SELECT variant FROM prices.search_variant ORDER BY variant COLLATE "C"',
+    );
+
+    expect(stored.rows.map(({ key }) => key)).toEqual(["T2", "T3", "T1", "T4"]);
+    expect(variants.rows).toEqual([
+      { variant: "@claims-v1" },
+      { variant: "bez laktoz" },
+    ]);
+  });
+
+  it("marks a variant the shown name leaves out once two chains' titles name it", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('G1'), ('G2'), ('G3');
+      INSERT INTO prices.chain (code, first_seen) VALUES ('third', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'third-1', '2026-12-01' FROM prices.chain WHERE code = 'third';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, barcode, name, first_seen)
+      SELECT c.id, p.key, p.id, p.key,
+             CASE WHEN c.code = 'third' THEN 'Kruh bijeli šnite, dugi naziv 300g'
+                  WHEN p.key = 'G1' OR c.code = 'alpha' THEN 'Kruh bez glutena'
+                  WHEN p.key = 'G3' THEN 'Gluten free bread'
+                  ELSE 'Kruh bijeli' END, '2026-12-01'
+      FROM prices.product p JOIN prices.chain c ON c.code IN ('alpha', 'beta', 'third') WHERE p.key LIKE 'G_';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'G_'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const found = await pool.query<{ key: string; variants: string[] }>(
+      "SELECT key, variants FROM prices.search_product WHERE key LIKE 'G_' ORDER BY key",
+    );
+
+    expect(found.rows).toEqual([
+      { key: "G1", variants: ["bez glutena"] },
+      { key: "G2", variants: [] },
+      { key: "G3", variants: ["bez glutena"] },
+    ]);
+  });
+
+  it("indexes explicit title claims and drops a cached claim when a chain contradicts it", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key)
+      VALUES ('CLAIM1'), ('CLAIM2'), ('CLAIM3'), ('CLAIM4'), ('CLAIM5'), ('CLAIM6'), ('CLAIM7'), ('CLAIM8'), ('CLAIM9'), ('CLAIMA'), ('CLAIMB'), ('CLAIMC'), ('CLAIMD');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, p.key || '-' || v.slot, p.id, v.name, '2026-12-01'
+      FROM (VALUES
+        ('CLAIM1', 'alpha', 'a', 'Bezalkoholno i beskofeinsko piće bezglutensko, bezlaktozno i besšećerno'),
+        ('CLAIM2', 'alpha', 'a', 'Vegan drink, alcohol-free, caffeine-free, gluten-free, lactosefree, sugarfree'),
+        ('CLAIM3', 'alpha', 'a', 'Sok bez dodanog šećera'),
+        ('CLAIM3', 'beta', 'b', 'Contains sugar'),
+        ('CLAIM4', 'alpha', 'a', 'Brašno s glutenom, kavino zrno bez ljuske'),
+        ('CLAIM4', 'beta', 'b', 'Gluten, laktoza, kofein, alkohol, šećer'),
+        ('CLAIM5', 'alpha', 'a', 'Bez šećera'),
+        ('CLAIM5', 'alpha', 'b', 'Sugar-free'),
+        ('CLAIM5', 'beta', 'c', 'Čokoladni desert s lješnjacima i keksom'),
+        ('CLAIM6', 'alpha', 'a', 'Sok bez šećera'),
+        ('CLAIM6', 'beta', 'b', 'Zero sugar'),
+        ('CLAIM7', 'alpha', 'a', 'Drink without sugar alcohols, decaffeinated'),
+        ('CLAIM7', 'beta', 'b', 'Fruit drink, zero sugar added'),
+        ('CLAIM8', 'alpha', 'a', 'Piće bez kofeina, s kofeinom i bez dodanog šećera, s dodanim šećerom'),
+        ('CLAIM9', 'alpha', 'a', 'Čokoladni desert, bez'),
+        ('CLAIM9', 'beta', 'b', 'Šećera, kakao'),
+        ('CLAIMA', 'alpha', 'a', 'Ketchup bez dod.šeć.spar 615 g'),
+        ('CLAIMC', 'alpha', 'a', 'Maille Moutarde de Dijon'),
+        ('CLAIMC', 'beta', 'b', 'Maille Dijon senf'),
+        ('CLAIMD', 'alpha', 'a', 'Amora moutarde fine'),
+        ('CLAIMB', 'alpha', 'a', 'Ketchup bez dod. šeć. s dodanim šećerom')
+      ) AS v(key, chain, slot, name)
+      JOIN prices.product p USING (key)
+      JOIN prices.chain c ON c.code = v.chain;
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, (SELECT min(s.id) FROM prices.store s WHERE s.chain_id = cp.chain_id), 100, '2026-12-01'
+      FROM prices.chain_product cp WHERE cp.code LIKE 'CLAIM%'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const found = await pool.query<{ key: string; variants: string[] }>(
+      "SELECT key, variants FROM prices.search_product WHERE key LIKE 'CLAIM%' ORDER BY key",
+    );
+
+    expect(found.rows).toEqual([
+      {
+        key: "CLAIM1",
+        variants: [
+          "bez alkohol",
+          "bez glutena",
+          "bez kofein",
+          "bez laktoz",
+          "bez secer",
+        ],
+      },
+      {
+        key: "CLAIM2",
+        variants: [
+          "bez alkohol",
+          "bez glutena",
+          "bez kofein",
+          "bez laktoz",
+          "bez secer",
+          "vegan",
+        ],
+      },
+      { key: "CLAIM3", variants: ["bez dodanog secer"] },
+      { key: "CLAIM4", variants: [] },
+      { key: "CLAIM5", variants: [] },
+      { key: "CLAIM6", variants: ["bez secer"] },
+      { key: "CLAIM7", variants: ["bez kofein"] },
+      { key: "CLAIM8", variants: [] },
+      { key: "CLAIM9", variants: [] },
+      { key: "CLAIMA", variants: ["@sauce:ketchup", "bez dodanog secer"] },
+      { key: "CLAIMB", variants: ["@sauce:ketchup"] },
+      { key: "CLAIMC", variants: ["@sauce:senf"] },
+      { key: "CLAIMD", variants: ["@sauce:senf"] },
+    ]);
+
+    async function sugarClaim() {
+      await refreshSearch(pool);
+      const result = await pool.query<{ name: string; variants: string[] }>(
+        "SELECT name, variants FROM prices.search_product WHERE key = 'CLAIM6'",
+      );
+      return result.rows;
+    }
+
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'No added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: [] },
+    ]);
+
+    // Only the punctuation changes. The shown name and folded search words stay the same.
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'With / added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: ["bez secer"] },
+    ]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'With - added sugar' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: [] },
+    ]);
+  });
+
+  it("uses approved names only while the original name and brand still match", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('names', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'S1', '2026-12-01' FROM prices.chain WHERE code = 'names';
+      INSERT INTO prices.product (key) VALUES ('N1'), ('N2'), ('N3');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, p.key, p.id, 'Sir bez laktoze ' || p.key, '2026-12-01'
+      FROM prices.product p CROSS JOIN prices.chain c WHERE c.code = 'names' AND p.key IN ('N1', 'N2', 'N3');
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code IN ('N1', 'N2', 'N3');
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('a',64));
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
+      VALUES ('pilot', 'test', 100, 98, 1, true, repeat('a',64), ARRAY['N1']);
+      INSERT INTO catalogue.product_name_candidate
+        (batch_id, product_key, original_name, original_brand, name, brand, model, provisional, reason, input_hash, source_hash)
+      SELECT 'pilot', i.product_key, v.original_name, v.original_brand, v.name, v.brand, 'test', false, 'test',
+             repeat('a',64), i.source_hash
+      FROM catalogue.product_name_inputs i
+      JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
+                   ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
+                   ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'))
+        AS v(product_key, original_name, original_brand, name, brand) USING (product_key);
+      INSERT INTO catalogue.approved_name_row
+      SELECT repeat('a',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
+      FROM catalogue.product_name_candidate c WHERE batch_id='pilot';
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('c',64));
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
+      VALUES ('newer', 'test', 100, 98, 1, true, repeat('c',64), ARRAY['N1']);
+      INSERT INTO catalogue.product_name_candidate
+      SELECT 'newer', product_key, 'Other store wording', original_brand, 'Other', brand, model,
+        provisional, reason, input_hash, source_hash, raw_size
+      FROM catalogue.product_name_candidate WHERE batch_id='pilot' AND product_key='N1';
+      INSERT INTO catalogue.approved_name_row
+      SELECT repeat('c',64), product_key, sha256(convert_to((to_jsonb(c)-'batch_id')::text,'UTF8'))
+      FROM catalogue.product_name_candidate c WHERE batch_id='newer'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const result = await pool.query(`
+      SELECT key, name, brand, name_batch, folded_name, variants, min_cents,
+             document @@ to_tsquery('simple', 'laktoze & svjezi & mljekara') AS searchable
+      FROM prices.search_product WHERE key IN ('N1', 'N2', 'N3') ORDER BY key`);
+
+    expect(result.rows).toEqual([
+      {
+        key: "N1",
+        name: "Svježi sir Protein N1",
+        brand: "Mljekara",
+        name_batch: "pilot",
+        folded_name: "svjezi sir protein n1",
+        variants: ["bez laktoz"],
+        min_cents: 100,
+        searchable: true,
+      },
+      expect.objectContaining({
+        key: "N2",
+        name: "Sir bez laktoze N2",
+        brand: null,
+        name_batch: null,
+      }),
+      expect.objectContaining({
+        key: "N3",
+        name: "Sir bez laktoze N3",
+        brand: null,
+        name_batch: null,
+      }),
+    ]);
+
+    const { rows } = await pool.query(
+      "SELECT id FROM prices.product WHERE key='N1'",
+    );
+    const offline = await namesFile(pool, [rows[0].id]);
+    expect(new TextDecoder().decode(offline)).toContain(
+      "N1\tSir bez laktoze N1",
+    );
+    await pool.query(
+      "UPDATE prices.chain_product SET quantity = '2 kg' WHERE code = 'N1'",
+    );
+    await refreshSearch(pool);
+    const stale = await pool.query(
+      "SELECT name, name_batch FROM prices.search_product WHERE key = 'N1'",
+    );
+    expect(stale.rows).toEqual([
+      { name: "Sir bez laktoze N1", name_batch: null },
+    ]);
+  });
+
+  it("rolls back batch activation if the rebuild fails", async () => {
+    await pool.query(`
+      INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('b',64));
+      INSERT INTO catalogue.product_name_batch
+        (batch_id, recipe, sample_size, acceptable, wrong, file_sha256, sample_keys)
+      VALUES ('failed', 'test', 100, 98, 1, repeat('b', 64), ARRAY['N1'])`);
+    const before = await rows();
+    const client = await pool.connect();
+
+    try {
+      await expect(
+        rebuildSearch(client, async () => {
+          await client.query(
+            "UPDATE catalogue.product_name_batch SET active = true WHERE batch_id = 'failed'",
+          );
+          throw new Error("forced failure");
+        }),
+      ).rejects.toThrow("forced failure");
+    } finally {
+      client.release();
+    }
+
+    const batch = await pool.query(
+      "SELECT active FROM catalogue.product_name_batch WHERE batch_id = 'failed'",
+    );
+    expect(batch.rows).toEqual([{ active: false }]);
+    expect(await rows()).toEqual(before);
+  });
+
+  it("keeps the last search while the price groups miss the newest import", async () => {
+    const before = await rows();
+
+    await pool.query(`
+      UPDATE prices.price_group_state SET version = 'older';
+      DELETE FROM prices.price_group`);
+
+    try {
+      await refreshSearch(pool);
+
+      expect(before).not.toEqual([]);
+      expect(await rows()).toEqual(before);
+    } finally {
+      await pool.query(`
+        UPDATE prices.price_group_state SET version = (
+          SELECT to_char(data_date, 'YYYY-MM-DD') || '|' || to_char(updated AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+          FROM prices.archive_version ORDER BY data_date DESC, updated DESC LIMIT 1)`);
+      await groupPrices(pool);
+    }
+  });
+
+  it("prepares a chain's prices over its linked codes, weighted by stores and named by the current one", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('M1'), ('M2');
+      INSERT INTO catalogue.product_link (member_key, product_key, method, from_day)
+      VALUES ('M2', 'M1', 'owner', '2026-12-12');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, label, '2026-12-01' FROM prices.chain CROSS JOIN (VALUES ('A9'), ('A10')) AS extra(label) WHERE code = 'alpha';
+      INSERT INTO prices.chain_product
+        (chain_id, code, product_id, barcode, name, brand, category, unit, quantity, first_seen, replaced_on)
+      SELECT c.id, v.code, p.id, p.key, v.name, v.brand, NULL, 'kom', '1 l', '2026-12-01', v.replaced_on::date
+      FROM (VALUES ('OLD', 'M1', 'Sok stari', 'STARI', '2026-12-01'), ('NEW', 'M2', 'Sok novi', 'NOVI', NULL))
+        AS v(code, key, name, brand, replaced_on)
+      JOIN prices.product p ON p.key = v.key CROSS JOIN prices.chain c WHERE c.code = 'alpha';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, special_cents, available, changed_on)
+      SELECT cp.id, s.id, v.price, v.special, v.available, '2026-12-01'
+      FROM (VALUES ('OLD', 1, 300, 100, NULL), ('NEW', 1, 200, 0, true), ('NEW', 2, 201, NULL, true),
+                   ('OLD', 2, 5, NULL, false), ('OLD', 3, 201, NULL, true)) AS v(code, store, price, special, available)
+      JOIN prices.chain_product cp ON cp.code = v.code
+      JOIN (SELECT id, chain_id, row_number() OVER (PARTITION BY chain_id ORDER BY id) AS n FROM prices.store) s
+        ON s.chain_id = cp.chain_id AND s.n = v.store`);
+    await pool.query(
+      "UPDATE prices.chain_product SET size_amount=1, size_unit='l', sized_version=$1 WHERE code='NEW'",
+      [SIZE_VERSION],
+    );
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const basis = await pool.query(
+      "SELECT size_amount, min_unit_cents FROM prices.search_product WHERE key='M1'",
+    );
+    expect(basis.rows).toEqual([{ size_amount: null, min_unit_cents: null }]);
+    const result = await pool.query<{ chains: unknown; stores: number }>(
+      "SELECT chains, stores FROM prices.search_hit JOIN prices.search_product USING (key) WHERE key = 'M1'",
+    );
+
+    // The two exclusive stores sell at 201. The shared store sells at 100 and 200.
+    expect(result.rows[0]?.stores).toBe(3);
+    expect(result.rows[0]?.chains).toEqual([
+      {
+        chain: "alpha",
+        code: "NEW",
+        name: "Sok novi",
+        brand: "NOVI",
+        unit: "kom",
+        quantity: "1 l",
+        price_date: "2026-12-01",
+        min_cents: 100,
+        max_cents: 201,
+        avg_cents: 167,
+      },
+    ]);
+  });
+
+  it("weighs a chain's average by how many stores charge each price", async () => {
+    await pool.query(`
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT c.id, 'W' || n, '2026-12-01' FROM prices.chain c, generate_series(1, 3) n WHERE c.code = 'alpha';
+      INSERT INTO prices.product (key) VALUES ('W1');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'W1', p.id, 'Voda', '2026-12-01'
+      FROM prices.chain c, prices.product p WHERE c.code = 'alpha' AND p.key = 'W1';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, CASE s.code WHEN 'W3' THEN 400 ELSE 100 END, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s USING (chain_id) WHERE cp.code = 'W1' AND s.code LIKE 'W_'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const hit = await pool.query<{ stores: number; chains: unknown }>(
+      "SELECT p.stores, h.chains FROM prices.search_hit h JOIN prices.search_product p USING (key) WHERE key = 'W1'",
+    );
+
+    expect(hit.rows).toEqual([
+      {
+        stores: 3,
+        chains: [expect.objectContaining({ avg_cents: 200, min_cents: 100 })],
+      },
+    ]);
   });
 
   it("lists a local model's guess on its category page only when at least 70% sure", async () => {
@@ -94,6 +502,231 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(await sureAt(0.69)).toBe(false);
     expect(await sureAt(0.7)).toBe(true);
   });
+  it("only shares a unit price across comparable offers, including linked codes", async () => {
+    async function offer(
+      amount: number | null,
+      unit: string | null,
+      quantity: string | null,
+    ) {
+      await pool.query(
+        `UPDATE prices.chain_product cp SET size_amount = $1, size_unit = $2, unit = $2, quantity = $3
+         FROM prices.product p WHERE p.id = cp.product_id AND p.key = 'alpha:P2'`,
+        [amount, unit, quantity],
+      );
+      await refreshSearch(pool);
+      const result = await pool.query(
+        `SELECT size_amount::float8 AS amount, size_unit AS unit, min_cents, min_unit_cents
+         FROM prices.search_product WHERE key = '3850000000001'`,
+      );
+      return result.rows[0];
+    }
+
+    await pool.query(`
+      UPDATE prices.chain_product cp SET size_amount = 25, size_unit = 'kg', unit = 'kg', quantity = '25'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+    const hidden = {
+      amount: null,
+      unit: null,
+      min_cents: 99,
+      min_unit_cents: null,
+    };
+    expect(await offer(1, "kg", "1")).toEqual(hidden);
+    expect(await offer(25, "kom", "25")).toEqual(hidden);
+    expect(await offer(null, null, null)).toEqual(hidden);
+    for (const unit of ["kom", "m"]) {
+      await pool.query(
+        "UPDATE prices.chain_product SET size_unit=$1, unit=$1 WHERE code='P1'",
+        [unit],
+      );
+      expect(await offer(25, unit, "10")).toEqual(hidden);
+      expect((await offer(25, unit, "25")).amount).toBe(25);
+    }
+    await pool.query(
+      "UPDATE prices.chain_product SET size_unit='kg', unit='kg' WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.chain_product SET size_amount=0.4,quantity='0.4' WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.chain_product SET name='KRUH BESKV. 0,40 g S A SJEMENKAMA',size_source='unit_price',unit_price_size=0.399814 WHERE code='P2'",
+    );
+    expect((await offer(0.4, "kg", null)).amount).toBe(0.4);
+    await pool.query(
+      "UPDATE prices.chain_product SET size_amount=21,size_unit='kom',unit='kom',quantity='21' WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.chain_product SET name='DET. PERWOLL CAPS COLOR 21WL 0,28 kg',size_source='quantity',unit_price_size=21 WHERE code='P2'",
+    );
+    expect((await offer(21, "kom", "21 kom")).amount).toBe(21);
+    await pool.query(
+      "UPDATE prices.chain_product SET size_amount=25,size_unit='kg',unit='kg',quantity='25' WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.chain_product SET name='Mlijeko',unit_price_size=NULL WHERE code='P2'",
+    );
+    // Bakmaz lists a 25 kg bag but quotes one kilogram.
+    for (const quote of [
+      "1",
+      "1,000 kg",
+      "1000 g",
+      "1000 GR",
+      "2 kg",
+      "500 g",
+      "25 l",
+    ]) {
+      expect(await offer(25, "kg", quote)).toEqual(hidden);
+    }
+    expect(await offer(25, "kg", "25000 g")).toEqual({
+      amount: 25,
+      unit: "kg",
+      min_cents: 99,
+      min_unit_cents: 4,
+    });
+    await pool.query(
+      "UPDATE prices.chain_product SET name='Sugar 500 g', size_source='unit_price' WHERE code='P2'",
+    );
+    expect(await offer(25, "kg", null)).toEqual(hidden);
+    await pool.query(
+      "UPDATE prices.chain_product SET name='Mlijeko', sized_version=NULL WHERE code='P2'",
+    );
+    expect(await offer(25, "kg", "25")).toEqual(hidden);
+  });
+
+  it("keeps a product's prepared text until its names change", async () => {
+    async function document() {
+      await refreshSearch(pool);
+
+      const result = await pool.query<{ document: string }>(
+        "SELECT document::text FROM prices.search_product WHERE key = '3850000000001'",
+      );
+
+      return result.rows[0]?.document;
+    }
+
+    await refreshSearch(pool);
+    await pool.query(
+      "UPDATE prices.search_product SET document = 'kept' WHERE key = '3850000000001'",
+    );
+
+    expect(await document()).toBe("'kept'");
+
+    await pool.query(`
+      UPDATE prices.chain_product cp SET name = 'Mlijeko trajno'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+
+    expect(await document()).toContain("'trajno'");
+
+    // A brand alone leaves the shown name as it was, and searches find it all the same.
+    await pool.query(`
+      UPDATE prices.chain_product cp SET brand = 'Dukat'
+      FROM prices.product p WHERE p.id = cp.product_id AND p.key = '3850000000001'`);
+
+    expect(await document()).toContain("'dukat'");
+  });
+
+  it("shows a brand's label, and a company's only where the title names it", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('labels', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'S1', '2026-12-01' FROM prices.chain WHERE code = 'labels';
+      INSERT INTO prices.product (key) VALUES ('B1'), ('B2'), ('B3'), ('B4'), ('B5'), ('B6'), ('lidl:123'), ('8594000235132');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
+      SELECT c.id, p.key, p.id, v.name, v.brand, '2026-12-01'
+      FROM (VALUES ('B1', 'ČARAPE CRNE', 'ČARAPE'), ('B2', 'KOBASICA GAVRILOVIC 1kg', 'GAVRILOVIĆ D.O.O.'),
+                   ('B3', 'PAŠTETA 100 g', 'GAVRILOVIĆ D.O.O.'), ('B4', 'JOGURT', 'Dukat'), ('B5', 'LONAC', 'PPK'),
+                   ('8594000235132', 'Tereos bijeli kristal šećer, 25 kg', 'PODRAVKA D.D.'), ('B6', 'MARAMICE', 'P&G'), ('lidl:123', NULL, 'LIDL D.O.O.')) AS v(key, name, brand)
+      JOIN prices.product p USING (key) CROSS JOIN prices.chain c WHERE c.code = 'labels';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code IN ('8594000235132','B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'lidl:123');
+      INSERT INTO catalogue.brand_label (brand, label, only_in_title)
+      VALUES ('ČARAPE', NULL, false), ('PPK', 'Petrokov', false), ('GAVRILOVIĆ D.O.O.', 'Gavrilović', true),
+             ('P&G', 'Procter Gamble', true), ('LIDL D.O.O.', 'Lidl', true)`);
+    await groupPrices(pool);
+    // The rebuild has to read the price groups alone.
+    await pool.query("DELETE FROM prices.current_price");
+    await refreshSearch(pool);
+
+    expect(
+      (
+        await pool.query(
+          "SELECT brand, store_brand, brand_labelled FROM prices.search_product WHERE key='8594000235132'",
+        )
+      ).rows,
+    ).toEqual([
+      { brand: "Tereos", store_brand: "PODRAVKA D.D.", brand_labelled: true },
+    ]);
+    const { rows } = await pool.query(`
+      SELECT key, brand, store_brand, brand_labelled, document @@ to_tsquery('simple', 'gavrilovic | petrokov | gamble') AS searchable
+      FROM prices.search_product WHERE key IN ('B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'lidl:123') ORDER BY key`);
+
+    expect(rows).toEqual([
+      {
+        key: "B1",
+        brand: null,
+        store_brand: "ČARAPE",
+        brand_labelled: true,
+        searchable: false,
+      },
+      {
+        key: "B2",
+        brand: "Gavrilović",
+        store_brand: "GAVRILOVIĆ D.O.O.",
+        brand_labelled: true,
+        searchable: true,
+      },
+      {
+        key: "B3",
+        brand: null,
+        store_brand: "GAVRILOVIĆ D.O.O.",
+        brand_labelled: true,
+        searchable: true,
+      },
+      {
+        key: "B4",
+        brand: "Dukat",
+        store_brand: null,
+        brand_labelled: false,
+        searchable: false,
+      },
+      {
+        key: "B5",
+        brand: "Petrokov",
+        store_brand: "PPK",
+        brand_labelled: true,
+        searchable: true,
+      },
+      {
+        key: "B6",
+        brand: null,
+        store_brand: "P&G",
+        brand_labelled: true,
+        searchable: false,
+      },
+      {
+        key: "lidl:123",
+        brand: null,
+        store_brand: "LIDL D.O.O.",
+        brand_labelled: true,
+        searchable: false,
+      },
+    ]);
+
+    const products = await pool.query<{ id: number }>(
+      "SELECT id FROM prices.product WHERE key IN ('B1', 'B2') ORDER BY key",
+    );
+    const offline = new TextDecoder().decode(
+      await namesFile(
+        pool,
+        products.rows.map(({ id }) => id),
+      ),
+    );
+
+    expect(offline).toContain("\tB1\tČARAPE CRNE\n");
+    expect(offline).toContain("B2\tKOBASICA GAVRILOVIC 1kg\tGavrilović");
+  });
+
   it("keeps the previous search results after a failed switch and restores them on rollback", async () => {
     const client = await pool.connect();
     try {
@@ -136,7 +769,15 @@ describe("the search table", { timeout: 120_000 }, () => {
         "lack replacement",
       );
       expect(await rows()).toEqual(previous);
-      await writeFile(file, JSON.stringify(label));
+      const searched = await pool.query<{ key: string }>(
+        "SELECT key FROM prices.search_product",
+      );
+      await writeFile(
+        file,
+        searched.rows
+          .map((row) => JSON.stringify({ ...label, key: row.key }))
+          .join("\n"),
+      );
       await publishCatalogue(client, TAXONOMY, file);
       expect((await rows())[0]).toContain("fridges-freezers");
       await publishCatalogue(client, PREVIOUS_TAXONOMY);

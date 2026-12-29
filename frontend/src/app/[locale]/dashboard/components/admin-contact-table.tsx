@@ -24,6 +24,8 @@ import AdminContactRow from "@/app/[locale]/dashboard/components/admin-contact-r
 import AdminContactDetail from "@/app/[locale]/dashboard/components/admin-contact-detail";
 import { useContactInbox } from "@/app/[locale]/dashboard/hooks/use-contact-inbox";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { contactService } from "@/lib/api";
 import { ContactMessageDto } from "@/lib/api/types";
 import { filterByFields } from "@/utils/format/generic";
@@ -47,10 +49,9 @@ export default function AdminContactTable() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [detail, setDetail] = useState<ContactMessageDto | null>(null);
 
-  const { data, isLoading, isError } =
-    contactService.useGetContactMessages(showDeleted);
-  // Only an inbox with nothing cached is missing; a failed refetch keeps its last answer.
-  const isMissing = isError && data === undefined;
+  const query = contactService.useGetContactMessages(showDeleted);
+  const { data, isLoading } = query;
+  const isMissing = hasLoadFailed(query);
   const inbox = useContactInbox();
 
   const byView = (data ?? []).filter((m) => matchesView(m, view));
@@ -104,9 +105,7 @@ export default function AdminContactTable() {
         )}
 
         {isMissing && (
-          <p role="alert" className="text-destructive p-6 text-center text-sm">
-            {t("contact.loadError")}
-          </p>
+          <LoadFailedLine message={t("contact.loadError")} className="p-6" />
         )}
 
         {!isLoading && !isMissing && (

@@ -12,7 +12,7 @@
   },
   "activity": {
     "title": "Active users",
-    "error": "Couldn't load users. Try again.",
+    "error": "Couldn't load users.",
     "windowLabel": "Period:",
     "window": {
       "d1": "Last day",
@@ -32,7 +32,7 @@
     "accountTypeError": "Couldn't change the account type. Try again.",
     "deleted": "Account deleted!",
     "deleteError": "Couldn't delete the account. Try again.",
-    "loadError": "Couldn't load users. Try again.",
+    "loadError": "Couldn't load users.",
     "colUsername": "Username",
     "colEmail": "Email",
     "colLastLogin": "Last sign-in",
@@ -41,7 +41,11 @@
     "photoCount": "{uploaded} · {deleted} deleted",
     "deleteTitle": "Delete account",
     "deleteDescription": "Delete the account {name}? This can't be undone.",
-    "deleteConfirm": "Delete account"
+    "deleteConfirm": "Delete account",
+    "deleteReauth": "Confirm it's you, then we'll delete the account {name}. This can't be undone.",
+    "typeReauthTitle": "Change account type",
+    "typeReauth": "Confirm it's you, then we'll change the type of the account {name}.",
+    "typeReauthConfirm": "Change type"
   },
   "userRow": {
     "you": "You",
@@ -50,7 +54,7 @@
   "contact": {
     "viewAll": "All",
     "viewUnread": "Unread",
-    "loadError": "Couldn't load messages. Try again.",
+    "loadError": "Couldn't load messages.",
     "searchPlaceholder": "Search messages",
     "showDeleted": "Show deleted",
     "colMessage": "Message",

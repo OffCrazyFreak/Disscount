@@ -96,6 +96,7 @@ frontend/public/brand/
 ├── icons/                     # favicon + PWA / home-screen icons (auto-wired)
 │   ├── icon.svg               # primary favicon (white plate + green cart)
 │   ├── mask-icon.svg          # Safari pinned-tab silhouette (tinted brand green)
+│   ├── badge-96.png           # the same silhouette in white, for Android's status bar
 │   ├── icon-192.png
 │   ├── icon-512.png
 │   ├── icon-maskable-192.png
@@ -111,7 +112,7 @@ frontend/src/lib/og/render-og.tsx                         # shared OG renderer (
 
 frontend/public/qr-codes/      # QR codes pointing at disscount.me, for the cart and wordmark marks, in png / jpeg / svg
 frontend/public/fonts/         # Saira Stencil SemiBold as woff2, so email clients can fetch the wordmark face
-frontend/public/email/         # app screenshots and the author photo the marketing/emails/ templates link to
+frontend/public/email/         # app screenshots and the author photo the marketing/emails/ templates link to; also logo-white.png, the white cart with "pingai" in Saira Stencil that heads every email, made by hand until the new wordmark exists
 ```
 
 Each logo mark lives in its own subfolder so the pack stays browsable, and filenames keep the full mark prefix (`cart/cart-rgb.svg`, not `cart/rgb.svg`) so a file stays self-descriptive once someone downloads and copies it around.
@@ -184,6 +185,8 @@ These need no manual upload; the app references them directly.
 | Apple      | `brand/icons/apple-touch-icon-180.png` | iOS home-screen icon                                                                                                                                  |
 | Safari tab | `brand/icons/mask-icon.svg`            | Monochrome cart silhouette for macOS Safari pinned tabs; Safari tints it with the `color` in the `<link>` (brand green)                               |
 
+**The notification badge** (`brand/icons/badge-96.png`) is set by the service worker (`src/app/sw.ts`): a white cart on nothing, shown next to the clock on Android while a push notification waits. Android keeps only its shape, and without it shows the browser's icon ([PUSH.md](PUSH.md)).
+
 The theme colour is set in `layout.tsx` `viewport.themeColor` as a light/dark pair (`#ffffff` / `#121212`) so the mobile browser chrome matches the page. The OG and Twitter link-preview images are generated dynamically (see section 8), and their alt text is exported from the same modules.
 
 **PWA icons** are declared in `src/app/manifest.ts`: `icon-192` and `icon-512` (`purpose: "any"`, cart at 86% to match `icon.svg`), plus `icon-maskable-192` and `icon-maskable-512` (`purpose: "maskable"`, cart at 70% so its diagonal clears Android's 80% safe-zone circle). The white plate is a deliberate brand call taken against the usual advice to fill Android's adaptive background with your primary colour; the green fill was built and compared before the white one was kept, so do not flip it without asking (see [Polarity](PWA.md#polarity)). Both maskable sizes ship because an `any` icon is not masked but shrunk onto Android's own white plate, and Chrome will reach for one if it wants a size the maskable set does not offer. The install surfaces (`install-banner.tsx` and `install-card.tsx`) reuse `icon-192.png`. Ratios and the reasoning behind them live in [`PWA.md`](PWA.md#icon-sizing).
@@ -239,16 +242,16 @@ Next renders each of these images once per language after a deploy and serves th
 
 All live in `frontend/scripts/` and are run manually with `node`. They share four helper modules, so the cart, its animation, the brand green and the sRGB tagging are each defined once.
 
-| Script                        | Produces                                                  | Key ideas                                                                                                                          |
-| ----------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/cart-source.mjs`         | (helper) `renderCart(width)`, `cartOnSquare(size, ratio)` | Strips the `<style>` block from the animated SVG to freeze the finished cart, then rasterizes it                                   |
-| `lib/cart-frames.mjs`         | (helper) easings + `cartFrameSvg()`                       | librsvg can't play CSS animation, so the draw-on is rebuilt frame by frame with cubic-bezier easings                               |
-| `lib/brand.mjs`               | (helper) `GREEN`, `GREEN_RGB`                             | The one definition of the brand green, so a palette change cannot land in one generator and be missed in another                   |
-| `lib/srgb.mjs`                | (helper) `SRGB`, `srgbPng()`, `writeSrgbPng()`            | One sRGB tagging convention for every output; an untagged PNG is read as device-native and over-saturates the green                |
-| `generate-logos.mjs`          | The 40-file logo matrix                                   | A `markFile()` router sends each output into its per-mark subfolder; `flood()` fixes edge fringe (see gotchas)                     |
-| `generate-pwa-icons.mjs`      | PWA icons + `favicon.ico`                                 | Green cart on a white plate throughout; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico`             |
-| `generate-ios-splash.mjs`     | 18 iOS splash screens                                     | Composites the cart + a smaller wordmark label centred on white, per device from the JSON list                                     |
-| `generate-shortcut-icons.mjs` | `brand/shortcuts/*`, 2 tiles per shortcut                 | The one generator that does not start from the cart: it renders the nav item's own `lucide-react` component, white on a green tile |
+| Script                        | Produces                                                  | Key ideas                                                                                                                                                       |
+| ----------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/cart-source.mjs`         | (helper) `renderCart(width)`, `cartOnSquare(size, ratio)` | Strips the `<style>` block from the animated SVG to freeze the finished cart, then rasterizes it                                                                |
+| `lib/cart-frames.mjs`         | (helper) easings + `cartFrameSvg()`                       | librsvg can't play CSS animation, so the draw-on is rebuilt frame by frame with cubic-bezier easings                                                            |
+| `lib/brand.mjs`               | (helper) `GREEN`, `GREEN_RGB`                             | The one definition of the brand green, so a palette change cannot land in one generator and be missed in another                                                |
+| `lib/srgb.mjs`                | (helper) `SRGB`, `srgbPng()`, `writeSrgbPng()`            | One sRGB tagging convention for every output; an untagged PNG is read as device-native and over-saturates the green                                             |
+| `generate-logos.mjs`          | The 40-file logo matrix                                   | A `markFile()` router sends each output into its per-mark subfolder; `flood()` fixes edge fringe (see gotchas)                                                  |
+| `generate-pwa-icons.mjs`      | PWA icons, the notification badge, `favicon.ico`          | Green cart on a white plate, except the badge, which is a white cart on nothing; wraps PNG frames in a hand-built ICO container since `sharp` can't emit `.ico` |
+| `generate-ios-splash.mjs`     | 18 iOS splash screens                                     | Composites the cart + a smaller wordmark label centred on white, per device from the JSON list                                                                  |
+| `generate-shortcut-icons.mjs` | `brand/shortcuts/*`, 2 tiles per shortcut                 | The one generator that does not start from the cart: it renders the nav item's own `lucide-react` component, white on a green tile                              |
 
 **Order matters** if you run them fresh: `generate-logos.mjs` first (it writes `cart/cart-rgb.svg`, which the other two read via `cart-source.mjs`), then the icon and splash scripts. `generate-shortcut-icons.mjs` reads none of them, so it can run whenever.
 
@@ -307,11 +310,19 @@ The social kit (`brand/social/`) is not regenerated by these; it comes from the 
 
 **Fonts** (self-hosted under `src/app/fonts/`, loaded via `next/font/local`, not Google Fonts):
 
-- Saira Stencil SemiBold (weight 600), the wordmark, exposed as `--font-saira-stencil`.
+- Saira Stencil SemiBold (weight 600), the wordmark, a 17 KB latin + latin-ext `.woff2` subset exposed as `--font-saira-stencil`. The browser used to get the whole TTF (41 KB compressed), which arrived ahead of the styles and delayed the first paint on a phone.
 - Huninn (weight 400), the tagline, a 28 KB latin + latin-ext `.woff2` subset. The full Google Huninn TTF is a 4.5 MB CJK font with no fallback metrics, hence the local subset.
 - Baseline ellipsis, a 588 byte face holding only U+2026, built from Huninn's period so overflow dots sit on the baseline, exposed as `--font-baseline-ellipsis`. `docs/LANDING.md` explains why.
 
-Keep only the files something reads in that folder: `next/font` reads the Saira `.ttf` and the Huninn `.woff2`, and the share image renderer reads the Saira `.ttf` and the Huninn `.woff`, because Satori cannot read woff2. The renderer builds its paths from the folder at runtime, so Next's file tracing copies **everything** in it into the production image, and a whole Google Fonts download would ship with every deploy. `Saira_Stencil/OFL.txt` and `Huninn/OFL.txt` stay even though no code reads them, because the SIL Open Font License 1.1 requires the copyright notice and license to travel with every copy of the font (Huninn's is the foundry's own file from `justfont/Huninn`, with no Reserved Font Name). The email wordmark uses a separate file, `public/fonts/saira-stencil-semibold.woff2`.
+Keep only the files something reads in that folder: `next/font` reads the Saira and Huninn `.woff2`, and the share image renderer reads the Saira `.ttf` and the Huninn `.woff`, because Satori cannot read woff2. The renderer builds its paths from the folder at runtime, so Next's file tracing copies **everything** in it into the production image, and a whole Google Fonts download would ship with every deploy. `Saira_Stencil/OFL.txt` and `Huninn/OFL.txt` stay even though no code reads them, because the SIL Open Font License 1.1 requires the copyright notice and license to travel with every copy of the font (Huninn's is the foundry's own file from `justfont/Huninn`, with no Reserved Font Name). The email wordmark uses a separate file, `public/fonts/saira-stencil-semibold.woff2`.
+
+Rebuild the Saira subset from `frontend/` with fontTools and `brotli` installed (`pip install fonttools brotli`), taking its characters from the Huninn subset. It leaves out optional number styles, so `tabular-nums` does nothing on this font:
+
+```bash
+pyftsubset src/app/fonts/Saira_Stencil/static/SairaStencil-SemiBold.ttf \
+  --unicodes="$(python -c "from fontTools.ttLib import TTFont; print(','.join(hex(c)[2:] for c in TTFont('src/app/fonts/Huninn/huninn-latin-ext.woff2').getBestCmap()))")" \
+  --flavor=woff2 --output-file=src/app/fonts/Saira_Stencil/saira-stencil-latin-ext.woff2
+```
 
 **Config / env / flags:** the brand system has **no env vars and no feature flags**. Absolute asset URLs in JSON-LD use the app origin via `appUrl()` (from `lib/env`), which returns `NEXT_PUBLIC_APP_URL` and fails closed in production so a missing var never leaks `localhost`; it falls back to localhost only in development. This is a general app variable, not brand-specific.
 

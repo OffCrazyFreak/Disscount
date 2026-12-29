@@ -1,0 +1,239 @@
+import { isOtherMeasure } from "./other-measure.js";
+
+export type SizeUnit = "kg" | "l" | "kom" | "m";
+
+export interface ISize {
+  amount: number;
+  unit: SizeUnit;
+}
+
+// Unit prices are per kg, l, m or piece (NN 59/2026), so every size is kept in one of those.
+const UNITS: Record<string, [SizeUnit, number]> = {
+  KG: ["kg", 1],
+  KILOGRAM: ["kg", 1],
+  GR: ["kg", 0.001],
+  G: ["kg", 0.001],
+  LT: ["l", 1],
+  L: ["l", 1],
+  ML: ["l", 0.001],
+  CL: ["l", 0.01],
+  DL: ["l", 0.1],
+  M: ["m", 1],
+  KOMADA: ["kom", 1],
+  KOMAD: ["kom", 1],
+  KOM: ["kom", 1],
+  KO: ["kom", 1],
+  ST: ["kom", 1],
+  TBL: ["kom", 1],
+  TAB: ["kom", 1],
+};
+
+// Names abbreviate with dots, so "JAB.1L" is 1 l; only the chain's quantity column writes ",25" for 0.25.
+const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
+const UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|M|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
+// Metres are left out, since "38x8m" is a roll's width and length.
+const PACK_UNIT = String.raw`(KG|GR|G|LT|ML|CL|DL|L|KOMADA|KOMAD|KOM|TBL|TAB)(?![A-ZČĆĐŠŽ\d])`;
+// "6x150ml", "4 x 0,5L" and "6*50G" are multipacks; "100g/20" and "545/250g" hold pack codes.
+const MULTIPACK = new RegExp(
+  String.raw`(?<![\d/])(?<!\d[.,])(\d+)\s*[X*]\s*${NUMBER}\s*${PACK_UNIT}`,
+);
+// A number glued to one letter is a code, as in "TIP C2G", except the weight mark in "E300 G"; "ALL IN 1 TAB" counts none.
+const SINGLE = new RegExp(
+  String.raw`(?<![\d/X])(?<!(?:^|[^\p{L}])[^\P{L}E])(?<!\bIN\s+)(?<!\d\s?X\s{1,3})(?<!\d[.,])${NUMBER}\s*${UNIT}`,
+  "gu",
+);
+// Gift sets such as "EDT30ML+GEL100ML" have no unit price (NN 105/2026, article 8(2)).
+const GIFT_SET =
+  /\d\s*(?:ML|M|G|KG|L)?\s*\+\s*[A-Z]*\s*\d+(?:[.,]\d+)?\s*(?:ML|M|G|KG|L)(?![A-Z])/;
+
+// "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops; "GN2/1" is a kitchen tray format.
+const COUNT =
+  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(?<!\bGN\s?)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+// The litres of a glass, pot or bag say how much it holds.
+const CONTAINER =
+  /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;
+// Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
+const THOUSANDS =
+  /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
+
+function toNumber(text: string): number {
+  return Number(text.replace(",", "."));
+}
+
+function sized(amount: number, unit: string): ISize | null {
+  const [base, factor] = UNITS[unit] ?? [];
+  if (!base || !factor || !(amount > 0)) return null;
+
+  const value = Math.round(amount * factor * 1_000_000) / 1_000_000;
+
+  // A size that rounds to nothing or passes what the column holds is a typo, never a pack.
+  if (!(value > 0) || value >= 100_000) return null;
+
+  return base === "kom" && !Number.isInteger(value)
+    ? null
+    : { amount: value, unit: base };
+}
+
+function isPackSize(text: string, match: RegExpExecArray): boolean {
+  const [whole, number, unit] = match;
+
+  return !isOtherMeasure({
+    number: number!,
+    unit: unit!,
+    before: text.slice(0, match.index),
+    after: text.slice(match.index + whole.length),
+  });
+}
+
+export function packCount(name: string): number {
+  const text = name.toLocaleUpperCase("hr").replaceAll("×", "X");
+  return Number(
+    MULTIPACK.exec(text)?.[1] ??
+      /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text)?.[1] ??
+      1,
+  );
+}
+
+/** The pack size a chain's product name states, or null when it states none or several. */
+export function sizeFromName(name: string): ISize | null {
+  const size = readPackSize(name);
+  return size === "ambiguous" ? null : size;
+}
+
+/** A missing size allows a retailer fallback. Several different sizes do not. */
+export function readPackSize(name: string): ISize | null | "ambiguous" {
+  const text = name
+    .toLocaleUpperCase("hr")
+    .replaceAll("×", "X")
+    .replace(THOUSANDS, "$1$2");
+  if (GIFT_SET.test(text)) return "ambiguous";
+
+  const count = Number(COUNT.exec(text)?.[1] ?? 0);
+  const pieces: ISize | null =
+    count > 1 ? { amount: count, unit: "kom" } : null;
+
+  // Reverse multipliers also describe wholesale cases. Require a matching pack label.
+  const reverse =
+    /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(ML|G|KG|L)\s*X\s*(\d+)\s+(?:(\d+)\s*)?PACK\b/.exec(
+      text,
+    );
+  if (reverse) {
+    if (reverse[4] && reverse[4] !== reverse[3]) return "ambiguous";
+    const rest = text.replace(reverse[0], " ");
+    return checkedTotal(
+      rest,
+      sized(toNumber(reverse[1]!) * Number(reverse[3]), reverse[2]!),
+    );
+  }
+
+  const multi = MULTIPACK.exec(text);
+
+  if (multi) return multipliedSize(text, multi);
+  return singleMeasure(text, pieces);
+}
+
+function multipliedSize(
+  text: string,
+  multi: RegExpExecArray,
+): ISize | null | "ambiguous" {
+  // "2x125g + 2x100g" holds two packs, so any other size besides the multipack's own leaves it unknown.
+  const rest =
+    text.slice(0, multi.index) +
+    " " +
+    text.slice(multi.index + multi[0].length);
+
+  const [, packs, number, unit] = multi;
+  const isPack = !isOtherMeasure({
+    number: number!,
+    unit: unit!,
+    before: text.slice(0, multi.index),
+    after: text.slice(multi.index + multi[0].length),
+  });
+
+  return isPack
+    ? checkedTotal(rest, sized(Number(packs) * toNumber(number!), unit!))
+    : null;
+}
+
+// Equal amounts joined by "i" can be separate items.
+function isMarkedTotal(rest: string, match: RegExpExecArray) {
+  const before = rest.slice(0, match.index).trimEnd();
+  const after = rest.slice(match.index + match[0].length).trimStart();
+  return (
+    (before.endsWith("(") && after.startsWith(")")) ||
+    /\b(?:UKUPNO|TOTAL)\s*:?$/.test(before)
+  );
+}
+
+function checkedTotal(
+  rest: string,
+  total: ISize | null,
+): ISize | null | "ambiguous" {
+  if (MULTIPACK.test(rest)) return "ambiguous";
+  for (const match of rest.matchAll(SINGLE)) {
+    if (!isMarkedTotal(rest, match)) return "ambiguous";
+    const repeated = sized(toNumber(match[1]!), match[2]!);
+    if (
+      !total ||
+      repeated?.unit !== total.unit ||
+      repeated.amount !== total.amount
+    )
+      return "ambiguous";
+  }
+  return total;
+}
+
+function singleMeasure(
+  text: string,
+  pieces: ISize | null,
+): ISize | null | "ambiguous" {
+  const packs = /(?<![\d.,])(\d+)\s*-?\s*PACK\b/.exec(text);
+  const measures = [...text.matchAll(SINGLE)];
+  const sizes = measures.filter((match) => isPackSize(text, match));
+  const found = sizes.map((match) => sized(toNumber(match[1]!), match[2]!));
+  // Beside a width or code in metres, the other number is often a leash's load or an article code.
+  if (measures.some((match) => match[2] === "M" && !sizes.includes(match)))
+    return pieces;
+
+  const distinct = new Set(
+    found.map((size) => size && `${size.amount} ${size.unit}`),
+  );
+
+  if (found.length === 0) return pieces;
+  if (distinct.size !== 1 || !found[0]) return "ambiguous";
+  if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
+
+  // "1L DUKAT 6 PACK" is six litres.
+  return packs
+    ? sized(Number(packs[1]) * found[0].amount, found[0].unit.toUpperCase())
+    : found[0];
+}
+
+/** The size from a chain's own quantity and unit columns, such as ",25" in kg, "0.08 kg" or "500 G". */
+export function sizeFromQuantity(
+  quantity: string | null,
+  unit: string | null,
+): ISize | null {
+  const text = (quantity ?? "").trim().toLocaleUpperCase("hr");
+  const own = /^(\d+(?:[.,]\d+)?|[.,]\d+)\s*([A-Z]+)$/.exec(text);
+  if (own) return sized(toNumber(own[1]!), own[2]!);
+
+  const code = /^[A-Za-z]+/
+    .exec((unit ?? "").trim())?.[0]
+    .toLocaleUpperCase("hr");
+  if (!/^(\d+(?:[.,]\d+)?|[.,]\d+)$/.test(text) || !code) return null;
+
+  return sized(toNumber(text), code);
+}
+
+/** A size implied by price over unit price, when the unit column names kg or l; "KOM" says nothing of what it is per. */
+export function sizeInBase(amount: number, unit: string | null): ISize | null {
+  const code = /^[A-Za-z]+/
+    .exec((unit ?? "").trim())?.[0]
+    .toLocaleUpperCase("hr");
+  const base = code ? UNITS[code]?.[0] : undefined;
+
+  return base === "kg" || base === "l"
+    ? sized(amount, base.toUpperCase())
+    : null;
+}

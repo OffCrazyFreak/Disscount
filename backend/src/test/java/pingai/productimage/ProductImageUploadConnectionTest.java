@@ -14,6 +14,8 @@ import javax.sql.DataSource;
 
 import com.zaxxer.hikari.HikariDataSource;
 import pingai.config.UploadLimitConfig;
+import pingai.shared.BackgroundWork;
+import pingai.productimage.render.ProductImageCleanupService;
 import pingai.productimage.ProductImageDtos.ProductImagesDto;
 import pingai.productimage.openfoodfacts.OpenFoodFactsClient;
 import pingai.productimage.render.ProductImageRendering;
@@ -52,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({ActiveUsers.class, AuthIdentityDao.class, ProductImageWriteService.class, ProductImageUploadWriter.class,
-        ProductImageViews.class, ProductImageRendering.class, ProductImageRemoval.class, UploadLimitConfig.class,
+        ProductImageViews.class, ProductImageRendering.class, ProductImageCleanupService.class, BackgroundWork.class, ProductImageRemoval.class, UploadLimitConfig.class,
         PhotoValidator.class, ProductImageUploadConnectionTest.Config.class})
 class ProductImageUploadConnectionTest {
 

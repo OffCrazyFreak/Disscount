@@ -1,8 +1,8 @@
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 
-import type { IObjectStore } from "../src/storage/r2.js";
+import type { IBackupStore } from "../src/storage/r2.js";
 
-export function createMemoryStore(): IObjectStore & {
+export function createMemoryStore(): IBackupStore & {
   sizes: Map<string, number>;
   files: Map<string, Buffer>;
 } {
@@ -15,6 +15,23 @@ export function createMemoryStore(): IObjectStore & {
     async putFile(key, path) {
       sizes.set(key, (await stat(path)).size);
       files.set(key, await readFile(path));
+      return files.get(key)!.toString("base64");
+    },
+    async listFiles(prefix) {
+      return [...sizes]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(([key, size]) => ({
+          key,
+          size,
+          etag: files.get(key)?.toString("base64"),
+        }));
+    },
+    async getFile(key, path) {
+      await writeFile(path, files.get(key)!);
+    },
+    async remove(key) {
+      sizes.delete(key);
+      files.delete(key);
     },
     async totalBytes() {
       return [...sizes.values()].reduce((sum, size) => sum + size, 0);

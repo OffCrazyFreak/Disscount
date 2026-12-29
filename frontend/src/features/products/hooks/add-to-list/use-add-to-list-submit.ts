@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@/i18n/navigation";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import type { IQueuedChange } from "@/lib/offline/queue/queued-change";
 import { wasDiscarded } from "@/lib/offline/queue/queue-state";
 import { isLimitReached } from "@/lib/limits/limit-reached";
@@ -119,7 +119,7 @@ export function useAddToListSubmit({
       // The limit dialog explains it; the draft stays for when there is room again.
       if (isLimitReached(error)) return;
 
-      // Refused at once, or not stored on the device; a refusal while waiting shows later as a red chip.
+      // Refused at once, or not stored on the device; a refusal while waiting is told later.
       stashModalError(draftKey, error);
       openModalUrl({ name: "add-to-list", ean, listId: preferredListId });
     }

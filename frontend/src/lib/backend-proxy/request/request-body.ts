@@ -93,3 +93,11 @@ export async function readBodyWithin(
     signal.removeEventListener("abort", stopReading);
   }
 }
+
+/** Throws on unreadable JSON, and answers TOO_LARGE before parsing anything over the JSON limit. */
+export async function readJsonBody(request: Request): Promise<unknown> {
+  const body = await readBodyWithin(request, JSON_BODY_LIMIT, request.signal);
+  if (body === TOO_LARGE) return TOO_LARGE;
+
+  return JSON.parse(new TextDecoder().decode(body));
+}

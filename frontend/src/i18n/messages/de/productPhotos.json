@@ -6,6 +6,7 @@
     "thumbnail": "Foto {index} von {total} zeigen",
     "unverified": "Unbestätigtes Foto",
     "add": "Foto hinzufügen",
+    "retry": "Die Bilder wurden nicht geladen. Erneut versuchen.",
     "manage": "Fotos bearbeiten"
   },
   "viewer": {
@@ -78,6 +79,7 @@
     "photoLabel": "Foto {index}: {source}, {status}",
     "source": {
       "OPEN_FOOD_FACTS": "Open Food Facts",
+      "OPEN_ICECAT": "Open Icecat",
       "USER": "Nutzerfoto",
       "ADMIN": "Admin"
     },

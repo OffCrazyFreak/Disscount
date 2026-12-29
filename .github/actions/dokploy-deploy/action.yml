@@ -23,6 +23,12 @@ inputs:
   app-url:
     description: Public URL of the site whose /health is checked
     required: true
+  cloudflare-zone-id:
+    description: Cloudflare zone of the site; empty where no page copies are kept
+    required: false
+  cloudflare-purge-token:
+    description: Cloudflare token that may only clear this zone's cache; empty where no page copies are kept
+    required: false
 
 runs:
   using: composite
@@ -43,3 +49,13 @@ runs:
         DOKPLOY_API_KEY: ${{ inputs.api-key }}
         COMPOSE_ID: ${{ inputs.compose-id }}
       run: bash "$GITHUB_ACTION_PATH/deploy.sh"
+
+    # Also after a failed deploy, because the restored release needs its own pages back.
+    - name: Clear the old page copies
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        APP_URL: ${{ inputs.app-url }}
+        CLOUDFLARE_ZONE_ID: ${{ inputs.cloudflare-zone-id }}
+        CLOUDFLARE_PURGE_TOKEN: ${{ inputs.cloudflare-purge-token }}
+      run: bash "$GITHUB_ACTION_PATH/clear-page-copies.sh"

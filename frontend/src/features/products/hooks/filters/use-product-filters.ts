@@ -3,6 +3,10 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAllLocations } from "@/lib/cijene-api/hooks";
+import {
+  brandsInAddress,
+  categoriesInAddress,
+} from "@/lib/cijene-api/utils/search-in-address";
 import { readListParam } from "@/utils/format/generic";
 import { normalizeForSearch } from "@/utils/format/strings";
 import {
@@ -29,8 +33,8 @@ export interface IUseProductFiltersResult extends IFilterParamsResult {
   allowedChains: string[] | null;
   /** False only while a location filter is set and stores are still loading */
   locationsReady: boolean;
-  /** Store lookup failure, relevant only while a location filter is selected */
-  locationsError: unknown;
+  /** A location filter is set but the stores did not load */
+  haveLocationsFailed: boolean;
 }
 
 interface IUseProductFiltersOptions {
@@ -46,7 +50,7 @@ export default function useProductFilters({
   const {
     data: locations,
     isLoading: locationsLoading,
-    error: locationsError,
+    hasFailed: isStoreListMissing,
   } = useAllLocations();
   const filterParams = useFilterParams();
 
@@ -74,7 +78,7 @@ export default function useProductFilters({
   );
 
   const selectedCategories = useMemo(
-    () => readListParam(searchParams, "category"),
+    () => categoriesInAddress(searchParams),
     [searchParams],
   );
 
@@ -87,14 +91,14 @@ export default function useProductFilters({
   }, [locations, selectedLocations]);
 
   const selectedBrands = useMemo(
-    () => readListParam(searchParams, "brand"),
+    () => brandsInAddress(searchParams),
     [searchParams],
   );
 
   // An unresolved location filter stays unfiltered rather than matching nothing.
   const allowedChains = useMemo(
     () =>
-      selectedLocations.length > 0 && (locationsLoading || locationsError)
+      selectedLocations.length > 0 && (locationsLoading || isStoreListMissing)
         ? null
         : resolveAllowedChains(selectedChains, selectedLocations, locations),
     [
@@ -102,7 +106,7 @@ export default function useProductFilters({
       selectedLocations,
       locations,
       locationsLoading,
-      locationsError,
+      isStoreListMissing,
     ],
   );
 
@@ -119,7 +123,7 @@ export default function useProductFilters({
       selectedBrands.length,
     allowedChains,
     locationsReady: selectedLocations.length === 0 || !locationsLoading,
-    locationsError: selectedLocations.length > 0 ? locationsError : null,
+    haveLocationsFailed: selectedLocations.length > 0 && isStoreListMissing,
     ...filterParams,
   };
 }

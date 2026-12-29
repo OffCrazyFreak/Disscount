@@ -1,5 +1,6 @@
 {
   "modal": {
+    "loadFailed": "Le impostazioni non si sono caricate.",
     "title": "Impostazioni",
     "description": "Gestisci profilo, notifiche, preferenze e sicurezza.",
     "cancel": "Annulla",
@@ -47,15 +48,8 @@
     }
   },
   "notifications": {
-    "hint": "Scegli come, su cosa e quando ricevere notifiche su offerte e novità.",
-    "push": {
-      "label": "Consenti le notifiche dell'app",
-      "description": "Ti avvisiamo solo delle offerte sui prodotti che segui, senza spam."
-    },
-    "email": {
-      "label": "Consenti le notifiche via email",
-      "description": "Ti scriviamo via email solo per le offerte sui prodotti che segui, senza spam."
-    },
+    "emailSection": "Email e contatto",
+    "hint": "Email occasionali sull'app.",
     "newsletter": {
       "label": "Novità e aggiornamenti",
       "description": "Ogni tanto una novità su PingAI nella tua email, senza spam."
@@ -67,10 +61,12 @@
   },
   "preferences": {
     "stores": {
+      "loadFailed": "I negozi non si sono caricati.",
       "label": "Negozi",
       "hint": "Scegli i negozi vicino a te."
     },
     "places": {
+      "loadFailed": "Le località non si sono caricate.",
       "label": "Località",
       "hint": "Scegli le località vicino a te.",
       "placeholder": "Scegli le località"
@@ -80,16 +76,32 @@
       "label": "Lingua",
       "hint": "La lingua dell'app e delle email che ti inviamo.",
       "locked": "Prima salva o reimposta le modifiche, poi cambia lingua."
+    },
+    "offlinePrices": {
+      "label": "Prezzi senza segnale",
+      "hint": "Conserviamo su questo dispositivo i prezzi dei negozi intorno alle tue località, così li vedi anche quando in negozio non c'è segnale. Li scarichiamo una volta al giorno, anche con i dati mobili.",
+      "keep": "Conserva i prezzi su questo dispositivo",
+      "radius": "Negozi nel raggio di",
+      "radiusOption": "{km, number} km",
+      "held": "Occupa {size} MB. I prezzi sono del {date}",
+      "empty": "Ancora niente da mostrare. I prezzi si scaricano in background appena scegli una località.",
+      "off": "I prezzi non vengono conservati su questo dispositivo.",
+      "noSpace": "Spazio insufficiente per i prezzi offline.",
+      "leftOut": "Alcune località non entrano in 40 MB. Riduci il raggio o rimuovi una località.",
+      "update": "Aggiorna",
+      "updating": "Download in corso",
+      "failed": "I prezzi non sono stati scaricati. Riprova.",
+      "notDeleted": "I prezzi non sono stati eliminati dal dispositivo. Attiva e disattiva di nuovo."
     }
   },
   "save": {
-    "offline": "Sei offline, quindi le modifiche non sono state salvate. Connettiti e salva di nuovo.",
     "onboardingDone": "Tutto pronto!",
     "settingsSaved": "Impostazioni salvate!",
     "errors": {
       "user": "Non siamo riusciti a salvare il profilo. Riprova.",
       "stores": "Non siamo riusciti a salvare i negozi. Riprova.",
-      "places": "Non siamo riusciti a salvare le località. Riprova."
+      "places": "Non siamo riusciti a salvare le località. Riprova.",
+      "avatar": "La foto del profilo non è stata salvata. Controlla la connessione e riprova."
     }
   },
   "validation": {
@@ -174,7 +186,8 @@
       "passwordChangedConfirmEmail": "Password cambiata. Per cambiare l'email, conferma il link inviato al tuo indirizzo attuale.",
       "emailConfirmationSent": "Abbiamo inviato un link al tuo indirizzo attuale. Cambiamo l'email appena confermi.",
       "generic": "Qualcosa è andato storto. Riprova.",
-      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti."
+      "tooManyAttempts": "Troppi tentativi sbagliati. Riprova tra 15 minuti.",
+      "tooManyEmailChanges": "Troppe richieste di cambio email. Riprova tra 15 minuti."
     },
     "recovery": {
       "title": "Controlla la tua email",
@@ -182,6 +195,7 @@
       "sendFailed": "Non siamo riusciti a inviare il link. Riprova."
     },
     "linked": {
+      "loadFailed": "I metodi di accesso non si sono caricati.",
       "label": "Account collegati",
       "hint": "Collega gli account social per accedere più in fretta.",
       "link": "Collega",
@@ -200,7 +214,7 @@
       "revokeDialogTitle": "Uscire dagli altri dispositivi?",
       "revokeDialogDescription": "Ti disconnetteremo da tutti i dispositivi tranne questo.",
       "deleteDialogTitle": "Eliminare l'account?",
-      "deleteDialogDescription": "Eliminiamo per sempre l'accesso, le carte con le foto e i nomi dei negozi, i negozi preferiti sulla mappa, le foto dei prodotti non ancora approvate e il nome e l'email dei messaggi di contatto inviati con l'accesso o dall'email del tuo account. I link alle tue liste smettono di funzionare. Le liste, i prodotti seguiti e i negozi e le località delle impostazioni restano senza nome né email, e il testo dei messaggi resta come è stato inviato. Non puoi annullare l'operazione.",
+      "deleteDialogDescription": "Eliminiamo per sempre l'accesso, le carte con le foto e i nomi dei negozi, i negozi preferiti sulla mappa, i ribassi registrati dei prodotti seguiti, le foto dei prodotti non ancora approvate e il nome e l'email dei messaggi di contatto inviati con l'accesso o dall'email del tuo account. I link alle tue liste smettono di funzionare. Le liste, i prodotti seguiti e i negozi e le località delle impostazioni restano senza nome né email, e il testo dei messaggi resta come è stato inviato. Non puoi annullare l'operazione.",
       "revokeFailed": "Non siamo riusciti a disconnettere gli altri dispositivi. Riprova.",
       "revoked": "Gli altri dispositivi sono disconnessi.",
       "deleted": "Account eliminato.",
@@ -213,6 +227,7 @@
       "codeSent": "Abbiamo inviato un codice a <strong>{email}</strong>.",
       "codeSendFailed": "Non siamo riusciti a inviare il codice. Riprova.",
       "codeEmailLimit": "Abbiamo inviato troppe email al tuo indirizzo. Riprova tra un'ora.",
+      "codeDailyLimit": "Oggi non possiamo inviare altre email. Riprova domani.",
       "codeLabel": "Codice dell'email",
       "codeMissing": "Non è arrivato?",
       "resend": "Invia di nuovo",

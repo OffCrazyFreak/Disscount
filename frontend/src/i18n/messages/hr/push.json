@@ -1,0 +1,37 @@
+{
+  "appliesAtOnce": "Vrijedi odmah, bez spremanja.",
+  "label": "Obavijesti aplikacije",
+  "description": "Popusti na proizvode koje pratiš i kartice koje istječu. Najviše jedna dnevno.",
+  "offDescription": "Isključene su. Vidjet ćeš popuste kad otvoriš aplikaciju.",
+  "allowHere": "Dopusti na ovom uređaju",
+  "showHow": "Pokaži kako",
+  "card": {
+    "title": "Uključi obavijesti",
+    "text": "Javit ćemo ti kad praćeni proizvod pojeftini ili kad ti kartica uskoro istječe.",
+    "notNow": "Ne sada",
+    "turnOn": "Uključi"
+  },
+  "hour": {
+    "label": "Vrijeme obavijesti",
+    "description": "Oko tog sata, na svim tvojim uređajima.",
+    "failed": "Promjena nije uspjela. Pokušaj ponovno."
+  },
+  "status": {
+    "unsupported": "Ovaj preglednik ne podržava obavijesti. Otvori PingAI u Chromeu, Safariju ili Firefoxu.",
+    "needsHomeScreen": "Na iPhoneu obavijesti rade tek kad je PingAI na početnom zaslonu. Dodaj ga, otvori ga odande, pa ćemo te opet pitati.",
+    "missingHere": "Uključene su, ali ih na ovom uređaju još treba dopustiti.",
+    "undecided": "Preglednik nije dobio dopuštenje. Pokušaj ponovno.",
+    "failed": "Uključivanje nije uspjelo. Pokušaj ponovno.",
+    "offFailed": "Isključivanje nije uspjelo. Pokušaj ponovno."
+  },
+  "blocked": {
+    "computer": "Obavijesti za PingAI su blokirane. Klikni ikonu lijevo od adrese, uključi Obavijesti i vrati se ovamo.",
+    "android": "Obavijesti za PingAI su blokirane. Dodirni ikonu lijevo od adrese, otvori dopuštenja, uključi Obavijesti i vrati se ovamo.",
+    "installedApp": "Obavijesti za PingAI su blokirane. Otvori postavke uređaja, pronađi PingAI, uključi obavijesti i vrati se ovamo.",
+    "other": "Obavijesti za PingAI su blokirane. Dopusti ih u postavkama preglednika i vrati se ovamo."
+  },
+  "confirmation": {
+    "title": "Obavijesti su uključene",
+    "body": "Ovako ti javljamo popuste."
+  }
+}

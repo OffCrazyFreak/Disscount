@@ -14,11 +14,6 @@
     "title": "Al momento non in vendita",
     "description": "Nessun negozio che seguiamo vende ora questo prodotto. I prezzi appariranno qui appena uno lo venderà di nuovo."
   },
-  "newBarcode": {
-    "title": "Questo codice a barre non è più in uso",
-    "description": "Il prodotto ora si vende con il codice a barre {code}, quindi qui vedi insieme i prezzi e lo storico di entrambi i codici.",
-    "link": "Apri il prodotto con il nuovo codice a barre"
-  },
   "sort": {
     "label": "Ordina per:",
     "stores": "Negozi",
@@ -28,7 +23,7 @@
   "chains": {
     "refreshed": "Prezzi aggiornati {time}",
     "publishedOn": "Prezzi pubblicati il {date}",
-    "loadError": "Impossibile caricare i prezzi. Riprova.",
+    "loadError": "I prezzi non si sono caricati.",
     "offline": "Prezzi non salvati per l'uso offline",
     "empty": "Nessun prezzo disponibile per questo prodotto.",
     "whereToBuy": "Dove comprare"
@@ -53,6 +48,12 @@
     "unknown": "Sconosciuto",
     "notAvailable": "N/D",
     "showOnMap": ", mostra sulla mappa"
+  },
+  "priceReport": {
+    "tooltip": "Segnala un prezzo sbagliato",
+    "label": "Segnala un prezzo sbagliato, {store}",
+    "subject": "Prezzo sbagliato: {product}",
+    "message": "Prodotto: {product} (codice a barre {ean})\nNegozio: {store} ({id})\nPrezzo mostrato: {price} ({date})\n\nPrezzo in negozio: "
   },
   "sectionNav": {
     "label": "Sezioni del prodotto"

@@ -134,7 +134,7 @@ async function lookUpPins(
     signal,
   );
 
-  if (phones > 0) log.info("store phones filled", { phones });
+  if (phones > 0) log.info("store phones changed", { phones });
 
   targets = await resolveWithDgu(
     located.remaining,

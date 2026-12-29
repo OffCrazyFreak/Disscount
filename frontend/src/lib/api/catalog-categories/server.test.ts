@@ -5,6 +5,7 @@ import { BACKEND_ORIGIN } from "@/lib/api/backend-origin";
 import {
   getCategories,
   getCategoryProducts,
+  getFirstProducts,
   getProductTaxonomy,
 } from "@/lib/api/catalog-categories/server";
 import { server } from "@/test/msw-server";
@@ -20,6 +21,8 @@ function hit(key: string) {
     name: "Kruh polubijeli",
     brand: null,
     typeId: "bread",
+    quantity: null,
+    unit: null,
     aisleId: "bakery",
     chains: [
       {
@@ -178,5 +181,44 @@ describe("getProductTaxonomy", () => {
 
     expect(asked).toBe(1);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("getFirstProducts", () => {
+  it("answers every aisle's first products from one request", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get(
+        `${BACKEND_ORIGIN}/v1/categories/first-products`,
+        ({ request }) => {
+          asked.push(new URL(request.url).search);
+
+          return HttpResponse.json({
+            aisles: [
+              { aisleId: "bakery", items: [hit("1"), hit("2")] },
+              { aisleId: "kitchen", items: [] },
+            ],
+            meta: META,
+          });
+        },
+      ),
+    );
+
+    const byAisle = await getFirstProducts(2);
+
+    expect(asked).toEqual(["?size=2"]);
+    expect(byAisle.get("bakery")?.map(({ ean }) => ean)).toEqual(["1", "2"]);
+    expect(byAisle.get("kitchen")).toEqual([]);
+  });
+
+  it("fails on a busy backend, so an answer without products is never cached", async () => {
+    server.use(
+      http.get(
+        `${BACKEND_ORIGIN}/v1/categories/first-products`,
+        () => new HttpResponse(null, { status: 429 }),
+      ),
+    );
+
+    await expect(getFirstProducts(3)).rejects.toThrow("429");
   });
 });

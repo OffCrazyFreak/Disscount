@@ -54,7 +54,6 @@ async function lookups() {
 
   return {
     ...(await import("@/lib/cijene-api/server/get-product")),
-    ...(await import("@/lib/cijene-api/server/get-product-prices")),
   };
 }
 
@@ -95,6 +94,8 @@ const ownProduct = {
   canonicalKey: EAN,
   aisleId: null,
   typeId: null,
+  quantity: null,
+  unit: null,
   name: "Coca-Cola Limenka",
   brand: "Coca-Cola",
   chains: [
@@ -113,22 +114,6 @@ const ownProduct = {
     },
   ],
   meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
-};
-
-const offer = {
-  productKey: EAN,
-  canonicalKey: EAN,
-  chain: "konzum",
-  store: {
-    code: "K1",
-    type: null,
-    address: "Ilica 1",
-    city: "Zagreb",
-    zipcode: null,
-  },
-  priceDate: "2026-12-07",
-  regularPrice: price,
-  specialPrice: null,
 };
 
 function upstreamProduct(status: number, body: object = ownProduct) {
@@ -155,6 +140,9 @@ describe("server product lookups", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // Coordinates come from the backend's store list.
     server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "first", current: true }),
+      ),
       http.get("*/v1/stores", () =>
         HttpResponse.json({ stores: [], meta: { version: "2026-12-07|x" } }),
       ),
@@ -165,19 +153,90 @@ describe("server product lookups", () => {
     vi.useRealTimers();
   });
 
-  it("keys the product and its prices apart, revalidating hourly", async () => {
-    const { getServerProduct, getServerProductPrices } = await lookups();
+  it("stops serving the previous name after a search rebuild", async () => {
+    const { getServerProduct } = await lookups();
     upstreamProduct(200);
-    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
+    expect(await getServerProduct(EAN)).toMatchObject({ product });
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
+      ),
+    );
+    upstreamProduct(200, { ...ownProduct, name: "Original" });
+    expect(await getServerProduct(EAN)).toMatchObject({
+      product: { name: "Original" },
+    });
+  });
+
+  it.each([200, 404])(
+    "bypasses a cached %i while prices are ahead of search",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      upstreamProduct(status);
+      await getServerProduct(EAN);
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }),
+        ),
+      );
+      upstreamProduct(200, { ...ownProduct, name: "Latest" });
+      expect(await getServerProduct(EAN)).toMatchObject({
+        product: { name: "Latest" },
+      });
+    },
+  );
+
+  it.each([200, 503])(
+    "briefly remembers new misses while search is stale or unreachable (%i)",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: false }, { status }),
+        ),
+      );
+      const calls = upstreamProduct(404);
+      const start = Date.now();
+      await getServerProduct(EAN);
+      vi.setSystemTime(start + 14_999);
+      expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+      expect(calls()).toBe(1);
+
+      vi.setSystemTime(start + 15_000);
+      await getServerProduct(EAN);
+      expect(calls()).toBe(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "second", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
+    },
+  );
+
+  it("forgets a recent miss when a new catalogue is ready", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(404);
+    expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
+    server.use(
+      http.get("*/v1/search/version", () =>
+        HttpResponse.json({ rebuiltAt: "second", current: true }),
+      ),
+    );
+    upstreamProduct(200);
+    expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
+  });
+
+  it("keeps a product for an hour", async () => {
+    const { getServerProduct } = await lookups();
+    upstreamProduct(200);
 
     await getServerProduct(EAN);
-    await getServerProductPrices(EAN);
 
-    expect(nextCache.keyParts).toEqual([
-      ["cijene-server-product"],
-      ["cijene-server-product-prices"],
-    ]);
-    expect(nextCache.revalidate).toEqual([3600, 3600]);
+    expect(nextCache.keyParts).toEqual([["cijene-server-product"]]);
+    expect(nextCache.revalidate).toEqual([3600]);
   });
 
   it("serves a found product from the cache with the time the backend answered", async () => {
@@ -238,6 +297,10 @@ describe("server product lookups", () => {
     const { getServerProduct } = await lookups();
     const calls = upstreamProduct(404);
     const firstMiss = Date.now();
+    const version = vi.fn(() =>
+      HttpResponse.json({ rebuiltAt: "first", current: true }),
+    );
+    server.use(http.get("*/v1/search/version", version));
 
     expect(await getServerProduct(EAN)).toEqual({ status: "missing" });
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS - 1);
@@ -245,6 +308,7 @@ describe("server product lookups", () => {
     expect(calls()).toBe(1);
     expect(nextCache.stored.size).toBe(0);
 
+    expect(version).toHaveBeenCalledTimes(2);
     vi.setSystemTime(firstMiss + TEN_MINUTES_MS);
     upstreamProduct(200);
 
@@ -263,12 +327,56 @@ describe("server product lookups", () => {
     expect(await getServerProduct(EAN)).toMatchObject({ status: "found" });
   });
 
+  it.each([200, 404])(
+    "limits hosted %i lookups until the first rebuild",
+    async (status) => {
+      const { getServerProduct } = await lookups();
+      vi.setSystemTime(0);
+      const hosted = vi.fn(() =>
+        status === 404
+          ? new HttpResponse(null, { status })
+          : HttpResponse.json({ ...product, chains: [] }),
+      );
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "none", current: false }),
+        ),
+        http.get(`http://localhost:8080/v1/products/${EAN}`, () =>
+          HttpResponse.json(
+            { code: "error.price.notImported" },
+            { status: 503 },
+          ),
+        ),
+        http.get(`https://api.cijene.dev/v1/products/${EAN}`, hosted),
+      );
+      const expected = status === 404 ? "missing" : "found";
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(ONE_MINUTE_MS);
+      expect((await getServerProduct(EAN)).status).toBe(expected);
+      expect(hosted).toHaveBeenCalledTimes(2);
+
+      server.use(
+        http.get("*/v1/search/version", () =>
+          HttpResponse.json({ rebuiltAt: "first", current: true }),
+        ),
+      );
+      upstreamProduct(200);
+      expect(await getServerProduct(EAN)).toMatchObject({
+        status: "found",
+        product,
+      });
+      expect(hosted).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("asks cijene.dev while this environment's backend has no imported prices yet", async () => {
     const { getServerProduct } = await lookups();
     server.use(
-      http.get(
-        `http://localhost:8080/v1/products/${EAN}`,
-        () => new HttpResponse(null, { status: 503 }),
+      http.get(`http://localhost:8080/v1/products/${EAN}`, () =>
+        HttpResponse.json({ code: "error.price.notImported" }, { status: 503 }),
       ),
       // Upstream sends prices as text.
       http.get(`https://api.cijene.dev/v1/products/${EAN}`, () =>
@@ -295,62 +403,6 @@ describe("server product lookups", () => {
     upstreamProduct(200, { key: EAN });
 
     expect(await getServerProduct(EAN)).toEqual({ status: "unavailable" });
-    expect(nextCache.stored.size).toBe(0);
-  });
-
-  it("serves cached prices with the time the backend answered", async () => {
-    const { getServerProductPrices } = await lookups();
-    let calls = 0;
-    server.use(
-      http.get("*/v1/offers", () => {
-        calls += 1;
-        return HttpResponse.json({
-          items: [offer],
-          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
-        });
-      }),
-    );
-    const fetchedAt = Date.now();
-
-    await getServerProductPrices(EAN);
-    vi.setSystemTime(fetchedAt + TEN_MINUTES_MS);
-
-    expect(await getServerProductPrices(EAN)).toMatchObject({
-      data: { store_prices: [{ ean: EAN, chain: "konzum" }] },
-      fetchedAt,
-    });
-    expect(calls).toBe(1);
-  });
-
-  it("leaves an empty price list to the browser, as offers may have returned", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(
-      http.get("*/v1/offers", () =>
-        HttpResponse.json({
-          items: [],
-          meta: { version: "2026-12-07|2026-12-07T14:07:32Z" },
-        }),
-      ),
-    );
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
-  });
-
-  it("never stores failed prices", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(http.get("*/v1/offers", () => HttpResponse.error()));
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
-    expect(nextCache.stored.size).toBe(0);
-  });
-
-  it("never stores prices of the wrong shape", async () => {
-    const { getServerProductPrices } = await lookups();
-    server.use(
-      http.get("*/v1/offers", () => HttpResponse.json({ prices: [] })),
-    );
-
-    expect(await getServerProductPrices(EAN)).toBeNull();
     expect(nextCache.stored.size).toBe(0);
   });
 });

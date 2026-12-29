@@ -12,6 +12,7 @@ import { createMemoryStore } from "../test/memory-store.js";
 import { startPricesDatabase } from "../test/postgres.js";
 import { archiveVersion, runDeps } from "../test/run-deps.js";
 
+import { moveChainScopedCodes } from "./import/chain-scoped-codes.js";
 import { runOnce } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -30,7 +31,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-codes-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
+    "TRUNCATE prices.price_change, prices.price_group, prices.price_group_state, prices.price_group_check, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain CASCADE",
   );
 });
 
@@ -383,4 +384,76 @@ describe("a chain's product codes", { timeout: 120_000 }, () => {
       "P2 alpha:P2 current 1",
     ]);
   });
+
+  it("follow the newest file's name, brand, unit and quantity, but keep a detail it leaves empty", async () => {
+    const details = async () =>
+      (
+        await pool.query<{ row: string }>(
+          "SELECT concat_ws('|', name, brand, unit, quantity) AS row FROM prices.chain_product WHERE code = 'P1'",
+        )
+      ).rows.map(({ row }) => row);
+
+    await importDays(1, 1, `P1,3850000000001,PLO?ICA,X,,kom,1\n${P2}`);
+    await importDays(2, 2, `P1,3850000000001,PLOČICA 50 g,,,kg,",05"\n${P2}`);
+    expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
+
+    // Day 2's products stay, as when its upload failed after the catalog committed, and day 1 imports again.
+    await pool.query("TRUNCATE prices.archive_version CASCADE");
+    await importDays(1, 1, `P1,3850000000001,PLO?ICA,Y,,kom,1\n${P2}`);
+    expect(await details()).toEqual(["PLOČICA 50 g|X|kg|,05"]);
+    expect(
+      (await pool.query("SELECT 1 FROM prices.archive_version")).rowCount,
+    ).toBe(1);
+  });
 });
+
+it.each([true, false])(
+  "keeps the original Boso history row on repeat imports (earlier beer row: %s)",
+  async (earlier) => {
+    await importDays(1, 1, `P1,4003024001608,PIVO,X,,L,2\n${P2}`);
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const {
+        rows: [row],
+      } = await client.query(
+        "UPDATE prices.chain_product SET code='001608' WHERE code='P1' RETURNING id,chain_id",
+      );
+      if (earlier)
+        await client.query(`
+    INSERT INTO prices.product (key) VALUES ('3850131001608'),('boso:001608');
+    INSERT INTO prices.chain_product(chain_id,code,product_id,first_seen,replaced_on)
+    SELECT chain_id,code,(SELECT id FROM prices.product WHERE key='boso:001608'),'2026-11-29','2026-11-30'
+    FROM prices.chain_product WHERE code='001608';
+    UPDATE prices.chain_product SET replaced_on = '2026-12-01' WHERE code='001608' AND replaced_on IS NULL;
+    INSERT INTO prices.chain_product(chain_id,code,product_id,first_seen)
+    SELECT chain_id,code,(SELECT id FROM prices.product WHERE key='3850131001608'),'2026-12-02'
+    FROM prices.chain_product WHERE code='001608' AND barcode='4003024001608'`);
+      for (const moved of [1, 0])
+        expect(
+          await moveChainScopedCodes(
+            client,
+            "boso",
+            row.chain_id,
+            "2026-12-03",
+          ),
+        ).toBe(moved);
+      const history = await client.query(
+        `SELECT DISTINCT coalesce(l.product_key,p.key) AS key, c.barcode
+           FROM prices.chain_product c JOIN prices.product p ON p.id=c.product_id
+           JOIN prices.chain_price_history h ON h.chain_product_id=c.id
+           LEFT JOIN catalogue.current_link l ON l.member_key=p.key WHERE c.id=$1`,
+        [row.id],
+      );
+      expect(history.rows).toEqual([
+        {
+          key: "3850131001608",
+          barcode: "4003024001608",
+        },
+      ]);
+    } finally {
+      await client.query("ROLLBACK");
+      client.release();
+    }
+  },
+);

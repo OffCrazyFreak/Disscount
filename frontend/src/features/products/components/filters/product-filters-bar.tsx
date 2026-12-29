@@ -10,17 +10,27 @@ import type { IUseProductFiltersResult } from "@/features/products/hooks/filters
 interface IProductFiltersBarProps {
   filters: IUseProductFiltersResult;
   query: string;
+  haveResultsFailed: boolean;
 }
 
 /** Below `md` the products sheet opens expanded, so a query and its facets share one layer. */
 export default function ProductFiltersBar({
   filters,
   query,
+  haveResultsFailed,
 }: IProductFiltersBarProps) {
   const isMobile = useIsMobile();
   const { openFilters } = useProductsSheet();
 
-  if (!isMobile) return <ProductFiltersRow filters={filters} query={query} />;
+  if (!isMobile) {
+    return (
+      <ProductFiltersRow
+        filters={filters}
+        query={query}
+        haveResultsFailed={haveResultsFailed}
+      />
+    );
+  }
 
   return (
     <div className="flex w-full items-center gap-2">

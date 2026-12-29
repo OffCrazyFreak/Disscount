@@ -91,6 +91,34 @@ describe("stored pages", () => {
     expect([...stores.keys()].sort()).toEqual(["stored-page-locales", CACHE]);
   });
 
+  it("uses a saved list during an outage without hiding other responses", async () => {
+    vi.stubGlobal("self", { location: new URL("https://pingai.test") });
+    const fallback = storedPageFallback(CACHE);
+    async function read(
+      status: number,
+      path = "/en/shopping-lists/abc",
+      destination = "document",
+    ) {
+      const request = new Request("https://pingai.test" + path);
+      Object.defineProperty(request, "destination", { value: destination });
+      const response = new Response("server", { status });
+      const answer = await fallback.handlerWillRespond?.({
+        request,
+        response,
+        event: new Event("fetch") as ExtendableEvent,
+      });
+      return (answer ?? response).text();
+    }
+    expect(await read(503)).toBe("server");
+    await storePagesFor(CACHE, "en", idle);
+    for (const status of [502, 503, 504])
+      expect(await read(status)).toBe("page /en/shopping-lists/saved");
+    for (const status of [200, 401, 403, 404, 500])
+      expect(await read(status)).toBe("server");
+    expect(await read(503, "/en/spending")).toBe("server");
+    expect(await read(503, "/en/shopping-lists/abc", "image")).toBe("server");
+  });
+
   it("opens a list address offline from the saved list page of its language", async () => {
     await storePagesFor(CACHE, "en", idle);
 

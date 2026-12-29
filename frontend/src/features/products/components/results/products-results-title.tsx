@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 
 interface IProductsResultsTitleProps {
   query: string;
-  /** The count belongs to this query, not to a search still loading */
+  /** The count belongs to this query, not to a search still loading or one that failed */
   isSettled: boolean;
   total: number;
   isTruncated: boolean;

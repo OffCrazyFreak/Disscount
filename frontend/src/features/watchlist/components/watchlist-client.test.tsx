@@ -1,12 +1,20 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import WatchlistClient from "@/features/watchlist/components/watchlist-client";
 import { renderWithProviders } from "@/test/render";
 
 const data = vi.hoisted(() => ({
-  canShowAccountData: true,
-  isWatchlistLoaded: true,
+  watchlistQuery: {
+    data: [] as unknown[] | undefined,
+    isLoading: false,
+    isFetching: false,
+    isSuccess: true,
+    isError: false,
+    isPaused: false,
+    refetch: vi.fn(),
+  },
   shoppingListItemsLoading: false,
   filteredSuggestionItems: [] as { productApiId: string }[],
 }));
@@ -14,15 +22,21 @@ const data = vi.hoisted(() => ({
 vi.mock("@/features/watchlist/hooks/use-watchlist-data", () => ({
   useWatchlistData: () => ({
     ...data,
-    userLoading: false,
-    watchlistLoading: false,
     hasWatchedProducts: true,
+    pinnedStoreChainCodes: [],
     hasPinnedStores: false,
     productsLoading: false,
+    pricesLoading: false,
+    hasPrices: true,
     pricesUpdatedAt: 0,
     filteredItems: [],
-    discountedItems: [],
+    watchedItems: [],
   }),
+}));
+
+const account = vi.hoisted(() => ({ isSignedOut: false }));
+vi.mock("@/context/user-context", () => ({
+  useUser: () => ({ ...account, isInitializing: false }),
 }));
 
 vi.mock("@/i18n/navigation", () => ({ usePathname: () => "/watchlist" }));
@@ -79,26 +93,40 @@ describe("WatchlistClient section tabs", () => {
   });
 });
 
+describe("WatchlistClient after a failed load", () => {
+  it("says so and tries again, instead of calling the watchlist empty", async () => {
+    Object.assign(data.watchlistQuery, { data: undefined, isError: true });
+    renderWithProviders(<WatchlistClient />);
+    Object.assign(data.watchlistQuery, { data: [], isError: false });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Pokušaj ponovno" }),
+    );
+
+    expect(data.watchlistQuery.refetch).toHaveBeenCalledOnce();
+  });
+});
+
 describe("WatchlistClient offline", () => {
   it("shows the saved watchlist for an account the session check could not confirm", () => {
-    data.canShowAccountData = true;
+    account.isSignedOut = false;
     renderWithProviders(<WatchlistClient />);
 
     expect(screen.queryByText("login required")).not.toBeInTheDocument();
   });
 
   it("asks a signed-out visitor to log in", () => {
-    data.canShowAccountData = false;
+    account.isSignedOut = true;
     renderWithProviders(<WatchlistClient />);
 
     expect(screen.getByText("login required")).toBeInTheDocument();
-    data.canShowAccountData = true;
+    account.isSignedOut = false;
   });
 
   it("says the watchlist is not saved offline when this device never loaded it", () => {
-    data.isWatchlistLoaded = false;
+    data.watchlistQuery.isSuccess = false;
     renderWithProviders(<WatchlistClient />);
-    data.isWatchlistLoaded = true;
+    data.watchlistQuery.isSuccess = true;
 
     expect(
       screen.getByText(/nije spremljena za korištenje bez interneta/),

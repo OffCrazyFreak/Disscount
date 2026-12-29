@@ -33,12 +33,25 @@ export default function ProductInfoTable({ product }: IProductInfoTableProps) {
             <td className="p-2 flex-1">{renderField(barcode)}</td>
           </tr>
 
-          {quantity && prices && (
+          {(quantity || prices) && (
             <tr className="flex flex-col sm:table-row border-y">
-              <td className="p-2 border-b sm:border-b-0 sm:border-r flex-1">
-                {renderField(quantity)}
-              </td>
-              <td className="p-2 flex-1">{renderField(prices)}</td>
+              {quantity && (
+                <td
+                  colSpan={prices ? 1 : 2}
+                  className={
+                    prices
+                      ? "p-2 border-b sm:border-b-0 sm:border-r flex-1"
+                      : "p-2 flex-1"
+                  }
+                >
+                  {renderField(quantity)}
+                </td>
+              )}
+              {prices && (
+                <td colSpan={quantity ? 1 : 2} className="p-2 flex-1">
+                  {renderField(prices)}
+                </td>
+              )}
             </tr>
           )}
 

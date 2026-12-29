@@ -5,7 +5,12 @@
 // scripts/lib/cart-source.mjs for the shared source.
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { cartOnSquare, ROOT, WHITE } from "./lib/cart-source.mjs";
+import {
+  cartOnSquare,
+  renderSilhouette,
+  ROOT,
+  WHITE,
+} from "./lib/cart-source.mjs";
 import { srgbPng, writeSrgbPng } from "./lib/srgb.mjs";
 
 const ICONS = path.join(ROOT, "public/brand/icons");
@@ -64,6 +69,12 @@ await writeSrgbPng(
   path.join(ICONS, "apple-touch-icon-180.png"),
   await cartOnSquare(180, 0.86),
   WHITE,
+);
+
+// Android's status bar keeps only the shape of a notification's badge, so it is white on nothing.
+await writeSrgbPng(
+  path.join(ICONS, "badge-96.png"),
+  await renderSilhouette(96),
 );
 
 // favicon.ico: line-art needs the tightest crop to survive 16px.

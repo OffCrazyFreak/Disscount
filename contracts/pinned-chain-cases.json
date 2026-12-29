@@ -1,0 +1,11 @@
+[
+  { "stores": [], "pinned": ["konzum", "spar", "trgovina-krk"] },
+  { "stores": ["konzum"], "pinned": ["konzum"] },
+  { "stores": ["Konzum Vukovarska 12"], "pinned": ["konzum"] },
+  { "stores": ["SPAR"], "pinned": ["spar"] },
+  { "stores": ["trgovina-krk", "spar"], "pinned": ["spar", "trgovina-krk"] },
+  { "stores": ["Trgovina Krk"], "pinned": ["trgovina-krk"] },
+  { "stores": ["Žabac"], "pinned": [] },
+  { "stores": ["K plus"], "pinned": [] },
+  { "stores": ["   "], "pinned": ["konzum", "spar", "trgovina-krk"] }
+]

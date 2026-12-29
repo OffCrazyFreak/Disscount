@@ -4,7 +4,7 @@ import { Link } from "react-email";
 
 import type { IActionEmailProps } from "@/emails/components/action-email";
 import type { ICodeEmailProps } from "@/emails/components/code-email";
-import { DEFAULT_LOCALE, isLocale, type AppLocale } from "@/i18n/locales";
+import { resolveLocale, type AppLocale } from "@/i18n/locales";
 import type hrMessages from "@/i18n/messages/hr";
 import { loadMessages } from "@/i18n/load-messages";
 import {
@@ -21,15 +21,15 @@ export type EmailKind =
   | "passwordReset"
   | "setPassword"
   | "changeEmail"
+  | "newAddress"
   | "breachedPassword"
   | "accountExists"
   | "completeSignUp"
   | "passwordChanged"
   | "emailChanged";
 
-// A null or unknown stored locale falls back to Croatian rather than failing a send.
-function resolveLocale(value: unknown): AppLocale {
-  return isLocale(value) ? value : DEFAULT_LOCALE;
+interface IActionEmailValues {
+  newEmail?: string;
 }
 
 // better-auth does not type additionalFields inside its own hooks, so read it defensively.
@@ -55,7 +55,7 @@ export async function buildActionEmail(
   locale: AppLocale,
   kind: EmailKind,
   url: string,
-  values: { newEmail?: string } = {},
+  values: IActionEmailValues = {},
 ): Promise<{ subject: string; props: IActionEmailProps }> {
   const messages = (await loadMessages(locale)) as typeof hrMessages;
   return actionEmailFrom(messages, locale, kind, url, values);
@@ -67,7 +67,7 @@ export function actionEmailFrom(
   locale: AppLocale,
   kind: EmailKind,
   url: string,
-  values: { newEmail?: string } = {},
+  values: IActionEmailValues = {},
 ): { subject: string; props: IActionEmailProps } {
   const t = createTranslator({ locale, messages, namespace: "emails" });
 

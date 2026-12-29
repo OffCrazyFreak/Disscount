@@ -11,7 +11,7 @@ import { digitalCardService } from "@/lib/api";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { stashModalError } from "@/lib/modal/modal-error-bus";
 import { trackLiveCardSubmit } from "@/lib/offline/card-photos/card-photo-outbox";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { isLimitReached } from "@/lib/limits/limit-reached";
 import { closeModalUrl, openModalUrl } from "@/lib/modal/modal-navigation";
 import {
@@ -61,9 +61,6 @@ export function useDigitalCardFormSubmit({
     removeFormDraft(draftKey);
 
     const offline = !onlineManager.isOnline();
-    if (offline) {
-      toast.info(t("savedOffline"));
-    }
 
     const uploads = CARD_PHOTO_SLOTS.flatMap((slot) => {
       const file = photos[slot];
@@ -73,7 +70,6 @@ export function useDigitalCardFormSubmit({
 
     // Ties the photos to this save, so a refused replay of it after a reload drops them too.
     const submitId = crypto.randomUUID();
-    const endLiveSubmit = trackLiveCardSubmit(submitId);
 
     // Queued before the save answers, so photos picked on a weak signal survive the app closing meanwhile.
     const queueing = Promise.all([
@@ -83,6 +79,10 @@ export function useDigitalCardFormSubmit({
       ...removals.map((slot) => photoActions.queueRemoval(slot, submitId)),
     ]).then((queued) => queued.filter((entry) => entry !== undefined));
 
+    const endLiveSubmit = trackLiveCardSubmit(
+      submitId,
+      queueing.then((entries) => entries.length > 0),
+    );
     let sending: Promise<unknown> | undefined;
     function sendQueuedPhotos() {
       sending ??= queueing.then((queued) =>
@@ -139,6 +139,7 @@ export function useDigitalCardFormSubmit({
 
     // A waiting save sends later from the queue and its photos follow from the outbox; offline this only shows them.
     if (outcome.kind === "waiting") {
+      toast.success(t("saved"));
       if (offline) void sendQueuedPhotos();
       return;
     }

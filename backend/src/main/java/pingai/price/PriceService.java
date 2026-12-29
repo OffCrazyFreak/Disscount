@@ -5,96 +5,118 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Objects;
 
-import pingai.price.PriceDtos.ChainPriceDto;
 import pingai.price.PriceDtos.MoneyDto;
 import pingai.price.PriceDtos.OfferDto;
 import pingai.price.PriceDtos.OfferStoreDto;
 import pingai.price.PriceDtos.OffersDto;
 import pingai.price.PriceDtos.PriceMetaDto;
-import pingai.price.PriceDtos.PriceProductDto;
-import pingai.price.PriceDtos.ProductTaxonomyDto;
 import pingai.shared.CanonicalBarcode;
+import pingai.shared.errors.BadRequestException;
 import pingai.shared.errors.NotFoundException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Current prices from the worker's prices schema (docs/PRICE-WORKER.md), answering as cijene.dev's /v1/prices and
- * /v1/products/{ean} do (service/db/psql.py): each chain's newest imported day, prices a store flags unavailable left
+ * Every store's current price from the worker's prices schema (docs/PRICE-WORKER.md), answering as cijene.dev's
+ * /v1/prices does (service/db/psql.py): each chain's newest imported day, prices a store flags unavailable left
  * out, and a zero special price read as none.
  */
 @Service
 // One snapshot, so an import committing between the version read and the price query cannot mix two days.
 @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-class PriceService {
+public class PriceService {
 
     // Each chain's prices are as of the newest day its file arrived, as cijene.dev dates them.
     private static final String SHOWN = """
             with shown as (select chain_id, max(data_date) as price_date from prices.chain_day group by chain_id)
             """;
 
+    // The box keeps the distance formula to stores that can be inside the radius. Its degrees use the formula's own
+    // Earth radius (111.195 km a degree) and the circle's northern edge, where a degree of longitude is shortest.
     private static final String OFFERS = SHOWN + """
-            select m.key, c.code as chain, st.code as store, st.type, st.address, st.city, st.zipcode, s.price_date,
-                   a.price_cents, nullif(a.special_cents, 0) as special_cents
-            from unnest(?::text[], ?::text[]) as m(key, member)
-            join prices.product p on p.key = m.member
-            join prices.chain_product cp on cp.product_id = p.id
-            join prices.current_price a on a.chain_product_id = cp.id
-            join prices.store st on st.id = a.store_id
-            join prices.chain c on c.id = cp.chain_id
-            join shown s on s.chain_id = c.id
-            where a.available is distinct from false
-              and (cardinality(?::text[]) = 0 or c.code = any(?))
-              and (?::text is null or strpos(lower(st.city), lower(?)) > 0)
-            order by m.key, c.code, st.code, cp.id
-            """;
-
-    // One entry per chain product with prices; the chain's lowest-id current code names them all, as cijene.dev keeps one.
-    // A code moved to another barcode keeps its prices until the day's import commits and clears them, so readers see
-    // the last published day whole.
-    private static final String CHAINS = SHOWN + """
-            , priced as (
-                select cp.id, cp.chain_id,
-                       least(a.price_cents, coalesce(nullif(a.special_cents, 0), a.price_cents)) as cents
-                from prices.chain_product cp
-                join prices.current_price a on a.chain_product_id = cp.id
-                where cp.product_id = any(?) and a.available is distinct from false
-            ), named as (
-                select distinct on (chain_id) chain_id, code, name, brand, category, unit, quantity
-                from prices.chain_product where product_id = any(?) order by chain_id, replaced_on is not null, id
+            , asked as (select ?::float8 as lat, ?::float8 as lon, ?::float8 as radius_km)
+            , here as (
+                select lat, lon, radius_km, radius_km / 111.195 as dlat,
+                       radius_km / (111.195 * cos(radians(abs(lat) + radius_km / 111.195))) as dlon
+                from asked
             )
-            select c.code as chain, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date,
-                   min(v.cents) as min_cents, max(v.cents) as max_cents, round(avg(v.cents)) as avg_cents
-            from priced v
-            join named n on n.chain_id = v.chain_id
-            join prices.chain c on c.id = v.chain_id
-            join shown s on s.chain_id = v.chain_id
-            where cardinality(?::text[]) = 0 or c.code = any(?)
-            group by v.id, c.code, n.code, n.name, n.brand, n.category, n.unit, n.quantity, s.price_date
-            order by c.code, v.id
-            """;
-
-    // A code that moved to another barcode names this one only when no current code does.
-    private static final String NAMES = """
-            select name, brand from prices.chain_product
-            where product_id = any(?) and name is not null and (replaced_on is null) = exists (
-                select 1 from prices.chain_product c
-                where c.product_id = any(?) and c.name is not null and c.replaced_on is null)
-            order by id
+            , places as materialized (
+                select st.id, st.chain_id, st.code, st.type, st.address, st.city, st.zipcode, st.lat, st.lon, d.km
+                from prices.store st
+                cross join here h
+                cross join lateral (
+                    -- least() skips nulls, so without the guard a missing position or pin would read as half the Earth.
+                    select case when h.lat is null or st.lat is null then null else 2 * 6371.0088 * asin(least(1, sqrt(
+                        power(sin(radians(st.lat - h.lat) / 2), 2)
+                        + cos(radians(h.lat)) * cos(radians(st.lat)) * power(sin(radians(st.lon - h.lon) / 2), 2)))) end as km
+                ) d
+                where (?::text is null or strpos(lower(st.city), lower(?)) > 0)
+                  and (h.lat is null or (st.lat between h.lat - h.dlat and h.lat + h.dlat
+                                         and st.lon between h.lon - h.dlon and h.lon + h.dlon
+                                         and d.km <= h.radius_km))
+            )
+            , codes as materialized (
+                select m.key, cp.id, cp.chain_id, c.code as chain, s.price_date
+                from unnest(?::text[], ?::text[]) as m(key, member)
+                join prices.product p on p.key = m.member
+                join prices.chain_product cp on cp.product_id = p.id
+                join prices.chain c on c.id = cp.chain_id
+                join shown s on s.chain_id = c.id
+                where (cardinality(?::text[]) = 0 or c.code = any(?))
+                  and cp.chain_id in (select chain_id from places)
+            )
+            -- A store that sells the product under two codes, often its old and new barcode, answers with the cheaper one.
+            select distinct on (o.key, o.chain, st.code)
+                   o.key, o.chain, st.code as store, st.type, st.address, st.city, st.zipcode, st.lat, st.lon,
+                   st.km as distance_km, o.price_date, o.price_cents, nullif(o.special_cents, 0) as special_cents
+            from (
+                -- OFFSET 0 unpacks the lists before the join with stores, whatever the planner guesses.
+                select codes.*, u.store_id, a.price_cents, a.special_cents
+                from codes join prices.price_group a on a.chain_product_id = codes.id
+                cross join lateral unnest(a.store_ids) as u(store_id)
+                offset 0
+            ) o
+            join places st on st.id = o.store_id and st.chain_id = o.chain_id
+            order by o.key, o.chain, st.code, least(o.price_cents, nullif(o.special_cents, 0)), o.id
+            limit ?
             """;
 
     private final JdbcTemplate jdbc;
 
-    PriceService(JdbcTemplate jdbc) {
+    // Reads rows in batches, because the driver otherwise holds the whole raw answer next to the objects made from it.
+    private final JdbcTemplate batched;
+
+    private final int maxOffers;
+
+    private final int maxNearbyOffers;
+
+    // An answer sits whole in memory here and in the web server; docs/INFRASTRUCTURE.md has the measured sizes.
+    PriceService(JdbcTemplate jdbc, @Value("${prices.max-offers:300000}") int maxOffers,
+                 @Value("${prices.max-nearby-offers:160000}") int maxNearbyOffers) {
         this.jdbc = jdbc;
+        this.batched = new JdbcTemplate(Objects.requireNonNull(jdbc.getDataSource()));
+        this.batched.setFetchSize(5_000);
+        this.maxOffers = maxOffers;
+        this.maxNearbyOffers = maxNearbyOffers;
+    }
+
+    /** A position and radius that limit offers to stores near it; the position is never logged or stored. */
+    public record Near(double lat, double lon, double radiusKm) {
+
+        // Three decimals, about 100 m: enough for a radius in kilometres, and no finer than the owner allowed (#870).
+        public Near {
+            lat = Math.round(lat * 1000) / 1000.0;
+            lon = Math.round(lon * 1000) / 1000.0;
+        }
     }
 
     /**
@@ -102,7 +124,11 @@ class PriceService {
      * known, as cijene.dev answers; known products without prices give none.
      */
     public OffersDto offers(Collection<String> keys, Collection<String> chains, String city) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
+        return offers(keys, chains, city, null);
+    }
+
+    public OffersDto offers(Collection<String> keys, Collection<String> chains, String city, Near near) {
+        PriceMetaDto meta = ImportedVersion.readGrouped(jdbc);
         String[] canonical = keys.stream().map(CanonicalBarcode::of).distinct().toArray(String[]::new);
         Map<String, ProductLinks.Linked> linked = ProductLinks.resolve(jdbc, canonical);
         ProductLinks.Pairs pairs = ProductLinks.pairs(linked);
@@ -112,64 +138,17 @@ class PriceService {
         if (known == null || known == 0) throw new NotFoundException("error.price.productNotFound");
 
         String[] chainCodes = lowerCase(chains);
-        List<OfferDto> items = jdbc.query(OFFERS, (rs, row) -> offer(rs, linked), pairs.asked(), pairs.members(),
-                chainCodes, chainCodes, city, city);
+        Double lat = near == null ? null : near.lat();
+        Double lon = near == null ? null : near.lon();
+        Double radius = near == null ? null : near.radiusKm();
+        int limit = near == null ? maxOffers : maxNearbyOffers;
+        Map<OfferStoreDto, OfferStoreDto> stores = new HashMap<>();
+        List<OfferDto> items = batched.query(OFFERS, (rs, row) -> offer(rs, linked, stores), lat, lon, radius, city, city,
+                pairs.asked(), pairs.members(), chainCodes, chainCodes, limit + 1);
+
+        if (items.size() > limit) throw new BadRequestException("error.price.tooManyOffers");
 
         return new OffersDto(items, meta);
-    }
-
-    /**
-     * The prices of every key linked to the product. A named product no store offers now answers without chains, so its
-     * page can say so and show its history. 404 when none of the keys is known or named, or none of the asked chains has
-     * a price for it.
-     */
-    public PriceProductDto product(String key, Collection<String> chains) {
-        PriceMetaDto meta = ImportedVersion.read(jdbc);
-        String canonical = CanonicalBarcode.of(key);
-        ProductLinks.Linked linked = ProductLinks.resolve(jdbc, new String[] {canonical}).get(canonical);
-        Integer[] ids = jdbc.queryForList("select id from prices.product where key = any(?)", Integer.class,
-                (Object) linked.members().toArray(String[]::new)).toArray(Integer[]::new);
-
-        if (ids.length == 0) throw new NotFoundException("error.price.productNotFound");
-
-        String[] chainCodes = lowerCase(chains);
-        List<ChainPriceDto> priced = jdbc.query(CHAINS, (rs, row) -> chainPrice(rs), ids, ids, chainCodes, chainCodes);
-
-        if (priced.isEmpty()) return notOffered(linked, ids, chainCodes, meta);
-
-        Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, linked.canonicalKey());
-
-        return new PriceProductDto(canonical, linked.canonicalKey(), ProductTitle.name(priced), ProductTitle.brand(priced),
-                aisleId(placement), typeId(placement), priced, meta);
-    }
-
-    private PriceProductDto notOffered(ProductLinks.Linked product, Integer[] ids, String[] askedChains, PriceMetaDto meta) {
-        List<String> names = new ArrayList<>();
-        List<String> brands = new ArrayList<>();
-
-        if (askedChains.length == 0) {
-            jdbc.query(NAMES, (RowCallbackHandler) rs -> {
-                names.add(rs.getString("name"));
-                brands.add(rs.getString("brand"));
-            }, ids, ids);
-        }
-
-        String name = ProductTitle.longestName(names);
-
-        if (name == null) throw new NotFoundException("error.price.productNotFound");
-
-        Optional<ProductTaxonomyDto> placement = ProductPlacements.of(jdbc, product.canonicalKey());
-
-        return new PriceProductDto(product.key(), product.canonicalKey(), name, ProductTitle.shortestBrand(brands),
-                aisleId(placement), typeId(placement), List.of(), meta);
-    }
-
-    private static String aisleId(Optional<ProductTaxonomyDto> placement) {
-        return placement.map(ProductTaxonomyDto::aisleId).orElse(null);
-    }
-
-    private static String typeId(Optional<ProductTaxonomyDto> placement) {
-        return placement.map(ProductTaxonomyDto::typeId).orElse(null);
     }
 
     private static String[] lowerCase(Collection<String> chains) {
@@ -182,22 +161,19 @@ class PriceService {
         return codes.toArray(String[]::new);
     }
 
-    private static OfferDto offer(ResultSet rs, Map<String, ProductLinks.Linked> linked) throws SQLException {
+    // A store repeats for every product it sells, so equal stores share one object.
+    private static OfferDto offer(ResultSet rs, Map<String, ProductLinks.Linked> linked,
+                                  Map<OfferStoreDto, OfferStoreDto> stores) throws SQLException {
         long special = rs.getLong("special_cents");
         MoneyDto specialPrice = rs.wasNull() ? null : MoneyDto.euro(special);
-        OfferStoreDto store = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
-                rs.getString("city"), rs.getString("zipcode"));
+        OfferStoreDto read = new OfferStoreDto(rs.getString("store"), rs.getString("type"), rs.getString("address"),
+                rs.getString("city"), rs.getString("zipcode"), rs.getObject("lat", Double.class),
+                rs.getObject("lon", Double.class), rs.getObject("distance_km", Double.class));
 
+        OfferStoreDto store = stores.computeIfAbsent(read, same -> same);
         String key = rs.getString("key");
 
         return new OfferDto(key, linked.get(key).canonicalKey(), rs.getString("chain"), store, rs.getObject("price_date", LocalDate.class),
                 MoneyDto.euro(rs.getLong("price_cents")), specialPrice);
-    }
-
-    static ChainPriceDto chainPrice(ResultSet rs) throws SQLException {
-        return new ChainPriceDto(rs.getString("chain"), rs.getString("code"), rs.getString("name"), rs.getString("brand"),
-                rs.getString("category"), rs.getString("unit"), rs.getString("quantity"),
-                MoneyDto.euro(rs.getLong("min_cents")), MoneyDto.euro(rs.getLong("max_cents")),
-                MoneyDto.euro(rs.getLong("avg_cents")), rs.getObject("price_date", LocalDate.class));
     }
 }

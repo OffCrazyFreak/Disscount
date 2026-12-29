@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+
+import { chooseSize } from "./choose-size.js";
+
+const product = (
+  name: string,
+  quantity: string | null,
+  unit: string | null,
+  unitPriceSize: number | null,
+  chain = "alpha",
+) => ({
+  chain,
+  name,
+  quantity,
+  unit,
+  unitPriceSize,
+});
+
+describe("chooseSize", () => {
+  it("takes the name's size when the unit price agrees", () => {
+    expect(
+      chooseSize(product("KEKS KRANCLE 400 g PEKAR", ",4", "kg", 0.4)),
+    ).toEqual({
+      size: { amount: 0.4, unit: "kg" },
+      source: "name",
+    });
+  });
+
+  it("takes the quantity when the unit price sides with it", () => {
+    expect(
+      chooseSize(
+        product("DET. PERWOLL CAPS COLOR 21WL 0,28 kg", "21 kom", "KOM", 21),
+      ),
+    ).toEqual({
+      size: { amount: 21, unit: "kom" },
+      source: "quantity",
+    });
+  });
+
+  it("prefers the unit column's unit when two sizes agree in amount", () => {
+    expect(
+      chooseSize(
+        product("VREĆE ZA SMEĆE 50x65 ULTRA 20l", "20 kom", "KOMAD", 20),
+      ).size,
+    ).toEqual({
+      amount: 20,
+      unit: "kom",
+    });
+  });
+
+  it("falls back to the unit price in the unit its column names", () => {
+    expect(
+      chooseSize(product("SIR EDAMER 40% BAYERNLAND", null, "KG", 0.25)),
+    ).toEqual({
+      size: { amount: 0.25, unit: "kg" },
+      source: "unit_price",
+    });
+  });
+
+  it("ignores Metro's unit price, which is for a case", () => {
+    expect(
+      chooseSize(
+        product("3000G ARO ANANAS KOMADIĆI", "9000 G", "KG", 9, "metro"),
+      ).size,
+    ).toEqual({ amount: 3, unit: "kg" });
+  });
+
+  it("keeps the name's size without a unit price, and says when nothing is known", () => {
+    expect(
+      chooseSize(product("PIVO STELA 4 x 0,5L LIM.", null, "KOM", null)).source,
+    ).toBe("name");
+    expect(chooseSize(product("STOLICA MODENA", null, "KOM", null))).toEqual({
+      size: null,
+      source: "none",
+    });
+  });
+});
+
+describe("pack evidence from retailer listings", () => {
+  it("keeps the printed weight and volume for confirmed retailer errors", () => {
+    expect(
+      chooseSize(
+        product(
+          "CAJ BRUSNICA 40 G TEA ADORO",
+          "0,400 KG",
+          "KOM",
+          0.4,
+          "plodine",
+        ),
+      ).size,
+    ).toEqual({ amount: 0.04, unit: "kg" });
+    expect(
+      chooseSize(product("VINO VRANAC 2 l", "2,0", "KOM", 2, "pivac")).size,
+    ).toEqual({ amount: 2, unit: "l" });
+    const soup = product(
+      "JUHA GOVEĐA S TJ. 65 g XXL",
+      "0,065",
+      "kom",
+      null,
+      "tommy",
+    );
+    expect(chooseSize({ ...soup, barcode: "3856020236410" }).size).toEqual({
+      amount: 0.195,
+      unit: "kg",
+    });
+    expect(chooseSize(soup).size).toEqual({ amount: 0.065, unit: "kg" });
+  });
+
+  it("uses the can volume confirmed by the second listing", () => {
+    expect(
+      chooseSize(
+        product("COCA COLA ZERO 0,33ml LIM", null, null, null, "zabac"),
+      ).size,
+    ).toEqual({ amount: 0.33, unit: "l" });
+  });
+
+  it.each([
+    ["KRUH BESKV. 0,40 g S A SJEMENKAMA", null, "kom", 0.399814, 0.4, "kg"],
+    ["FELIX 4x85 g", "0.085 kg", "KOM", 0.085, 0.34, "kg"],
+    ["ŠEĆER U PRAHU 25/1", "25", "kom", 25, 25, "kom"],
+    ["FELIX SEN.4x100 g ME SO", "0.1 kg", "KOM", 0.1, 0.4, "kg"],
+    ["JUHA 65gX3 3PACK", "5,13", "KOM", 0.19505, 0.195, "kg"],
+    ["VINO VRANAC 5/1 L (2)", "5 L", "kom", 5, 5, "l"],
+    ["ŠEĆER BIJ.KRISTAL 25/1", "1", "kg", null, 25, "kg"],
+    ["JAJA 10/1", "10", "kom", 10, 10, "kom"],
+    ["VLAŽNE MARAMICE 3x56 KOMADA", "56", "kom", 56, 168, "kom"],
+    ["KAJAL 0,7 g", null, null, null, 0.0007, "kg"],
+  ] as const)("reads %s", (name, quantity, unit, implied, amount, expected) => {
+    expect(chooseSize(product(name, quantity, unit, implied)).size).toEqual({
+      amount,
+      unit: expected,
+    });
+  });
+
+  it.each([
+    ["U-BAGET BIJELI 0,270G,KLARA", "0.270 GR", "KG", 0.00027],
+    ["KUKURUZNI JASTUČIĆ SA SIROM 0,86G,KLARA", "0.860 GR", "KG", 0.00086],
+    ["ŠUNKA ZA PIZZU", "5300", "kg", 5300],
+    ["U-BAGET BIJELI", "0.270 GR", "KG", 0.00027],
+    ["ŠUNKA ZA PIZZU 5300KG PIK", null, "kg", null],
+    ["AGROTEKSTIL 18 g 1,6x10 m", ",018", "kg", 0.018],
+  ] as const)(
+    "does not price %s by an unreliable weight",
+    (name, quantity, unit, implied) => {
+      expect(
+        chooseSize(product(name, quantity, unit, implied)).size,
+      ).toBeNull();
+    },
+  );
+});
+
+it("does not price five pairs as five individual pieces", () => {
+  expect(
+    chooseSize(product("ŽEN.ČARAPE SORT 5 pari", "5,0000", "kom", 5, "spar"))
+      .size,
+  ).toBeNull();
+  expect(
+    chooseSize(product("ŽEN.ČARAPE SORT 5 kom", "5,0000", "kom", 5, "spar"))
+      .size,
+  ).toEqual({ amount: 5, unit: "kom" });
+});
+
+it.each(["EDT30ML+GEL100ML", "Šampon 200 ml i gel 100 ml", "2x125g + 2x100g"])(
+  "does not price a whole set by one component: %s",
+  (name) => {
+    expect(chooseSize(product(name, "100 ml", "l", 0.1)).size).toBeNull();
+  },
+);

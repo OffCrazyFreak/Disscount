@@ -12,21 +12,23 @@ import {
 /** Above this one country-wide request is cheaper than many city requests to the price backend. */
 export const MAX_CITY_REQUESTS = 3;
 
-export type FetchStorePrices = (city?: string) => Promise<StorePrice[]>;
+export type FetchStorePrices = (city?: string) => AsyncIterable<StorePrice[]>;
 
 interface ILocationPricesRequest {
   /** Sorted and comma-joined, so equal searches share cache entries */
   eans: string;
   chains: string;
   cities: string[];
+  /** The search rebuild, so an import never answers from prices cached before it */
+  rebuiltAt: string;
 }
 
 export async function loadLocationPrices(
-  { eans, chains, cities }: ILocationPricesRequest,
+  { eans, chains, cities, rebuiltAt }: ILocationPricesRequest,
   fetchStorePrices: FetchStorePrices,
   cache: IPriceCache,
 ): Promise<LocationPricesResponse> {
-  const keyOf = (city: string) => `${eans}|${chains}|${city}`;
+  const keyOf = (city: string) => `${rebuiltAt}|${eans}|${chains}|${city}`;
 
   const cached = new Map<string, Promise<CityPrices>>();
   for (const city of cities) {
@@ -54,8 +56,8 @@ function fetchEachCity(
   return new Map(
     cities.map((city) => [
       city,
-      fetchStorePrices(city).then(
-        (rows) => reduceByCity(rows, new Set([city])).get(city) ?? new Map(),
+      reduceByCity(fetchStorePrices(city), new Set([city])).then(
+        (byCity) => byCity.get(city) ?? new Map(),
       ),
     ]),
   );
@@ -67,9 +69,7 @@ function fetchEveryCity(
   remember: (city: string, prices: CityPrices) => void,
 ): Map<string, Promise<CityPrices>> {
   const requested = new Set(cities);
-  const everyCity = fetchStorePrices().then((rows) => {
-    const byCity = reduceByCity(rows);
-
+  const everyCity = reduceByCity(fetchStorePrices()).then((byCity) => {
     // The country-wide answer covers cities nobody has asked for yet, too.
     for (const [city, prices] of byCity)
       if (!requested.has(city)) remember(city, prices);

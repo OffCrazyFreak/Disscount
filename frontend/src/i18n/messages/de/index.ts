@@ -16,6 +16,7 @@ import privacyPolicy from "./privacyPolicy.json";
 import productDetail from "./productDetail.json";
 import productPhotos from "./productPhotos.json";
 import products from "./products.json";
+import push from "./push.json";
 import scanner from "./scanner.json";
 import settings from "./settings.json";
 import shell from "./shell.json";
@@ -26,8 +27,10 @@ import statistics from "./statistics.json";
 import storeHours from "./storeHours.json";
 import suggestions from "./suggestions.json";
 import ui from "./ui.json";
+import unsubscribe from "./unsubscribe.json";
 import updates from "./updates.json";
 import watchlist from "./watchlist.json";
+import weeklyEmail from "./weeklyEmail.json";
 
 const messages = {
   aisles,
@@ -48,6 +51,7 @@ const messages = {
   productDetail,
   productPhotos,
   products,
+  push,
   scanner,
   settings,
   shell,
@@ -58,8 +62,10 @@ const messages = {
   storeHours,
   suggestions,
   ui,
+  unsubscribe,
   updates,
   watchlist,
+  weeklyEmail,
 };
 
 export default messages;

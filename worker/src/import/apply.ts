@@ -4,19 +4,31 @@ import type { DuckDBConnection } from "@duckdb/node-api";
 import type pg from "pg";
 
 import { copyFileIn } from "../db/copy.js";
-import type { ILedgerEntry } from "../ledger.js";
+import { versionId, type ILedgerEntry } from "../ledger.js";
 
 import {
   CHAIN_PRICE_COLUMNS,
   exportChainPrices,
   writeChainPrices,
 } from "./chain-prices.js";
+import { WRITTEN_CHANGES } from "./diff.js";
+import { exportChangedGroups } from "./price-groups/collect-groups.js";
+import { dropGroupsVersion } from "./price-groups/group-state.js";
+import { writeChangedGroups } from "./price-groups/write-groups.js";
 import { quote } from "./sql.js";
+import { exportUnitSizes, writeUnitSizes } from "./unit-sizes.js";
+
+export interface IApplyOptions {
+  historyOnly?: boolean;
+  /** The price groups match the version this day builds on, so the day's changes alone bring them up to date. */
+  updatesGroups: boolean;
+}
 
 export interface IChainDay {
   chainId: number;
   rows: number;
   stores: number;
+  flaggedRows: number;
   partial: boolean;
 }
 
@@ -35,7 +47,7 @@ const STAGE_COLUMNS = [
 // Changes in key order, which made the write about 5 times faster in the plan's measurement.
 async function exportChanges(duck: DuckDBConnection, path: string) {
   await duck.run(`COPY (
-      SELECT ${STAGE_COLUMNS.join(", ")} FROM changes WHERE kind NOT IN ('detail', 'dropped') ORDER BY cp, store
+      SELECT ${STAGE_COLUMNS.join(", ")} FROM changes WHERE ${WRITTEN_CHANGES} ORDER BY cp, store
     ) TO ${quote(path)} (FORMAT csv, HEADER true)`);
 }
 
@@ -84,11 +96,11 @@ async function writeLedger(
 ) {
   for (const chain of chains) {
     await client.query(
-      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO prices.chain_day (chain_id, data_date, archive_updated, price_rows, stores, partial, flagged_rows)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (chain_id, data_date) DO UPDATE
          SET archive_updated = EXCLUDED.archive_updated, price_rows = EXCLUDED.price_rows, stores = EXCLUDED.stores,
-             partial = EXCLUDED.partial`,
+             partial = EXCLUDED.partial, flagged_rows = EXCLUDED.flagged_rows`,
       [
         chain.chainId,
         entry.date,
@@ -96,6 +108,7 @@ async function writeLedger(
         chain.rows,
         chain.stores,
         chain.partial,
+        chain.flaggedRows,
       ],
     );
   }
@@ -149,28 +162,32 @@ export async function applyDay(
   tmpDir: string,
   entry: ILedgerEntry,
   chains: IChainDay[],
-  historyOnly = false,
+  { historyOnly = false, updatesGroups }: IApplyOptions,
 ) {
   const changesPath = join(tmpDir, "changes.csv");
   const historyPath = join(tmpDir, "chain-prices.csv");
+  const unitSizesPath = join(tmpDir, "unit-sizes.csv");
+  const groupsPath = join(tmpDir, "price-groups.csv");
 
   if (!historyOnly) {
     await exportChanges(duck, changesPath);
+    await exportUnitSizes(duck, unitSizesPath);
   }
+
+  if (updatesGroups) await exportChangedGroups(duck, groupsPath);
 
   await exportChainPrices(duck, historyPath);
-  await client.query("BEGIN");
-
-  try {
-    if (!historyOnly) {
-      await writeCurrentDay(client, changesPath, entry.date);
-    }
-
-    await writeHistory(client, historyPath, entry.date);
-    await writeLedger(client, entry, chains);
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
+  if (!historyOnly) {
+    await writeCurrentDay(client, changesPath, entry.date);
+    await writeUnitSizes(client, unitSizesPath);
   }
+
+  if (updatesGroups) {
+    await writeChangedGroups(client, groupsPath, versionId(entry));
+  } else if (!historyOnly) {
+    await dropGroupsVersion(client);
+  }
+
+  await writeHistory(client, historyPath, entry.date);
+  await writeLedger(client, entry, chains);
 }

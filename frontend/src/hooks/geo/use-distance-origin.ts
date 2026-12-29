@@ -5,7 +5,7 @@ import { useUser } from "@/context/user-context";
 import type { DirectoryStoreDto } from "@/lib/api/schemas";
 import type { ILatLon } from "@/utils/geo/distance";
 import type { County } from "@/constants/counties";
-import { listStoreTowns, townCenter } from "@/utils/geo/store-towns";
+import { townCenter } from "@/utils/geo/store-towns";
 
 export type DistanceOriginSource = "gps" | "picked" | "saved";
 
@@ -17,7 +17,7 @@ export interface IDistanceOrigin extends ILatLon {
   county: County | null;
 }
 
-// Module memory, not storage: a picked town lasts until reload and is never saved or sent, as with the position itself.
+// Module memory, not storage: a picked town lasts until reload; only a list plan sends it, rounded (#277).
 let pickedTown: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -83,7 +83,6 @@ export function useDistanceOrigin(
     town,
     /** A town is picked or saved, so a sort can start before the stores load. */
     hasKnownTown: picked != null || saved != null,
-    towns: listStoreTowns(directory),
     pickTown,
   };
 }

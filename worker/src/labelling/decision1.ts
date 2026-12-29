@@ -122,11 +122,15 @@ function answerOf(text: string): IDecision | null {
     parsed as { answers?: { type?: { choice?: string; confidence?: number } } }
   ).answers?.type;
 
+  // The database rejects a probability outside 0 to 1, which would roll back the whole batch of labels.
   if (
     typeof answer?.choice !== "string" ||
-    typeof answer.confidence !== "number"
+    typeof answer.confidence !== "number" ||
+    !(answer.confidence >= 0 && answer.confidence <= 1)
   ) {
-    throw new DecisionRefused("Decision 1 answered without a choice");
+    throw new DecisionRefused(
+      "Decision 1 answered without a usable choice and confidence",
+    );
   }
 
   return { type: answer.choice, confidence: answer.confidence };

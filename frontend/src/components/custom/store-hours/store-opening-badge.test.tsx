@@ -46,7 +46,7 @@ const data: StoreHoursResponse = {
 };
 
 // 2026-11-04 is a Wednesday; Zagreb is UTC+1 in November.
-function renderAt(local: string, storeKey: string) {
+function renderAt(local: string, storeKey: string, hidesUnconfirmed = false) {
   const hours: IStoreHoursNow = {
     data,
     holidays: new Set(),
@@ -55,7 +55,10 @@ function renderAt(local: string, storeKey: string) {
 
   return renderWithProviders(
     <StoreHoursProvider hours={hours}>
-      <StoreOpeningBadge storeKey={storeKey} />
+      <StoreOpeningBadge
+        storeKey={storeKey}
+        hidesUnconfirmed={hidesUnconfirmed}
+      />
     </StoreHoursProvider>,
   );
 }
@@ -131,6 +134,12 @@ describe("StoreOpeningBadge", () => {
     expect(
       screen.getByText("Radno vrijeme nije potvrđeno"),
     ).toBeInTheDocument();
+  });
+
+  it("leaves unconfirmed hours out where asked to", () => {
+    const { container } = renderAt("2026-11-04T10:00:00", "konzum:2", true);
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("renders nothing before the hours load", () => {

@@ -11,7 +11,7 @@ import { listChanges } from "@/lib/offline/queue/list-changes";
 import {
   bindListQueue,
   sendQueuedChanges,
-} from "@/lib/offline/queue/queue-sender";
+} from "@/lib/offline/queue/sending/queue-sender";
 import {
   deleteQueueExceptFor,
   readQueuedChanges,
@@ -54,11 +54,7 @@ let sentPaths: string[] = [];
 
 function newClient() {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   queryClient.setQueryData(SHOPPING_LIST_QUERY_KEYS.me, []);
   return queryClient;
 }

@@ -10,6 +10,8 @@ const optionalFlag = z
 export const clientEnvSchema = z.object({
   NEXT_PUBLIC_API_URL: httpUrl.default("http://localhost:8080"),
   NEXT_PUBLIC_APP_URL: httpUrl.optional(),
+  // Empty: the browser reads prices through our own /api/cijene routes.
+  NEXT_PUBLIC_PRICE_API_URL: httpUrl.optional(),
   NEXT_PUBLIC_UMAMI_WEBSITE_ID: z.string().optional(),
   NEXT_PUBLIC_SENTRY_DSN: httpUrl.optional(),
   NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS: optionalFlag,
@@ -24,6 +26,7 @@ function readClientEnv(): Record<keyof ClientEnv, string | undefined> {
   return {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_PRICE_API_URL: process.env.NEXT_PUBLIC_PRICE_API_URL,
     NEXT_PUBLIC_UMAMI_WEBSITE_ID: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
     NEXT_PUBLIC_ENABLE_REACT_QUERY_DEVTOOLS:

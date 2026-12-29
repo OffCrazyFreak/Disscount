@@ -5,8 +5,10 @@ const sentry = vi.hoisted(() => ({ captureMessage: vi.fn() }));
 
 vi.mock("@sentry/nextjs", () => sentry);
 
+import hr from "@/i18n/messages/hr";
 import {
   DAILY_LINK_EMAIL_CAP,
+  DAILY_SIGNED_IN_EMAIL_CAP,
   DailyLinkCapReachedError,
 } from "@/lib/email/daily-link-cap";
 import { EmailService } from "@/lib/email/email-service";
@@ -22,6 +24,7 @@ const args = {
   url: `https://pingai.eu/api/auth/reset-password/${TOKEN}`,
   token: TOKEN,
   newEmail: "new@example.com",
+  isEmailChange: false,
 };
 
 function recordingService(outcome: ReserveOutcome = "reserved") {
@@ -105,6 +108,23 @@ describe("EmailService token idempotency keys", () => {
   });
 });
 
+describe("EmailService verification email", () => {
+  it.each([
+    ["a new sign-up", false, hr.emails.verification],
+    ["the new address of an account", true, hr.emails.newAddress],
+  ])("words the mail for %s", async (_, isEmailChange, copy) => {
+    const { sent, gate, service } = recordingService();
+
+    await service.sendVerificationEmail({ ...args, isEmailChange });
+
+    expect(sent[0]?.subject).toBe(copy.subject);
+    expect(JSON.stringify(sent[0]?.react)).toContain(
+      JSON.stringify(copy.footnote),
+    );
+    expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
+  });
+});
+
 describe("EmailService daily link cap", () => {
   it("refuses a link anyone can request once the day's cap is spent", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -146,6 +166,32 @@ describe("EmailService daily link cap", () => {
 
     expect(gate.tryReserve).toHaveBeenCalledWith(args.to, DAILY_LINK_EMAIL_CAP);
     expect(sent).toHaveLength(1);
+  });
+
+  it("keeps the last sends of the day from mail a signed-in account can ask for", async () => {
+    const { gate, service } = recordingService();
+
+    await service.sendChangeEmailConfirmation({
+      ...args,
+      newEmail: "new@example.com",
+    });
+    await service.sendReauthCode({
+      to: args.to,
+      locale: args.locale,
+      code: "123456",
+      codeId: "code-1",
+    });
+
+    expect(gate.tryReserve).toHaveBeenNthCalledWith(
+      1,
+      args.to,
+      DAILY_SIGNED_IN_EMAIL_CAP,
+    );
+    expect(gate.tryReserve).toHaveBeenNthCalledWith(
+      2,
+      args.to,
+      DAILY_SIGNED_IN_EMAIL_CAP,
+    );
   });
 
   it("reserves security notices without the day's cap", async () => {

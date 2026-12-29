@@ -1,16 +1,14 @@
 {
   "form": {
+    "storesLoadFailed": "L'elenco dei negozi non si è caricato.",
     "newTitle": "Nuova carta",
     "editTitle": "Modifica carta",
     "description": "Salva la carta fedeltà e tienila sempre a portata di mano.",
     "save": "Salva carta",
     "cancel": "Annulla",
     "reset": "Reimposta",
-    "loadErrorOffline": "Sei offline e questa carta non è ancora sul dispositivo. Connettiti e riprova.",
-    "loadError": "Impossibile caricare la carta. Riprova.",
     "notFound": "Carta non trovata. Forse è stata eliminata.",
     "saveFailed": "Carta non salvata. Controlla i dati inseriti.",
-    "savedOffline": "Sei offline. Salveremo la modifica appena ti riconnetti.",
     "saved": "Carta salvata.",
     "storeLabel": "Negozio",
     "storePlaceholder": "Scegli o scrivi un negozio",
@@ -41,6 +39,7 @@
     "moreDetails": "Altri dettagli",
     "validFrom": "Valida dal",
     "validUntil": "Valida fino al",
+    "validUntilHint": "Ti avvisiamo nelle notifiche 7 giorni prima.",
     "balanceLabel": "Saldo",
     "unitLabel": "Unità",
     "unitPoints": "Punti"
@@ -116,7 +115,6 @@
       "removed": "Rimuoviamo l'immagine quando salvi",
       "added": "Salviamo l'immagine con la carta",
       "uploading": "Invio...",
-      "queued": "In attesa di invio",
       "error": "Invio non riuscito",
       "saved": "Salvata",
       "empty": "Nessuna immagine"
@@ -206,7 +204,6 @@
     "newTab": "(si apre in una nuova scheda)",
     "modal": {
       "loading": "Caricamento della carta...",
-      "loadError": "Impossibile caricare le carte. Controlla la connessione.",
       "notFound": "Questa carta non esiste più o non è nel tuo account.",
       "fallbackTitle": "Carta",
       "fallbackDescription": "Carta fedeltà"

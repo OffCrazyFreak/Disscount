@@ -21,6 +21,8 @@ Run from `frontend/`:
 
 `pnpm check` runs every frontend done-check in one go: route types, `tsc`, both Prettier runs, the translation catalogs, ESLint, the Fallow verdict and Vitest.
 
+Local `pnpm check` reuses ESLint and Prettier results for unchanged files in `src/`. Both tools compare file contents and store results under `frontend/node_modules/.cache/`. ESLint also rechecks the full source tree when the lint rules, requested or installed dependencies, TypeScript settings or route file names change. Without pnpm’s installed lockfile, ESLint checks every file. To check every source file without those caches, run `pnpm lint` and `pnpm exec prettier --check src`, the same commands CI runs.
+
 ## Two projects
 
 `vitest.config.mts` splits the suite by file extension:
@@ -105,11 +107,17 @@ ESLint guards two of these rules on test files: any `setTimeout` with a non-zero
 
 `src/lib/api/schemas/backend-contract.test.ts` compares every zod schema that mirrors a backend DTO or enum with `contracts/backend-api.json`. That covers fields, types, nullability and enum values. A failure means the two sides disagree; [API-CONTRACT.md](API-CONTRACT.md) has the steps to fix it.
 
+Read a file from `contracts/` while the test runs, with `readFileSync`, and never import it. The frontend image is built from `frontend/` alone, so an import would pass the type check and the tests and then stop the dev deploy, as happened before #948 (Let dev deploy again after the price alert tests). ESLint refuses a static import of that folder.
+
+## The offline test
+
+`pnpm test:offline` (Playwright, `frontend/e2e/`) opens the built app in Chromium, waits until the service worker runs and the nearby prices are downloaded, cuts the connection and opens a product that was never opened before. It exists because the price lookup once failed only in a built app served by its own service worker (#964, Show nearby prices in shops without signal). The prices come from `contracts/offline-prices.json`; no server is asked. CI runs it in the "Frontend build" job. Locally, build first with `NEXT_PUBLIC_PRICE_API_URL=https://prices-test.pingai.eu`, then run `pnpm exec playwright install --only-shell chromium` once. Playwright supports service workers only in Chromium, so an iPhone still needs a check by hand.
+
 ## What unit tests do not cover
 
 - **Async Server Components, `generateMetadata` and server actions.** Vitest cannot render async Server Components (the Next.js testing guide says so too). Move the logic into a plain function and test that, and leave the page itself to end-to-end tests.
-- **The proxy's `config.matcher`, the service worker, camera scanning, canvas images and pointer gestures.** These need a real browser or a production build. They are checked by hand for now (see `PWA.md` and `MOBILE-NAV.md`). The `proxy()` function itself runs in the `unit` project: `src/proxy.test.ts` calls it with a `NextRequest` and checks the status and `Location` it answers.
-- **End-to-end flows.** There is no end-to-end suite yet. When one arrives, it goes in a top-level `frontend/e2e/` folder with `*.spec.ts` names, so it never mixes with Vitest's `*.test.*`.
+- **The proxy's `config.matcher`, the service worker, camera scanning, canvas images and pointer gestures.** These need a real browser or a production build. Apart from the offline test above, they are checked by hand for now (see `PWA.md` and `MOBILE-NAV.md`). The `proxy()` function itself runs in the `unit` project: `src/proxy.test.ts` calls it with a `NextRequest` and checks the status and `Location` it answers.
+- **End-to-end flows.** Only the offline test above exists. Others go in `frontend/e2e/` too, with `*.spec.ts` names, so they never mix with Vitest's `*.test.*`.
 
 ## Dev test accounts and seed data
 

@@ -1,55 +1,60 @@
 "use client";
 
-import { useMemo } from "react";
-import cijeneService from "@/lib/cijene-api";
+import { useMemo, useState } from "react";
+import { useProductOrNearby } from "@/lib/cijene-api/nearby/use-product-or-nearby";
+import { useStorePricesOrNearby } from "@/lib/cijene-api/nearby/use-store-prices-or-nearby";
 import { useUser } from "@/context/user-context";
 import type { StorePrice } from "@/lib/cijene-api/schemas";
 import {
   compareProductChains,
   type ProductChainSortMode,
-} from "@/features/products/utils/product-chain-sort";
+} from "@/features/products/utils/prices/product-chain-sort";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
-
-// One array for every render, so the distance memo is not rebuilt each time.
-const NO_PRICES: StorePrice[] = [];
 
 export function useProductDetail(ean: string) {
   const { accountUser } = useUser();
+  const [areStoresNeeded, setAreStoresNeeded] = useState(false);
   const {
     data: product,
     isLoading: productLoading,
+    hasFailed: hasProductFailed,
     status: productStatus,
     fetchStatus: productFetchStatus,
-  } = cijeneService.useGetProductByEan({ ean });
+    dataUpdatedAt: productUpdatedAt,
+    nearbyDay: productNearbyDay,
+  } = useProductOrNearby(ean);
 
   // A paused retry after an error stays an error, so only a first load counts as offline.
   const productOffline =
-    productStatus === "pending" && productFetchStatus === "paused";
+    !product && productStatus === "pending" && productFetchStatus === "paused";
 
   const {
-    data: pricesData,
+    prices,
     isLoading: pricesLoading,
     error: pricesError,
     dataUpdatedAt: pricesUpdatedAt,
     fetchStatus: pricesFetchStatus,
-  } = cijeneService.useGetPrices({ eans: ean });
+    refetch: refetchPrices,
+    nearbyDay: pricesNearbyDay,
+  } = useStorePricesOrNearby(ean, { isNeededNow: areStoresNeeded });
 
   // A paused query reports neither loading nor an error, which would read as a chain with no stores.
-  const pricesOffline = !pricesData && pricesFetchStatus === "paused";
+  const pricesOffline = !prices && pricesFetchStatus === "paused";
 
   const pricesByChain = useMemo(() => {
     const grouped: Record<string, StorePrice[]> = {};
 
-    for (const price of pricesData?.store_prices ?? []) {
-      grouped[price.chain] = [...(grouped[price.chain] ?? []), price];
+    for (const price of prices ?? []) {
+      (grouped[price.chain] ??= []).push(price);
     }
 
     return grouped;
-  }, [pricesData]);
+  }, [prices]);
 
-  // Prices still loading count as locating; failed prices locate nothing.
+  // Prices still loading count as locating.
   const distance = useDistanceSort<ProductChainSortMode>("stores", "stores", {
-    pricedStores: pricesData?.store_prices ?? (pricesError ? NO_PRICES : null),
+    pricedStores: prices ?? null,
+    havePricesFailed: !pricesLoading && (pricesError !== null || pricesOffline),
   });
   const { sortMode, distanceByChain } = distance;
 
@@ -61,18 +66,30 @@ export function useProductDetail(ean: string) {
     compareProductChains(a, b, pinnedStoreIds, sortMode, distanceByChain),
   );
 
+  function chooseSort(mode: ProductChainSortMode) {
+    if (mode === "distance") {
+      setAreStoresNeeded(true);
+      if (pricesError) void refetchPrices();
+    }
+    distance.choose(mode);
+  }
+
   return {
     product,
     productLoading,
     productOffline,
+    hasProductFailed,
     pricesByChain,
     pricesLoading,
     pricesError,
     pricesOffline,
-    pricesUpdatedAt,
+    // The chain summaries come with the product, so its time stands until the stores arrive.
+    pricesUpdatedAt: pricesUpdatedAt || productUpdatedAt,
+    nearbyPricesFrom: productNearbyDay ?? pricesNearbyDay,
     sortedChains,
     sortBy: distance.chosen,
-    setSortBy: distance.choose,
+    setSortBy: chooseSort,
+    loadStores: () => setAreStoresNeeded(true),
     distanceState: distance.state,
     distanceOrigin: distance.origin,
     distanceTowns: distance.towns,

@@ -15,6 +15,7 @@ import java.util.Arrays;
 import static pingai.shared.photo.TestImages.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class PhotoValidatorTest {
 
@@ -129,6 +130,19 @@ class PhotoValidatorTest {
 
         assertThat(contains(photo.bytes(), "secret-gps")).isFalse();
         assertThat(contains(photo.bytes(), "Exif")).isFalse();
+    }
+
+    @Test
+    void refusesAJpegWithTooManyScansBeforeDecodingIt() {
+        byte[] slow = jpegWithRepeatedScans(1024, 5_000);
+
+        assertThat(slow.length).isLessThan(PhotoValidator.MAX_BYTES);
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertRejected(slow));
+    }
+
+    @Test
+    void acceptsAProgressivePhotoWithAFewMoreScansThanUsual() {
+        assertThat(validator.validate(jpegWithRepeatedScans(64, 10)).contentType()).isEqualTo("image/jpeg");
     }
 
     @Test

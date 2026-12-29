@@ -1,0 +1,21 @@
+{
+  "title": "Weekly email",
+  "ask": {
+    "heading": "Turn off the weekly email?",
+    "text": "We'll stop sending your weekly summary. Nothing else changes.",
+    "button": "Turn off the weekly email"
+  },
+  "off": {
+    "heading": "Done, the weekly email is off.",
+    "undo": "Turn it back on"
+  },
+  "backOn": {
+    "heading": "The weekly email is on again."
+  },
+  "invalid": {
+    "heading": "This link doesn't work.",
+    "text": "Open the link in your latest email, or turn the email off in settings.",
+    "settings": "Open settings"
+  },
+  "failed": "That didn't work. Try again."
+}

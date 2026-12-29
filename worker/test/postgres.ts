@@ -24,7 +24,18 @@ const MIGRATIONS = [
   "V30__store_hours.sql",
   "V31__store_hours_rejections_in_a_row.sql",
   "V32__store_source_dates.sql",
-  "V33__allow_luna_product_labels.sql",
+  "V33__chain_day_flagged_rows.sql",
+  "V34__product_names_and_sizes.sql",
+  "V36__links_made_by_the_barcode_rule.sql",
+  "V41__search_variants_kept_apart.sql",
+  "V42__search_results_ready_to_show.sql",
+  "V43__store_hours_ready_to_send.sql",
+  "V50__search_texts_kept_between_rebuilds.sql",
+  "V51__product_name_batches.sql",
+  "V54__price_groups.sql",
+  "V56__brand_labels.sql",
+  "V57__history_upload_progress.sql",
+  "V60__allow_luna_product_labels.sql",
 ].map(
   (name) =>
     new URL(
@@ -53,8 +64,8 @@ export async function startPricesDatabase(): Promise<{
   await built;
 
   const container = await new PostgreSqlContainer(DATABASE_IMAGE)
-    .withResourcesQuota({ memory: 0.75 })
-    .withTmpFs({ "/var/lib/postgresql/data": "rw,size=384m" })
+    .withTmpFs({ "/var/lib/postgresql/data": "rw,size=512m" })
+    .withResourcesQuota({ memory: 1 })
     .start();
   const pool = new pg.Pool({
     connectionString: container.getConnectionUri(),

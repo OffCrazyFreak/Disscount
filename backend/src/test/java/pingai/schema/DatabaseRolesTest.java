@@ -102,6 +102,16 @@ class DatabaseRolesTest {
         allowed(DatabaseRoles.WORKER, "update prices.current_price set price_cents = price_cents where false");
         allowed(DatabaseRoles.WORKER, "delete from prices.current_price where false");
         allowed(DatabaseRoles.WORKER, "select prices.keep_price_change_partitions(current_date)");
+        for (String table : List.of("price_group", "price_group_state", "price_group_check")) {
+            allowed(DatabaseRoles.WORKER, "insert into prices.%1$s select * from prices.%1$s where false".formatted(table));
+            allowed(DatabaseRoles.WORKER, "update prices.%s set %s where false".formatted(table,
+                    table.equals("price_group") ? "price_cents = 0" : "version = ''"));
+            allowed(DatabaseRoles.WORKER, "delete from prices.%s where false".formatted(table));
+            allowed(DatabaseRoles.BACKEND, "select count(*) from prices.%s".formatted(table));
+            refused(DatabaseRoles.WORKER, "truncate prices.%s".formatted(table));
+            refused(DatabaseRoles.BACKEND, "delete from prices.%s where false".formatted(table));
+        }
+
         allowed(DatabaseRoles.WORKER, "insert into prices.price_change (data_date, chain_product_id, store_id) values (current_date, 1, 1)");
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.current_price");
         allowed(DatabaseRoles.BACKEND, "select count(*) from prices.price_change");
@@ -109,8 +119,6 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.WORKER, "select * from app.app_user");
         allowed(DatabaseRoles.WORKER, "select ean, deleted_at, shopping_list_id from app.shopping_list_item");
         allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.shopping_list");
-        allowed(DatabaseRoles.WORKER, "select product_api_id, deleted_at from app.watchlist_item");
-        refused(DatabaseRoles.WORKER, "select user_id from app.watchlist_item");
         refused(DatabaseRoles.WORKER, "select name from app.shopping_list_item");
         refused(DatabaseRoles.WORKER, "select * from app.shopping_list");
         refused(DatabaseRoles.WORKER, "update app.shopping_list_item set deleted_at = deleted_at where false");
@@ -122,6 +130,22 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.BACKEND, "insert into prices.chain (code, first_seen) values ('backend', current_date)");
         refused(DatabaseRoles.BACKEND, "select prices.keep_price_change_partitions(current_date)");
         refused(DatabaseRoles.WEB, "select * from prices.current_price");
+    }
+
+    @Test
+    void theWorkerReadsWhoWatchesWhatToWriteAlertsAndNeverANameOrAddress() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "select user_id, product_api_id, watch_type, threshold_value, deleted_at from app.watchlist_item");
+        allowed(DatabaseRoles.WORKER, "select user_id, store_name from app.pinned_store");
+        allowed(DatabaseRoles.WORKER, "select id, deleted_at from app.app_user");
+        allowed(DatabaseRoles.WORKER, "update app.watch_state set on_offer = false where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.notification where false");
+        allowed(DatabaseRoles.WORKER, "insert into app.alert_run (data_date, version_updated, watches, alerts) values ('2026-01-01', now(), 0, 0)");
+
+        refused(DatabaseRoles.WORKER, "select username from app.app_user");
+        refused(DatabaseRoles.WORKER, "select image from app.app_user");
+        refused(DatabaseRoles.WORKER, "select * from app.pinned_place");
+        refused(DatabaseRoles.WORKER, "update app.watchlist_item set deleted_at = deleted_at where false");
+        refused(DatabaseRoles.WEB, "select * from app.notification");
     }
 
     @Test
@@ -190,6 +214,33 @@ class DatabaseRolesTest {
                 "authn_login_blocked_breached:false:false"));
     }
 
+    @Test
+    void theWorkerSendsPushAndCannotSignADeviceUpOrReadAChoice() throws SQLException {
+        allowed(DatabaseRoles.WORKER, "select id, user_id, endpoint, p256dh, auth, locale, failures, failing_since from app.push_subscription");
+        allowed(DatabaseRoles.WORKER, "update app.push_subscription set failures = 1, failing_since = now(), last_success_at = null where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.push_subscription where false");
+        allowed(DatabaseRoles.WORKER, "select user_id, push_hour from app.alert_settings");
+        allowed(DatabaseRoles.WORKER, "delete from app.push_message where false");
+        allowed(DatabaseRoles.WORKER, "select user_id, week_start, claimed_at from app.email_message");
+        allowed(DatabaseRoles.WORKER, "insert into app.email_message (user_id, week_start, claimed_at) select user_id, week_start, claimed_at from app.email_message where false");
+        allowed(DatabaseRoles.WORKER, "delete from app.email_message where false");
+        refused(DatabaseRoles.WORKER, "update app.email_message set claimed_at = now() where false");
+
+        refused(DatabaseRoles.WORKER, "select session_id from app.push_subscription");
+        refused(DatabaseRoles.WORKER, "update app.push_subscription set endpoint = 'elsewhere' where false");
+        refused(DatabaseRoles.WORKER, "update app.alert_settings set push_hour = 8 where false");
+        refused(DatabaseRoles.WORKER, "select * from app.notification_choice");
+    }
+
+    @Test
+    void theBackendNeverChangesAChoiceAndSeesWhichSessionsStillRun() throws SQLException {
+        allowed(DatabaseRoles.BACKEND, "delete from app.notification_choice where false");
+        allowed(DatabaseRoles.BACKEND, "select 1 from auth.session s where s.id = gen_random_uuid() and s.expires_at > now()");
+        allowed(DatabaseRoles.BACKEND, "select 1 from auth.account a where a.user_id = gen_random_uuid() and a.provider_id = 'credential' and a.updated_at > now()");
+
+        refused(DatabaseRoles.BACKEND, "update app.notification_choice set turned_on = true");
+    }
+
     private static String adminAuditRow(UUID actor, String age) {
         return """
                 insert into app.admin_audit (id, actor_user_id, action, occurred_at)
@@ -222,7 +273,7 @@ class DatabaseRolesTest {
         refused(DatabaseRoles.BACKEND, "select password from auth.account");
         refused(DatabaseRoles.BACKEND, "select private_key from auth.jwks");
         refused(DatabaseRoles.BACKEND, "select * from auth.verification");
-        refused(DatabaseRoles.BACKEND, "select * from web.store_location");
+        refused(DatabaseRoles.BACKEND, "select * from web.email_send");
     }
 
     @Test

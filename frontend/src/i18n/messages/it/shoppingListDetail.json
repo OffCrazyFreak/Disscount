@@ -36,9 +36,6 @@
     "deadLinkTitle": "Il link non è più valido",
     "deadLinkDescription": "Chi l'ha creata ha smesso di condividere questa lista, oppure il link non è corretto.",
     "exploreProducts": "Cerca prodotti",
-    "loadFailedTitle": "Impossibile caricare la lista",
-    "loadFailedDescription": "Controlla la connessione e riprova.",
-    "retry": "Riprova",
     "notSavedOffline": "Questa lista non è ancora salvata per l'uso offline. Aprila una volta mentre sei online e la troverai anche senza connessione.",
     "openSavedLists": "Apri le liste salvate"
   },
@@ -77,10 +74,10 @@
     "renameRequired": "Scrivi un nome per l'articolo."
   },
   "prices": {
-    "failed": "Prezzi non disponibili",
+    "failed": "Prezzi non caricati",
     "offline": "Prezzi non salvati per l'uso offline",
     "noPrices": "Nessun prezzo nei negozi",
-    "failedCount": "{count, plural, one {I prezzi di # articolo non sono disponibili.} other {I prezzi di # articoli non sono disponibili.}}",
+    "failedCount": "{count, plural, one {I prezzi di # articolo non si sono caricati.} other {I prezzi di # articoli non si sono caricati.}}",
     "retry": "Riprova",
     "retrySucceeded": "Prezzi caricati.",
     "withStore": "{store}: {reason}"
@@ -91,7 +88,7 @@
   "stores": {
     "noItems": "La lista è ancora vuota. Cerca dei prodotti e aggiungili qui.",
     "allChecked": "Hai preso tutto!",
-    "loadError": "Impossibile caricare i prezzi. Riprova.",
+    "loadError": "I prezzi non si sono caricati.",
     "noPrices": "Nessun prezzo disponibile per gli articoli della lista.",
     "optimizeBy": "Ordina per:",
     "optimize": {
@@ -121,6 +118,32 @@
       "unavailableTooltip": "Il prodotto non è disponibile in questo negozio",
       "lowestPrice": "prezzo più basso",
       "highestPrice": "prezzo più alto"
+    },
+    "nearby": {
+      "fromLocation": "Negozi entro {radius} dalla tua posizione. La inviamo arrotondata a circa 100 m e non la salviamo.",
+      "missingLocations": "I negozi senza dati sulla posizione sono esclusi dai risultati nelle vicinanze.",
+      "fromTown": "Negozi entro {radius} da {town}.",
+      "radius": "Distanza:",
+      "radiusOption": "entro {km, number} km",
+      "loading": "Cerchiamo i negozi più convenienti vicino a te…",
+      "error": "I negozi vicini non si sono caricati.",
+      "empty": "Entro {radius} nessun negozio ha prodotti della tua lista. Scegli una distanza maggiore.",
+      "mostFound": "Più prodotti trovati",
+      "allCompared": "Tutti i prodotti confrontati",
+      "cheapest": "Carrello più conveniente",
+      "total": "Totale: {price}",
+      "allItems": "Tutto ciò che è in lista",
+      "moreThanCheapest": "+{difference}",
+      "missing": "{missing, plural, one {Manca # su {total}} other {Mancano # su {total}}}",
+      "contents": "Cosa c'è nel carrello",
+      "notHere": "Non in questo negozio",
+      "splitTitle": "Risparmia {saving} ({percent, number, percent}) in due negozi",
+      "splitInstead": "{total} in totale invece di {single} in un solo negozio.",
+      "splitStop": "{count, plural, one {# prodotto} other {# prodotti}} · {subtotal}",
+      "unknownProducts": "Nessun negozio vende ancora i prodotti della tua lista.",
+      "offline": "I negozi vicini si caricheranno quando sarai di nuovo online.",
+      "moreThanCheapestLabel": "{difference} in più rispetto al primo negozio",
+      "truncated": "Calcoliamo i primi {count, number} prodotti della tua lista."
     }
   },
   "emptyValue": "-",
@@ -142,7 +165,8 @@
     "label": "Aggiungi un prodotto o un articolo",
     "add": "Aggiungi",
     "searching": "Cerchiamo prodotti…",
-    "suggestions": "{count, plural, =0 {Nessun prodotto con questo nome. Premi Invio per aggiungerlo come articolo.} one {# prodotto} other {# prodotti}}"
+    "suggestions": "{count, plural, =0 {Nessun prodotto con questo nome. Premi Invio per aggiungerlo come articolo.} one {# prodotto} other {# prodotti}}",
+    "loadFailed": "I prodotti non si sono caricati. Premi Invio per aggiungerlo come voce."
   },
   "sectionNav": {
     "label": "Sezioni della lista",

@@ -14,11 +14,6 @@
     "title": "Trenutno nije u ponudi",
     "description": "Nijedna trgovina koju pratimo sada ne nudi ovaj proizvod. Cijene će se pojaviti ovdje čim ga neka ponovno ponudi."
   },
-  "newBarcode": {
-    "title": "Ovaj barkod se više ne koristi",
-    "description": "Proizvod se sada prodaje pod barkodom {code}, pa ovdje vidiš cijene i povijest oba barkoda zajedno.",
-    "link": "Otvori proizvod pod novim barkodom"
-  },
   "sort": {
     "label": "Sortiraj po:",
     "stores": "Trgovinama",
@@ -28,7 +23,7 @@
   "chains": {
     "refreshed": "Cijene osvježene {time}",
     "publishedOn": "Cijene objavljene {date}",
-    "loadError": "Cijene se nisu učitale. Pokušaj ponovno.",
+    "loadError": "Cijene se nisu učitale.",
     "offline": "Cijene nisu spremljene za rad bez interneta",
     "empty": "Nema dostupnih cijena za ovaj proizvod.",
     "whereToBuy": "Gdje kupiti"
@@ -53,6 +48,12 @@
     "unknown": "Nepoznato",
     "notAvailable": "Nema",
     "showOnMap": ", prikaži na karti"
+  },
+  "priceReport": {
+    "tooltip": "Prijavi krivu cijenu",
+    "label": "Prijavi krivu cijenu, {store}",
+    "subject": "Kriva cijena: {product}",
+    "message": "Proizvod: {product} (barkod {ean})\nTrgovina: {store} ({id})\nPrikazana cijena: {price} ({date})\n\nCijena u trgovini: "
   },
   "sectionNav": {
     "label": "Odjeljci proizvoda"

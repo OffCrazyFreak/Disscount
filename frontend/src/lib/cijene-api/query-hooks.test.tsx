@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   productStaleTime,
   useGetProductByName,
+  useGetPrices,
 } from "@/lib/cijene-api/query-hooks";
 import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { server } from "@/test/msw-server";
@@ -86,15 +87,49 @@ describe("useGetProductByName", () => {
   });
 });
 
+describe("useGetPrices", () => {
+  it("asks for a chain's own product by its readable id", async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      http.get("*/api/cijene/prices", ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get("eans"));
+
+        return HttpResponse.json({ store_prices: [] });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() =>
+      useGetPrices("konzum%3A12"),
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(asked).toEqual(["konzum:12"]);
+  });
+});
+
 describe("productStaleTime", () => {
   it("refetches at once a product cached before lookups named its aisle, and trusts newer ones for hours", () => {
     const cached = { ean: "1", chains: [] } as unknown as ProductResponse;
-    const current = { ...cached, aisle_id: null };
+    const current = {
+      ...cached,
+      aisle_id: null,
+      chains: [{}],
+    } as unknown as ProductResponse;
 
     expect(productStaleTime({ state: { data: cached } })).toBe(0);
     expect(productStaleTime({ state: { data: current } })).toBe(
       6 * 60 * 60 * 1000,
     );
     expect(productStaleTime({ state: {} })).toBe(6 * 60 * 60 * 1000);
+  });
+
+  it("asks again after a minute about a product no chain offered", () => {
+    const notOffered = {
+      ean: "1",
+      aisle_id: null,
+      chains: [],
+    } as unknown as ProductResponse;
+
+    expect(productStaleTime({ state: { data: notOffered } })).toBe(60 * 1000);
   });
 });

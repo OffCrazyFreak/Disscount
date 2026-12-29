@@ -1,4 +1,5 @@
-import * as Sentry from "@sentry/nextjs";
+import { FAVORITE_STORE_QUERY_KEYS } from "@/lib/api/favorite-stores/keys";
+import { withBrowserSentry } from "@/lib/sentry/browser/browser-sentry";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
   defaultShouldDehydrateQuery,
@@ -14,6 +15,7 @@ import type {
 } from "@tanstack/react-query-persist-client";
 import { get, set, del, delMany, keys } from "idb-keyval";
 
+import { untilIdleOrHidden } from "@/utils/browser/when-idle";
 import {
   ANONYMOUS_IDENTITY,
   getCacheIdentity,
@@ -50,6 +52,9 @@ const indexedDbStorage = {
 // Tagged at dehydration because the throttle can hold it past a purge, when the key would name whoever signed in next.
 const snapshotGeneration = new WeakMap<PersistedClient, number>();
 
+// A save that waited for an idle moment writes this one, or it would put older data over a newer save.
+let newestSnapshot: PersistedClient | undefined;
+
 async function serializeUnlessPurged(client: PersistedClient) {
   const captured = snapshotGeneration.get(client);
   // Throwing is how a save is skipped: the persister drops a failed save when no retry is set.
@@ -63,7 +68,11 @@ async function serializeUnlessPurged(client: PersistedClient) {
 const throttledPersister = createAsyncStoragePersister({
   storage: indexedDbStorage,
   key: IDB_CACHE_KEY,
-  serialize: serializeUnlessPurged,
+  // Turning the cache into text blocks a phone for a tenth of a second, so it stays out of the way of an opening page.
+  serialize: async (client) => {
+    await untilIdleOrHidden();
+    return serializeUnlessPurged(newestSnapshot ?? client);
+  },
 });
 
 /** Only paused mutations resume, and an unpaused pending one blocks later card writes in its scope. */
@@ -150,10 +159,28 @@ function isOfflineStoreData(queryKey: readonly unknown[]): boolean {
   );
 }
 
-// A refresh that failed on a weak signal keeps the last good store data instead of dropping it from the snapshot.
+// Saved searches, their filters and the rebuild they compare against, whose refetch a weak signal can fail.
+function isSearchData(queryKey: readonly unknown[]): boolean {
+  return (
+    queryKey[0] === "cijene" &&
+    (queryKey[1] === "search-version" ||
+      (queryKey[1] === "products" &&
+        (queryKey[2] === "search-pages" || queryKey[2] === "search-facets")))
+  );
+}
+
+function hasLastGoodCopy(queryKey: readonly unknown[]): boolean {
+  return (
+    isOfflineStoreData(queryKey) ||
+    isSearchData(queryKey) ||
+    queryKey[0] === FAVORITE_STORE_QUERY_KEYS.all[0]
+  );
+}
+
+// A refresh that failed on a weak signal keeps the last good copy instead of dropping it from the snapshot.
 function keepsLastGoodCopy(query: Query): boolean {
   return (
-    isOfflineStoreData(query.queryKey) &&
+    hasLastGoodCopy(query.queryKey) &&
     query.state.status === "error" &&
     query.state.data !== undefined
   );
@@ -161,7 +188,7 @@ function keepsLastGoodCopy(query: Query): boolean {
 
 /** Restored as the success it last was, so no screen opens on the failed refresh's error. */
 function asLastGoodCopy(query: DehydratedState["queries"][number]) {
-  if (!isOfflineStoreData(query.queryKey) || query.state.status !== "error") {
+  if (!hasLastGoodCopy(query.queryKey) || query.state.status !== "error") {
     return query;
   }
 
@@ -184,6 +211,7 @@ function toSavedClient(client: PersistedClient): MarkedClient {
     priceShape: PRICE_SHAPE,
   };
   snapshotGeneration.set(resumable, currentPurgeGeneration());
+  newestSnapshot = resumable;
   return resumable;
 }
 
@@ -199,7 +227,9 @@ const offlinePersister: Persister = {
       return client && withoutTextPrices(withoutRetiredListWrites(client));
     } catch (error) {
       // React Query then deletes the saved copy and hands onError no error, so this is the only place to see why.
-      Sentry.captureException(error, { tags: { offlineCache: "restore" } });
+      withBrowserSentry((sentry) =>
+        sentry.captureException(error, { tags: { offlineCache: "restore" } }),
+      );
       throw error;
     }
   },

@@ -3,11 +3,13 @@ import Script from "next/script";
 import "@/app/globals.css";
 
 import AppSidebar from "@/components/custom/sidebar/app-sidebar";
+import PageBackground from "@/components/custom/common/shell/page-background";
 import BottomNav from "@/components/custom/bottom-nav/bottom-nav";
-import PriceDropStatus from "@/features/watchlist/components/price-drop-status";
-import ProductsSheet from "@/features/products/components/products-sheet/products-sheet";
+import PriceDropStatus from "@/features/watchlist/components/price/price-drop-status";
+import ProductsSheet from "@/features/products/components/products-sheet/lazy-products-sheet";
 import Header from "@/components/custom/header/header";
 import Footer from "@/components/custom/common/shell/footer";
+import { EXPECTED_ACCOUNT_SCRIPT } from "@/lib/auth/account/expected-account";
 import SkipLink, {
   MAIN_CONTENT_ID,
 } from "@/components/custom/common/shell/skip-link";
@@ -16,6 +18,7 @@ import BackToTopButton from "@/components/custom/fab/back-to-top-button";
 import OAuthErrorToast from "@/components/custom/common/shell/oauth-error-toast";
 import ModalRouter from "@/app/[locale]/components/modal-router/modal-router";
 import InstallBanner from "@/components/custom/pwa/install-banner";
+import PushAskCard from "@/components/custom/push/push-ask-card";
 import Providers from "@/app/providers/providers";
 import LocaleSync from "@/components/custom/locale/locale-sync";
 import ZodLocale from "@/components/custom/locale/zod-locale";
@@ -133,10 +136,15 @@ export default async function RootLayout({
       lang={locale}
       data-scroll-behavior="smooth"
       className="scroll-pb-[var(--bottom-nav-total)] md:scroll-pb-0"
+      // The script below adds an attribute before hydration.
+      suppressHydrationWarning
     >
       <body
         className={`${sairaStencil.variable} ${baselineEllipsis.variable} ${huninn.variable} antialiased bg-zinc-50 relative`}
       >
+        {/* A plain script, because next/script runs an inline one only after the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: EXPECTED_ACCOUNT_SCRIPT }} />
+
         <SkipLink />
 
         {/* Chrome fires beforeinstallprompt before hydration and never again, so a React listener can lose it. */}
@@ -159,6 +167,7 @@ export default async function RootLayout({
             <ZodLocale />
             <TouchKeyboardDismissal />
             <InstallBanner />
+            <PushAskCard />
 
             <Suspense fallback={null}>
               <OAuthErrorToast />
@@ -170,9 +179,7 @@ export default async function RootLayout({
 
             {/* Here, not on <main>, because the footer after main is what the bar would cover. */}
             <div className="min-h-svh flex flex-col w-full pb-[calc(var(--bottom-nav-total)+0.5rem)] md:pb-0">
-              <div className="absolute inset-0 z-[-15] bg-[url('/+_pattern.png')] bg-repeat opacity-100" />
-              <div className="absolute inset-0 -z-10 [background:radial-gradient(100%_100%_at_50%_50%,transparent_0%,#ffffff_60%)]" />
-              <div className="absolute inset-0 -z-10 size-full [background:linear-gradient(90deg,rgba(255,255,255,0.9)_0%,rgba(255,255,255,0.0)_30%,rgba(255,255,255,0.0)_70%,rgba(255,255,255,0.9)_100%)]" />
+              <PageBackground />
 
               <Header />
 

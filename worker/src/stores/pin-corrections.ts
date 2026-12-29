@@ -113,4 +113,43 @@ export const PIN_CORRECTIONS = new Map<
     storeKey("zabac", "PJ-VG"),
     { address: "Trg Grada Vukovara 8", lat: 45.714084, lon: 16.0676126 },
   ],
+  // Bedekovčina: confirmed against OpenStreetMap node 1960041402.
+  [
+    storeKey("ina", "S376"),
+    { address: "Ulica Stjepana Radića 35", lat: 46.040392, lon: 15.992333 },
+  ],
+  // Sveta Nedelja: confirmed against OpenStreetMap way 240357420.
+  [
+    storeKey("ina", "S454"),
+    { address: "Dr. Franje Tuđmana 16", lat: 45.79686, lon: 15.763361 },
+  ],
+  // Knin: checked against the retailer and state address register.
+  [
+    storeKey("tisak", "909290"),
+    { address: "4. Gardijske Brigade 4", lat: 44.0419051, lon: 16.198339 },
+  ],
+  // Lipik: checked against the retailer and state address register.
+  [
+    storeKey("trgovina-krk", "126116"),
+    { address: "Stjepana Radica 1", lat: 45.422074, lon: 17.129076 },
+  ],
+  // Kutina: evidence includes OpenStreetMap node 6433244666.
+  [
+    storeKey("trgovina-krk", "126089"),
+    {
+      address: "Ul. Kralja Zvonimira 18,Batina",
+      lat: 45.471063,
+      lon: 16.820689,
+    },
+  ],
+  // Dugo Selo: evidence includes OpenStreetMap node 10833671591.
+  [
+    storeKey("trgovina-krk", "126279"),
+    { address: "Zagrebacka 165", lat: 45.789458, lon: 16.275832 },
+  ],
+  // Pleternica: checked against independent sources for issue #261.
+  [
+    storeKey("trgovina-krk", "126339"),
+    { address: "Stjepana Radica 119", lat: 45.3099848, lon: 17.8107369 },
+  ],
 ]);

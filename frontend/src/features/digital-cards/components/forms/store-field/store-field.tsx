@@ -17,12 +17,14 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import StoreSuggestions from "@/features/digital-cards/components/forms/store-field/store-suggestions";
 import { useEscapeGuard } from "@/features/digital-cards/components/forms/store-field/use-escape-guard";
 import { useStoreOptions } from "@/features/digital-cards/hooks/use-store-options";
 import { DEFAULT_CARD_COLOR } from "@/features/digital-cards/utils/palette/card-palette";
 import { defaultColorForChain } from "@/features/digital-cards/utils/palette/chain-default-colors";
 import { useListChains } from "@/lib/cijene-api";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import type { DigitalCardRequest } from "@/lib/api/types";
 import { getChainLabel } from "@/utils/format/labels";
 import { normalizeForSearch } from "@/utils/format/strings";
@@ -40,7 +42,8 @@ export default function StoreField({ autoColor }: IStoreFieldProps) {
   const form = useFormContext<DigitalCardRequest>();
   const storeName = useWatch({ control: form.control, name: "storeName" });
   const groups = useStoreOptions(storeName ?? "");
-  const chains = useListChains().data?.chains;
+  const chainsQuery = useListChains();
+  const chains = chainsQuery.data?.chains;
 
   // What the last chain pick wrote, so a later pick only replaces values the user left alone.
   const autoApplied = useRef<{ name: string | null; color: string | null }>({
@@ -171,6 +174,13 @@ export default function StoreField({ autoColor }: IStoreFieldProps) {
           </div>
 
           <FormMessage />
+
+          {hasLoadFailed(chainsQuery) && (
+            <LoadFailedLine
+              message={t("storesLoadFailed")}
+              className="justify-start p-0"
+            />
+          )}
         </FormItem>
       )}
     />

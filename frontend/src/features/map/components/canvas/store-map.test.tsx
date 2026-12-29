@@ -1,15 +1,24 @@
 import { useEffect } from "react";
+import { QueryClient } from "@tanstack/react-query";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderWithProviders } from "@/test/render";
 
-const probe = vi.hoisted(() => ({ webgl2: true, mapError: null as unknown }));
+const probe = vi.hoisted(() => ({
+  webgl2: true,
+  mapError: null as unknown,
+  hasStyle: true,
+}));
 
-vi.mock("maplibre-gl", () => ({ setWorkerUrl: vi.fn() }));
+vi.mock("maplibre-gl", () => ({ setWorkerUrl: vi.fn(), prewarm: vi.fn() }));
 vi.mock("maplibre-gl/dist/maplibre-gl.css", () => ({}));
 vi.mock("@/features/map/utils/canvas/map-style", () => ({
-  loadMapStyle: async () => ({ version: 8, sources: {}, layers: [] }),
+  loadMapStyle: async () => {
+    if (!probe.hasStyle) throw new Error("Map style failed with 503");
+    return { version: 8, sources: {}, layers: [] };
+  },
 }));
 vi.mock(
   "@/features/map/utils/canvas/webgl-support",
@@ -45,11 +54,14 @@ const props = {
   initialView: null,
   cover: { top: 0, bottom: 0, right: 0 },
   onViewChange: vi.fn(),
+  isDrawn: true,
+  onDrawn: vi.fn(),
 };
 
 beforeEach(() => {
   probe.webgl2 = true;
   probe.mapError = null;
+  probe.hasStyle = true;
 });
 
 describe("StoreMap", () => {
@@ -77,6 +89,23 @@ describe("StoreMap", () => {
     expect(
       await screen.findByText(/isključio grafičko ubrzanje/),
     ).toBeInTheDocument();
+  });
+
+  it("draws the map once its style loads on another try", async () => {
+    probe.hasStyle = false;
+    renderWithProviders(<StoreMap {...props} />, {
+      queryClient: new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      }),
+    });
+    const retry = await screen.findByRole("button", {
+      name: "Pokušaj ponovno",
+    });
+
+    probe.hasStyle = true;
+    await userEvent.click(retry);
+
+    expect(await screen.findByText("live map")).toBeInTheDocument();
   });
 
   it("keeps the map for other map errors, and logs them", async () => {

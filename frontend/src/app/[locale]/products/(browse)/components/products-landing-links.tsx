@@ -2,15 +2,16 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { isHubIndexable } from "@/app/[locale]/categories/utils/category-page";
 import { aisleName } from "@/app/[locale]/categories/utils/category-names";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import SimilarProducts from "@/features/products/detail/components/similar-products";
 import { Link } from "@/i18n/navigation";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import {
   OPTIONAL_LOOKUP_TIMEOUT_MS,
   getCategories,
-  getCategoryProducts,
+  getFirstProducts,
 } from "@/lib/api/catalog-categories/server";
-import type { CategoryAisle } from "@/lib/api/types";
+import type { ProductResponse } from "@/lib/cijene-api/schemas";
 import { CATEGORIES_PATH, aislePath } from "@/utils/links/category-links";
 
 // Enough to give each aisle a few links in without the list outgrowing the search above it.
@@ -22,31 +23,32 @@ interface INamedProduct {
   brand: string | null;
 }
 
-async function popularProducts(
-  aisles: CategoryAisle[],
-): Promise<INamedProduct[]> {
-  const listings = await Promise.all(
-    // One slow aisle costs only its own links.
-    aisles.map((aisle) =>
-      getCategoryProducts(aisle.id, null, 1, OPTIONAL_LOOKUP_TIMEOUT_MS).catch(
-        () => null,
-      ),
-    ),
-  );
+async function loadFirstProducts() {
+  try {
+    return await getFirstProducts(
+      POPULAR_PER_AISLE,
+      OPTIONAL_LOOKUP_TIMEOUT_MS,
+    );
+  } catch (error) {
+    console.warn("[products] popular products unavailable", error);
 
-  return listings.flatMap((listing) =>
-    (listing?.products ?? [])
-      .flatMap(({ ean, name, brand }) =>
-        name ? [{ ean, name, brand: brand ?? null }] : [],
-      )
-      .slice(0, POPULAR_PER_AISLE),
+    return new Map<string, ProductResponse[]>();
+  }
+}
+
+function namedProducts(products: ProductResponse[] = []): INamedProduct[] {
+  return products.flatMap(({ ean, name, brand }) =>
+    name ? [{ ean, name, brand: brand ?? null }] : [],
   );
 }
 
 /** Null on a backend outage, because the search above must still render. */
 async function loadLandingLinks() {
   try {
-    const aisles = await getCategories(OPTIONAL_LOOKUP_TIMEOUT_MS);
+    const [aisles, firstProducts] = await Promise.all([
+      getCategories(OPTIONAL_LOOKUP_TIMEOUT_MS),
+      loadFirstProducts(),
+    ]);
     // The same aisles the sitemap lists, so links and sitemap agree on what to crawl.
     const hubs = aisles.filter((aisle) =>
       isHubIndexable(DEFAULT_LOCALE, aisle),
@@ -56,7 +58,7 @@ async function loadLandingLinks() {
       categoryCount: hubs.length,
       productCount: hubs.reduce((sum, aisle) => sum + aisle.products, 0),
       hubs,
-      popular: await popularProducts(hubs),
+      popular: hubs.flatMap((hub) => namedProducts(firstProducts.get(hub.id))),
     };
   } catch (error) {
     console.warn("[products] landing links unavailable", error);
@@ -100,12 +102,12 @@ export default async function ProductsLandingLinks() {
           <ul className="flex flex-wrap gap-2">
             {links.hubs.map((hub) => (
               <li key={hub.id}>
-                <Link
+                <IntentLink
                   href={aislePath(hub.slug)}
                   className="inline-flex rounded-full border bg-card px-3 py-1.5 text-sm font-medium shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {aisleName(tAisles, hub, locale)}
-                </Link>
+                </IntentLink>
               </li>
             ))}
           </ul>

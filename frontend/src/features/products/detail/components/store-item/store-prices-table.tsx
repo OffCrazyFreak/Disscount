@@ -41,7 +41,7 @@ const StorePricesTable = memo(
 
     return (
       <ScrollFadeArea className="max-h-96" fadeClassName="from-card h-12">
-        <Table>
+        <Table className="max-sm:[&_td]:px-0.5 max-sm:[&_th]:px-0.5">
           <TableHeader>
             <TableRow>
               <TableHead className="font-bold">{t("location")}</TableHead>
@@ -72,6 +72,7 @@ const StorePricesTable = memo(
                 <StorePriceRow
                   key={`${price.store.code}-${index}`}
                   price={price}
+                  product={product}
                   isLocationPreferred={preferredPlaceIds.includes(
                     getLocationLabel(price.store.city),
                   )}

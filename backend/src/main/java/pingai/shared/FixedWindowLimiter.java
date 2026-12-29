@@ -1,7 +1,6 @@
 package pingai.shared;
 
 import java.time.Clock;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.scheduling.annotation.Scheduled;
@@ -12,7 +11,7 @@ public class FixedWindowLimiter {
 
     private record Window(long startedAt, int count) {}
 
-    private final ConcurrentHashMap<UUID, Window> windows = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Object, Window> windows = new ConcurrentHashMap<>();
     private final int maxPerWindow;
     private final long windowMillis;
     private final String messageCode;
@@ -25,11 +24,12 @@ public class FixedWindowLimiter {
         this.clock = clock;
     }
 
-    public void check(UUID userId) {
+    /** Counts one call for the key, a user id or a visitor's network, and throws a 429 past the limit. */
+    public void check(Object key) {
         long now = clock.millis();
         long[] retryAfterMillis = {0};
 
-        windows.compute(userId, (id, window) -> {
+        windows.compute(key, (same, window) -> {
             if (window == null || now - window.startedAt() >= windowMillis) {
                 return new Window(now, 1);
             }
@@ -46,7 +46,7 @@ public class FixedWindowLimiter {
         }
     }
 
-    // Expired windows would otherwise stay in memory for every user who ever uploaded.
+    // Expired windows would otherwise stay in memory for everyone who ever called.
     @Scheduled(fixedDelay = 300_000)
     public void sweep() {
         long now = clock.millis();

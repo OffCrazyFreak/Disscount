@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   markProductSearchSubmitted,
   useRecordProductSearch,
-} from "@/components/custom/search/use-record-product-search";
+} from "@/components/custom/search/product/use-record-product-search";
 import { purgeOfflineCache } from "@/lib/offline/cache/purge";
 import {
   ANONYMOUS_IDENTITY,
@@ -14,13 +14,13 @@ import {
 import { removePersistedCacheFor } from "@/lib/offline/cache/persister";
 import { renderWithProviders } from "@/test/render";
 import { peekFormDraft, setFormDraft } from "@/utils/browser/storage/drafts";
-import { productRecentSearches } from "@/utils/browser/storage/recent-searches";
 import {
-  getWatchlistPriceSnapshot,
-  setWatchlistPriceSnapshot,
-} from "@/utils/browser/storage/watchlist";
+  mapRecentSearches,
+  productRecentSearches,
+} from "@/utils/browser/storage/recent-searches";
+import { setAppStorage } from "@/utils/browser/storage/core";
 
-// IndexedDB buckets have their own tests; this one covers the localStorage baseline.
+// IndexedDB buckets have their own tests; this one covers localStorage.
 vi.mock("@/lib/offline/cache/persister", () => ({
   removePersistedCacheFor: vi.fn(async () => {}),
 }));
@@ -98,6 +98,26 @@ describe("purgeOfflineCache", () => {
     ).toEqual([["cijene", "chains"]]);
   });
 
+  it("forgets the places the departing person looked up on the map", async () => {
+    mapRecentSearches.add("Ilica 1");
+
+    await purgeOfflineCache(new QueryClient(), "leaving");
+
+    expect(localStorage.getItem("pingai_app")).not.toContain("Ilica");
+  });
+
+  it("keeps a map search that was about to be saved from coming back", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    mapRecentSearches.addAfter("Ilica 1", 2_000);
+
+    const purge = purgeOfflineCache(new QueryClient(), "leaving");
+    await vi.runAllTimersAsync();
+    await purge;
+    vi.useRealTimers();
+
+    expect(localStorage.getItem("pingai_app") ?? "").not.toContain("Ilica");
+  });
+
   it("forgets a lookup still on screen once its page lets go", async () => {
     const key = ["cijene", "products", "search", "{}"];
     const queryClient = new QueryClient();
@@ -140,15 +160,12 @@ describe("purgeOfflineCache", () => {
     productRecentSearches.clear();
   });
 
-  it("deletes the departing account's watched-price baseline", async () => {
-    const snapshot = { scope: "", prices: { "385": 99 } };
-    setWatchlistPriceSnapshot("leaving", snapshot);
-    setWatchlistPriceSnapshot("staying", snapshot);
+  it("deletes the watched prices an older version of the app stored", async () => {
+    setAppStorage({ watchlistPriceSnapshots: { leaving: { "385": 99 } } });
 
     await purgeOfflineCache(new QueryClient(), "leaving");
 
-    expect(getWatchlistPriceSnapshot("leaving")).toBeNull();
-    expect(getWatchlistPriceSnapshot("staying")).toEqual(snapshot);
+    expect(localStorage.getItem("pingai_app")).not.toContain("385");
   });
 
   it("deletes the departing account's form drafts and keeps the next one's", async () => {

@@ -10,24 +10,44 @@ const CITIES = ["Osijek", "Pula", "Rijeka", "Split", "Zagreb"];
 const ROWS = CITIES.map((city, index) => storePrice("1", city, index + 1));
 
 function newCache() {
-  return createPriceCache({ ttlMs: 60_000, maxEntries: 100 });
+  return createPriceCache({
+    ttlMs: 60_000,
+    maxEntries: 100,
+    maxPrices: 100,
+  });
 }
 
 function fetcher() {
-  return vi.fn(async (city?: string) =>
-    city ? ROWS.filter((row) => row.store.city?.includes(city)) : ROWS,
-  );
+  return vi.fn(async function* (city?: string) {
+    yield city ? ROWS.filter((row) => row.store.city?.includes(city)) : ROWS;
+  });
 }
 
-function load(cities: string[], fetch = fetcher(), cache = newCache()) {
+function load(
+  cities: string[],
+  fetch = fetcher(),
+  cache = newCache(),
+  rebuiltAt = "2026-12-22 11:17:19+00",
+) {
   return loadLocationPrices(
-    { eans: "1", chains: "konzum", cities },
+    { eans: "1", chains: "konzum", cities, rebuiltAt },
     fetch,
     cache,
   );
 }
 
 describe("loadLocationPrices", () => {
+  it("asks again after a new search rebuild instead of answering from the cache", async () => {
+    const fetch = fetcher();
+    const cache = newCache();
+
+    await load(["Zagreb"], fetch, cache);
+    await load(["Zagreb"], fetch, cache);
+    await load(["Zagreb"], fetch, cache, "2026-12-23 08:48:05+00");
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("asks city by city up to the limit", async () => {
     const fetch = fetcher();
     const cities = CITIES.slice(0, MAX_CITY_REQUESTS);
@@ -63,9 +83,9 @@ describe("loadLocationPrices", () => {
   });
 
   it("reports a partial answer when some cities fail", async () => {
-    const fetch = vi.fn(async (city?: string) => {
+    const fetch = vi.fn(async function* (city?: string) {
       if (city === "Split") throw new Error("upstream down");
-      return ROWS.filter((row) => row.store.city === city);
+      yield ROWS.filter((row) => row.store.city === city);
     });
 
     const result = await load(["Split", "Zagreb"], fetch);
@@ -78,7 +98,7 @@ describe("loadLocationPrices", () => {
 
   it("rethrows when nothing loaded, so the route keeps the upstream status", async () => {
     const error = new Error("upstream down");
-    const fetch = vi.fn(async () => {
+    const fetch = fetcher().mockImplementation(async function* () {
       throw error;
     });
 

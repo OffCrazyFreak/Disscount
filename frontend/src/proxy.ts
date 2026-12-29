@@ -8,6 +8,10 @@ import {
   LOCALE_COOKIE,
   LOCALES,
 } from "@/i18n/locales";
+import { SAVED_PRODUCT_ID, SAVED_SEARCH_ID } from "@/lib/pwa/precached-pages";
+
+// The pages the service worker stores under /products, which are not products.
+const STORED_IDS = new Set([SAVED_PRODUCT_ID, SAVED_SEARCH_ID]);
 import {
   decodeProductId,
   isWellFormedProductId,
@@ -58,7 +62,7 @@ function hasValidEscapes(segment: string): boolean {
 /** Ids that can never be a product get their 404 here, without spending an upstream call on them. */
 function malformedProductResponse(request: NextRequest): NextResponse | null {
   const match = PRODUCT_PAGE_PATH.exec(request.nextUrl.pathname);
-  if (!match) return null;
+  if (!match || STORED_IDS.has(match[2])) return null;
 
   // Next cannot route a broken percent escape at all, so it gets a bare 404.
   if (!hasValidEscapes(match[2]))
@@ -91,7 +95,11 @@ function routeRequest(request: NextRequest): NextResponse {
     if (isLocale(saved) && saved !== DEFAULT_LOCALE) {
       const url = request.nextUrl.clone();
       url.pathname = `/${saved}`;
-      return NextResponse.redirect(url);
+
+      // A forged pair of language cookies gets past Cloudflare's rule, and a stored redirect would reach every visitor.
+      return NextResponse.redirect(url, {
+        headers: { "CDN-Cache-Control": "no-store" },
+      });
     }
   }
 

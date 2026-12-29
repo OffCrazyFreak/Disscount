@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { useCardPhoto } from "@/features/digital-cards/hooks/use-card-photo";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,8 +22,17 @@ export default function CardPhotoThumb({
   const t = useTranslations("digitalCards");
   const tAll = useTranslations();
   const [enlarged, setEnlarged] = useState(false);
-  const url = useCardPhoto(cardId, photo, "full");
+  const { url, hasFailed, retry } = useCardPhoto(cardId, photo, "full");
   const label = tAll(CARD_PHOTO_SLOT_LABEL_KEYS[photo.slot]);
+
+  if (hasFailed) {
+    return (
+      <LoadFailedLine
+        onRetry={retry}
+        className="aspect-[3/2] w-full flex-col rounded-lg bg-muted"
+      />
+    );
+  }
 
   if (!url) return <Skeleton className="aspect-[3/2] w-full rounded-lg" />;
 

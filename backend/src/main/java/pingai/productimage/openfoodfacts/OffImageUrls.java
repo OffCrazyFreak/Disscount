@@ -1,9 +1,7 @@
 package pingai.productimage.openfoodfacts;
 
-/** URL layout from https://openfoodfacts.github.io/openfoodfacts-server/api/how-to-download-images/ */
+/** URL layout, shared by the sister databases, from https://openfoodfacts.github.io/openfoodfacts-server/api/how-to-download-images/ */
 public final class OffImageUrls {
-
-    static final String BASE = "https://images.openfoodfacts.org/images/products/";
 
     private OffImageUrls() {}
 
@@ -16,16 +14,16 @@ public final class OffImageUrls {
     }
 
     /** externalKey is "front_hr" for a selected image (needs its rev) or "raw:100" for an uploaded one. */
-    public static String full(String ean, String externalKey, String rev) {
-        return url(ean, externalKey, rev, "full");
+    public static String full(OffDatabase database, String ean, String externalKey, String rev) {
+        return url(database, ean, externalKey, rev, "full");
     }
 
-    public static String preview(String ean, String externalKey, String rev) {
-        return url(ean, externalKey, rev, "400");
+    public static String preview(OffDatabase database, String ean, String externalKey, String rev) {
+        return url(database, ean, externalKey, rev, "400");
     }
 
-    private static String url(String ean, String externalKey, String rev, String size) {
-        String folder = BASE + folder(ean) + "/";
+    private static String url(OffDatabase database, String ean, String externalKey, String rev, String size) {
+        String folder = database.imageBase() + folder(ean) + "/";
         if (externalKey.startsWith("raw:")) {
             String id = externalKey.substring(4);
             return folder + id + ("full".equals(size) ? "" : "." + size) + ".jpg";

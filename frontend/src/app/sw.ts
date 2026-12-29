@@ -4,16 +4,10 @@ import type {
   RuntimeCaching,
   SerwistGlobalConfig,
 } from "serwist";
-import {
-  CacheableResponsePlugin,
-  ExpirationPlugin,
-  NetworkOnly,
-  Serwist,
-  StaleWhileRevalidate,
-  Strategy,
-} from "serwist";
+import { NetworkOnly, Serwist, Strategy } from "serwist";
 import { DEFAULT_LOCALE, LOCALES } from "@/i18n/locales";
 import {
+  askWithDeploymentParam,
   DEPLOYMENT_PARAM_PATTERN,
   ignoreDeploymentParam,
 } from "@/lib/pwa/deployment-param";
@@ -27,9 +21,17 @@ import {
   storedPagesCacheName,
 } from "@/lib/pwa/stored-pages";
 import { isStorePagesMessage } from "@/lib/pwa/stored-pages-keys";
-import { deleteRetiredMapCaches } from "@/lib/pwa/map-cache-keys";
-import { mapRuntimeCaching } from "@/lib/pwa/map-caching";
-import { skipNoStore } from "@/lib/pwa/skip-no-store";
+import { deleteRetiredMapCaches } from "@/lib/pwa/caching/map-cache-keys";
+import { mapRuntimeCaching } from "@/lib/pwa/caching/map-caching";
+import { keepWorkerScriptAddress } from "@/lib/pwa/worker-script-address";
+import { priceApiCaching, savedPrices } from "@/lib/pwa/caching/price-caching";
+import { openFromPush } from "@/lib/push/opening/open-from-push";
+import { readPushContent } from "@/lib/push/push-content";
+import { PUSH_LOOK } from "@/lib/push/push-look";
+import {
+  CAN_SHOW_PUSH_MESSAGE,
+  isWorkerMessage,
+} from "@/lib/push/worker-messages";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -38,6 +40,9 @@ declare global {
 }
 
 declare const self: ServiceWorkerGlobalScope;
+
+// Filled in by serwist.config.mjs; empty in a build without a commit.
+declare const __DEPLOYMENT_ID__: string;
 
 const LOCALE_PREFIXES: string[] = LOCALES.filter(
   (locale) => locale !== DEFAULT_LOCALE,
@@ -86,25 +91,17 @@ const runtimeCaching: RuntimeCaching[] = [
         await caches.open(STORED_PAGES_CACHE)
       ).match(options.url.pathname)) ?? fromNetworkOrStoredPage.handle(options),
   },
-  // Public price data from cache first; not history, whose fixed all-time URL would end on an old day.
+  // Public price data from cache first; not history, whose all-time URL ends on an old day, nor the search version.
   {
     matcher: ({ url, request, sameOrigin }) =>
       sameOrigin &&
       request.method === "GET" &&
       url.pathname.startsWith("/api/cijene/") &&
-      url.pathname !== "/api/cijene/price-history",
-    handler: new StaleWhileRevalidate({
-      cacheName: "cijene-api",
-      plugins: [
-        new CacheableResponsePlugin({ statuses: [0, 200] }),
-        skipNoStore,
-        new ExpirationPlugin({
-          maxEntries: 200,
-          maxAgeSeconds: 7 * 24 * 60 * 60,
-        }),
-      ],
-    }),
+      url.pathname !== "/api/cijene/price-history" &&
+      url.pathname !== "/api/cijene/search-version",
+    handler: savedPrices(),
   },
+  ...priceApiCaching,
   // Authed data belongs to the React Query IndexedDB cache, never Cache Storage.
   {
     matcher: ({ url, sameOrigin }) =>
@@ -127,6 +124,12 @@ const runtimeCaching: RuntimeCaching[] = [
       storedPageUrlFor(url) !== undefined,
     handler: new NetworkOnly({ networkTimeoutSeconds: 3 }),
   },
+  // Its address can hold the token of the link, which must not stay in Cache Storage.
+  {
+    matcher: ({ url, sameOrigin }) =>
+      sameOrigin && /\/unsubscribe\/?$/.test(url.pathname),
+    handler: new NetworkOnly(),
+  },
   ...mapRuntimeCaching,
   ...ignoreDeploymentParam(defaultCache),
 ];
@@ -134,13 +137,20 @@ const runtimeCaching: RuntimeCaching[] = [
 // Serwist's own fallbacks read only the precache; every strategy falls back to a stored page instead.
 for (const rule of runtimeCaching) {
   if (rule.handler instanceof Strategy) {
-    rule.handler.plugins.push(storedPageFallback(STORED_PAGES_CACHE));
+    rule.handler.plugins.push(
+      storedPageFallback(STORED_PAGES_CACHE),
+      keepWorkerScriptAddress,
+    );
   }
 }
 
 const serwist = new Serwist({
   precacheEntries: PRECACHE_ENTRIES,
   precacheOptions: {
+    plugins: [
+      keepWorkerScriptAddress,
+      askWithDeploymentParam(__DEPLOYMENT_ID__),
+    ],
     // The precache keys carry no ?dpl=; the first two are Serwist's defaults.
     ignoreURLParametersMatching: [
       /^utm_/,
@@ -179,9 +189,37 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (isWorkerMessage(event.data, CAN_SHOW_PUSH_MESSAGE)) {
+    event.ports[0]?.postMessage(CAN_SHOW_PUSH_MESSAGE);
+    return;
+  }
+
   if (!isStorePagesMessage(event.data)) return;
 
   event.waitUntil(
     storePagesFor(STORED_PAGES_CACHE, event.data.locale, self.registration),
   );
+});
+
+self.addEventListener("push", (event) => {
+  const { title, options, address } = readPushContent(
+    event.data?.text(),
+    self.location.origin,
+  );
+
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      ...options,
+      ...PUSH_LOOK,
+      data: { address },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  // The message shown right after turning on has no address of its own.
+  const address = event.notification.data?.address ?? self.location.origin;
+
+  event.waitUntil(openFromPush(self.clients, address));
 });

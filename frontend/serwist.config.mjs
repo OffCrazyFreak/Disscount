@@ -9,8 +9,20 @@ export default await serwist(
     swDest: "public/sw.js",
     // Only build output: precaching public/ would download 7 MB of images on install.
     globPatterns: [".next/static/**/*.{js,mjs,css,woff2,ttf,json,webmanifest}"],
-    // Turbopack also emits MapLibre's dev builds, which no page loads.
-    globIgnores: [".next/static/media/*-dev.*"],
+    // Turbopack also emits MapLibre's dev builds and the library as files of its own; the map loads only the worker.
+    globIgnores: [
+      // The same files again, compressed; the server sends them under the normal addresses.
+      ".next/static/br/**",
+      ".next/static/media/*-dev.*",
+      ".next/static/media/maplibre-gl.*",
+      ".next/static/media/maplibre-gl-shared.*",
+    ],
+    esbuildOptions: {
+      // The same id next.config.ts gives the pages' files.
+      define: {
+        __DEPLOYMENT_ID__: JSON.stringify(process.env.GIT_SHA ?? ""),
+      },
+    },
     // One copy serves everyone on the device, so only pages known to hold no account data go in.
     precachePrerendered: false,
     // The offline pages are stored by the worker itself, only in the languages this device uses (stored-pages.ts).

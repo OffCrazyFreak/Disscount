@@ -1,30 +1,30 @@
-import { useIsRestoring } from "@tanstack/react-query";
-
 import { useUser } from "@/context/user-context";
 import { digitalCardService } from "@/lib/api";
+import { useFailedAccountData } from "@/hooks/runtime/use-failed-account-data";
+import { useIsAccountDataLoading } from "@/hooks/runtime/use-is-account-data-loading";
 import { useIsNotSavedOffline } from "@/hooks/runtime/use-is-not-saved-offline";
 
 export function useWalletCards() {
-  const {
-    isAuthenticated,
-    canShowAccountData,
-    isLoading: userLoading,
-  } = useUser();
-  const {
-    data: cards = [],
-    isLoading,
-    isSuccess,
-  } = digitalCardService.useGetMyDigitalCards({ enabled: isAuthenticated });
-  // The failed session check lands before IndexedDB is read, and an empty wallet would spend the auto-open.
-  const isRestoring = useIsRestoring();
-  const isNotSavedOffline = useIsNotSavedOffline(isSuccess);
+  const { isAuthenticated, canShowAccountData, isInitializing } = useUser();
+  // Offline the session check fails, yet the till needs these cards; a disabled query still returns them.
+  const query = digitalCardService.useGetMyDigitalCards({
+    enabled: isAuthenticated,
+  });
+  const isLoading = useIsAccountDataLoading(query);
+  const { hasFailed, retry } = useFailedAccountData(query);
+  const isNotSavedOffline = useIsNotSavedOffline(query.isSuccess);
 
   return {
-    cards,
-    // Offline the session check fails, yet the till needs these cards; a disabled query still returns them.
-    canShowCards: canShowAccountData,
+    cards: query.data ?? [],
+    // It opens a card once per visit, so it waits for the checked account and its cards.
+    canAutoOpen:
+      canShowAccountData &&
+      !isInitializing &&
+      !isLoading &&
+      query.data !== undefined,
+    hasFailed,
+    retry,
     isNotSavedOffline,
-    isAuthLoading: userLoading,
-    isLoading: userLoading || isLoading || isRestoring,
+    isLoading,
   };
 }

@@ -8,6 +8,9 @@ import { quote } from "./sql.js";
 // moved to another barcode goes the same day.
 const DELIST_AFTER_DAYS = 7;
 
+/** The changes Postgres takes; the others touch only the disk copy and the R2 history. */
+export const WRITTEN_CHANGES = "kind NOT IN ('detail', 'dropped')";
+
 // Compares the day's rows with the last known ones. A chain absent from the archive is not in `day`, so its prices
 // stay. A chain whose file has under half of its usual rows or under 80% of its usual stores is partial: nothing of it
 // is delisted that day. Usual is the median of its last 7 days, so a run of bad days is caught (owner, 2026-12-08:

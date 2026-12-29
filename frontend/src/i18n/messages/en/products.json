@@ -1,4 +1,5 @@
 {
+  "savedPriceDates": "{first} to {last}",
   "browseCategories": "Browse products by category",
   "landing": {
     "intro": "We sorted {products, plural, one {# product} other {# products}} into {categories, plural, one {# category} other {# categories}}. Pick a category or a popular product and compare its prices across supermarket chains.",
@@ -41,7 +42,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Prices unavailable",
-    "pricesUnavailableText": "All actions still work. Try again for the price range.",
     "partialPricesTitle": "Some prices unavailable",
     "partialPricesText": "The range includes the locations whose prices we could fetch."
   },
@@ -55,7 +55,8 @@
     "existingLists": "Your lists",
     "newList": "New shopping list",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Lists did not load."
   },
   "listTrigger": {
     "loading": "Loading...",
@@ -68,7 +69,7 @@
   },
   "watchlistModal": {
     "title": "Add to Watchlist",
-    "description": "Set a minimum discount and we'll let you know when the product reaches it.",
+    "description": "We'll let you know when it's at least this much cheaper in your stores than over the past month.",
     "save": "Save",
     "track": "Add",
     "cancel": "Cancel",
@@ -85,7 +86,8 @@
       "removedPercentage": "Percentage price alert removed",
       "removedAbsolute": "Euro price alert removed",
       "removeFailed": "Couldn't remove the price alert. Try again."
-    }
+    },
+    "watchLoadFailed": "Your watch on this product did not load."
   },
   "threshold": {
     "labelAbsolute": "Minimum discount (€):",
@@ -132,7 +134,9 @@
       "label": "Categories",
       "placeholder": "Choose categories",
       "search": "Search categories",
-      "empty": "No categories"
+      "empty": "No categories",
+      "showTypes": "Show types: {aisle}",
+      "pickedType": "{aisle}: picked type"
     },
     "brands": {
       "label": "Brand",
@@ -170,7 +174,8 @@
     "listTitleMax": "Enter a name of up to 100 characters",
     "thresholdInvalid": "Enter a number, e.g. 15",
     "percentageRange": "Enter a percentage from 1 to 99",
-    "absoluteRange": "Enter an amount from €0.10 to €999"
+    "absoluteRange": "Enter an amount from €0.10 to €999",
+    "savingOverPrice": "The discount must be less than the product's price"
   },
   "list": {
     "searchPlaceholder": "Search products",
@@ -179,8 +184,6 @@
     "resultsStatus": "{count, plural, =0 {No results} one {# result} other {# results}}{truncated, select, yes { or more} other {}} for \"{query}\"",
     "partialPricesTitle": "Some prices unavailable",
     "partialPricesText": "We don't have prices for some of your locations right now, so we're showing the rest.",
-    "errorTitle": "Search failed",
-    "errorText": "We couldn't load the products. Try again.",
     "noResultsForFilters": "No results for the selected filters",
     "noPriceInLocationsTitle": "{count, plural, one {No prices in the place you picked} other {No prices in the places you picked}}",
     "noPriceInLocationsText": "{count, plural, other {We found products, but no store in {locations} has a published price for them.}}",
@@ -200,8 +203,7 @@
     "list": "List view"
   },
   "storePrice": {
-    "empty": "No price drops",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage}%)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage}%)"
   },
   "quickActions": {
     "titleFallback": "Product actions",
@@ -238,5 +240,19 @@
       "added": "Item added to “{name}”",
       "quantityIncreased": "Item amount increased in “{name}”"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "pcs",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Sort:",
+    "best": "Best match",
+    "priceAsc": "Lowest price",
+    "priceDesc": "Highest price",
+    "unitPrice": "Unit price",
+    "name": "Name"
   }
 }

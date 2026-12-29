@@ -7,10 +7,11 @@ import { X, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { usePathname } from "@/i18n/navigation";
+import LazyInstallInstructionsSheet from "@/components/custom/pwa/lazy-install-instructions-sheet";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { cn } from "@/lib/utils";
 import { useInstallPrompt } from "@/components/custom/pwa/use-install-prompt";
 import { useIsInstallBannerHeld } from "@/components/custom/pwa/install-banner-hold";
-import InstallInstructionsSheet from "@/components/custom/pwa/install-instructions-sheet";
 import {
   installActionLabelKey,
   installPitchKey,
@@ -26,6 +27,7 @@ export default function InstallBanner() {
     useInstallPrompt();
   const [dismissed, setDismissed] = useState(true);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const isGuideNeeded = useEverTrue(instructionsOpen);
   const isMap = usePathname() === "/map";
   const isHeld = useIsInstallBannerHeld();
 
@@ -33,7 +35,8 @@ export default function InstallBanner() {
     // On the client because it compares against Date.now(); starts dismissed so it cannot flash.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDismissed(isInstallBannerSnoozed());
-  }, []);
+    // Read again after a hold, because "Ne sada" on the push card snoozes this one too.
+  }, [isHeld]);
 
   function handleDismiss() {
     setDismissed(true);
@@ -95,11 +98,13 @@ export default function InstallBanner() {
         </div>
       </div>
 
-      <InstallInstructionsSheet
-        open={instructionsOpen}
-        onOpenChange={setInstructionsOpen}
-        platform={platform}
-      />
+      {isGuideNeeded && (
+        <LazyInstallInstructionsSheet
+          open={instructionsOpen}
+          onOpenChange={setInstructionsOpen}
+          platform={platform}
+        />
+      )}
     </>
   );
 }

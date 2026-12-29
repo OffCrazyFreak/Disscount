@@ -57,7 +57,8 @@ class ProductImageViews {
         return switch (image.getStatus()) {
             case VERIFIED -> 0;
             case PENDING -> 1;
-            case CANDIDATE -> image.getExternalKey() != null && image.getExternalKey().startsWith("front_") ? 2 : 3;
+            case CANDIDATE -> image.getSource() == ImageSource.OPEN_ICECAT
+                    || (image.getExternalKey() != null && image.getExternalKey().startsWith("front_")) ? 2 : 3;
             case HIDDEN -> 4;
         };
     }
@@ -65,18 +66,18 @@ class ProductImageViews {
     String previewUrl(ProductImage image) {
         if (image.isRendered()) return store.publicUrl(image.listKey());
         if (image.getSource() == ImageSource.OPEN_FOOD_FACTS) {
-            return OffImageUrls.preview(image.getEan(), image.getExternalKey(), image.getExternalRev());
+            return OffImageUrls.preview(image.getOffDatabase(), image.getEan(), image.getExternalKey(), image.getExternalRev());
         }
-        return null;
+        return image.getSourceUrl();
     }
 
     private AdminImageDto toAdmin(ProductImage image, UUID mainId) {
         CropDto crop = image.hasCrop()
                 ? new CropDto(image.getCropX(), image.getCropY(), image.getCropWidth(), image.getCropHeight())
                 : null;
-        String original = image.getSource() == ImageSource.OPEN_FOOD_FACTS
-                ? rendering.originalUrl(image)
-                : ORIGINAL_PATH.formatted(image.getId());
+        String original = image.getSource() == ImageSource.USER || image.getSource() == ImageSource.ADMIN
+                ? ORIGINAL_PATH.formatted(image.getId())
+                : rendering.originalUrl(image);
         return new AdminImageDto(
                 image.getId(),
                 image.getSource().name(),

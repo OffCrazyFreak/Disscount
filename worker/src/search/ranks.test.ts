@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { startPricesDatabase } from "../../test/postgres.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { variantPattern } from "./variants.js";
+import { titleVariants } from "./variants.js";
 
 let container: StartedPostgreSqlContainer;
 let pool: pg.Pool;
@@ -25,9 +25,9 @@ const BUILT = `
            '{1}'::smallint[] AS chain_ids,
            true AS type_sure
     FROM (VALUES
-      ('gf', 'kruh bez glutena 250g', 'bread', 'bakery', 2000, '{bez glu}'),
+      ('gf', 'kruh bez glutena 250g', 'bread', 'bakery', 2000, '{bez glutena}'),
       ('rusk', 'mestemacher trajni 500g', 'bread', 'bakery', 1900, '{}'),
-      ('loaf', 'kruh polubijeli 500g', 'bread', 'bakery', 900, '{}'),
+      ('loaf', 'kruh polubijeli 500g', 'bread', 'bakery', 900, '{@sauce:senf}'),
       ('rye', 'kruh razeni 400g', 'bread', 'bakery', 300, '{}'),
       ('roll', 'pecivo kajzerica', 'rolls-pastries-savory', 'bakery', 50, '{}'))
       AS v(key, folded_name, type_id, aisle_id, stores, variants)),`;
@@ -54,6 +54,10 @@ describe("category order", { timeout: 120_000 }, () => {
     expect(result.rows.map(({ type_rank }) => Number(type_rank))).toEqual([
       1, 1, 2, 3, 4,
     ]);
+    // The backend shows the last aisle rank as the aisle's product count.
+    expect(result.rows.map(({ aisle_rank }) => Number(aisle_rank))).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
   });
 
   it("names no type by a word under 3 letters, and finds a special variant at a word start only", async () => {
@@ -64,15 +68,16 @@ describe("category order", { timeout: 120_000 }, () => {
     );
 
     const result = await pool.query<{ found: string[] }>(
-      `SELECT ARRAY(SELECT m[1] FROM regexp_matches(name, $1, 'g') AS m) AS found
-       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski')) AS v(name)`,
-      [variantPattern()],
+      `SELECT ARRAY(SELECT variant FROM (${titleVariants("v.name")}) AS evidence
+          WHERE NOT contradicts ORDER BY variant) AS found
+       FROM (VALUES ('mlijeko bez laktoze 1l'), ('proteinski kruh vegan'), ('glutenski'), ('kruh gluteen free')) AS v(name)`,
     );
 
     expect(result.rows.map(({ found }) => found)).toEqual([
       ["bez laktoz"],
       ["protein", "vegan"],
-      ["gluten"],
+      [],
+      ["bez glutena"],
     ]);
   });
 });

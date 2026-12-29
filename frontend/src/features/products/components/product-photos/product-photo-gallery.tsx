@@ -1,29 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import { Package } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import EmptyPhotoTile from "@/features/products/components/product-photos/empty-photo-tile";
 import PhotoBand from "@/components/custom/product-photos/photo-band";
+import LazyProductPhotoViewer from "@/components/custom/product-photos/viewer/lazy-product-photo-viewer";
 import PhotoTile from "@/components/custom/product-photos/photo-tile";
-import ProductPhotoDialogs from "@/features/products/components/product-photos/product-photo-dialogs";
+import LazyProductPhotoDialogs from "@/features/products/components/product-photos/lazy-product-photo-dialogs";
 import ProductPhotoStrip from "@/features/products/components/product-photos/product-photo-strip";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUser } from "@/context/user-context";
+import useEverTrue from "@/hooks/state/use-ever-true";
 import { useProductImages } from "@/lib/api/product-images/hooks";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { isAdmin } from "@/lib/api/schemas/user/auth-user";
 import { openModalUrl } from "@/lib/modal/modal-navigation";
 import { cn } from "@/lib/utils";
 
 // The viewer and its plugins only load once someone opens a photo.
-const ProductPhotoViewer = dynamic(
-  () =>
-    import("@/components/custom/product-photos/viewer/product-photo-viewer"),
-  { ssr: false },
-);
-
 interface IProductPhotoGalleryProps {
   ean: string;
   productName: string;
@@ -40,10 +36,12 @@ export default function ProductPhotoGallery({
 }: IProductPhotoGalleryProps) {
   const t = useTranslations("productPhotos");
   const { user } = useUser();
-  const { data, isLoading } = useProductImages(ean);
+  const photos = useProductImages(ean);
+  const { data, isLoading } = photos;
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [isManaging, setIsManaging] = useState(false);
+  const areDialogsNeeded = useEverTrue(isAdding || isManaging);
 
   const admin = isAdmin(user?.accountType);
   const images = data?.images ?? [];
@@ -101,6 +99,16 @@ export default function ProductPhotoGallery({
               <PhotoBand action="open" />
             </PhotoTile>
           </button>
+        ) : hasLoadFailed(photos) ? (
+          // The product may well have photos, so nobody is asked to add the first one.
+          <button
+            type="button"
+            aria-label={t("photo.retry")}
+            onClick={() => void photos.refetch()}
+            className={cn(TILE_FOCUS, "cursor-pointer")}
+          >
+            <EmptyPhotoTile action="retry" />
+          </button>
         ) : (
           <button
             type="button"
@@ -108,13 +116,7 @@ export default function ProductPhotoGallery({
             onClick={requestAdd}
             className={cn(TILE_FOCUS, "cursor-pointer")}
           >
-            <div className="relative flex size-full items-center justify-center overflow-hidden rounded-xl bg-muted">
-              <Package
-                aria-hidden="true"
-                className="size-1/3 text-muted-foreground/60"
-              />
-              <PhotoBand action="add" />
-            </div>
+            <EmptyPhotoTile action="add" />
           </button>
         )}
       </div>
@@ -126,19 +128,21 @@ export default function ProductPhotoGallery({
         className="hidden md:grid"
       />
 
-      <ProductPhotoDialogs
-        ean={ean}
-        productName={productName}
-        isAdmin={admin}
-        isLoggedIn={Boolean(user)}
-        isAdding={isAdding}
-        onAddingChange={setIsAdding}
-        isManaging={isManaging}
-        onManagingChange={setIsManaging}
-      />
+      {areDialogsNeeded && (
+        <LazyProductPhotoDialogs
+          ean={ean}
+          productName={productName}
+          isAdmin={admin}
+          isLoggedIn={Boolean(user)}
+          isAdding={isAdding}
+          onAddingChange={setIsAdding}
+          isManaging={isManaging}
+          onManagingChange={setIsManaging}
+        />
+      )}
 
       {viewerIndex !== null && main && (
-        <ProductPhotoViewer
+        <LazyProductPhotoViewer
           ean={ean}
           productName={productName}
           images={images}

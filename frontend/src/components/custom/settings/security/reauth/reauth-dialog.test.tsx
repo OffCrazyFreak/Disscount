@@ -8,7 +8,9 @@ import ReauthDialog from "@/components/custom/settings/security/reauth/reauth-di
 import hrSettings from "@/i18n/messages/hr/settings.json";
 import { renderWithProviders } from "@/test/render";
 
-function passwordReauth(failure: IProofFailure): Reauth {
+type Submit = NonNullable<Reauth["request"]>["submit"];
+
+function passwordReauth(submit: Submit): Reauth {
   return {
     method: "password",
     request: {
@@ -17,7 +19,7 @@ function passwordReauth(failure: IProofFailure): Reauth {
       description: "Trajno",
       confirmLabel: "Obriši",
       isDestructive: true,
-      submit: vi.fn().mockResolvedValue(failure),
+      submit,
     },
     isOpen: true,
     delivery: "sent",
@@ -29,10 +31,10 @@ function passwordReauth(failure: IProofFailure): Reauth {
   };
 }
 
-async function submitPasswordWith(failure: IProofFailure) {
+async function submitPassword(submit: Submit) {
   renderWithProviders(
     <ReauthDialog
-      reauth={passwordReauth(failure)}
+      reauth={passwordReauth(submit)}
       email="ana@example.com"
       onForgotPassword={vi.fn()}
       isSendingRecovery={false}
@@ -44,6 +46,10 @@ async function submitPasswordWith(failure: IProofFailure) {
   await user.click(screen.getByRole("button", { name: "Obriši" }));
 
   return screen.findByRole("alert");
+}
+
+function submitPasswordWith(failure: IProofFailure) {
+  return submitPassword(vi.fn().mockResolvedValue(failure));
 }
 
 describe("ReauthDialog", () => {
@@ -59,5 +65,16 @@ describe("ReauthDialog", () => {
     const alert = await submitPasswordWith({ reason: "failed" });
 
     expect(alert).toHaveTextContent(hrSettings.security.submit.generic);
+  });
+
+  it("can be closed again when the connection drops during the request", async () => {
+    const alert = await submitPassword(
+      vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+    );
+
+    expect(alert).toHaveTextContent(hrSettings.security.submit.generic);
+    expect(
+      screen.getByRole("button", { name: hrSettings.security.reauth.cancel }),
+    ).toBeEnabled();
   });
 });

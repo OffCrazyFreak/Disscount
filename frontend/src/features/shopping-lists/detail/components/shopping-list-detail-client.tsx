@@ -9,6 +9,7 @@ import ShoppingListInfoTable from "@/features/shopping-lists/detail/components/i
 import ShoppingListAccessBanner from "@/features/shopping-lists/detail/components/shopping-list-access-banner";
 import ShoppingListUnavailable from "@/features/shopping-lists/detail/components/shopping-list-unavailable";
 import ShoppingListUpdateStatus from "@/features/shopping-lists/detail/components/shopping-list-update-status";
+import NearbyPricesNote from "@/components/custom/offline/nearby-prices-note";
 import LastSyncedLabel from "@/components/custom/offline/last-synced-label";
 import NotSavedOffline from "@/components/custom/common/feedback/not-saved-offline";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,10 @@ export default function ShoppingListDetailClient({
     averagePrices,
     storePrices,
     priceStates,
+    unloadedItemIds,
+    isPhoneLooking,
     itemAisles,
+    nearbyPricesFrom,
     retryFailedPrices,
     isRetryingPrices,
     isPricesLoading,
@@ -108,12 +112,14 @@ export default function ShoppingListDetailClient({
             className="mt-1 block"
           />
         )}
+        <NearbyPricesNote day={nearbyPricesFrom} className="mt-1" />
       </section>
 
       <section>
         <ShoppingListInfoTable
           shoppingList={shoppingList}
           averagePrices={averagePrices}
+          unloadedItemIds={unloadedItemIds}
           isPricesLoading={isPricesLoading}
         />
       </section>
@@ -125,6 +131,8 @@ export default function ShoppingListDetailClient({
         averagePrices={averagePrices}
         storePrices={storePrices}
         priceStates={priceStates}
+        unloadedItemIds={unloadedItemIds}
+        isPhoneLooking={isPhoneLooking}
         itemAisles={itemAisles}
         isRetryingPrices={isRetryingPrices}
         onRetryPrices={retryFailedPrices}

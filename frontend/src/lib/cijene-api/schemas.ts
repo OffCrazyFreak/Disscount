@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { LOCALES } from "@/i18n/locales";
+
+import { offerStoreSchema } from "@/lib/api/schemas/price";
 
 export const listChainsResponseSchema = z.object({
   chains: z.array(z.string()),
@@ -6,14 +9,9 @@ export const listChainsResponseSchema = z.object({
 
 export type ListChainsResponse = z.infer<typeof listChainsResponseSchema>;
 
+// Our offers fill this shape by spreading the offer's store (price-shapes.ts), so it shares their fields.
 const storeFields = {
-  code: z.string(),
-  type: z.string().nullable(),
-  address: z.string().nullable(),
-  city: z.string().nullable(),
-  zipcode: z.string().nullable(),
-  lat: z.number().nullable(),
-  lon: z.number().nullable(),
+  ...offerStoreSchema.omit({ distanceKm: true }).shape,
   phone: z.string().nullable(),
 };
 
@@ -28,7 +26,6 @@ export const listStoresResponseSchema = z.object({
   stores: z.array(storeResponseSchema),
 });
 
-export type StoreResponse = z.infer<typeof storeResponseSchema>;
 export type ListStoresResponse = z.infer<typeof listStoresResponseSchema>;
 
 // Upstream serialises Python Decimals: dot-decimal text such as "1.29", rarely "1E+1".
@@ -65,6 +62,17 @@ const upstreamChainProductResponseSchema = z.object({
   price_date: z.iso.date(),
 });
 
+function withReadablePrices(
+  chains: z.output<typeof upstreamChainProductResponseSchema>[],
+) {
+  return chains.filter(
+    (chain) =>
+      [chain.min_price, chain.max_price, chain.avg_price].every(
+        isReadablePrice,
+      ) && isPositivePrice(Number.parseFloat(chain.avg_price)),
+  );
+}
+
 /** Prices stay text, as on the wire, so the routes and the service worker cache keep upstream's shape. */
 export const upstreamProductResponseSchema = z.object({
   ean: z.string(),
@@ -79,14 +87,7 @@ export const upstreamProductResponseSchema = z.object({
   // An unreadable price is dropped, because it would be NaN in every total and sort; a shape change still fails loudly.
   chains: z
     .array(upstreamChainProductResponseSchema)
-    .transform((chains) =>
-      chains.filter(
-        (chain) =>
-          [chain.min_price, chain.max_price, chain.avg_price].every(
-            isReadablePrice,
-          ) && isPositivePrice(Number.parseFloat(chain.avg_price)),
-      ),
-    ),
+    .transform(withReadablePrices),
 });
 
 export const upstreamProductSearchResponseSchema = z.object({
@@ -104,8 +105,8 @@ function toChainPrice(text: string, average: number): number {
   return isPositivePrice(price) ? price : average;
 }
 
-export const productResponseSchema = upstreamProductResponseSchema.transform(
-  (product) => ({
+function withNumericPrices(product: UpstreamProductResponse) {
+  return {
     ...product,
     chains: product.chains.map((chain) => {
       const average = Number.parseFloat(chain.avg_price);
@@ -117,8 +118,21 @@ export const productResponseSchema = upstreamProductResponseSchema.transform(
         avg_price: average,
       };
     }),
-  }),
-);
+  };
+}
+
+export const productResponseSchema =
+  upstreamProductResponseSchema.transform(withNumericPrices);
+
+/** The same as productResponseSchema, for a product whose fields were already checked. */
+export function toProductResponse(
+  product: UpstreamProductResponse,
+): ProductResponse {
+  return withNumericPrices({
+    ...product,
+    chains: withReadablePrices(product.chains),
+  });
+}
 
 export const productSearchResponseSchema = z.object({
   products: z.array(productResponseSchema),
@@ -129,6 +143,13 @@ export type ChainProductResponse = ProductResponse["chains"][number];
 export type ProductSearchResponse = z.output<
   typeof productSearchResponseSchema
 >;
+
+/** A price under a cent is an upstream error, so it counts as unknown. */
+export function toShownPrice(amountCents: number): number | null {
+  const price = amountCents / 100;
+
+  return isPositivePrice(price) ? price : null;
+}
 
 const upstreamStorePriceSchema = z.object({
   chain: z.string(),
@@ -197,40 +218,73 @@ export const chainStatsResponseSchema = z.object({
 export type ChainStats = z.infer<typeof chainStatsSchema>;
 export type ChainStatsResponse = z.infer<typeof chainStatsResponseSchema>;
 
-const archiveInfoSchema = z.object({
-  date: z.string(),
-  url: z.string(),
-  size: z.number(),
-  updated: z.string(),
-});
-
-export const listArchivesResponseSchema = z.object({
-  archives: z.array(archiveInfoSchema),
-});
-
 export const getProductParamsSchema = z.object({
   ean: z.string(),
   chains: z.string().optional(),
 });
 
+// The backend's last page (ProductSearchController.MAX_PAGE); it refuses any later one.
+export const SEARCH_LAST_PAGE = 50;
+
+// The orders our backend's search knows; cijene.dev's fallback answers in its own.
+export const PRODUCT_SORTS = [
+  "best",
+  "price_asc",
+  "price_desc",
+  "unit_price",
+  "name",
+] as const;
+
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
 export const searchProductsParamsSchema = z.object({
   q: z.string(),
   date: z.iso.date().optional(),
   chains: z.string().optional(),
+  city: z.array(z.string().trim().min(1).max(50)).max(1000).optional(),
   fuzzy: z.boolean().optional(),
   limit: z.number().min(1).max(100).optional(),
+  sort: z.enum(PRODUCT_SORTS).optional(),
+  page: z.number().int().min(0).max(SEARCH_LAST_PAGE).optional(),
+  /** Aisles ("dairy-eggs") and types ("dairy-eggs/milk"), any of which a product may fit */
+  category: z.array(z.string()).optional(),
+  brand: z.array(z.string()).optional(),
 });
 
-// Our price backend has no store coordinates, so prices are filtered by chain and city only.
-export const getPricesParamsSchema = z.object({
-  eans: z.string(),
+export const searchFacetsParamsSchema = z.object({
+  q: z.string().min(1),
   chains: z.string().optional(),
-  city: z.string().optional(),
+  category: z.array(z.string()).optional(),
+  brand: z.array(z.string()).optional(),
+  locale: z.enum(LOCALES),
 });
+
+const categoryOptionSchema = z.object({
+  value: z.string(),
+  name: z.string(),
+  count: z.number(),
+});
+
+/** A search's aisles, types and brands with their counts over every match, named in the asked language. */
+export const productSearchFacetsSchema = z.object({
+  aisles: z.array(
+    categoryOptionSchema.extend({ types: z.array(categoryOptionSchema) }),
+  ),
+  brands: z.array(z.object({ name: z.string(), count: z.number() })),
+});
+
+/** What saved store prices are kept under. */
+export interface GetPricesParams {
+  eans: string;
+  chains?: string;
+  city?: string;
+}
 
 export type GetProductParams = z.infer<typeof getProductParamsSchema>;
+export type SearchFacetsParams = z.infer<typeof searchFacetsParamsSchema>;
+export type ProductSearchFacets = z.infer<typeof productSearchFacetsSchema>;
+export type AisleOption = ProductSearchFacets["aisles"][number];
 export type SearchProductsParams = z.infer<typeof searchProductsParamsSchema>;
-export type GetPricesParams = z.infer<typeof getPricesParamsSchema>;
 
 export const healthCheckResponseSchema = z.object({
   status: z.string().optional(),

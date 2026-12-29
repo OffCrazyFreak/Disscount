@@ -106,16 +106,16 @@ export function createPinRepository(pool: pg.Pool) {
     );
   }
 
-  /** Only fills a store without one, so a number a source gave first is never overwritten. */
+  /** Sets or clears a store's number; the phone step decides when a finder may replace one. */
   async function savePhone(
     store: { chain: string; code: string; address: string | null },
-    phone: string,
+    phone: string | null,
   ): Promise<boolean> {
     // The address it was matched on, so an import that moved the store meanwhile keeps the number off it.
     const result = await pool.query(
       `UPDATE prices.store s SET phone = $3
        FROM prices.chain c
-       WHERE c.id = s.chain_id AND c.code = $1 AND s.code = $2 AND s.phone IS NULL
+       WHERE c.id = s.chain_id AND c.code = $1 AND s.code = $2 AND s.phone IS DISTINCT FROM $3
          AND s.address IS NOT DISTINCT FROM $4`,
       [store.chain, store.code, phone, store.address],
     );

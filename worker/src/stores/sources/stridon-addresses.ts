@@ -1,7 +1,8 @@
 import { fetchText } from "../http.js";
 import type { ILookupAddress } from "../store-location-types.js";
 
-const PAGE_URL = "https://stridon.hr/hr/distribucija/maloprodaja-4";
+export const STRIDON_STORE_FINDER =
+  "https://stridon.hr/hr/distribucija/maloprodaja-4";
 
 // The page spells Croatian letters as named entities and writes č as ĉ ("Oriovĉanina").
 const ENTITIES: Record<string, string> = {
@@ -34,12 +35,18 @@ function cellText(html: string): string {
     .trim();
 }
 
+interface IStridonStore extends ILookupAddress {
+  code: string;
+  workdays: string;
+  saturday: string;
+}
+
 /** No coordinates, but addresses are spelled out; the table's "Prod. 10" is cijene-api's "Prod.10". */
-export async function fetchStridonAddresses(
+export async function fetchStridonStores(
   signal: AbortSignal,
-): Promise<Map<string, ILookupAddress>> {
-  const html = await fetchText(PAGE_URL, signal);
-  const addresses = new Map<string, ILookupAddress>();
+): Promise<IStridonStore[]> {
+  const html = await fetchText(STRIDON_STORE_FINDER, signal);
+  const stores = new Map<string, IStridonStore>();
 
   for (const [, row = ""] of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
     const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(
@@ -53,10 +60,27 @@ export async function fetchStridonAddresses(
 
     if (!code || !place || !cells[3]) continue;
 
-    addresses.set(code, { address: cells[3]!, city: place[1]! });
+    stores.set(code, {
+      code,
+      address: cells[3]!,
+      city: place[1]!,
+      workdays: cells[5] ?? "",
+      saturday: cells[6] ?? "",
+    });
   }
 
-  if (addresses.size === 0) throw new Error("Stridon page has no store table");
+  if (stores.size === 0) throw new Error("Stridon page has no store table");
 
-  return addresses;
+  return [...stores.values()];
+}
+
+export async function fetchStridonAddresses(
+  signal: AbortSignal,
+): Promise<Map<string, ILookupAddress>> {
+  return new Map(
+    (await fetchStridonStores(signal)).map(({ code, address, city }) => [
+      code,
+      { address, city },
+    ]),
+  );
 }

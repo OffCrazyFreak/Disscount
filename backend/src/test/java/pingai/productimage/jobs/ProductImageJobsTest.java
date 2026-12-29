@@ -14,6 +14,7 @@ import pingai.productimage.render.ProductImageRendering;
 import pingai.shared.photo.FakePhotoStore;
 import pingai.shared.Timestamps;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
@@ -33,12 +34,15 @@ class ProductImageJobsTest {
 
     final CatalogImportService catalog = mock(CatalogImportService.class);
     final OffSeedService seed = mock(OffSeedService.class);
+    final IcecatSeedService icecat = mock(IcecatSeedService.class);
     final ProductImageImportRunRepository runs = mock(ProductImageImportRunRepository.class);
     final FakePhotoStore store = new FakePhotoStore();
 
     ProductImageJobs jobs() {
-        return new ProductImageJobs(new ProductImageJobProperties(true), store, catalog, seed, mock(ProductImageRendering.class),
-                mock(ProductImageRepository.class), mock(ProductImageSetRepository.class), runs);
+        return new ProductImageJobs(new ProductImageJobProperties(true), store, catalog, seed, icecat,
+                mock(ProductImageRendering.class),
+                mock(ProductImageRepository.class), mock(ProductImageSetRepository.class), runs,
+                mock(TransactionTemplate.class));
     }
 
     static final LocalDate ARCHIVE = LocalDate.of(2026, 11, 22);
@@ -68,6 +72,24 @@ class ProductImageJobsTest {
 
         verify(catalog).importNewerThan(null);
         verify(seed).seed();
+    }
+
+    @Test
+    void anOpenIcecatSeedRunsOnItsOwnEvenWhenTheOpenFoodFactsOneFails() throws Exception {
+        when(icecat.enabled()).thenReturn(true);
+        doThrow(new IllegalStateException("down")).when(seed).seed();
+
+        jobs().importCatalogue();
+
+        verify(icecat).seed();
+        verify(runs).save(argThat(run -> ProductImageJobs.ICECAT_SEED.equals(run.getKind())));
+    }
+
+    @Test
+    void openIcecatIsNotSeededWithoutAnAccount() throws Exception {
+        jobs().importCatalogue();
+
+        verify(icecat, never()).seed();
     }
 
     @Test

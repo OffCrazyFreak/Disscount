@@ -1,7 +1,7 @@
 import type pg from "pg";
 
 import { inTransaction } from "../db/transaction.js";
-import { rebuildSearch } from "../search/rebuild.js";
+import { fillSearch } from "../search/rebuild.js";
 import { stageRelease } from "./labels.js";
 import { TAXONOMY, writeTaxonomy, type Taxonomy } from "./taxonomy.js";
 
@@ -27,7 +27,7 @@ export function publishCatalogue(
       if (invalid.rowCount)
         throw new Error("Unmapped category in staged labels");
     }
-    const rebuilt = await rebuildSearch(client, taxonomy);
+    const rebuilt = await fillSearch(client, taxonomy);
     if (path) {
       if (rebuilt.products === 0)
         throw new Error("Cannot publish against an empty search index");

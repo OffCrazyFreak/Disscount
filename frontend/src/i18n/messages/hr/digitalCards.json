@@ -6,11 +6,8 @@
     "save": "Spremi karticu",
     "cancel": "Odustani",
     "reset": "Resetiraj",
-    "loadErrorOffline": "Izvan si mreže, a ova kartica još nije na uređaju. Spoji se i pokušaj ponovno.",
-    "loadError": "Kartica se nije učitala. Pokušaj ponovno.",
     "notFound": "Kartica nije pronađena. Možda je obrisana.",
     "saveFailed": "Kartica nije spremljena. Provjeri unesene podatke.",
-    "savedOffline": "Izvan si mreže. Spremit ćemo promjenu čim se spojiš.",
     "saved": "Kartica je spremljena.",
     "storeLabel": "Trgovina",
     "storePlaceholder": "Odaberi ili upiši trgovinu",
@@ -41,9 +38,11 @@
     "moreDetails": "Više detalja",
     "validFrom": "Vrijedi od",
     "validUntil": "Vrijedi do",
+    "validUntilHint": "Javit ćemo ti u obavijestima 7 dana prije.",
     "balanceLabel": "Stanje",
     "unitLabel": "Jedinica",
-    "unitPoints": "Bodovi"
+    "unitPoints": "Bodovi",
+    "storesLoadFailed": "Popis trgovina nije se učitao."
   },
   "validation": {
     "dateFormat": "Upiši datum u obliku GGGG-MM-DD",
@@ -173,7 +172,6 @@
       "removed": "Uklanjamo sliku kad spremiš",
       "added": "Spremit ćemo sliku s karticom",
       "uploading": "Šaljemo...",
-      "queued": "Čeka slanje",
       "error": "Slanje nije uspjelo",
       "saved": "Spremljeno",
       "empty": "Nema slike"
@@ -263,7 +261,6 @@
     "newTab": "(otvara se u novoj kartici)",
     "modal": {
       "loading": "Učitavanje kartice...",
-      "loadError": "Kartice se nisu učitale. Provjeri vezu.",
       "notFound": "Ova kartica više ne postoji ili je nemaš na svom računu.",
       "fallbackTitle": "Kartica",
       "fallbackDescription": "Kartica vjernosti"

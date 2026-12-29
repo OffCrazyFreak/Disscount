@@ -127,7 +127,7 @@ describe("useShoppingListPriceHistory", () => {
       ).toBe("error"),
     );
 
-    expect(result.current.hasError).toBe(false);
+    expect(result.current.hasFailed).toBe(false);
     expect(result.current.chartData).toHaveLength(2);
   });
 });

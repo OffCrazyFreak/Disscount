@@ -1,13 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
-import { useGetProductByName } from "@/lib/cijene-api";
+import { useCallback, useMemo } from "react";
+import type { ProductSort } from "@/lib/cijene-api/schemas";
+import { useOnNearPageEnd } from "@/hooks/scroll/use-on-near-page-end";
 import type { IProductListItem } from "@/features/products/typings/product-list-price-types";
 import {
   hasMatchOutsideLocations,
-  productMatchesFilters,
+  isSoldInChains,
 } from "@/features/products/utils/product-filters";
-import { PRODUCT_SEARCH_LIMIT } from "@/constants/products";
+import useNearbySearch from "@/features/products/hooks/filters/use-nearby-search";
+import useSearchedProducts from "@/features/products/hooks/filters/use-searched-products";
 import useFilteredProductPrices from "@/features/products/hooks/filters/use-filtered-product-prices";
 import { useRevealedItems } from "@/hooks/scroll/use-revealed-items";
 
@@ -20,20 +22,23 @@ interface IUseInfiniteProductsOptions {
   selectedBrands?: string[];
   selectedLocations?: string[];
   selectedSourceCities?: string[];
+  sort?: ProductSort;
 }
 
 interface IUseInfiniteProductsResult {
   visibleItems: IProductListItem[];
   total: number;
-  /** The search filled the API's result cap, so further matches may exist */
+  /** More matches wait on the next page, which loads as the list end comes near */
   isTruncated: boolean;
   isLoading: boolean;
   /** The previous search's results are shown while the new one loads */
   isRefreshing: boolean;
-  error: unknown;
+  hasFailed: boolean;
   hasPartialPriceData: boolean;
   /** A location filter is set and the search has matches once it is dropped */
   hasMatchesOutsideLocations: boolean;
+  /** The day of the prices while the results come from this phone, else null */
+  nearbyDay: string | null;
 }
 
 const EMPTY_SELECTION: string[] = [];
@@ -44,6 +49,14 @@ function isShowingPreviousEmptyResults(
   itemCount: number,
 ) {
   return isPlaceholderData && itemCount === 0;
+}
+
+function townScope(
+  locations: string[],
+  cities: string[],
+  selectedChains: string[],
+) {
+  return locations.length ? { cities, outsideChains: selectedChains } : {};
 }
 
 export default function useInfiniteProducts(
@@ -57,82 +70,139 @@ export default function useInfiniteProducts(
     selectedBrands = EMPTY_SELECTION,
     selectedLocations = EMPTY_SELECTION,
     selectedSourceCities = EMPTY_SELECTION,
+    sort = "best",
   } = options ?? {};
 
-  // One unfiltered request, filtered client-side, so facet counts match results.
-  const { data, isLoading, isPlaceholderData, error } = useGetProductByName({
-    q,
-    limit: PRODUCT_SEARCH_LIMIT, // Raising this needs paging upstream: >100 is a 422.
+  const {
+    allProducts,
+    foundElsewhere,
+    pageOf,
+    nearbyMatch,
+    isLoading,
+    isMissing,
+    fetchStatus,
+    isPlaceholderData,
+    isFetching,
+    error,
+    hasFailed: hasSearchFailed,
+    hasNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useSearchedProducts(q, {
+    sort,
+    selectedCategories,
+    selectedBrands,
+    allowedChains,
+    ...townScope(selectedLocations, selectedSourceCities, selectedChains),
   });
-
-  const allProducts = useMemo(() => data?.products || [], [data?.products]);
-
-  const isTruncated = allProducts.length >= PRODUCT_SEARCH_LIMIT;
-
   const chainProducts = useMemo(() => {
     if (allowedChains === null) return allProducts;
 
     return allProducts.filter((product) =>
-      productMatchesFilters(
-        product,
-        allowedChains,
-        EMPTY_SELECTION,
-        EMPTY_SELECTION,
-      ),
+      isSoldInChains(product, allowedChains),
     );
   }, [allProducts, allowedChains]);
 
   const {
-    items: pricedItems,
+    items: filteredItems,
+    missingRead,
     isLoading: pricesLoading,
-    error: pricesError,
+    isPricingPage,
+    hasFailed: havePricesFailed,
     hasPartialError,
   } = useFilteredProductPrices({
     products: chainProducts,
+    pageOf,
     allowedChains,
     selectedLocations,
     selectedSourceCities,
   });
 
-  const filteredItems = useMemo(() => {
-    if (selectedCategories.length === 0 && selectedBrands.length === 0) {
-      return pricedItems;
-    }
+  const nearby = useNearbySearch(
+    q,
+    {
+      allowedChains,
+      selectedBrands,
+      selectedCategories,
+      selectedLocations,
+      selectedSourceCities,
+      sort,
+    },
+    { fetchStatus, error, isMissing },
+    missingRead,
+  );
 
-    return pricedItems.filter(({ product }) =>
-      productMatchesFilters(product, null, selectedCategories, selectedBrands),
-    );
-  }, [pricedItems, selectedBrands, selectedCategories]);
+  // A match from this phone is whole, whatever the search before it still shows.
+  const isTruncated = nearby.items
+    ? nearby.isCapped
+    : hasNextPage && !nearbyMatch;
 
   const batchKey = [
     q,
+    sort,
     allowedChains?.join(",") ?? "*",
     selectedCategories.join(","),
     selectedBrands.join(","),
     selectedLocations.join(","),
     selectedSourceCities.join(","),
   ].join("\0");
-  const visibleItems = useRevealedItems(filteredItems, batchKey);
+  const items = nearby.items ?? filteredItems;
+  const visibleItems = useRevealedItems(items, batchKey);
+
+  // Not cancelling a refetch after a new rebuild, which would leave old pages under one new page.
+  const loadNextPage = useCallback(
+    () => void fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
+
+  useOnNearPageEnd(
+    loadNextPage,
+    hasNextPage &&
+      !nearby.items &&
+      // Any fetch, so the check runs again once a refetch after a new rebuild settles.
+      !isFetching &&
+      !isPlaceholderData &&
+      // A page still being priced for a place shows none of its rows yet, which would look like the list's end.
+      !isPricingPage &&
+      visibleItems.length >= filteredItems.length,
+    // Filters can leave a page too short to scroll; after a failed page only the reader's scroll asks again.
+    !isFetchNextPageError,
+  );
 
   const hasMatchesOutsideLocations = hasMatchOutsideLocations(allProducts, {
+    foundElsewhere,
     selectedChains,
     selectedLocations,
-    selectedCategories,
-    selectedBrands,
     isPriceDataPartial: hasPartialError,
   });
 
-  return {
-    visibleItems,
+  const online = {
     total: filteredItems.length,
-    isTruncated,
     isLoading:
       isLoading ||
       pricesLoading ||
-      isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length),
-    isRefreshing: isPlaceholderData,
-    error: error || pricesError,
+      nearby.isLooking ||
+      (!hasSearchFailed &&
+        isShowingPreviousEmptyResults(isPlaceholderData, filteredItems.length)),
+    isRefreshing: isPlaceholderData && !hasSearchFailed && !nearbyMatch,
+    hasFailed: hasSearchFailed || havePricesFailed || nearby.error !== null,
     hasPartialPriceData: hasPartialError,
     hasMatchesOutsideLocations,
+  };
+  const fromPhone = {
+    total: items.length,
+    isLoading: false,
+    isRefreshing: false,
+    // The phone knows only some stores, so finding nothing there does not mean the product does not exist.
+    hasFailed: items.length === 0,
+    hasPartialPriceData: false,
+    hasMatchesOutsideLocations: false,
+  };
+
+  return {
+    visibleItems,
+    isTruncated,
+    ...(nearby.items ? fromPhone : online),
+    nearbyDay: nearby.day,
   };
 }

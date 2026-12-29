@@ -33,14 +33,13 @@ public class User {
     @Column(nullable = true, unique = true)
     private String username;
 
-    // Timestamps, not booleans: non-null also records when it was switched on, with no event log.
+    // Timestamps, not booleans: non-null also records when the person switched it on. Null until they do.
     @Column(name = "notifications_push_enabled_at")
     private LocalDateTime notificationsPushEnabledAt;
 
     @Column(name = "notifications_email_enabled_at")
     private LocalDateTime notificationsEmailEnabledAt;
 
-    // New profiles: newsletter starts null (marketing email needs opt-in consent), feedback contact starts on.
     @Column(name = "newsletter_enabled_at")
     private LocalDateTime newsletterEnabledAt;
 

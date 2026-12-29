@@ -1,6 +1,6 @@
 const REQUESTED_FLAG = "pingai-persist-storage-requested";
 
-/** Asked once, after the first saved card, because a prompt before the user has anything to lose is noise. */
+/** Asked once, after the first saved card, list or offline prices, because a prompt before that is noise. */
 export function requestPersistentStorage() {
   if (typeof window === "undefined" || !navigator.storage?.persist) return;
 

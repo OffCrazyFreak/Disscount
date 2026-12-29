@@ -70,6 +70,8 @@ export function useGeolocation(
   // The first fix of a watch the page started by itself centres the map.
   const autoCenter = useRef(false);
   const granted = useRef(false);
+  // Read through a ref, because the watch keeps the callbacks of the first render and the guess can come after it.
+  const latestFallback = useRef(fallback);
   // The early guess and the give-up timer can both answer one tap.
   const guessedFor = useRef(0);
 
@@ -84,13 +86,14 @@ export function useGeolocation(
   }
 
   function showGuess(id: number) {
-    if (!fallback || guessedFor.current === id) return;
+    const place = latestFallback.current;
+    if (!place || guessedFor.current === id) return;
     guessedFor.current = id;
 
     // This tap's answer replaces an earlier fix, so the list and the note agree.
     setPosition(null);
-    setGuess(fallback);
-    setCenterRequest({ ...fallback, id, auto: false, radius: GUESS_RADIUS_M });
+    setGuess(place);
+    setCenterRequest({ ...place, id, auto: false, radius: GUESS_RADIUS_M });
     setStatus("approximate");
   }
 
@@ -100,7 +103,7 @@ export function useGeolocation(
     // A prompt accepted after this still centres, unless the user panned since.
     autoCenter.current = true;
 
-    if (!fallback) {
+    if (!latestFallback.current) {
       settle(next);
       return;
     }
@@ -111,7 +114,7 @@ export function useGeolocation(
 
   // Once location is allowed only finding a fix is left, and no prompt can be open for a guess to flash under.
   function armTap(id: number) {
-    if (fallback) {
+    if (latestFallback.current) {
       timers.current.push(
         setTimeout(() => {
           if (pendingTap.current === id) showGuess(id);
@@ -189,7 +192,7 @@ export function useGeolocation(
       fail(error.code === error.TIMEOUT ? "timeout" : "unavailable", tap);
   }
 
-  // Created once; its callbacks read only refs, setters and the fixed fallback.
+  // Created once; its callbacks read only refs and setters.
   const watch = useRef<ReturnType<typeof createPositionWatch> | null>(null);
   function getWatch() {
     if (!watch.current) watch.current = createPositionWatch(onFix, onError);
@@ -246,6 +249,10 @@ export function useGeolocation(
 
     getWatch().restart();
   }
+
+  useEffect(() => {
+    latestFallback.current = fallback;
+  }, [fallback]);
 
   // Only when no prompt can appear; Safari may report "prompt" when granted, which just waits for a tap.
   useEffect(() => {

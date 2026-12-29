@@ -23,16 +23,33 @@
     },
     "retry": "Pokušaj ponovno",
     "notSaved": "Ova stranica još nije spremljena za korištenje bez interneta. Otvori je jednom dok si na internetu i bit će dostupna i bez njega.",
-    "changeRefused": "Nije spremljeno",
-    "syncSheet": {
-      "title": "Promjene na ovom uređaju",
-      "description": "Promjene koje još nismo spremili.",
-      "refused": "nije spremljeno",
-      "discard": "Odbaci promjenu",
-      "watchlist": "Praćeni proizvodi",
+    "signOutLocal": "Odjava na ovom uređaju je gotova. Spoji se na internet za provjeru sesije.",
+    "signOutUnsent": {
+      "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
+      "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",
+      "syncFirst": "Prvo spremi, pa se odjavi",
+      "discard": "Odjavi se i odbaci promjene",
+      "cancel": "Odustani",
+      "offlineHint": "Spoji se na internet da ih spremiš.",
+      "stillUnsent": "Neke promjene još nisu spremljene. Pokušaj ponovno ili ih odbaci."
+    },
+    "refusedChange": {
+      "title": "Nije spremljeno",
+      "more": "{count, plural, one {i još # promjena} few {i još # promjene} other {i još # promjena}}",
+      "fix": "Popravi",
+      "skippedFields": "{name} ({fields})",
+      "field": {
+        "name": "naziv",
+        "amount": "količina",
+        "quantity": "veličina pakiranja",
+        "unit": "mjerna jedinica",
+        "brand": "marka",
+        "ean": "barkod"
+      },
       "unknownItem": "stavka",
       "unknownList": "popis",
       "unknownProduct": "proizvod",
+      "unknownCard": "kartica",
       "action": {
         "listCreated": "Novi popis: {name}",
         "listRenamed": "Preimenovan popis: {name}",
@@ -54,20 +71,22 @@
         "cardArchived": "Arhivirana kartica: {name}",
         "cardUnarchived": "Vraćena iz arhive: {name}",
         "cardPhotoAdded": "Slika kartice: {name}",
-        "cardPhotoRemoved": "Uklonjena slika kartice: {name}"
-      },
-      "cards": "Kartice",
-      "unknownCard": "kartica"
-    },
-    "signOutUnsent": {
-      "title": "{count, plural, one {Imaš # nespremljenu promjenu} few {Imaš # nespremljene promjene} other {Imaš # nespremljenih promjena}}",
-      "description": "Ako se sada odjaviš, te promjene se brišu s ovog uređaja.",
-      "syncFirst": "Prvo spremi, pa se odjavi",
-      "discard": "Odjavi se i odbaci promjene",
-      "cancel": "Odustani",
-      "offlineHint": "Spoji se na internet da ih spremiš.",
-      "stillUnsent": "Neke promjene još nisu spremljene. Pokušaj ponovno ili ih odbaci."
+        "cardPhotoRemoved": "Uklonjena slika kartice: {name}",
+        "favoritesChanged": "Promijenjene omiljene trgovine",
+        "profileChanged": "Promijenjen profil",
+        "storesChanged": "Promijenjene trgovine",
+        "placesChanged": "Promijenjene lokacije",
+        "pushHourChanged": "Promijenjen sat obavijesti",
+        "emailDayChanged": "Promijenjen dan tjednog e-maila"
+      }
     }
+  },
+  "loadFailed": {
+    "title": "Učitavanje nije uspjelo",
+    "description": "Provjeri vezu s internetom i pokušaj ponovno.",
+    "ownDataDescription": "Provjeri vezu s internetom i pokušaj ponovno. Tvoji podaci su i dalje spremljeni.",
+    "short": "Učitavanje nije uspjelo.",
+    "retry": "Pokušaj ponovno"
   },
   "lastSynced": {
     "refreshed": "Osvježeno {time}"
@@ -168,11 +187,24 @@
     "label": "Obavijesti",
     "labelWithCount": "Obavijesti ({count})",
     "loading": "Učitavanje...",
-    "emptyWatching": "Danas nema popusta na praćenim proizvodima.",
-    "emptyNotWatching": "Prati proizvode i javit ćemo ti kad budu na popustu u tvojim trgovinama.",
-    "addProducts": "Dodaj proizvode",
-    "totalSavings": "Ukupna ušteda danas:",
-    "savingsDetail": "(≥ {amount} na {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}})"
+    "new": "novo",
+    "title": "Jeftinije u tvojim trgovinama",
+    "titleAllShops": "Jeftinije u trgovinama",
+    "productCount": "{count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}",
+    "more": "i još {count}",
+    "allShops": "Prikaži sve trgovine",
+    "pinStores": "Odaberi svoje trgovine",
+    "allWatched": "Svi praćeni proizvodi",
+    "loadError": "Obavijesti se nisu učitale.",
+    "emptyWatching": "Danas ništa nije jeftinije",
+    "emptyWatchingHint": "Pratiš {count, plural, one {# proizvod} few {# proizvoda} other {# proizvoda}}. Kad neki pojeftini u tvojim trgovinama, vidjet ćeš to ovdje.",
+    "openWatchlist": "Praćeni proizvodi",
+    "emptyNotWatching": "Još ne pratiš nijedan proizvod",
+    "emptyNotWatchingHint": "Dodaj ono što često kupuješ i ovdje ćeš vidjeti gdje je jeftinije.",
+    "findProduct": "Pronađi proizvod",
+    "cardsTitle": "Kartice koje istječu",
+    "cardUntil": "{days, plural, =0 {Vrijedi samo još danas} one {Vrijedi još # dan, do {date}} few {Vrijedi još # dana, do {date}} other {Vrijedi još # dana, do {date}}}",
+    "noOffers": "Danas ništa nije jeftinije u tvojim trgovinama."
   },
   "install": {
     "actionDesktop": "Instaliraj aplikaciju",
@@ -220,6 +252,7 @@
     "unavailable": "Lokacija trenutno nije dostupna, pa ostaje zadani poredak. Ponovno odaberi udaljenost za novi pokušaj.",
     "timeout": "Ne možemo pronaći tvoju lokaciju pa ostaje zadani poredak. Provjeri je li uključena na uređaju i ponovno odaberi udaljenost.",
     "noStores": "Lokacije trgovina trenutno nisu dostupne, pa ostaje zadani poredak.",
+    "noPrices": "Cijene se nisu učitale, pa ostaje zadani poredak. Ponovno odaberi udaljenost za novi pokušaj.",
     "nearestName": "Najbliža trgovina, {distance}: {store}",
     "pickTown": "Odaberi mjesto",
     "changeTown": "Promijeni",
@@ -262,5 +295,12 @@
   },
   "aisleGroups": {
     "other": "Ostalo"
+  },
+  "shopPrice": {
+    "from": "od {price}",
+    "usual": "obično {price}"
+  },
+  "nearbyPrices": {
+    "note": "Prikazujemo spremljene cijene iz trgovina oko tvojih odabranih lokacija. Najnovije su od {date}"
   }
 }

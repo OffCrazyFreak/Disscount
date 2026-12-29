@@ -1,8 +1,16 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 import createNextIntlPlugin from "next-intl/plugin";
-import { DEFAULT_LOCALE, LOCALES } from "./src/i18n/locales";
-import { SENTRY_APPLICATION_KEY } from "./src/lib/sentry/application-key";
+import { LOCALE_PREFIXES } from "./src/i18n/locales";
+import { prepareBrowserScripts } from "./src/lib/browser-scripts/prepare-browser-scripts";
+import { PREPARATION_VERSION } from "./src/lib/browser-scripts/prepare-script";
+import {
+  COPY_HEADERS,
+  COPY_REWRITE,
+} from "./src/lib/compressed-files/compressed-file-rules";
+import { compressStaticFiles } from "./src/lib/compressed-files/compress-static-files";
+import { PAGE_COPY_HEADERS } from "./src/lib/edge-copies/copy-headers";
 import { clientEnv, validateClientEnv } from "./src/lib/env";
 import {
   buildContentSecurityPolicy,
@@ -14,9 +22,6 @@ import { isIndexableOrigin } from "./src/utils/indexing";
 validateClientEnv();
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
-
-// Croatian is unprefixed; every other locale lives under its own path segment.
-const LOCALE_PREFIXES = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
 
 const PERMISSIONS_POLICY = [
   "camera=(self)",
@@ -30,9 +35,18 @@ const PERMISSIONS_POLICY = [
   "magnetometer=()",
 ].join(", ");
 
+// `next dev` builds each file when it is asked for, so it has no copies to send.
+const HAS_COMPRESSED_FILES = process.env.NODE_ENV !== "development";
+
 const nextConfig: NextConfig = {
   // Emit a minimal self-contained server build (.next/standalone) for a lean Docker image.
   output: "standalone",
+
+  // The option replaces Next's defaults. Google needs the canonical before the head closes even on a slow lookup.
+  htmlLimitedBots: new RegExp(
+    `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot|OAI-SearchBot|Claude-SearchBot`,
+    "i",
+  ),
 
   // Sentry loads this hook by URL at startup, so the standalone file tracer never finds it.
   // Without it, its diagnostics-channel integrations silently stop recording spans.
@@ -62,14 +76,21 @@ const nextConfig: NextConfig = {
     environment: { enablePreserveExistingMemoizationGuarantees: true },
   },
 
+  compiler: { runAfterProductionCompile: prepareBrowserScripts },
+  outputHashSalt: PREPARATION_VERSION,
+
   async rewrites() {
-    return [
-      // IndexNow fetches its key from the site root, where [locale] would otherwise take the path.
-      {
-        source: "/:key([A-Za-z0-9-]{8,128})\\.txt",
-        destination: "/indexnow-key/:key",
-      },
-    ];
+    return {
+      beforeFiles: HAS_COMPRESSED_FILES ? [COPY_REWRITE] : [],
+      afterFiles: [
+        // IndexNow fetches its key from the site root, where [locale] would otherwise take the path.
+        {
+          source: "/:key([A-Za-z0-9-]{8,128})\\.txt",
+          destination: "/indexnow-key/:key",
+        },
+      ],
+      fallback: [],
+    };
   },
 
   async headers() {
@@ -108,6 +129,18 @@ const nextConfig: NextConfig = {
         // CSP only on HTML documents (not API or static assets)
         source: "/((?!api/|_next/|favicon|robots).*)",
         headers: [{ key: "Content-Security-Policy", value: csp }],
+      },
+      ...PAGE_COPY_HEADERS,
+      ...(HAS_COMPRESSED_FILES ? [COPY_HEADERS] : []),
+      {
+        // A redrawn map goes into a new folder, so a saved picture never goes stale.
+        source: "/map-still/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
       },
       {
         // Reaches browsers only through the Cloudflare cache rule in docs/INFRASTRUCTURE.md.
@@ -155,15 +188,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(withNextIntl(nextConfig), {
+const sentryConfig = withSentryConfig(withNextIntl(nextConfig), {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
   org: "disscount",
 
   project: "disscount-frontend",
-
-  applicationKey: SENTRY_APPLICATION_KEY,
 
   // Both are empty outside CI image builds, which skips the upload and auto-detects the release.
   authToken: process.env.SENTRY_AUTH_TOKEN,
@@ -195,3 +226,19 @@ export default withSentryConfig(withNextIntl(nextConfig), {
     excludeDebugStatements: true,
   },
 });
+
+const finishScripts = sentryConfig.compiler?.runAfterProductionCompile;
+
+const finalConfig: NextConfig = {
+  ...sentryConfig,
+  compiler: {
+    ...sentryConfig.compiler,
+    // Sentry's step writes ids into the scripts, so the copies are made after it.
+    async runAfterProductionCompile(finishedCompile) {
+      await finishScripts?.(finishedCompile);
+      await compressStaticFiles(finishedCompile);
+    },
+  },
+};
+
+export default finalConfig;

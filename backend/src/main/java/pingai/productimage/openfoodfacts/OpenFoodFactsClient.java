@@ -1,6 +1,10 @@
 package pingai.productimage.openfoodfacts;
 
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CompletableFuture;
+import java.io.UncheckedIOException;
+import java.io.FilterInputStream;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,11 +30,15 @@ public class OpenFoodFactsClient {
     // Their terms ask every app to identify itself: https://openfoodfacts.github.io/openfoodfacts-server/api/
     static final String USER_AGENT = "PingAI/1.0 (https://pingai.eu)";
     static final int MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+    // The request timeout ends at the headers, so a body that stops arriving is cut off here.
+    static final Duration EXPORT_DEADLINE = Duration.ofHours(1);
+    private static final Duration IMAGE_DEADLINE = Duration.ofSeconds(60);
 
     // Open Food Facts allows 15 product reads a minute per IP and may ban an IP that goes over.
     static final int PRODUCT_READS_PER_MINUTE = 10;
 
     private final HttpClient http;
+    private final HttpClient direct = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper json;
     private final String apiBase;
     private final String exportUrl;
@@ -75,10 +83,17 @@ public class OpenFoodFactsClient {
     }
 
     public byte[] download(String url) {
+        return download(url, IMAGE_DEADLINE);
+    }
+
+    byte[] download(String url, Duration deadline) {
+        // Icecat's host never redirects, so following one would only leave the host the import allows.
+        HttpClient client = url.startsWith("https://images.icecat.biz/") ? direct : http;
         HttpRequest request = request(url).timeout(Duration.ofSeconds(30)).build();
         try {
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
+            HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            // The request timeout ends with the headers, so a stalled body needs its own deadline.
+            try (InputStream body = closingAfter(response.body(), deadline)) {
                 if (response.statusCode() == 404 || response.statusCode() == 410) {
                     throw new OffImageGoneException(url, response.statusCode());
                 }
@@ -99,15 +114,37 @@ public class OpenFoodFactsClient {
         }
     }
 
-    /** The gzipped tab-separated export of every product, about 1.5 GB; the caller streams and closes it. */
-    public InputStream openProductsExport() throws IOException, InterruptedException {
+    /** One database's gzipped export of every product (food is about 1.5 GB); the caller streams and closes it. */
+    public InputStream openProductsExport(OffDatabase database) throws IOException, InterruptedException {
+        String url = database == OffDatabase.FOOD ? exportUrl : database.exportUrl();
         HttpResponse<InputStream> response =
-                http.send(request(exportUrl).timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofInputStream());
+                http.send(request(url).timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofInputStream());
         if (response.statusCode() != 200) {
             response.body().close();
-            throw new IOException("Open Food Facts export answered " + response.statusCode());
+            throw new IOException(database + " export answered " + response.statusCode());
         }
-        return response.body();
+        return closingAfter(response.body(), EXPORT_DEADLINE);
+    }
+
+    /** Closing from another thread is what releases a read that waits for bytes which never come. */
+    public static InputStream closingAfter(InputStream body, Duration deadline) {
+        CompletableFuture<Void> timer = CompletableFuture.runAsync(() -> close(body),
+                CompletableFuture.delayedExecutor(deadline.toMillis(), TimeUnit.MILLISECONDS));
+        return new FilterInputStream(body) {
+            @Override
+            public void close() throws IOException {
+                timer.cancel(false);
+                super.close();
+            }
+        };
+    }
+
+    private static void close(InputStream body) {
+        try {
+            body.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private synchronized void reserveProductRead() {

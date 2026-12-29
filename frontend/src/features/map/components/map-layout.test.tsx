@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { CameraScannerProvider } from "@/context/scanner-context";
 import MapLayout from "@/features/map/components/map-layout";
-import MapUnavailable from "@/features/map/components/canvas/map-unavailable";
+import MapUnavailable from "@/features/map/components/canvas/loading/map-unavailable";
 import { IMapViewModel } from "@/features/map/hooks/use-map-view-model";
 import {
   IListedStore,
@@ -95,9 +95,14 @@ const unplaced = toListedStore(
 interface IHarnessProps {
   mapState?: "live" | "loading" | "unavailable";
   initialKey?: string | null;
+  retryStores?: () => void;
 }
 
-function Harness({ mapState = "live", initialKey = null }: IHarnessProps) {
+function Harness({
+  mapState = "live",
+  initialKey = null,
+  retryStores,
+}: IHarnessProps) {
   const [selectedKey, setSelectedKey] = useState(initialKey);
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
   const listed: IListedStore[] = [placed, unplaced];
@@ -106,7 +111,9 @@ function Harness({ mapState = "live", initialKey = null }: IHarnessProps) {
     listed,
     selected: listed.find((row) => row.key === selectedKey) ?? null,
     selectStore: setSelectedKey,
-    status: "success",
+    status: retryStores ? "error" : "success",
+    haveStoresFailed: !!retryStores,
+    retry: retryStores,
     geolocation: { status: "idle", locate: vi.fn() },
   } as unknown as IMapViewModel;
 
@@ -159,6 +166,19 @@ async function openSearch(user: ReturnType<typeof userEvent.setup>) {
 describe("MapLayout on desktop", () => {
   beforeEach(() => {
     vi.stubGlobal("innerWidth", 1440);
+  });
+
+  it("says on the closed map that the stores did not load, and leaves it to the open list", async () => {
+    const user = userEvent.setup();
+    const retryStores = vi.fn();
+    renderWithProviders(<Harness retryStores={retryStores} />);
+
+    expect(screen.getByText("Trgovine se nisu učitale.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Pokušaj ponovno" }));
+    expect(retryStores).toHaveBeenCalledOnce();
+
+    await openSearch(user);
+    expect(screen.queryByText("Trgovine se nisu učitale.")).toBeNull();
   });
 
   it("closes the panel and shows a picked store at its pin, with focus on it", async () => {
@@ -217,6 +237,30 @@ describe("MapLayout on desktop", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
     expect(zoom).toHaveFocus();
+    mapDom.startHidden = false;
+  });
+
+  it("focuses a card that stays hidden until a slow map is drawn", async () => {
+    mapDom.startHidden = true;
+    const user = userEvent.setup();
+    renderWithProviders(<Harness />);
+
+    await openSearch(user);
+    await user.click(screen.getByRole("button", { name: "Ilica 1" }));
+    const popover = await findPopover();
+
+    const slowMap = performance.now() + 5000;
+    const clock = vi.spyOn(performance, "now").mockReturnValue(slowMap);
+    await act(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
+    popover.closest<HTMLElement>(".maplibregl-popup")!.style.visibility = "";
+
+    await waitFor(() => expect(popover).toHaveFocus());
+    clock.mockRestore();
     mapDom.startHidden = false;
   });
 

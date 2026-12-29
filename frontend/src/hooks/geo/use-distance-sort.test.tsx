@@ -14,6 +14,7 @@ import {
 import { useDistanceOrigin } from "@/hooks/geo/use-distance-origin";
 import { useDistanceSort } from "@/hooks/geo/use-distance-sort";
 import type { StorePrice } from "@/lib/cijene-api/schemas";
+import * as storeTowns from "@/utils/geo/store-towns";
 import { server } from "@/test/msw-server";
 import { renderHookWithProviders } from "@/test/render";
 
@@ -241,12 +242,27 @@ describe("useDistanceSort", () => {
     await waitFor(() => expect(result.current.state).toBe("ready"));
   });
 
-  it("gives up with noStores when the product's prices failed", async () => {
+  it("gives up with noPrices when the product's prices failed", async () => {
     const geo = fakeGeolocation();
-    const { result } = mount({ pricedStores: [] });
+    const { result } = mount({ pricedStores: null, havePricesFailed: true });
 
     act(() => result.current.choose("distance"));
     geo.fix();
+
+    await waitFor(() => expect(result.current.state).toBe("noPrices"));
+  });
+
+  it("blames the store list, not the location, when a chosen town has none", async () => {
+    server.use(
+      http.get(
+        "*/api/cijene/store-directory",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    fakeGeolocation();
+    const { result } = mount();
+
+    act(() => result.current.chooseKnownTown());
 
     await waitFor(() => expect(result.current.state).toBe("noStores"));
   });
@@ -341,6 +357,19 @@ describe("useDistanceSort", () => {
       source: "saved",
       town: "Split",
     });
+  });
+
+  it("groups no stores into towns until distance is asked for", async () => {
+    const geo = fakeGeolocation();
+    const listTowns = vi.spyOn(storeTowns, "listStoreTowns");
+    const { result } = mount();
+
+    expect(result.current.towns).toEqual([]);
+    expect(listTowns).not.toHaveBeenCalled();
+
+    act(() => result.current.choose("distance"));
+    geo.deny();
+    await waitFor(() => expect(result.current.towns).toHaveLength(2));
   });
 
   it("sorts from a town picked after the location was denied", async () => {

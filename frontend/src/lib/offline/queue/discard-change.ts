@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { DIGITAL_CARD_QUERY_KEYS } from "@/lib/api/digital-cards/keys";
-import { editCachedData } from "@/lib/offline/queue/edit-cached-data";
+import { editCachedData } from "@/lib/offline/queue/cache/edit-cached-data";
 import { discardPhotosOfRefusedSave } from "@/lib/offline/card-photos/card-photo-outbox";
 import { SHOPPING_LIST_QUERY_KEYS } from "@/lib/api/shopping-lists/keys";
 import type {
@@ -9,7 +9,7 @@ import type {
   ShoppingListDto,
   ShoppingListItemDto,
 } from "@/lib/api/types";
-import { queryRootsOf } from "@/lib/offline/queue/area-query-keys";
+import { queryRootsOf } from "@/lib/offline/queue/cache/area-query-keys";
 import {
   areaOf,
   isCreate,
@@ -17,7 +17,7 @@ import {
   type IQueuedChange,
 } from "@/lib/offline/queue/queued-change";
 import {
-  deleteQueuedChange,
+  finishQueuedChange,
   readQueuedChanges,
 } from "@/lib/offline/queue/queue-store";
 import {
@@ -55,7 +55,15 @@ async function changesToDrop(entry: IQueuedChange): Promise<IQueuedChange[]> {
         : subjectOf(other.change) === subject),
   );
 
-  return [entry, ...later];
+  // A later save of the same card or list can still create it, so it and what follows stay.
+  const isRevived = later.some(
+    ({ status, change }) =>
+      status === "pending" &&
+      (change.kind === "cardPut" || change.kind === "listPut") &&
+      subjectOf(change) === subject,
+  );
+
+  return isRevived ? [entry] : [entry, ...later];
 }
 
 function removeCreatedRow(queryClient: QueryClient, entry: IQueuedChange) {
@@ -125,23 +133,41 @@ export async function discardQueuedChange(
   queryClient: QueryClient,
   entry: IQueuedChange,
 ): Promise<void> {
-  const dropped = await changesToDrop(entry);
-
-  for (const change of dropped) {
+  const dropped: IQueuedChange[] = [];
+  for (const change of await changesToDrop(entry)) {
+    const result = await finishQueuedChange(change, "refused");
+    if (result === "sent") {
+      if (change.id === entry.id) return;
+      continue;
+    }
+    dropped.push(change);
     markDiscarded(change.id);
-    await deleteQueuedChange(change.id);
     removeFromQueueState(change.id);
   }
 
-  if (isSureCreate(entry)) removeCreatedRow(queryClient, entry);
+  rollbackLocalChange(queryClient, entry);
   // Photos picked with a discarded card save would otherwise land on the card without the save.
   for (const { change } of dropped) {
     if (change.kind !== "cardPut") continue;
-    void discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
+    await discardPhotosOfRefusedSave(change.cardId, change.submitId).catch(
       () => undefined,
     );
   }
+}
 
+export function rollbackLocalChange(
+  queryClient: QueryClient,
+  entry: IQueuedChange,
+) {
+  const isRevivable = getQueuedChanges().some(
+    ({ change, identity }) =>
+      identity === entry.identity &&
+      (change.kind === "cardPut" || change.kind === "listPut") &&
+      subjectOf(change) === subjectOf(entry.change),
+  );
+  if (isSureCreate(entry) && !isRevivable) {
+    removeCreatedRow(queryClient, entry);
+  }
   for (const queryKey of queryRootsOf(areaOf(entry.change))) {
     void queryClient.invalidateQueries({ queryKey });
   }

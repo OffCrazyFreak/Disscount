@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
@@ -53,6 +53,26 @@ describe("backendUrl", () => {
     ],
   ])("keeps %s inside the allowed root", (_, segments, href) => {
     expect(backendUrl(segments, "", BACKEND)?.href).toBe(href);
+  });
+});
+
+describe("BACKEND_ROOTS", () => {
+  it("holds every root a Spring controller answers on", () => {
+    const javaFolder = fileURLToPath(
+      new URL("../../../../../backend/src/main/java", import.meta.url),
+    );
+    const controllerRoots = readdirSync(javaFolder, {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .filter((file) => file.endsWith("Controller.java"))
+      .map((file) => readFileSync(`${javaFolder}/${file}`, "utf8"))
+      .flatMap((source) => [
+        ...source.matchAll(/@RequestMapping\("\/api\/([^/"]+)/g),
+      ])
+      .map(([, root]) => root);
+
+    expect(new Set(controllerRoots)).toEqual(BACKEND_ROOTS);
   });
 });
 

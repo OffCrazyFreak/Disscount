@@ -5,6 +5,8 @@ import { LogOut, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
+import { hasLoadFailed } from "@/lib/load-state/has-load-failed";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/custom/modal/confirm-dialog";
 import SettingsSection from "@/components/custom/settings/ui/settings-section";
@@ -22,10 +24,13 @@ export default function ActiveSessions() {
   const { data: current } = useSession();
   const sessions = useAccountSessions(current?.session.id, true);
   const revoke = useRevokeAccountSession();
-  const { revokeOtherSessions, revoking } = useSecurityActions();
+  const { revokeOtherSessions, revoking, isPushLeftOn } = useSecurityActions();
   const [revokeOthersOpen, setRevokeOthersOpen] = useState(false);
 
-  const hasOtherSessions = (sessions.data ?? []).some((s) => !s.isCurrent);
+  const haveSessionsFailed = hasLoadFailed(sessions);
+  // Without the list there may well be others, and ending them does not need it.
+  const mayHaveOtherSessions =
+    haveSessionsFailed || (sessions.data ?? []).some((s) => !s.isCurrent);
 
   function revokeOne(id: string) {
     revoke.mutate(id, {
@@ -45,10 +50,11 @@ export default function ActiveSessions() {
       label={t("security.sessions.label")}
       hint={t("security.sessions.hint")}
     >
-      {sessions.isError && (
-        <p role="alert" className="text-sm text-destructive">
-          {t("security.sessions.loadFailed")}
-        </p>
+      {haveSessionsFailed && (
+        <LoadFailedLine
+          message={t("security.sessions.loadFailed")}
+          className="justify-start px-0"
+        />
       )}
 
       {sessions.data && (
@@ -74,7 +80,7 @@ export default function ActiveSessions() {
             variant="outline"
             icon={LogOut}
             iconPlacement="left"
-            disabled={revoking || !hasOtherSessions}
+            disabled={revoking || !(mayHaveOtherSessions || isPushLeftOn)}
             onClick={() => setRevokeOthersOpen(true)}
           >
             {t("security.actions.revokeButton")}

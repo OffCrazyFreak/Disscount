@@ -27,7 +27,7 @@ export function clearStoredResetToken() {
   stored(() => sessionStorage.removeItem(TOKEN_KEY));
 }
 
-export function removeResetTokenFromUrl() {
+export function removeTokenFromUrl() {
   const params = new URLSearchParams(window.location.search);
   if (!params.has("token")) return;
 
@@ -40,12 +40,18 @@ export function removeResetTokenFromUrl() {
 /** Before Sentry.init so Replay's first snapshot is clean; a token still in the URL keeps Replay off. */
 export function moveResetTokenOutOfUrl(): boolean {
   const params = new URLSearchParams(window.location.search);
+  if (params.get("modal") !== "reset-password") {
+    // An abandoned reset must not hand its token to a later one in this tab.
+    clearStoredResetToken();
+    return false;
+  }
+
   const token = params.get("token");
-  if (params.get("modal") !== "reset-password" || !token) return false;
+  if (!token) return false;
 
   // Blocked storage keeps the token in the URL, the modal's only other way to get it.
   if (!storeResetToken(token)) return true;
 
-  removeResetTokenFromUrl();
+  removeTokenFromUrl();
   return false;
 }

@@ -1,0 +1,1 @@
+# One line per change to let through, as CI prints it from the method to the closing dot (docs/API-CONTRACT.md).

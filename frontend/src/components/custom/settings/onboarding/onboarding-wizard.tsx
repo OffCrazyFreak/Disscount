@@ -4,10 +4,12 @@ import { ArrowLeft, ArrowRight, Check, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import LoadFailedLine from "@/components/custom/common/feedback/load-failed-line";
 import { ModalShell } from "@/components/custom/modal/modal-shell";
 import { Button } from "@/components/ui/button";
 import { closeModalUrl } from "@/lib/modal/modal-navigation";
 import { useUser } from "@/context/user-context";
+import { useSettingsUi } from "@/components/custom/settings/settings-context";
 import useSwipeHorizontal from "@/hooks/gestures/use-swipe-horizontal";
 import { ONBOARDING_STEPS } from "@/components/custom/settings/onboarding/onboarding-steps";
 import WizardProgressDots from "@/components/custom/settings/onboarding/components/wizard-progress-dots";
@@ -44,13 +46,17 @@ export default function OnboardingWizard({
   const { logout } = useUser();
 
   const StepComponent = currentStep.component;
-  const busy = saving;
+  const { isReady, hasFailed } = useSettingsUi();
+  // Finishing saves the whole pin lists, and ones that did not load would be saved as empty.
+  const busy = saving || !isReady;
   const required = mode === "required";
 
   const swipe = useSwipeHorizontal({
-    onSwipeLeft: () => void next(),
+    onSwipeLeft: () => {
+      if (!busy) void next();
+    },
     onSwipeRight: back,
-    enabled: !busy,
+    enabled: !saving,
   });
 
   // Strip first, because the host unmounts with the session and the param would open the auth gate.
@@ -73,7 +79,7 @@ export default function OnboardingWizard({
       title={title}
       description={description ?? t("onboarding.fallbackDescription")}
       srOnlyDescription={!description}
-      preventClose={required || busy}
+      preventClose={required || saving}
       onSubmit={() => void (isLast ? finish() : next())}
       submitDisabled={busy}
       headerExtra={
@@ -91,7 +97,7 @@ export default function OnboardingWizard({
                 type="button"
                 variant="outline"
                 onClick={() => void handleLogout()}
-                disabled={busy}
+                disabled={saving}
                 icon={LogOut}
                 iconPlacement="left"
               >
@@ -103,7 +109,7 @@ export default function OnboardingWizard({
               type="button"
               variant="outline"
               onClick={back}
-              disabled={busy}
+              disabled={saving}
               icon={ArrowLeft}
               iconPlacement="left"
             >
@@ -148,8 +154,13 @@ export default function OnboardingWizard({
           </div>
         )}
 
+        {hasFailed && <LoadFailedLine message={t("modal.loadFailed")} />}
+
         <WizardStepPanel stepId={currentStep.id} direction={direction}>
-          <StepComponent />
+          {/* The saved values replace anything typed before they arrive. */}
+          <fieldset disabled={!isReady} className="contents">
+            <StepComponent />
+          </fieldset>
         </WizardStepPanel>
       </div>
     </ModalShell>

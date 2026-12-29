@@ -5,6 +5,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
+import { forgetOtherPushDevices } from "@/lib/api/push/queries";
+import { sessionTargetHeaders } from "@/lib/auth/account/session-target";
 import { authClient } from "@/lib/auth/client";
 import { useUser } from "@/context/user-context";
 import {
@@ -13,20 +15,42 @@ import {
   type ReauthProof,
 } from "@/components/custom/settings/security/reauth/reauth-requests";
 
+async function stopsPushElsewhere() {
+  try {
+    await forgetOtherPushDevices();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function endsOtherSessions() {
+  try {
+    const { error } = await authClient.revokeOtherSessions();
+    return !error;
+  } catch {
+    // With no connection the call throws, and the dialog that waits for it cannot be closed.
+    return false;
+  }
+}
+
 export function useSecurityActions() {
   const t = useTranslations("settings");
   const router = useRouter();
-  const { logout } = useUser();
+  const { logout, user, sessionId } = useUser();
   const [revoking, setRevoking] = useState(false);
+  const [isPushLeftOn, setIsPushLeftOn] = useState(false);
 
   async function revokeOtherSessions() {
     setRevoking(true);
-    const { error } = await authClient.revokeOtherSessions();
+    const haveSessionsEnded = await endsOtherSessions();
+    const isPushStopped = haveSessionsEnded && (await stopsPushElsewhere());
     setRevoking(false);
+    setIsPushLeftOn(haveSessionsEnded && !isPushStopped);
 
-    if (error) {
+    if (!isPushStopped) {
       toast.error(t("security.actions.revokeFailed"));
-      return false;
+      return haveSessionsEnded;
     }
     toast.success(t("security.actions.revoked"));
     return true;
@@ -39,6 +63,7 @@ export function useSecurityActions() {
     const { error } = await authClient.$fetch("/delete-user", {
       method: "POST",
       body: proof,
+      headers: sessionTargetHeaders({ userId: user?.id ?? "anon", sessionId }),
     });
     if (error) return proofFailureFrom(error);
 
@@ -48,5 +73,5 @@ export function useSecurityActions() {
     return null;
   }
 
-  return { revokeOtherSessions, deleteAccount, revoking };
+  return { revokeOtherSessions, deleteAccount, revoking, isPushLeftOn };
 }

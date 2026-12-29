@@ -22,9 +22,14 @@ final class JpegSanitizer {
     // A phone JPEG is often already below 0.85, so the first step alone would store a bigger file than it received.
     private static final float[] QUALITY_STEPS = {0.85f, 0.80f, 0.75f, 0.70f, 0.60f, 0.50f};
 
+    // A progressive photo has about 10 scans and its thumbnail a few more; each one redraws the image while decoding.
+    static final int MAX_SCANS = 50;
+
     private JpegSanitizer() {}
 
     static ValidatedPhoto sanitize(byte[] data, int maxSide) {
+        if (hasTooManyScans(data)) throw invalid();
+
         Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("jpeg");
         if (!readers.hasNext()) throw invalid();
 
@@ -44,6 +49,17 @@ final class JpegSanitizer {
         } finally {
             reader.dispose();
         }
+    }
+
+    /** Counts start-of-scan markers; image data never holds one, as JPEG writes a zero after each 0xFF in it. */
+    private static boolean hasTooManyScans(byte[] data) {
+        int scans = 0;
+
+        for (int i = 0; i < data.length - 1; i++) {
+            if ((data[i] & 0xFF) == 0xFF && (data[i + 1] & 0xFF) == 0xDA && ++scans > MAX_SCANS) return true;
+        }
+
+        return false;
     }
 
     static byte[] smallestUpTo(BufferedImage image, int limit) throws IOException {

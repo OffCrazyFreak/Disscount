@@ -8,14 +8,21 @@ import type { DigitalCardDto, DigitalCardRequest } from "@/lib/api/types";
 import { setCacheIdentity } from "@/lib/offline/cache/cache-identity";
 import { discardQueuedChange } from "@/lib/offline/queue/discard-change";
 import { cardChanges } from "@/lib/offline/queue/card-changes";
-import { confirmSaved } from "@/lib/offline/queue/confirm-saved";
+import { confirmSaved } from "@/lib/offline/queue/sending/confirm-saved";
 import { migrateCardMutations } from "@/lib/offline/queue/migrate-card-mutations";
 import {
   bindListQueue,
   sendNow,
   sendQueuedChanges,
-} from "@/lib/offline/queue/queue-sender";
-import { readQueuedChanges } from "@/lib/offline/queue/queue-store";
+} from "@/lib/offline/queue/sending/queue-sender";
+import { setOnRefused } from "@/lib/offline/queue/sending/drop-refused";
+import {
+  readQueuedChanges,
+  markMigration,
+  migrationPending,
+  deleteQueueForIdentity,
+  resetQueueStoreForTests,
+} from "@/lib/offline/queue/queue-store";
 import {
   getQueuedChanges,
   refreshQueuedChanges,
@@ -27,10 +34,19 @@ import { server } from "@/test/msw-server";
 // Named .tsx only for the jsdom project, like the queue's own test.
 
 const disk = vi.hoisted(() => new Map<string, unknown>());
-const failingReads = vi.hoisted(() => ({ on: false }));
+const failingReads = vi.hoisted(() => ({
+  on: false,
+  updates: 0,
+  inserts: 0,
+  once: false,
+}));
 vi.mock("idb-keyval", () => ({
   createStore: () => "store",
   get: async (key: string) => {
+    if (failingReads.once) {
+      failingReads.once = false;
+      throw new DOMException("abort", "AbortError");
+    }
     if (failingReads.on) throw new DOMException("gone", "UnknownError");
     return disk.get(key);
   },
@@ -40,11 +56,27 @@ vi.mock("idb-keyval", () => ({
   entries: async () => [...disk.entries()],
 }));
 vi.mock("@/lib/offline/card-photos/idb-transactions", () => ({
+  replaceIf: async (
+    key: string,
+    _store: unknown,
+    matches: (value: unknown) => boolean,
+    value: unknown,
+  ) => {
+    if (failingReads.inserts > 0) {
+      failingReads.inserts--;
+      throw new DOMException("abort", "AbortError");
+    }
+    if (matches(disk.get(key))) disk.set(key, value);
+  },
   updateIfPresent: async (
     key: string,
     _store: unknown,
     updater: (value: unknown) => unknown,
   ) => {
+    if (failingReads.updates > 0) {
+      failingReads.updates--;
+      throw new DOMException("aborted", "AbortError");
+    }
     if (disk.has(key)) disk.set(key, updater(disk.get(key)));
   },
 }));
@@ -86,11 +118,7 @@ function serverCard(cardName = DATA.cardName): DigitalCardDto {
 
 function newClient(cards: DigitalCardDto[] = []) {
   const queryClient = new QueryClient();
-  bindListQueue(
-    queryClient,
-    (key) => key,
-    async () => "same",
-  );
+  bindListQueue(queryClient, async () => "same");
   queryClient.setQueryData(DIGITAL_CARD_QUERY_KEYS.me, cards);
   return queryClient;
 }
@@ -103,6 +131,7 @@ beforeEach(async () => {
   vi.stubGlobal("indexedDB", {});
   disk.clear();
   failingReads.on = false;
+  failingReads.updates = 0;
   sent = [];
   answer = () => HttpResponse.json(serverCard());
   resetQueueStateForTests();
@@ -239,6 +268,13 @@ describe("card changes in the offline queue", () => {
       data: DATA,
       isNew: true,
     });
+    const stored = disk.get(offline.id) as { order: string };
+    expect(stored).toMatchObject({
+      id: offline.id,
+      identity: offline.identity,
+      status: "receipt-required",
+    });
+    expect(stored.order < "000000000000000:000000").toBe(true);
     expect(await sendNow(offline.id)).toEqual({ kind: "waiting" });
 
     onlineManager.setOnline(true);
@@ -273,6 +309,87 @@ describe("card changes in the offline queue", () => {
     expect(cards.map((card) => card.id)).toEqual([CARD_ID]);
   });
 
+  it("reads a refusal after another tab has discarded the change", async () => {
+    const client = newClient();
+    const entry = await cardChanges(client).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    await discardQueuedChange(new QueryClient(), entry);
+    resetQueueStateForTests();
+    expect(cardsOf(client)).toHaveLength(1);
+    await expect(confirmSaved(client, [entry])).rejects.toThrow("Refused");
+    expect(cardsOf(client)).toEqual([]);
+    await expect(sendNow(entry.id)).resolves.toMatchObject({ kind: "refused" });
+    expect(disk.get(entry.id)).not.toHaveProperty("change");
+    setCacheIdentity("user-b");
+    await expect(sendNow(entry.id)).rejects.toThrow("could not be confirmed");
+  });
+
+  it("remembers a successful send when the receipt read fails", async () => {
+    const client = newClient();
+    const entry = await cardChanges(client).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    failingReads.on = true;
+    await expect(sendNow(entry.id)).resolves.toEqual({ kind: "sent" });
+  });
+
+  it("keeps a sent receipt through a transient read and a stale discard in another tab", async () => {
+    const client = newClient();
+    const entry = await cardChanges(client).saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    resetQueueStoreForTests();
+    failingReads.once = true;
+    await expect(sendNow(entry.id)).resolves.toEqual({ kind: "sent" });
+    await discardQueuedChange(client, entry);
+    expect(cardsOf(client)).toHaveLength(1);
+    await expect(sendNow(entry.id)).resolves.toEqual({ kind: "sent" });
+  });
+
+  it("releases a stalled migration on explicit sign-out", async () => {
+    markMigration("user-a", Date.now() + 60000);
+    expect(migrationPending("user-a")).toBe(true);
+    await deleteQueueForIdentity("user-a");
+    expect(migrationPending("user-a")).toBe(false);
+  });
+
+  it("holds newer card edits in another tab until the earlier migration succeeds", async () => {
+    const client = newClient();
+    const pin = client
+      .getMutationCache()
+      .build<unknown, Error, unknown, unknown>(client, {
+        mutationKey: ["digitalCards", "pin"],
+        networkMode: "online",
+        mutationFn: () => new Promise(() => undefined),
+      });
+    void pin.execute({ id: CARD_ID, pinned: true }).catch(() => undefined);
+    failingReads.inserts = 1;
+    await expect(migrateCardMutations(client)).rejects.toThrow("abort");
+    const other = newClient();
+    await cardChanges(other).pinCard(CARD_ID, false);
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(sent).toEqual([]);
+    await migrateCardMutations(client);
+    await sendQueuedChanges();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("never reports success for an unknown change", async () => {
+    await expect(sendNow("missing")).rejects.toThrow("could not be confirmed");
+  });
+
   it("takes back a form's change the server refuses at once, so the form can reopen", async () => {
     answer = () => HttpResponse.json({ status: 400 }, { status: 400 });
     onlineManager.setOnline(true);
@@ -290,6 +407,32 @@ describe("card changes in the offline queue", () => {
     expect(cardsOf(queryClient)).toEqual([]);
   });
 
+  it("throws for a later change of a form that is refused after an earlier one went through", async () => {
+    let calls = 0;
+    answer = () =>
+      HttpResponse.json(serverCard(), { status: ++calls === 1 ? 200 : 400 });
+    const told = vi.fn();
+    setOnRefused(told);
+    onlineManager.setOnline(true);
+    const changes = cardChanges(newClient());
+    const first = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: true,
+    });
+    const second = await changes.saveCard({
+      cardId: CARD_ID,
+      data: DATA,
+      isNew: false,
+    });
+
+    await expect(
+      confirmSaved(newClient(), [first, second]),
+    ).rejects.toMatchObject({ response: { status: 400 } });
+    expect(told).not.toHaveBeenCalled();
+    setOnRefused(undefined);
+  });
+
   it("moves an older version's card save before a change made since, as a new card", async () => {
     vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
     const queryClient = newClient([serverCard()]);
@@ -304,6 +447,9 @@ describe("card changes in the offline queue", () => {
     await vi.waitFor(() => expect(legacy.state.isPaused).toBe(true));
     vi.setSystemTime(Date.now() + 60_000);
     await cardChanges(queryClient).pinCard(CARD_ID, true);
+    onlineManager.setOnline(true);
+    await sendQueuedChanges();
+    expect(sent).toEqual([]);
 
     await migrateCardMutations(queryClient);
 
@@ -316,6 +462,65 @@ describe("card changes in the offline queue", () => {
     ]);
     expect(queued[0]?.change).toMatchObject({ isNew: true });
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
+  });
+
+  it("keeps a second pin after an unpin in the same millisecond", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const client = newClient();
+    const cache = client.getMutationCache();
+    for (const pinned of [true, false, true]) {
+      const tap = cache.build<unknown, Error, unknown, unknown>(client, {
+        mutationKey: ["digitalCards", "pin"],
+        networkMode: "online",
+        mutationFn: () => new Promise(() => undefined),
+      });
+      void tap.execute({ id: CARD_ID, pinned }).catch(() => undefined);
+    }
+    await migrateCardMutations(client);
+    expect((await readQueuedChanges()).map(({ change }) => change)).toEqual(
+      [true, false, true].map((pinned) => ({
+        kind: "cardPin",
+        cardId: CARD_ID,
+        pinned,
+      })),
+    );
+  });
+
+  it("does not replay the same old snapshot after a restart during migration", async () => {
+    const client = newClient();
+    const cache = client.getMutationCache();
+    const earlier = cache.build<unknown, Error, unknown, unknown>(client, {
+      mutationKey: ["digitalCards", "pin"],
+      networkMode: "online",
+      mutationFn: () => new Promise(() => undefined),
+    });
+    void earlier.execute({ id: CARD_ID, pinned: true }).catch(() => undefined);
+    await vi.waitFor(() => expect(earlier.state.isPaused).toBe(true));
+    const mutation = cache.build<unknown, Error, unknown, unknown>(client, {
+      mutationKey: ["digitalCards", "save"],
+      networkMode: "online",
+      mutationFn: () => new Promise(() => undefined),
+    });
+    void mutation.execute({ id: CARD_ID, data: DATA }).catch(() => undefined);
+    await vi.waitFor(() => expect(mutation.state.isPaused).toBe(true));
+    await migrateCardMutations(client);
+    cache.add(mutation);
+    await migrateCardMutations(client);
+    expect(await readQueuedChanges()).toHaveLength(2);
+    onlineManager.setOnline(true);
+    failingReads.updates = 2;
+    await sendQueuedChanges();
+    resetQueueStoreForTests();
+    // Simulate the old build deleting other accounts' changes by their embedded id.
+    for (const value of disk.values()) {
+      const row = value as { identity?: string; id: string };
+      if (row.identity !== "user-a") disk.delete(row.id);
+    }
+    cache.add(mutation);
+    await migrateCardMutations(client);
+    await sendQueuedChanges();
+    expect(sent).toHaveLength(2);
+    expect(await readQueuedChanges()).toEqual([]);
   });
 
   it("does not bring back a card deleted elsewhere when an edit of it is layered", async () => {

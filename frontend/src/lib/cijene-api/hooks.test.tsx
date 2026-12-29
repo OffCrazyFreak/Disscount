@@ -102,7 +102,7 @@ describe("usePriceHistory", () => {
       ).toBe("error"),
     );
 
-    expect(result.current.isError).toBe(false);
+    expect(result.current.hasFailed).toBe(false);
     expect(result.current.data).toHaveLength(2);
   });
 
@@ -114,7 +114,7 @@ describe("usePriceHistory", () => {
       { queryClient: newQueryClient() },
     );
 
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(result.current.hasFailed).toBe(true));
   });
 });
 

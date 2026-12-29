@@ -10,7 +10,10 @@ import {
   getMaxPricePerUnit,
   getAveragePricePerUnit,
 } from "@/features/products/utils/product-utils";
-import { formatQuantity } from "@/utils/format/strings";
+import {
+  formatPackSize,
+  packUnitLabel,
+} from "@/features/products/utils/pack-size";
 import { formatPrice } from "@/utils/price/price";
 import ProductInfoPriceValue from "@/features/products/components/info/product-info-price-value";
 
@@ -22,7 +25,7 @@ export interface IProductInfoField {
 interface IProductInfoFields {
   brand: IProductInfoField;
   barcode: IProductInfoField;
-  /** Prices only make sense against a quantity, so the three come and go together. */
+  /** Shelf prices remain available without a quantity. */
   quantity: IProductInfoField | null;
   prices: IProductInfoField | null;
   unitPrices: IProductInfoField | null;
@@ -35,11 +38,12 @@ export function useProductInfoFields(
   const locale = useLocale();
 
   const hasQuantity = Boolean(product.quantity && product.unit);
+  const unitLabel = (unit: "kg" | "l" | "kom" | "m") => t(`units.${unit}`);
 
   function perUnit(price: number) {
     return t("productInfo.perUnit", {
       price: formatPrice(price, locale),
-      unit: product.unit ?? "",
+      unit: packUnitLabel(product.unit ?? "", unitLabel),
     });
   }
 
@@ -59,24 +63,30 @@ export function useProductInfoFields(
     quantity: hasQuantity
       ? {
           label: t("productInfo.quantity"),
-          value: `${formatQuantity(product.quantity ?? "")} ${product.unit}`,
-        }
-      : null,
-    prices: hasQuantity
-      ? {
-          label: t("productInfo.prices"),
-          value: (
-            <ProductInfoPriceValue
-              min={getMinPrice(product)}
-              max={getMaxPrice(product)}
-              average={getAveragePrice(product)}
-              format={(price) => formatPrice(price, locale)}
-            />
+          value: formatPackSize(
+            product.quantity ?? "",
+            product.unit ?? "",
+            locale,
+            unitLabel,
           ),
         }
       : null,
+    prices:
+      product.chains.length > 0
+        ? {
+            label: t("productInfo.prices"),
+            value: (
+              <ProductInfoPriceValue
+                min={getMinPrice(product)}
+                max={getMaxPrice(product)}
+                average={getAveragePrice(product)}
+                format={(price) => formatPrice(price, locale)}
+              />
+            ),
+          }
+        : null,
     unitPrices:
-      product.chains.length > 0 && product.quantity
+      product.chains.length > 0 && hasQuantity
         ? {
             label: t("productInfo.unitPrices"),
             value: (

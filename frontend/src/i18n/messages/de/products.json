@@ -1,4 +1,5 @@
 {
+  "savedPriceDates": "{first} bis {last}",
   "browseCategories": "Produkte nach Kategorie durchsuchen",
   "landing": {
     "intro": "Wir haben {products, plural, one {# Produkt} other {# Produkte}} in {categories, plural, one {# Kategorie} other {# Kategorien}} eingeordnet. Wähle eine Kategorie oder ein beliebtes Produkt und vergleiche die Preise der Handelsketten.",
@@ -41,7 +42,6 @@
   },
   "actionsSheet": {
     "pricesUnavailableTitle": "Preise nicht verfügbar",
-    "pricesUnavailableText": "Alle Optionen funktionieren weiter. Für die Preisspanne versuch es noch mal.",
     "partialPricesTitle": "Einige Preise fehlen",
     "partialPricesText": "Die Spanne enthält nur Standorte, deren Preise wir abrufen konnten."
   },
@@ -55,7 +55,8 @@
     "existingLists": "Vorhandene Listen",
     "newList": "Neue Einkaufsliste",
     "updatedAt": "({date})",
-    "progress": "{checked}/{total}"
+    "progress": "{checked}/{total}",
+    "loadFailed": "Die Listen wurden nicht geladen."
   },
   "listTrigger": {
     "loading": "Wird geladen...",
@@ -68,7 +69,7 @@
   },
   "watchlistModal": {
     "title": "Preisalarm setzen",
-    "description": "Leg einen Mindestrabatt fest, wir sagen dir Bescheid, sobald das Produkt ihn erreicht.",
+    "description": "Wir sagen dir Bescheid, wenn es bei deinen Händlern mindestens so viel günstiger ist als im letzten Monat.",
     "save": "Speichern",
     "track": "Preisalarm setzen",
     "cancel": "Abbrechen",
@@ -85,7 +86,8 @@
       "removedPercentage": "Preisalarm nach Prozent entfernt",
       "removedAbsolute": "Preisalarm in Euro entfernt",
       "removeFailed": "Entfernen hat nicht geklappt. Versuch es noch mal."
-    }
+    },
+    "watchLoadFailed": "Deine Beobachtung dieses Produkts wurde nicht geladen."
   },
   "threshold": {
     "labelAbsolute": "Mindestrabatt (€):",
@@ -132,7 +134,9 @@
       "label": "Kategorien",
       "placeholder": "Kategorien auswählen",
       "search": "Kategorien suchen",
-      "empty": "Keine Kategorien"
+      "empty": "Keine Kategorien",
+      "showTypes": "Arten anzeigen: {aisle}",
+      "pickedType": "{aisle}: gewählte Art"
     },
     "brands": {
       "label": "Marke",
@@ -170,7 +174,8 @@
     "listTitleMax": "Gib einen Namen mit höchstens 100 Zeichen ein",
     "thresholdInvalid": "Gib eine Zahl ein, z. B. 15",
     "percentageRange": "Gib einen Prozentsatz von 1 bis 99 ein",
-    "absoluteRange": "Gib einen Betrag von 0,10 € bis 999 € ein"
+    "absoluteRange": "Gib einen Betrag von 0,10 € bis 999 € ein",
+    "savingOverPrice": "Der Rabatt muss kleiner als der Produktpreis sein"
   },
   "list": {
     "searchPlaceholder": "Produkte suchen",
@@ -179,8 +184,6 @@
     "resultsStatus": "{count, plural, =0 {Keine Ergebnisse} one {# Ergebnis} other {# Ergebnisse}}{truncated, select, yes { oder mehr} other {}} für \"{query}\"",
     "partialPricesTitle": "Einige Preise fehlen",
     "partialPricesText": "Für einige gewählte Standorte haben wir gerade keine Preise, deshalb zeigen wir die übrigen.",
-    "errorTitle": "Suche fehlgeschlagen",
-    "errorText": "Wir konnten die Produkte nicht laden. Versuch es noch mal.",
     "noResultsForFilters": "Keine Ergebnisse für die gewählten Filter",
     "noPriceInLocationsTitle": "{count, plural, one {Keine Preise am gewählten Ort} other {Keine Preise an den gewählten Orten}}",
     "noPriceInLocationsText": "{count, plural, other {Wir haben Produkte gefunden, aber kein Geschäft in {locations} hat einen veröffentlichten Preis dafür.}}",
@@ -200,8 +203,7 @@
     "list": "Listenansicht"
   },
   "storePrice": {
-    "empty": "Keine Reduzierung",
-    "line": "<chainName>{chain}</chainName> ~ {price} (-{discount}, {percentage} %)"
+    "line": "<chainName>{chain}</chainName>: <price></price> (-{percentage} %)"
   },
   "quickActions": {
     "titleFallback": "Optionen für das Produkt",
@@ -238,5 +240,19 @@
       "added": "Artikel zu „{name}“ hinzugefügt",
       "quantityIncreased": "Menge erhöht in „{name}“"
     }
+  },
+  "units": {
+    "kg": "kg",
+    "l": "l",
+    "kom": "Stk.",
+    "m": "m"
+  },
+  "sort": {
+    "label": "Sortieren:",
+    "best": "Beste Übereinstimmung",
+    "priceAsc": "Niedrigster Preis",
+    "priceDesc": "Höchster Preis",
+    "unitPrice": "Grundpreis",
+    "name": "Name"
   }
 }

@@ -9,16 +9,21 @@ import { inspectChains } from "./archive/inspect.js";
 import type { ArchiveVersion } from "./archive/list.js";
 import { importDay } from "./import/import-day.js";
 import type { ILedgerEntry } from "./ledger.js";
+import { log } from "./log.js";
+import type { IUploadFile } from "./storage/upload-budget.js";
 import type { IObjectStore } from "./storage/r2.js";
 import { createImportDir } from "./work-dir.js";
 
 export interface IImportDependencies {
   store: IObjectStore;
+  checkUpload?: (files: IUploadFile[]) => Promise<void>;
   pool: pg.Pool;
   workDir: string;
   now: () => Date;
   fetchArchiveList: () => Promise<ArchiveVersion[]>;
   downloadArchive?: typeof downloadArchive;
+  /** Looks for new chains and changed files; left out where nobody is told. */
+  notePriceFileChanges?: (csvDir: string, chains: string[]) => Promise<void>;
   historyOnly?: boolean;
 }
 
@@ -56,6 +61,14 @@ export async function importVersion(
     await rm(archive.path);
 
     const chains = await listChains(csvDir);
+
+    // Before the import, which a changed file can fail.
+    await deps
+      .notePriceFileChanges?.(csvDir, chains)
+      .catch((error: unknown) =>
+        log.warn("price file check failed", { error: String(error) }),
+      );
+
     const entry: ILedgerEntry = {
       date: version.date,
       updated: version.updated,

@@ -45,7 +45,7 @@ export function findSyncTargets(
       // An override that fails the checks must not hide the store from the sync.
       .filter(
         (store) =>
-          !usableOverride(overrides, storeKey(store.chain, store.code)),
+          !usableOverride(overrides, storeKey(store.chain, store.code), store),
       )
       .filter((store) => {
         if (store.pinSource === "manual") return false;

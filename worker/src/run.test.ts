@@ -22,8 +22,10 @@ import { archiveVersion, runDeps } from "../test/run-deps.js";
 
 import type { ArchiveVersion } from "./archive/list.js";
 import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { availabilityDrops } from "./availability-drops.js";
 import { tryRunLock, waitForRunLock } from "./db/run-lock.js";
 import { NIGHTLY_MODEL, PAIR_MODEL } from "./labelling/label-new.js";
+import { STORAGE_LIMIT_BYTES } from "./storage/r2.js";
 import { runOnce, type IRunDependencies } from "./run.js";
 
 let container: StartedPostgreSqlContainer;
@@ -42,7 +44,7 @@ afterAll(async () => {
 beforeEach(async () => {
   workDir = await mkdtemp(join(tmpdir(), "worker-run-"));
   await pool.query(
-    "TRUNCATE prices.price_change, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
+    "TRUNCATE prices.price_change, prices.price_group, prices.price_group_state, prices.price_group_check, prices.current_price, prices.chain_price_history, prices.chain_day, prices.archive_version, prices.import_run, prices.chain_product, prices.product, prices.store, prices.chain, catalogue.product_label CASCADE",
   );
 });
 
@@ -304,6 +306,46 @@ describe("runOnce", { timeout: 30_000 }, () => {
     });
   });
 
+  it("checks both files before uploading either and can retry the same day", async () => {
+    const store = createMemoryStore();
+    const day = "2026-12-01";
+    const zip = await fixtureArchive("day1");
+
+    store.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(importDay(day, zip, store)).rejects.toThrow("no room");
+    expect(store.files.size).toBe(0);
+    expect(await prices()).toEqual([]);
+    const catalog = await pool.query("SELECT id FROM prices.chain_product");
+    expect(catalog.rows).toEqual([]);
+    const run = await pool.query("SELECT failures FROM prices.import_run");
+    expect(run.rows[0].failures).toEqual([
+      expect.stringMatching(/^price storage holds/),
+    ]);
+
+    store.sizes.clear();
+    await expect(importDay(day, zip, store)).resolves.toBe("imported");
+    expect(store.files.size).toBe(2);
+  });
+
+  it("recovers sizing when every pending archive fails", async () => {
+    const store = createMemoryStore();
+    await importDay("2026-12-01", await fixtureArchive("day1"), store);
+    await pool.query(
+      "UPDATE prices.chain_product SET sized_version=1, size_amount=99 WHERE code='P1'",
+    );
+    store.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(
+      importDay("2026-12-02", await fixtureArchive("day2"), store),
+    ).rejects.toThrow("at or over its");
+    expect(
+      (
+        await pool.query(
+          "SELECT size_amount::float8 AS amount FROM prices.chain_product WHERE code='P1'",
+        )
+      ).rows,
+    ).toEqual([{ amount: 1 }]);
+  });
+
   it("imports a first day without logging changes, keeping each store and product's first row", async () => {
     const store = createMemoryStore();
 
@@ -423,6 +465,91 @@ describe("runOnce", { timeout: 30_000 }, () => {
       "S3 P2 99 t 12-01",
     ]);
     expect(await changes()).toEqual(["12-02 S1 P2 - 99", "12-02 S2 P1 - 125"]);
+  });
+
+  it("cleans names and sizes products, taking the unit price's size over a wrong quantity", async () => {
+    // An earlier test's rebuild would otherwise look newer than this import and skip the search refresh.
+    await pool.query("DELETE FROM prices.search_state");
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P2,1.20,2.40,,,,1,,",
+        "S2,P2,1.30,2.60,,,,1,,",
+        "S3,P1,1.00,1.00,,,,1,,",
+      ]),
+    );
+
+    const sized = await pool.query<{ row: string }>(`
+      SELECT concat_ws(' ', code, display_name, size_amount::float8, size_unit, size_source, unit_price_size::float8) AS row
+      FROM prices.chain_product WHERE code IN ('P1', 'P2') ORDER BY code`);
+    const searched = await pool.query<{ row: string }>(
+      "SELECT concat_ws(' ', name, size_amount::float8, size_unit, min_unit_cents) AS row FROM prices.search_product ORDER BY key",
+    );
+
+    expect(sized.rows.map(({ row }) => row)).toEqual([
+      "P1 Kruh 1 kom quantity",
+      "P2 Mlijeko 0.5 l unit_price 0.5",
+    ]);
+    expect(searched.rows.map(({ row }) => row)).toEqual([
+      "Kruh 1 kom 100",
+      "Mlijeko",
+    ]);
+
+    // A parser upgrade must update an otherwise current search without a new archive.
+    await pool.query(
+      "UPDATE prices.chain_product SET sized_version=1, size_amount=99 WHERE code='P1'",
+    );
+    await pool.query(
+      "UPDATE prices.search_product SET size_amount=99 WHERE name='Kruh'",
+    );
+    await importDay("2026-12-01", await alphaPrices(["S1,P2,1.20,,,,,1,,"]));
+    expect(
+      (
+        await pool.query(
+          "SELECT size_amount::float8 AS amount FROM prices.search_product WHERE name='Kruh'",
+        )
+      ).rows,
+    ).toEqual([{ amount: 1 }]);
+
+    // As a rolled back worker leaves it: newer than the import, but without prepared results.
+    await pool.query(
+      "UPDATE prices.search_state SET rebuilt_at = now() + interval '1 day', results_prepared = false",
+    );
+    await importDay("2026-12-01", await alphaPrices(["S1,P2,1.20,,,,,1,,"]));
+
+    const state = await pool.query<{ results_prepared: boolean }>(
+      "SELECT results_prepared FROM prices.search_state",
+    );
+
+    expect(state.rows).toEqual([{ results_prepared: true }]);
+  });
+
+  it("names a chain that stops flagging availability for a week, catch-up days included", async () => {
+    const unflagged = ["S1,P1,1.20,,,,,,,", "S2,P1,1.30,,,,,,,"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices(["S1,P1,1.20,,,,,1,,", "S2,P1,1.30,,,,,0,,"]),
+    );
+    expect(await availabilityDrops(pool)).toEqual([]);
+
+    await importDay("2026-12-02", await alphaPrices(unflagged));
+    expect(await prices()).toEqual(["S1 P1 120 12-01", "S2 P1 130 12-01"]);
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-03", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual(["alpha"]);
+
+    await importDay("2026-12-09", await alphaPrices(unflagged));
+    expect(await availabilityDrops(pool)).toEqual([]);
+  });
+
+  it("raises no availability alarm for an empty file", async () => {
+    await importDay("2026-12-01", await alphaPrices(["S1,P1,1.20,,,,,1,,"]));
+    await importDay("2026-12-02", await alphaPrices([]));
+
+    expect(await availabilityDrops(pool)).toEqual([]);
   });
 
   it("hides a price of 100,000 EUR or more, sale or not, without failing the day", async () => {
@@ -579,6 +706,67 @@ describe("runOnce", { timeout: 30_000 }, () => {
     expect(await rejects(store)).toContain(
       "delta delta1 X1 median_ratio 30 125",
     );
+  });
+
+  it("hides a store price 10 times the chain's own median, unless the others are clearing the product out", async () => {
+    const store = createMemoryStore();
+    const hidden = async (files: typeof store) =>
+      (await rejects(files)).filter((row) => row.includes("chain_ratio"));
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,4.49,,,,,1,,",
+        "S2,P1,4.49,,,,,1,,",
+        "S9,P1,89.75,,,,,1,,",
+        "S1,P2,0.50,,,,0.50,1,,",
+        "S2,P2,0.50,,,,0.50,1,,",
+        "S9,P2,9.99,,,,,1,,",
+      ]),
+      store,
+    );
+
+    expect(await hidden(store)).toEqual(["alpha S9 P1 chain_ratio 8975 449"]);
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P2 999 t 12-01",
+    ]);
+  });
+
+  it("shows a regular price that returns after a sale in a file too small for its own medians", async () => {
+    const stores = ["S1", "S2", "S9"];
+
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        ...stores.map((code) => `${code},P1,10.00,,,,0.50,1,,`),
+        ...stores.map((code) => `${code},P2,0.99,,,,,1,,`),
+      ]),
+    );
+    await importDay(
+      "2026-12-02",
+      await alphaPrices(stores.map((code) => `${code},P1,10.00,,,,,1,,`)),
+    );
+
+    expect((await prices()).filter((row) => row.includes(" P1 "))).toEqual([
+      "S1 P1 1000 t 12-02",
+      "S2 P1 1000 t 12-02",
+      "S9 P1 1000 t 12-02",
+    ]);
+  });
+
+  it("judges no price by a chain median that is a placeholder", async () => {
+    await importDay(
+      "2026-12-01",
+      await alphaPrices([
+        "S1,P1,0.01,,,,,1,,",
+        "S2,P1,0.01,,,,,1,,",
+        "S9,P1,2.59,,,,,1,,",
+      ]),
+    );
+
+    expect((await prices()).filter((row) => row.startsWith("S9"))).toEqual([
+      "S9 P1 259 t 12-01",
+    ]);
   });
 
   it("holds a whole chain's one-day jump to 5 times its price, and believes it the next day", async () => {
@@ -853,6 +1041,13 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await importDay("2026-12-02", renumbered);
     expect(await prices()).toEqual(before);
 
+    const blocked = createMemoryStore();
+    blocked.sizes.set("other", STORAGE_LIMIT_BYTES - 1);
+    await expect(importDay("2026-12-03", renumbered, blocked)).rejects.toThrow(
+      "no room",
+    );
+    expect(await prices()).toEqual(before);
+
     await importDay("2026-12-03", renumbered);
     expect(await prices()).toEqual([
       "N1 P1 120 t 12-01",
@@ -1052,6 +1247,22 @@ describe("runOnce", { timeout: 30_000 }, () => {
     await expect(runOnce(brokenSecond)).rejects.toThrow("connection reset");
     expect(await importedDays()).toEqual(["2026-12-01", "2026-12-03"]);
   }, 60_000);
+
+  it("allows a smaller new day past a republish with no room", async () => {
+    const zip = await fixtureArchive("day1");
+    await importDay("2026-12-01", zip);
+    const store = createMemoryStore();
+    let listings = 0;
+    store.listFiles = async () =>
+      ++listings === 1 ? [{ key: "other", size: STORAGE_LIMIT_BYTES - 1 }] : [];
+    const archives = [version("2026-12-01", "20:07"), version("2026-12-02")];
+
+    await expect(
+      runOnce(deps("2026-12-02", archives, zip, store)),
+    ).rejects.toThrow("no room");
+    expect(await importedDays()).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(store.files.size).toBe(2);
+  }, 30000);
 
   it("does not hold the next day back for a failing republish of a day already imported", async () => {
     const zip = await fixtureArchive("day1");

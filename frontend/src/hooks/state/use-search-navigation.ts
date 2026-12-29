@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 
+import { writeAddressParams } from "@/utils/browser/address-params";
+
 export interface IUseSearchNavigationResult {
   routeQuery: string;
   /** True when submitting this query would leave the page exactly as it is */
@@ -17,6 +19,8 @@ export interface IUseSearchNavigationResult {
 export interface IUseSearchNavigationOptions {
   /** Rewrites `q` through the History API: no server render, and the hash (the map's view) survives. */
   shallow?: boolean;
+  /** Hears of a submitted search once it is on its way, with the address it goes to */
+  onSearch?: (address: URLSearchParams) => void;
 }
 
 function normalizePath(path: string): string {
@@ -25,7 +29,7 @@ function normalizePath(path: string): string {
 
 export function useSearchNavigation(
   searchRoute: string,
-  { shallow = false }: IUseSearchNavigationOptions = {},
+  { shallow = false, onSearch }: IUseSearchNavigationOptions = {},
 ): IUseSearchNavigationResult {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -35,7 +39,7 @@ export function useSearchNavigation(
   const routeQuery = isOnRoute ? (searchParams.get("q") ?? "") : "";
 
   // Existing query params survive a search from the route itself; from elsewhere it starts clean.
-  const buildSearchUrl = useCallback(
+  const buildSearchParams = useCallback(
     (query: string) => {
       const params = new URLSearchParams(
         isOnRoute ? searchParams.toString() : "",
@@ -47,32 +51,32 @@ export function useSearchNavigation(
         params.delete("q");
       }
 
-      const queryString = params.toString();
-      return queryString ? `${searchRoute}?${queryString}` : searchRoute;
+      return params;
     },
-    [isOnRoute, searchParams, searchRoute],
+    [isOnRoute, searchParams],
   );
 
   const navigate = useCallback(
-    (url: string, mode: "push" | "replace") => {
-      if (!shallow || !isOnRoute) {
-        router[mode](url);
+    (params: URLSearchParams, mode: "push" | "replace") => {
+      if (shallow && isOnRoute) {
+        writeAddressParams(params, mode);
         return;
       }
 
-      // searchRoute has no language prefix, so the browser's own path keeps /en/map on /en/map.
-      const search = url.includes("?") ? url.slice(url.indexOf("?")) : "";
-      const withHash = `${window.location.pathname}${search}${window.location.hash}`;
-
-      if (mode === "push") window.history.pushState(null, "", withHash);
-      else window.history.replaceState(null, "", withHash);
+      const queryString = params.toString();
+      router[mode](queryString ? `${searchRoute}?${queryString}` : searchRoute);
     },
-    [shallow, isOnRoute, router],
+    [shallow, isOnRoute, router, searchRoute],
   );
 
   const search = useCallback(
-    (query: string) => navigate(buildSearchUrl(query), "push"),
-    [navigate, buildSearchUrl],
+    (query: string) => {
+      const params = buildSearchParams(query);
+
+      navigate(params, "push");
+      onSearch?.(params);
+    },
+    [navigate, buildSearchParams, onSearch],
   );
 
   const syncQuery = useCallback(
@@ -80,9 +84,9 @@ export function useSearchNavigation(
       // Navigating re-runs the caller's effect, so bail once the URL already matches.
       if (isOnRoute && routeQuery === query) return;
 
-      navigate(buildSearchUrl(query), query ? "replace" : "push");
+      navigate(buildSearchParams(query), query ? "replace" : "push");
     },
-    [isOnRoute, routeQuery, buildSearchUrl, navigate],
+    [isOnRoute, routeQuery, buildSearchParams, navigate],
   );
 
   // Filters write to the URL themselves; an empty field is unchanged, as the clear button drops the query.

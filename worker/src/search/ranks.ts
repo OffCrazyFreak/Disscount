@@ -40,12 +40,15 @@ export function typeNamePatterns(taxonomy = TAXONOMY): {
 // Measured on 15 everyday types (2026-12-12, nDCG at 12 of 0.938 against 0.858 for most chains first): names that say
 // the type, then plain products, then most stores. An aisle takes turns between its types, biggest type first. These
 // close the search rebuild's CTE list over its "built" rows, so no row is written twice.
+// Both ranks run from 1 without gaps, because the backend reads the last one as the number of products.
 export const RANKS = `
   typed AS (SELECT * FROM unnest($2::text[], $3::text[]) AS t(type_id, pattern)),
   ranked AS (
     SELECT b.key, b.aisle_id, b.type_id,
            row_number() OVER (PARTITION BY b.type_id
-             ORDER BY cardinality(b.variants) > 0, b.folded_name !~ t.pattern, b.stores DESC,
+             ORDER BY cardinality(b.variants) > 0 AND EXISTS (
+                        SELECT 1 FROM unnest(b.variants) v WHERE v NOT LIKE '@%'),
+                      b.folded_name !~ t.pattern, b.stores DESC,
                       cardinality(b.chain_ids) DESC, b.key) AS type_rank,
            count(*) OVER (PARTITION BY b.type_id) AS type_size
     FROM built b

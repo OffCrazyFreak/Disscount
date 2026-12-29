@@ -162,6 +162,17 @@ describe("Decision 1", () => {
     ).rejects.toThrow(DecisionsStopped);
   });
 
+  it("refuses a confidence outside 0 to 1", async () => {
+    respond([
+      200,
+      { answers: { type: { choice: "chocolate-tablet", confidence: 1.2 } } },
+    ]);
+
+    await expect(
+      decide("key", ROW, ["chocolate-tablet"], { wait: noWait }),
+    ).rejects.toThrow(DecisionRefused);
+  });
+
   it("tries again when the answer arrives cut off", async () => {
     const fetch = respond([200, '{"answers": {"type"'], [200, ANSWER]);
 

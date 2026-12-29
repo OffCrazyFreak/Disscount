@@ -22,11 +22,17 @@ function readLastReload(storage: Storage): number | null {
 /** Old tabs ask for chunks the new build lacks; returns whether it reloaded so the rest get reported. */
 export function reloadAfterChunkLoadError(
   error: unknown,
+  reload?: () => void,
+  now?: number,
+): boolean {
+  return isChunkLoadError(error) && reloadForNewBuild(reload, now);
+}
+
+/** At most once per cooldown; returns whether it reloaded. */
+export function reloadForNewBuild(
   reload: () => void = () => window.location.reload(),
   now: number = Date.now(),
 ): boolean {
-  if (!isChunkLoadError(error)) return false;
-
   // Offline a reload only shows the fallback, so the boundary's retry button is the better offer.
   if (navigator.onLine === false) return false;
 

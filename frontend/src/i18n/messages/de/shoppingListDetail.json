@@ -36,9 +36,6 @@
     "deadLinkTitle": "Der Link gilt nicht mehr",
     "deadLinkDescription": "Die Liste wird nicht mehr geteilt oder der Link stimmt nicht.",
     "exploreProducts": "Produkte entdecken",
-    "loadFailedTitle": "Liste kann nicht geladen werden",
-    "loadFailedDescription": "Prüfe deine Internetverbindung und versuche es erneut.",
-    "retry": "Erneut versuchen",
     "notSavedOffline": "Diese Liste ist noch nicht für die Offline-Nutzung gespeichert. Öffne sie einmal, während du online bist, dann ist sie auch ohne Verbindung da.",
     "openSavedLists": "Gespeicherte Listen öffnen"
   },
@@ -77,10 +74,10 @@
     "renameRequired": "Gib einen Namen für den Artikel ein."
   },
   "prices": {
-    "failed": "Preise nicht verfügbar",
+    "failed": "Preise nicht geladen",
     "offline": "Preise nicht offline gespeichert",
     "noPrices": "Keine Preise in Geschäften",
-    "failedCount": "{count, plural, one {Preise für # Artikel sind nicht verfügbar.} other {Preise für # Artikel sind nicht verfügbar.}}",
+    "failedCount": "{count, plural, one {Die Preise für # Artikel wurden nicht geladen.} other {Die Preise für # Artikel wurden nicht geladen.}}",
     "retry": "Erneut versuchen",
     "retrySucceeded": "Preise geladen.",
     "withStore": "{store}: {reason}"
@@ -91,7 +88,7 @@
   "stores": {
     "noItems": "Die Liste ist noch leer. Suche Produkte und füge sie hier hinzu.",
     "allChecked": "Alles gekauft!",
-    "loadError": "Die Preise konnten nicht geladen werden. Versuche es erneut.",
+    "loadError": "Die Preise wurden nicht geladen.",
     "noPrices": "Für die Artikel auf der Liste sind keine Preise verfügbar.",
     "optimizeBy": "Sortieren nach:",
     "optimize": {
@@ -121,6 +118,32 @@
       "unavailableTooltip": "Das Produkt ist bei diesem Händler nicht verfügbar",
       "lowestPrice": "niedrigster Preis",
       "highestPrice": "höchster Preis"
+    },
+    "nearby": {
+      "fromLocation": "Geschäfte bis {radius} von deinem Standort. Wir senden ihn auf etwa 100 m gerundet und speichern ihn nicht.",
+      "missingLocations": "Geschäfte ohne Standortangaben fehlen in deiner Umgebungssuche.",
+      "fromTown": "Geschäfte bis {radius} von {town}.",
+      "radius": "Entfernung:",
+      "radiusOption": "bis {km, number} km",
+      "loading": "Wir suchen die günstigsten Geschäfte in der Nähe…",
+      "error": "Die Geschäfte in der Nähe wurden nicht geladen.",
+      "empty": "Bis {radius} hat kein Geschäft Produkte von deiner Liste. Wähle eine größere Entfernung.",
+      "mostFound": "Die meisten Produkte gefunden",
+      "allCompared": "Alle verglichenen Produkte",
+      "cheapest": "Günstigster Einkauf",
+      "total": "Gesamt: {price}",
+      "allItems": "Alles von deiner Liste",
+      "moreThanCheapest": "+{difference}",
+      "missing": "{missing, plural, one {# von {total} fehlt} other {# von {total} fehlen}}",
+      "contents": "Was im Korb ist",
+      "notHere": "Nicht in diesem Geschäft",
+      "splitTitle": "Spare {saving} ({percent, number, percent}) in zwei Geschäften",
+      "splitInstead": "Insgesamt {total} statt {single} in einem Geschäft.",
+      "splitStop": "{count, plural, one {# Produkt} other {# Produkte}} · {subtotal}",
+      "unknownProducts": "Noch kein Geschäft verkauft die Produkte auf deiner Liste.",
+      "offline": "Die Geschäfte in der Nähe laden, sobald du wieder online bist.",
+      "moreThanCheapestLabel": "{difference} mehr als im ersten Geschäft",
+      "truncated": "Wir berechnen die ersten {count, number} Produkte deiner Liste."
     }
   },
   "emptyValue": "-",
@@ -142,7 +165,8 @@
     "label": "Produkt oder Artikel hinzufügen",
     "add": "Hinzufügen",
     "searching": "Wir suchen Produkte…",
-    "suggestions": "{count, plural, =0 {Keine Produkte mit diesem Namen. Drück Enter, um ihn als Artikel hinzuzufügen.} one {# Produkt} other {# Produkte}}"
+    "suggestions": "{count, plural, =0 {Keine Produkte mit diesem Namen. Drück Enter, um ihn als Artikel hinzuzufügen.} one {# Produkt} other {# Produkte}}",
+    "loadFailed": "Die Produkte wurden nicht geladen. Drücke Enter, um das als Eintrag hinzuzufügen."
   },
   "sectionNav": {
     "label": "Listenabschnitte",

@@ -4,7 +4,7 @@ import {
   aisleName,
   typeName,
 } from "@/app/[locale]/categories/utils/category-names";
-import { Link } from "@/i18n/navigation";
+import IntentLink from "@/components/custom/common/links/intent-link";
 import type { CategoryAisle } from "@/lib/api/types";
 import { aislePath, typePath } from "@/utils/links/category-links";
 
@@ -30,12 +30,12 @@ export default async function CategoryAisleCard({
   return (
     <section className="flex h-full flex-col gap-3 rounded-xl border bg-card px-4 py-3 shadow-sm">
       <h2 className="font-semibold">
-        <Link
+        <IntentLink
           href={aislePath(aisle.slug)}
           className="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {aisleName(tAisles, aisle, locale)}
-        </Link>{" "}
+        </IntentLink>{" "}
         <span className="text-sm font-normal text-muted-foreground whitespace-nowrap">
           {t("index.productCount", { count: aisle.products })}
         </span>
@@ -44,23 +44,23 @@ export default async function CategoryAisleCard({
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
         {biggest.map((type) => (
           <li key={type.id}>
-            <Link
+            <IntentLink
               href={typePath(aisle.slug, type.slug)}
               className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {typeName(t, type, locale)}
-            </Link>
+            </IntentLink>
           </li>
         ))}
       </ul>
 
       {listed.length > biggest.length && (
-        <Link
+        <IntentLink
           href={aislePath(aisle.slug)}
           className="mt-auto text-sm text-muted-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("index.allTypes", { count: listed.length })}
-        </Link>
+        </IntentLink>
       )}
     </section>
   );
