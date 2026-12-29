@@ -161,7 +161,7 @@ const REBUILD = `
   pair_titles AS (
     SELECT key, string_agg(name, ' | ') AS names FROM codes
     WHERE replaced_on IS NULL AND key IN (
-      SELECT key FROM codes WHERE replaced_on IS NULL AND name ~* '[0-9] *p')
+      SELECT key FROM codes WHERE replaced_on IS NULL AND name ~* '[0-9][^a-z0-9|]*p|v[.][[:space:]]*[0-9]+/[0-9]+')
     GROUP BY key),
   summaries AS MATERIALIZED (
     SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,

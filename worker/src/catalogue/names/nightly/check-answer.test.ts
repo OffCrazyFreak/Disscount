@@ -31,6 +31,8 @@ describe("checkAnswer", () => {
     ["SOCKE QUARTER 3P NOS 35/38", "Socke Quarter NOS 35/38", "3 kom"],
     ["Čarape 2 para", "Čarape 2 para", "2 komad"],
     ["Čarape 2 para", "Čarape 2 para", "2/1"],
+    ["Hulahopke V.2/1 2P", "Hulahopke 2P", ""],
+    ["Hulahopke V.2/1 2P", "Hulahopke V.1/2 2P", ""],
     ["Liza 2 DEN", "Hulahopke Liza 2P DEN", ""],
     ["Čarape 2 PARA", "Čarape", "2 kom"],
     ["Čarape 7 pari", "Čarape 7 pari", "7 kom"],
@@ -47,6 +49,8 @@ describe("checkAnswer", () => {
   });
 
   it.each([
+    ["Hulahopke Liza V. 2/1 crne 2P", "Hulahopke Liza V. 2/1 crne 2P", ""],
+    ["Bodi V.62/68", "Bodi 62/68", ""],
     ["HULAHOPKE LIZA V.2/1 CRNE 2P", "Hulahopke Liza V.2/1 crne 2P", ""],
     ["ČARAPE 2PARA", "Čarape 2 para", ""],
     ["Ulošci 1 par", "Ulošci 1 par", ""],

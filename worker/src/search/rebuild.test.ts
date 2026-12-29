@@ -442,19 +442,20 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
       SELECT cp.id, s.id, 100, '2026-12-01' FROM prices.chain_product cp
       JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('FA1','FA2','FA3','FA4');
-      INSERT INTO prices.product (key) VALUES ('PAIR1'), ('SPLIT1');
+      INSERT INTO prices.product (key) VALUES ('PAIR1'), ('SPLIT1'), ('WEAR1');
       INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
       SELECT c.id, v.code, p.id, v.title, '2026-12-01'
       FROM prices.product p CROSS JOIN prices.chain c
-      JOIN (VALUES ('PAIR1','PAIR1','Čarape Basic crne'), ('PAIR1','PAIR2','Carape 2 para'),
-                   ('SPLIT1','SPLIT1','Basic crne'), ('SPLIT1','SPLIT2','Čarape Basic'), ('SPLIT1','SPLIT3','Basic 2P'))
+      JOIN (VALUES ('PAIR1','PAIR1','Čarape Basic crne'), ('PAIR1','PAIR2','Carape 2-para'),
+                   ('SPLIT1','SPLIT1','Basic crne'), ('SPLIT1','SPLIT2','Čarape Basic'), ('SPLIT1','SPLIT3','Basic 2P'),
+                   ('WEAR1','WEAR1','Hulahopke'), ('WEAR1','WEAR2','Hulahopke V.2/1'))
         v(k,code,title) ON v.k=p.key
       WHERE c.code='names';
       UPDATE prices.chain_product SET size_amount=2, size_unit='kom', sized_version=${SIZE_VERSION},
              quantity='2', unit='kom' WHERE code IN ('PAIR1','SPLIT1');
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
       SELECT cp.id, s.id, 100, '2026-12-01' FROM prices.chain_product cp
-      JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('PAIR1','SPLIT1');
+      JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('PAIR1','SPLIT1','WEAR1');
       INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('a',64));
       INSERT INTO catalogue.product_name_batch
         (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
@@ -465,6 +466,7 @@ describe("the search table", { timeout: 120_000 }, () => {
              repeat('a',64), i.source_hash
       FROM catalogue.product_name_inputs i
       JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
+                   ('WEAR1', 'Hulahopke', NULL, 'Hulahopke Liza', NULL),
                    ('SPLIT1', 'Basic crne', NULL, 'Basic crne 2 kom', NULL),
                    ('PAIR1', 'Čarape Basic crne', NULL, 'Čarape Basic crne 2 kom', NULL),
                    ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
@@ -493,7 +495,7 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(
       (
         await pool.query(
-          "SELECT name, min_cents, min_unit_cents, size_amount FROM prices.search_product WHERE key IN ('PAIR1','SPLIT1') ORDER BY key",
+          "SELECT name, min_cents, min_unit_cents, size_amount FROM prices.search_product WHERE key IN ('PAIR1','SPLIT1','WEAR1') ORDER BY key",
         )
       ).rows,
     ).toEqual([
@@ -505,6 +507,12 @@ describe("the search table", { timeout: 120_000 }, () => {
       },
       {
         name: "Basic crne",
+        min_cents: 100,
+        min_unit_cents: null,
+        size_amount: null,
+      },
+      {
+        name: "Hulahopke",
         min_cents: 100,
         min_unit_cents: null,
         size_amount: null,
@@ -1108,6 +1116,13 @@ it.each([
   ["Čarape F2118-497", "Čarape F2118-497", null, true],
   ["Stalak 25,5x18x20cm", "Stalak", null, false],
   ["Stalak 25,5x18x20cm", "Stalak 25.5 × 18 × 20 cm", null, true],
+  ["Čarape 35/38/P 5 kom", "Čarape 35/38/P 5 kom", ["kom", "5"], true],
+  ["Marker 5komad", "Marker", ["kom", "5"], true],
+  ["Marker 5komad", "Marker", ["kom", "1"], false],
+  ["Carape 2-para", "Carape", ["kom", "2"], false],
+  ["Carape 2.par", "Carape 2 par", null, true],
+  ["Hulahopke V. 2/1 2P", "Hulahopke V. 2/1 2P", null, true],
+  ["Hulahopke V. 2/1 2P", "Hulahopke 2P", null, false],
   ["Marker 5 kom", "Marker", null, false],
   ["Gel za tuš T-400 SK6", "Gel za tuš T-400", null, false],
   ["Produžni kabel 5 m", "Produžni kabel", null, false],
@@ -1119,6 +1134,11 @@ it.each([
   ["Čarape 2 para", "Čarape 2 para 2/1", null, false],
   ["Čarape 2 para", "Čarape 2 para 3 para", null, false],
   ["Liza 2 DEN", "Hulahopke Liza 2P DEN", null, false],
+  ["Bodi V.62/68", "Bodi 62/68", null, true],
+  ["Bodi V.62/68", "Bodi 62/80", null, false],
+  ["Hulahopke V.2/1 2P", "Hulahopke 2P", null, false],
+  ["Hulahopke V.2/1 2P", "Hulahopke V.1/2 2P", null, false],
+  ["Hulahopke V.2/1", "Hulahopke", ["kom", "2"], false],
   ["Hulahopke V.2/1 2P", "Hulahopke V.2/1 2P", null, true],
   ["Hulahopke Liza 2P", "Hulahopke Liza", null, false],
   ["Nazuvice High Cut 2P", "Nazuvice High Cut", null, false],

@@ -1,4 +1,5 @@
 import {
+  CLOTHING_SIZE,
   HOSIERY,
   PAIRS,
   SHORT_PAIRS,
@@ -49,11 +50,17 @@ export function keepsDetails(
   const evidence = foldSql(pairEvidence);
   const title = foldSql(proposed);
   const pattern = pairPattern(`concat_ws(' | ', ${pairEvidence}, ${proposed})`);
-  const pairs = (text: string) =>
-    `ARRAY(SELECT DISTINCT replace(m[1], ' ', '') AS token FROM regexp_matches(${text}, ${pattern}, 'g') m ORDER BY token)`;
+  const clothing = String.raw`'\m${CLOTHING_SIZE}\M'`;
+  const sizes = (text: string) =>
+    String.raw`ARRAY(SELECT DISTINCT regexp_replace(regexp_replace(m[1], '\s', '', 'g'), '^v\.(?=[0-9]{2,}/[0-9]{2,}$)', '') AS token
+      FROM regexp_matches(${text}, ${clothing}, 'g') m ORDER BY token)`;
+  const tokens = (text: string, match: string) =>
+    `ARRAY(SELECT DISTINCT regexp_replace(m[1], '[^a-z0-9]', '', 'g') AS token FROM regexp_matches(${text}, ${match}, 'g') m ORDER BY token)`;
 
-  return String.raw`(CASE WHEN ${pairEvidence} ~* '[0-9] *p' OR ${proposed} ~* '[0-9] *p'
-    THEN ${pairs(evidence)} = ${pairs(title)}
+  return String.raw`(CASE WHEN ${pairEvidence} ~* '\mv\.\s*[0-9]+/[0-9]+' OR ${proposed} ~* '\mv\.\s*[0-9]+/[0-9]+'
+    THEN ${sizes(evidence)} = ${sizes(title)}
+    ELSE true END) AND (CASE WHEN ${pairEvidence} ~* '[0-9][^a-z0-9|]*p' OR ${proposed} ~* '[0-9][^a-z0-9|]*p'
+    THEN ${tokens(evidence, pattern)} = ${tokens(title, pattern)}
       AND (${title} !~ (${pattern}) OR ${title} !~ '\m${PIECES}\M')
     ELSE true END) AND NOT EXISTS (
     SELECT 1 FROM (${facts.join(" UNION ALL ")}) AS facts
@@ -61,7 +68,7 @@ export function keepsDetails(
       WHEN fact[1] ~ '^[a-z]+$' THEN
         fact[1] NOT IN ('laktoze','glutena','secera','komada','gratis','akcija','offert','offertissima')
         AND position(' ' || left(fact[1], 4) in ' ' || regexp_replace(${target}, '[^a-z0-9]+', ' ', 'g')) = 0
-      WHEN fact[1] ~ '^[0-9]+ *(?:kom(?:ada)?|/ *1)$' AND ${size}[1] = 'kom'
+      WHEN fact[1] ~ '^${PIECES}$' AND ${size}[1] = 'kom'
         AND ${target} !~ '\m${COUNT}\M'
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
       ELSE NOT EXISTS (

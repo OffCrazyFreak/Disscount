@@ -48,7 +48,7 @@ const GIFT_SET =
 
 // "12/1" is twelve pieces, while "1/1" is one litre or one piece and "-6/1-" a case, which the name cleaner drops; "GN2/1" is a kitchen tray format.
 const COUNT =
-  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(?<!\bGN\s?)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
+  /(?<![\d.,/*X-])(?<!-\s+)(?<!\d\s*[X*]\s+)(?<!\bGN\s?)(?<!\bV\.\s*)(\d{1,3}|1000)\s*\/\s*1(?![\d.,/])(?!\s*-)/;
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
   /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;

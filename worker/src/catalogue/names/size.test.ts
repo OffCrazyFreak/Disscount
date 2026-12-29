@@ -12,6 +12,8 @@ function m(amount: number): ISize {
 
 // Real chain names from dev, 2026-12-21 and 2026-12-28.
 const NAMES: [string, ISize | null][] = [
+  ["Hulahopke V.2/1", null],
+  ["Hulahopke V. 2/1", null],
   ["JUHA 60GX3 3PACK", kg(0.18)],
   ["SOK 500MLX4 PACK", l(2)],
   ["JUHA 65GX3 4PACK", null],
