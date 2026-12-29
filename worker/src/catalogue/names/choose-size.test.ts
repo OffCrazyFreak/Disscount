@@ -217,3 +217,28 @@ it.each([
     unit: "l",
   });
 });
+
+it.each([
+  ["VREĆICA TEKUĆEG SAPUNA 500 ML", "500 ml", "ML", 0.5],
+  ["BOCA VODE 1 L", "1", "L", 1],
+  ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
+])("keeps the contents of %s", (name, quantity, unit, amount) => {
+  expect(chooseSize(product(name, quantity, unit, amount)).size).toEqual({
+    amount,
+    unit: "l",
+  });
+});
+
+it("retains a confirmed container count without pricing the capacity", () => {
+  expect(
+    chooseSize(product("POSUDE ZA HRANU 3/1 500 ML", "3", "KOM", 3)).size,
+  ).toEqual({ amount: 3, unit: "kom" });
+});
+
+it.each([
+  "Brand vrč 1,5 l",
+  "Brand bokal 1,5 l",
+  "Brand kutija za hranu 1,5 l",
+])("ignores capacity after a brand in %s", (name) => {
+  expect(chooseSize(product(name, "1,5 l", "L", 1.5)).size).toBeNull();
+});

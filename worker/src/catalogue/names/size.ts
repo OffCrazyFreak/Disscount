@@ -63,9 +63,23 @@ function withoutCleaningTargets(text: string) {
 
 export function containerCapacity(name: string) {
   const upper = withoutCleaningTargets(name.toLocaleUpperCase("hr"));
+  // Packaging before the contents is common on refills. "Za" instead names an empty vessel's use.
+  if (
+    /^(?:VRE[ĆC]ICA|BOCA|BO[ČC]ICA|KANISTAR)\s+(?!ZA\b)/u.test(upper) &&
+    /(?<!\p{L})(?:SAPUN|DETERD|ŠAMPON|SREDSTV|REFILL|PUNJENJ|VODE\b|SOKA\b|VINA\b|PIVA\b|ULJA\b)/u.test(
+      upper,
+    )
+  )
+    return false;
   return (
     CONTAINER.test(upper) ||
-    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU])(?!\p{L})/u.test(upper)
+    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+      upper,
+    ) ||
+    (/\bKUTIJ[AEU]\b/u.test(upper) &&
+      /\b(?:ZA (?:HRANU|ODLAGANJE|SPREMANJE|POHRANU)|S KOTA[ČC]IMA|ORGANIZATOR|STORAGE)\b/u.test(
+        upper,
+      ))
   );
 }
 
@@ -121,11 +135,7 @@ export function sizeFromName(name: string): ISize | null {
 function specification(text: string) {
   if (
     /\d\s*(?:ML|L)\b/u.test(text) &&
-    ((/\bKUTIJ[AEU]\b.*\d\s*(?:ML|L)\b/u.test(text) &&
-      !/\b(?:MLIJEK|SOK|VIN[OA]\b|PIV[OA]\b)/u.test(text)) ||
-      /\b(?:(?:POSUD[AEU]|ZDJEL[AEU])\b.*\d\s*(?:ML|L)|LAMPIC[AE]|T\.?\s*PAP(?:IR)?|TOALETNI PAPIR)\b/u.test(
-        text,
-      ))
+    /\b(?:LAMPIC[AE]|T\.?\s*PAP(?:IR)?|TOALETNI PAPIR)\b/u.test(text)
   )
     return true;
   if (/\bVRE[ĆC]IC[AE]\b/u.test(text) && /\b[A-Z]+\d+-\d+G\b/u.test(text))
@@ -141,8 +151,7 @@ export function readPackSize(name: string): ISize | null | "ambiguous" {
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text) || specification(withoutCleaningTargets(text)))
-    return "ambiguous";
+  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
