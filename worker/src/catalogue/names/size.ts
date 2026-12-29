@@ -61,6 +61,16 @@ function withoutCleaningTargets(text: string) {
   );
 }
 
+// "Za" before the contents names a canister's use; after them it is part of the product.
+function namesContents(title: string) {
+  const contents = title.search(
+    /ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL|SREDSTVO/u,
+  );
+  return (
+    contents >= 0 && !/(?<!\p{L})ZA(?!\p{L})/u.test(title.slice(0, contents))
+  );
+}
+
 // Screenwash, soap and sun cream can name the packaging after the contents.
 function emptyVessel(title: string) {
   if (title.includes("+")) return false;
@@ -74,11 +84,7 @@ function emptyVessel(title: string) {
     (/^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER\s+(?:ZA\b|\d)/u.test(
       title,
     ) &&
-      // A canister that names its contents outside "za ..." is sold full.
-      !(
-        !/(?<!\p{L})ZA(?!\p{L})/u.test(title) &&
-        /ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL/u.test(title)
-      )) ||
+      !namesContents(title)) ||
     /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
     /^DR[ŽZ]A[ČC]\s+(?:ZA\s+)?(?:TEK(?:U[ĆC]EG|\.)?\s*)?SAPUNA?(?!\p{L})/u.test(
       title,

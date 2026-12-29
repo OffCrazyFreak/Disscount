@@ -247,6 +247,7 @@ it.each([
   ["GEL ZA TUŠ. + ŠAMPON 250 ml SIRENA", null, null, 0.25],
   ["VODKA 0,7L + SHAKER", null, null, 0.7],
   ["KANISTER 5L ANTIFRIZ", null, null, 5],
+  ["KANISTER 5 L TEKUĆINA ZA STAKLA", null, null, 5],
   ["ŠAMPON + BALZAM 2-IN-1 250 ML", null, null, 0.25],
   ["GEL 160 ml (0,16 L)", null, null, 0.16],
   ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
