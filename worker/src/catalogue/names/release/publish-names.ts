@@ -86,7 +86,10 @@ async function insertNames(
      SELECT $1, key, "sourceHash", "originalName", "originalBrand", name, brand, model, "sourceBatch"
      FROM jsonb_to_recordset($2::jsonb) AS x(key text, "sourceHash" text, "originalName" text,
        "originalBrand" text, name text, brand text, model text, "sourceBatch" text)
-     WHERE NOT EXISTS (
+     WHERE (NOT starts_with(x.model, '${BRAND_ONLY_PREFIX}') OR NOT EXISTS (
+       SELECT FROM catalogue.brand_label b
+       WHERE b.brand = x."originalBrand" OR (b.brand = x.brand AND b.label IS DISTINCT FROM x.brand)))
+     AND NOT EXISTS (
        SELECT FROM (SELECT * FROM catalogue.published_name l WHERE l.product_key = x.key
                     ORDER BY l.published_at DESC LIMIT 1) p
        WHERE p.source_hash = x."sourceHash" AND p.original_name = x."originalName"
@@ -103,9 +106,6 @@ export async function publishNames(
   loadId: string,
   { path, sha256, brands }: Awaited<ReturnType<typeof readRelease>>,
 ) {
-  for await (const names of nameBatches(path, sha256))
-    await insertNames(client, loadId, names);
-
   // A label already there stays, so unpublishing takes back exactly what this load added.
   await client.query(
     `INSERT INTO catalogue.brand_label (brand, label, only_in_title, load_id)
@@ -114,6 +114,10 @@ export async function publishNames(
      ON CONFLICT (brand) DO NOTHING`,
     [loadId, JSON.stringify(brands)],
   );
+
+  // Check destination labels first so a rejected brand cannot displace an earlier title.
+  for await (const names of nameBatches(path, sha256))
+    await insertNames(client, loadId, names);
 }
 
 /** Count displayed titles and brand-only corrections, including those from an earlier identical load. */

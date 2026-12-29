@@ -202,12 +202,13 @@ const REBUILD = `
     FROM safe p
     JOIN stores s ON s.key = p.key
     LEFT JOIN catalogue.current_product_name d
-      ON d.product_key = p.key AND (p.disputed IS NULL OR d.name !~* p.disputed)
+      ON d.product_key = p.key
       AND d.original_name = coalesce(p.name, p.key) AND d.original_brand IS NOT DISTINCT FROM p.brand
     LEFT JOIN catalogue.brand_label candidate ON candidate.brand = coalesce(d.brand, d.original_brand)
     -- Evaluate the detail check once even though several columns depend on the result.
     LEFT JOIN LATERAL (
       SELECT d.name WHERE d.product_key IS NOT NULL
+        AND (p.disputed IS NULL OR d.name !~* p.disputed)
         AND NOT starts_with(d.model, '${BRAND_ONLY_PREFIX}')
         AND ${keepsDetails("p.name", "d.name", SHOWN_BRAND.replaceAll("bl.", "candidate.").replaceAll("n.brand", "d.brand"), "p.size")}
       OFFSET 0

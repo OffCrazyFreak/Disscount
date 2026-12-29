@@ -604,10 +604,63 @@ describe("the search table", { timeout: 120_000 }, () => {
       await unpublishNames(client, "brand-release");
       await refreshSearch(pool);
       expect(await shownNames(client, release)).toBe(0);
+
+      await client.query(`
+        INSERT INTO catalogue.published_name
+          (load_id, product_key, source_hash, original_name, original_brand, name, brand, model)
+        SELECT 'local-title', product_key, source_hash, original_name, original_brand,
+               'Fa pjena za kupanje jogurt 3 kom', NULL, 'test'
+        FROM catalogue.product_name_candidate WHERE product_key='FA1';
+        INSERT INTO catalogue.brand_label (brand,label) VALUES ('Fa', NULL)`);
+      await refreshSearch(pool);
+      await publishNames(client, "conflict", release);
+      await refreshSearch(pool);
+      expect(
+        (
+          await client.query(
+            "SELECT name FROM prices.search_product WHERE key='FA1'",
+          )
+        ).rows,
+      ).toEqual([{ name: "Fa pjena za kupanje jogurt 3 kom" }]);
+      expect(await shownNames(client, release)).toBe(0);
     } finally {
       client.release();
       await rm(dir, { recursive: true, force: true });
     }
+  });
+
+  it("keeps a supported brand when a retailer contradicts the proposed claim", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('claim-brand','2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen) SELECT id,'1','2026-12-01' FROM prices.chain WHERE code='claim-brand';
+      INSERT INTO prices.product (key) VALUES ('juice-brand');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, brand, first_seen)
+      SELECT c.id,'juice-brand',p.id,'Sok Vita manje šećera 3 kom','Supplier','2026-12-01'
+      FROM prices.product p CROSS JOIN prices.chain c WHERE p.key='juice-brand' AND c.code='claim-brand';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id,s.id,100,'2026-12-01' FROM prices.chain_product cp JOIN prices.store s USING(chain_id)
+      WHERE cp.code='juice-brand';
+      INSERT INTO catalogue.published_name
+        (load_id, product_key, source_hash, original_name, original_brand, name, brand, model)
+      SELECT 'juice-load', product_key, source_hash, 'Sok Vita manje šećera 3 kom','Supplier',
+             'Sok Magic bez šećera','Vita','test'
+      FROM catalogue.product_name_inputs WHERE product_key='juice-brand'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+    expect(
+      (
+        await pool.query(`
+      SELECT name,brand,store_name,document @@ to_tsquery('simple','magic') AS leaked
+      FROM prices.search_product WHERE key='juice-brand'`)
+      ).rows,
+    ).toEqual([
+      {
+        name: "Sok Vita manje šećera 3 kom",
+        brand: "Vita",
+        store_name: null,
+        leaked: false,
+      },
+    ]);
   });
 
   it("rolls back batch activation if the rebuild fails", async () => {
