@@ -22,8 +22,10 @@ import { waitForRunLock } from "../../../db/run-lock.js";
 import { cleanNewNames } from "./clean-new-names.js";
 import {
   blockNight,
+  countRequest,
   hasReleaseLoad,
   isSearchBehind,
+  readNight,
   saveNames,
 } from "./night.js";
 
@@ -203,15 +205,46 @@ it("shows nothing of a morning that passes too few", async () => {
   ).toBe(0);
 });
 
-it("waits for the import lock before it hides a day's names", async () => {
-  const lock = await waitForRunLock(pool);
-  let done = false;
+function passing(key: string) {
+  return {
+    product: {
+      key,
+      source_hash: "a".repeat(64),
+      original_name: "X",
+      original_brand: null,
+      rule_size: "",
+      variants: [],
+    },
+    model: "test",
+    verdict: { held: null, name: "Waiting", brand: null },
+  };
+}
 
-  const blocking = blockNight(pool, "2027-01-03").then(() => (done = true));
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  expect(done).toBe(false);
+it("hides a save that was still waiting when the day got blocked", async () => {
+  const day = "2027-01-03";
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 200));
+
+  await countRequest(pool, day);
+  const lock = await waitForRunLock(pool);
+  let done = 0;
+
+  // Both queue behind the import lock, the save first.
+  const saving = saveNames(pool, day, [passing("P1")]).then(() => done++);
+  await pause();
+  const blocking = blockNight(pool, day).then(() => done++);
+  await pause();
+  expect(done).toBe(0);
 
   await lock.release();
-  await blocking;
-  expect(done).toBe(true);
+  await Promise.all([saving, blocking]);
+
+  const left = await pool.query(
+    "SELECT FROM catalogue.published_name WHERE load_id = $1",
+    [`nightly-${day}`],
+  );
+  expect(left.rowCount).toBe(0);
+  expect(await readNight(pool, day)).toMatchObject({
+    passed: 1,
+    blocked: true,
+  });
 });
