@@ -744,6 +744,9 @@ describe("the search table", { timeout: 120_000 }, () => {
 });
 
 it.each([
+  ["Svjetiljka BH-16-22280", "Svjetiljka", null, false],
+  ["Svjetiljka BH-16-22280", "Svjetiljka BH-16-22281", null, false],
+  ["Svjetiljka BH-16-22280", "Svjetiljka BH-16-22280", null, true],
   ["Čarape 14662-6554", "Čarape", null, false],
   ["Čarape F2118-497", "Čarape F2118-497", null, true],
   ["Stalak 25,5x18x20cm", "Stalak", null, false],

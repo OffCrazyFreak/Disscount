@@ -2,7 +2,7 @@ import { foldSql } from "./fold.js";
 
 // A size can disappear from the card when shops disagree. Keep the retailer's count in that case.
 const MODEL =
-  "(?:(?:[a-z]+[0-9]+|[0-9]{3,})-[a-z0-9]{2,}|[a-z]{1,5}-[0-9]{3,}|[a-z]{1,5}[0-9]+)";
+  "(?:(?:[a-z]+[0-9]+|[0-9]{3,})-[a-z0-9]{2,}|[a-z]{1,5}-[0-9]{3,}|[a-z]{1,5}[0-9]*-[0-9]+(?:-[a-z0-9]+)+|[a-z]{1,5}[0-9]+)";
 const DIMENSION =
   "[0-9]+(?:[.,][0-9]+)?(?: *[x×] *[0-9]+(?:[.,][0-9]+)?){1,2} *(?:mm|cm|m)?";
 const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm)";
