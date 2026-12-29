@@ -151,7 +151,8 @@ export function readPackSize(name: string): ISize | null | "ambiguous" {
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
+  if (GIFT_SET.test(text) || specification(text) || toiletrySet(text))
+    return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -236,12 +237,16 @@ function toiletry(text: string) {
   return match?.[1]?.replace("Š", "S").replace(/^LOS$/, "LOSION");
 }
 
+function toiletrySet(text: string) {
+  const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
+  if (!set && (!text.includes("+") || /\b[23]\s*(?:U|IN)\s*1\b/.test(text)))
+    return false;
+  const parts = text.split(set ? /\+|\s+(?:I|AND|&)\s+/ : "+");
+  return parts.filter(toiletry).length > 1;
+}
+
 // A bilingual label can repeat both the product and its volume.
 function separateToiletries(text: string, sizes: RegExpExecArray[]) {
-  if (text.includes("+")) {
-    const products = text.split("+").filter(toiletry);
-    if (products.length > 1) return true;
-  }
   if (sizes.length < 2) return false;
 
   let start = 0;
