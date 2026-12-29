@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import type pg from "pg";
-import { BRAND_ONLY_PREFIX } from "./brand-only.js";
+import { BRAND_ONLY_PREFIX, conflictingLabel } from "./brand-only.js";
 import { z } from "zod";
 
 const nameLine = z.strictObject({
@@ -86,9 +86,7 @@ async function insertNames(
      SELECT $1, key, "sourceHash", "originalName", "originalBrand", name, brand, model, "sourceBatch"
      FROM jsonb_to_recordset($2::jsonb) AS x(key text, "sourceHash" text, "originalName" text,
        "originalBrand" text, name text, brand text, model text, "sourceBatch" text)
-     WHERE (NOT starts_with(x.model, '${BRAND_ONLY_PREFIX}') OR NOT EXISTS (
-       SELECT FROM catalogue.brand_label b
-       WHERE b.brand = x."originalBrand" OR (b.brand = x.brand AND b.label IS DISTINCT FROM x.brand)))
+     WHERE (NOT starts_with(x.model, '${BRAND_ONLY_PREFIX}') OR NOT ${conflictingLabel('x."originalBrand"', "x.brand")})
      AND NOT EXISTS (
        SELECT FROM (SELECT * FROM catalogue.published_name l WHERE l.product_key = x.key
                     ORDER BY l.published_at DESC LIMIT 1) p

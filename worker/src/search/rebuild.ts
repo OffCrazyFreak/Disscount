@@ -4,7 +4,10 @@ import type pg from "pg";
 
 import { agrees, titleMeasure } from "../catalogue/names/choose-size.js";
 import { sizeFromColumns } from "../catalogue/names/column-size.js";
-import { BRAND_ONLY_PREFIX } from "../catalogue/names/release/brand-only.js";
+import {
+  BRAND_ONLY_PREFIX,
+  CURRENT_NAMES,
+} from "../catalogue/names/release/brand-only.js";
 import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
@@ -201,7 +204,7 @@ const REBUILD = `
            ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
     FROM safe p
     JOIN stores s ON s.key = p.key
-    LEFT JOIN catalogue.current_product_name d
+    LEFT JOIN ${CURRENT_NAMES} d
       ON d.product_key = p.key
       AND d.original_name = coalesce(p.name, p.key) AND d.original_brand IS NOT DISTINCT FROM p.brand
     LEFT JOIN catalogue.brand_label candidate ON candidate.brand = coalesce(d.brand, d.original_brand)

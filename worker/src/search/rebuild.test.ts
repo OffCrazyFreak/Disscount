@@ -610,8 +610,36 @@ describe("the search table", { timeout: 120_000 }, () => {
           (load_id, product_key, source_hash, original_name, original_brand, name, brand, model)
         SELECT 'local-title', product_key, source_hash, original_name, original_brand,
                'Fa pjena za kupanje jogurt 3 kom', NULL, 'test'
-        FROM catalogue.product_name_candidate WHERE product_key='FA1';
-        INSERT INTO catalogue.brand_label (brand,label) VALUES ('Fa', NULL)`);
+        FROM catalogue.product_name_candidate WHERE product_key='FA1'`);
+      await publishNames(client, "before-label", release);
+      await refreshSearch(pool);
+      expect(await shownNames(client, release)).toBe(1);
+      await client.query(
+        "INSERT INTO catalogue.brand_label (brand,label) VALUES ('Fa', NULL)",
+      );
+      await refreshSearch(pool);
+      expect(
+        (
+          await client.query(
+            "SELECT name FROM prices.search_product WHERE key='FA1'",
+          )
+        ).rows,
+      ).toEqual([{ name: "Fa pjena za kupanje jogurt 3 kom" }]);
+      const fallback = join(dir, "after-label.jsonl");
+      await exportNames(client, fallback);
+      expect(
+        (await readFile(fallback, "utf8"))
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line)),
+      ).toContainEqual(
+        expect.objectContaining({
+          key: "FA1",
+          name: "Fa pjena za kupanje jogurt 3 kom",
+          sourceBatch: "local-title",
+        }),
+      );
+      await unpublishNames(client, "before-label");
       await refreshSearch(pool);
       await publishNames(client, "conflict", release);
       await refreshSearch(pool);
@@ -643,7 +671,7 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO catalogue.published_name
         (load_id, product_key, source_hash, original_name, original_brand, name, brand, model)
       SELECT 'juice-load', product_key, source_hash, 'Sok Vita manje šećera 3 kom','Supplier',
-             'Sok Magic bez šećera','Vita','test'
+             'Sok Vita manje šećera 3 kom Magic bez šećera','Vita','test'
       FROM catalogue.product_name_inputs WHERE product_key='juice-brand'`);
     await groupPrices(pool);
     await refreshSearch(pool);

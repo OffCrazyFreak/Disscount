@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import type pg from "pg";
-import { BRAND_ONLY_PREFIX } from "./brand-only.js";
+import { BRAND_ONLY_PREFIX, CURRENT_NAMES } from "./brand-only.js";
 
 // Never send a rejected title to a worker whose pack sizes might let it pass.
 const SHOWN_NAMES = `
@@ -10,7 +10,7 @@ const SHOWN_NAMES = `
            'model', CASE WHEN s.store_name IS NULL AND NOT starts_with(n.model, '${BRAND_ONLY_PREFIX}')
                          THEN '${BRAND_ONLY_PREFIX}' || n.model ELSE n.model END, 'sourceBatch', n.batch_id) AS line
   FROM prices.search_product s
-  JOIN catalogue.current_product_name n ON n.product_key = s.key
+  JOIN ${CURRENT_NAMES} n ON n.product_key = s.key
     AND ((s.store_name IS NOT NULL AND n.name = s.name) OR (s.store_name IS NULL AND s.brand_labelled
          AND n.batch_id = s.name_batch AND n.brand = s.brand))
     AND n.original_name = coalesce(s.store_name, s.name)
