@@ -267,3 +267,46 @@ it.each([
 ])("ignores capacity after a brand in %s", (name) => {
   expect(chooseSize(product(name, "1,5 l", "L", 1.5)).size).toBeNull();
 });
+
+describe("packaging sold empty", () => {
+  it.each([
+    ["plodine", "DEPOZIT GAJBA PIVO 0,5 L VELEBITSKO"],
+    ["plodine", "DEP.GAJBA 0,5 L"],
+    ["plodine", "DEPOZIT PVC JAMNICA 0,33 L"],
+    ["plodine", "DEPOZIT BOCA 0,5 L"],
+    ["boso", "AMBAL GAJBA 500 ml PIVO BECKS"],
+    ["ktc", "GAJBA STUDENAC 0.25L POV."],
+    ["vrutak", "NOSILJKA 1,00L STUDENAC"],
+    ["vrutak", "NOSILJKA 0,50L STIEGL"],
+  ])("ignores capacity on %s listing %s", (chain, name) => {
+    expect(chooseSize(product(name, null, "KOM", null, chain))).toEqual({
+      size: null,
+      source: "none",
+    });
+  });
+
+  it("ignores the verified empty soap dispenser but keeps a refill", () => {
+    const dispenser = {
+      ...product("SEIFENSPENDER 250ML FLOW BLAU", null, "kom", null, "mueller"),
+      barcode: "4002942653036",
+    };
+    expect(chooseSize(dispenser).size).toBeNull();
+    expect(
+      chooseSize({ ...dispenser, name: "SEIFENSPENDER REFILL 250ML" }).size,
+    ).toEqual({ amount: 0.25, unit: "l" });
+  });
+
+  it("keeps a confirmed drink with a carrier tag", () => {
+    expect(
+      chooseSize(
+        product(
+          "PIVO 0,5L KARLOVAČKO RADLER CRNI LIMUN /NOSILJKA/",
+          "2",
+          "KOM",
+          0.5,
+          "jadranka_trgovina",
+        ),
+      ).size,
+    ).toEqual({ amount: 0.5, unit: "l" });
+  });
+});

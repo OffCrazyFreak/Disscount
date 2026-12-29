@@ -35,7 +35,10 @@ export function chooseSize(product: IChainProductText): {
 } {
   const result = selectSize(product);
   // A glass can be sold in pieces even when both the title and quantity give its capacity.
-  if (result.size?.unit === "l" && containerCapacity(product.name))
+  if (
+    result.size?.unit === "l" &&
+    (containerCapacity(product.name) || emptyPackaging(product))
+  )
     return { size: null, source: "none" };
   if (result.size?.unit === "kom" && hasPairCount(product.name))
     return { size: null, source: "none" };
@@ -45,6 +48,29 @@ export function chooseSize(product: IChainProductText): {
   )
     return { size: null, source: "none" };
   return result;
+}
+
+// A carrier tag on a drink is not enough to identify a deposit.
+function emptyPackaging({ chain, name, barcode }: IChainProductText) {
+  const title = name.trim().toLocaleUpperCase("hr");
+  switch (chain) {
+    case "plodine":
+      return /^(?:DEPOZIT\s+(?:GAJBA|BOCA|PVC)|DEP\.\s*GAJBA)\b/.test(title);
+    case "boso":
+      return /^AMBAL\.?\s+GAJBA\b/.test(title);
+    case "ktc":
+      return title === "GAJBA STUDENAC 0.25L POV.";
+    case "vrutak":
+      return (
+        title === "NOSILJKA 1,00L STUDENAC" || title === "NOSILJKA 0,50L STIEGL"
+      );
+    case "mueller":
+      return (
+        barcode === "4002942653036" && title === "SEIFENSPENDER 250ML FLOW BLAU"
+      );
+    default:
+      return false;
+  }
 }
 
 function selectSize(product: IChainProductText): {
