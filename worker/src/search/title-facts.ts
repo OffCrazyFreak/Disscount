@@ -17,6 +17,11 @@ const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
 const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
 
+// "4*4,5cm" and "4 x 4.5 cm" must give the same lengths, so the sizes are spaced apart first.
+function spacedSizes(text: string) {
+  return String.raw`regexp_replace(${text}, '([0-9]) *[x×*] *(?=[0-9])', '\1 x ', 'g')`;
+}
+
 function pairPattern(context: string) {
   return String.raw`CASE WHEN ${foldSql(context)} ~ '\m(?:${HOSIERY})\M'
     THEN '\m(?:${PAIRS}|${SHORT_PAIRS})\M' ELSE '\m${PAIRS}\M' END`;
@@ -33,20 +38,22 @@ export function keepsDetails(
   size: string,
   pairEvidence = original,
 ) {
-  const source = foldSql(original);
-  const target = foldSql(`concat_ws(' ', ${proposed}, ${brand})`);
+  const source = spacedSizes(foldSql(original));
+  const target = spacedSizes(foldSql(`concat_ws(' ', ${proposed}, ${brand})`));
   // Checking separate patterns avoids running the expensive dimension match on every product.
   const facts = [
     [WORD, "true"],
     [MODEL, `${original} ~ '[0-9]'`],
     [LENGTH, `${original} ~* 'm'`],
     [MULTI, `${original} ~ '[xX×*]'`],
-    [DIMENSION, `${original} ~ '[xX×]'`],
+    [DIMENSION, `${original} ~ '[xX×*]'`],
     [COUNT, `${original} ~ '[0-9]'`],
   ].map(
     ([pattern, relevant]) =>
       String.raw`SELECT regexp_matches(${source}, '\m(?:${pattern})\M', 'g') AS fact, '\m(?:${pattern})\M' AS pattern WHERE ${relevant}`,
   );
+  // The whole code only: "ART-015" is not found in "ART-015-999".
+  const apart = String.raw`'(^|[^-a-z0-9])' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '(?![a-z0-9]|[-./][a-z0-9])'`;
   const evidence = foldSql(pairEvidence);
   const title = foldSql(proposed);
   const pattern = pairPattern(`concat_ws(' | ', ${pairEvidence}, ${proposed})`);
@@ -71,6 +78,11 @@ export function keepsDetails(
       WHEN fact[1] ~ '^${PIECES}$' AND ${size}[1] = 'kom'
         AND ${target} !~ '\m${COUNT}\M'
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
+      -- "PEN68" may be written "Pen 68". One letter is too little, since "x5" would match "2 x 5".
+      WHEN fact[1] ~ '^[a-z]{2,}-?[0-9]+$'
+        AND ${target} ~ (${apart})
+        -- "SPF 50+" is a different strength from "SPF50".
+        AND (${target} ~ (${apart} || ' *\+')) = (${source} ~ ('\m' || fact[1] || ' *\+')) THEN false
       ELSE NOT EXISTS (
         SELECT 1 FROM regexp_matches(${target}, facts.pattern, 'g') AS kept
         WHERE translate(fact[1],'×*, ','xx.') = translate(kept[1],'×*, ','xx.'))
