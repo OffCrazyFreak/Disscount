@@ -71,7 +71,7 @@ function emptyVessel(title: string) {
     /^(?:(?:MINI|D[ŽZ]EPNI|STAKL?\.|RU[ČC]NI|KOOPMAN|PROSPERPLAST|PROGARDEN)\s+)*RASPR[ŠS]IVA[ČC](?!\p{L})/u.test(
       title,
     ) ||
-    /^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER(?!\p{L})/u.test(
+    /^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER\s+(?:ZA\b|\d)/u.test(
       title,
     ) ||
     /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
@@ -250,23 +250,25 @@ function checkedTotal(
   return total;
 }
 
-function toiletry(text: string) {
-  const match =
-    /(?<!\p{L})(GEL|[ŠS]AMPON|BALZAM|KREMA|LOSION|LOS(?=\.))(?!\p{L})/u.exec(
-      text,
-    );
-  return match?.[1]?.replace("Š", "S").replace(/^LOS$/, "LOSION");
+function toiletries(text: string) {
+  const words = text.match(
+    /(?<!\p{L})(?:GEL|[ŠS]AMPON|BALZAM|KREMA|LOSION|LOS(?=\.))(?!\p{L})/gu,
+  );
+  return words?.map((word) =>
+    word.replace("Š", "S").replace(/^LOS$/, "LOSION"),
+  );
 }
 
 function toiletrySet(text: string) {
   const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
   if (
     !set &&
-    (!text.includes("+") || /\b[23][\s-]*(?:U|IN)[\s-]*1\b/.test(text))
+    (!text.includes("+") ||
+      /\b[23][\s\p{Pd}]*(?:U|IN)[\s\p{Pd}]*1\b/u.test(text))
   )
     return false;
   const parts = text.split(set ? /\+|\s+(?:I|AND|&)\s+/ : "+");
-  return parts.filter(toiletry).length > 1;
+  return parts.filter(toiletries).length > 1;
 }
 
 // A bilingual label can repeat both the product and its volume.
@@ -274,10 +276,11 @@ function separateToiletries(text: string, sizes: RegExpExecArray[]) {
   if (sizes.length < 2) return false;
 
   let start = 0;
-  let first: string | undefined;
+  let first: string[] | undefined;
   for (const match of sizes) {
-    const item = toiletry(text.slice(start, match.index));
-    if (first && item && first !== item) return true;
+    const item = toiletries(text.slice(start, match.index));
+    if (first && item && !first.some((word) => item.includes(word)))
+      return true;
     first ??= item;
     start = match.index + match[0].length;
   }

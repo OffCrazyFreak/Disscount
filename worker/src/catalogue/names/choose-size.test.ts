@@ -250,6 +250,9 @@ it.each([
   ["NIVEA SUN RASPRŠIVAČ 200ml", null, null, 0.2],
   ["ŠTIRKA METEOR 500ML PRSKALICA", null, null, 0.5],
   ["TEKUĆI SAPUN U DOZATORU 300 ml", null, null, 0.3],
+  ["KANISTER ADBLUE 5 L", null, null, 5],
+  ["ŠAMPON + BALZAM 2\u2011IN\u20111 250 ML", null, null, 0.25],
+  ["KREMA-GEL ZA TUŠIRANJE 200 ML / SHOWER GEL 200 ML", null, null, 0.2],
   ["ADBLUE KANISTER 5 L", null, null, 5],
   ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
 ])("keeps the contents of %s", (name, quantity, unit, amount) => {
@@ -299,6 +302,13 @@ it.each([
 ])("ignores the vessel volume in %s", (name) => {
   expect(chooseSize(product(name, null, null, null)).size).toBeNull();
   expect(chooseSize(product(name, "1", "l", 1)).size).toBeNull();
+});
+
+it("keeps the weight of loose produce marked vaga", () => {
+  expect(chooseSize(product("JABUKA GALA VAGA", "1", "kg", 1)).size).toEqual({
+    amount: 1,
+    unit: "kg",
+  });
 });
 
 it("keeps a scale's piece count but ignores its maximum load", () => {

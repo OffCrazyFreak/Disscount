@@ -36,7 +36,7 @@ export function chooseSize(product: IChainProductText): {
   const result = selectSize(product);
   if (
     (result.size?.unit === "kg" || result.size?.unit === "l") &&
-    /(?<!\p{L})VAGA(?!\p{L})/iu.test(product.name)
+    isWeighingScale(product.name)
   )
     return { size: null, source: "none" };
   // A glass can be sold in pieces even when both the title and quantity give its capacity.
@@ -53,6 +53,14 @@ export function chooseSize(product: IChainProductText): {
   )
     return { size: null, source: "none" };
   return result;
+}
+
+// A trailing "vaga" on loose produce means sold by weight.
+function isWeighingScale(name: string) {
+  if (!/(?<!\p{L})VAGA(?!\p{L})/iu.test(name)) return false;
+  return /(?:^GT\s+VAGA|KUH\.|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|DŽEPNA|MEHANIČKA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
+    name,
+  );
 }
 
 // A carrier tag on a drink is not enough to identify a deposit.
