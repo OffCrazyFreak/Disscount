@@ -304,6 +304,56 @@ describe("the search table", { timeout: 120_000 }, () => {
         { name: title, variants: ["bez dodanog secer"] },
       ]);
     }
+
+    await pool.query(`
+      UPDATE prices.chain_product SET name = 'Sok bez šećera' WHERE code = 'CLAIM6-a';
+      UPDATE prices.chain_product SET name = 'Bez glutena' WHERE code = 'CLAIM6-b';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT (SELECT id FROM prices.chain WHERE code = 'alpha'), 'no-price', product_id, 'Manje šećera, bez glutena', '2026-12-01'
+      FROM prices.chain_product WHERE code = 'CLAIM6-b'`);
+    expect(await sugarClaim()).toEqual([{ name: "Sok", variants: [] }]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET replaced_on = '2026-12-02' WHERE code = 'no-price'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: ["bez secer"] },
+    ]);
+  });
+
+  it("uses an unpriced contradiction without showing an extra offer", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('7613037084696');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'unpriced-coffee', p.id, 'Nescafe bez glutena', '2026-11-01'
+      FROM prices.chain c JOIN prices.product p ON p.key = '7613037084696' WHERE c.code = 'alpha';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'coffee-' || c.code, p.id, v.name, '2026-12-01'
+      FROM (VALUES ('alpha', 'Nescafe bez šećera 125g'), ('beta', 'Capp nes manje šećera 125g')) v(code, name)
+      JOIN prices.chain c ON c.code = v.code
+      JOIN prices.product p ON p.key = '7613037084696';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, min(s.id), 318, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code = 'coffee-alpha' GROUP BY cp.id`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const result = await pool.query(`
+      SELECT p.name, p.variants, p.min_cents, jsonb_array_length(h.chains) AS offers,
+             h.chains->0->>'chain' AS chain, h.chains->0->>'name' AS title, h.chains->0->'min_cents' AS cents
+      FROM prices.search_product p JOIN prices.search_hit h USING (key) WHERE key = '7613037084696'`);
+    expect(result.rows).toEqual([
+      {
+        name: "Nescafe 125g",
+        variants: [],
+        min_cents: 318,
+        offers: 1,
+        chain: "alpha",
+        title: "Nescafe 125g",
+        cents: 318,
+      },
+    ]);
   });
 
   it("uses approved names only while the original name and brand still match", async () => {

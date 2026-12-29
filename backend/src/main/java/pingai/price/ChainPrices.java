@@ -45,6 +45,7 @@ public final class ChainPrices {
                 from members m
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
+                where exists (select 1 from groups g where g.key = m.key and g.id = cp.id)
                 order by m.key, cp.chain_id, cp.replaced_on is not null, cp.id
             )
             select v.key, c.code as chain, n.code, coalesce(guarded.name, n.name) as name, n.brand, n.category, n.unit, n.quantity, s.price_date,
