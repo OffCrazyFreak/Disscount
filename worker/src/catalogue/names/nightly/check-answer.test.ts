@@ -164,3 +164,20 @@ it("keeps a translated plural pair count", () => {
     held("Ulošci 7 Paar", { name: "Ulošci 7 pari", size: "" }, ""),
   ).toBeNull();
 });
+
+it.each([
+  ["HRANA ZA PSE 3-6 KG, 150 G", "Hrana za pse 3-6 kg"],
+  ["Hrana za pse 3 - 6kg, 150 g", "Hrana za pse 3-6 kg"],
+  ["Hrana za pse 3.5 do 6 KG, 150 g", "Hrana za pse 3,5-6 kg"],
+])("accepts equivalent ranges in %s", (source, name) => {
+  expect(held(source, { name })).toBeNull();
+});
+
+it.each(["3-5 kg", "3-6 g", "6-3 kg"])(
+  "holds a changed range even with a confirmed pack weight (%s)",
+  (range) => {
+    expect(
+      held("HRANA ZA PSE 3-6 KG, 150 G", { name: "Hrana za pse " + range }),
+    ).toBe("weight range");
+  },
+);

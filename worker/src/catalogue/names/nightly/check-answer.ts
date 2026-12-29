@@ -63,6 +63,15 @@ function sameSize(size: string, rule: string) {
 const WEIGHT_RANGE =
   /\b\d+(?:[.,]\d+)?\s*(?:kg|gr?)?\s*(?:[-\u2013\u2014]|do)\s*\d+(?:[.,]\d+)?\s*(?:kg|gr?)\b/i;
 
+function normalizedRange(text: string) {
+  return text
+    .match(WEIGHT_RANGE)?.[0]
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replaceAll(",", ".")
+    .replace(/do|[\u2013\u2014]/, "-");
+}
+
 function hasWeightRange(row: IStoreRow) {
   return [row.name, row.unit, row.quantity].some((value) =>
     WEIGHT_RANGE.test(value ?? ""),
@@ -81,13 +90,14 @@ function fixesWeight(
     text.replace(new RegExp(WEIGHT_RANGE, "gi"), " ").match(fixed) ?? [];
   if (standalone(name).length) return true;
   if (!size.endsWith(" kg")) return false;
+  const range = normalizedRange(name);
   // A range can describe the pet, with an independent weight for its food.
   return !(
+    range !== undefined &&
     size === rule &&
     variants.some(
       (row) =>
-        WEIGHT_RANGE.test(row.name ?? "") &&
-        row.name?.match(WEIGHT_RANGE)?.[0] === name.match(WEIGHT_RANGE)?.[0] &&
+        normalizedRange(row.name ?? "") === range &&
         standalone(row.name ?? "").some(
           (value) => normalizeSize(value) === size,
         ),
