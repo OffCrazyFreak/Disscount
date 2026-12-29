@@ -17,6 +17,46 @@ const held = (name: string, over: object, ruleSize = "0.15 kg") =>
   checkAnswer(store(name), answer(over), ruleSize).held;
 
 describe("checkAnswer", () => {
+  it.each([
+    [
+      "HULAHOPKE LIZA 20 DEN V.1/2 CRNE 2P",
+      "Hulahopke Liza 20 DEN V.1/2 crne",
+      "2 kom",
+    ],
+    [
+      "NAZUVICE HIGH CUT 2P NOS 43-46 BLACK",
+      "Nazuvice High Cut NOS 43-46 Black",
+      "2 kom",
+    ],
+    ["SOCKE QUARTER 3P NOS 35/38", "Socke Quarter NOS 35/38", "3 kom"],
+    ["Čarape 2 para", "Čarape 2 para", "2 komad"],
+    ["Čarape 2 para", "Čarape 2 para", "2/1"],
+    ["Liza 2 DEN", "Hulahopke Liza 2P DEN", ""],
+    ["Čarape 2 PARA", "Čarape", "2 kom"],
+    ["Čarape 7 pari", "Čarape 7 pari", "7 kom"],
+    ["Rukavice 5 parova", "Rukavice 5 kom", ""],
+    ["DOKOLJENKE 2P", "Dokoljenke", "2 kom"],
+    ["QUARTER CUSHIONED 2P NOS 35/38", "Čarape 35/38", "2 kom"],
+    ["ČARAPE 3PARA", "Čarape 3 para", "3 kom"],
+    ["ČARAPE 2 PARA", "Čarape 2 para, 2 komad", ""],
+    ["ČARAPE 2 PARA", "Čarape 2 para, 2/1", ""],
+    ["ČARAPE 2 PARA", "Čarape 2 para, 3 para", ""],
+    ["ČARAPE 2 PARA", "Čarape 2 para, 2 kom", ""],
+  ])("holds a changed pair count in %s", (raw, name, size) => {
+    expect(held(raw, { name, size }, "")).toBe("pair count");
+  });
+
+  it.each([
+    ["HULAHOPKE LIZA V.2/1 CRNE 2P", "Hulahopke Liza V.2/1 crne 2P", ""],
+    ["ČARAPE 2PARA", "Čarape 2 para", ""],
+    ["Ulošci 1 par", "Ulošci 1 par", ""],
+    ["Čarape 3P", "Čarape 3P", ""],
+    ["Elfa 2P", "Elfa", "2 kom"],
+    ["Olovke 5 kom", "Olovke", "5 kom"],
+  ])("retains supported wording in %s", (raw, name, size) => {
+    expect(held(raw, { name, size }, "")).toBeNull();
+  });
+
   it("passes a supported name and takes the pack size out of it", () => {
     expect(
       checkAnswer(

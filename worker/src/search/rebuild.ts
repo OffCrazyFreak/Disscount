@@ -15,7 +15,7 @@ import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { keepsDetails } from "./title-facts.js";
+import { hasPairsSql, keepsDetails } from "./title-facts.js";
 import { disputedPattern, titleVariants } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
@@ -158,6 +158,11 @@ const REBUILD = `
     FROM prices.chain_product cp
     JOIN prices.product p ON p.id = cp.product_id
     LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  pair_titles AS (
+    SELECT key, string_agg(name, ' | ') AS names FROM codes
+    WHERE replaced_on IS NULL AND key IN (
+      SELECT key FROM codes WHERE replaced_on IS NULL AND name ~* '[0-9] *p')
+    GROUP BY key),
   summaries AS MATERIALIZED (
     SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
            min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
@@ -189,9 +194,13 @@ const REBUILD = `
     SELECT key, sum(stores)::integer AS stores FROM chain_prices GROUP BY key),
   safe AS (
     SELECT raw.key, ${safeTitle("raw.name", "raw.key")} AS name, raw.brand, raw.words,
-           raw.chain_ids, raw.min_cents, CASE WHEN retired.key IS NULL THEN raw.size END AS size,
+           raw.chain_ids, raw.min_cents, pt.names AS pair_names,
+           CASE WHEN retired.key IS NOT NULL THEN NULL
+                WHEN raw.size[1] = 'kom' AND ${hasPairsSql("pt.names")} THEN NULL
+                ELSE raw.size END AS size,
            tv.variants, tv.disputed
     FROM products raw
+    LEFT JOIN pair_titles pt ON pt.key = raw.key
     LEFT JOIN retired_prices retired ON retired.key = raw.key
     LEFT JOIN titled tv ON tv.key = raw.key),
   folded AS (
@@ -213,7 +222,7 @@ const REBUILD = `
       SELECT d.name WHERE d.product_key IS NOT NULL
         AND (p.disputed IS NULL OR d.name !~* p.disputed)
         AND NOT starts_with(d.model, '${BRAND_ONLY_PREFIX}')
-        AND ${keepsDetails("p.name", "d.name", SHOWN_BRAND.replaceAll("bl.", "candidate.").replaceAll("n.brand", "d.brand"), "p.size")}
+        AND ${keepsDetails("p.name", "d.name", SHOWN_BRAND.replaceAll("bl.", "candidate.").replaceAll("n.brand", "d.brand"), "p.size", "concat_ws(' | ', p.name, p.pair_names)")}
       OFFSET 0
     ) accepted ON true
     LEFT JOIN LATERAL (

@@ -442,6 +442,19 @@ describe("the search table", { timeout: 120_000 }, () => {
       INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
       SELECT cp.id, s.id, 100, '2026-12-01' FROM prices.chain_product cp
       JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('FA1','FA2','FA3','FA4');
+      INSERT INTO prices.product (key) VALUES ('PAIR1'), ('SPLIT1');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, v.code, p.id, v.title, '2026-12-01'
+      FROM prices.product p CROSS JOIN prices.chain c
+      JOIN (VALUES ('PAIR1','PAIR1','Čarape Basic crne'), ('PAIR1','PAIR2','Carape 2 para'),
+                   ('SPLIT1','SPLIT1','Basic crne'), ('SPLIT1','SPLIT2','Čarape Basic'), ('SPLIT1','SPLIT3','Basic 2P'))
+        v(k,code,title) ON v.k=p.key
+      WHERE c.code='names';
+      UPDATE prices.chain_product SET size_amount=2, size_unit='kom', sized_version=${SIZE_VERSION},
+             quantity='2', unit='kom' WHERE code IN ('PAIR1','SPLIT1');
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 100, '2026-12-01' FROM prices.chain_product cp
+      JOIN prices.store s ON s.chain_id=cp.chain_id WHERE cp.code IN ('PAIR1','SPLIT1');
       INSERT INTO catalogue.product_name_approval(file_sha256) VALUES (repeat('a',64));
       INSERT INTO catalogue.product_name_batch
         (batch_id, recipe, sample_size, acceptable, wrong, active, file_sha256, sample_keys)
@@ -452,6 +465,8 @@ describe("the search table", { timeout: 120_000 }, () => {
              repeat('a',64), i.source_hash
       FROM catalogue.product_name_inputs i
       JOIN (VALUES ('N1', 'Sir bez laktoze N1', NULL, 'Svježi sir Protein N1', 'Mljekara'),
+                   ('SPLIT1', 'Basic crne', NULL, 'Basic crne 2 kom', NULL),
+                   ('PAIR1', 'Čarape Basic crne', NULL, 'Čarape Basic crne 2 kom', NULL),
                    ('N2', 'Stari naziv', NULL, 'Drugi sir', NULL),
                    ('N3', 'Sir bez laktoze N3', 'Stara', 'Drugi sir', 'Nova'),
                    ('FA1', 'Pjena FA za kupanje jogurt 3 kom', 'AWT-HENKEL CD', 'Pjena za kupanje jogurt Magic', 'Fa'),
@@ -475,6 +490,26 @@ describe("the search table", { timeout: 120_000 }, () => {
       FROM catalogue.product_name_candidate c WHERE batch_id='newer'`);
     await groupPrices(pool);
     await refreshSearch(pool);
+    expect(
+      (
+        await pool.query(
+          "SELECT name, min_cents, min_unit_cents, size_amount FROM prices.search_product WHERE key IN ('PAIR1','SPLIT1') ORDER BY key",
+        )
+      ).rows,
+    ).toEqual([
+      {
+        name: "Čarape Basic crne",
+        min_cents: 100,
+        min_unit_cents: null,
+        size_amount: null,
+      },
+      {
+        name: "Basic crne",
+        min_cents: 100,
+        min_unit_cents: null,
+        size_amount: null,
+      },
+    ]);
 
     const brands = await pool.query(`
       SELECT name, brand, name_batch, store_name, store_brand, brand_labelled, min_cents,
@@ -1080,6 +1115,19 @@ it.each([
   ["Produžni kabel 1,5 m", "Produžni kabel", null, false],
   ["Produžni kabel 1,5 m", "Produžni kabel 1.5m", null, true],
   ["Kliješta za led 15 cm", "Kliješta za led", null, false],
+  ["Čarape 2 para", "Čarape 2 para 2 komad", null, false],
+  ["Čarape 2 para", "Čarape 2 para 2/1", null, false],
+  ["Čarape 2 para", "Čarape 2 para 3 para", null, false],
+  ["Liza 2 DEN", "Hulahopke Liza 2P DEN", null, false],
+  ["Hulahopke V.2/1 2P", "Hulahopke V.2/1 2P", null, true],
+  ["Hulahopke Liza 2P", "Hulahopke Liza", null, false],
+  ["Nazuvice High Cut 2P", "Nazuvice High Cut", null, false],
+  ["Socke Quarter 3P", "Socke Quarter", null, false],
+  ["Čarape 2P", "Čarape", ["kom", "2"], false],
+  ["Čarape 2P", "Čarape 2P", null, true],
+  ["Čarape 5 parova", "Čarape 5 kom", null, false],
+  ["Čarape 2 para", "Čarape 2 para 2 kom", null, false],
+  ["Elfa 2P", "Elfa", ["kom", "2"], true],
   ["Juha 3PAK", "Juha", null, false],
   ["Igra memorije Red Point", "Igra memorije Powerpoint", null, false],
   ["Marker 5 kom", "Marker 15 kom", ["kom", "5"], false],

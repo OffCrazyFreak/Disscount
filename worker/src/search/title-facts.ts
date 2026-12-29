@@ -1,3 +1,9 @@
+import {
+  HOSIERY,
+  PAIRS,
+  SHORT_PAIRS,
+  PIECES,
+} from "../catalogue/names/pair-count.js";
 import { foldSql } from "./fold.js";
 
 // A size can disappear from the card when shops disagree. Keep the retailer's count in that case.
@@ -7,14 +13,24 @@ const DIMENSION =
   "[0-9]+(?:[.,][0-9]+)?(?: *[x×] *[0-9]+(?:[.,][0-9]+)?){1,2} *(?:mm|cm|m)?";
 const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm|m)";
 const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
-const COUNT = "[0-9]+ *(?:kom(?:ada)?|par[ai]?|pac?k|/ *1)";
+const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
+
+function pairPattern(context: string) {
+  return String.raw`CASE WHEN ${foldSql(context)} ~ '\m(?:${HOSIERY})\M'
+    THEN '\m(?:${PAIRS}|${SHORT_PAIRS})\M' ELSE '\m${PAIRS}\M' END`;
+}
+
+export function hasPairsSql(names: string) {
+  return `${foldSql(names)} ~ (${pairPattern(names)})`;
+}
 
 export function keepsDetails(
   original: string,
   proposed: string,
   brand: string,
   size: string,
+  pairEvidence = original,
 ) {
   const source = foldSql(original);
   const target = foldSql(`concat_ws(' ', ${proposed}, ${brand})`);
@@ -30,7 +46,16 @@ export function keepsDetails(
     ([pattern, relevant]) =>
       String.raw`SELECT regexp_matches(${source}, '\m(?:${pattern})\M', 'g') AS fact, '\m(?:${pattern})\M' AS pattern WHERE ${relevant}`,
   );
-  return String.raw`NOT EXISTS (
+  const evidence = foldSql(pairEvidence);
+  const title = foldSql(proposed);
+  const pattern = pairPattern(`concat_ws(' | ', ${pairEvidence}, ${proposed})`);
+  const pairs = (text: string) =>
+    `ARRAY(SELECT DISTINCT replace(m[1], ' ', '') AS token FROM regexp_matches(${text}, ${pattern}, 'g') m ORDER BY token)`;
+
+  return String.raw`(CASE WHEN ${pairEvidence} ~* '[0-9] *p' OR ${proposed} ~* '[0-9] *p'
+    THEN ${pairs(evidence)} = ${pairs(title)}
+      AND (${title} !~ (${pattern}) OR ${title} !~ '\m${PIECES}\M')
+    ELSE true END) AND NOT EXISTS (
     SELECT 1 FROM (${facts.join(" UNION ALL ")}) AS facts
     WHERE CASE
       WHEN fact[1] ~ '^[a-z]+$' THEN
