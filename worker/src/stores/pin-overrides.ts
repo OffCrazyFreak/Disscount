@@ -2912,6 +2912,226 @@ export const PIN_OVERRIDES = new Map<string, IPinOverride>([
       lon: 13.807369,
     },
   ],
+  // Ninski Stanovi: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("bakmaz", "5491"),
+    {
+      address: "Ninski Stanovi 16",
+      city: "Ninski Stanovi",
+      lat: 44.2185947,
+      lon: 15.2178535,
+    },
+  ],
+  // Debeljak: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("bakmaz", "6141"),
+    {
+      address: "Debeljak 93/a",
+      city: "Debeljak",
+      lat: 44.0467805,
+      lon: 15.3638265,
+    },
+  ],
+  // Gorica: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("bakmaz", "6161"),
+    {
+      address: "Gorica 54",
+      city: "Gorica",
+      lat: 44.0404914,
+      lon: 15.4149594,
+    },
+  ],
+  // Gorica: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("bakmaz", "6351"),
+    {
+      address: "Gorica 32",
+      city: "Gorica",
+      lat: 44.0403294,
+      lon: 15.4130994,
+    },
+  ],
+  // Podgorač: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("boskovic", "81"),
+    {
+      address: "J. J. Strossmayera 48",
+      city: "Podgorač",
+      lat: 45.4523544,
+      lon: 18.2232978,
+    },
+  ],
+  // Nuštar: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("boskovic", "94"),
+    {
+      address: "Bana Jelačića 35/1",
+      city: "Nuštar",
+      lat: 45.330381,
+      lon: 18.8432209,
+    },
+  ],
+  // Šibenik: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("djelo_vodice", "02026"),
+    {
+      address: "OBALA DR.FRANE TUĐMANA 2A",
+      city: "Šibenik",
+      lat: 43.7335046,
+      lon: 15.8920349,
+    },
+  ],
+  // Šibenik: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("djelo_vodice", "02038"),
+    {
+      address: "STJEPANA RADIĆA 6A",
+      city: "Šibenik",
+      lat: 43.7325236,
+      lon: 15.8975258,
+    },
+  ],
+  // Primošten: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("djelo_vodice", "02078"),
+    {
+      address: "BRATSKI DOLAC 3C",
+      city: "Primošten",
+      lat: 43.5860207,
+      lon: 16.0130156,
+    },
+  ],
+  // Sisak: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("gavranovic", "463"),
+    {
+      address: "Matije Gupca bb",
+      city: "Sisak",
+      lat: 45.4891001,
+      lon: 16.3779823,
+    },
+  ],
+  // Sisak: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("gavranovic", "464"),
+    {
+      address: "Marijana Celjaka bb",
+      city: "Sisak",
+      lat: 45.4978187,
+      lon: 16.3741229,
+    },
+  ],
+  // Zagreb: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("inovine", "624"),
+    {
+      address: "Držićeva-Vukovarska bb",
+      city: "Zagreb",
+      lat: 45.800707,
+      lon: 15.9952903,
+    },
+  ],
+  // Magadenovac: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("ntl", "20561"),
+    {
+      address: "K.ZVONIMIRA 0, Kucanci",
+      city: "Magadenovac",
+      lat: 45.656604,
+      lon: 18.134285,
+    },
+  ],
+  // Radoboj: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("studenac", "1389"),
+    {
+      address: "Radoboj 13",
+      city: "Radoboj",
+      lat: 46.165668,
+      lon: 15.9215517,
+    },
+  ],
+  // Pazenatički: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("studenac", "1591"),
+    {
+      address: "Gradski Trg 6 S.Lovreč",
+      city: "Pazenatički",
+      lat: 45.1762743,
+      lon: 13.7426856,
+    },
+  ],
+  // Janjina: point checked against the shop on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("studenac", "T288"),
+    {
+      address: "Janjina 52",
+      city: "Janjina",
+      lat: 42.9249193,
+      lon: 17.4303242,
+    },
+  ],
+  // Čakovec: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "121503"),
+    {
+      address: "Zrinskih 26 , Stefanec",
+      city: "Čakovec",
+      lat: 46.3735804,
+      lon: 16.4944733,
+    },
+  ],
+  // Našice: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "126275"),
+    {
+      address: "Brace Radic 18",
+      city: "Našice",
+      lat: 45.4909775,
+      lon: 18.0965005,
+    },
+  ],
+  // Pleternica: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "126302"),
+    {
+      address: "Brodski Drenovac 59",
+      city: "Pleternica",
+      lat: 45.2155853,
+      lon: 17.7372646,
+    },
+  ],
+  // Pleternica: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "126304"),
+    {
+      address: "Ratkovica 9",
+      city: "Pleternica",
+      lat: 45.2305162,
+      lon: 17.7303744,
+    },
+  ],
+  // Novi Marof: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "126386"),
+    {
+      address: "Presecno138B",
+      city: "Novi Marof",
+      lat: 46.2001992,
+      lon: 16.3448348,
+    },
+  ],
+  // Sveti Ivan Žabno: register point, shop confirmed on the chain site, a listing or street view; 2026-12-29.
+  [
+    storeKey("trgovina-krk", "126398"),
+    {
+      address: "Sveti Ivan Zabno 86",
+      city: "Sveti Ivan Žabno",
+      lat: 45.9465564,
+      lon: 16.6206929,
+    },
+  ],
 ]);
 
 /** The override's point, when it passes the same checks as every source. */
