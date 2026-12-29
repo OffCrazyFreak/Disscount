@@ -1,3 +1,5 @@
+import { accentedPattern } from "./fold.js";
+
 const RANKING_VARIANTS = ["protein", "vegan", "keto", "low carb"];
 const RANKING_PATTERN = `\\m(${RANKING_VARIANTS.join("|")})`;
 
@@ -67,7 +69,7 @@ const CLAIMS = [
     variant: "bez secer",
     hints: ["secer", "sugar", "dod."],
     positive: `bez${OPTIONAL_SEPARATOR}secera|be[zs]${OPTIONAL_SEPARATOR}secer${ADJECTIVE_ENDING}|(?:sugar${OPTIONAL_SEPARATOR}free|(?:no|zero|without)${SEPARATOR}sugars?${ADDED_SUFFIX})${SUGAR_SUFFIX}`,
-    negative: `${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
+    negative: `(?:manje|smanjen udio)${SEPARATOR}secera|less${SEPARATOR}sugar|${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
   },
 ];
 
@@ -111,4 +113,13 @@ export function titleVariants(foldedTitle: string): string {
     CROSS JOIN LATERAL (
       SELECT CASE WHEN relevant AND negative IS NOT NULL THEN title ~ negative ELSE false END AS contradicts) AS opposed
     WHERE CASE WHEN contradicts THEN true WHEN relevant THEN title ~ positive ELSE false END`;
+}
+
+// Reuse the filter vocabulary when removing a disputed claim from the displayed, accented text.
+export function disputedPattern() {
+  const patterns = CLAIMS.map(({ variant, positive }) => {
+    const accented = accentedPattern(positive);
+    return `WHEN '${variant}' THEN '${wholePhrase(accented)}'`;
+  });
+  return `CASE variant ${patterns.join(" ")} END`;
 }

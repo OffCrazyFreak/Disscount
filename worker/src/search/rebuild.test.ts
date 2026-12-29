@@ -14,6 +14,7 @@ import { archiveVersion, runDeps } from "../../test/run-deps.js";
 import { runOnce } from "../run.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { namesFile } from "../offline/names.js";
+import { keepsDetails } from "./title-facts.js";
 import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
 let container: StartedPostgreSqlContainer;
@@ -241,11 +242,21 @@ describe("the search table", { timeout: 120_000 }, () => {
     await pool.query(
       "UPDATE prices.chain_product SET name = 'No added sugar' WHERE code = 'CLAIM6-b'",
     );
-    expect(await sugarClaim()).toEqual([
-      { name: "Sok bez šećera", variants: [] },
-    ]);
+    expect(await sugarClaim()).toEqual([{ name: "Sok", variants: [] }]);
 
-    // Only the punctuation changes. The shown name and folded search words stay the same.
+    await pool.query(
+      "UPDATE prices.chain_product SET name = 'Manje šećera' WHERE code = 'CLAIM6-b'",
+    );
+    expect(await sugarClaim()).toEqual([{ name: "Sok", variants: [] }]);
+
+    const offer = await pool.query(`
+      SELECT item->>'name' AS name, item->>'guarded_source' = md5(regexp_replace(lower(cp.name), '(?<![0-9])[^[:alnum:]]+', ' ', 'g')) AS matches
+      FROM prices.search_hit h CROSS JOIN LATERAL jsonb_array_elements(h.chains) item
+      JOIN prices.chain_product cp ON cp.code = item->>'code'
+      WHERE h.key = 'CLAIM6' AND cp.code = 'CLAIM6-a'`);
+    expect(offer.rows).toEqual([{ name: "Sok", matches: true }]);
+
+    // A slash separates descriptions. A hyphen can join the words of one claim.
     await pool.query(
       "UPDATE prices.chain_product SET name = 'With / added sugar' WHERE code = 'CLAIM6-b'",
     );
@@ -256,8 +267,13 @@ describe("the search table", { timeout: 120_000 }, () => {
     await pool.query(
       "UPDATE prices.chain_product SET name = 'With - added sugar' WHERE code = 'CLAIM6-b'",
     );
+    expect(await sugarClaim()).toEqual([{ name: "Sok", variants: [] }]);
+
+    await pool.query(`UPDATE prices.chain_product SET name = CASE code
+      WHEN 'CLAIM6-a' THEN 'Café décaf premium' ELSE 'Contains caffeine' END
+      WHERE code IN ('CLAIM6-a','CLAIM6-b')`);
     expect(await sugarClaim()).toEqual([
-      { name: "Sok bez šećera", variants: [] },
+      { name: "Café premium", variants: [] },
     ]);
   });
 
@@ -726,3 +742,33 @@ describe("the search table", { timeout: 120_000 }, () => {
     expect(offline).toContain("B2\tKOBASICA GAVRILOVIC 1kg\tGavrilović");
   });
 });
+
+it.each([
+  ["Čarape 14662-6554", "Čarape", null, false],
+  ["Čarape F2118-497", "Čarape F2118-497", null, true],
+  ["Stalak 25,5x18x20cm", "Stalak", null, false],
+  ["Stalak 25,5x18x20cm", "Stalak 25.5 × 18 × 20 cm", null, true],
+  ["Marker 5 kom", "Marker", null, false],
+  ["Gel za tuš T-400 SK6", "Gel za tuš T-400", null, false],
+  ["Kliješta za led 15 cm", "Kliješta za led", null, false],
+  ["Juha 3PAK", "Juha", null, false],
+  ["Igra memorije Red Point", "Igra memorije Powerpoint", null, false],
+  ["Marker 5 kom", "Marker 15 kom", ["kom", "5"], false],
+  ["Stalak 25x18x20 cm", "Stalak 125x18x20 cm", null, false],
+  ["Vrećica SDX16-492G NG 16X8X21", "Vrećica 16x8x21", null, false],
+  ["Vrećica SDX16-492G NG 16X8X21", "Vrećica SDX16-492G", null, false],
+  ["Desert 2x125g", "Desert 250 g", ["kg", "0.25"], false],
+  ["Marker 5 kom", "Marker", ["kom", "5.000000"], true],
+  ["Marker 5 kom", "Marker", ["kom", "1"], false],
+  ["Igra memorije Red Point", "Igra memorije", null, false],
+  ["Igra memorije Red Point", "Igra memorije Red Point", null, true],
+])(
+  "checks retained facts in %s against %s",
+  async (original, title, size, expected) => {
+    const result = await pool.query(
+      `SELECT ${keepsDetails("$1::text", "$2::text", "NULL::text", "($3::text[])")} AS kept`,
+      [original, title, size],
+    );
+    expect(result.rows[0].kept).toBe(expected);
+  },
+);
