@@ -30,20 +30,39 @@ const SIZE_IN_NAME =
   /[,\s]*\(?(?:\d+\s*[x×]\s*)?\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|dl)\)?(?=$|[,\s])/gi;
 const COUNT_IN_NAME = /[,\s]*\b(\d+)\s*(?:\/\s*1|kom(?:ada)?)\b/g;
 
+const ESTIMATE_BEFORE =
+  /(?<!\p{L})(?:cca|ca\.|cirka|circa|(?<!za\s)oko|prosje[čc]no|pribl(?:i[žz]no)?)\.?[,\s(]*$/iu;
+const ESTIMATE_AFTER = /^\s*(?:cca|ca\.|cirka|circa)(?!\p{L})/iu;
+
+function isEstimate(name: string, found: string, offset: number) {
+  const before = name.slice(0, offset + found.search(/\d/));
+  const after = name.slice(offset + found.length);
+  const lowerCaseCa = /(?<!\p{L})ca[,\s(]*$/u.test(before);
+  return (
+    lowerCaseCa || ESTIMATE_BEFORE.test(before) || ESTIMATE_AFTER.test(after)
+  );
+}
+
 // The pack size is shown beside the name, so the same size is taken out of it.
 function withoutSize(name: string, size: string) {
   let out = name;
 
   if (/ (kg|l)$/.test(size)) {
-    for (const [found] of name.matchAll(SIZE_IN_NAME)) {
-      if (normalizeSize(found.replace(/^[,\s(]+|\)$/g, "")) === size)
-        out = out.replace(found, "");
-    }
+    out = name.replace(SIZE_IN_NAME, (found: string, offset: number) => {
+      const amount = found.replace(/^[,\s(]+|\)$/g, "");
+      if (normalizeSize(amount) !== size) return found;
+
+      return isEstimate(name, found, offset) ? found : "";
+    });
   }
 
   if (size.endsWith(" kom")) {
-    out = out.replace(COUNT_IN_NAME, (found, count: string) =>
-      count === size.split(" ")[0] ? "" : found,
+    out = out.replace(
+      COUNT_IN_NAME,
+      (found: string, count: string, offset: number) =>
+        count === size.split(" ")[0] && !isEstimate(name, found, offset)
+          ? ""
+          : found,
     );
   }
 
