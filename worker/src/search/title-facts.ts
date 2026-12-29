@@ -17,7 +17,8 @@ const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
 const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
 // Names glue words to sizes ("PET0,5L", "JAB.1L") and sizes to counts ("100gx3").
-const QUANTITY = String.raw`(?:^|[^0-9.,]|[^0-9][.,])([0-9]+(?:[.,][0-9]+)?) *(kilogram|kg|gr|g|ml|cl|dl|litara|litra|lit|lt|l)(?![a-wyz0-9]|x[a-z])`;
+const UNIT_END = "(?![a-wyz0-9]|x[a-z])";
+const QUANTITY = String.raw`(?:^|[^0-9.,]|[^0-9][.,])([0-9]+(?:[.,][0-9]+)?) *(kilogram|kg|gr|g|ml|cl|dl|litara|litra|lit|lt|l)${UNIT_END}`;
 
 // "4*4,5cm" and "4 x 4.5 cm" must give the same lengths, so the sizes are spaced apart first.
 function spacedSizes(text: string) {
@@ -26,7 +27,7 @@ function spacedSizes(text: string) {
 
 // In grams or millilitres, so "0,2 l" and "200 ml" match; "1.500 g" is thousands, as when sizing.
 function quantitiesSql(text: string) {
-  const whole = String.raw`regexp_replace(${text}, '(^|[^a-z0-9.,])([1-9][0-9]?)[.,]([0-9]{3})(?= *(gr?|ml)(?![a-z]))', '\1\2\3', 'g')`;
+  const whole = String.raw`regexp_replace(translate(${text}, U&'\00A0\202F', '  '), '(^|[^a-z0-9.,])([1-9][0-9]?)[.,]([0-9]{3})(?= *(gr?|ml)${UNIT_END})', '\1\2\3', 'g')`;
 
   return String.raw`SELECT replace(m[1], ',', '.')::numeric
       * CASE WHEN m[2] IN ('g','gr','ml') THEN 1 WHEN m[2] = 'cl' THEN 10 WHEN m[2] = 'dl' THEN 100 ELSE 1000 END,
