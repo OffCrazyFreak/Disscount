@@ -52,8 +52,17 @@ const COUNT =
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
   /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;
+
+// A cleaner names the dishes it washes. Those nouns do not describe the product being sold.
+function withoutCleaningTargets(text: string) {
+  return text.replace(
+    /(?<!\p{L})(?:PRANJE|ISPIRANJE|ČIŠĆENJE|CISCENJE|(?:SREDSTVO|TEKUĆINA|DETERDŽENT|DETERDZENT)\s+ZA)\s+(?:ČAŠ|ŠALIC|POSUD|ZDJEL|KUTIJ)\p{L}*(?:\s+(?:I\s+)?(?:ČAŠ|ŠALIC|POSUD|ZDJEL|KUTIJ)\p{L}*)*/gu,
+    " ",
+  );
+}
+
 export function containerCapacity(name: string) {
-  const upper = name.toLocaleUpperCase("hr");
+  const upper = withoutCleaningTargets(name.toLocaleUpperCase("hr"));
   return (
     CONTAINER.test(upper) ||
     /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU])(?!\p{L})/u.test(upper)
@@ -132,7 +141,8 @@ export function readPackSize(name: string): ISize | null | "ambiguous" {
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
+  if (GIFT_SET.test(text) || specification(withoutCleaningTargets(text)))
+    return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =

@@ -201,3 +201,19 @@ it("does not restore glass capacity from a quantity column", () => {
     chooseSize(product("Čaša 300 ml", "300 ml", "ml", 0.3)).size,
   ).toBeNull();
 });
+
+it.each([
+  "Sredstvo za pranje čaša 1 L",
+  "Deterdžent za pranje posuda 1 L",
+  "Sredstvo za čišćenje čaša i šalica 1 L",
+  "Tekućina za čaše 1 L",
+])("keeps the volume of the cleaner in %s", (name) => {
+  expect(chooseSize(product(name, "1 l", "l", 1)).size).toEqual({
+    amount: 1,
+    unit: "l",
+  });
+  expect(chooseSize(product(name, null, "KOM", null)).size).toEqual({
+    amount: 1,
+    unit: "l",
+  });
+});
