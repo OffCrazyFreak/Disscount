@@ -1109,6 +1109,24 @@ describe("the search table", { timeout: 120_000 }, () => {
 });
 
 it.each([
+  [
+    "FIRE MAX ŠIBICE 55 mm 3 x 100 KOMADA",
+    "Šibice 55 mm 3 x 100 komada",
+    null,
+    true,
+  ],
+  [
+    "FIRE MAX ŠIBICE 42 mm 10 x 40 KOMADA",
+    "Šibice 42 mm 10 x 40 komada",
+    null,
+    true,
+  ],
+  [
+    "FIRE MAX ŠIBICE 55 mm 3 x 100 KOMADA",
+    "Šibice 55 mm",
+    ["kom", "300"],
+    false,
+  ],
   ["Svjetiljka BH-16-22280", "Svjetiljka", null, false],
   ["Svjetiljka BH-16-22280", "Svjetiljka BH-16-22281", null, false],
   ["Svjetiljka BH-16-22280", "Svjetiljka BH-16-22280", null, true],

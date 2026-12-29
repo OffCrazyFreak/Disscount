@@ -3,6 +3,7 @@ import { hasUnsupportedClaim } from "./dietary-claims.js";
 import type { IAnswer } from "./parse-answers.js";
 import type { IStoreRow } from "./prompt.js";
 import { normalizeSize, tidyName } from "./tidy-name.js";
+import { verifiedPackTitle } from "./verified-multipacks.js";
 
 const STRANGE_LETTER = /[^A-Za-zÀ-žǄ-ǌ0-9 .,'’&%°"/()+\-–!:×®™½²]/;
 const COMPANY = /\bd\.\s?o\.\s?o|\bd\.\s?d\./i;
@@ -137,7 +138,9 @@ export function checkAnswer(
   ruleSize: string,
 ) {
   const size = normalizeSize(answer.size);
-  const name = tidyName(answer.name, size);
+  const verified = verifiedPackTitle(variants, answer, ruleSize);
+  if (verified === null) return { held: "pack count" } as const;
+  const name = verified ?? tidyName(answer.name, size);
   const brand = answer.brand.trim();
   const source = variants.flatMap((row) => Object.values(row)).join(" ");
   const sourceNumbers = new Set(digits(source));
