@@ -82,7 +82,7 @@ export function keepsDetails(
       WHEN fact[1] ~ '^[a-z]{2,}-?[0-9]+$'
         AND ${target} ~ (${apart})
         -- "SPF 50+" is a different strength from "SPF50".
-        AND (${target} ~ (${apart} || '\+')) = (${source} ~ ('\m' || fact[1] || '\+')) THEN false
+        AND (${target} ~ (${apart} || ' *\+')) = (${source} ~ ('\m' || fact[1] || ' *\+')) THEN false
       ELSE NOT EXISTS (
         SELECT 1 FROM regexp_matches(${target}, facts.pattern, 'g') AS kept
         WHERE translate(fact[1],'×*, ','xx.') = translate(kept[1],'×*, ','xx.'))

@@ -1147,6 +1147,8 @@ it.each([
   ["Losion SPF50", "Losion SPF 50+", null, false],
   ["Losion SPF50+", "Losion SPF 50+", null, true],
   ["Losion SPF50+", "Losion SPF 50", null, false],
+  ["Losion SPF50", "Losion SPF 50 +", null, false],
+  ["Losion SPF50 +", "Losion SPF 50", null, false],
   ["Kamera X5 2x5 m", "Kamera 2x5 m", null, false],
   ["Stalak 25,5x18x20cm", "Stalak 25.5 × 18 × 20 cm", null, true],
   ["Čarape 35/38/P 5 kom", "Čarape 35/38/P 5 kom", ["kom", "5"], true],
