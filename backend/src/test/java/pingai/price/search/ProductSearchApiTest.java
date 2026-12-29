@@ -573,6 +573,23 @@ class ProductSearchApiTest extends FullStackTest {
     }
 
     @Test
+    void liveOffersKeepTheClaimCorrectionOnlyForTheReviewedListing() throws Exception {
+        runAsWorker("""
+                update prices.chain_product set name = 'Mlijeko, bez šećera' where id = 935;
+                insert into prices.search_hit values ('3850000000004', jsonb_build_array(jsonb_build_object(
+                    'chain', 'konzum', 'code', '5', 'name', 'Mlijeko', 'guarded_source', md5(regexp_replace(lower('Mlijeko bez šećera'), '(?<![0-9])[^[:alnum:]]+', ' ', 'g')))));
+                update prices.search_state set results_prepared = false;
+                """);
+
+        JsonNode guarded = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(guarded.at("/items/1/chains/0/name").asString()).isEqualTo("Mlijeko");
+
+        runAsWorker("update prices.chain_product set name = 'Mlijeko novo' where id = 935");
+        JsonNode changed = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(changed.at("/items/1/chains/0/name").asString()).isEqualTo("Mlijeko novo");
+    }
+
+    @Test
     void showsThePreparedPricesOnlyWhileNoRebuildIsDue() throws Exception {
         runAsWorker("""
                 insert into prices.search_hit values ('3850000000004', '[{"chain": "spar", "code": "9", "name": "Prepared",

@@ -4,6 +4,7 @@ import {
   type IColumns,
 } from "./column-size.js";
 import {
+  containerCapacity,
   packCount,
   readPackSize,
   sizeFromQuantity,
@@ -32,6 +33,9 @@ export function chooseSize(product: IChainProductText): {
   source: SizeSource;
 } {
   const result = selectSize(product);
+  // A glass can be sold in pieces even when both the title and quantity give its capacity.
+  if (result.size?.unit === "l" && containerCapacity(product.name))
+    return { size: null, source: "none" };
   if (
     result.size?.unit === "kom" &&
     /\b\d+\s*(?:PARI|PARA|PAR)\b/iu.test(product.name)

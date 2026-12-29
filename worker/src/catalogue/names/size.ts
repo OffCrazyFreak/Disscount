@@ -52,6 +52,37 @@ const COUNT =
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
   /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;
+
+// A cleaner names the dishes it washes. Those nouns do not describe the product being sold.
+function withoutCleaningTargets(text: string) {
+  return text.replace(
+    /(?<!\p{L})(?:PRANJE|ISPIRANJE|ČIŠĆENJE|CISCENJE|(?:SREDSTVO|TEKUĆINA|DETERDŽENT|DETERDZENT)\s+ZA)\s+(?:ČAŠ|ŠALIC|POSUD|ZDJEL|KUTIJ)\p{L}*(?:\s+(?:I\s+)?(?:ČAŠ|ŠALIC|POSUD|ZDJEL|KUTIJ)\p{L}*)*/gu,
+    " ",
+  );
+}
+
+export function containerCapacity(name: string) {
+  const upper = withoutCleaningTargets(name.toLocaleUpperCase("hr"));
+  // Packaging before the contents is common on refills. "Za" instead names an empty vessel's use.
+  if (
+    /^(?:VRE[ĆC]ICA|BOCA|BO[ČC]ICA|KANISTAR)\s+(?!ZA\b)/u.test(upper) &&
+    /(?<!\p{L})(?:SAPUN|DETERD|ŠAMPON|SREDSTV|REFILL|PUNJENJ|(?:VODE|SOKA|VINA|PIVA|ULJA|MLIJEKA|JOGURTA|KEFIRA)(?!\p{L}))/u.test(
+      upper,
+    )
+  )
+    return false;
+  return (
+    CONTAINER.test(upper) ||
+    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+      upper,
+    ) ||
+    (/\bKUTIJ[AEU]\b/u.test(upper) &&
+      /\b(?:ZA (?:HRANU|ODLAGANJE|SPREMANJE|POHRANU)|S KOTA[ČC]IMA|ORGANIZATOR|STORAGE)\b/u.test(
+        upper,
+      ))
+  );
+}
+
 // Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
 const THOUSANDS =
   /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
@@ -100,13 +131,27 @@ export function sizeFromName(name: string): ISize | null {
   return size === "ambiguous" ? null : size;
 }
 
+// Returning ambiguous also stops a case quantity or unit price from restoring a false measurement.
+function specification(text: string) {
+  if (
+    /\d\s*(?:ML|L)\b/u.test(text) &&
+    /\b(?:LAMPIC[AE]|T\.?\s*PAP(?:IR)?|TOALETNI PAPIR)\b/u.test(text)
+  )
+    return true;
+  if (/\bVRE[ĆC]IC[AE]\b/u.test(text) && /\b[A-Z]+\d+-\d+G\b/u.test(text))
+    return true;
+  return (
+    /\b(?:SVJETILJK[AE]|RASVJETA)\b/u.test(text) && /\b3\s*\/\s*1\b/u.test(text)
+  );
+}
+
 /** A missing size allows a retailer fallback. Several different sizes do not. */
 export function readPackSize(name: string): ISize | null | "ambiguous" {
   const text = name
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text)) return "ambiguous";
+  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -201,7 +246,7 @@ function singleMeasure(
 
   if (found.length === 0) return pieces;
   if (distinct.size !== 1 || !found[0]) return "ambiguous";
-  if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
+  if (found[0].unit === "l" && containerCapacity(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.
   return packs

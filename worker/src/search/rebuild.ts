@@ -10,7 +10,8 @@ import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
-import { titleVariants } from "./variants.js";
+import { keepsDetails } from "./title-facts.js";
+import { disputedPattern, titleVariants } from "./variants.js";
 
 // Words only, one space apart, as the backend splits a query, so "2,8%" meets "2 8".
 const FOLDED_NAME = `btrim(regexp_replace(${foldSql("coalesce(p.name, p.key)")}, '[^a-z0-9]+', ' ', 'g'))`;
@@ -48,6 +49,12 @@ const CUT_NAME_PILE = 100;
 // The integer column's limit; a size typo such as "0.001G" must not overflow it and stop every rebuild.
 const MAX_UNIT_CENTS = 2_000_000_000;
 
+function safeTitle(name: string, key: string) {
+  return `CASE WHEN tv.disputed IS NULL OR ${name} !~* tv.disputed THEN ${name}
+    ELSE coalesce(nullif(btrim(regexp_replace(regexp_replace(${name}, tv.disputed, '', 'gi'),
+      '^[^[:alnum:]]+$| +', ' ', 'g'), ' ,;-'), ''), ${key}) END`;
+}
+
 // What a result shows for each chain, by the rules the backend's live lookup follows (LIVE in ChainPrices.java): codes
 // moved to another barcode keep their prices until an import clears them, and a current code names the chain.
 const HITS = `
@@ -80,13 +87,15 @@ const HITS = `
   hits AS (
     INSERT INTO prices.search_hit (key, chains)
     SELECT v.key, jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
-             'chain', c.code, 'code', n.code, 'name', n.name, 'brand', n.brand, 'category', n.category, 'unit', n.unit,
+             'chain', c.code, 'code', n.code, 'name', ${safeTitle("n.name", "v.key")},
+             'guarded_source', CASE WHEN tv.disputed IS NOT NULL AND n.name ~* tv.disputed THEN md5(regexp_replace(lower(n.name), '(?<![0-9])[^[:alnum:]]+', ' ', 'g')) END, 'brand', n.brand, 'category', n.category, 'unit', n.unit,
              'quantity', n.quantity, 'price_date', s.price_date, 'min_cents', v.min_cents, 'max_cents', v.max_cents,
              'avg_cents', v.avg_cents)))
     FROM chain_prices v
     JOIN named n ON n.key = v.key AND n.chain_id = v.chain_id
     JOIN prices.chain c ON c.id = v.chain_id
     JOIN shown s ON s.chain_id = v.chain_id
+    LEFT JOIN titled tv ON tv.key = v.key
     GROUP BY v.key)`;
 
 const REBUILD = `
@@ -139,42 +148,51 @@ const REBUILD = `
            min(cents) AS min_cents,
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
+  -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
+  titled AS (
+    SELECT key, array_agg(variant ORDER BY variant) FILTER (WHERE supported AND NOT opposed) AS variants,
+           string_agg(${disputedPattern()}, '|') FILTER (WHERE opposed) AS disputed
+    FROM (SELECT key, evidence.variant, bool_or(evidence.contradicts) AS opposed,
+                 (evidence.variant LIKE '@sauce:%' OR bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) AS supported
+          FROM (SELECT key, chain_id, name FROM keyed
+                UNION ALL SELECT key, NULL AS chain_id, name FROM products) titles
+          CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
+          GROUP BY key, evidence.variant
+          ) votes
+    GROUP BY key),
   ${HITS},
   -- Retired codes still contribute to the card's prices until their last offers clear.
   retired_prices AS (SELECT DISTINCT key FROM summaries WHERE retired),
   stores AS (
     SELECT key, sum(stores)::integer AS stores FROM chain_prices GROUP BY key),
-  -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
-  titled AS (
-    SELECT key, array_agg(variant ORDER BY variant) AS variants
-    FROM (SELECT key, evidence.variant
-          FROM (SELECT key, chain_id, name FROM keyed
-                UNION ALL SELECT key, NULL AS chain_id, name FROM products) titles
-          CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
-          GROUP BY key, evidence.variant
-          HAVING NOT bool_or(evidence.contradicts)
-             AND (evidence.variant LIKE '@sauce:%' OR bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS})) supported
-    GROUP BY key),
+  safe AS (
+    SELECT raw.key, ${safeTitle("raw.name", "raw.key")} AS name, raw.brand, raw.words,
+           raw.chain_ids, raw.min_cents, CASE WHEN retired.key IS NULL THEN raw.size END AS size,
+           tv.variants, tv.disputed
+    FROM products raw
+    LEFT JOIN retired_prices retired ON retired.key = raw.key
+    LEFT JOIN titled tv ON tv.key = raw.key),
   folded AS (
     SELECT p.key, coalesce(n.name, p.name, p.key) AS name,
            ${SHOWN_BRAND} AS brand, (bl.brand IS NOT NULL OR (${REVIEWED_SUGAR})) AS brand_labelled,
            CASE WHEN n.brand IS NOT NULL THEN n.batch_id END AS name_batch,
            n.original_name AS store_name,
-           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL OR (${REVIEWED_SUGAR}) THEN p.brand END AS store_brand, n.name AS approved_name, CASE WHEN retired.key IS NULL THEN p.size END AS size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
-           l.probability, t.id AS known_type, t.aisle_id, tv.variants AS titled_variants,
+           CASE WHEN n.product_key IS NOT NULL OR bl.brand IS NOT NULL OR (${REVIEWED_SUGAR}) THEN p.brand END AS store_brand, p.size, p.chain_ids, p.min_cents, s.stores, l.type_id, l.source,
+           l.probability, t.id AS known_type, t.aisle_id, p.variants AS titled_variants,
            ${FOLDED_NAME} AS original_folded, ${FOLDED_WORDS} AS folded_words
-    FROM products p
+    FROM safe p
     JOIN stores s ON s.key = p.key
-    LEFT JOIN retired_prices retired ON retired.key = p.key
-    LEFT JOIN titled tv ON tv.key = p.key
-    LEFT JOIN catalogue.current_product_name n ON n.product_key = p.key
+    LEFT JOIN (catalogue.current_product_name n
+               LEFT JOIN catalogue.brand_label candidate ON candidate.brand = coalesce(n.brand, n.original_brand))
+      ON n.product_key = p.key AND (p.disputed IS NULL OR n.name !~* p.disputed)
       AND n.original_name = coalesce(p.name, p.key) AND n.original_brand IS NOT DISTINCT FROM p.brand
+      AND ${keepsDetails("p.name", "n.name", SHOWN_BRAND.replaceAll("bl.", "candidate."), "p.size")}
     LEFT JOIN catalogue.brand_label bl ON bl.brand = coalesce(n.brand, p.brand)
     LEFT JOIN catalogue.product_label l ON l.product_key = p.key AND l.taxonomy_version = $1
     LEFT JOIN catalogue.product_type t ON t.id = l.type_id),
   hashed AS (
-    SELECT *, CASE WHEN approved_name IS NULL THEN original_folded
-      ELSE btrim(regexp_replace(${foldSql("approved_name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
+    SELECT *, CASE WHEN store_name IS NULL THEN original_folded
+      ELSE btrim(regexp_replace(${foldSql("name")}, '[^a-z0-9]+', ' ', 'g')) END AS folded_name,
       md5(concat_ws('|', '${TEXT_RULES}', original_folded, folded_words,
         array_to_string(titled_variants, ',')))::uuid AS text_hash FROM folded),
   built AS (
