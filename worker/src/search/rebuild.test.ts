@@ -1153,6 +1153,7 @@ it.each([
   ["Keksi 100gx3", "Keksi", null, false],
   ["Brašno 1.000 g", "Brašno 1 kg", null, true],
   ["Kava 1.000gx3", "Kava 1.000 g", null, true],
+  ["Kava 1.000gx3", "Kava 1.000 g x 3", null, true],
   ["Sok 200ml", "Sok 200\u00a0ml", null, true],
   ["Sok 200\u00a0ml", "Sok", null, false],
   ["Svjetiljka IP65 GXPS091", "Svjetiljka IP65, GXPS091", null, true],
