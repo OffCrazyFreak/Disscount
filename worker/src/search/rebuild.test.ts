@@ -354,6 +354,18 @@ describe("the search table", { timeout: 120_000 }, () => {
         cents: 318,
       },
     ]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET replaced_on = '2026-12-02' WHERE code = 'coffee-alpha'",
+    );
+    await refreshSearch(pool);
+    const retained = await pool.query(`
+      SELECT p.key, h.chains->0->>'name' AS title, h.chains->0->'min_cents' AS cents
+      FROM prices.search_hit h LEFT JOIN prices.search_product p USING (key)
+      WHERE h.key = '7613037084696'`);
+    expect(retained.rows).toEqual([
+      { key: null, title: "Nescafe 125g", cents: 318 },
+    ]);
   });
 
   it("keeps verified tea weights only for the known tenfold quantity error", async () => {

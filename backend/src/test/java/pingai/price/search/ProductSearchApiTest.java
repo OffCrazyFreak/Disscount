@@ -586,7 +586,14 @@ class ProductSearchApiTest extends FullStackTest {
         JsonNode guarded = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
         assertThat(guarded.at("/items/1/chains/0/name").asString()).isEqualTo("Mlijeko");
 
-        runAsWorker("update prices.chain_product set name = 'Mlijeko novo' where id = 935");
+        changeStorePrices("""
+                update prices.chain_product set name = 'Mlijeko bez šećera' where id = 930;
+                update prices.current_price set chain_product_id = 930 where chain_product_id = 935;
+                """);
+        JsonNode switched = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
+        assertThat(switched.at("/items/1/chains/0/name").asString()).isEqualTo("Mlijeko");
+
+        runAsWorker("update prices.chain_product set name = 'Mlijeko novo' where id = 930");
         JsonNode changed = body(mvc.perform(get("/v1/search").param("q", "mlijeko")).andExpect(status().isOk()));
         assertThat(changed.at("/items/1/chains/0/name").asString()).isEqualTo("Mlijeko novo");
     }

@@ -59,11 +59,6 @@ function safeTitle(name: string, key: string) {
 // What a result shows for each chain, by the rules the backend's live lookup follows (LIVE in ChainPrices.java): codes
 // moved to another barcode keep their prices until an import clears them, and a current priced code names the chain when available.
 const HITS = `
-  summaries AS MATERIALIZED (
-    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
-           min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
-    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
-    GROUP BY c.key, c.chain_id),
   -- Only overlapping codes need the individual store ids.
   chain_prices AS MATERIALIZED (
     SELECT key, chain_id, low AS min_cents, high AS max_cents, mean AS avg_cents, stores
@@ -151,6 +146,11 @@ const REBUILD = `
     FROM prices.chain_product cp
     JOIN prices.product p ON p.id = cp.product_id
     LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  summaries AS MATERIALIZED (
+    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
+           min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
+    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
+    GROUP BY c.key, c.chain_id),
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
   titled AS (
     SELECT key, array_agg(variant ORDER BY variant) FILTER (WHERE supported AND NOT opposed) AS variants,
@@ -158,9 +158,11 @@ const REBUILD = `
     FROM (SELECT key, evidence.variant, bool_or(evidence.contradicts) AS opposed,
                  (evidence.variant LIKE '@sauce:%' OR bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) AS supported
           FROM (SELECT c.key, c.chain_id, c.name, a.chain_product_id IS NOT NULL AS priced
-                FROM codes c JOIN products USING (key)
+                FROM codes c
                 LEFT JOIN per_code a ON a.chain_product_id = c.id
                 WHERE c.replaced_on IS NULL
+                  -- A retired price can still be looked up by barcode after the product leaves search.
+                  AND EXISTS (SELECT 1 FROM summaries s WHERE s.key = c.key)
                 UNION ALL SELECT key, NULL AS chain_id, name, true FROM products) titles
           CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
           -- A listing without a price can contradict a claim but cannot establish one.
