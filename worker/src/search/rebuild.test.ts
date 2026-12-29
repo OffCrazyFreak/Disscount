@@ -21,6 +21,7 @@ import {
   shownNames,
   unpublishNames,
 } from "../catalogue/names/release/publish-names.js";
+import { checkAnswer } from "../catalogue/names/nightly/check-answer.js";
 import { keepsDetails } from "./title-facts.js";
 import { rebuildSearch, refreshSearch } from "./rebuild.js";
 
@@ -1185,5 +1186,47 @@ it.each([
       [original, title, size],
     );
     expect(result.rows[0].kept).toBe(expected);
+  },
+);
+
+it.each([
+  [
+    "HIPP BABYSANFT VLA. MARA 2U1 ČIŠĆE.& 5X48 K.",
+    "HIPP",
+    "HiPP",
+    "Vlažne maramice Babysanft 2u1",
+    5,
+    "240 kom",
+  ],
+  [
+    "WATER WIPES VLAŽNE MARAMICE 3 x 48 KOMADA",
+    "WATER",
+    "WaterWipes",
+    "Vlažne maramice",
+    3,
+    "144 kom",
+  ],
+] as const)(
+  "keeps the nightly wipes title in search for %s",
+  async (original, retailer, brand, name, packs, size) => {
+    const saved = checkAnswer(
+      [
+        {
+          chain: "mueller",
+          name: original,
+          brand: retailer,
+          unit: "kom",
+          quantity: null,
+        },
+      ],
+      { brand, name, packs, size, sure: 3 },
+      "",
+    );
+    if (saved.held !== null) throw new Error(saved.held);
+    const result = await pool.query(
+      `SELECT ${keepsDetails("$1::text", "$2::text", "$3::text", "(NULL::text[])")} AS kept`,
+      [original, saved.name, saved.brand],
+    );
+    expect(result.rows[0].kept).toBe(true);
   },
 );

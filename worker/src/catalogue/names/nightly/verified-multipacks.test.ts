@@ -9,6 +9,7 @@ const fixtures = [
     brand: "HiPP",
     name: "Vlažne maramice Babysanft 2u1",
     packs: 5,
+    display: "Vlažne maramice Babysanft 2u1 za čišćenje",
     suffix: "5x48 k.",
     size: "240 kom",
   },
@@ -36,6 +37,7 @@ const fixtures = [
     brand: "WaterWipes",
     name: "Vlažne maramice",
     packs: 3,
+    display: "Water Wipes vlažne maramice",
     suffix: "3 x 48 komada",
     size: "144 kom",
   },
@@ -59,7 +61,7 @@ it.each(fixtures)("accepts the verified retail pack in $title", (fixture) => {
   const { row, answer } = sample(fixture);
   const expected = {
     held: null,
-    name: answer.name + " " + fixture.suffix,
+    name: (fixture.display ?? answer.name) + " " + fixture.suffix,
     brand: answer.brand,
   };
 
