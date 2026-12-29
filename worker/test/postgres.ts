@@ -35,7 +35,6 @@ const MIGRATIONS = [
   "V54__price_groups.sql",
   "V56__brand_labels.sql",
   "V57__history_upload_progress.sql",
-  "V60__allow_luna_product_labels.sql",
 ].map(
   (name) =>
     new URL(
