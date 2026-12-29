@@ -166,3 +166,38 @@ it.each(["EDT30ML+GEL100ML", "Šampon 200 ml i gel 100 ml", "2x125g + 2x100g"])(
     expect(chooseSize(product(name, "100 ml", "l", 0.1)).size).toBeNull();
   },
 );
+
+it.each([
+  "Luminarc čaša 300 ml",
+  "Hunter posuda za pse XL 1900 ml, nehrđajući čelik",
+  "KEEEPER LEO KUTIJA S KOTACIMA 37 L PROZIRNA",
+  "LAMPICE CLUSTER 500L/4M LED",
+  "16/1 FINE LIFE T PAP,4SL,150L",
+  "VREĆICA SDX16-492G NG 16X8X21",
+  "SVJETILJKA LED 24W STROPNA 3/1 OKRUGLA BIJELA BH-16-22280",
+])("does not price a product specification as a pack: %s", (name) => {
+  expect(chooseSize(product(name, null, "KOM", null)).size).toBeNull();
+});
+
+it("does not substitute a paper case weight for the sheet count", () => {
+  expect(
+    chooseSize(product("16/1 FINE LIFE T PAP,4SL,150L", "5928 G", "KG", null))
+      .size,
+  ).toBeNull();
+});
+
+it.each(["Kutija mlijeka 1 L", "Mlijeko 1 L kutija", "Mlijeko kutija 1 L"])(
+  "keeps the drink volume for %s",
+  (name) => {
+    expect(chooseSize(product(name, null, "KOM", null)).size).toEqual({
+      amount: 1,
+      unit: "l",
+    });
+  },
+);
+
+it("does not restore glass capacity from a quantity column", () => {
+  expect(
+    chooseSize(product("Čaša 300 ml", "300 ml", "ml", 0.3)).size,
+  ).toBeNull();
+});

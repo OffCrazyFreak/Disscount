@@ -52,6 +52,14 @@ const COUNT =
 // The litres of a glass, pot or bag say how much it holds.
 const CONTAINER =
   /^[^\p{L}]*(?:GARN\. ?|SET |PVC |STAKLEN\p{L}* |PLASTIČN\p{L}* )?(?:ČAŠ|CAS[AE](?!\p{L})|ŠALIC|SALIC|KANT|VRČ|VRC|BOKAL|LONAC|LONČ|LONC|ZDJEL|POSUD|STAKLENK|TERMOS|VREĆ|VREC|BOC[AEU]|BOČIC|TEGL|KRIGL|TANJUR|KOŠ(?!\p{L})|KOŠAR|KANISTAR|BAZEN|RUKSAK|HLADNJAK|BOJLER|KOLICA)/u;
+export function containerCapacity(name: string) {
+  const upper = name.toLocaleUpperCase("hr");
+  return (
+    CONTAINER.test(upper) ||
+    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU])(?!\p{L})/u.test(upper)
+  );
+}
+
 // Three decimals before grams or millilitres are thousands: "1.500 G", "2,772mL".
 const THOUSANDS =
   /(?<![\p{L}\d.,])([1-9]\d?)[.,](\d{3})(?=\s*(?:GR?|ML)(?![A-ZČĆĐŠŽ]))/gu;
@@ -100,13 +108,31 @@ export function sizeFromName(name: string): ISize | null {
   return size === "ambiguous" ? null : size;
 }
 
+// Returning ambiguous also stops a case quantity or unit price from restoring a false measurement.
+function specification(text: string) {
+  if (
+    /\d\s*(?:ML|L)\b/u.test(text) &&
+    ((/\bKUTIJ[AEU]\b.*\d\s*(?:ML|L)\b/u.test(text) &&
+      !/\b(?:MLIJEK|SOK|VIN[OA]\b|PIV[OA]\b)/u.test(text)) ||
+      /\b(?:(?:POSUD[AEU]|ZDJEL[AEU])\b.*\d\s*(?:ML|L)|LAMPIC[AE]|T\.?\s*PAP(?:IR)?|TOALETNI PAPIR)\b/u.test(
+        text,
+      ))
+  )
+    return true;
+  if (/\bVRE[ĆC]IC[AE]\b/u.test(text) && /\b[A-Z]+\d+-\d+G\b/u.test(text))
+    return true;
+  return (
+    /\b(?:SVJETILJK[AE]|RASVJETA)\b/u.test(text) && /\b3\s*\/\s*1\b/u.test(text)
+  );
+}
+
 /** A missing size allows a retailer fallback. Several different sizes do not. */
 export function readPackSize(name: string): ISize | null | "ambiguous" {
   const text = name
     .toLocaleUpperCase("hr")
     .replaceAll("×", "X")
     .replace(THOUSANDS, "$1$2");
-  if (GIFT_SET.test(text)) return "ambiguous";
+  if (GIFT_SET.test(text) || specification(text)) return "ambiguous";
 
   const count = Number(COUNT.exec(text)?.[1] ?? 0);
   const pieces: ISize | null =
@@ -201,7 +227,7 @@ function singleMeasure(
 
   if (found.length === 0) return pieces;
   if (distinct.size !== 1 || !found[0]) return "ambiguous";
-  if (found[0].unit === "l" && CONTAINER.test(text)) return pieces;
+  if (found[0].unit === "l" && containerCapacity(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.
   return packs
