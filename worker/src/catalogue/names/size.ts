@@ -71,9 +71,11 @@ function emptyVessel(title: string) {
     /^(?:(?:MINI|D[ŽZ]EPNI|STAKL?\.|RU[ČC]NI|KOOPMAN|PROSPERPLAST|PROGARDEN)\s+)*RASPR[ŠS]IVA[ČC](?!\p{L})/u.test(
       title,
     ) ||
-    /^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER\s+(?:ZA\b|\d)/u.test(
+    (/^(?:(?:PLASTI[ČC]NI|PET|SHELL|SKLOPIVI|PRIJENOSNI|AUTO OPREMA|CV\.|US\.)\s+)*KANISTER\s+(?:ZA\b|\d)/u.test(
       title,
-    ) ||
+    ) &&
+      // A canister that names its contents outside "za ..." is sold full.
+      !/(?<!ZA )(?:ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL)/u.test(title)) ||
     /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
     /^DR[ŽZ]A[ČC]\s+(?:ZA\s+)?(?:TEK(?:U[ĆC]EG|\.)?\s*)?SAPUNA?(?!\p{L})/u.test(
       title,
@@ -94,7 +96,11 @@ export function containerCapacity(name: string) {
   return (
     CONTAINER.test(upper) ||
     emptyVessel(upper.trim()) ||
-    /(?<!\p{L})(?:[ČC]AJNIK|TERMOFOR|SHAKER[IS]?|[ŠS]EJKERI?|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+    // After a "+" these are usually a free gift with a drink.
+    /(?<!\p{L})(?:[ČC]AJNIK|TERMOFOR|SHAKER[IS]?|[ŠS]EJKERI?)(?!\p{L})/u.test(
+      upper.split("+")[0] ?? "",
+    ) ||
+    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
       upper,
     ) ||
     (/\bKUTIJ[AEU]\b/u.test(upper) &&
@@ -260,6 +266,9 @@ function toiletries(text: string) {
 }
 
 function toiletrySet(text: string) {
+  // Cleaning gels and "shower + lotion" bottles are not sets of toiletries.
+  if (/(?<!\p{L})(?:WC|VODO)|SHOWER\s*\+\s*LOSION/u.test(text)) return false;
+
   const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
   if (
     !set &&
@@ -268,7 +277,16 @@ function toiletrySet(text: string) {
   )
     return false;
   const parts = text.split(set ? /\+|\s+(?:I|AND|&)\s+/ : "+");
+  if (!set && showerGelAndShampoo(parts)) return false;
   return parts.filter(toiletries).length > 1;
+}
+
+// Shower gel and shampoo sharing one trailing volume are a single two-in-one bottle.
+function showerGelAndShampoo([first, second, ...rest]: string[]) {
+  if (!first || !second || rest.length || /\d\s*M?L(?!\p{L})/u.test(first))
+    return false;
+  const words = [first, second].flatMap((part) => toiletries(part) ?? []);
+  return /TU[ŠS]/u.test(first + second) && words.sort().join() === "GEL,SAMPON";
 }
 
 // A bilingual label can repeat both the product and its volume.

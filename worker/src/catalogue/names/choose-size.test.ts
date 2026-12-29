@@ -244,6 +244,9 @@ it.each([
   ["GEL ZA TUŠIRANJE 160 ML / SHOWER GEL 160 ML", null, null, 0.16],
   ["GEL ZA TUŠIRANJE + ŠAMPON 2 U 1 250 ML", null, null, 0.25],
   ["ŠAMPON + BALZAM 2-U-1 250 ML", null, null, 0.25],
+  ["GEL ZA TUŠ. + ŠAMPON 250 ml SIRENA", null, null, 0.25],
+  ["VODKA 0,7L + SHAKER", null, null, 0.7],
+  ["KANISTER 5L ANTIFRIZ", null, null, 5],
   ["ŠAMPON + BALZAM 2-IN-1 250 ML", null, null, 0.25],
   ["GEL 160 ml (0,16 L)", null, null, 0.16],
   ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
@@ -302,6 +305,26 @@ it.each([
 ])("ignores the vessel volume in %s", (name) => {
   expect(chooseSize(product(name, null, null, null)).size).toBeNull();
   expect(chooseSize(product(name, "1", "l", 1)).size).toBeNull();
+});
+
+it("keeps the weight of cooked ham marked vaga", () => {
+  expect(chooseSize(product("KUH.ŠUNKA VAGA 1KG", null, null, 1)).size).toEqual(
+    { amount: 1, unit: "kg" },
+  );
+});
+
+it.each([
+  ["SHAKER 3/1 50 cl INOX", null],
+  ["ADK Aku. tlačna prskalica 16L-MT301", "5"],
+])("gives no per-piece price for %s", (name, quantity) => {
+  expect(chooseSize(product(name, quantity, "KOM", null)).size).toBeNull();
+});
+
+it("adds two cleaning gels together", () => {
+  expect(
+    chooseSize(product("MR.MUSCLE VODO GEL 1L+ KUH.GEL 1L*", "2.00", "L", 2))
+      .size,
+  ).toEqual({ amount: 2, unit: "l" });
 });
 
 it("keeps the weight of loose produce marked vaga", () => {
