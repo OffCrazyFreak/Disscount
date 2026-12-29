@@ -43,14 +43,31 @@ function changesClothingSize(originals: string[], title: string) {
   );
 }
 
+// Compare complete ranges before extracting counts so 1-2 Paar cannot become 2 para.
+function translatedCounts(text: string, shorthand: boolean) {
+  const end = shorthand ? String.raw`(?:${PAIRS}|${SHORT_PAIRS})` : PAIRS;
+  const pattern = new RegExp(
+    String.raw`\b(?:\d+\s*(?:[-\u2013\u2014]|do|bis)\s*)?(?:\d+[\s.-]*paare?|${end})\b`,
+    "gi",
+  );
+  return new Set(
+    [...text.matchAll(pattern)].map(([value]) =>
+      value.match(/\d+/g)!.join("-"),
+    ),
+  );
+}
+
 export function changesPairs(originals: string[], title: string, size: string) {
   if (changesClothingSize(originals, title)) return true;
   const raw = originals.map(foldText);
   const shown = foldText(title);
   const shorthand = family.test(shown) || raw.some((name) => family.test(name));
-  const kept = counts(title, shorthand);
+  const compare = originals.some((name) => /\b\d+[\s.-]*paare?\b/i.test(name))
+    ? translatedCounts
+    : counts;
+  const kept = compare(title, shorthand);
   const source = new Set(
-    originals.flatMap((name) => [...counts(name, shorthand)]),
+    originals.flatMap((name) => [...compare(name, shorthand)]),
   );
   if (!source.size && !kept.size) return false;
 

@@ -181,3 +181,36 @@ it.each(["3-5 kg", "3-6 g", "6-3 kg"])(
     ).toBe("weight range");
   },
 );
+
+it.each(["1-2 Paar", "1 do 2 Paare", "1 \u2013 2 Paar"])(
+  "holds a single endpoint of %s",
+  (range) => {
+    expect(
+      held("Ulošci " + range, { name: "Ulošci 2 para", size: "" }, ""),
+    ).toBe("pair count");
+  },
+);
+
+it.each([
+  ["1-Paar", "1 par"],
+  ["1-2 Paar", "1-2 para"],
+])("keeps the full count in %s", (source, shown) => {
+  expect(
+    held("Ulošci " + source, { name: "Ulošci " + shown, size: "" }, ""),
+  ).toBeNull();
+});
+
+it("compares hosiery shorthand with German pairs without rewriting the title", () => {
+  const sources = [...store("Čarape 2P"), ...store("Socken 2 Paar")];
+  const name = "Čarape 2P";
+  expect(checkAnswer(sources, answer({ name, size: "" }), "")).toMatchObject({
+    held: null,
+    name,
+  });
+  expect(checkAnswer(sources, answer({ name, size: "2 kom" }), "").held).toBe(
+    "pair count",
+  );
+  expect(held("Ulošci 2 Paar", { name: "Ulošci 2P", size: "" }, "")).toBe(
+    "pair count",
+  );
+});

@@ -105,13 +105,6 @@ function fixesWeight(
   );
 }
 
-function translatePairs(name: string) {
-  return name.replace(
-    /\b(\d+)[\s.-]*(?:paare?|par(?:a|i|ova)?)\b/gi,
-    (_, count: string) => (count === "1" ? "1 par" : count + " para"),
-  );
-}
-
 function checkNumbers(
   variants: IStoreRow[],
   answer: IAnswer,
@@ -119,15 +112,10 @@ function checkNumbers(
   size: string,
   sourceNumbers: Set<string>,
 ) {
-  const german = variants.some((row) =>
-    /\b\d+[\s.-]*paare?\b/i.test(row.name ?? ""),
-  );
   if (
     changesPairs(
-      variants.map((row) =>
-        german ? translatePairs(row.name ?? "") : (row.name ?? ""),
-      ),
-      german ? translatePairs(name) : name,
+      variants.map((row) => row.name ?? ""),
+      name,
       size || answer.size,
     )
   )
