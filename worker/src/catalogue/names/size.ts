@@ -73,7 +73,7 @@ export function containerCapacity(name: string) {
     return false;
   return (
     CONTAINER.test(upper) ||
-    /(?<!\p{L})(?:ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
+    /(?<!\p{L})(?:SHAKER|[ŠS]EJKER|ČAŠ[AEU]|ŠALIC[AEU]|VR[ČC](?:A|EVI)?|BOKAL[AI]?|POSUD[AEU]|ZDJEL[AEU])(?!\p{L})/u.test(
       upper,
     ) ||
     (/\bKUTIJ[AEU]\b/u.test(upper) &&
@@ -228,6 +228,22 @@ function checkedTotal(
   return total;
 }
 
+// A repeated amount can label a second product even without a plus sign.
+function separateToiletries(text: string, sizes: RegExpExecArray[]) {
+  const toiletry =
+    /(?<!\p{L})(?:GEL|[ŠS]AMPON|BALZAM|KREMA|LOS(?:ION|(?=\.)))(?!\p{L})/u;
+  let start = 0;
+  let seen = false;
+  for (const match of sizes) {
+    if (toiletry.test(text.slice(start, match.index))) {
+      if (seen) return true;
+      seen = true;
+    }
+    start = match.index + match[0].length;
+  }
+  return false;
+}
+
 function singleMeasure(
   text: string,
   pieces: ISize | null,
@@ -246,6 +262,7 @@ function singleMeasure(
 
   if (found.length === 0) return pieces;
   if (distinct.size !== 1 || !found[0]) return "ambiguous";
+  if (sizes.length > 1 && separateToiletries(text, sizes)) return "ambiguous";
   if (found[0].unit === "l" && containerCapacity(text)) return pieces;
 
   // "1L DUKAT 6 PACK" is six litres.

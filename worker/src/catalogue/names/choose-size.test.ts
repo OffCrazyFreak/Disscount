@@ -239,6 +239,10 @@ it.each([
   ["BOCA MLIJEKA 1 L", "1", "L", 1],
   ["BOCA TEKUĆEG JOGURTA 1 L", "1", "L", 1],
   ["BOCA VODE 1 L", "1", "L", 1],
+  ["PROTEIN SHAKE 0.5L", null, null, 0.5],
+  ["SHAKERATO 250ml", null, null, 0.25],
+  ["GEL 160 ml (0,16 L)", null, null, 0.16],
+  ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
   ["LEDENI ČAJ KUTIJA 1 L", "1", "L", 1],
 ])("keeps the contents of %s", (name, quantity, unit, amount) => {
   expect(chooseSize(product(name, quantity, unit, amount)).size).toEqual({
@@ -253,6 +257,23 @@ it.each(["BOCA ZA MLIJEKO 1 L", "BOCA ZA ČUVANJE MLIJEKA 1 L"])(
     expect(chooseSize(product(name, "1", "L", 1)).size).toBeNull();
   },
 );
+
+it.each(["POLLEO SHAKER GO HARD OR GO HOME 0.6L", "Šejker 600 ml"])(
+  "keeps the capacity of %s out of litre prices",
+  (name) => {
+    expect(chooseSize(product(name, "0.60 l", "ko", null)).size).toBeNull();
+    expect(chooseSize(product(name, "600 ml", "l", 0.6)).size).toBeNull();
+  },
+);
+
+it.each([
+  "ANGEL GEL ZA TUŠ.160 ml LOS.ZA TIJELO 160 ml *BD",
+  "Šampon 160 ml i gel 160 ml",
+  "Gel 160 ml losion 160 ml",
+])("does not price equal-sized toiletries by one component in %s", (name) => {
+  expect(chooseSize(product(name, null, "kom", null)).size).toBeNull();
+  expect(chooseSize(product(name, "160 ml", "l", 0.16)).size).toBeNull();
+});
 
 it("retains a confirmed container count without pricing the capacity", () => {
   expect(

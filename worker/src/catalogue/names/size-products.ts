@@ -5,7 +5,7 @@ import { reviewedTitle } from "./reviewed-listings.js";
 import { cleanName } from "./clean-name.js";
 
 // Raise it when the parser or the name rules change, so every chain product is sized again.
-export const SIZE_VERSION = 8;
+export const SIZE_VERSION = 9;
 
 const BATCH = 20_000;
 
