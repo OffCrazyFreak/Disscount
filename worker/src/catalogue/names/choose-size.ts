@@ -3,6 +3,7 @@ import {
   unitPriceIsPerPack,
   type IColumns,
 } from "./column-size.js";
+import { hasPairCount } from "./pair-count.js";
 import {
   containerCapacity,
   packCount,
@@ -36,10 +37,7 @@ export function chooseSize(product: IChainProductText): {
   // A glass can be sold in pieces even when both the title and quantity give its capacity.
   if (result.size?.unit === "l" && containerCapacity(product.name))
     return { size: null, source: "none" };
-  if (
-    result.size?.unit === "kom" &&
-    /\b\d+\s*(?:PARI|PARA|PAR)\b/iu.test(product.name)
-  )
+  if (result.size?.unit === "kom" && hasPairCount(product.name))
     return { size: null, source: "none" };
   if (
     result.size?.unit === "kg" &&

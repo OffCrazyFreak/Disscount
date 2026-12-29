@@ -1,3 +1,4 @@
+import { changesPairs } from "../pair-count.js";
 import { hasUnsupportedClaim } from "./dietary-claims.js";
 import type { IAnswer } from "./parse-answers.js";
 import type { IStoreRow } from "./prompt.js";
@@ -59,6 +60,28 @@ function sameSize(size: string, rule: string) {
   );
 }
 
+function checkNumbers(
+  variants: IStoreRow[],
+  answer: IAnswer,
+  name: string,
+  size: string,
+  sourceNumbers: Set<string>,
+) {
+  if (
+    changesPairs(
+      variants.map((row) => row.name ?? ""),
+      name,
+      size || answer.size,
+    )
+  )
+    return "pair count";
+  if (digits(name).some((number) => !sourceNumbers.has(number)))
+    return "invented number";
+  if (losesNumber(variants, answer, `${name} ${answer.brand.trim()}`))
+    return "lost number";
+  return null;
+}
+
 /**
  * The automatic checks of the one-time cleanup (#920). Returns why the answer is held, or the name and brand to show.
  * `ruleSize` is our own rules' pack size, "" when they found none.
@@ -79,10 +102,8 @@ export function checkAnswer(
   if (answer.sure === 1) return held("unsure");
   if (name.length < 3 || name.length > 120) return held("length");
   if (STRANGE_LETTER.test(name + brand)) return held("letters");
-  if (digits(name).some((number) => !sourceNumbers.has(number)))
-    return held("invented number");
-  if (losesNumber(variants, answer, `${name} ${brand}`))
-    return held("lost number");
+  const numberIssue = checkNumbers(variants, answer, name, size, sourceNumbers);
+  if (numberIssue) return held(numberIssue);
   if (
     brand &&
     !folded.includes(fold(brand)) &&

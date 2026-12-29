@@ -1,3 +1,10 @@
+import {
+  CLOTHING_SIZE,
+  HOSIERY,
+  PAIRS,
+  SHORT_PAIRS,
+  PIECES,
+} from "../catalogue/names/pair-count.js";
 import { foldSql } from "./fold.js";
 
 // A size can disappear from the card when shops disagree. Keep the retailer's count in that case.
@@ -7,14 +14,24 @@ const DIMENSION =
   "[0-9]+(?:[.,][0-9]+)?(?: *[x×] *[0-9]+(?:[.,][0-9]+)?){1,2} *(?:mm|cm|m)?";
 const LENGTH = "[0-9]+(?:[.,][0-9]+)? *(?:mm|cm|m)";
 const MULTI = "[0-9]+ *[x×*] *[0-9]+(?:[.,][0-9]+)? *(?:g|kg|ml|l)";
-const COUNT = "[0-9]+ *(?:kom(?:ada)?|par[ai]?|pac?k|/ *1)";
+const COUNT = `(?:${PIECES}|[0-9]+ *pac?k)`;
 const WORD = "[a-z]{5,}|rtr";
+
+function pairPattern(context: string) {
+  return String.raw`CASE WHEN ${foldSql(context)} ~ '\m(?:${HOSIERY})\M'
+    THEN '\m(?:${PAIRS}|${SHORT_PAIRS})\M' ELSE '\m${PAIRS}\M' END`;
+}
+
+export function hasPairsSql(names: string) {
+  return `${foldSql(names)} ~ (${pairPattern(names)})`;
+}
 
 export function keepsDetails(
   original: string,
   proposed: string,
   brand: string,
   size: string,
+  pairEvidence = original,
 ) {
   const source = foldSql(original);
   const target = foldSql(`concat_ws(' ', ${proposed}, ${brand})`);
@@ -30,13 +47,28 @@ export function keepsDetails(
     ([pattern, relevant]) =>
       String.raw`SELECT regexp_matches(${source}, '\m(?:${pattern})\M', 'g') AS fact, '\m(?:${pattern})\M' AS pattern WHERE ${relevant}`,
   );
-  return String.raw`NOT EXISTS (
+  const evidence = foldSql(pairEvidence);
+  const title = foldSql(proposed);
+  const pattern = pairPattern(`concat_ws(' | ', ${pairEvidence}, ${proposed})`);
+  const clothing = String.raw`'\m${CLOTHING_SIZE}\M'`;
+  const sizes = (text: string) =>
+    String.raw`ARRAY(SELECT DISTINCT regexp_replace(regexp_replace(m[1], '\s', '', 'g'), '^v\.(?=[0-9]{2,}/[0-9]{2,}$)', '') AS token
+      FROM regexp_matches(${text}, ${clothing}, 'g') m ORDER BY token)`;
+  const tokens = (text: string, match: string) =>
+    `ARRAY(SELECT DISTINCT regexp_replace(m[1], '[^a-z0-9]', '', 'g') AS token FROM regexp_matches(${text}, ${match}, 'g') m ORDER BY token)`;
+
+  return String.raw`(CASE WHEN ${pairEvidence} ~* '\mv\.\s*[0-9]+/[0-9]+' OR ${proposed} ~* '\mv\.\s*[0-9]+/[0-9]+'
+    THEN ${sizes(evidence)} = ${sizes(title)}
+    ELSE true END) AND (CASE WHEN ${pairEvidence} ~* '[0-9][^a-z0-9|]*p' OR ${proposed} ~* '[0-9][^a-z0-9|]*p'
+    THEN ${tokens(evidence, pattern)} = ${tokens(title, pattern)}
+      AND (${title} !~ (${pattern}) OR ${title} !~ '\m${PIECES}\M')
+    ELSE true END) AND NOT EXISTS (
     SELECT 1 FROM (${facts.join(" UNION ALL ")}) AS facts
     WHERE CASE
       WHEN fact[1] ~ '^[a-z]+$' THEN
         fact[1] NOT IN ('laktoze','glutena','secera','komada','gratis','akcija','offert','offertissima')
         AND position(' ' || left(fact[1], 4) in ' ' || regexp_replace(${target}, '[^a-z0-9]+', ' ', 'g')) = 0
-      WHEN fact[1] ~ '^[0-9]+ *(?:kom(?:ada)?|/ *1)$' AND ${size}[1] = 'kom'
+      WHEN fact[1] ~ '^${PIECES}$' AND ${size}[1] = 'kom'
         AND ${target} !~ '\m${COUNT}\M'
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
       ELSE NOT EXISTS (

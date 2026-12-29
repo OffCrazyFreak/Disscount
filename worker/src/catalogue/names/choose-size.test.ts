@@ -149,6 +149,22 @@ describe("pack evidence from retailer listings", () => {
   );
 });
 
+it.each([
+  "DOKOLJENKA AMY 2 P",
+  "Stopalice 2P",
+  "Rukavice 2 parova",
+  "Carape 2-para",
+  "Carape 2.par",
+])("withholds a piece price for %s", (name) => {
+  expect(chooseSize(product(name, "2", "kom", 2, "spar")).size).toBeNull();
+});
+
+it("keeps a piece count when P follows a slash in a clothing range", () => {
+  expect(
+    chooseSize(product("Čarape 35/38/P 5 kom", "5", "kom", 5, "spar")).size,
+  ).toEqual({ amount: 5, unit: "kom" });
+});
+
 it("does not price five pairs as five individual pieces", () => {
   expect(
     chooseSize(product("ŽEN.ČARAPE SORT 5 pari", "5,0000", "kom", 5, "spar"))
