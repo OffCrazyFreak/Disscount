@@ -158,3 +158,16 @@ export function reviewedTitle(
     return undefined;
   return titles.get(`${chain}|${barcode}|${name}`);
 }
+
+// These five Plodine listings repeat a tenfold error in the quantity and unit price.
+const teaWeights = new Map<string, number>([
+  ["3856025848021|CAJ ZELENI 30 G TEA ADORO", 0.03],
+  ["3856025847765|CAJ BOROVNICA 40 G TEA ADORO", 0.04],
+  ["3856025847789|CAJ DIVLJA TRESNJA 40 G TEA ADORO", 0.04],
+  ["3856025847840|CAJ JAGODA I VANILIJA 40 G TEA ADORO", 0.04],
+  ["3856025847925|CAJ BRUSNICA 40 G TEA ADORO", 0.04],
+]);
+
+export function reviewedTeaWeight(barcode: string | null, name: string | null) {
+  return teaWeights.get(`${barcode}|${name}`);
+}

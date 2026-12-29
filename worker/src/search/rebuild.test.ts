@@ -304,6 +304,113 @@ describe("the search table", { timeout: 120_000 }, () => {
         { name: title, variants: ["bez dodanog secer"] },
       ]);
     }
+
+    await pool.query(`
+      UPDATE prices.chain_product SET name = 'Sok bez šećera' WHERE code = 'CLAIM6-a';
+      UPDATE prices.chain_product SET name = 'Bez glutena' WHERE code = 'CLAIM6-b';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT (SELECT id FROM prices.chain WHERE code = 'alpha'), 'no-price', product_id, 'Manje šećera, bez glutena', '2026-12-01'
+      FROM prices.chain_product WHERE code = 'CLAIM6-b'`);
+    expect(await sugarClaim()).toEqual([{ name: "Sok", variants: [] }]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET replaced_on = '2026-12-02' WHERE code = 'no-price'",
+    );
+    expect(await sugarClaim()).toEqual([
+      { name: "Sok bez šećera", variants: ["bez secer"] },
+    ]);
+  });
+
+  it("uses an unpriced contradiction without showing an extra offer", async () => {
+    await pool.query(`
+      INSERT INTO prices.product (key) VALUES ('7613037084696');
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'unpriced-coffee', p.id, 'Nescafe bez glutena', '2026-11-01'
+      FROM prices.chain c JOIN prices.product p ON p.key = '7613037084696' WHERE c.code = 'alpha';
+      INSERT INTO prices.chain_product (chain_id, code, product_id, name, first_seen)
+      SELECT c.id, 'coffee-' || c.code, p.id, v.name, '2026-12-01'
+      FROM (VALUES ('alpha', 'Nescafe bez šećera 125g'), ('beta', 'Capp nes manje šećera 125g')) v(code, name)
+      JOIN prices.chain c ON c.code = v.code
+      JOIN prices.product p ON p.key = '7613037084696';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, min(s.id), 318, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id
+      WHERE cp.code = 'coffee-alpha' GROUP BY cp.id`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+
+    const result = await pool.query(`
+      SELECT p.name, p.variants, p.min_cents, jsonb_array_length(h.chains) AS offers,
+             h.chains->0->>'chain' AS chain, h.chains->0->>'name' AS title, h.chains->0->'min_cents' AS cents
+      FROM prices.search_product p JOIN prices.search_hit h USING (key) WHERE key = '7613037084696'`);
+    expect(result.rows).toEqual([
+      {
+        name: "Nescafe 125g",
+        variants: [],
+        min_cents: 318,
+        offers: 1,
+        chain: "alpha",
+        title: "Nescafe 125g",
+        cents: 318,
+      },
+    ]);
+
+    await pool.query(
+      "UPDATE prices.chain_product SET replaced_on = '2026-12-02' WHERE code = 'coffee-alpha'",
+    );
+    await refreshSearch(pool);
+    const retained = await pool.query(`
+      SELECT p.key, h.chains->0->>'name' AS title, h.chains->0->'min_cents' AS cents
+      FROM prices.search_hit h LEFT JOIN prices.search_product p USING (key)
+      WHERE h.key = '7613037084696'`);
+    expect(retained.rows).toEqual([
+      { key: null, title: "Nescafe 125g", cents: 318 },
+    ]);
+  });
+
+  it("keeps verified tea weights only for the known tenfold quantity error", async () => {
+    await pool.query(`
+      INSERT INTO prices.chain (code, first_seen) VALUES ('plodine', '2026-12-01');
+      INSERT INTO prices.store (chain_id, code, first_seen)
+      SELECT id, 'tea', '2026-12-01' FROM prices.chain WHERE code = 'plodine';
+      INSERT INTO prices.product (key) VALUES ('3856025848021'), ('3856025847925'), ('3856025847765'), ('3856025847789'), ('3856025847840'), ('other-tea');
+      INSERT INTO prices.chain_product
+        (chain_id, code, product_id, barcode, name, unit, quantity, size_source, size_unit, size_amount, sized_version, first_seen)
+      SELECT c.id, p.key, p.id, p.key, v.title, 'KOM', v.qty, 'name', 'kg', v.amount, ${SIZE_VERSION}, '2026-12-01'
+      FROM (VALUES
+        ('3856025848021', 'CAJ ZELENI 30 G TEA ADORO', '0,300 KG', 0.03),
+        ('3856025847925', 'CAJ BRUSNICA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847765', 'CAJ BOROVNICA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847789', 'CAJ DIVLJA TRESNJA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('3856025847840', 'CAJ JAGODA I VANILIJA 40 G TEA ADORO', '0,400 KG', 0.04),
+        ('other-tea', 'CAJ BRUSNICA 40 G TEA ADORO', '0,400 KG', 0.04)
+      ) v(key, title, qty, amount)
+      JOIN prices.product p USING (key)
+      JOIN prices.chain c ON c.code = 'plodine';
+      INSERT INTO prices.current_price (chain_product_id, store_id, price_cents, changed_on)
+      SELECT cp.id, s.id, 120, '2026-12-01'
+      FROM prices.chain_product cp JOIN prices.store s ON s.chain_id = cp.chain_id WHERE s.code = 'tea'`);
+    await groupPrices(pool);
+    await refreshSearch(pool);
+    const tea = await pool.query(`
+      SELECT key, min_cents, min_unit_cents FROM prices.search_product
+      WHERE key LIKE '385602584%' OR key = 'other-tea' ORDER BY key`);
+    expect(tea.rows).toEqual([
+      { key: "3856025847765", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847789", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847840", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025847925", min_cents: 120, min_unit_cents: 3000 },
+      { key: "3856025848021", min_cents: 120, min_unit_cents: 4000 },
+      { key: "other-tea", min_cents: 120, min_unit_cents: null },
+    ]);
+    await pool.query(
+      "UPDATE prices.chain_product SET quantity = '0,200 KG' WHERE code = '3856025847925'",
+    );
+    await refreshSearch(pool);
+    const changed = await pool.query(
+      "SELECT min_cents, min_unit_cents FROM prices.search_product WHERE key = '3856025847925'",
+    );
+    expect(changed.rows).toEqual([{ min_cents: 120, min_unit_cents: null }]);
   });
 
   it("uses approved names only while the original name and brand still match", async () => {

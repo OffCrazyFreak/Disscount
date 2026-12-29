@@ -4,6 +4,7 @@ import type pg from "pg";
 
 import { agrees, titleMeasure } from "../catalogue/names/choose-size.js";
 import { sizeFromColumns } from "../catalogue/names/column-size.js";
+import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
@@ -56,19 +57,8 @@ function safeTitle(name: string, key: string) {
 }
 
 // What a result shows for each chain, by the rules the backend's live lookup follows (LIVE in ChainPrices.java): codes
-// moved to another barcode keep their prices until an import clears them, and a current code names the chain.
+// moved to another barcode keep their prices until an import clears them, and a current priced code names the chain when available.
 const HITS = `
-  codes AS (
-    SELECT coalesce(l.product_key, p.key) AS key, cp.id, cp.chain_id, cp.code, cp.name, cp.brand, cp.category, cp.unit,
-           cp.quantity, cp.replaced_on
-    FROM prices.chain_product cp
-    JOIN prices.product p ON p.id = cp.product_id
-    LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
-  summaries AS MATERIALIZED (
-    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
-           min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
-    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
-    GROUP BY c.key, c.chain_id),
   -- Only overlapping codes need the individual store ids.
   chain_prices AS MATERIALIZED (
     SELECT key, chain_id, low AS min_cents, high AS max_cents, mean AS avg_cents, stores
@@ -82,7 +72,9 @@ const HITS = `
           WHERE NOT s.single_code GROUP BY c.key, c.chain_id, u.store_id) cheapest
     GROUP BY key, chain_id),
   named AS (
-    SELECT DISTINCT ON (key, chain_id) * FROM codes ORDER BY key, chain_id, replaced_on IS NOT NULL, id),
+    SELECT DISTINCT ON (c.key, c.chain_id) c.*
+    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
+    ORDER BY c.key, c.chain_id, c.replaced_on IS NOT NULL, c.id),
   shown AS (SELECT chain_id, max(data_date) AS price_date FROM prices.chain_day GROUP BY chain_id),
   hits AS (
     INSERT INTO prices.search_hit (key, chains)
@@ -148,15 +140,33 @@ const REBUILD = `
            min(cents) AS min_cents,
            string_agg(DISTINCT coalesce(name, '') || ' ' || coalesce(brand, ''), ' ') AS words
     FROM keyed GROUP BY key),
+  codes AS (
+    SELECT coalesce(l.product_key, p.key) AS key, cp.id, cp.chain_id, cp.code, cp.name, cp.brand, cp.category, cp.unit,
+           cp.quantity, cp.replaced_on
+    FROM prices.chain_product cp
+    JOIN prices.product p ON p.id = cp.product_id
+    LEFT JOIN catalogue.current_link l ON l.member_key = p.key),
+  summaries AS MATERIALIZED (
+    SELECT c.key, c.chain_id, min(c.id) = max(c.id) AS single_code, bool_or(c.replaced_on IS NOT NULL) AS retired,
+           min(a.min_cents) AS low, max(a.max_cents) AS high, min(a.avg_cents) AS mean, min(a.stores) AS stores
+    FROM codes c JOIN per_code a ON a.chain_product_id = c.id
+    GROUP BY c.key, c.chain_id),
   -- One Schär loaf is "Kruh bijeli šnite" in one chain and gluten-free in seven others.
   titled AS (
     SELECT key, array_agg(variant ORDER BY variant) FILTER (WHERE supported AND NOT opposed) AS variants,
            string_agg(${disputedPattern()}, '|') FILTER (WHERE opposed) AS disputed
     FROM (SELECT key, evidence.variant, bool_or(evidence.contradicts) AS opposed,
                  (evidence.variant LIKE '@sauce:%' OR bool_or(chain_id IS NULL) OR count(DISTINCT chain_id) >= ${VARIANT_CHAINS}) AS supported
-          FROM (SELECT key, chain_id, name FROM keyed
-                UNION ALL SELECT key, NULL AS chain_id, name FROM products) titles
+          FROM (SELECT c.key, c.chain_id, c.name, a.chain_product_id IS NOT NULL AS priced
+                FROM codes c
+                LEFT JOIN per_code a ON a.chain_product_id = c.id
+                WHERE c.replaced_on IS NULL
+                  -- A retired price can still be looked up by barcode after the product leaves search.
+                  AND EXISTS (SELECT 1 FROM summaries s WHERE s.key = c.key)
+                UNION ALL SELECT key, NULL AS chain_id, name, true FROM products) titles
           CROSS JOIN LATERAL (${TITLE_VARIANTS}) evidence
+          -- A listing without a price can contradict a claim but cannot establish one.
+          WHERE titles.priced OR evidence.contradicts
           GROUP BY key, evidence.variant
           ) votes
     GROUP BY key),
@@ -238,6 +248,7 @@ const WORDS = `
   WHERE word ~ '^[a-z]{3,}$'`;
 
 interface IQuotedSize {
+  barcode: string | null;
   unitPriceSize: number | null;
   name: string | null;
   size_source: string | null;
@@ -249,8 +260,24 @@ interface IQuotedSize {
   unit: string | null;
 }
 
+function verifiedTeaQuote(
+  row: IQuotedSize,
+  quote: ReturnType<typeof sizeFromColumns>,
+) {
+  return (
+    row.chain === "plodine" &&
+    row.unit === "KOM" &&
+    row.size_source === "name" &&
+    row.size_unit === "kg" &&
+    quote?.unit === "kg" &&
+    quote.amount === row.size_amount * 10 &&
+    reviewedTeaWeight(row.barcode, row.name) === row.size_amount
+  );
+}
+
 function columnConflicts(row: IQuotedSize) {
   const quote = sizeFromColumns(row);
+  if (verifiedTeaQuote(row, quote)) return false;
   if (
     quote &&
     (quote.unit === row.size_unit ||
@@ -284,7 +311,7 @@ async function conflictingQuotes(client: pg.PoolClient) {
   // Limit memory while checking the same quantity formats and retailer exceptions as the pack parser.
   for (;;) {
     const { rows } = await client.query<IQuotedSize>(
-      `SELECT cp.id, c.code AS chain, cp.unit_price_size::float8 AS "unitPriceSize", cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
+      `SELECT cp.id, cp.barcode, c.code AS chain, cp.unit_price_size::float8 AS "unitPriceSize", cp.name, cp.size_source, cp.size_unit, cp.size_amount::float8, cp.quantity, cp.unit
        FROM prices.chain_product cp JOIN prices.chain c ON c.id=cp.chain_id
        WHERE cp.id > $1 AND cp.replaced_on IS NULL AND cp.size_amount > 0
          AND (cp.quantity IS NOT NULL OR c.code='lidl' OR cp.size_source IN ('quantity','unit_price'))

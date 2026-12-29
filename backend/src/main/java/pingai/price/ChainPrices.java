@@ -45,6 +45,7 @@ public final class ChainPrices {
                 from members m
                 join prices.product p on p.key = m.member
                 join prices.chain_product cp on cp.product_id = p.id
+                where exists (select 1 from groups g where g.key = m.key and g.id = cp.id)
                 order by m.key, cp.chain_id, cp.replaced_on is not null, cp.id
             )
             select v.key, c.code as chain, n.code, coalesce(guarded.name, n.name) as name, n.brand, n.category, n.unit, n.quantity, s.price_date,
@@ -55,8 +56,8 @@ public final class ChainPrices {
             join shown s on s.chain_id = v.chain_id
             left join catalogue.current_link l on l.member_key = v.key
             left join prices.search_hit h on h.key = coalesce(l.product_key, v.key)
-            left join lateral jsonb_to_recordset(h.chains) as guarded(chain text, code text, name text, guarded_source text)
-              on guarded.chain = c.code and guarded.code = n.code and guarded.guarded_source = md5(regexp_replace(lower(n.name), '(?<![0-9])[^[:alnum:]]+', ' ', 'g'))
+            left join lateral jsonb_to_recordset(h.chains) as guarded(chain text, name text, guarded_source text)
+              on guarded.chain = c.code and guarded.guarded_source = md5(regexp_replace(lower(n.name), '(?<![0-9])[^[:alnum:]]+', ' ', 'g'))
             order by v.key, c.code
             """;
 
