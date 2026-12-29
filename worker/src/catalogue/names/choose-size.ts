@@ -65,14 +65,14 @@ function partsOfOneVessel(name: string, size: ISize) {
     /SHAKER|PRSKALICA/iu.test(name) &&
     // Without a volume, "prskalica" is a sparkler sold in packs.
     /\d\s*(?:ML|CL|L)(?!\p{L})/iu.test(name) &&
-    !/\d\s*KOM/iu.test(name)
+    !/\d\s*(?:KOM|[X×*]\s*\d)/iu.test(name)
   );
 }
 
 // A trailing "vaga" on loose produce means sold by weight.
 function isWeighingScale(name: string) {
   if (!/(?<!\p{L})VAGA(?!\p{L})/iu.test(name)) return false;
-  return /(?:^GT\s+VAGA|^KUH\.\s*VAGA|VAGA\s+KUH(?:\.|INJ)|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|DŽEPNA|MEHANIČKA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
+  return /(?:^GT\s+VAGA|^KUH\.\s*VAGA|VAGA\s+KUH(?:\.|INJ)|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|D[ŽZ]EPNA|MEHANI[ČC]KA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
     name,
   );
 }

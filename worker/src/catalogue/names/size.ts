@@ -73,7 +73,15 @@ function namesContents(title: string) {
 
 // Screenwash, soap and sun cream can name the packaging after the contents.
 function emptyVessel(title: string) {
-  if (title.includes("+")) return false;
+  const [lead = "", ...extras] = title.split("+");
+  // An extra with its own volume, or soap, means something in the pack is filled.
+  if (
+    extras.some((extra) =>
+      /\d\s*(?:ML|CL|DL|L|KG|G)(?!\p{L})|SAPUN/u.test(extra),
+    )
+  )
+    return false;
+  title = lead.trim();
   return (
     /^(?:(?:FERM|RU[ČC]NA|TLA[ČC]NA|VRTNA|AKU\.?|LE[ĐD]NA|BATERIJSKA|STAKLENA|PA\.|ADK|KOOPMAN|PROSPERPLAST)\s+)*PRSKALICA(?!\p{L})/u.test(
       title,
@@ -274,10 +282,15 @@ function toiletries(text: string) {
   );
 }
 
+// Cleaning gels share words with body care, but their volumes add up.
+function cleaningProduct(text: string) {
+  return /(?<!\p{L})(?:WC|VODO(?!OTPOR))/u.test(text);
+}
+
 function toiletrySet(text: string) {
   // Cleaning gels and "shower + lotion" bottles are not sets of toiletries.
   const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
-  if (/(?<!\p{L})(?:WC|VODO(?!OTPOR))/u.test(text)) return false;
+  if (cleaningProduct(text)) return false;
   if (!set && /SHOWER\s*\+\s*LOSION/u.test(text)) return false;
   if (
     !set &&
@@ -295,12 +308,15 @@ function showerGelAndShampoo([first, second, ...rest]: string[]) {
   if (!first || !second || rest.length || /\d\s*M?L(?!\p{L})/u.test(first))
     return false;
   const words = [first, second].flatMap((part) => toiletries(part) ?? []);
-  return /TU[ŠS]/u.test(first + second) && words.sort().join() === "GEL,SAMPON";
+  return (
+    /TU[ŠS]/u.test(first + second) &&
+    [...new Set(words)].sort().join() === "GEL,SAMPON"
+  );
 }
 
 // A bilingual label can repeat both the product and its volume.
 function separateToiletries(text: string, sizes: RegExpExecArray[]) {
-  if (sizes.length < 2) return false;
+  if (sizes.length < 2 || cleaningProduct(text)) return false;
 
   let start = 0;
   let first: string[] | undefined;

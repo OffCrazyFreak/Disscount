@@ -248,6 +248,8 @@ it.each([
   ["VODKA 0,7L + SHAKER", null, null, 0.7],
   ["KANISTER 5L ANTIFRIZ", null, null, 5],
   ["KANISTER 5 L TEKUĆINA ZA STAKLA", null, null, 5],
+  ["GEL ZA TUŠ. + ŠAMPON 250 ML / SHOWER GEL 250 ML", null, null, 0.25],
+  ["WC GEL 500 ML + KREMA ZA ČIŠĆENJE 500 ML", "1", "L", 1],
   ["ŠAMPON + BALZAM 2-IN-1 250 ML", null, null, 0.25],
   ["GEL 160 ml (0,16 L)", null, null, 0.16],
   ["ŠAMPON ZA KOSU I TIJELO 160 ml", null, null, 0.16],
@@ -306,6 +308,19 @@ it.each([
 ])("ignores the vessel volume in %s", (name) => {
   expect(chooseSize(product(name, null, null, null)).size).toBeNull();
   expect(chooseSize(product(name, "1", "l", 1)).size).toBeNull();
+});
+
+it.each(["DZEPNA VAGA 5 kg", "MEHANICKA VAGA 5 kg", "PRSKALICA 1L + NASTAVAK"])(
+  "gives no unit price for %s",
+  (name) => {
+    expect(chooseSize(product(name, null, "KOM", null)).size).toBeNull();
+  },
+);
+
+it("keeps the piece count of a shaker multipack", () => {
+  expect(chooseSize(product("SHAKERS 2 X 600 ML", "2", "KOM", 2)).size).toEqual(
+    { amount: 2, unit: "kom" },
+  );
 });
 
 it("keeps the weight of cooked ham marked vaga", () => {
