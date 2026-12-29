@@ -3,6 +3,7 @@ import { hasUnsupportedClaim } from "./dietary-claims.js";
 import type { IAnswer } from "./parse-answers.js";
 import type { IStoreRow } from "./prompt.js";
 import { normalizeSize, tidyName } from "./tidy-name.js";
+import { verifiedPackTitle } from "./verified-multipacks.js";
 
 const STRANGE_LETTER = /[^A-Za-zÀ-žǄ-ǌ0-9 .,'’&%°"/()+\-–!:×®™½²]/;
 const COMPANY = /\bd\.\s?o\.\s?o|\bd\.\s?d\./i;
@@ -137,11 +138,12 @@ export function checkAnswer(
   ruleSize: string,
 ) {
   const size = normalizeSize(answer.size);
-  const name = tidyName(answer.name, size);
+  const verified = verifiedPackTitle(variants, answer, ruleSize);
+  if (verified === null) return { held: "pack count" } as const;
+  const name = verified ?? tidyName(answer.name, size);
   const brand = answer.brand.trim();
   const source = variants.flatMap((row) => Object.values(row)).join(" ");
   const sourceNumbers = new Set(digits(source));
-  const folded = fold(source);
   const held = (why: string) => ({ held: why }) as const;
 
   if (fixesWeight(variants, name, size, ruleSize)) return held("weight range");
@@ -150,21 +152,10 @@ export function checkAnswer(
   if (STRANGE_LETTER.test(name + brand)) return held("letters");
   const numberIssue = checkNumbers(variants, answer, name, size, sourceNumbers);
   if (numberIssue) return held(numberIssue);
-  if (
-    brand &&
-    !folded.includes(fold(brand)) &&
-    !(brand.match(/[\p{L}\p{N}_]+/gu) ?? []).some(
-      (word) => word.length > 3 && folded.includes(fold(word)),
-    )
-  )
-    return held("brand not in text");
+  if (!supportsBrand(brand, source)) return held("brand not in text");
   if (COMPANY.test(brand)) return held("brand is a company");
-  if (size === "w") {
-    if (!variants.some(({ unit }) => /^(kg|kilogram)/i.test(unit ?? "")))
-      return held("weighed without kg");
-  } else if (size && ruleSize && !sameSize(size, ruleSize)) {
-    return held("size differs");
-  }
+  const sizeIssue = checkSize(variants, size, ruleSize);
+  if (sizeIssue) return held(sizeIssue);
   if (
     hasUnsupportedClaim(
       name,
@@ -174,4 +165,22 @@ export function checkAnswer(
     return held("dietary claim");
 
   return { held: null, name, brand: brand || null } as const;
+}
+
+function supportsBrand(brand: string, source: string) {
+  const folded = fold(source);
+  if (!brand || folded.includes(fold(brand))) return true;
+  return (brand.match(/[\p{L}\p{N}_]+/gu) ?? []).some(
+    (word) => word.length > 3 && folded.includes(fold(word)),
+  );
+}
+
+function checkSize(variants: IStoreRow[], size: string, ruleSize: string) {
+  if (size === "w") {
+    if (!variants.some(({ unit }) => /^(kg|kilogram)/i.test(unit ?? "")))
+      return "weighed without kg";
+  } else if (size && ruleSize && !sameSize(size, ruleSize)) {
+    return "size differs";
+  }
+  return null;
 }
