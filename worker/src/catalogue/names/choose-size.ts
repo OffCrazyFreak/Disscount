@@ -72,7 +72,7 @@ function partsOfOneVessel(name: string, size: ISize) {
 // A trailing "vaga" on loose produce means sold by weight.
 function isWeighingScale(name: string) {
   if (!/(?<!\p{L})VAGA(?!\p{L})/iu.test(name)) return false;
-  return /(?:^GT\s+VAGA|KUH\.?\s*VAGA|VAGA\s+KUH|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|DŽEPNA|MEHANIČKA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
+  return /(?:^GT\s+VAGA|^KUH\.\s*VAGA|VAGA\s+KUH(?:\.|INJ)|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|DŽEPNA|MEHANIČKA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
     name,
   );
 }

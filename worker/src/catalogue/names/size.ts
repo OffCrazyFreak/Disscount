@@ -75,7 +75,10 @@ function emptyVessel(title: string) {
       title,
     ) &&
       // A canister that names its contents outside "za ..." is sold full.
-      !/(?<!ZA )(?:ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL)/u.test(title)) ||
+      !(
+        !/(?<!\p{L})ZA(?!\p{L})/u.test(title) &&
+        /ANTIFRIZ|AD ?BLUE|ULJE|TEKU[ĆC]INA|DESTIL/u.test(title)
+      )) ||
     /^(?:FERM\s+)?DOZATOR\s+(?:ZA|SAPUNA|SPR[AE]Y)(?!\p{L})/u.test(title) ||
     /^DR[ŽZ]A[ČC]\s+(?:ZA\s+)?(?:TEK(?:U[ĆC]EG|\.)?\s*)?SAPUNA?(?!\p{L})/u.test(
       title,
@@ -267,9 +270,9 @@ function toiletries(text: string) {
 
 function toiletrySet(text: string) {
   // Cleaning gels and "shower + lotion" bottles are not sets of toiletries.
-  if (/(?<!\p{L})(?:WC|VODO)|SHOWER\s*\+\s*LOSION/u.test(text)) return false;
-
   const set = /\b(?:SET|POKLON|GIFT)\b/.test(text);
+  if (/(?<!\p{L})(?:WC|VODO(?!OTPOR))/u.test(text)) return false;
+  if (!set && /SHOWER\s*\+\s*LOSION/u.test(text)) return false;
   if (
     !set &&
     (!text.includes("+") ||
