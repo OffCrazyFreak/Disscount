@@ -63,7 +63,11 @@ describe("GET /api/cijene/search-facets", () => {
               name: expect.any(String),
               count: 3,
             },
-            { value: "dairy-eggs/milk", name: "Milk", count: 2 },
+            {
+              value: "dairy-eggs/milk",
+              name: "Milk, condensed and powdered",
+              count: 2,
+            },
           ],
         },
         // Picked, but this search has none of them.
