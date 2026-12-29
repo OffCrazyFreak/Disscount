@@ -46,7 +46,7 @@ export function keepsDetails(
     [MODEL, `${original} ~ '[0-9]'`],
     [LENGTH, `${original} ~* 'm'`],
     [MULTI, `${original} ~ '[xX×*]'`],
-    [DIMENSION, `${original} ~ '[xX×]'`],
+    [DIMENSION, `${original} ~ '[xX×*]'`],
     [COUNT, `${original} ~ '[0-9]'`],
   ].map(
     ([pattern, relevant]) =>
@@ -76,9 +76,12 @@ export function keepsDetails(
       WHEN fact[1] ~ '^${PIECES}$' AND ${size}[1] = 'kom'
         AND ${target} !~ '\m${COUNT}\M'
         AND substring(fact[1] from '^[0-9]+')::numeric = ${size}[2]::numeric THEN false
-      -- A code written apart, "PEN68" as "Pen 68", still has the same letters and digits.
-      WHEN fact[1] ~ '^[a-z]+-?[0-9]+$'
-        AND ${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\M') THEN false
+      -- "PEN68" may be written "Pen 68". One letter is too little, since "x5" would match "2 x 5".
+      WHEN fact[1] ~ '^[a-z]{2,}-?[0-9]+$'
+        AND ${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\M')
+        -- "SPF 50+" is a different strength from "SPF50".
+        AND (${target} ~ ('\m' || regexp_replace(fact[1], '^([a-z]+)-?', '\1[ .-]*') || '\+'))
+          = (${source} ~ ('\m' || fact[1] || '\+')) THEN false
       ELSE NOT EXISTS (
         SELECT 1 FROM regexp_matches(${target}, facts.pattern, 'g') AS kept
         WHERE translate(fact[1],'×*, ','xx.') = translate(kept[1],'×*, ','xx.'))
