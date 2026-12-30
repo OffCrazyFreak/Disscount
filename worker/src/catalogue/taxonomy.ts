@@ -54,6 +54,17 @@ export async function syncTaxonomy(
   return inTransaction(client, () => writeTaxonomy(client, taxonomy));
 }
 
+export async function isInstalled(client: pg.PoolClient, taxonomy: Taxonomy) {
+  const mismatch = await client.query(
+    `SELECT 1 WHERE NOT EXISTS (SELECT FROM catalogue.aisle)
+       OR EXISTS (SELECT FROM catalogue.aisle WHERE taxonomy_version <> $1)
+       OR NOT EXISTS (SELECT FROM catalogue.product_type)
+       OR EXISTS (SELECT FROM catalogue.product_type WHERE taxonomy_version <> $1)`,
+    [taxonomy.version],
+  );
+  return mismatch.rowCount === 0;
+}
+
 export async function writeTaxonomy(client: pg.PoolClient, taxonomy: Taxonomy) {
   const aisles = taxonomy.aisles;
   const types = aisles.flatMap((aisle) =>

@@ -7,7 +7,7 @@ import { linkSwitches } from "./catalogue/link-switches.js";
 import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
 import { sizeChainProducts } from "./catalogue/names/size-products.js";
-import { TAXONOMY } from "./catalogue/taxonomy.js";
+import { isInstalled, TAXONOMY } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
@@ -331,14 +331,7 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
 
     // A scheduled import must never publish an unverified version or undo a rollback.
     try {
-      const mismatch = await client.query(
-        `SELECT 1 WHERE NOT EXISTS (SELECT FROM catalogue.aisle)
-           OR EXISTS (SELECT FROM catalogue.aisle WHERE taxonomy_version <> $1)
-           OR NOT EXISTS (SELECT FROM catalogue.product_type)
-           OR EXISTS (SELECT FROM catalogue.product_type WHERE taxonomy_version <> $1)`,
-        [TAXONOMY.version],
-      );
-      if (mismatch.rowCount)
+      if (!(await isInstalled(client, TAXONOMY)))
         throw new Error(
           "Publish the matching catalogue before starting this worker",
         );

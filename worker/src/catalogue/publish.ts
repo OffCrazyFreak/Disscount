@@ -3,7 +3,12 @@ import type pg from "pg";
 import { inTransaction } from "../db/transaction.js";
 import { fillSearch } from "../search/rebuild.js";
 import { stageRelease } from "./labels.js";
-import { TAXONOMY, writeTaxonomy, type Taxonomy } from "./taxonomy.js";
+import {
+  isInstalled,
+  TAXONOMY,
+  writeTaxonomy,
+  type Taxonomy,
+} from "./taxonomy.js";
 
 // Callers hold the prices run lock while writers are drained. Labels are staged by version.
 export function publishCatalogue(
@@ -15,6 +20,8 @@ export function publishCatalogue(
     if (path && taxonomy !== TAXONOMY)
       throw new Error("Cannot import labels during restore");
     const staged = path ? await stageRelease(client, path) : undefined;
+    // Only a version switch needs every product labelled; a later correction file may name a few.
+    const switching = !(await isInstalled(client, taxonomy));
     await writeTaxonomy(client, taxonomy);
     if (taxonomy === TAXONOMY) {
       const invalid = await client.query(
@@ -31,6 +38,7 @@ export function publishCatalogue(
     if (path) {
       if (rebuilt.products === 0)
         throw new Error("Cannot publish against an empty search index");
+      if (!switching) return { staged, ...rebuilt };
       const missing = await client.query(
         "SELECT 1 FROM prices.search_product WHERE type_id IS NULL LIMIT 1",
       );

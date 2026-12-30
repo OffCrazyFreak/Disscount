@@ -1162,6 +1162,13 @@ describe("the search table", { timeout: 120_000 }, () => {
       );
       await publishCatalogue(client, TAXONOMY, file);
       expect((await rows())[0]).toContain("fridges-freezers");
+      await client.query(
+        "DELETE FROM catalogue.product_label WHERE taxonomy_version='3'",
+      );
+      await writeFile(file, JSON.stringify({ ...label, key: "absent" }));
+      await expect(
+        publishCatalogue(client, TAXONOMY, file),
+      ).resolves.toMatchObject({ staged: { written: 1 } });
       await publishCatalogue(client, PREVIOUS_TAXONOMY);
       expect(await rows()).toEqual(previous);
     } finally {
