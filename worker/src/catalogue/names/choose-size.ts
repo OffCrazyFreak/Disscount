@@ -3,7 +3,9 @@ import {
   unitPriceIsPerPack,
   type IColumns,
 } from "./column-size.js";
+import { hasPairCount } from "./pair-count.js";
 import {
+  containerCapacity,
   packCount,
   readPackSize,
   sizeFromQuantity,
@@ -33,8 +35,19 @@ export function chooseSize(product: IChainProductText): {
 } {
   const result = selectSize(product);
   if (
+    (result.size?.unit === "kg" || result.size?.unit === "l") &&
+    isWeighingScale(product.name)
+  )
+    return { size: null, source: "none" };
+  // A glass can be sold in pieces even when both the title and quantity give its capacity.
+  if (
+    result.size?.unit === "l" &&
+    (containerCapacity(product.name) || emptyPackaging(product))
+  )
+    return { size: null, source: "none" };
+  if (
     result.size?.unit === "kom" &&
-    /\b\d+\s*(?:PARI|PARA|PAR)\b/iu.test(product.name)
+    (hasPairCount(product.name) || partsOfOneVessel(product.name, result.size))
   )
     return { size: null, source: "none" };
   if (
@@ -43,6 +56,48 @@ export function chooseSize(product: IChainProductText): {
   )
     return { size: null, source: "none" };
   return result;
+}
+
+// A "3/1" shaker has three parts, and a sprayer's quantity column counts something else.
+function partsOfOneVessel(name: string, size: ISize) {
+  return (
+    size.amount > 1 &&
+    /SHAKER|PRSKALICA/iu.test(name) &&
+    // Without a volume, "prskalica" is a sparkler sold in packs.
+    /\d\s*(?:ML|CL|L)(?!\p{L})/iu.test(name) &&
+    !/\d\s*(?:KOM|[X×*]\s*\d)/iu.test(name)
+  );
+}
+
+// A trailing "vaga" on loose produce means sold by weight.
+function isWeighingScale(name: string) {
+  if (!/(?<!\p{L})VAGA(?!\p{L})/iu.test(name)) return false;
+  return /(?:^GT\s+VAGA|^KUH\.\s*VAGA|VAGA\s+KUH(?:\.|INJ)|KUHINJ|OSOBNA|DIG(?:IT)?\.|DIGITAL|D[ŽZ]EPNA|MEHANI[ČC]KA|OVJESNA|PAMETNA|PODNA|VAGA\s+(?:KS|PS)[-\d])/iu.test(
+    name,
+  );
+}
+
+// A carrier tag on a drink is not enough to identify a deposit.
+function emptyPackaging({ chain, name, barcode }: IChainProductText) {
+  const title = name.trim().toLocaleUpperCase("hr");
+  switch (chain) {
+    case "plodine":
+      return /^(?:DEPOZIT\s+(?:GAJBA|BOCA|PVC)|DEP\.\s*GAJBA)\b/.test(title);
+    case "boso":
+      return /^AMBAL\.?\s+GAJBA\b/.test(title);
+    case "ktc":
+      return title === "GAJBA STUDENAC 0.25L POV.";
+    case "vrutak":
+      return (
+        title === "NOSILJKA 1,00L STUDENAC" || title === "NOSILJKA 0,50L STIEGL"
+      );
+    case "mueller":
+      return (
+        barcode === "4002942653036" && title === "SEIFENSPENDER 250ML FLOW BLAU"
+      );
+    default:
+      return false;
+  }
 }
 
 function selectSize(product: IChainProductText): {

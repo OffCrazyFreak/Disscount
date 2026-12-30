@@ -1,3 +1,5 @@
+import { accentedPattern } from "./fold.js";
+
 const RANKING_VARIANTS = ["protein", "vegan", "keto", "low carb"];
 const RANKING_PATTERN = `\\m(${RANKING_VARIANTS.join("|")})`;
 
@@ -5,13 +7,14 @@ const SEPARATOR = "[[:space:]-]+";
 const OPTIONAL_SEPARATOR = "[[:space:]-]*";
 const WITH = `(?:s|sa|sadrzi|with|contains)${SEPARATOR}`;
 const FREE_SUFFIX = `(?!${SEPARATOR}free\\M)`;
-const ADDED_SUFFIX = `(?!${SEPARATOR}added\\M)`;
+const SUGAR_ADDED = `${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+const ADDED_SUFFIX = `(?!${SUGAR_ADDED}\\M)`;
 const SUGAR_SUFFIX = `(?!${SEPARATOR}(?:alcohols?|substitutes?|alternatives?)\\M)`;
 const ADDED_SUGAR = `(?:dod[.][[:space:]]*sec|dodan(?:og|oga|ih|im|i|e)${SEPARATOR}sec(?:er|era|erom|ere)|(?:dodatka|dodavanja)${SEPARATOR}secera)`;
 const WITH_ADDED_SUGAR = `${WITH}(?:${ADDED_SUGAR}|added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})`;
 const ADJECTIVE_ENDING = "(?:an|ni|na|no|ne|nog|noj|nom|nih|nim)";
 
-const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SEPARATOR}(?:[0-9]+[[:space:]]*g${SEPARATOR})?add(?:ed)?`;
+const NO_ADDED_SUGAR = `bez${SEPARATOR}${ADDED_SUGAR}|(?:no|without)${SEPARATOR}added${SEPARATOR}sugars?${FREE_SUFFIX}${SUGAR_SUFFIX}|(?:no|zero)${SEPARATOR}sugars?${SUGAR_ADDED}`;
 
 // These tags only prove a store named the sauce. They never demote a product in category order.
 const SAUCES = [
@@ -67,7 +70,7 @@ const CLAIMS = [
     variant: "bez secer",
     hints: ["secer", "sugar", "dod."],
     positive: `bez${OPTIONAL_SEPARATOR}secera|be[zs]${OPTIONAL_SEPARATOR}secer${ADJECTIVE_ENDING}|(?:sugar${OPTIONAL_SEPARATOR}free|(?:no|zero|without)${SEPARATOR}sugars?${ADDED_SUFFIX})${SUGAR_SUFFIX}`,
-    negative: `${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
+    negative: `(?:manje|smanjen udio)${SEPARATOR}secera|less${SEPARATOR}sugar|${WITH}(?:(?:prirodn(?:i|e|im) )?sec(?:er|ere|erom)|sugars?${FREE_SUFFIX}${SUGAR_SUFFIX})|${WITH_ADDED_SUGAR}|${NO_ADDED_SUGAR}`,
   },
 ];
 
@@ -111,4 +114,13 @@ export function titleVariants(foldedTitle: string): string {
     CROSS JOIN LATERAL (
       SELECT CASE WHEN relevant AND negative IS NOT NULL THEN title ~ negative ELSE false END AS contradicts) AS opposed
     WHERE CASE WHEN contradicts THEN true WHEN relevant THEN title ~ positive ELSE false END`;
+}
+
+// Reuse the filter vocabulary when removing a disputed claim from the displayed, accented text.
+export function disputedPattern() {
+  const patterns = CLAIMS.map(({ variant, positive }) => {
+    const accented = accentedPattern(positive);
+    return `WHEN '${variant}' THEN '${wholePhrase(accented)}'`;
+  });
+  return `CASE variant ${patterns.join(" ")} END`;
 }

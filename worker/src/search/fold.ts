@@ -17,3 +17,13 @@ export function foldText(text: string): string {
     .filter(Boolean)
     .join(" ");
 }
+
+// Expand literal letters only. PostgreSQL character classes and regex operators must stay intact.
+export function accentedPattern(pattern: string) {
+  return pattern.replace(/\[\[:space:\]-\]|\[.*?\]|[a-z]/g, (part) => {
+    if (part === "[zs]") return "[zsžšß]";
+    if (part.length !== 1) return part;
+    const alternatives = [...FROM].filter((_, i) => TO[i] === part).join("");
+    return alternatives ? `[${part}${alternatives}]` : part;
+  });
+}

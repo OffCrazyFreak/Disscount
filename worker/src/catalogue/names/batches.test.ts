@@ -106,8 +106,15 @@ it("keeps an audit trail, refuses bad loads and restores the previous choice", a
     expect(await live()).toEqual([{ batch_id: "second" }]);
     await client.query("ROLLBACK");
     expect(await live()).toEqual([{ batch_id: "first" }]);
+    await client.query(`INSERT INTO catalogue.published_name
+      (load_id, product_key, source_hash, original_name, original_brand, name, model)
+      SELECT 'loaded', product_key, source_hash, original_name, original_brand, 'Published', 'test'
+      FROM catalogue.product_name_candidate WHERE batch_id='first'`);
+    expect(await live()).toEqual([{ batch_id: "first" }]);
     await switchNames(client, "first", false);
     await switchNames(client, "second", false);
+    expect(await live()).toEqual([{ batch_id: "loaded" }]);
+    await client.query("DELETE FROM catalogue.published_name");
     expect(await live()).toEqual([]);
     expect(
       (

@@ -14,6 +14,8 @@
     "restore:history": "node dist/history-restore.js",
     "load:labels": "node dist/load-labels.js",
     "load:names": "node dist/load-names.js",
+    "release:names": "node dist/release-names.js",
+    "clean:names": "node dist/catalogue/names/nightly/main.js",
     "link:candidates": "node dist/link-candidates.js",
     "write:offline": "node --max-old-space-size=384 dist/offline/main.js",
     "find:alerts": "node dist/alerts/main.js",
