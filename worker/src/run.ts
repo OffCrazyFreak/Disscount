@@ -7,7 +7,7 @@ import { linkSwitches } from "./catalogue/link-switches.js";
 import { linkTwins } from "./catalogue/link-twins.js";
 import { syncLinks } from "./catalogue/links.js";
 import { sizeChainProducts } from "./catalogue/names/size-products.js";
-import { syncTaxonomy } from "./catalogue/taxonomy.js";
+import { isInstalled, TAXONOMY } from "./catalogue/taxonomy.js";
 import { refreshSearch } from "./search/rebuild.js";
 import { tryRunLock } from "./db/run-lock.js";
 import {
@@ -329,11 +329,15 @@ export async function runOnce(deps: IRunDependencies): Promise<RunOutcome> {
   try {
     const client = await deps.pool.connect();
 
-    // The taxonomy and the links must never hold up prices, for example before Flyway has made their tables.
+    // A scheduled import must never publish an unverified version or undo a rollback.
     try {
-      await syncTaxonomy(client);
+      if (!(await isInstalled(client, TAXONOMY)))
+        throw new Error(
+          "Publish the matching catalogue before starting this worker",
+        );
     } catch (error) {
-      log.warn("taxonomy not synced", { error: String(error) });
+      client.release();
+      throw error;
     }
 
     try {

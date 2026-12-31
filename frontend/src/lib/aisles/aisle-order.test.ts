@@ -8,7 +8,7 @@ import { DEFAULT_AISLE_ORDER, walkOrder } from "@/lib/aisles/aisle-order";
 
 const taxonomy = JSON.parse(
   readFileSync(
-    join(process.cwd(), "..", "worker", "src", "catalogue", "taxonomy-v2.json"),
+    join(process.cwd(), "..", "worker", "src", "catalogue", "taxonomy-v3.json"),
     "utf8",
   ),
 ) as { aisles: { id: string }[] };

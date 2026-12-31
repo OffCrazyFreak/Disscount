@@ -10,8 +10,9 @@ import {
 } from "../catalogue/names/release/brand-only.js";
 import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
-import { TAXONOMY } from "../catalogue/taxonomy.js";
+import { isInstalled, TAXONOMY, type Taxonomy } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
+import { inTransaction } from "../db/transaction.js";
 import { log } from "../log.js";
 import { foldSql } from "./fold.js";
 import { RANKS, typeNamePatterns } from "./ranks.js";
@@ -370,56 +371,64 @@ async function conflictingQuotes(client: pg.PoolClient) {
  * Rebuilds the search table from current prices, product links and type labels (price platform plan, step 5 D) in one
  * transaction, so searches read the old rows until it commits.
  */
-export async function rebuildSearch(
+export function rebuildSearch(
   client: pg.PoolClient,
   beforeRebuild?: () => Promise<void>,
 ): Promise<{ products: number; words: number }> {
-  await client.query("BEGIN");
+  return inTransaction(client, async () => {
+    // Rebuilding before the version switch would drop the category of most products.
+    if (!(await isInstalled(client, TAXONOMY)))
+      throw new Error(
+        "Publish the matching catalogue before rebuilding search",
+      );
 
-  try {
-    // Prices of the wrong day, or an empty table, would replace a search that works.
-    if (await groupsAreBehind(client)) {
-      throw new Error("the price groups miss the newest import");
-    }
+    return fillSearch(client, TAXONOMY, beforeRebuild);
+  });
+}
 
-    await client.query("SET LOCAL statement_timeout = '20min'");
-    // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
-    await client.query("SET LOCAL work_mem = '16MB'");
-    await client.query("SET LOCAL hash_mem_multiplier = 1");
-    await beforeRebuild?.();
-    await client.query(KEEP_TEXTS);
-    // Without the key the planner, which expects few products, would read the whole table once for each.
-    await client.query("ALTER TABLE kept_text ADD PRIMARY KEY (key)");
-    await client.query("DELETE FROM prices.search_product");
-    await client.query("DELETE FROM prices.search_word");
-    await client.query("DELETE FROM prices.search_variant");
-    await client.query("DELETE FROM prices.search_hit");
-
-    const { types, patterns } = typeNamePatterns();
-    const products = await client.query(REBUILD, [
-      TAXONOMY.version,
-      types,
-      patterns,
-      await conflictingQuotes(client),
-      SIZE_VERSION,
-    ]);
-    const words = await client.query(WORDS);
-    await client.query(VARIANTS);
-
-    // The backend reloads its words and type names when this changes.
-    // Replaced, never updated: a restore leaves prices tables empty, this one included.
-    await client.query("DELETE FROM prices.search_state");
-    await client.query(
-      "INSERT INTO prices.search_state (rebuilt_at, results_prepared) VALUES (now(), true)",
-    );
-
-    await client.query("COMMIT");
-
-    return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
+/** The rebuild itself, for a caller that already holds a transaction. */
+export async function fillSearch(
+  client: pg.PoolClient,
+  taxonomy: Taxonomy,
+  beforeRebuild?: () => Promise<void>,
+): Promise<{ products: number; words: number }> {
+  // Prices of the wrong day, or an empty table, would replace a search that works.
+  if (await groupsAreBehind(client)) {
+    throw new Error("the price groups miss the newest import");
   }
+
+  await client.query("SET LOCAL statement_timeout = '20min'");
+  // At 64 MB the db's own memory hit 311 MB and the kernel killed Postgres in its 512 MB cap 43 times (dev, 2026-12).
+  await client.query("SET LOCAL work_mem = '16MB'");
+  await client.query("SET LOCAL hash_mem_multiplier = 1");
+  await beforeRebuild?.();
+  await client.query(KEEP_TEXTS);
+  // Without the key the planner, which expects few products, would read the whole table once for each.
+  await client.query("ALTER TABLE kept_text ADD PRIMARY KEY (key)");
+  await client.query("DELETE FROM prices.search_product");
+  await client.query("DELETE FROM prices.search_word");
+  await client.query("DELETE FROM prices.search_variant");
+  await client.query("DELETE FROM prices.search_hit");
+
+  const { types, patterns } = typeNamePatterns(taxonomy);
+  const products = await client.query(REBUILD, [
+    taxonomy.version,
+    types,
+    patterns,
+    await conflictingQuotes(client),
+    SIZE_VERSION,
+  ]);
+  const words = await client.query(WORDS);
+  await client.query(VARIANTS);
+
+  // The backend reloads its words and type names when this changes.
+  // Replaced, never updated: a restore leaves prices tables empty, this one included.
+  await client.query("DELETE FROM prices.search_state");
+  await client.query(
+    "INSERT INTO prices.search_state (rebuilt_at, results_prepared) VALUES (now(), true)",
+  );
+
+  return { products: products.rowCount ?? 0, words: words.rowCount ?? 0 };
 }
 
 /** Rebuilds the search table after new prices; a failure is logged, since the prices are already in. */

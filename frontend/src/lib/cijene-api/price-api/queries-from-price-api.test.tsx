@@ -216,7 +216,13 @@ describe("the price API from the browser", () => {
           value: "dairy-eggs",
           name: "Dairy, cheese and eggs",
           count: 5,
-          types: [{ value: "dairy-eggs/milk", name: "Milk", count: 2 }],
+          types: [
+            {
+              value: "dairy-eggs/milk",
+              name: "Milk, condensed and powdered",
+              count: 2,
+            },
+          ],
         },
       ],
       brands: [{ name: "Dukat", count: 4 }],

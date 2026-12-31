@@ -11,7 +11,12 @@ import {
   type IDecision,
 } from "./decision1.js";
 import { NIGHTLY_MODEL, PAIR_MODEL, UNCONFIRMED_MODEL } from "./label-new.js";
-import { loadTypeModel, type IGuess, type ITypeModel } from "./model.js";
+import {
+  currentGuesses,
+  loadTypeModel,
+  type IGuess,
+  type ITypeModel,
+} from "./model.js";
 import {
   MOST_CHAINS_FIRST,
   productRows,
@@ -137,7 +142,7 @@ export async function checkNightlyLabels(pool: pg.Pool, checking: IChecking) {
       let label: Label;
 
       try {
-        const guesses = model.guess(row, CANDIDATES);
+        const guesses = currentGuesses(model, row, CANDIDATES);
         const decision = await decide(
           checking.geminiKey,
           row,

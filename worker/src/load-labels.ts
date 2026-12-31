@@ -1,16 +1,17 @@
-import { syncTaxonomy } from "./catalogue/taxonomy.js";
-import { loadLabels } from "./catalogue/labels.js";
+import { PREVIOUS_TAXONOMY, TAXONOMY } from "./catalogue/taxonomy.js";
 import { createPool } from "./db/pool.js";
 import { waitForRunLock } from "./db/run-lock.js";
 import { log } from "./log.js";
-import { refreshSearch } from "./search/rebuild.js";
+import { publishCatalogue } from "./catalogue/publish.js";
 
 // Loads a labelling run's export of product type labels: docs/PRICE-WORKER.md, "Product types and labels".
 async function main() {
   const path = process.argv[2];
 
   if (!path) {
-    throw new Error("usage: node dist/load-labels.js <labels.jsonl>");
+    throw new Error(
+      "usage: node dist/load-labels.js <labels.jsonl> | --restore-previous",
+    );
   }
 
   const pool = createPool();
@@ -21,13 +22,19 @@ async function main() {
     const client = await pool.connect();
 
     try {
-      await syncTaxonomy(client);
-      log.info("labels loaded", { ...(await loadLabels(client, path)) });
+      const restore = path === "--restore-previous";
+      const taxonomy = restore ? PREVIOUS_TAXONOMY : TAXONOMY;
+      log.info("catalogue published", {
+        version: taxonomy.version,
+        ...(await publishCatalogue(
+          client,
+          taxonomy,
+          restore ? undefined : path,
+        )),
+      });
     } finally {
       client.release();
     }
-
-    await refreshSearch(pool);
   } finally {
     await lock.release();
     await pool.end();

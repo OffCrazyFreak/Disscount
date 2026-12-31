@@ -8,6 +8,7 @@ import {
   type StartedPostgreSqlContainer,
 } from "@testcontainers/postgresql";
 import pg from "pg";
+import { syncTaxonomy } from "../src/catalogue/taxonomy.js";
 
 const MIGRATIONS = [
   "V15__prices_schema.sql",
@@ -74,6 +75,12 @@ export async function startPricesDatabase(): Promise<{
   try {
     for (const migration of MIGRATIONS) {
       await pool.query(await readFile(migration, "utf8"));
+    }
+    const client = await pool.connect();
+    try {
+      await syncTaxonomy(client);
+    } finally {
+      client.release();
     }
   } catch (error) {
     await pool.end();

@@ -9,11 +9,14 @@ const HEAD_WORDS = 3;
 const NEVER = "[^\\s\\S]";
 
 /** Each type with a pattern for names that say it, as in "KRUH SA SJEMENKAMA" for bread. */
-export function typeNamePatterns(): { types: string[]; patterns: string[] } {
+export function typeNamePatterns(taxonomy = TAXONOMY): {
+  types: string[];
+  patterns: string[];
+} {
   const types: string[] = [];
   const patterns: string[] = [];
 
-  for (const aisle of TAXONOMY.aisles) {
+  for (const aisle of taxonomy.aisles) {
     for (const type of aisle.types) {
       const stems = new Set(
         [type.hr, ...type.termsHr]

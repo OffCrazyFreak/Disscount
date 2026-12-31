@@ -4,7 +4,12 @@ import { writeLabels, type Label } from "../catalogue/labels.js";
 import { TAXONOMY } from "../catalogue/taxonomy.js";
 
 import { DECISION_MODEL } from "./decision1.js";
-import { loadTypeModel, TYPE_MODEL_VERSION, type ITypeModel } from "./model.js";
+import {
+  currentGuesses,
+  loadTypeModel,
+  TYPE_MODEL_VERSION,
+  type ITypeModel,
+} from "./model.js";
 import {
   MOST_CHAINS_FIRST,
   productRows,
@@ -57,7 +62,7 @@ export async function labelNewProducts(
 
   const model = loadModel();
   const labels = rows.map((row): Label => {
-    const guess = model.guess(row, 1)[0]!;
+    const guess = currentGuesses(model, row, 1)[0]!;
 
     return {
       key: row.key,

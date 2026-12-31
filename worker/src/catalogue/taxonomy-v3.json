@@ -1,0 +1,4487 @@
+{
+  "version": "3",
+  "merged": {
+    "kefir-buttermilk": "yogurt",
+    "canned-meat-ready": "pate-meat-spreads",
+    "sweeteners-syrups": "sugar",
+    "fresh-peas-beans": "other-fresh-vegetables",
+    "other-health": "health-devices-tests",
+    "instant-noodles": "soups-instant",
+    "frozen-pizza": "frozen-ready-meals",
+    "milk-powder-condensed": "milk"
+  },
+  "aisles": [
+    {
+      "id": "fruit-vegetables",
+      "hr": "Voće i povrće",
+      "en": "Fruit and vegetables",
+      "types": [
+        {
+          "id": "apples",
+          "hr": "Jabuke",
+          "en": "Apples",
+          "coicop": "01.1.6.3",
+          "off": "en:apples",
+          "termsHr": ["jabuka", "jabuke", "jonagold", "idared", "golden"]
+        },
+        {
+          "id": "pears",
+          "hr": "Kruške",
+          "en": "Pears",
+          "coicop": "01.1.6.3",
+          "off": "en:pears",
+          "termsHr": ["kruška", "kruške", "williams"]
+        },
+        {
+          "id": "stone-fruit",
+          "hr": "Koštičavo voće",
+          "en": "Stone fruit",
+          "coicop": "01.1.6.3",
+          "off": null,
+          "termsHr": [
+            "breskve",
+            "nektarine",
+            "marelice",
+            "šljive",
+            "trešnje",
+            "višnje"
+          ]
+        },
+        {
+          "id": "citrus",
+          "hr": "Citrusi",
+          "en": "Citrus fruit",
+          "coicop": "01.1.6.2",
+          "off": "en:citrus",
+          "termsHr": ["limun", "naranča", "mandarine", "grejp", "klementine"]
+        },
+        {
+          "id": "bananas",
+          "hr": "Banane",
+          "en": "Bananas",
+          "coicop": "01.1.6.1",
+          "off": "en:bananas",
+          "termsHr": ["banana", "banane"]
+        },
+        {
+          "id": "tropical-fruit",
+          "hr": "Tropsko voće",
+          "en": "Tropical fruit",
+          "coicop": "01.1.6.1",
+          "off": "en:tropical-fruits",
+          "termsHr": ["avokado", "ananas", "mango", "kokos"]
+        },
+        {
+          "id": "berries",
+          "hr": "Bobičasto voće",
+          "en": "Berries",
+          "coicop": "01.1.6.4",
+          "off": "en:berries",
+          "termsHr": ["jagode", "borovnice", "maline", "kupine"]
+        },
+        {
+          "id": "grapes",
+          "hr": "Grožđe",
+          "en": "Grapes",
+          "coicop": "01.1.6.5",
+          "off": "en:grapes",
+          "termsHr": ["grožđe", "stolno grožđe"]
+        },
+        {
+          "id": "melons",
+          "hr": "Dinje i lubenice",
+          "en": "Melons and watermelons",
+          "coicop": "01.1.6.5",
+          "off": "en:melons",
+          "termsHr": ["lubenica", "dinja"]
+        },
+        {
+          "id": "other-fresh-fruit",
+          "hr": "Ostalo svježe voće",
+          "en": "Other fresh fruit",
+          "coicop": "01.1.6.5",
+          "off": null,
+          "termsHr": ["kivi", "dunje", "voće"]
+        },
+        {
+          "id": "tomatoes",
+          "hr": "Rajčice",
+          "en": "Tomatoes",
+          "coicop": "01.1.7.2",
+          "off": "en:tomatoes",
+          "termsHr": ["rajčica", "rajčice", "paradajz", "cherry"]
+        },
+        {
+          "id": "peppers-chillies",
+          "hr": "Paprike i čili",
+          "en": "Peppers and chillies",
+          "coicop": "01.1.7.2",
+          "off": "en:peppers",
+          "termsHr": ["paprika", "babura", "čili"]
+        },
+        {
+          "id": "cucumbers-courgettes",
+          "hr": "Krastavci i tikvice",
+          "en": "Cucumbers and courgettes",
+          "coicop": "01.1.7.2",
+          "off": "en:cucumbers",
+          "termsHr": ["krastavac", "tikvice", "patlidžan", "bundeva"]
+        },
+        {
+          "id": "salad-leaves",
+          "hr": "Salata i lisnato povrće",
+          "en": "Lettuce and leafy greens",
+          "coicop": "01.1.7.1",
+          "off": "en:lettuces",
+          "termsHr": ["salata", "rukola", "matovilac", "špinat", "blitva"]
+        },
+        {
+          "id": "cabbage-brassicas",
+          "hr": "Kupus i brokula",
+          "en": "Cabbage and brassicas",
+          "coicop": "01.1.7.1",
+          "off": "en:cabbages",
+          "termsHr": ["kupus", "cvjetača", "brokula"]
+        },
+        {
+          "id": "onions-garlic-leeks",
+          "hr": "Luk i češnjak",
+          "en": "Onions, garlic and leeks",
+          "coicop": "01.1.7.4",
+          "off": "en:onions",
+          "termsHr": ["luk", "češnjak", "poriluk"]
+        },
+        {
+          "id": "root-vegetables",
+          "hr": "Mrkva i korjenasto povrće",
+          "en": "Root vegetables",
+          "coicop": "01.1.7.4",
+          "off": "en:carrots",
+          "termsHr": ["mrkva", "cikla", "celer", "peršin"]
+        },
+        {
+          "id": "potatoes",
+          "hr": "Krumpir",
+          "en": "Potatoes",
+          "coicop": "01.1.7.5",
+          "off": "en:potatoes",
+          "termsHr": ["krumpir", "batat"]
+        },
+        {
+          "id": "mushrooms",
+          "hr": "Gljive i sušene rajčice",
+          "en": "Mushrooms and dried tomatoes",
+          "coicop": "01.1.7.4",
+          "off": "en:mushrooms",
+          "termsHr": ["gljive", "šampinjoni", "sušene gljive", "sušene rajčice"]
+        },
+        {
+          "id": "fresh-herbs",
+          "hr": "Svježe začinsko bilje",
+          "en": "Fresh herbs",
+          "coicop": "01.1.9.4",
+          "off": null,
+          "termsHr": [
+            "bosiljak",
+            "peršin",
+            "mirođija",
+            "vlasac",
+            "svježi začini"
+          ]
+        },
+        {
+          "id": "other-fresh-vegetables",
+          "hr": "Ostalo svježe povrće",
+          "en": "Other fresh vegetables",
+          "coicop": "01.1.7.4",
+          "off": null,
+          "termsHr": [
+            "povrće",
+            "mješavina povrća",
+            "mahune",
+            "boranija",
+            "grašak"
+          ]
+        },
+        {
+          "id": "dried-fruit",
+          "hr": "Suho voće",
+          "en": "Dried fruit",
+          "coicop": "01.1.6.7",
+          "off": "en:dried-fruits",
+          "termsHr": ["suho voće", "grožđice", "suhe šljive", "smokve"]
+        },
+        {
+          "id": "nuts-seeds",
+          "hr": "Orašasti plodovi",
+          "en": "Nuts",
+          "coicop": "01.1.6.8",
+          "off": "en:nuts",
+          "termsHr": ["orasi", "bademi", "lješnjaci", "kikiriki"]
+        },
+        {
+          "id": "seeds",
+          "hr": "Sjemenke",
+          "en": "Seeds",
+          "coicop": "01.1.9.4",
+          "off": null,
+          "termsHr": [
+            "chia",
+            "lanene sjemenke",
+            "sezam",
+            "bučine sjemenke",
+            "sjemenke suncokreta"
+          ]
+        },
+        {
+          "id": "plant-protein",
+          "hr": "Tofu i biljne zamjene za meso",
+          "en": "Tofu and plant-based meat substitutes",
+          "coicop": "01.1.7.9",
+          "off": "en:meat-analogues",
+          "termsHr": [
+            "tofu",
+            "tempeh",
+            "veggie burger",
+            "seitan",
+            "biljne zamjene"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "meat-poultry",
+      "hr": "Meso i perad",
+      "en": "Meat and poultry",
+      "types": [
+        {
+          "id": "chicken",
+          "hr": "Piletina",
+          "en": "Chicken",
+          "coicop": "01.1.2.2",
+          "off": "en:chickens",
+          "termsHr": [
+            "piletina",
+            "pileća prsa",
+            "batak",
+            "zabatak",
+            "krilca",
+            "pile"
+          ]
+        },
+        {
+          "id": "turkey",
+          "hr": "Puretina",
+          "en": "Turkey",
+          "coicop": "01.1.2.2",
+          "off": "en:turkeys",
+          "termsHr": ["puretina", "pureća prsa"]
+        },
+        {
+          "id": "pork",
+          "hr": "Svinjetina",
+          "en": "Pork",
+          "coicop": "01.1.2.2",
+          "off": "en:pork",
+          "termsHr": [
+            "svinjetina",
+            "svinjski vrat",
+            "kare",
+            "but",
+            "lungić",
+            "rebra",
+            "kotlet"
+          ]
+        },
+        {
+          "id": "beef-veal",
+          "hr": "Junetina i teletina",
+          "en": "Beef and veal",
+          "coicop": "01.1.2.2",
+          "off": "en:beef",
+          "termsHr": ["junetina", "teletina", "biftek", "goveđi gulaš"]
+        },
+        {
+          "id": "lamb-game",
+          "hr": "Janjetina i divljač",
+          "en": "Lamb and game",
+          "coicop": "01.1.2.2",
+          "off": "en:lamb-meat",
+          "termsHr": ["janjetina", "janje", "divljač", "patka", "guska", "zec"]
+        },
+        {
+          "id": "minced-meat",
+          "hr": "Mljeveno meso",
+          "en": "Minced meat",
+          "coicop": "01.1.2.2",
+          "off": null,
+          "termsHr": ["mljeveno meso", "mljeveno mješano", "mljevena junetina"]
+        },
+        {
+          "id": "grill-prepared-meat",
+          "hr": "Mesni pripravci i pečeno meso",
+          "en": "Prepared and roasted meat",
+          "coicop": "01.1.2.5",
+          "off": null,
+          "termsHr": [
+            "ćevapi",
+            "pljeskavice",
+            "ražnjići",
+            "mesni pripravci",
+            "svježa kobasica",
+            "pečeno meso",
+            "burger"
+          ]
+        },
+        {
+          "id": "breaded-meat",
+          "hr": "Panirano meso",
+          "en": "Breaded meat",
+          "coicop": "01.1.2.5",
+          "off": "en:breaded-chicken",
+          "termsHr": [
+            "pohano meso",
+            "nuggets",
+            "pileći medaljoni",
+            "pohani odrezak"
+          ]
+        },
+        {
+          "id": "offal-bones",
+          "hr": "Iznutrice, kosti i crijeva za kobasice",
+          "en": "Offal, bones and sausage casings",
+          "coicop": "01.1.2.4",
+          "off": "en:offals",
+          "termsHr": [
+            "jetra",
+            "srca",
+            "želuci",
+            "kosti",
+            "iznutrice",
+            "crijeva za kobasice"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fish-seafood",
+      "hr": "Riba i morski plodovi",
+      "en": "Fish and seafood",
+      "types": [
+        {
+          "id": "fresh-fish",
+          "hr": "Svježa riba",
+          "en": "Fresh fish",
+          "coicop": "01.1.3.1",
+          "off": "en:fishes",
+          "termsHr": [
+            "riba",
+            "orada",
+            "brancin",
+            "losos",
+            "oslić",
+            "srdele",
+            "skuša",
+            "fileti"
+          ]
+        },
+        {
+          "id": "seafood-shellfish",
+          "hr": "Školjke, rakovi i lignje",
+          "en": "Shellfish, crustaceans and squid",
+          "coicop": "01.1.3.4",
+          "off": "en:seafood",
+          "termsHr": [
+            "škampi",
+            "kozice",
+            "lignje",
+            "hobotnica",
+            "dagnje",
+            "plodovi mora"
+          ]
+        },
+        {
+          "id": "smoked-salted-fish",
+          "hr": "Dimljena i sušena riba",
+          "en": "Smoked and salted fish",
+          "coicop": "01.1.3.2",
+          "off": "en:smoked-fishes",
+          "termsHr": ["bakalar", "dimljeni losos", "inćuni", "sušena riba"]
+        },
+        {
+          "id": "canned-tuna",
+          "hr": "Tuna u konzervi",
+          "en": "Canned tuna",
+          "coicop": "01.1.3.3",
+          "off": "en:tunas",
+          "termsHr": ["tuna", "tuna u ulju", "tuna komadi", "konzerva tune"]
+        },
+        {
+          "id": "canned-fish-other",
+          "hr": "Sardine i druga konzervirana riba",
+          "en": "Canned sardines and other fish",
+          "coicop": "01.1.3.3",
+          "off": "en:canned-fishes",
+          "termsHr": ["sardine", "skuša", "riblji namaz", "lososov pašteta"]
+        }
+      ]
+    },
+    {
+      "id": "dairy-eggs",
+      "hr": "Mliječni proizvodi, sirevi i jaja",
+      "en": "Dairy, cheese and eggs",
+      "types": [
+        {
+          "id": "milk",
+          "hr": "Mlijeko, kondenzirano i u prahu",
+          "en": "Milk, condensed and powdered",
+          "coicop": "01.1.4.1",
+          "off": "en:milks",
+          "termsHr": [
+            "mlijeko",
+            "trajno mlijeko",
+            "svježe mlijeko",
+            "UHT",
+            "punomasno",
+            "polumasno",
+            "MLIJ.",
+            "mlijeko u prahu",
+            "kondenzirano mlijeko",
+            "evaporirano"
+          ]
+        },
+        {
+          "id": "plant-milk",
+          "hr": "Biljno mlijeko",
+          "en": "Plant-based milk",
+          "coicop": "01.1.4.4",
+          "off": "en:plant-based-milk-alternatives",
+          "termsHr": [
+            "biljno mlijeko",
+            "sojino mlijeko",
+            "zobeno mlijeko",
+            "bademovo mlijeko",
+            "alpro"
+          ]
+        },
+        {
+          "id": "cream",
+          "hr": "Vrhnje i šlag",
+          "en": "Cream and whipped cream",
+          "coicop": "01.1.4.3",
+          "off": "en:creams",
+          "termsHr": [
+            "vrhnje za kuhanje",
+            "vrhnje za šlag",
+            "slatko vrhnje",
+            "šlag",
+            "šlag u spreju",
+            "biljno vrhnje za šlag"
+          ]
+        },
+        {
+          "id": "sour-cream",
+          "hr": "Kiselo vrhnje",
+          "en": "Sour cream",
+          "coicop": "01.1.4.6",
+          "off": "en:sour-creams",
+          "termsHr": ["kiselo vrhnje", "vrhnje za salatu", "kajmak"]
+        },
+        {
+          "id": "yogurt",
+          "hr": "Jogurt i kefir",
+          "en": "Yogurt and kefir",
+          "coicop": "01.1.4.6",
+          "off": "en:yogurts",
+          "termsHr": [
+            "jogurt",
+            "voćni jogurt",
+            "grčki jogurt",
+            "skyr",
+            "jog",
+            "JOG.",
+            "kefir",
+            "mlaćenica",
+            "kiselo mlijeko",
+            "KISELO MLIJEKO"
+          ]
+        },
+        {
+          "id": "milk-drinks-desserts",
+          "hr": "Mliječni napitci i deserti",
+          "en": "Milk drinks and dairy desserts",
+          "coicop": "01.1.4.7",
+          "off": "en:dairy-desserts",
+          "termsHr": [
+            "gotovi mliječni puding",
+            "mliječni desert",
+            "čokoladno mlijeko",
+            "panna cotta",
+            "milkshake"
+          ]
+        },
+        {
+          "id": "butter",
+          "hr": "Maslac",
+          "en": "Butter",
+          "coicop": "01.1.5.2",
+          "off": "en:butters",
+          "termsHr": ["maslac", "putar"]
+        },
+        {
+          "id": "margarine-spreads",
+          "hr": "Margarin i biljni namazi",
+          "en": "Margarine and fat spreads",
+          "coicop": "01.1.5.3",
+          "off": "en:margarines",
+          "termsHr": ["margarin", "Rama", "Becel", "biljni namaz"]
+        },
+        {
+          "id": "cheese-fresh",
+          "hr": "Svježi sir i skuta",
+          "en": "Fresh cheese and curd",
+          "coicop": "01.1.4.5",
+          "off": "en:fresh-cheeses",
+          "termsHr": [
+            "svježi sir",
+            "skuta",
+            "cottage",
+            "kvark",
+            "mascarpone",
+            "ricotta"
+          ]
+        },
+        {
+          "id": "cheese-brined-mozzarella",
+          "hr": "Mozzarella, feta i sirevi u salamuri",
+          "en": "Mozzarella, feta and brined cheese",
+          "coicop": "01.1.4.5",
+          "off": "en:mozzarella",
+          "termsHr": [
+            "mozzarella",
+            "feta",
+            "bijeli sir",
+            "halloumi",
+            "sir u salamuri"
+          ]
+        },
+        {
+          "id": "cheese-hard-semi",
+          "hr": "Tvrdi i polutvrdi sirevi",
+          "en": "Hard and semi-hard cheese",
+          "coicop": "01.1.4.5",
+          "off": "en:cheeses",
+          "termsHr": [
+            "sir",
+            "gauda",
+            "edamer",
+            "trapist",
+            "parmezan",
+            "ementaler",
+            "paški sir",
+            "SIR"
+          ]
+        },
+        {
+          "id": "cheese-processed-spread",
+          "hr": "Topljeni sir i sirni namaz",
+          "en": "Processed cheese and cheese spreads",
+          "coicop": "01.1.4.5",
+          "off": "en:processed-cheeses",
+          "termsHr": [
+            "topljeni sir",
+            "sirni namaz",
+            "Philadelphia",
+            "trokutići"
+          ]
+        },
+        {
+          "id": "cheese-soft-mold",
+          "hr": "Plemeniti i meki sirevi",
+          "en": "Soft and blue-vein cheese",
+          "coicop": "01.1.4.5",
+          "off": "en:blue-veined-cheeses",
+          "termsHr": [
+            "camembert",
+            "brie",
+            "gorgonzola",
+            "plavi sir",
+            "plemeniti sir"
+          ]
+        },
+        {
+          "id": "eggs",
+          "hr": "Jaja",
+          "en": "Eggs",
+          "coicop": "01.1.4.8",
+          "off": "en:eggs",
+          "termsHr": [
+            "jaja",
+            "kokošja jaja",
+            "slobodni uzgoj",
+            "jaja M",
+            "jaja L",
+            "JAJA 10/1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deli",
+      "hr": "Narezak i paštete",
+      "en": "Cold cuts and pâté",
+      "types": [
+        {
+          "id": "ham-cold-cuts",
+          "hr": "Šunka",
+          "en": "Ham",
+          "coicop": "01.1.2.3",
+          "off": "en:hams",
+          "termsHr": ["šunka", "pureća šunka", "narezak od šunke", "ŠUNKA NAR."]
+        },
+        {
+          "id": "mortadella-cold-cuts",
+          "hr": "Mortadela i mesni narezak",
+          "en": "Mortadella and meat cold cuts",
+          "coicop": "01.1.2.5",
+          "off": null,
+          "termsHr": [
+            "mortadela",
+            "mesni narezak",
+            "sendvič salama",
+            "tlačenica"
+          ]
+        },
+        {
+          "id": "salami-dry-sausage",
+          "hr": "Salama i suhe kobasice",
+          "en": "Salami and dry sausages",
+          "coicop": "01.1.2.3",
+          "off": "en:salami",
+          "termsHr": [
+            "salama",
+            "kulen",
+            "čajna kobasica",
+            "kabanosi",
+            "chorizo"
+          ]
+        },
+        {
+          "id": "prosciutto-smoked-meat",
+          "hr": "Pršut i dimljeno meso",
+          "en": "Prosciutto and smoked meat",
+          "coicop": "01.1.2.3",
+          "off": "en:hams",
+          "termsHr": [
+            "pršut",
+            "dimljeni vrat",
+            "buncek",
+            "pečenica",
+            "kaštradina"
+          ]
+        },
+        {
+          "id": "bacon-pancetta",
+          "hr": "Slanina i panceta",
+          "en": "Bacon and pancetta",
+          "coicop": "01.1.2.3",
+          "off": "en:bacon",
+          "termsHr": ["slanina", "panceta", "špek", "bacon"]
+        },
+        {
+          "id": "frankfurters-sausages",
+          "hr": "Hrenovke i kuhane kobasice",
+          "en": "Frankfurters and cooked sausages",
+          "coicop": "01.1.2.5",
+          "off": "en:sausages",
+          "termsHr": [
+            "hrenovke",
+            "kobasice",
+            "virsle",
+            "parizer",
+            "krvavice",
+            "pariška kobasica",
+            "KOB.",
+            "HRENOVKE"
+          ]
+        },
+        {
+          "id": "pate-meat-spreads",
+          "hr": "Paštete i mesne konzerve",
+          "en": "Pâtés and canned meat",
+          "coicop": "01.1.2.5",
+          "off": "en:pate",
+          "termsHr": [
+            "pašteta",
+            "Argeta",
+            "jetrena pašteta",
+            "mesni namaz",
+            "mesni doručak",
+            "gulaš konzerva",
+            "konzervirano meso"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "hr": "Pekarski proizvodi",
+      "en": "Bakery",
+      "types": [
+        {
+          "id": "bread",
+          "hr": "Kruh",
+          "en": "Bread",
+          "coicop": "01.1.1.3",
+          "off": "en:breads",
+          "termsHr": [
+            "kruh",
+            "bijeli kruh",
+            "crni kruh",
+            "integralni kruh",
+            "raženi kruh",
+            "KR."
+          ]
+        },
+        {
+          "id": "toast-bread",
+          "hr": "Tost i narezani kruh",
+          "en": "Toast and sliced bread",
+          "coicop": "01.1.1.3",
+          "off": null,
+          "termsHr": ["tost", "tost kruh", "narezani kruh"]
+        },
+        {
+          "id": "rolls-pastries-savory",
+          "hr": "Pecivo i pogačice",
+          "en": "Rolls and savoury baked goods",
+          "coicop": "01.1.1.3",
+          "off": "en:pastries",
+          "termsHr": [
+            "pecivo",
+            "žemlja",
+            "kifla",
+            "bageta",
+            "croissant",
+            "pogačica",
+            "burek"
+          ]
+        },
+        {
+          "id": "sweet-pastries-cakes",
+          "hr": "Slatko pecivo i kolači",
+          "en": "Sweet pastries and cakes",
+          "coicop": "01.1.1.3",
+          "off": "en:cakes",
+          "termsHr": [
+            "torta",
+            "kolač",
+            "krafna",
+            "muffin",
+            "rolada",
+            "štrudla",
+            "medenjaci"
+          ]
+        },
+        {
+          "id": "crispbread-rusks",
+          "hr": "Dvopek i hrskavi kruh",
+          "en": "Rusks and crispbread",
+          "coicop": "01.1.1.3",
+          "off": "en:rusks",
+          "termsHr": ["dvopek", "prepečenac", "hrskavi kruh", "galete"]
+        },
+        {
+          "id": "tortillas-flatbread",
+          "hr": "Tortilje i pita kruh",
+          "en": "Tortillas and flatbread",
+          "coicop": "01.1.1.3",
+          "off": "en:tortillas",
+          "termsHr": ["tortilje", "wrap", "pita kruh", "lepinja"]
+        },
+        {
+          "id": "dough-pastry-sheets",
+          "hr": "Tijesto i kore",
+          "en": "Dough and pastry sheets",
+          "coicop": "01.1.1.9",
+          "off": "en:raw-doughs",
+          "termsHr": [
+            "lisnato tijesto",
+            "kore za pitu",
+            "tijesto za pizzu",
+            "jufka"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ready-meals",
+      "hr": "Gotova jela i juhe",
+      "en": "Ready meals and soups",
+      "types": [
+        {
+          "id": "pizza",
+          "hr": "Pizza",
+          "en": "Pizza",
+          "coicop": "01.1.9.1",
+          "off": "en:pizzas",
+          "termsHr": ["pizza", "pica"]
+        },
+        {
+          "id": "ready-meals",
+          "hr": "Gotova jela",
+          "en": "Ready meals",
+          "coicop": "01.1.9.1",
+          "off": "en:meals",
+          "termsHr": [
+            "gotovo jelo",
+            "gulaš",
+            "sarma",
+            "lazanje",
+            "rižoto",
+            "obrok"
+          ]
+        },
+        {
+          "id": "sushi-poke",
+          "hr": "Sushi i poke",
+          "en": "Sushi and poke",
+          "coicop": "01.1.9.1",
+          "off": null,
+          "termsHr": ["sushi", "poke", "onigiri", "maki"]
+        },
+        {
+          "id": "sandwiches-salads-ready",
+          "hr": "Sendviči i gotove salate",
+          "en": "Sandwiches and ready salads",
+          "coicop": "01.1.9.1",
+          "off": "en:sandwiches",
+          "termsHr": [
+            "sendvič",
+            "ruska salata",
+            "gotova salata",
+            "wrap",
+            "coleslaw"
+          ]
+        },
+        {
+          "id": "soups-instant",
+          "hr": "Instant juhe i rezanci",
+          "en": "Instant soups and noodles",
+          "coicop": "01.1.9.1",
+          "off": "en:soups",
+          "termsHr": [
+            "juha",
+            "instant juha",
+            "krem juha",
+            "Maggi juha",
+            "instant noodles",
+            "rezanci",
+            "ramen",
+            "Yum Yum"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frozen",
+      "hr": "Smrznuto",
+      "en": "Frozen food",
+      "types": [
+        {
+          "id": "frozen-vegetables",
+          "hr": "Smrznuto povrće",
+          "en": "Frozen vegetables",
+          "coicop": "01.1.7.8",
+          "off": "en:frozen-vegetables",
+          "termsHr": ["smrznuto povrće", "mix povrća", "grašak smrznuti"]
+        },
+        {
+          "id": "frozen-fruit",
+          "hr": "Smrznuto voće",
+          "en": "Frozen fruit",
+          "coicop": "01.1.6.6",
+          "off": "en:frozen-fruits",
+          "termsHr": ["smrznuto voće", "šumsko voće", "smoothie mix"]
+        },
+        {
+          "id": "fries-potato-products",
+          "hr": "Pomfrit i krumpirni proizvodi",
+          "en": "Fries and potato products",
+          "coicop": "01.1.7.9",
+          "off": null,
+          "termsHr": ["pomfrit", "pire", "kroketi", "pommes frites"]
+        },
+        {
+          "id": "ice-cream",
+          "hr": "Sladoled",
+          "en": "Ice cream",
+          "coicop": "01.1.8.6",
+          "off": "en:ice-creams",
+          "termsHr": [
+            "sladoled",
+            "Magnum",
+            "Ledo",
+            "Cornetto",
+            "led na štapiću"
+          ]
+        },
+        {
+          "id": "frozen-ready-meals",
+          "hr": "Smrznuta gotova jela i pizze",
+          "en": "Frozen ready meals and pizza",
+          "coicop": "01.1.9.1",
+          "off": null,
+          "termsHr": [
+            "smrznuto jelo",
+            "smrznuti burek",
+            "smrznute lazanje",
+            "smrznuta pizza",
+            "pizza smrz"
+          ]
+        },
+        {
+          "id": "frozen-fish-seafood",
+          "hr": "Smrznuta riba",
+          "en": "Frozen fish",
+          "coicop": "01.1.3.1",
+          "off": null,
+          "termsHr": ["smrznuta riba", "smrznuti oslić"]
+        },
+        {
+          "id": "frozen-seafood",
+          "hr": "Smrznuti plodovi mora",
+          "en": "Frozen seafood",
+          "coicop": "01.1.3.4",
+          "off": null,
+          "termsHr": [
+            "smrznute lignje",
+            "smrznute kozice",
+            "smrznute dagnje",
+            "smrznuti plodovi mora"
+          ]
+        },
+        {
+          "id": "frozen-breaded-fish",
+          "hr": "Panirana riba i riblji štapići",
+          "en": "Breaded fish and fish fingers",
+          "coicop": "01.1.3.3",
+          "off": null,
+          "termsHr": [
+            "riblji štapići",
+            "panirana riba",
+            "riblji odrezak paniran",
+            "fish nuggets"
+          ]
+        },
+        {
+          "id": "frozen-meat-poultry",
+          "hr": "Smrznuto panirano meso",
+          "en": "Frozen breaded meat",
+          "coicop": "01.1.2.2",
+          "off": null,
+          "termsHr": [
+            "smrznuti ćevapi",
+            "smrznuti panirani pileći file",
+            "smrznuta guščja jetra foie gras"
+          ]
+        },
+        {
+          "id": "frozen-poultry",
+          "hr": "Smrznuta piletina i puretina",
+          "en": "Frozen chicken and turkey",
+          "coicop": "01.1.2.2",
+          "off": null,
+          "termsHr": [
+            "smrznuti batak",
+            "smrznuta piletina",
+            "pileća krila smrz.",
+            "smrznuta puretina"
+          ]
+        },
+        {
+          "id": "frozen-red-meat",
+          "hr": "Smrznuta govedina, svinjetina i divljač",
+          "en": "Frozen beef, pork and game",
+          "coicop": "01.1.2.2",
+          "off": null,
+          "termsHr": [
+            "smrznuta govedina",
+            "smrznuta svinjetina",
+            "divljač smrz.",
+            "odojak smrz."
+          ]
+        },
+        {
+          "id": "frozen-pastry-dough",
+          "hr": "Smrznuto tijesto i peciva",
+          "en": "Frozen dough and pastry",
+          "coicop": "01.1.1.9",
+          "off": null,
+          "termsHr": [
+            "smrznuto tijesto",
+            "lisnato tijesto smrz",
+            "smrznuti kroasan",
+            "smrznuto pecivo"
+          ]
+        },
+        {
+          "id": "frozen-other",
+          "hr": "Ostalo smrznuto",
+          "en": "Other frozen food",
+          "coicop": "01.1.9.9",
+          "off": null,
+          "termsHr": ["smrznuto", "zamrznuto"]
+        }
+      ]
+    },
+    {
+      "id": "staples",
+      "hr": "Osnovne namirnice",
+      "en": "Pantry staples",
+      "types": [
+        {
+          "id": "pasta-dry",
+          "hr": "Tjestenina i kus-kus",
+          "en": "Dry pasta and couscous",
+          "coicop": "01.1.1.5",
+          "off": "en:dry-pastas",
+          "termsHr": [
+            "tjestenina",
+            "kus-kus",
+            "špageti",
+            "penne",
+            "suhi rezanci",
+            "makaroni",
+            "fusilli",
+            "TJEST.",
+            "pasta"
+          ]
+        },
+        {
+          "id": "pasta-fresh-filled",
+          "hr": "Svježa i punjena tjestenina",
+          "en": "Fresh and filled pasta",
+          "coicop": "01.1.1.5",
+          "off": "en:fresh-pasta",
+          "termsHr": [
+            "njoki",
+            "ravioli",
+            "tortellini",
+            "svježa tjestenina",
+            "štrukli",
+            "knedle"
+          ]
+        },
+        {
+          "id": "rice",
+          "hr": "Riža",
+          "en": "Rice",
+          "coicop": "01.1.1.1",
+          "off": "en:rices",
+          "termsHr": ["riža", "basmati", "arborio", "jasmin", "rižoto"]
+        },
+        {
+          "id": "grains-couscous-polenta",
+          "hr": "Žitarice i palenta",
+          "en": "Grains and polenta",
+          "coicop": "01.1.1.1",
+          "off": null,
+          "termsHr": ["bulgur", "palenta", "heljda", "kvinoja", "griz"]
+        },
+        {
+          "id": "flour",
+          "hr": "Brašno",
+          "en": "Flour",
+          "coicop": "01.1.1.2",
+          "off": "en:flours",
+          "termsHr": [
+            "brašno",
+            "glatko brašno",
+            "oštro brašno",
+            "integralno brašno",
+            "tip 400"
+          ]
+        },
+        {
+          "id": "pulses-dried",
+          "hr": "Mahunarke (suhe)",
+          "en": "Dried pulses",
+          "coicop": "01.1.7.6",
+          "off": "en:pulses",
+          "termsHr": ["grah", "leća", "slanutak", "grašak suhi", "sočivo"]
+        },
+        {
+          "id": "sugar",
+          "hr": "Šećer i zaslađivači",
+          "en": "Sugar and sweeteners",
+          "coicop": "01.1.8.1",
+          "off": "en:sugars",
+          "termsHr": [
+            "šećer",
+            "smeđi šećer",
+            "šećer u prahu",
+            "kristal",
+            "stevia",
+            "zaslađivač",
+            "javorov sirup",
+            "agava"
+          ]
+        },
+        {
+          "id": "salt",
+          "hr": "Sol",
+          "en": "Salt",
+          "coicop": "01.1.9.3",
+          "off": null,
+          "termsHr": ["sol", "morska sol", "kuhinjska sol", "himalajska sol"]
+        },
+        {
+          "id": "baking-yeast-powder",
+          "hr": "Kvasac, prašak za pecivo i vanilin",
+          "en": "Yeast, baking powder and vanilla",
+          "coicop": "01.1.9.9",
+          "off": "en:baking-powders",
+          "termsHr": [
+            "kvasac",
+            "prašak za pecivo",
+            "vanilin šećer",
+            "soda bikarbona",
+            "želatina"
+          ]
+        },
+        {
+          "id": "baking-mixes-decor",
+          "hr": "Smjese za pečenje i ukrasi za kolače",
+          "en": "Baking mixes and cake decorations",
+          "coicop": "01.1.1.9",
+          "off": null,
+          "termsHr": [
+            "smjesa za kolače",
+            "smjesa za kruh",
+            "fondan",
+            "glazura",
+            "mak",
+            "marcipan",
+            "posip"
+          ]
+        },
+        {
+          "id": "pudding-cream-powders",
+          "hr": "Pudinzi i kreme u prahu",
+          "en": "Pudding, cream and whip powders",
+          "coicop": "01.1.9.9",
+          "off": null,
+          "termsHr": [
+            "puding u prahu",
+            "krema u prahu",
+            "šlag u prahu",
+            "gustin"
+          ]
+        },
+        {
+          "id": "breadcrumbs",
+          "hr": "Prezle",
+          "en": "Breadcrumbs",
+          "coicop": "01.1.1.9",
+          "off": null,
+          "termsHr": ["prezle", "mrvice", "panko"]
+        },
+        {
+          "id": "other-food",
+          "hr": "Ostala hrana",
+          "en": "Other food",
+          "coicop": "01.1.9.9",
+          "off": null,
+          "termsHr": ["namirnice", "hrana"]
+        }
+      ]
+    },
+    {
+      "id": "oils-sauces-canned",
+      "hr": "Ulja, umaci, začini i konzerve",
+      "en": "Oils, sauces, spices and canned food",
+      "types": [
+        {
+          "id": "olive-oil",
+          "hr": "Maslinovo ulje",
+          "en": "Olive oil",
+          "coicop": "01.1.5.1",
+          "off": "en:olive-oils",
+          "termsHr": ["maslinovo ulje", "ekstra djevičansko", "olive oil"]
+        },
+        {
+          "id": "cooking-oil",
+          "hr": "Jestivo ulje",
+          "en": "Cooking oil",
+          "coicop": "01.1.5.1",
+          "off": "en:vegetable-oils",
+          "termsHr": [
+            "ulje",
+            "suncokretovo ulje",
+            "repičino ulje",
+            "biljno ulje"
+          ]
+        },
+        {
+          "id": "specialty-oils-fats",
+          "hr": "Posebna ulja i masti",
+          "en": "Specialty oils and fats",
+          "coicop": "01.1.5.1",
+          "off": null,
+          "termsHr": ["bučino ulje", "laneno ulje", "mast", "kokosovo ulje"]
+        },
+        {
+          "id": "vinegar",
+          "hr": "Ocat",
+          "en": "Vinegar",
+          "coicop": "01.1.9.3",
+          "off": "en:vinegars",
+          "termsHr": ["ocat", "jabučni ocat", "balzamični ocat"]
+        },
+        {
+          "id": "mayonnaise-ketchup-mustard",
+          "hr": "Majoneza, kečap i senf",
+          "en": "Mayonnaise, ketchup and mustard",
+          "coicop": "01.1.9.3",
+          "off": "en:mayonnaises",
+          "termsHr": ["majoneza", "kečap", "senf", "tatarski umak"]
+        },
+        {
+          "id": "pasta-tomato-sauces",
+          "hr": "Rajčica: pelati, pasirana i koncentrat",
+          "en": "Canned and passata tomato",
+          "coicop": "01.1.7.9",
+          "off": "en:tomato-sauces",
+          "termsHr": ["pelati", "pasirana rajčica", "passata"]
+        },
+        {
+          "id": "pasta-sauces-pesto",
+          "hr": "Umaci za tjesteninu i pesto",
+          "en": "Pasta sauces and pesto",
+          "coicop": "01.1.9.3",
+          "off": null,
+          "termsHr": [
+            "pesto",
+            "umak bolognese",
+            "umak za tjesteninu",
+            "bešamel"
+          ]
+        },
+        {
+          "id": "asian-hot-sauces-dressings",
+          "hr": "Azijski i ljuti umaci, preljevi",
+          "en": "Soy, hot sauces and dressings",
+          "coicop": "01.1.9.3",
+          "off": "en:sauces",
+          "termsHr": [
+            "soja umak",
+            "tabasco",
+            "preljev za salatu",
+            "humus",
+            "dip"
+          ]
+        },
+        {
+          "id": "spices-herbs-salt",
+          "hr": "Začini i bilje",
+          "en": "Spices and herbs",
+          "coicop": "01.1.9.4",
+          "off": "en:spices",
+          "termsHr": ["začin", "papar", "paprika mljevena", "cimet", "origano"]
+        },
+        {
+          "id": "stock-seasoning-mixes",
+          "hr": "Bujon, temeljci i dodaci jelima",
+          "en": "Stock cubes and seasoning mixes",
+          "coicop": "01.1.9.9",
+          "off": "en:bouillon-cubes",
+          "termsHr": [
+            "vegeta",
+            "bujon",
+            "kocka za juhu",
+            "dodatak jelima",
+            "marinada"
+          ]
+        },
+        {
+          "id": "canned-vegetables",
+          "hr": "Povrće u konzervi i staklenci",
+          "en": "Canned vegetables",
+          "coicop": "01.1.7.9",
+          "off": "en:canned-vegetables",
+          "termsHr": [
+            "kukuruz šećerac",
+            "grašak konzerva",
+            "grah u konzervi",
+            "gljive",
+            "cikla",
+            "ajvar",
+            "kiseli krastavci"
+          ]
+        },
+        {
+          "id": "pickles-olives",
+          "hr": "Kiseli krastavci, masline i ukiseljeno",
+          "en": "Pickles and olives",
+          "coicop": "01.1.7.9",
+          "off": "en:pickles",
+          "termsHr": [
+            "masline",
+            "kiseli krastavci",
+            "feferoni",
+            "kapari",
+            "ukiseljeno povrće"
+          ]
+        },
+        {
+          "id": "canned-fruit-compote",
+          "hr": "Kompot i voće u konzervi",
+          "en": "Canned fruit and compote",
+          "coicop": "01.1.6.9",
+          "off": "en:canned-fruits",
+          "termsHr": [
+            "kompot",
+            "breskve u sirupu",
+            "ananas u konzervi",
+            "voćna salata"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "breakfast-spreads",
+      "hr": "Doručak i namazi",
+      "en": "Breakfast and spreads",
+      "types": [
+        {
+          "id": "breakfast-cereals-muesli",
+          "hr": "Pahuljice i musli",
+          "en": "Breakfast cereals and muesli",
+          "coicop": "01.1.1.4",
+          "off": "en:breakfast-cereals",
+          "termsHr": [
+            "pahuljice",
+            "musli",
+            "corn flakes",
+            "granola",
+            "žitarice za doručak"
+          ]
+        },
+        {
+          "id": "oat-flakes-porridge",
+          "hr": "Zobene pahuljice i kaše",
+          "en": "Oat flakes and porridge",
+          "coicop": "01.1.1.4",
+          "off": "en:cooked-oat-flakes",
+          "termsHr": ["zobene pahuljice", "zobena kaša", "porridge"]
+        },
+        {
+          "id": "jam",
+          "hr": "Džem i marmelada",
+          "en": "Jam and marmalade",
+          "coicop": "01.1.8.3",
+          "off": "en:honeys",
+          "termsHr": ["džem", "marmelada", "pekmez"]
+        },
+        {
+          "id": "honey",
+          "hr": "Med",
+          "en": "Honey",
+          "coicop": "01.1.8.3",
+          "off": null,
+          "termsHr": ["med", "bagremov med", "livadni med", "kestenov med"]
+        },
+        {
+          "id": "chocolate-nut-spreads",
+          "hr": "Slatki čokoladni i orašasti namazi",
+          "en": "Sweet chocolate and nut spreads",
+          "coicop": "01.1.8.5",
+          "off": "en:chocolate-spreads",
+          "termsHr": ["Nutella", "Eurokrem", "čokoladni namaz"]
+        },
+        {
+          "id": "nut-butters",
+          "hr": "Maslac od kikirikija, maslaci od orašastih plodova i tahini",
+          "en": "Peanut butter, nut butters and tahini",
+          "coicop": "01.1.8.4",
+          "off": null,
+          "termsHr": [
+            "maslac od kikirikija",
+            "bademov maslac",
+            "tahini",
+            "namaz od kikirikija"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sweets-snacks",
+      "hr": "Slatkiši i grickalice",
+      "en": "Sweets and snacks",
+      "types": [
+        {
+          "id": "chocolate-tablet",
+          "hr": "Čokolade i čokoladice",
+          "en": "Chocolate bars and tablets",
+          "coicop": "01.1.8.5",
+          "off": "en:chocolates",
+          "termsHr": [
+            "čokolada",
+            "mlijecna čokolada",
+            "tamna čokolada",
+            "Milka",
+            "ČOK.",
+            "tablica",
+            "čokoladica",
+            "Kinder",
+            "Kit Kat"
+          ]
+        },
+        {
+          "id": "pralines-bonbonnieres",
+          "hr": "Bombonijere i praline",
+          "en": "Boxed chocolates and pralines",
+          "coicop": "01.1.8.5",
+          "off": null,
+          "termsHr": [
+            "bombonijera",
+            "praline",
+            "Ferrero Rocher",
+            "Merci",
+            "Raffaello",
+            "Lindor"
+          ]
+        },
+        {
+          "id": "candy-gum",
+          "hr": "Bomboni i žvakaće gume",
+          "en": "Candy and chewing gum",
+          "coicop": "01.1.8.9",
+          "off": "en:candies",
+          "termsHr": [
+            "bomboni",
+            "žvakaće gume",
+            "haribo",
+            "gumeni bomboni",
+            "karamele",
+            "lizalice",
+            "ŽV. GUMA",
+            "dražeje",
+            "M&M's",
+            "Smarties"
+          ]
+        },
+        {
+          "id": "biscuits-cookies",
+          "hr": "Keksi",
+          "en": "Biscuits and cookies",
+          "coicop": "01.1.1.3",
+          "off": "en:biscuits",
+          "termsHr": [
+            "keks",
+            "biskvit",
+            "petit beurre",
+            "Domaćica",
+            "Oreo",
+            "medenjaci",
+            "KEKS"
+          ]
+        },
+        {
+          "id": "wafers",
+          "hr": "Napolitanke i vafli",
+          "en": "Wafers",
+          "coicop": "01.1.1.3",
+          "off": "en:wafers",
+          "termsHr": ["napolitanke", "vafli", "wafer", "Manner", "Lotus"]
+        },
+        {
+          "id": "crackers-salty-sticks",
+          "hr": "Krekeri i slani štapići",
+          "en": "Crackers and pretzels",
+          "coicop": "01.1.1.3",
+          "off": "en:crackers-appetizers",
+          "termsHr": ["krekeri", "slani štapići", "perece", "grisini"]
+        },
+        {
+          "id": "potato-chips",
+          "hr": "Čips",
+          "en": "Potato chips",
+          "coicop": "01.1.7.9",
+          "off": "en:potato-crisps",
+          "termsHr": ["čips", "Chio", "Pringles", "Lay's", "nachos"]
+        },
+        {
+          "id": "puffed-popcorn-snacks",
+          "hr": "Flips, kokice i ekstrudirane grickalice",
+          "en": "Puffed snacks and popcorn",
+          "coicop": "01.1.1.9",
+          "off": "en:salty-snacks",
+          "termsHr": [
+            "flips",
+            "kokice",
+            "popcorn",
+            "ekstrudirane grickalice",
+            "smoki",
+            "kukuruz za kokice"
+          ]
+        },
+        {
+          "id": "cereal-protein-bars",
+          "hr": "Energetske i proteinske pločice",
+          "en": "Cereal and protein bars",
+          "coicop": "01.1.1.9",
+          "off": null,
+          "termsHr": [
+            "proteinska pločica",
+            "energetska pločica",
+            "musli bar",
+            "corny"
+          ]
+        },
+        {
+          "id": "nuts-snacks-roasted",
+          "hr": "Pečeni i slani orašasti plodovi",
+          "en": "Roasted and salted nuts",
+          "coicop": "01.1.6.9",
+          "off": "en:nuts",
+          "termsHr": [
+            "kikiriki",
+            "pistacije",
+            "indijski orasi pečeni",
+            "bademi slani",
+            "suncokret"
+          ]
+        },
+        {
+          "id": "packaged-cakes-snacks",
+          "hr": "Pakirani kolačići i slatke grickalice",
+          "en": "Packaged cakes and sweet snacks",
+          "coicop": "01.1.1.3",
+          "off": null,
+          "termsHr": [
+            "kolačići",
+            "mini kolač",
+            "Jaffa",
+            "madeleine",
+            "rolada pakirana"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coffee-tea",
+      "hr": "Kava, čaj i kakao",
+      "en": "Coffee, tea and cocoa",
+      "types": [
+        {
+          "id": "ground-coffee",
+          "hr": "Mljevena kava",
+          "en": "Ground coffee",
+          "coicop": "01.2.2.0",
+          "off": "en:coffees",
+          "termsHr": [
+            "kava",
+            "mljevena kava",
+            "Franck",
+            "Barcaffe",
+            "Jacobs",
+            "turska kava",
+            "KAVA MLJEV.",
+            "zamjena za kavu",
+            "cikorija",
+            "kavovina",
+            "Divka"
+          ]
+        },
+        {
+          "id": "coffee-beans",
+          "hr": "Kava u zrnu",
+          "en": "Coffee beans",
+          "coicop": "01.2.2.0",
+          "off": null,
+          "termsHr": ["kava u zrnu", "zrna kave", "espresso zrno"]
+        },
+        {
+          "id": "instant-coffee",
+          "hr": "Instant kava i napitci",
+          "en": "Instant coffee and mixes",
+          "coicop": "01.2.2.0",
+          "off": "en:coffees",
+          "termsHr": ["instant kava", "Nescafé", "3u1", "cappuccino instant"]
+        },
+        {
+          "id": "coffee-capsules",
+          "hr": "Kapsule i jastučići za kavu",
+          "en": "Coffee capsules and pods",
+          "coicop": "01.2.2.0",
+          "off": null,
+          "termsHr": [
+            "kapsule za kavu",
+            "Nespresso",
+            "Dolce Gusto",
+            "Tassimo",
+            "Senseo"
+          ]
+        },
+        {
+          "id": "tea-black-green",
+          "hr": "Crni i zeleni čaj",
+          "en": "Black and green tea",
+          "coicop": "01.2.3.0",
+          "off": "en:teas",
+          "termsHr": [
+            "čaj",
+            "crni čaj",
+            "zeleni čaj",
+            "Lipton",
+            "Pompadour",
+            "ČAJ"
+          ]
+        },
+        {
+          "id": "herbal-fruit-tea",
+          "hr": "Biljni i voćni čaj",
+          "en": "Herbal and fruit tea",
+          "coicop": "01.2.3.0",
+          "off": "en:herbal-teas",
+          "termsHr": [
+            "kamilica",
+            "mentol čaj",
+            "voćni čaj",
+            "biljni čaj",
+            "šipak",
+            "lipa"
+          ]
+        },
+        {
+          "id": "cocoa-powder-drinks",
+          "hr": "Kakao u prahu i napitci",
+          "en": "Cocoa powder and drinks",
+          "coicop": "01.2.4.0",
+          "off": "en:cocoa-and-chocolate-powders",
+          "termsHr": ["kakao", "Nesquik", "kakao u prahu", "topla čokolada"]
+        }
+      ]
+    },
+    {
+      "id": "soft-drinks",
+      "hr": "Voda i bezalkoholna pića",
+      "en": "Water and soft drinks",
+      "types": [
+        {
+          "id": "water",
+          "hr": "Voda",
+          "en": "Water",
+          "coicop": "01.2.5.0",
+          "off": "en:waters",
+          "termsHr": [
+            "voda",
+            "mineralna voda",
+            "izvorska voda",
+            "Jamnica",
+            "Studena",
+            "gazirana voda"
+          ]
+        },
+        {
+          "id": "flavoured-water",
+          "hr": "Voda s okusom i funkcionalna",
+          "en": "Flavoured and vitamin water",
+          "coicop": "01.2.9.0",
+          "off": "en:flavored-waters",
+          "termsHr": [
+            "voda s okusom",
+            "vitaminska voda",
+            "aloe vera drink",
+            "kokosova voda"
+          ]
+        },
+        {
+          "id": "cola",
+          "hr": "Cola",
+          "en": "Cola",
+          "coicop": "01.2.6.0",
+          "off": "en:colas",
+          "termsHr": [
+            "cola",
+            "Coca-Cola",
+            "Pepsi",
+            "Cockta",
+            "koka kola",
+            "cola zero"
+          ]
+        },
+        {
+          "id": "fizzy-soft-drinks",
+          "hr": "Gazirana pića",
+          "en": "Fizzy soft drinks",
+          "coicop": "01.2.6.0",
+          "off": "en:sodas",
+          "termsHr": [
+            "fanta",
+            "sprite",
+            "tonik",
+            "schweppes",
+            "limunada",
+            "gazirano piće"
+          ]
+        },
+        {
+          "id": "juice-nectar",
+          "hr": "Sokovi i nektari",
+          "en": "Juice and nectar",
+          "coicop": "01.2.1.0",
+          "off": "en:fruit-juices",
+          "termsHr": [
+            "sok",
+            "nektar",
+            "100% sok",
+            "Cappy",
+            "Fructal",
+            "Pago",
+            "smoothie"
+          ]
+        },
+        {
+          "id": "iced-tea-drinks",
+          "hr": "Ledeni čaj",
+          "en": "Iced tea",
+          "coicop": "01.2.3.0",
+          "off": "en:iced-teas",
+          "termsHr": ["ledeni čaj", "Nestea", "ice tea", "Fuze", "Arizona"]
+        },
+        {
+          "id": "energy-drinks",
+          "hr": "Energetska pića",
+          "en": "Energy drinks",
+          "coicop": "01.2.9.0",
+          "off": "en:energy-drinks",
+          "termsHr": ["energetsko piće", "Red Bull", "Monster", "gatorade"]
+        },
+        {
+          "id": "syrups-concentrates",
+          "hr": "Sirupi za piće",
+          "en": "Drink syrups",
+          "coicop": "01.2.1.0",
+          "off": "en:syrups",
+          "termsHr": [
+            "sirup",
+            "sirup od bazge",
+            "tekući koncentrat za piće",
+            "voćni sirup",
+            "sirup za kavu"
+          ]
+        },
+        {
+          "id": "instant-drink-powders",
+          "hr": "Instant napitci u prahu",
+          "en": "Instant drink powders",
+          "coicop": "01.2.1.0",
+          "off": null,
+          "termsHr": [
+            "Cedevita",
+            "Bolero",
+            "instant napitak",
+            "napitak u prahu"
+          ]
+        },
+        {
+          "id": "bottle-deposit",
+          "hr": "Povratna naknada i ambalaža",
+          "en": "Bottle deposit and returnable crates",
+          "coicop": null,
+          "off": null,
+          "termsHr": [
+            "povratna naknada",
+            "povratna ambalaža",
+            "ambalaža",
+            "gajba"
+          ]
+        },
+        {
+          "id": "other-drinks",
+          "hr": "Ostala bezalkoholna pića",
+          "en": "Other non-alcoholic drinks",
+          "coicop": "01.2.9.0",
+          "off": null,
+          "termsHr": ["piće"]
+        }
+      ]
+    },
+    {
+      "id": "alcohol",
+      "hr": "Alkoholna pića",
+      "en": "Alcoholic drinks",
+      "types": [
+        {
+          "id": "beer",
+          "hr": "Pivo i cider",
+          "en": "Beer and cider",
+          "coicop": "02.1.3.0",
+          "off": "en:beers",
+          "termsHr": [
+            "pivo",
+            "Ožujsko",
+            "Karlovačko",
+            "Heineken",
+            "radler",
+            "bezalkoholno pivo",
+            "cider",
+            "Somersby",
+            "Strongbow",
+            "Stari Lisac"
+          ]
+        },
+        {
+          "id": "red-wine",
+          "hr": "Crno vino",
+          "en": "Red wine",
+          "coicop": "02.1.2.1",
+          "off": "en:red-wines",
+          "termsHr": [
+            "crno vino",
+            "plavac mali",
+            "merlot",
+            "cabernet",
+            "teran",
+            "vino"
+          ]
+        },
+        {
+          "id": "white-wine",
+          "hr": "Bijelo vino",
+          "en": "White wine",
+          "coicop": "02.1.2.1",
+          "off": "en:white-wines",
+          "termsHr": [
+            "bijelo vino",
+            "graševina",
+            "malvazija",
+            "pošip",
+            "chardonnay"
+          ]
+        },
+        {
+          "id": "rose-wine",
+          "hr": "Rosé vino",
+          "en": "Rosé wine",
+          "coicop": "02.1.2.1",
+          "off": "en:rose-wines",
+          "termsHr": ["rosé", "ružica", "opolo", "rosato"]
+        },
+        {
+          "id": "sparkling-wine",
+          "hr": "Pjenušac i šampanjac",
+          "en": "Sparkling wine and champagne",
+          "coicop": "02.1.2.1",
+          "off": "en:sparkling-wines",
+          "termsHr": ["pjenušac", "prosecco", "šampanjac", "cava", "brut"]
+        },
+        {
+          "id": "fortified-dessert-wine",
+          "hr": "Desertna i ojačana vina",
+          "en": "Fortified and dessert wine",
+          "coicop": "02.1.2.1",
+          "off": "en:fortified-wines",
+          "termsHr": ["prošek", "desertno vino", "porto", "vermut", "sherry"]
+        },
+        {
+          "id": "wine-other",
+          "hr": "Vino (ostalo)",
+          "en": "Wine (unspecified)",
+          "coicop": "02.1.2.1",
+          "off": "en:wines",
+          "termsHr": ["vino", "stolno vino", "kutija vina", "bag in box"]
+        },
+        {
+          "id": "rakija-fruit-brandy",
+          "hr": "Rakija i voćna žestica",
+          "en": "Rakija and fruit brandy",
+          "coicop": "02.1.1.0",
+          "off": "en:brandys",
+          "termsHr": [
+            "rakija",
+            "šljivovica",
+            "loza",
+            "travarica",
+            "kruškovac",
+            "orahovac",
+            "komovica"
+          ]
+        },
+        {
+          "id": "brandy-cognac",
+          "hr": "Vinjak i konjak",
+          "en": "Brandy and cognac",
+          "coicop": "02.1.1.0",
+          "off": "en:cognac",
+          "termsHr": ["vinjak", "konjak", "brandy", "Metaxa"]
+        },
+        {
+          "id": "whiskey",
+          "hr": "Viski",
+          "en": "Whiskey",
+          "coicop": "02.1.1.0",
+          "off": "en:irish-whiskey",
+          "termsHr": [
+            "viski",
+            "whisky",
+            "Jack Daniel's",
+            "Johnnie Walker",
+            "bourbon"
+          ]
+        },
+        {
+          "id": "vodka",
+          "hr": "Votka",
+          "en": "Vodka",
+          "coicop": "02.1.1.0",
+          "off": null,
+          "termsHr": ["votka", "Smirnoff", "Absolut", "vodka"]
+        },
+        {
+          "id": "gin-rum",
+          "hr": "Gin i rum",
+          "en": "Gin and rum",
+          "coicop": "02.1.1.0",
+          "off": "en:gins",
+          "termsHr": [
+            "gin",
+            "rum",
+            "Bacardi",
+            "Bombay Sapphire",
+            "Captain Morgan"
+          ]
+        },
+        {
+          "id": "other-spirits",
+          "hr": "Tekila i ostale žestice",
+          "en": "Tequila and other spirits",
+          "coicop": "02.1.1.0",
+          "off": null,
+          "termsHr": [
+            "tekila",
+            "tequila",
+            "mezcal",
+            "ouzo",
+            "sake",
+            "sambuca",
+            "absint"
+          ]
+        },
+        {
+          "id": "liqueur-aperitif",
+          "hr": "Likeri i aperitivi",
+          "en": "Liqueurs and aperitifs",
+          "coicop": "02.1.1.0",
+          "off": "en:liqueurs",
+          "termsHr": ["liker", "Jägermeister", "Aperol", "Campari", "Baileys"]
+        },
+        {
+          "id": "cocktails-rtd",
+          "hr": "Gotovi kokteli i miješana pića",
+          "en": "Ready-to-drink cocktails and mixes",
+          "coicop": "02.1.9.0",
+          "off": null,
+          "termsHr": ["koktel", "gin tonic", "spritz", "Breezer", "alkopop"]
+        }
+      ]
+    },
+    {
+      "id": "pets",
+      "hr": "Kućni ljubimci",
+      "en": "Pets",
+      "types": [
+        {
+          "id": "dog-food-dry",
+          "hr": "Suha hrana za pse",
+          "en": "Dry dog food",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["hrana za pse", "briketi", "Pedigree", "suha hrana"]
+        },
+        {
+          "id": "dog-food-wet",
+          "hr": "Vlažna hrana za pse",
+          "en": "Wet dog food",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["konzerva za pse", "pseća pašteta", "vlažna hrana za pse"]
+        },
+        {
+          "id": "dog-treats-chews",
+          "hr": "Poslastice i grickalice za pse",
+          "en": "Dog treats and chews",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "poslastice za pse",
+            "kost za pse",
+            "Dentastix",
+            "grickalice za pse"
+          ]
+        },
+        {
+          "id": "cat-food-dry",
+          "hr": "Suha hrana za mačke",
+          "en": "Dry cat food",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["hrana za mačke", "briketi", "Whiskas suha", "Friskies"]
+        },
+        {
+          "id": "cat-food-wet",
+          "hr": "Vlažna hrana za mačke",
+          "en": "Wet cat food",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "konzerva za mačke",
+            "Whiskas vrećica",
+            "Sheba",
+            "Felix",
+            "Gourmet",
+            "mačja pašteta"
+          ]
+        },
+        {
+          "id": "cat-treats",
+          "hr": "Poslastice za mačke",
+          "en": "Cat treats",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["poslastice za mačke", "Dreamies", "mačja trava"]
+        },
+        {
+          "id": "cat-litter",
+          "hr": "Posip za mačke",
+          "en": "Cat litter",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["posip za mačke", "cat litter", "bentonit"]
+        },
+        {
+          "id": "small-animal-bird-fish-food",
+          "hr": "Hrana za ptice, glodavce, ribe i stoku",
+          "en": "Bird, rodent, fish and livestock feed",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "hrana za ptice",
+            "hrana za ribice",
+            "hrana za glodavce",
+            "sijeno",
+            "tetra",
+            "hrana za stoku"
+          ]
+        },
+        {
+          "id": "pet-toys",
+          "hr": "Igračke za ljubimce",
+          "en": "Pet toys",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "igračka za psa",
+            "igračka za mačku",
+            "kong",
+            "lopta za psa"
+          ]
+        },
+        {
+          "id": "pet-collars-leashes",
+          "hr": "Ogrlice, povodci i oprema za šetnju",
+          "en": "Collars, leashes and harnesses",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["ogrlica za psa", "povodac", "naprsnik", "nosiljka"]
+        },
+        {
+          "id": "pet-bowls-feeders",
+          "hr": "Zdjelice i hranilice",
+          "en": "Pet bowls and feeders",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "zdjelica za psa",
+            "pojilica",
+            "hranilica",
+            "fontana za mačke"
+          ]
+        },
+        {
+          "id": "pet-beds-houses",
+          "hr": "Ležajevi, kućice i kavezi",
+          "en": "Pet beds, houses and cages",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["krevet za psa", "kućica za mačku", "grebalica", "kavez"]
+        },
+        {
+          "id": "pet-care-health",
+          "hr": "Njega i zdravlje ljubimaca",
+          "en": "Pet grooming and health",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": [
+            "šampon za pse",
+            "protiv buha",
+            "ogrlica protiv krpelja",
+            "vitamini za ljubimce"
+          ]
+        },
+        {
+          "id": "aquarium-terrarium",
+          "hr": "Akvarij i terarij",
+          "en": "Aquarium and terrarium",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["akvarij", "filter za akvarij", "terarij", "jezerce"]
+        },
+        {
+          "id": "other-pet-supplies",
+          "hr": "Ostalo za kućne ljubimce",
+          "en": "Other pet supplies",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["ljubimci"]
+        },
+        {
+          "id": "pet-clothing",
+          "hr": "Odjeća za ljubimce",
+          "en": "Pet clothing",
+          "coicop": "09.3.2.2",
+          "off": null,
+          "termsHr": ["kabanica za psa", "odjeća za psa", "džemper za psa"]
+        }
+      ]
+    },
+    {
+      "id": "baby",
+      "hr": "Bebe i djeca",
+      "en": "Baby and child",
+      "types": [
+        {
+          "id": "baby-formula",
+          "hr": "Mliječna hrana za dojenčad",
+          "en": "Infant formula",
+          "coicop": "01.1.9.2",
+          "off": "en:infant-formulas",
+          "termsHr": [
+            "početno mlijeko",
+            "Aptamil",
+            "Bebimil",
+            "Nutrilon",
+            "formula"
+          ]
+        },
+        {
+          "id": "baby-food-jars-cereals",
+          "hr": "Kašice i dječja hrana",
+          "en": "Baby food, purees and cereals",
+          "coicop": "01.1.9.2",
+          "off": "en:baby-foods",
+          "termsHr": [
+            "kašice",
+            "dječja hrana",
+            "Hipp",
+            "Gerber",
+            "dječji keksi"
+          ]
+        },
+        {
+          "id": "baby-diapers",
+          "hr": "Pelene",
+          "en": "Diapers and nappies",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "pelene",
+            "Pampers",
+            "Huggies",
+            "Libero",
+            "Pufies",
+            "PELENE JEDNOK."
+          ]
+        },
+        {
+          "id": "baby-wipes-care",
+          "hr": "Njega za bebe i djecu",
+          "en": "Baby care",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "krema za bebe",
+            "krema za pelene",
+            "šampon za bebe",
+            "Bepanthen"
+          ]
+        },
+        {
+          "id": "baby-feeding-gear",
+          "hr": "Bočice i pribor za hranjenje",
+          "en": "Bottles and feeding gear",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": ["bočica", "sisač za bočicu", "podbradnjak"]
+        },
+        {
+          "id": "baby-gear",
+          "hr": "Kolica, krevetići i autosjedalice",
+          "en": "Prams, cots and car seats",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "dječja kolica",
+            "krevetić",
+            "autosjedalica",
+            "hranilica stolica",
+            "nosiljka za bebe",
+            "kahlica"
+          ]
+        },
+        {
+          "id": "pacifiers-teethers",
+          "hr": "Dude i grickalice za zube",
+          "en": "Pacifiers and teethers",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "duda",
+            "duda varalica",
+            "grickalica za zube",
+            "lančić za dudu"
+          ]
+        },
+        {
+          "id": "other-baby",
+          "hr": "Ostalo za bebe i djecu",
+          "en": "Other baby and child goods",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": ["bebe", "djeca"]
+        }
+      ]
+    },
+    {
+      "id": "health",
+      "hr": "Zdravlje i dodaci prehrani",
+      "en": "Health and supplements",
+      "types": [
+        {
+          "id": "vitamins-minerals",
+          "hr": "Vitamini i minerali",
+          "en": "Vitamins and minerals",
+          "coicop": "06.1.1.1",
+          "off": "en:dietary-supplements",
+          "termsHr": ["vitamini", "magnezij"]
+        },
+        {
+          "id": "dietary-supplements",
+          "hr": "Dodaci prehrani",
+          "en": "Dietary supplements",
+          "coicop": "01.1.9.9",
+          "off": null,
+          "termsHr": ["omega 3", "kolagen", "probiotik", "dodatak prehrani"]
+        },
+        {
+          "id": "sports-nutrition",
+          "hr": "Sportska prehrana i proteini",
+          "en": "Sports nutrition",
+          "coicop": "01.1.9.9",
+          "off": "en:dietary-supplements",
+          "termsHr": [
+            "proteini",
+            "whey",
+            "kreatin",
+            "BCAA",
+            "sportska prehrana"
+          ]
+        },
+        {
+          "id": "otc-medicines",
+          "hr": "Lijekovi bez recepta",
+          "en": "Over-the-counter medicines",
+          "coicop": "06.1.1.1",
+          "off": null,
+          "termsHr": [
+            "paracetamol",
+            "ibuprofen",
+            "pastile za grlo",
+            "sprej za nos",
+            "Panadol"
+          ]
+        },
+        {
+          "id": "herbal-remedies",
+          "hr": "Biljni pripravci i prirodna njega",
+          "en": "Herbal remedies",
+          "coicop": "06.1.1.2",
+          "off": null,
+          "termsHr": [
+            "biljni pripravak",
+            "tinktura",
+            "propolis",
+            "CBD",
+            "homeopatija"
+          ]
+        },
+        {
+          "id": "first-aid-plasters",
+          "hr": "Flasteri i prva pomoć",
+          "en": "Plasters and first aid",
+          "coicop": "06.1.2.3",
+          "off": null,
+          "termsHr": [
+            "flasteri",
+            "zavoj",
+            "gaza",
+            "prva pomoć",
+            "vata medicinska"
+          ]
+        },
+        {
+          "id": "health-devices-tests",
+          "hr": "Zdravstveni uređaji, testovi i ostalo",
+          "en": "Health devices, tests and other health goods",
+          "coicop": "06.1.2.1",
+          "off": null,
+          "termsHr": [
+            "termometar",
+            "tlakomjer",
+            "test za trudnoću",
+            "inhalator",
+            "zdravlje"
+          ]
+        },
+        {
+          "id": "condoms-intimate-health",
+          "hr": "Kondomi i intimno zdravlje",
+          "en": "Condoms and intimate health",
+          "coicop": "06.1.2.2",
+          "off": null,
+          "termsHr": [
+            "kondomi",
+            "Durex",
+            "lubrikant",
+            "zaštitna maska",
+            "dezinficijens za ruke"
+          ]
+        },
+        {
+          "id": "reading-glasses-eye",
+          "hr": "Naočale za čitanje i njega očiju",
+          "en": "Reading glasses and eye care",
+          "coicop": "06.1.3.1",
+          "off": null,
+          "termsHr": [
+            "naočale za čitanje",
+            "kontaktne leće",
+            "tekućina za leće",
+            "lupa"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "personal-care",
+      "hr": "Higijena i njega",
+      "en": "Hygiene and personal care",
+      "types": [
+        {
+          "id": "toothpaste",
+          "hr": "Pasta za zube",
+          "en": "Toothpaste",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "pasta za zube",
+            "zubna pasta",
+            "Colgate",
+            "Sensodyne",
+            "Elmex",
+            "Z. PASTA"
+          ]
+        },
+        {
+          "id": "oral-care-other",
+          "hr": "Četkice, konac i vodice za usta",
+          "en": "Toothbrushes, floss and mouthwash",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "četkica za zube",
+            "zubni konac",
+            "vodica za ispiranje usta",
+            "Listerine"
+          ]
+        },
+        {
+          "id": "shower-bath",
+          "hr": "Gel za tuširanje i kupka",
+          "en": "Shower gel and bath products",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "gel za tuširanje",
+            "TUŠ",
+            "pjena za kupanje",
+            "sol za kupku",
+            "TUŠ GEL",
+            "TUŠ."
+          ]
+        },
+        {
+          "id": "soap",
+          "hr": "Sapun",
+          "en": "Soap",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "sapun",
+            "tekući sapun",
+            "Dove",
+            "Palmolive",
+            "sapun za ruke"
+          ]
+        },
+        {
+          "id": "deodorant",
+          "hr": "Dezodorans",
+          "en": "Deodorant",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "deo",
+            "dezodorans",
+            "roll-on",
+            "antiperspirant",
+            "Rexona",
+            "DEO"
+          ]
+        },
+        {
+          "id": "feminine-hygiene",
+          "hr": "Ulošci i tamponi",
+          "en": "Pads and tampons",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["ulošci", "tamponi", "Always", "Naturella", "Ob", "Bella"]
+        },
+        {
+          "id": "incontinence",
+          "hr": "Inkontinencija",
+          "en": "Incontinence products",
+          "coicop": "06.1.3.3",
+          "off": null,
+          "termsHr": ["inkontinencija", "Tena", "pelene za odrasle"]
+        },
+        {
+          "id": "shaving-razors",
+          "hr": "Britvice i brijanje",
+          "en": "Razors and shaving",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "britvice",
+            "pjena za brijanje",
+            "aftershave",
+            "Gillette",
+            "brijač"
+          ]
+        },
+        {
+          "id": "cotton-wipes",
+          "hr": "Vata, blazinice i štapići",
+          "en": "Cotton wool, pads and buds",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["vata", "štapići za uši", "jastučići za šminku"]
+        },
+        {
+          "id": "hair-removal",
+          "hr": "Depilacija",
+          "en": "Hair removal",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "depilacija",
+            "vosak za depilaciju",
+            "Veet",
+            "krema za depilaciju"
+          ]
+        },
+        {
+          "id": "manicure-body-tools",
+          "hr": "Pribor za manikuru i njegu tijela",
+          "en": "Manicure and grooming tools",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "češalj",
+            "četka za kosu",
+            "pinceta",
+            "pribor za manikuru",
+            "spužva za tuširanje"
+          ]
+        },
+        {
+          "id": "shampoo",
+          "hr": "Šampon",
+          "en": "Shampoo",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "šampon",
+            "shampoo",
+            "Head&Shoulders",
+            "Pantene",
+            "suhi šampon",
+            "ŠAMP."
+          ]
+        },
+        {
+          "id": "conditioner-hair-mask",
+          "hr": "Balzam, regenerator i maska za kosu",
+          "en": "Conditioner and hair masks",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "balzam za kosu",
+            "regenerator",
+            "kondicioner",
+            "maska za kosu",
+            "KOND.",
+            "BALZ."
+          ]
+        },
+        {
+          "id": "hair-styling",
+          "hr": "Oblikovanje kose",
+          "en": "Hair styling",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "lak za kosu",
+            "gel za kosu",
+            "pjena za kosu",
+            "vosak za kosu"
+          ]
+        },
+        {
+          "id": "hair-color",
+          "hr": "Boja za kosu",
+          "en": "Hair dye",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "boja za kosu",
+            "Palette",
+            "Garnier Nutrisse",
+            "toner",
+            "kosa farba"
+          ]
+        },
+        {
+          "id": "hair-accessories",
+          "hr": "Dodaci za kosu",
+          "en": "Hair accessories",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "gumice za kosu",
+            "ukosnice",
+            "kopča",
+            "traka za kosu",
+            "scrunchie"
+          ]
+        },
+        {
+          "id": "face-cream",
+          "hr": "Krema za lice",
+          "en": "Face cream and moisturiser",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "krema za lice",
+            "dnevna krema",
+            "noćna krema",
+            "serum",
+            "anti-age",
+            "hidratantna krema",
+            "KREMA ZA LICE"
+          ]
+        },
+        {
+          "id": "face-cleansing",
+          "hr": "Čišćenje lica",
+          "en": "Face cleansing and toner",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "micelarna voda",
+            "tonik za lice",
+            "piling",
+            "skidanje šminke",
+            "gel za čišćenje lica"
+          ]
+        },
+        {
+          "id": "body-lotion-hand-cream",
+          "hr": "Losion za tijelo i krema za ruke",
+          "en": "Body lotion and hand cream",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "losion za tijelo",
+            "krema za ruke",
+            "mlijeko za tijelo",
+            "Nivea",
+            "krema za noge",
+            "KREMA ZA RUKE"
+          ]
+        },
+        {
+          "id": "sun-care",
+          "hr": "Sunčanje",
+          "en": "Sun care",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "krema za sunčanje",
+            "SPF",
+            "mlijeko za sunčanje",
+            "nakon sunčanja",
+            "samotamnjenje",
+            "SUNČ."
+          ]
+        },
+        {
+          "id": "other-personal-care",
+          "hr": "Ostala osobna higijena",
+          "en": "Other personal care",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["toaletne potrepštine"]
+        },
+        {
+          "id": "cosmetic-gift-sets",
+          "hr": "Kozmetički setovi i setovi šminke",
+          "en": "Cosmetic and make-up sets",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "kozmetički poklon set",
+            "kozmetički poklon paket",
+            "set šminke"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "makeup-fragrance",
+      "hr": "Dekorativna kozmetika i parfemi",
+      "en": "Make-up and fragrance",
+      "types": [
+        {
+          "id": "perfume",
+          "hr": "Parfemi i toaletne vode",
+          "en": "Perfume and eau de toilette",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "parfem",
+            "edp",
+            "edt",
+            "toaletna voda",
+            "kolonjska voda",
+            "body mist"
+          ]
+        },
+        {
+          "id": "lipstick-gloss",
+          "hr": "Ruževi, sjajila i njega usana",
+          "en": "Lipstick, gloss and lip care",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "ruž za usne",
+            "sjajilo za usne",
+            "lip gloss",
+            "olovka za usne",
+            "balzam za usne",
+            "Labello"
+          ]
+        },
+        {
+          "id": "eye-makeup",
+          "hr": "Šminka za oči i obrve",
+          "en": "Eye and brow make-up",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "maskara",
+            "olovka za oči",
+            "sjenila",
+            "obrve",
+            "trepavice"
+          ]
+        },
+        {
+          "id": "face-makeup",
+          "hr": "Puder, podloga i rumenilo",
+          "en": "Foundation, powder and blush",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "puder",
+            "korektor",
+            "podloga za lice",
+            "rumenilo",
+            "bronzer",
+            "highlighter"
+          ]
+        },
+        {
+          "id": "nail-polish",
+          "hr": "Lak za nokte",
+          "en": "Nail polish and care",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["lak za nokte", "gel lak", "aceton", "nokti", "UV lampa"]
+        },
+        {
+          "id": "makeup-tools-sets",
+          "hr": "Kistovi, spužvice i pribor za šminkanje",
+          "en": "Make-up brushes, sponges and tools",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "kist za šminku",
+            "spužvica za šminku",
+            "prazna paleta za šminku"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cleaning-paper",
+      "hr": "Čišćenje i papirnati proizvodi",
+      "en": "Cleaning and paper goods",
+      "types": [
+        {
+          "id": "toilet-paper",
+          "hr": "Toaletni papir i vlažne maramice",
+          "en": "Toilet paper and wet wipes",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": [
+            "toaletni papir",
+            "WC papir",
+            "TOAL. PAP.",
+            "vlažne maramice",
+            "vlažni toaletni papir",
+            "vlažne maramice za bebe"
+          ]
+        },
+        {
+          "id": "kitchen-paper-tissues",
+          "hr": "Kuhinjski papirnati ručnici",
+          "en": "Kitchen paper towels",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": ["kuhinjski ubrus", "Kleenex"]
+        },
+        {
+          "id": "paper-tissues",
+          "hr": "Papirnate maramice",
+          "en": "Paper tissues",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["papirnate maramice", "rupčići", "maramice u kutiji"]
+        },
+        {
+          "id": "napkins-disposables",
+          "hr": "Salvete i jednokratni pribor",
+          "en": "Napkins and disposable tableware",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "salvete",
+            "papirnati tanjuri",
+            "plastične čaše",
+            "slamke",
+            "jednokratni pribor"
+          ]
+        },
+        {
+          "id": "foil-baking-paper",
+          "hr": "Folije i papir za pečenje",
+          "en": "Foil and baking paper",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": ["alu folija", "prozirna folija", "papir za pečenje"]
+        },
+        {
+          "id": "household-bags",
+          "hr": "Vrećice za smeće, zamrzavanje, sendviče i kupnju",
+          "en": "Bin, freezer, sandwich and carrier bags",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "vreće za smeće",
+            "vrećice za zamrzavanje",
+            "vrećice za sendviče",
+            "plastična vrećica za kupnju"
+          ]
+        },
+        {
+          "id": "laundry-detergent",
+          "hr": "Deterdžent za rublje",
+          "en": "Laundry detergent",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "deterdžent za rublje",
+            "prašak za pranje",
+            "kapsule za pranje",
+            "Ariel",
+            "Persil",
+            "DET. ZA RUBLJE"
+          ]
+        },
+        {
+          "id": "fabric-softener-stain",
+          "hr": "Omekšivač i odstranjivač mrlja",
+          "en": "Fabric softener and stain remover",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "omekšivač",
+            "Lenor",
+            "odstranjivač mrlja",
+            "Vanish",
+            "varikina",
+            "Calgon"
+          ]
+        },
+        {
+          "id": "dishwashing",
+          "hr": "Deterdžent za suđe i perilicu",
+          "en": "Dishwashing products",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "deterdžent za suđe",
+            "tablete za perilicu",
+            "Jar",
+            "Fairy",
+            "Somat",
+            "Finish",
+            "sol za perilicu",
+            "DET. ZA SUĐE",
+            "ZA POSUĐE"
+          ]
+        },
+        {
+          "id": "surface-cleaners",
+          "hr": "Sredstva za čišćenje",
+          "en": "Cleaning products",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "univerzalni čistač",
+            "vlažne maramice za čišćenje",
+            "čistač za kupaonicu",
+            "sredstvo za pod",
+            "odmašćivač",
+            "kamenac"
+          ]
+        },
+        {
+          "id": "toilet-cleaners",
+          "hr": "WC čistači i osvježivači",
+          "en": "Toilet cleaners and rim blocks",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "wc",
+            "wc osvježivač",
+            "wc blok",
+            "wc gel",
+            "Bref",
+            "Domestos wc",
+            "Duck"
+          ]
+        },
+        {
+          "id": "air-fresheners",
+          "hr": "Osvježivači zraka",
+          "en": "Air fresheners",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "osvježivač zraka",
+            "osvježivač za auto",
+            "Glade",
+            "Air Wick",
+            "mirisni štapići"
+          ]
+        },
+        {
+          "id": "insecticides-repellents",
+          "hr": "Insekticidi i repelenti",
+          "en": "Insecticides and repellents",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "insekticid",
+            "protiv komaraca",
+            "repelent",
+            "Raid",
+            "Autan"
+          ]
+        },
+        {
+          "id": "sponges-cloths-gloves",
+          "hr": "Pribor za čišćenje",
+          "en": "Cleaning tools",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": [
+            "spužva",
+            "krpa za čišćenje",
+            "mop",
+            "metla",
+            "lopatica za smeće"
+          ]
+        },
+        {
+          "id": "household-gloves",
+          "hr": "Rukavice za kućanstvo",
+          "en": "Household gloves",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "rukavice za čišćenje",
+            "gumene rukavice",
+            "lateks rukavice",
+            "jednokratne rukavice",
+            "nitril rukavice"
+          ]
+        },
+        {
+          "id": "laundry-drying",
+          "hr": "Pranje i sušenje rublja",
+          "en": "Laundry and drying",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "štipaljke",
+            "kvačice",
+            "vješalica",
+            "sušilo za rublje",
+            "košara za rublje",
+            "daska za glačanje",
+            "navlaka za dasku"
+          ]
+        },
+        {
+          "id": "other-cleaning-household",
+          "hr": "Ostala kućna kemija i potrepštine",
+          "en": "Other cleaning and household supplies",
+          "coicop": "05.6.1.1",
+          "off": null,
+          "termsHr": ["kućne potrepštine"]
+        }
+      ]
+    },
+    {
+      "id": "kitchen-dining",
+      "hr": "Kuhinja i blagovanje",
+      "en": "Kitchen and dining",
+      "types": [
+        {
+          "id": "cookware",
+          "hr": "Lonci, tave i posude za kuhanje",
+          "en": "Pots, pans and cookware",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": ["lonac", "tava", "wok", "tlačni lonac"]
+        },
+        {
+          "id": "bakeware",
+          "hr": "Kalupi i posude za pečenje",
+          "en": "Bakeware",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "kalup za tortu",
+            "pekač",
+            "lim za pečenje",
+            "posuda za pečenje",
+            "vatrostalna posuda",
+            "valjak za tijesto",
+            "tepsija",
+            "kalupi za muffine"
+          ]
+        },
+        {
+          "id": "kitchen-utensils",
+          "hr": "Kuhinjski pribor i dodaci",
+          "en": "Kitchen utensils and gadgets",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "kuhača",
+            "cjedilo",
+            "naribač",
+            "kalup",
+            "daska za rezanje",
+            "pribor za jelo"
+          ]
+        },
+        {
+          "id": "kitchen-knives",
+          "hr": "Kuhinjski noževi",
+          "en": "Kitchen knives",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "nož",
+            "set noževa",
+            "kuhinjski nož",
+            "nož za kruh",
+            "oštrač noževa"
+          ]
+        },
+        {
+          "id": "plates-glasses-mugs",
+          "hr": "Tanjuri, zdjele i servisi",
+          "en": "Plates, bowls and dinner sets",
+          "coicop": "05.4.0.1",
+          "off": null,
+          "termsHr": ["tanjur", "zdjela", "set za jelo", "porculan"]
+        },
+        {
+          "id": "glasses-jugs",
+          "hr": "Čaše i vrčevi",
+          "en": "Glasses and jugs",
+          "coicop": "05.4.0.1",
+          "off": null,
+          "termsHr": ["čaša", "čaše", "vrč", "bokal", "čaša za vino"]
+        },
+        {
+          "id": "mugs",
+          "hr": "Šalice",
+          "en": "Mugs and cups",
+          "coicop": "05.4.0.1",
+          "off": null,
+          "termsHr": ["šalica", "šalice za kavu", "šalica za čaj", "krigla"]
+        },
+        {
+          "id": "food-storage-bottles",
+          "hr": "Posude za čuvanje hrane",
+          "en": "Food storage containers",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "posuda za hranu",
+            "boca",
+            "tegla",
+            "lunch box",
+            "kutija za marendu"
+          ]
+        },
+        {
+          "id": "drink-bottles-flasks",
+          "hr": "Boce za vodu i termosice",
+          "en": "Water bottles and flasks",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": ["boca za vodu", "termosica", "termos", "šejker", "bidon"]
+        },
+        {
+          "id": "winemaking-preserving",
+          "hr": "Vinarstvo i zimnica",
+          "en": "Winemaking and home preserving",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "staklenka",
+            "tegla za zimnicu",
+            "vrenjača",
+            "demižon",
+            "čep pluto",
+            "moštomjer",
+            "kaca",
+            "poklopac za teglu"
+          ]
+        },
+        {
+          "id": "other-kitchenware",
+          "hr": "Ostalo za kuhinju i stol",
+          "en": "Other kitchen and dining goods",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": ["posuđe", "kuhinja"]
+        },
+        {
+          "id": "serving-trays-stands",
+          "hr": "Pladnjevi, etažeri i podmetači za lonce",
+          "en": "Serving trays, stands and trivets",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": [
+            "pladanj",
+            "etažer",
+            "daska za posluživanje",
+            "podmetač za lonac"
+          ]
+        },
+        {
+          "id": "kitchen-scales",
+          "hr": "Kuhinjske vage",
+          "en": "Kitchen scales",
+          "coicop": "05.3.2.1",
+          "off": null,
+          "termsHr": ["kuhinjska vaga"]
+        }
+      ]
+    },
+    {
+      "id": "home-decor-party",
+      "hr": "Dom, dekor i party",
+      "en": "Home decor and party",
+      "types": [
+        {
+          "id": "candles",
+          "hr": "Svijeće",
+          "en": "Candles",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": ["svijeća", "mirisna svijeća", "čajne svijeće"]
+        },
+        {
+          "id": "grave-candles-lanterns",
+          "hr": "Lampioni i svijeće za groblje",
+          "en": "Grave candles and lanterns",
+          "coicop": "13.2.2.0",
+          "off": null,
+          "termsHr": [
+            "lampion",
+            "nadgrobna svijeća",
+            "grobna svijeća",
+            "vječno svjetlo",
+            "uložak za lampion"
+          ]
+        },
+        {
+          "id": "home-decor-frames-vases",
+          "hr": "Ukrasi, vaze i okviri",
+          "en": "Decor, vases and frames",
+          "coicop": "05.1.1.4",
+          "off": null,
+          "termsHr": [
+            "ukras za dom",
+            "vaza",
+            "okvir za slike",
+            "ogledalo",
+            "svijećnjak"
+          ]
+        },
+        {
+          "id": "artificial-flowers",
+          "hr": "Umjetno cvijeće i aranžmani",
+          "en": "Artificial flowers and arrangements",
+          "coicop": "09.3.1.2",
+          "off": null,
+          "termsHr": ["umjetno cvijeće", "umjetni buket", "aranžman"]
+        },
+        {
+          "id": "home-textiles",
+          "hr": "Posteljina, jastuci i deke",
+          "en": "Bed linen, pillows and blankets",
+          "coicop": "05.2.1.2",
+          "off": null,
+          "termsHr": ["posteljina", "jastuk", "deka", "pokrivač", "madrac"]
+        },
+        {
+          "id": "towels",
+          "hr": "Ručnici",
+          "en": "Towels",
+          "coicop": "05.2.1.3",
+          "off": null,
+          "termsHr": [
+            "ručnik",
+            "set ručnika",
+            "kupaonski ručnik",
+            "ogrtač za kupanje"
+          ]
+        },
+        {
+          "id": "table-textiles",
+          "hr": "Stolnjaci, kuhinjske krpe i podmetači",
+          "en": "Tablecloths, tea towels and placemats",
+          "coicop": "05.2.1.3",
+          "off": null,
+          "termsHr": [
+            "stolnjak",
+            "kuhinjska krpa",
+            "podmetač za stol",
+            "staza za stol",
+            "platnena salveta"
+          ]
+        },
+        {
+          "id": "rugs-mats-curtains",
+          "hr": "Tepisi, otirači i zavjese",
+          "en": "Rugs, mats and curtains",
+          "coicop": "05.1.1.4",
+          "off": null,
+          "termsHr": [
+            "tepih",
+            "otirač",
+            "staza",
+            "zavjesa",
+            "prostirka za kupaonicu",
+            "zavjese"
+          ]
+        },
+        {
+          "id": "christmas-easter",
+          "hr": "Božić",
+          "en": "Christmas",
+          "coicop": "09.2.1.3",
+          "off": null,
+          "termsHr": [
+            "božić",
+            "božićni ukras",
+            "kuglice za bor",
+            "lampice",
+            "adventski"
+          ]
+        },
+        {
+          "id": "easter-decor",
+          "hr": "Uskrs",
+          "en": "Easter decorations",
+          "coicop": "09.2.1.3",
+          "off": null,
+          "termsHr": [
+            "uskršnji zeko",
+            "uskršnja jaja",
+            "boja za jaja",
+            "pisanica",
+            "uskršnji ukras",
+            "uskrs",
+            "boje za jaja"
+          ]
+        },
+        {
+          "id": "party-gifts",
+          "hr": "Za zabave: baloni i ukrasi",
+          "en": "Party supplies and balloons",
+          "coicop": "09.2.1.3",
+          "off": null,
+          "termsHr": [
+            "šešir za zabavu",
+            "baloni",
+            "party",
+            "rođendanske svjećice"
+          ]
+        },
+        {
+          "id": "costumes-masks",
+          "hr": "Maškare: kostimi i maske",
+          "en": "Costumes and masks",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["kostim", "maska", "perika", "maškare"]
+        },
+        {
+          "id": "greeting-cards",
+          "hr": "Čestitke",
+          "en": "Greeting cards",
+          "coicop": "09.7.3.0",
+          "off": null,
+          "termsHr": ["čestitka", "rođendanska čestitka", "božićna čestitka"]
+        },
+        {
+          "id": "gift-wrap-bags",
+          "hr": "Poklon vrećice, kutije i papir",
+          "en": "Gift bags, boxes and wrapping",
+          "coicop": "09.7.4.0",
+          "off": null,
+          "termsHr": [
+            "poklon vrećica",
+            "poklon kutija",
+            "ukrasni papir",
+            "mašna",
+            "ukrasna traka",
+            "ukrasna poklon vrećica"
+          ]
+        },
+        {
+          "id": "fireworks",
+          "hr": "Pirotehnika",
+          "en": "Fireworks",
+          "coicop": "09.2.1.3",
+          "off": null,
+          "termsHr": ["petarde", "prskalice", "vatromet", "pirotehnika"]
+        },
+        {
+          "id": "other-home-goods",
+          "hr": "Ostalo za dom i ukras",
+          "en": "Other home and decor goods",
+          "coicop": "05.1.1.4",
+          "off": null,
+          "termsHr": ["dom", "ukras"]
+        },
+        {
+          "id": "baskets-bins-buckets",
+          "hr": "Košare, kante i vjedra",
+          "en": "Baskets, bins and buckets",
+          "coicop": "05.4.0.3",
+          "off": null,
+          "termsHr": ["košara", "kanta za smeće", "vjedro", "lavor", "koš"]
+        }
+      ]
+    },
+    {
+      "id": "diy-garden-electrical",
+      "hr": "Alat, vrt i elektromaterijal",
+      "en": "Tools, garden and electrical",
+      "types": [
+        {
+          "id": "batteries",
+          "hr": "Baterije",
+          "en": "Batteries",
+          "coicop": "05.5.2.2",
+          "off": null,
+          "termsHr": [
+            "baterije",
+            "AA",
+            "AAA",
+            "Duracell",
+            "Energizer",
+            "gumb baterija"
+          ]
+        },
+        {
+          "id": "light-bulbs",
+          "hr": "Žarulje",
+          "en": "Light bulbs",
+          "coicop": "05.5.2.2",
+          "off": null,
+          "termsHr": ["žarulja", "LED žarulja", "E27", "GU10", "halogena"]
+        },
+        {
+          "id": "lamps-lighting",
+          "hr": "Svjetiljke i rasvjeta",
+          "en": "Lamps and lighting",
+          "coicop": "05.1.1.3",
+          "off": null,
+          "termsHr": [
+            "lampa",
+            "svjetiljka",
+            "reflektor",
+            "lustre",
+            "noćno svjetlo"
+          ]
+        },
+        {
+          "id": "extension-cables-plugs",
+          "hr": "Produžni kabeli i razdjelnici",
+          "en": "Extension leads and power strips",
+          "coicop": "04.3.1.1",
+          "off": null,
+          "termsHr": ["produžni kabel", "utičnica", "adapter", "kabel"]
+        },
+        {
+          "id": "electrical-installation",
+          "hr": "Elektroinstalacijski materijal",
+          "en": "Switches, fuses and wiring",
+          "coicop": "04.3.1.1",
+          "off": null,
+          "termsHr": [
+            "prekidač",
+            "osigurač",
+            "zidna utičnica",
+            "vodič",
+            "razvodna kutija",
+            "grlo"
+          ]
+        },
+        {
+          "id": "hand-tools",
+          "hr": "Ručni alat",
+          "en": "Hand tools",
+          "coicop": "05.5.2.1",
+          "off": null,
+          "termsHr": [
+            "čekić",
+            "kliješta",
+            "odvijač",
+            "ključ",
+            "pila",
+            "libela",
+            "set alata"
+          ]
+        },
+        {
+          "id": "power-tools",
+          "hr": "Električni alat",
+          "en": "Power tools",
+          "coicop": "05.5.1.0",
+          "off": null,
+          "termsHr": [
+            "bušilica",
+            "brusilica",
+            "akumulatorski alat",
+            "kompresor",
+            "kosilica",
+            "Bosch",
+            "Makita"
+          ]
+        },
+        {
+          "id": "fasteners-hardware",
+          "hr": "Vijci, čavli i okov",
+          "en": "Screws, nails and fittings",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": ["vijci", "čavli", "tipli", "matice", "šarke"]
+        },
+        {
+          "id": "hooks-hangers",
+          "hr": "Kukice i zidne vješalice",
+          "en": "Hooks and wall hangers",
+          "coicop": "05.5.2.2",
+          "off": null,
+          "termsHr": [
+            "kukica",
+            "samoljepljiva kukica",
+            "vješalica za vrata",
+            "zidna vješalica",
+            "kuka"
+          ]
+        },
+        {
+          "id": "plumbing-sanitary",
+          "hr": "Vodoinstalacije i sanitarije",
+          "en": "Plumbing and sanitary fittings",
+          "coicop": "04.3.1.1",
+          "off": null,
+          "termsHr": [
+            "slavina",
+            "mješalica",
+            "sifon",
+            "tuš ručica",
+            "crijevo za tuš"
+          ]
+        },
+        {
+          "id": "building-materials",
+          "hr": "Građevinski materijal",
+          "en": "Building materials",
+          "coicop": "04.3.1.1",
+          "off": null,
+          "termsHr": [
+            "pločice",
+            "crijep",
+            "hidroizolacija",
+            "ljepilo za pločice",
+            "fuga",
+            "cement",
+            "žbuka",
+            "gips ploča"
+          ]
+        },
+        {
+          "id": "adhesives-tape-paint",
+          "hr": "Boje, lakovi i pribor za bojanje",
+          "en": "Paint, varnish and decorating supplies",
+          "coicop": "04.3.1.1",
+          "off": null,
+          "termsHr": ["boja za zid", "lak", "gleter", "tapete"]
+        },
+        {
+          "id": "glues-tapes-sealants",
+          "hr": "Ljepila, trake i silikoni",
+          "en": "Glues, tapes and sealants",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "ljepilo",
+            "selotejp",
+            "izolir traka",
+            "ljepljiva traka",
+            "silikon",
+            "montažna pjena",
+            "kit",
+            "traka"
+          ]
+        },
+        {
+          "id": "garden-supplies-plants",
+          "hr": "Biljke, cvijeće i sjeme",
+          "en": "Plants, flowers and seeds",
+          "coicop": "09.3.1.2",
+          "off": null,
+          "termsHr": ["sjeme", "cvijeće", "lončanica", "sadnice"]
+        },
+        {
+          "id": "garden-soil-pots-care",
+          "hr": "Zemlja, gnojiva, posude i vrtni pribor",
+          "en": "Soil, fertiliser, pots and garden care",
+          "coicop": "09.3.1.1",
+          "off": null,
+          "termsHr": [
+            "zemlja za cvijeće",
+            "supstrat",
+            "gnojivo",
+            "tegla za cvijeće",
+            "lonac za cvijeće",
+            "cvjetnjak",
+            "zaštita bilja",
+            "mreža za sjenu"
+          ]
+        },
+        {
+          "id": "garden-tools-grill",
+          "hr": "Vrtni alat",
+          "en": "Garden tools",
+          "coicop": "05.5.2.1",
+          "off": null,
+          "termsHr": ["vrtni alat", "vrtni namještaj", "vrtne škare"]
+        },
+        {
+          "id": "garden-watering",
+          "hr": "Zalijevanje i prskalice",
+          "en": "Garden watering and sprayers",
+          "coicop": "05.5.2.1",
+          "off": null,
+          "termsHr": [
+            "vrtno crijevo",
+            "prskalica",
+            "kanta za zalijevanje",
+            "vrtna slavina",
+            "raspršivač",
+            "kolut za crijevo",
+            "crijevo"
+          ]
+        },
+        {
+          "id": "bbq-charcoal-firelighters",
+          "hr": "Roštilj, kruta goriva i potpala",
+          "en": "Barbecue, solid fuels and firelighters",
+          "coicop": "04.5.4.3",
+          "off": null,
+          "termsHr": [
+            "roštilj",
+            "ugljen",
+            "briketi za roštilj",
+            "potpala",
+            "ogrjevni peleti",
+            "ogrjevno drvo",
+            "rešetka za roštilj",
+            "ražanj"
+          ]
+        },
+        {
+          "id": "farm-livestock-supplies",
+          "hr": "Oprema za stoku i poljoprivredu",
+          "en": "Farm and livestock supplies",
+          "coicop": "05.5.2.2",
+          "off": null,
+          "termsHr": [
+            "pojilica za stoku",
+            "hranilica za stoku",
+            "lanac za stoku",
+            "električni pastir",
+            "ular",
+            "pčelarstvo"
+          ]
+        },
+        {
+          "id": "ropes-chains-straps",
+          "hr": "Užad, lanci i trake za teret",
+          "en": "Rope, chains and load straps",
+          "coicop": "05.6.1.9",
+          "off": null,
+          "termsHr": [
+            "konop",
+            "uže",
+            "lanac",
+            "traka za teret",
+            "špaga",
+            "sajla"
+          ]
+        },
+        {
+          "id": "other-diy-hardware",
+          "hr": "Ostali alat i željezarija",
+          "en": "Other tools and hardware",
+          "coicop": "05.5.2.2",
+          "off": null,
+          "termsHr": ["alat", "željezarija"]
+        }
+      ]
+    },
+    {
+      "id": "electronics-appliances",
+      "hr": "Elektronika i kućanski aparati",
+      "en": "Electronics and appliances",
+      "types": [
+        {
+          "id": "phone-pc-accessories",
+          "hr": "Dodaci za mobitele i računala",
+          "en": "Phone and computer accessories",
+          "coicop": "08.1.9.2",
+          "off": null,
+          "termsHr": [
+            "punjač",
+            "power bank",
+            "kabel USB",
+            "futrola za mobitel",
+            "memorijska kartica",
+            "miš"
+          ]
+        },
+        {
+          "id": "mobile-phones",
+          "hr": "Mobiteli i telefoni",
+          "en": "Mobile and landline phones",
+          "coicop": "08.1.2.0",
+          "off": null,
+          "termsHr": [
+            "mobitel",
+            "pametni telefon",
+            "iPhone",
+            "Samsung Galaxy",
+            "fiksni telefon"
+          ]
+        },
+        {
+          "id": "audio-video",
+          "hr": "Slušalice, zvučnici i TV",
+          "en": "Headphones, speakers and TV",
+          "coicop": "08.1.4.0",
+          "off": null,
+          "termsHr": [
+            "slušalice",
+            "zvučnik",
+            "bluetooth",
+            "TV",
+            "radio",
+            "kamera"
+          ]
+        },
+        {
+          "id": "av-cables-antennas",
+          "hr": "Antene, HDMI i AV kabeli",
+          "en": "Antennas, HDMI and AV cables",
+          "coicop": "08.1.9.2",
+          "off": null,
+          "termsHr": [
+            "HDMI kabel",
+            "antena",
+            "AV kabel",
+            "SCART",
+            "koaksijalni kabel",
+            "HDMI"
+          ]
+        },
+        {
+          "id": "small-kitchen-appliances",
+          "hr": "Mali kuhinjski aparati",
+          "en": "Small kitchen appliances",
+          "coicop": "05.3.2.1",
+          "off": null,
+          "termsHr": ["blender", "mikser", "toster", "friteza", "airfryer"]
+        },
+        {
+          "id": "coffee-machines-kettles",
+          "hr": "Aparati za kavu, kuhala, sokovnici i pjenjači mlijeka",
+          "en": "Coffee machines, kettles, juicers and milk frothers",
+          "coicop": "05.3.2.2",
+          "off": null,
+          "termsHr": [
+            "aparat za kavu",
+            "espresso aparat",
+            "kuhalo za vodu",
+            "sokovnik",
+            "pjenjač za mlijeko"
+          ]
+        },
+        {
+          "id": "irons",
+          "hr": "Glačala",
+          "en": "Irons",
+          "coicop": "05.3.2.9",
+          "off": null,
+          "termsHr": ["glačalo", "pegla", "parna postaja"]
+        },
+        {
+          "id": "vacuum-cleaners",
+          "hr": "Usisavači",
+          "en": "Vacuum cleaners",
+          "coicop": "05.3.1.4",
+          "off": null,
+          "termsHr": ["usisavač", "robotski usisavač"]
+        },
+        {
+          "id": "large-appliances",
+          "hr": "Klime, ventilatori i grijalice",
+          "en": "Air conditioners, fans and heaters",
+          "coicop": "05.3.1.3",
+          "off": null,
+          "termsHr": ["klima", "bojler", "ventilator"]
+        },
+        {
+          "id": "fridges-freezers",
+          "hr": "Hladnjaci i zamrzivači",
+          "en": "Fridges and freezers",
+          "coicop": "05.3.1.1",
+          "off": null,
+          "termsHr": ["hladnjak", "zamrzivač", "ledomat", "vinski hladnjak"]
+        },
+        {
+          "id": "cooking-appliances",
+          "hr": "Štednjaci, ploče, pećnice i nape",
+          "en": "Cookers, hobs, ovens and hoods",
+          "coicop": "05.3.1.1",
+          "off": null,
+          "termsHr": [
+            "štednjak",
+            "ploča za kuhanje",
+            "pećnica",
+            "napa",
+            "mikrovalna pećnica"
+          ]
+        },
+        {
+          "id": "washers-dryers",
+          "hr": "Perilice i sušilice",
+          "en": "Washers, dryers and dishwashers",
+          "coicop": "05.3.1.2",
+          "off": null,
+          "termsHr": [
+            "perilica rublja",
+            "sušilica rublja",
+            "perilica posuđa",
+            "perilica",
+            "sušilica"
+          ]
+        },
+        {
+          "id": "personal-care-appliances",
+          "hr": "Fenovi, brijači i električne četkice",
+          "en": "Hair dryers, shavers and electric toothbrushes",
+          "coicop": "13.1.1.1",
+          "off": null,
+          "termsHr": [
+            "fen",
+            "brijač",
+            "epilator",
+            "pegla za kosu",
+            "električna četkica",
+            "trimer"
+          ]
+        },
+        {
+          "id": "watches",
+          "hr": "Pametni satovi",
+          "en": "Smartwatches and straps",
+          "coicop": "08.1.9.1",
+          "off": null,
+          "termsHr": ["pametni sat", "smartwatch", "remen za sat"]
+        },
+        {
+          "id": "wristwatches",
+          "hr": "Ručni satovi",
+          "en": "Wristwatches",
+          "coicop": "13.2.1.1",
+          "off": null,
+          "termsHr": ["ručni sat", "sat ručni", "dječji sat"]
+        },
+        {
+          "id": "alarm-clocks",
+          "hr": "Budilice i zidni satovi",
+          "en": "Alarm and wall clocks",
+          "coicop": "05.1.1.4",
+          "off": null,
+          "termsHr": ["budilica", "zidni sat", "stolni sat"]
+        },
+        {
+          "id": "bathroom-scales",
+          "hr": "Osobne vage",
+          "en": "Bathroom scales",
+          "coicop": "13.1.2.0",
+          "off": null,
+          "termsHr": ["vaga", "osobna vaga"]
+        },
+        {
+          "id": "video-games",
+          "hr": "Videoigre i konzole",
+          "en": "Video games and consoles",
+          "coicop": "09.2.1.1",
+          "off": null,
+          "termsHr": [
+            "videoigra",
+            "igrica",
+            "konzola",
+            "PS5",
+            "PS4",
+            "Nintendo Switch",
+            "Xbox"
+          ]
+        },
+        {
+          "id": "home-security-detectors",
+          "hr": "Sigurnost doma i detektori",
+          "en": "Home security and detectors",
+          "coicop": "04.3.1.2",
+          "off": null,
+          "termsHr": [
+            "detektor dima",
+            "nadzorna kamera",
+            "snimač",
+            "alarm",
+            "detektor plina",
+            "kamera",
+            "pametna kuća"
+          ]
+        },
+        {
+          "id": "other-electronics",
+          "hr": "Ostala elektronika",
+          "en": "Other electronics and appliances",
+          "coicop": "08.1.9.1",
+          "off": null,
+          "termsHr": ["elektronika"]
+        }
+      ]
+    },
+    {
+      "id": "toys-school-hobby",
+      "hr": "Igračke, škola i hobi",
+      "en": "Toys, school and hobby",
+      "types": [
+        {
+          "id": "building-vehicle-toys",
+          "hr": "Autići, vozila i RC igračke",
+          "en": "Toy cars, vehicles and RC toys",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "autići",
+            "Hot Wheels",
+            "Playmobil",
+            "vlakić",
+            "daljinski auto"
+          ]
+        },
+        {
+          "id": "lego-building-sets",
+          "hr": "Lego i kocke za slaganje",
+          "en": "Lego and building blocks",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "LEGO",
+            "kocke za slaganje",
+            "Mega Bloks",
+            "građevni set",
+            "kocke"
+          ]
+        },
+        {
+          "id": "dolls-plush-figures",
+          "hr": "Plišane igračke",
+          "en": "Plush and soft toys",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["plišana igračka", "medvjedić", "Paw Patrol"]
+        },
+        {
+          "id": "dolls",
+          "hr": "Lutke",
+          "en": "Dolls",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["lutka", "Barbie", "beba lutka", "LOL Surprise"]
+        },
+        {
+          "id": "figures-collectibles",
+          "hr": "Figurice i kolekcionarske igračke",
+          "en": "Figures and collectibles",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "figura",
+            "akcijska figura",
+            "Pokemon",
+            "blind box",
+            "Funko",
+            "figurica"
+          ]
+        },
+        {
+          "id": "games-puzzles-hobby",
+          "hr": "Kreativni setovi i modeliranje",
+          "en": "Craft and modelling kits",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["plastelin", "kreativni set", "naljepnice", "romobil"]
+        },
+        {
+          "id": "board-card-games",
+          "hr": "Društvene igre i karte",
+          "en": "Board and card games",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "društvena igra",
+            "karte za igranje",
+            "Čovječe ne ljuti se",
+            "Monopoly",
+            "Uno",
+            "šah"
+          ]
+        },
+        {
+          "id": "puzzles",
+          "hr": "Slagalice i puzzle",
+          "en": "Puzzles",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["puzzle", "slagalica"]
+        },
+        {
+          "id": "school-office-supplies",
+          "hr": "Školski i uredski pribor",
+          "en": "School and office supplies",
+          "coicop": "09.7.4.0",
+          "off": null,
+          "termsHr": ["košara za dokumente", "pernica", "kalkulator"]
+        },
+        {
+          "id": "pens-markers",
+          "hr": "Olovke, flomasteri i bojice",
+          "en": "Pens, pencils and markers",
+          "coicop": "09.7.4.0",
+          "off": null,
+          "termsHr": [
+            "kemijska olovka",
+            "grafitna olovka",
+            "flomasteri",
+            "marker",
+            "drvene bojice",
+            "gumica",
+            "voštane bojice",
+            "šiljilo"
+          ]
+        },
+        {
+          "id": "notebooks-paper",
+          "hr": "Bilježnice, blokovi i papir",
+          "en": "Notebooks, pads and paper",
+          "coicop": "09.7.4.0",
+          "off": null,
+          "termsHr": [
+            "bilježnica",
+            "blok",
+            "zadaćnica",
+            "papir A4",
+            "kolaž papir",
+            "rokovnik",
+            "dnevnik"
+          ]
+        },
+        {
+          "id": "bags-backpacks",
+          "hr": "Torbe i ruksaci",
+          "en": "Bags and backpacks",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "ruksak",
+            "torba za kupovinu",
+            "platnena torba",
+            "kofer",
+            "torba"
+          ]
+        },
+        {
+          "id": "school-backpacks",
+          "hr": "Školske torbe i ruksaci",
+          "en": "School bags and backpacks",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "školska torba",
+            "školski ruksak",
+            "ergonomski ruksak",
+            "torba za vrtić"
+          ]
+        },
+        {
+          "id": "books",
+          "hr": "Knjige",
+          "en": "Books",
+          "coicop": "09.7.1.9",
+          "off": null,
+          "termsHr": ["knjiga", "slikovnica", "bojanka", "strip", "atlas"]
+        },
+        {
+          "id": "sports-camping-leisure",
+          "hr": "Sport i slobodno vrijeme",
+          "en": "Sport and leisure",
+          "coicop": "09.2.2.1",
+          "off": null,
+          "termsHr": ["lopta", "fitnes", "yoga"]
+        },
+        {
+          "id": "cycling",
+          "hr": "Bicikli i oprema",
+          "en": "Bikes and bike parts",
+          "coicop": "07.1.3.0",
+          "off": null,
+          "termsHr": [
+            "bicikl",
+            "zračnica",
+            "guma za bicikl",
+            "kaciga za bicikl",
+            "svjetlo za bicikl"
+          ]
+        },
+        {
+          "id": "camping",
+          "hr": "Kampiranje",
+          "en": "Camping",
+          "coicop": "09.2.2.2",
+          "off": null,
+          "termsHr": [
+            "šator",
+            "vreća za spavanje",
+            "rashladna torba",
+            "plinsko kuhalo",
+            "plinska kartuša",
+            "kamp stolica"
+          ]
+        },
+        {
+          "id": "fishing",
+          "hr": "Ribolov",
+          "en": "Fishing",
+          "coicop": "09.2.2.1",
+          "off": null,
+          "termsHr": [
+            "štap za pecanje",
+            "mamac",
+            "udica",
+            "najlon za ribolov",
+            "boile"
+          ]
+        },
+        {
+          "id": "beach-swim",
+          "hr": "Plaža i kupanje",
+          "en": "Beach and swimming",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": [
+            "kupaći kostim",
+            "bazen na napuhavanje",
+            "japanke",
+            "madrac na napuhavanje",
+            "ručnik za plažu",
+            "rukavice za plivanje",
+            "kupaće gaće"
+          ]
+        },
+        {
+          "id": "outdoor-sand-water-toys",
+          "hr": "Igračke za pijesak, vodu i vani",
+          "en": "Sand, water and outdoor toys",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "kantica za pijesak",
+            "pištolj na vodu",
+            "mjehurići od sapunice",
+            "kredice za asfalt",
+            "set za pijesak"
+          ]
+        },
+        {
+          "id": "antistress-slime-fidget",
+          "hr": "Antistres, slime i fidget igračke",
+          "en": "Anti-stress, slime and fidget toys",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["antistres", "slime", "fidget", "pop it", "squishy"]
+        },
+        {
+          "id": "baby-toddler-toys",
+          "hr": "Igračke za bebe i malu djecu",
+          "en": "Baby and toddler toys",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": [
+            "zvečka",
+            "glazbena igračka",
+            "didaktička igračka",
+            "guralica",
+            "igračka za kolica",
+            "edukativna igračka"
+          ]
+        },
+        {
+          "id": "other-toys-hobby",
+          "hr": "Ostale igračke i hobi",
+          "en": "Other toys and hobby goods",
+          "coicop": "09.2.1.2",
+          "off": null,
+          "termsHr": ["igračke"]
+        }
+      ]
+    },
+    {
+      "id": "clothing-accessories",
+      "hr": "Odjeća, obuća i modni dodaci",
+      "en": "Clothing, footwear and accessories",
+      "types": [
+        {
+          "id": "socks-hosiery",
+          "hr": "Čarape",
+          "en": "Socks",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": ["čarape", "dokoljenke"]
+        },
+        {
+          "id": "tights-hosiery",
+          "hr": "Hulahopke i tajice",
+          "en": "Tights and leggings",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": ["hulahopke", "tajice", "najlonke", "DEN"]
+        },
+        {
+          "id": "underwear-nightwear",
+          "hr": "Donje rublje",
+          "en": "Underwear and bras",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": ["grudnjak", "gaćice", "boksice", "donje rublje"]
+        },
+        {
+          "id": "nightwear",
+          "hr": "Pidžame i spavaćice",
+          "en": "Pyjamas and nightwear",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": ["pidžama", "spavaćica", "kućni ogrtač"]
+        },
+        {
+          "id": "tops-trousers-dresses",
+          "hr": "Majice, hlače, haljine i džemperi",
+          "en": "Tops, trousers, dresses and knitwear",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": [
+            "majica",
+            "hlače",
+            "haljina",
+            "džemper",
+            "trenirka",
+            "košulja",
+            "dres",
+            "odjeća"
+          ]
+        },
+        {
+          "id": "outerwear-jackets",
+          "hr": "Jakne, kaputi i zaštitna odjeća",
+          "en": "Jackets and coats",
+          "coicop": "03.1.2.2",
+          "off": null,
+          "termsHr": [
+            "jakna",
+            "kaput",
+            "prsluk",
+            "kabanica",
+            "kapa",
+            "šal",
+            "rukavice",
+            "vjetrovka"
+          ]
+        },
+        {
+          "id": "footwear",
+          "hr": "Obuća i njega obuće",
+          "en": "Footwear and shoe care",
+          "coicop": "03.2.1.2",
+          "off": null,
+          "termsHr": [
+            "cipele",
+            "tenisice",
+            "papuče",
+            "natikače",
+            "čizme",
+            "sandale",
+            "obuća",
+            "krema za cipele",
+            "sprej za obuću",
+            "ulošci za cipele"
+          ]
+        },
+        {
+          "id": "jewellery-accessories",
+          "hr": "Nakit i modni dodaci",
+          "en": "Jewellery and fashion accessories",
+          "coicop": "13.2.1.1",
+          "off": null,
+          "termsHr": [
+            "nakit",
+            "ogrlica",
+            "naušnice",
+            "narukvica",
+            "prsten",
+            "lančić",
+            "broš",
+            "kravata"
+          ]
+        },
+        {
+          "id": "personal-accessories",
+          "hr": "Kišobrani, remeni i osobni dodaci",
+          "en": "Umbrellas, belts and personal accessories",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": [
+            "kišobran",
+            "remen",
+            "sunčane naočale",
+            "novčanik",
+            "privjesak za ključeve",
+            "lepeza"
+          ]
+        },
+        {
+          "id": "other-clothing-textile",
+          "hr": "Ostali tekstil i galanterija",
+          "en": "Other textiles and haberdashery",
+          "coicop": "03.1.3.2",
+          "off": null,
+          "termsHr": [
+            "tkanina",
+            "konac",
+            "gumbi",
+            "patent zatvarač",
+            "galanterija",
+            "šivanje"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tobacco-press",
+      "hr": "Duhan, tisak i lutrija",
+      "en": "Tobacco and kiosk goods",
+      "types": [
+        {
+          "id": "cigarettes",
+          "hr": "Cigarete",
+          "en": "Cigarettes",
+          "coicop": "02.3.0.1",
+          "off": null,
+          "termsHr": [
+            "cigarete",
+            "Marlboro",
+            "Winston",
+            "Davidoff",
+            "Camel",
+            "Kent"
+          ]
+        },
+        {
+          "id": "rolling-tobacco",
+          "hr": "Duhan za motanje i lulu",
+          "en": "Rolling and pipe tobacco",
+          "coicop": "02.3.0.9",
+          "off": null,
+          "termsHr": ["duhan za motanje", "nargila", "lula"]
+        },
+        {
+          "id": "cigars",
+          "hr": "Cigare i cigarilosi",
+          "en": "Cigars and cigarillos",
+          "coicop": "02.3.0.2",
+          "off": null,
+          "termsHr": ["cigara", "cigare", "cigarilos"]
+        },
+        {
+          "id": "smoking-accessories",
+          "hr": "Papirići, filteri i upaljači",
+          "en": "Rolling papers, filters and lighters",
+          "coicop": "13.2.9.1",
+          "off": null,
+          "termsHr": ["papirići", "filteri", "upaljač", "šibice", "pepeljara"]
+        },
+        {
+          "id": "e-cigarettes-heated",
+          "hr": "E-cigarete i vape",
+          "en": "Vapes and e-cigarettes",
+          "coicop": "02.3.0.9",
+          "off": null,
+          "termsHr": ["vape", "e-cigareta", "nikotin"]
+        },
+        {
+          "id": "heated-tobacco",
+          "hr": "Zagrijavani duhan",
+          "en": "Heated tobacco and devices",
+          "coicop": "02.3.0.9",
+          "off": null,
+          "termsHr": ["HEETS", "TEREA", "glo", "IQOS", "neo sticks"]
+        },
+        {
+          "id": "nicotine-pouches",
+          "hr": "Nikotinske vrećice",
+          "en": "Nicotine pouches",
+          "coicop": "02.3.0.9",
+          "off": null,
+          "termsHr": ["ZYN", "VELO", "nikotinske vrećice", "XQS"]
+        },
+        {
+          "id": "press",
+          "hr": "Časopisi",
+          "en": "Magazines",
+          "coicop": "09.7.2.2",
+          "off": null,
+          "termsHr": ["časopis", "tjednik"]
+        },
+        {
+          "id": "newspapers",
+          "hr": "Dnevne novine",
+          "en": "Daily newspapers",
+          "coicop": "09.7.2.1",
+          "off": null,
+          "termsHr": [
+            "24sata",
+            "Večernji list",
+            "Jutarnji list",
+            "Sportske novosti",
+            "Slobodna Dalmacija",
+            "novine",
+            "list"
+          ]
+        },
+        {
+          "id": "puzzle-magazines",
+          "hr": "Križaljke i enigmatika",
+          "en": "Crossword and puzzle magazines",
+          "coicop": "09.7.2.2",
+          "off": null,
+          "termsHr": ["križaljke", "enigmatika", "sudoku", "Kvizorama"]
+        },
+        {
+          "id": "lottery-vouchers-services",
+          "hr": "Lutrija i ostale usluge",
+          "en": "Lottery and other services",
+          "coicop": "09.4.7.0",
+          "off": null,
+          "termsHr": ["marke", "takse", "loto"]
+        },
+        {
+          "id": "transit-parking-tickets",
+          "hr": "Prijevoz i parking",
+          "en": "Transit passes and parking",
+          "coicop": "07.3.2.1",
+          "off": null,
+          "termsHr": [
+            "mjesečna karta",
+            "parkirna karta",
+            "učenički kupon",
+            "autobusna karta",
+            "karta za prijevoz"
+          ]
+        },
+        {
+          "id": "prepaid-top-ups-vouchers",
+          "hr": "Dopune i bonovi",
+          "en": "Phone top-ups and online vouchers",
+          "coicop": "08.3.2.0",
+          "off": null,
+          "termsHr": [
+            "bon",
+            "dopuna",
+            "e-bon",
+            "SIM kartica",
+            "paysafecard",
+            "PSN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "auto-fuel",
+      "hr": "Auto i gorivo",
+      "en": "Car and fuel",
+      "types": [
+        {
+          "id": "motor-oil-car-care",
+          "hr": "Njega auta i metlice brisača",
+          "en": "Car care and wiper blades",
+          "coicop": "07.2.1.3",
+          "off": null,
+          "termsHr": ["auto kozmetika", "metlice brisača"]
+        },
+        {
+          "id": "engine-oils-fluids",
+          "hr": "Motorna ulja, antifriz i tekućine",
+          "en": "Engine oils, antifreeze and fluids",
+          "coicop": "07.2.2.4",
+          "off": null,
+          "termsHr": [
+            "motorno ulje",
+            "antifriz",
+            "tekućina za brisače",
+            "AdBlue",
+            "mast za podmazivanje",
+            "kočiona tekućina",
+            "tekućina za stakla"
+          ]
+        },
+        {
+          "id": "fuel-gas-bottles",
+          "hr": "Plin u bocama i tekuća goriva",
+          "en": "Gas cylinders and liquid fuels",
+          "coicop": "04.5.2.2",
+          "off": null,
+          "termsHr": [
+            "plin boca",
+            "butan",
+            "propan",
+            "tekuće gorivo",
+            "dizel",
+            "benzin"
+          ]
+        },
+        {
+          "id": "other-auto",
+          "hr": "Ostalo za auto",
+          "en": "Other car goods",
+          "coicop": "07.2.1.3",
+          "off": null,
+          "termsHr": ["auto"]
+        }
+      ]
+    }
+  ]
+}

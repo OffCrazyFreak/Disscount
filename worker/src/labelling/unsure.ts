@@ -25,8 +25,8 @@ const COLUMNS = [
 ];
 
 /**
- * Products whose only type is our model's unchecked guess (`local`), for the weekly or monthly Haiku sessions of the
- * labelling run: on more shopping lists first, then watchlists, chains and the least sure guess (owner, 2026-12-13).
+ * Products whose only type is our model's unchecked guess (`local`), for the next labelling run:
+ * on more shopping lists first, then watchlists, chains and the least sure guess (owner, 2026-12-13).
  */
 export function unsureProducts(client: pg.PoolClient, limit: number | null) {
   return productRows<IUnsure>(
