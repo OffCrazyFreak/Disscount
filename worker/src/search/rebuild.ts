@@ -10,7 +10,7 @@ import {
 } from "../catalogue/names/release/brand-only.js";
 import { reviewedTeaWeight } from "../catalogue/names/reviewed-listings.js";
 import { SIZE_VERSION } from "../catalogue/names/size-products.js";
-import { TAXONOMY, type Taxonomy } from "../catalogue/taxonomy.js";
+import { isInstalled, TAXONOMY, type Taxonomy } from "../catalogue/taxonomy.js";
 import { groupsAreBehind } from "../import/price-groups/group-state.js";
 import { inTransaction } from "../db/transaction.js";
 import { log } from "../log.js";
@@ -375,9 +375,15 @@ export function rebuildSearch(
   client: pg.PoolClient,
   beforeRebuild?: () => Promise<void>,
 ): Promise<{ products: number; words: number }> {
-  return inTransaction(client, () =>
-    fillSearch(client, TAXONOMY, beforeRebuild),
-  );
+  return inTransaction(client, async () => {
+    // Rebuilding before the version switch would drop the category of most products.
+    if (!(await isInstalled(client, TAXONOMY)))
+      throw new Error(
+        "Publish the matching catalogue before rebuilding search",
+      );
+
+    return fillSearch(client, TAXONOMY, beforeRebuild);
+  });
 }
 
 /** The rebuild itself, for a caller that already holds a transaction. */

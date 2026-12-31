@@ -1133,6 +1133,11 @@ describe("the search table", { timeout: 120_000 }, () => {
           }),
         ),
       ).rejects.toThrow("Publish the matching catalogue");
+      // The name jobs rebuild search on their own, outside the import's check.
+      await expect(rebuildSearch(client)).rejects.toThrow(
+        "Publish the matching catalogue",
+      );
+      expect(await rows()).toEqual(previous);
       await client.query(
         "DELETE FROM catalogue.product_label WHERE taxonomy_version='3'",
       );
