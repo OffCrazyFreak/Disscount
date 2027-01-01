@@ -52,7 +52,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "date-holidays": "^3.38.0",
+    "date-holidays": "^4.0.1",
     "drizzle-orm": "0.45.4",
     "hibp": "^16.0.0",
     "idb-keyval": "^6.2.5",
