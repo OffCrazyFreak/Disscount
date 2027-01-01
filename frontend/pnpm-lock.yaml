@@ -152,8 +152,8 @@ importers:
         specifier: ^7.90.0
         version: 7.94.0(@types/react@19.3.3)(react@19.3.1)
       react-image-crop:
-        specifier: ^11.1.2
-        version: 11.1.2(react@19.3.1)
+        specifier: ^12.0.1
+        version: 12.0.1(react@19.3.1)
       react-map-gl:
         specifier: ^8.1.3
         version: 8.2.0(maplibre-gl@6.21.0(@types/react@19.3.3)(immer@11.2.26)(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -4506,8 +4506,8 @@ packages:
   earcut@3.3.0:
     resolution: {integrity: sha512-hgZvDTH+v/vKMPC83r0x7UiIl/FJeX0+OG16INfInE9Ch7oytO5wrYq3oVwPLZ2+4Cwnjo3DbAdFVYWW3VKBaQ==}
 
-  electron-to-chromium@1.5.515:
-    resolution: {integrity: sha512-WF3ablRiaduQgpJUG2CaaZE/mE9KoJJoe7vbcZ8SgxD1eo3iSEANlgo7UOl34qFxhsFjxq+/9AISR3ySEnrdqw==}
+  electron-to-chromium@1.5.518:
+    resolution: {integrity: sha512-cxFDu0L6zmUM+dcVmAk9AbxsRN6rMIoL93bldEG6dgoSWl1SCV/VfZP0eNT49pR0me3F5VsCMak6Ilwd33FlOg==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -6017,8 +6017,8 @@ packages:
       '@types/react':
         optional: true
 
-  react-image-crop@11.1.2:
-    resolution: {integrity: sha512-+0Pc2fxpwKL4u4oLmdKBw8XSwUceFbXbKEHvFOlsl/MGB1OVNic4uBlAPmEHGXYgoJIq+b63xHbc/aJMG0AVkA==}
+  react-image-crop@12.0.1:
+    resolution: {integrity: sha512-sGmYVIoLZVX4TMqpWk6+pxDN9ixPTe2mStOJbtZs3/XbR7508w0D91GezQR87fGELrt+PLeAyypw6fZG9yT2dQ==}
     peerDependencies:
       react: '>=16.13.1'
 
@@ -10227,7 +10227,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.11.46
       caniuse-lite: 1.0.30001835
-      electron-to-chromium: 1.5.515
+      electron-to-chromium: 1.5.518
       node-releases: 2.0.71
       update-browserslist-db: 1.4.1(browserslist@4.30.0)
 
@@ -10602,7 +10602,7 @@ snapshots:
 
   earcut@3.3.0: {}
 
-  electron-to-chromium@1.5.515: {}
+  electron-to-chromium@1.5.518: {}
 
   emoji-regex@10.6.0: {}
 
@@ -12345,7 +12345,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  react-image-crop@11.1.2(react@19.3.1):
+  react-image-crop@12.0.1(react@19.3.1):
     dependencies:
       react: 19.3.1
 
