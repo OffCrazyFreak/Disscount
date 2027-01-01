@@ -24,7 +24,7 @@
 		<java.version>21</java.version>
 		<lombok.version>1.18.48</lombok.version>
 		<!-- The logback appender must match the starter's SDK version. -->
-		<sentry.version>8.67.0</sentry.version>
+		<sentry.version>8.69.1</sentry.version>
 	</properties>
 	<dependencies>
 		<dependency>
